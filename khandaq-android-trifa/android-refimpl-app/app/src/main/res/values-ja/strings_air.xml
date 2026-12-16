@@ -635,6 +635,8 @@
     <string name="air_msg_copy_photo">写真をコピー</string>
     <string name="air_msg_translate">翻訳</string>
     <string name="air_msg_forward">転送</string>
+    <string name="air_msg_save_to_saved">「保存済みメッセージ」に保存</string>
+    <string name="air_msg_saved_to_saved">「保存済みメッセージ」に保存しました</string>
     <string name="air_msg_select">選択</string>
     <string name="air_msg_pinned_title">ピン留めされたメッセージ</string>
     <string name="air_msg_pinned_count_format">ピン留めされたメッセージ%1$d/%2$d</string>

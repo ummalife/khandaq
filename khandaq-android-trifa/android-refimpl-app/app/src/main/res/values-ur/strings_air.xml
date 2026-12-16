@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">تصویر کاپی کریں</string>
     <string name="air_msg_translate">ترجمہ کریں</string>
     <string name="air_msg_forward">آگے بھیجیں</string>
+    <string name="air_msg_save_to_saved">“محفوظ پیغامات” میں محفوظ کریں</string>
+    <string name="air_msg_saved_to_saved">“محفوظ پیغامات” میں محفوظ ہو گیا</string>
     <string name="air_msg_select">منتخب کریں</string>
     <string name="air_msg_pinned_title">پن کیا گیا پیغام</string>
     <string name="air_msg_pinned_count_format">پن کیا گیا پیغام %2$d میں سے %1$d</string>

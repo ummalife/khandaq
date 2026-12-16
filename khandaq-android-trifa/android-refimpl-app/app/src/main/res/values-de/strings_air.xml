@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Foto kopieren</string>
     <string name="air_msg_translate">Übersetzen</string>
     <string name="air_msg_forward">Weiterleiten</string>
+    <string name="air_msg_save_to_saved">In „Gespeicherte Nachrichten“ sichern</string>
+    <string name="air_msg_saved_to_saved">In „Gespeicherte Nachrichten“ gesichert</string>
     <string name="air_msg_select">Auswählen</string>
     <string name="air_msg_pinned_title">Angeheftete Nachricht</string>
     <string name="air_msg_pinned_count_format">Angeheftete Nachricht %1$d von %2$d</string>

@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Fotonu kopyala</string>
     <string name="air_msg_translate">Tərcümə et</string>
     <string name="air_msg_forward">Yönləndir</string>
+    <string name="air_msg_save_to_saved">«Saxlanılmış mesajlar» bölməsinə saxla</string>
+    <string name="air_msg_saved_to_saved">«Saxlanılmış mesajlar» bölməsinə saxlanıldı</string>
     <string name="air_msg_select">Seç</string>
     <string name="air_msg_pinned_title">Bərkidilmiş mesaj</string>
     <string name="air_msg_pinned_count_format">Bərkidilmiş mesaj %1$d / %2$d</string>

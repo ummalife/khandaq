@@ -635,6 +635,8 @@
     <string name="air_msg_copy_photo">Salin foto</string>
     <string name="air_msg_translate">Terjemahkan</string>
     <string name="air_msg_forward">Teruskan</string>
+    <string name="air_msg_save_to_saved">Simpan ke Pesan Tersimpan</string>
+    <string name="air_msg_saved_to_saved">Tersimpan di Pesan Tersimpan</string>
     <string name="air_msg_select">Pilih</string>
     <string name="air_msg_pinned_title">Pesan yang disematkan</string>
     <string name="air_msg_pinned_count_format">Pesan yang disematkan %1$d dari %2$d</string>

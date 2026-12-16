@@ -46,7 +46,9 @@ public class AirMessageMenuWiringTest
             // KHANDAQ (MSG-06): Copy Photo, iOS's and the desktop's words.
             "air_msg_copy_photo",
             // KHANDAQ (X-1): "read", never "seen", in the line under the menu.
-            "air_msg_read"};
+            "air_msg_read",
+            // KHANDAQ (docs/MESSAGE-MENU.md version 2): Save to Saved Messages and its toast.
+            "air_msg_save_to_saved", "air_msg_saved_to_saved"};
 
     @Test
     public void a_long_press_selects_the_message_then_opens_its_menu_and_select_starts_the_bar()
@@ -377,6 +379,43 @@ public class AirMessageMenuWiringTest
             assertTrue(LOCALES[i], read(RES + LOCALES[i] + "/strings_air.xml").contains(
                     "<string name=\"air_msg_copy_link\">" + copyLink[i] + "</string>"));
         }
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md 2.2, version 2): Save to Saved Messages takes what Forward takes, keeps
+     * it as Send keeps it in Saved Messages, off the main thread and without the picker, and is not offered in Saved
+     * Messages.
+     */
+    @Test
+    public void save_to_saved_messages_keeps_what_forward_would_off_the_main_thread()
+    {
+        final String popup = read(JAVA + "AirMessagePopup.java");
+        assertInOrder(bare(body(popup, "static boolean openDirect(")),
+                      "finalbooleansaved=FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);",
+                      "held.facts=facts(context,", "held.facts.saved=saved;");
+        assertFalse(bare(body(popup, "static boolean openGroup(")).contains("held.facts.saved"));
+        final String code = bare(popup);
+        assertTrue(code.contains("caseSAVE_TO_SAVED:returnR.drawable.kq_ic_bookmark;"));
+        assertTrue(code.contains("caseSAVE_TO_SAVED:returnR.string.air_msg_save_to_saved;"));
+        assertTrue(code.contains("caseSAVE_TO_SAVED:{finalAirForwardSend.Sourcesource=AirForwardSend.sourceOf(activity,"
+                                 + "held.group,Collections.singletonList(held.id));end.run();"
+                                 + "AirForwardSend.saveToSaved(activity,source);break;}"));
+
+        final String send = read(JAVA + "AirForwardSend.java");
+        final String save = bare(body(send, "static void saveToSaved("));
+        assertInOrder(save, "if(source.filesAway){HelperGeneric.display_toast(context.getString("
+                            + "R.string.air_forward_files_away),false,300);return;}",
+                      "finalThreadread=newThread(()->{", "ready.add(readyOf(app,pick,source.group));",
+                      "main.post(()->keepInSaved(app,ready));", "read.start();");
+        final String keep = bare(body(send, "private static void keepInSaved("));
+        assertInOrder(keep, "AirRepository.SAVED_ID,AirForwardTargets.Kind.SAVED,",
+                      "AirForwardTargets.plan(Collections.singletonList(saved),facts,null);",
+                      "each(plan,Collections.singletonMap(saved.id,saved),ready,", "newAppSink(app));",
+                      "AirForwardTargets.result(outcomes,plan.deleted);",
+                      "R.string.air_msg_saved_to_saved", "HelperGeneric.display_toast(words,false,300);");
+        // No sound and no chat opened, as a Forward to one chat would.
+        assertFalse(keep.contains("KhandaqSounds"));
+        assertFalse(keep.contains("openChat"));
     }
 
     /** KHANDAQ (owner task 1, copy link): Copy link of a message's menu, in a chat with a person and in a group. */

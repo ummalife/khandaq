@@ -694,6 +694,8 @@
     <string name="air_msg_copy_photo">Copy Photo</string>
     <string name="air_msg_translate">Translate</string>
     <string name="air_msg_forward">Forward</string>
+    <string name="air_msg_save_to_saved">Save to Saved Messages</string>
+    <string name="air_msg_saved_to_saved">Saved to Saved Messages</string>
     <string name="air_msg_select">Select</string>
     <string name="air_msg_pinned_title">Pinned Message</string>
     <string name="air_msg_pinned_count_format">Pinned Message %1$d of %2$d</string>

@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Kopjo foton</string>
     <string name="air_msg_translate">Përkthe</string>
     <string name="air_msg_forward">Përcill</string>
+    <string name="air_msg_save_to_saved">Ruaje te „Mesazhet e ruajtura“</string>
+    <string name="air_msg_saved_to_saved">U ruajt te „Mesazhet e ruajtura“</string>
     <string name="air_msg_select">Përzgjidh</string>
     <string name="air_msg_pinned_title">Mesazh i fiksuar</string>
     <string name="air_msg_pinned_count_format">Mesazh i fiksuar %1$d nga %2$d</string>

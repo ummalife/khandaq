@@ -22,6 +22,9 @@ import java.util.TimeZone;
  * (HelperMessageEdit.editWay, docs/MESSAGE-TIME-AND-EDITS.md 3.1), Cancel sending on an album of ours still going,
  * the line "sent" for one check and "read", never "seen", the day as the language writes a short date in words and the
  * time on the system's clock (MessageClock).
+ * <p>
+ * KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): Save to Saved Messages right after Forward, where Forward is,
+ * but not in Saved Messages itself.
  */
 final class AirMessageMenu
 {
@@ -40,6 +43,11 @@ final class AirMessageMenu
         COPY_PHOTO,
         TRANSLATE,
         FORWARD,
+        /**
+         * KHANDAQ (docs/MESSAGE-MENU.md 2.2, version 2): what Forward to Saved Messages keeps there, at once, without
+         * the picker (AirForwardSend.saveToSaved).
+         */
+        SAVE_TO_SAVED,
         /** An album's: accept every item still offered. */
         DOWNLOAD_ALL,
         /** An album's: every item that is here into the gallery. */
@@ -60,6 +68,8 @@ final class AirMessageMenu
         boolean own;
         /** It is in a group. */
         boolean group;
+        /** KHANDAQ (docs/MESSAGE-MENU.md 2.4): it is in Saved Messages, where Save to Saved Messages is not offered. */
+        boolean saved;
         /** It has words to copy, translate or forward: a text, or the caption of a photo. */
         boolean hasText;
         /** It is a text, the kind of message a forward sends again. */
@@ -146,6 +156,11 @@ final class AirMessageMenu
         if ((facts.hasText && facts.isText) || (facts.album && facts.albumHere) || (!facts.album && facts.fileHere))
         {
             items.add(Item.FORWARD);
+            // KHANDAQ (docs/MESSAGE-MENU.md version 2): what Forward would keep in Saved Messages, but not there.
+            if (!facts.saved)
+            {
+                items.add(Item.SAVE_TO_SAVED);
+            }
         }
         if (facts.album && facts.albumWaiting)
         {

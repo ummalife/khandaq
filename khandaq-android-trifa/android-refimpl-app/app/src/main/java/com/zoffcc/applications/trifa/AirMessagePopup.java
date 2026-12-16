@@ -209,6 +209,7 @@ final class AirMessagePopup
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
+        held.facts.saved = saved;
         // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
         held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
         // KHANDAQ (MSG-06): a photo without words whose bytes are here gives Copy Photo, as on iOS.
@@ -1045,6 +1046,8 @@ final class AirMessagePopup
                 return R.drawable.ic_msg_action_translate;
             case FORWARD:
                 return R.drawable.ic_msg_action_forward;
+            case SAVE_TO_SAVED:
+                return R.drawable.kq_ic_bookmark;
             case DOWNLOAD_ALL:
             case SAVE_ALL:
                 return R.drawable.ic_msg_action_save;
@@ -1085,6 +1088,8 @@ final class AirMessagePopup
                 return R.string.air_msg_translate;
             case FORWARD:
                 return R.string.air_msg_forward;
+            case SAVE_TO_SAVED:
+                return R.string.air_msg_save_to_saved;
             case COPY_CAPTION:
                 return R.string.album_copy_caption;
             case DOWNLOAD_ALL:
@@ -1216,6 +1221,16 @@ final class AirMessagePopup
                                                                              Collections.singletonList(held.id));
                 end.run();
                 AirForwardPicker.forward(activity, source);
+                break;
+            }
+            case SAVE_TO_SAVED:
+            {
+                // KHANDAQ (docs/MESSAGE-MENU.md 2.2, version 2): what Forward to Saved Messages would keep there, at
+                // once and off the main thread; the person stays in the chat. Taken while the message is selected.
+                final AirForwardSend.Source source = AirForwardSend.sourceOf(activity, held.group,
+                                                                             Collections.singletonList(held.id));
+                end.run();
+                AirForwardSend.saveToSaved(activity, source);
                 break;
             }
             case SELECT:

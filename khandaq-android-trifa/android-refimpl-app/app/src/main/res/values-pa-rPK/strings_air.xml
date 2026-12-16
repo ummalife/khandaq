@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">تصویر کاپی کرو</string>
     <string name="air_msg_translate">ترجمہ کرو</string>
     <string name="air_msg_forward">اگے گھلو</string>
+    <string name="air_msg_save_to_saved">“سانبھے سنیہے” وچ سانبھو</string>
+    <string name="air_msg_saved_to_saved">“سانبھے سنیہے” وچ سانبھیا گیا</string>
     <string name="air_msg_select">چݨو</string>
     <string name="air_msg_pinned_title">پن کیتا سنیہا</string>
     <string name="air_msg_pinned_count_format">پن کیتا سنیہا %2$d وچوں %1$d</string>

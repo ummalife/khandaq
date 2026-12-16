@@ -677,6 +677,8 @@
     <string name="air_msg_copy_photo">Копіювати фото</string>
     <string name="air_msg_translate">Перекласти</string>
     <string name="air_msg_forward">Переслати</string>
+    <string name="air_msg_save_to_saved">Зберегти в «Збережені повідомлення»</string>
+    <string name="air_msg_saved_to_saved">Збережено в «Збережені повідомлення»</string>
     <string name="air_msg_select">Вибрати</string>
     <string name="air_msg_pinned_title">Закріплене повідомлення</string>
     <string name="air_msg_pinned_count_format">Закріплене повідомлення %1$d з %2$d</string>

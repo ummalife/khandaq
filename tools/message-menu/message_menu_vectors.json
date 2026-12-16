@@ -11,6 +11,7 @@
   "copyPhoto",
   "translate",
   "forward",
+  "saveToSaved",
   "downloadAll",
   "saveAll",
   "sendAgain",
@@ -86,6 +87,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -110,6 +112,7 @@
       "copyLink",
       "translate",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -131,6 +134,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -153,6 +157,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -174,6 +179,7 @@
       "unpin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -194,6 +200,7 @@
       "pin",
       "copyPhoto",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -237,6 +244,7 @@
       "copyText",
       "copyLink",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -260,6 +268,7 @@
       "copyText",
       "translate",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -279,6 +288,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -317,6 +327,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -337,6 +348,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -360,6 +372,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -380,6 +393,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -419,6 +433,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -488,6 +503,7 @@
       "copyLink",
       "translate",
       "forward",
+      "saveToSaved",
       "saveAll",
       "delete",
       "select"
@@ -540,6 +556,7 @@
       "pin",
       "copyCaption",
       "forward",
+      "saveToSaved",
       "saveAll",
       "sendAgain",
       "delete",
@@ -566,6 +583,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "saveAll",
       "cancelSending",
       "delete",
@@ -615,6 +633,7 @@
      "items": [
       "pin",
       "forward",
+      "saveToSaved",
       "saveAll",
       "delete",
       "report",
@@ -658,6 +677,7 @@
       "unpin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -724,6 +744,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -746,6 +767,44 @@
       "edit",
       "pin",
       "copyText",
+      "forward",
+      "saveToSaved",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m32 a voice note of theirs in a group, not here yet: neither Forward nor Save to Saved Messages",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m33 a file of Saved Messages, here: Forward, and no Save to Saved Messages where it is kept already",
+    "facts": {
+     "chat": "saved",
+     "kind": "file",
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
       "forward",
       "delete",
       "select"

@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Сүрөттү көчүрүү</string>
     <string name="air_msg_translate">Которуу</string>
     <string name="air_msg_forward">Узатуу</string>
+    <string name="air_msg_save_to_saved">«Сакталган билдирүүлөргө» сактоо</string>
+    <string name="air_msg_saved_to_saved">«Сакталган билдирүүлөргө» сакталды</string>
     <string name="air_msg_select">Тандоо</string>
     <string name="air_msg_pinned_title">Кадалган билдирүү</string>
     <string name="air_msg_pinned_count_format">Кадалган билдирүү: %2$d ичинен %1$d</string>

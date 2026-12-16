@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Фотоны көшіру</string>
     <string name="air_msg_translate">Аудару</string>
     <string name="air_msg_forward">Қайта жіберу</string>
+    <string name="air_msg_save_to_saved">«Сақталған хабарлар» бөліміне сақтау</string>
+    <string name="air_msg_saved_to_saved">«Сақталған хабарлар» бөліміне сақталды</string>
     <string name="air_msg_select">Таңдау</string>
     <string name="air_msg_pinned_title">Бекітілген хабар</string>
     <string name="air_msg_pinned_count_format">Бекітілген хабар %1$d / %2$d</string>

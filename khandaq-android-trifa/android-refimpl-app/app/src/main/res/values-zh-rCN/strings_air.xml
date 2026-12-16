@@ -674,6 +674,8 @@
     <string name="air_msg_copy_photo">复制照片</string>
     <string name="air_msg_translate">翻译</string>
     <string name="air_msg_forward">转发</string>
+    <string name="air_msg_save_to_saved">保存到收藏夹</string>
+    <string name="air_msg_saved_to_saved">已保存到收藏夹</string>
     <string name="air_msg_select">选择</string>
     <string name="air_msg_pinned_title">置顶消息</string>
     <string name="air_msg_pinned_count_format">置顶消息 %1$d/%2$d</string>

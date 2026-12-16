@@ -13,6 +13,7 @@ import static com.zoffcc.applications.trifa.AirMessageMenu.Item.FORWARD;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.PIN;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPLY;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPORT;
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SAVE_TO_SAVED;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SAVE_ALL;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SELECT;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SEND_AGAIN;
@@ -60,23 +61,24 @@ public class MediaAlbumUiTest
         came.albumHere = true;
         came.albumSavable = true;
         came.albumWaiting = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, DELETE,
-                                   SELECT), AirMessageMenu.items(came));
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, SAVE_TO_SAVED, DOWNLOAD_ALL, SAVE_ALL,
+                                   DELETE, SELECT), AirMessageMenu.items(came));
 
         // Our own album: nothing to fetch; without a caption nothing to copy. KHANDAQ (task 14, 03.12.2026): what of
         // it is here is saved into the gallery, as on iOS and the desktop.
         final AirMessageMenu.Facts sent = album(true, false, false);
         sent.albumHere = true;
         sent.albumSavable = true;
-        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_ALL, DELETE, SELECT), AirMessageMenu.items(sent));
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_TO_SAVED, SAVE_ALL, DELETE, SELECT),
+                     AirMessageMenu.items(sent));
         // KHANDAQ (task 14): one of ours whose items failed sends them again, after Save all and before Delete.
         sent.albumFailed = true;
-        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_ALL, SEND_AGAIN, DELETE, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_TO_SAVED, SAVE_ALL, SEND_AGAIN, DELETE, SELECT),
                      AirMessageMenu.items(sent));
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md 2.1): Send again is for an album of ours only.
         came.albumFailed = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, DOWNLOAD_ALL, SAVE_ALL, DELETE,
-                                   SELECT), AirMessageMenu.items(came));
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_CAPTION, TRANSLATE, FORWARD, SAVE_TO_SAVED, DOWNLOAD_ALL, SAVE_ALL,
+                                   DELETE, SELECT), AirMessageMenu.items(came));
 
         // Nothing of it here yet, in a group: Download all, no Forward; Report as for any message of a member.
         final AirMessageMenu.Facts offered = album(false, true, false);

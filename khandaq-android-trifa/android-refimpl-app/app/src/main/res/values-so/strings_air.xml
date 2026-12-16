@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">Koobiyee sawirka</string>
     <string name="air_msg_translate">Tarjun</string>
     <string name="air_msg_forward">Sii dir</string>
+    <string name="air_msg_save_to_saved">Ku keydi “Fariimaha la keydiyay”</string>
+    <string name="air_msg_saved_to_saved">Waxaa lagu keydiyay “Fariimaha la keydiyay”</string>
     <string name="air_msg_select">Dooro</string>
     <string name="air_msg_pinned_title">Fariinta kor ku taal</string>
     <string name="air_msg_pinned_count_format">Fariinta kor ku taal %1$d ka mid ah %2$d</string>

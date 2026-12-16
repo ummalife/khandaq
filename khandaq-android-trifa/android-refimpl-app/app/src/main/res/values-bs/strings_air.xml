@@ -663,6 +663,8 @@
     <string name="air_msg_copy_photo">Kopiraj fotografiju</string>
     <string name="air_msg_translate">Prevedi</string>
     <string name="air_msg_forward">Proslijedi</string>
+    <string name="air_msg_save_to_saved">Sačuvaj u „Sačuvane poruke“</string>
+    <string name="air_msg_saved_to_saved">Sačuvano u „Sačuvane poruke“</string>
     <string name="air_msg_select">Označi</string>
     <string name="air_msg_pinned_title">Zakačena poruka</string>
     <string name="air_msg_pinned_count_format">Zakačena poruka %1$d od %2$d</string>

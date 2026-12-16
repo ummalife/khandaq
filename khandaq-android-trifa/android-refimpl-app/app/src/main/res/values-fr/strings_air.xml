@@ -663,6 +663,8 @@
     <string name="air_msg_copy_photo">Copier la photo</string>
     <string name="air_msg_translate">Traduire</string>
     <string name="air_msg_forward">Transférer</string>
+    <string name="air_msg_save_to_saved">Enregistrer dans « Messages enregistrés »</string>
+    <string name="air_msg_saved_to_saved">Enregistré dans « Messages enregistrés »</string>
     <string name="air_msg_select">Sélectionner</string>
     <string name="air_msg_pinned_title">Message épinglé</string>
     <string name="air_msg_pinned_count_format">Message épinglé %1$d sur %2$d</string>

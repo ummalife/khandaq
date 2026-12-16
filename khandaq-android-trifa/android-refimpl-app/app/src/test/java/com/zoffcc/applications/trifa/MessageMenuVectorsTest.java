@@ -125,6 +125,8 @@ public class MessageMenuVectorsTest
         // Every message of Saved Messages is ours (the popup: direction 1).
         facts.own = "saved".equals(chat) || bool(f, "ours", false);
         facts.group = "group".equals(chat);
+        // The popup: FavoritesChatHelper.isFavoritesChat of the person's key (version 2, Save to Saved Messages).
+        facts.saved = "saved".equals(chat);
         facts.hasText = bool(f, "words", false);
         facts.isText = "text".equals(kind);
         facts.hasLink = facts.hasText && bool(f, "link", false);
@@ -173,6 +175,8 @@ public class MessageMenuVectorsTest
                 return "translate";
             case FORWARD:
                 return "forward";
+            case SAVE_TO_SAVED:
+                return "saveToSaved";
             case DOWNLOAD_ALL:
                 return "downloadAll";
             case SAVE_ALL:

@@ -663,6 +663,8 @@
     <string name="air_msg_copy_photo">Copiar foto</string>
     <string name="air_msg_translate">Traduzir</string>
     <string name="air_msg_forward">Encaminhar</string>
+    <string name="air_msg_save_to_saved">Salvar em “Mensagens salvas”</string>
+    <string name="air_msg_saved_to_saved">Salvo em “Mensagens salvas”</string>
     <string name="air_msg_select">Selecionar</string>
     <string name="air_msg_pinned_title">Mensagem fixada</string>
     <string name="air_msg_pinned_count_format">Mensagem fixada %1$d de %2$d</string>

@@ -18,6 +18,7 @@ import static com.zoffcc.applications.trifa.AirMessageMenu.Item.FORWARD;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.PIN;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPLY;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.REPORT;
+import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SAVE_TO_SAVED;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.SELECT;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.TRANSLATE;
 import static com.zoffcc.applications.trifa.AirMessageMenu.Item.UNPIN;
@@ -40,7 +41,7 @@ public class AirMessageMenuTest
     @Test
     public void our_own_text_gets_telegrams_items_in_telegrams_order()
     {
-        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT),
+        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
                      AirMessageMenu.items(text(true, false)));
     }
 
@@ -49,12 +50,12 @@ public class AirMessageMenuTest
     {
         final AirMessageMenu.Facts direct = text(false, false);
         direct.canEdit = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
                      AirMessageMenu.items(direct));
 
         final AirMessageMenu.Facts group = text(false, true);
         group.canReport = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, REPORT, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, REPORT, SELECT),
                      AirMessageMenu.items(group));
         // Report is for someone else's message only, and only where HelperMessageReport offers it.
         final AirMessageMenu.Facts ownInGroup = text(true, true);
@@ -72,7 +73,8 @@ public class AirMessageMenuTest
     {
         final AirMessageMenu.Facts facts = text(true, false);
         facts.canTranslate = false;
-        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, FORWARD, DELETE, SELECT), AirMessageMenu.items(facts));
+        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
+                     AirMessageMenu.items(facts));
     }
 
     @Test
@@ -99,11 +101,36 @@ public class AirMessageMenuTest
         file.canReply = true;
         file.canPin = true;
         file.fileHere = true;
-        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, DELETE, SELECT), AirMessageMenu.items(file));
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_TO_SAVED, DELETE, SELECT), AirMessageMenu.items(file));
         file.hasText = true;
         file.canTranslate = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
                      AirMessageMenu.items(file));
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): Save to Saved Messages right after Forward, wherever
+     * Forward is, and never in Saved Messages, where the message is kept already.
+     */
+    @Test
+    public void save_to_saved_messages_follows_forward_but_not_in_saved_messages()
+    {
+        final AirMessageMenu.Facts note = text(true, false);
+        note.saved = true;
+        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT),
+                     AirMessageMenu.items(note));
+
+        // No Forward (a file that is not here), no Save to Saved Messages either.
+        final AirMessageMenu.Facts file = new AirMessageMenu.Facts();
+        file.canReply = true;
+        file.canPin = true;
+        assertFalse(AirMessageMenu.items(file).contains(SAVE_TO_SAVED));
+        file.fileHere = true;
+        assertEquals(Arrays.asList(REPLY, PIN, FORWARD, SAVE_TO_SAVED, DELETE, SELECT), AirMessageMenu.items(file));
+        // Whatever may be written: a group where we may only read keeps it, it writes nothing there.
+        final AirMessageMenu.Facts readOnly = text(false, true);
+        readOnly.canReply = false;
+        assertTrue(AirMessageMenu.items(readOnly).contains(SAVE_TO_SAVED));
     }
 
     @Test
@@ -127,7 +154,8 @@ public class AirMessageMenuTest
         final AirMessageMenu.Facts facts = text(true, false);
         facts.canReply = false;
         facts.canEdit = false;
-        assertEquals(Arrays.asList(PIN, COPY_TEXT, TRANSLATE, FORWARD, DELETE, SELECT), AirMessageMenu.items(facts));
+        assertEquals(Arrays.asList(PIN, COPY_TEXT, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
+                     AirMessageMenu.items(facts));
         // Edit is never offered on someone else's message, whatever the selection says.
         facts.own = false;
         facts.canEdit = true;
@@ -140,13 +168,15 @@ public class AirMessageMenuTest
     {
         final AirMessageMenu.Facts own = text(true, false);
         own.hasLink = true;
-        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, SELECT),
+        assertEquals(Arrays.asList(REPLY, EDIT, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE,
+                                   SELECT),
                      AirMessageMenu.items(own));
 
         final AirMessageMenu.Facts group = text(false, true);
         group.hasLink = true;
         group.canReport = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, REPORT, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, REPORT,
+                                   SELECT),
                      AirMessageMenu.items(group));
 
         // Words without a link: no Copy link, in a chat with a person and in a group.
@@ -182,18 +212,20 @@ public class AirMessageMenuTest
         photo.canTranslate = true;
         photo.fileHere = true;
         photo.photoHere = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, DELETE, SELECT), AirMessageMenu.items(photo));
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, SAVE_TO_SAVED, DELETE, SELECT),
+                     AirMessageMenu.items(photo));
         // Someone else's in a group: the same place, Report before Select.
         photo.own = false;
         photo.group = true;
         photo.canReport = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, DELETE, REPORT, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_PHOTO, FORWARD, SAVE_TO_SAVED, DELETE, REPORT, SELECT),
                      AirMessageMenu.items(photo));
 
         // With a caption its words are copied, not the photo, as on iOS.
         photo.hasText = true;
         photo.hasLink = true;
-        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, DELETE, REPORT, SELECT),
+        assertEquals(Arrays.asList(REPLY, PIN, COPY_TEXT, COPY_LINK, TRANSLATE, FORWARD, SAVE_TO_SAVED, DELETE, REPORT,
+                                   SELECT),
                      AirMessageMenu.items(photo));
 
         // An album: its caption, or nothing to copy; never Copy Photo.

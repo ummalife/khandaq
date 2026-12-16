@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">انځور کاپي کړئ</string>
     <string name="air_msg_translate">ژباړل</string>
     <string name="air_msg_forward">وړاندې لېږل</string>
+    <string name="air_msg_save_to_saved">«ساتل شوي پیغامونه» ته خوندي کړئ</string>
+    <string name="air_msg_saved_to_saved">«ساتل شوي پیغامونه» ته خوندي شو</string>
     <string name="air_msg_select">ټاکل</string>
     <string name="air_msg_pinned_title">پن شوی پیغام</string>
     <string name="air_msg_pinned_count_format">پن شوی پیغام %1$d له %2$d څخه</string>

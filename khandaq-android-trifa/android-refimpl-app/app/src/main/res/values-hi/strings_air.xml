@@ -649,6 +649,8 @@
     <string name="air_msg_copy_photo">फ़ोटो कॉपी करें</string>
     <string name="air_msg_translate">अनुवाद करें</string>
     <string name="air_msg_forward">फ़ॉरवर्ड करें</string>
+    <string name="air_msg_save_to_saved">“सेव किए गए मैसेज” में सेव करें</string>
+    <string name="air_msg_saved_to_saved">“सेव किए गए मैसेज” में सेव हो गया</string>
     <string name="air_msg_select">चुनें</string>
     <string name="air_msg_pinned_title">पिन किया गया मैसेज</string>
     <string name="air_msg_pinned_count_format">पिन किया गया मैसेज, %2$d में से %1$d</string>

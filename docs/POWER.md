@@ -285,3 +285,58 @@ Across these rows, and counted in them already:
    - Then the onion is not announced, and toxcore announces every 3 s (`ANNOUNCE_INTERVAL_NOT_ANNOUNCED`) in place of
      every 15 s.
    - On a network where the phone is announced, this row may be up to five times smaller.
+
+### Android: a text wakes the loop, and the economy pace on the idle chat list (inbox #87, 16.12.2026)
+
+Point 2 above, and a wake found on the way.
+
+**What changed.**
+
+- A text that comes from a friend holds the full pace from the tick that reads it (`Wake.MESSAGE`). Before, the
+  Message table's write held it, and that write comes on another thread, a tick later.
+- The economy pace also while the chat list is the only screen of ours that is started. A chat, a call or any other
+  screen of ours brings the full pace back at once and keeps it while it is open; coming back to the list holds it
+  30 s.
+
+**The run.** The same bench, debug builds, two emulator windows with the strict gate:
+
+- le-1: master with the keepalive change, then the economy pace on the list alone installed over it.
+- le-2: master in the background, then both changes.
+- Each phase: 8 texts from the six contacts in turn, 40 s apart on the list and in the background (more than the
+  30 s a text holds), 15 s apart in an open chat with one of them. In le-2's background 4.
+- A text's delay: from the contact's send (the Mac's clock) to the app reading it (logcat, the emulator's clock less
+  its offset, measured over adb to about 15 ms). The receipt: from the send to the receipt at the contact, on the
+  Mac's clock alone.
+
+| Where | Build | Text read: median | mean | at most | Receipt: median | least | most |
+|---|---|---|---|---|---|---|---|
+| the list | master | 31 ms | 28 | 54 | 112 ms | 101 | 176 |
+| the list | the list's pace (le-1) | 106 | 107 | 213 | 345 | 67 | 1067 |
+| the list | both (le-2) | 164 | 146 | 230 | 527 | 165 | 1041 |
+| a chat | master | 26 | 23 | 34 | 116 | 110 | 1070 |
+| a chat | the list's pace (le-1) | 17 | 14 | 26 | 114 | 110 | 963 |
+| a chat | both (le-2) | 10 | 12 | 38 | 57 | 50 | 1068 |
+| the background | master (le-2) | 133 | 134 | 224 | 557 | 331 | 806 |
+| the background | both (le-2) | 20 | 19 | 25 | 335 | 53 | 816 |
+
+**What it shows.**
+
+- On the idle list a text is read about 0.1 s later, at most 0.23 s. An open chat is as before: the loop wakes 18.6
+  times a second there.
+- `Wake.MESSAGE` halves the receipt at the full pace: 57 ms in place of 116 in a chat.
+- **A known price:** at the economy pace the sender's receipt comes after about 0.5 s, up to 1 s, on the idle list
+  as in the background since task 10. toxcore decides it, not our sleep:
+  - the receiver acknowledges with a request packet (`net_crypto.c`, `send_crypto_packets`);
+  - it sends one at once only when it counts more than 4 packets a second (`CRYPTO_PACKET_MIN_RATE`), counted over
+    the time between two iterations;
+  - at the economy pace that time is 250 ms or more, and one packet in 250 ms is 4.0, which is not more than 4;
+  - so the receipt waits for the request that goes once a second (`CRYPTO_SEND_PACKET_INTERVAL`).
+- Receipts of about 1 s come at the full pace too, now and then, before and after (one in nearly every chat phase):
+  the same timer, not the economy pace.
+
+**What it does not show.**
+
+- The emulator and the closed network above; 8 texts a phase (4 in le-2's background).
+- The saving of the idle list itself: each text held the full pace 30 s of every 40.
+- In le-2's background with both changes, after the list and the chat, the four texts were read at once, as at the
+  full pace, though the loop slept at the economy pace between them. Not explained in that window.

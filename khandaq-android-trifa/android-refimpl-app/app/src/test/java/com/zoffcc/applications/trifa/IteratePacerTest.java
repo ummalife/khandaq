@@ -7,8 +7,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (power, task 10, P1): the tox loop sleeps a quarter of a second in the background or with the screen off,
- * and only while nothing needs it faster; every event that does brings the old cadence back at once.
+ * KHANDAQ (power, task 10, P1): the tox loop sleeps a quarter of a second in the background, with the screen off or
+ * (PWR-01) on the chat list alone, and only while nothing needs it faster; every event that does brings the old
+ * cadence back at once.
  */
 public class IteratePacerTest
 {
@@ -117,7 +118,7 @@ public class IteratePacerTest
     }
 
     @Test
-    public void in_front_with_the_screen_on_it_never_is()
+    public void in_front_with_the_screen_on_away_from_the_list_alone_it_never_is()
     {
         final IteratePacer pacer = new IteratePacer();
         pacer.setUiVisible(true, 0L);
@@ -199,6 +200,96 @@ public class IteratePacerTest
         assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(groups, T));
         pacer.wake(IteratePacer.Wake.NETWORK, T);
         assertEquals(20L, pacer.sleepMs(groups, T));
+    }
+
+    // ------------------------------------------------------------------ economy mode: the chat list alone (PWR-01)
+
+    /** In front with the screen on and the chat list alone on it, the holds of coming there over. */
+    private static IteratePacer onTheList()
+    {
+        final IteratePacer pacer = new IteratePacer();
+        pacer.setUiVisible(true, 0L);
+        pacer.setScreenOn(true, 0L);
+        pacer.setOnlyTheList(true, 0L);
+        return pacer;
+    }
+
+    @Test
+    public void the_chat_list_alone_on_the_screen_takes_the_economy_pace_once_nothing_holds()
+    {
+        final IteratePacer pacer = new IteratePacer();
+        pacer.setUiVisible(true, T);
+        pacer.setScreenOn(true, T);
+        pacer.setOnlyTheList(true, T);
+        assertEquals("coming to the list holds full mode", TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
+        assertEquals(IteratePacer.Mode.ECONOMY, pacer.lastMode());
+        assertTrue(pacer.describe().contains(" only_the_list=true ui_visible=true screen_on=true"));
+    }
+
+    @Test
+    public void an_open_chat_or_any_other_screen_is_full_mode_at_once_and_for_as_long_as_it_is_open()
+    {
+        final IteratePacer pacer = onTheList();
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T));
+        pacer.setOnlyTheList(false, T);
+        for (long t = T; t < T + 10 * IteratePacer.HOLD_MS; t += IteratePacer.HOLD_MS)
+        {
+            assertEquals(TOX, pacer.sleepMs(quiet(), t));
+            assertEquals(IteratePacer.Mode.FULL, pacer.lastMode());
+        }
+    }
+
+    @Test
+    public void back_on_the_list_from_a_chat_holds_full_mode_half_a_minute()
+    {
+        final IteratePacer pacer = onTheList();
+        pacer.setOnlyTheList(false, T);
+        pacer.setOnlyTheList(true, T + 60_000L);
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + 60_000L));
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + 60_000L + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + 60_000L + IteratePacer.HOLD_MS));
+        // told again that it is alone, it does not hold again
+        pacer.setOnlyTheList(true, T + 200_000L);
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + 200_000L));
+    }
+
+    @Test
+    public void on_the_list_what_keeps_the_background_at_full_speed_keeps_the_list_too()
+    {
+        final IteratePacer pacer = onTheList();
+        final IteratePacer.Facts call = quiet();
+        call.callActive = true;
+        assertEquals(10L, pacer.sleepMs(call, T));
+        final IteratePacer.Facts sending = quiet();
+        sending.sending = true;
+        assertEquals(TOX, pacer.sleepMs(sending, T));
+        final IteratePacer.Facts file = quiet();
+        file.sinceIncomingFileMs = IteratePacer.HOLD_MS - 1L;
+        assertEquals(TOX, pacer.sleepMs(file, T));
+        final IteratePacer.Facts written = quiet();
+        written.messagesWritten = true;
+        assertEquals("a text that came holds the full mode", TOX, pacer.sleepMs(written, T));
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
+        pacer.wake(IteratePacer.Wake.USER, T + IteratePacer.HOLD_MS);
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
+        pacer.setEnabled(false);
+        assertEquals("the owner's switch", TOX, pacer.sleepMs(quiet(), T + 10 * IteratePacer.HOLD_MS));
+    }
+
+    @Test
+    public void the_list_in_the_background_is_no_list_on_the_screen()
+    {
+        // the app goes to the background from the list: the economy mode as before, and back on the list a hold
+        final IteratePacer pacer = onTheList();
+        pacer.setUiVisible(false, T);
+        pacer.setOnlyTheList(false, T);
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T));
+        pacer.setUiVisible(true, T + 1_000L);
+        pacer.setOnlyTheList(true, T + 1_000L);
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + 1_000L + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + 1_000L + IteratePacer.HOLD_MS));
     }
 
     // ------------------------------------------------------------------ economy mode: leaving

@@ -387,6 +387,30 @@ public class PowerWiringTest
     }
 
     @Test
+    public void the_pacer_knows_when_the_chat_list_is_alone_on_the_screen()
+    {
+        // PWR-01 (inbox #87): the economy pace on the list alone, never with a chat or another screen of ours started;
+        // the decisions are tested in IteratePacerTest
+        final String signals = code("trifa/PowerSignals.java");
+        final String started = bare(body(signals, "public void onActivityStarted("));
+        assertEquals("if(!isTheList(a)){startedBesidesTheList++;}if(started++==0){pacer.setUiVisible(true,"
+                     + "SystemClock.elapsedRealtime());sleeper.wake();}onlyTheListChanged();", started);
+        final String stopped = bare(body(signals, "public void onActivityStopped("));
+        assertEquals("if(!isTheList(a)){startedBesidesTheList=Math.max(0,startedBesidesTheList-1);}"
+                     + "started=Math.max(0,started-1);if(started==0){pacer.setUiVisible(false,"
+                     + "SystemClock.elapsedRealtime());}onlyTheListChanged();", stopped);
+        assertEquals("returnainstanceofMainActivity;", bare(body(signals, "static boolean isTheList(")));
+        assertEquals("finalbooleanonly=(started>0)&&(startedBesidesTheList==0);"
+                     + "pacer.setOnlyTheList(only,SystemClock.elapsedRealtime());"
+                     + "if(onlyTheList&&!only){sleeper.wake();}onlyTheList=only;",
+                     bare(body(signals, "private static void onlyTheListChanged()")));
+        // every chat opens in a screen of its own, so a chat started is never the list
+        assertTrue(bare(code("trifa/MessageListActivity.java")).contains("publicclassMessageListActivityextends"));
+        assertFalse(bare(code("trifa/MessageListActivity.java")).contains("extendsMainActivity"));
+        assertFalse(bare(code("trifa/GroupMessageListActivity.java")).contains("extendsMainActivity"));
+    }
+
+    @Test
     public void only_a_group_with_trouble_asks_for_the_fast_loop_and_the_maintenance_pass_tells_which()
     {
         final String group = code("trifa/HelperGroup.java");

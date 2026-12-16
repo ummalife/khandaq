@@ -35,6 +35,10 @@ final class PowerSignals
 
     /** Our screens that are started; main thread only. */
     private static int started = 0;
+    /** Of them, the ones that are not the chat list (MainActivity): a chat, a call, any other; main thread only. */
+    private static int startedBesidesTheList = 0;
+    /** Whether the chat list was alone on the screen at the last change; main thread only. */
+    private static boolean onlyTheList = false;
     /** The Message table's write count at the last tick; tox thread only. */
     private static long seen_direct_message_writes = -1L;
 
@@ -79,21 +83,31 @@ final class PowerSignals
             @Override
             public void onActivityStarted(@NonNull final Activity a)
             {
+                if (!isTheList(a))
+                {
+                    startedBesidesTheList++;
+                }
                 if (started++ == 0)
                 {
                     pacer.setUiVisible(true, SystemClock.elapsedRealtime());
                     sleeper.wake();
                 }
+                onlyTheListChanged();
             }
 
             @Override
             public void onActivityStopped(@NonNull final Activity a)
             {
+                if (!isTheList(a))
+                {
+                    startedBesidesTheList = Math.max(0, startedBesidesTheList - 1);
+                }
                 started = Math.max(0, started - 1);
                 if (started == 0)
                 {
                     pacer.setUiVisible(false, SystemClock.elapsedRealtime());
                 }
+                onlyTheListChanged();
             }
 
             @Override
@@ -121,6 +135,27 @@ final class PowerSignals
             {
             }
         });
+    }
+
+    /** The chat list: the main screen (MainActivity with AirFragment); every chat opens in a screen of its own. */
+    static boolean isTheList(@NonNull final Activity a)
+    {
+        return a instanceof MainActivity;
+    }
+
+    /**
+     * KHANDAQ (PWR-01, inbox #87): the chat list alone on the screen may take the economy pace; a chat or any other
+     * screen of ours that opens ends it at once. Main thread only.
+     */
+    private static void onlyTheListChanged()
+    {
+        final boolean only = (started > 0) && (startedBesidesTheList == 0);
+        pacer.setOnlyTheList(only, SystemClock.elapsedRealtime());
+        if (onlyTheList && !only)
+        {
+            sleeper.wake();
+        }
+        onlyTheList = only;
     }
 
     /** An event that wants the tox loop at full speed now. Any thread. */

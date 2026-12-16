@@ -141,8 +141,10 @@ final class ForwardLineLog {
                                    aside: false)
         }
         let text = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text
-        let aside = message.groupPrivateMessage || message.groupSystemMessage
-            || message.messageText?.type == .action || PushPreviewText.isLocation(text ?? "")
+        // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): only a private message and a place are passed
+        // over, as the reference of tools/forwards passes them; an action is a text of its author as any other. A
+        // service line is a text of no member, never a line.
+        let aside = message.groupPrivateMessage || message.groupSystemMessage || PushPreviewText.isLocation(text ?? "")
         return ForwardLine.Row(isFile: false, author: author, ms: ms, id: idOf(message, isGroup: isGroup), text: text,
                                aside: aside)
     }

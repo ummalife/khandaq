@@ -906,6 +906,70 @@ final class ForwardVectorsTests: XCTestCase {
                        "the line alerts, the photo does not, or the plain text is kept silent")
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): in a group the line of a member's forwarded file is
+    /// their first text after it, a private message and a place passed over, as the reference of tools/forwards passes
+    /// them; an action of theirs is a text as any other, no line, after which the file has none; a service line is no
+    /// member's text. The row of each as the app reads it, the search and the alerts. An action was passed over too.
+    func testInAGroupOnlyAPrivateMessageAndAPlaceArePassedOverToTheLine() throws {
+        let key = String(repeating: "3C7C", count: 16)
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: try XCTUnwrap(ForwardLine.newForwardId()),
+                                                       index: ForwardLine.fileIndex))
+        let start = Date().timeIntervalSince1970
+        var made = 0
+        func row(_ words: String?, isPrivate: Bool = false, isAction: Bool = false,
+                 isService: Bool = false) throws -> OCTMessageAbstract {
+            let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            if let words = words {
+                let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+                text.text = words
+                text.type = isAction ? .action : .normal
+                message.messageText = text
+            }
+            else {
+                let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+                file.fileName = "sea.jpg"
+                file.fileType = .ready
+                file.groupMsgIdHashHex = fileTag
+                file.groupSenderPubkey = key
+                message.messageFile = file
+            }
+            message.chatUniqueIdentifier = "G"
+            if isService {
+                message.groupSystemMessage = true
+            }
+            else {
+                message.groupSenderPeerId = 7
+                message.groupPrivatePeerPubkey = key
+                message.groupPrivateMessage = isPrivate
+            }
+            message.dateInterval = start + TimeInterval(made) * 0.5
+            made += 1
+            return message
+        }
+        let line = ForwardHeaders.mark + "Forwarded from Bilal\nThe sea"
+        let passed = try [row(nil), row("Salam", isPrivate: true), row("khandaq-location:41.00000,29.00000"),
+                          row("Bilal joined", isService: true), row(line)]
+        made = 0
+        let stopped = try [row(nil), row("waves", isAction: true), row(line)]
+        let read = { (messages: [OCTMessageAbstract]) -> [ForwardLine.Row?] in
+            messages.map { ForwardLineLog.row(of: $0, isGroup: true, withheld: { _ in false }) }
+        }
+        XCTAssertEqual(read(passed).map { $0?.aside }, [false, true, true, true, false])
+        XCTAssertEqual(read(stopped).map { $0?.aside }, [false, false, false], "an action is passed over")
+        XCTAssertEqual(ForwardLine.lineOf(read(passed), at: 0, isGroup: true), 4)
+        XCTAssertEqual(ForwardLine.linesOf(read(passed), isGroup: true), [4, nil, nil, nil, nil])
+        XCTAssertNil(ForwardLine.lineOf(read(stopped), at: 0, isGroup: true),
+                     "the text after an action is taken for the line")
+        XCTAssertEqual(ForwardLine.linesOf(read(stopped), isGroup: true), [nil, nil, nil])
+        for (messages, alerts) in [(passed, [true, true, true, true, false]), (stopped, [true, true, true])] {
+            let gate = ForwardLineAlertGate()
+            let alerted = messages.map { message in
+                gate.alerts(for: message, isGroup: true, nowMs: Int64((message.dateInterval * 1000).rounded()))
+            }
+            XCTAssertEqual(alerted, alerts)
+        }
+    }
+
     /// KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): every case of "unread", the unread rows of each
     /// chat in their order as the count reads them: a file and its line count once.
     func testEveryCaseOfTheUnread() throws {

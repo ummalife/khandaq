@@ -144,7 +144,7 @@ public class GroupFileNameMigrationTest
     }
 
     /** The statements of upgrade_db_schema_do that touch GroupMessage, by the step they belong to. */
-    private static TreeMap<Integer, List<String>> groupMessageSteps(final String main)
+    static TreeMap<Integer, List<String>> groupMessageSteps(final String main)
     {
         final String body = ChatPinsTest.body(main, "static void upgrade_db_schema_do(int old_version, int new_version)");
         final TreeMap<Integer, List<String>> steps = new TreeMap<>();
@@ -185,7 +185,7 @@ public class GroupFileNameMigrationTest
     }
 
     /** A value for every column the table asks one of with no default. */
-    private static ContentValues required(final SQLiteDatabase db)
+    static ContentValues required(final SQLiteDatabase db)
     {
         final ContentValues values = new ContentValues();
         try (Cursor c = db.rawQuery("PRAGMA table_info(GroupMessage)", null))

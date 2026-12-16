@@ -250,7 +250,7 @@ public class PinActivity extends AirScreenActivity
         return MODE_UNLOCK.equals(mode) || MODE_OPEN.equals(mode);
     }
 
-    /** The lock has no header, so no line under it; setting a PIN keeps both, as the other settings. */
+    /** The lock has no header, so no band; setting a PIN keeps the closed header of the other settings. */
     @Override
     protected boolean headerRule()
     {
@@ -516,6 +516,8 @@ public class PinActivity extends AirScreenActivity
     {
         final int ground = AirUi.color(this, R.color.kq_lock_top);
         findViewById(R.id.air_screen_root).setBackgroundColor(ground);
+        // Edge to edge the bars are clear over the content frame (AirScreenActivity.styleWindow).
+        findViewById(android.R.id.content).setBackgroundColor(ground);
         final Window window = getWindow();
         window.setStatusBarColor(ground);
         window.setNavigationBarColor(ground);

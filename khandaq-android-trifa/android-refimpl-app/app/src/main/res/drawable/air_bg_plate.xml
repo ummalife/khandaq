@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A settings plate: rows sit flush on the surface, the card radius around them. -->
+<!-- A settings plate: rows sit flush on the surface, the card radius around them (redesign v2: the kit's card on
+     the phone, kq_radius_card_phone). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="?attr/kqSurface" />
-    <corners android:radius="@dimen/kq_radius_card" />
+    <corners android:radius="@dimen/kq_radius_card_phone" />
 </shape>

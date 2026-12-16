@@ -16,16 +16,12 @@
         android:id="@+id/air_screen_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/kqBg"
-        android:minHeight="?attr/actionBarSize"
+        android:background="?attr/kqSurface"
+        android:minHeight="@dimen/kq_size_bar_android"
+        app:buttonGravity="center_vertical"
+        app:maxButtonHeight="@dimen/kq_size_target_android"
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
-
-    <View
-        android:id="@+id/air_screen_rule"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/kq_stroke_hairline"
-        android:background="?attr/kqLine" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/air_long_text_list"

@@ -25,4 +25,9 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
         <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the title in the kit's Android bar, display size at the medium weight. -->
+    <style name="TextAppearance.KQ.Air.BarTitle" parent="TextAppearance.KQ.Display">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+    </style>
 </resources>

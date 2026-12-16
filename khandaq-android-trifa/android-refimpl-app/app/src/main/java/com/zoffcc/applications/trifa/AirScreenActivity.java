@@ -62,7 +62,7 @@ abstract class AirScreenActivity extends KqActivity
             bar.setTitle(screenTitle());
         }
         final int ink = AirUi.color(this, R.color.kq_ink);
-        toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Heading);
+        toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);
         toolbar.setTitleTextColor(ink);
         final Drawable navigation = toolbar.getNavigationIcon();
         if (navigation != null)
@@ -71,7 +71,7 @@ abstract class AirScreenActivity extends KqActivity
         }
         if (!headerRule())
         {
-            findViewById(R.id.air_screen_rule).setVisibility(View.GONE);
+            toolbar.setBackgroundColor(AirUi.color(this, R.color.kq_bg));
         }
         column = findViewById(R.id.air_screen_column);
         keepTextMeasure(findViewById(R.id.air_screen_root), column, findViewById(R.id.air_screen_bottom));
@@ -79,9 +79,9 @@ abstract class AirScreenActivity extends KqActivity
     }
 
     /**
-     * Whether a hairline closes the header, as under the Air header and the conversation's, and as the
-     * opaque navigation bar on iOS draws it: content the keyboard lifts slides under a drawn edge. The
-     * first-launch and sign-in pages keep an open header, as LoginCoordinator on iOS does.
+     * Whether the header is closed, the kit's bar (redesign v2): a band of the surface over the page's ground,
+     * the system bars on the same surface; content the keyboard lifts slides under its edge. False keeps an
+     * open header on the page's ground, as the first-launch and sign-in pages had it before their redesign.
      */
     protected boolean headerRule()
     {
@@ -131,14 +131,24 @@ abstract class AirScreenActivity extends KqActivity
         });
     }
 
+    /**
+     * The system bars in the header's colour: the surface under a closed header, the page's ground under an open
+     * one. Edge to edge (Android 15 and later) the bars are clear over the content frame, whose padding
+     * (ViewUtil.applyImeBottomInsets) shows its background there, so the frame takes the same colour.
+     */
     @SuppressWarnings("deprecation")
     private void styleWindow()
     {
-        final int page = AirUi.color(this, R.color.kq_bg);
+        final int ground = AirUi.color(this, headerRule() ? R.color.kq_surface : R.color.kq_bg);
         final boolean night = HelperGeneric.is_nightmode_active(this);
         final Window window = getWindow();
-        window.setStatusBarColor(page);
-        window.setNavigationBarColor(page);
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
+        final View frame = findViewById(android.R.id.content);
+        if (frame != null)
+        {
+            frame.setBackgroundColor(ground);
+        }
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);

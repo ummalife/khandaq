@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     KHANDAQ (redesign, Air): a screen reached from settings or a dossier. The header with the way back
-    and the title, then one scrolling column the screen fills in code (AirScreenActivity).
+    and the title, then one scrolling column the screen fills in code (AirScreenActivity). Redesign v2: the
+    header is the kit's bar, a 64dp band of the surface over the page's ground; the change of ground is
+    its edge, with no line under it (AirScreenActivity.headerRule keeps an open header where asked).
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -15,19 +17,12 @@
         android:id="@+id/air_screen_toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/kqBg"
-        android:minHeight="?attr/actionBarSize"
+        android:background="?attr/kqSurface"
+        android:minHeight="@dimen/kq_size_bar_android"
+        app:buttonGravity="center_vertical"
+        app:maxButtonHeight="@dimen/kq_size_target_android"
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
-
-    <!-- The line that closes the header, as under the Air header and the conversation's, and as the
-         opaque navigation bar on iOS draws it: a form the keyboard lifts slides under an edge.
-         The first-launch and sign-in pages leave it out (AirScreenActivity.headerRule). -->
-    <View
-        android:id="@+id/air_screen_rule"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/kq_stroke_hairline"
-        android:background="?attr/kqLine" />
 
     <ScrollView
         android:id="@+id/air_screen_scroll"

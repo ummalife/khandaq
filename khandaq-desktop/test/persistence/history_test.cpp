@@ -22,7 +22,9 @@
 #include "src/core/toxfile.h"
 #include "src/core/toxpk.h"
 #include "src/model/air/airautodeletepeople.h"
+#include "src/model/air/airchatfiles.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/chathistory.h"
 #include "src/model/systemmessage.h"
 #include "src/persistence/db/rawdatabase.h"
@@ -31,6 +33,7 @@
 
 #include <QApplication>
 #include <QDateTime>
+#include <QDir>
 #include <QTemporaryDir>
 #include <QTemporaryFile>
 #include <QtTest/QtTest>
@@ -185,6 +188,8 @@ private slots:
     void aMarkGoesWithItsRowAndANumberGivenAgainHasNone();
     void ourTextsThatWaitedAreMarkedByTheirWordsAndTime();
     void theFirstRunThatKeptMarksIsKeptAndAnEraseStartsItAgain();
+    void aGroupThatGoesTakesTheFilesTheAppHoldsForIt();
+    void theWidgetTakesTheFilesOfAGroupItDeletes();
 
 private:
     /** The one file of the chat, as a later start reads it. */
@@ -1994,6 +1999,118 @@ void TestHistory::theFirstRunThatKeptMarksIsKeptAndAnEraseStartsItAgain()
     QVERIFY(history->firstHandSince() <= QDateTime::currentSecsSinceEpoch());
     restart();
     QVERIFY(history->firstHandSince() >= before);
+}
+
+/**
+ * KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): a group deleted takes from the
+ * disk what the app holds for it, by the rule of the files of a message that ends
+ * (docs/AUTO-DELETE.md section 7, rule 2): a file that came, still where the app left it as it left
+ * it, and a copy the app made to send one. A file the person changed, one whose place they chose,
+ * one whose row keeps no stamp, their own original, a copy another chat still goes to and a file
+ * of another chat stay; nothing goes while the history still holds the group.
+ */
+void TestHistory::aGroupThatGoesTakesTheFilesTheAppHoldsForIt()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString mediaRoot = dir.path() + QStringLiteral("/media/");
+    const QString sent = Air::MediaClean::sentFolder(mediaRoot) + QStringLiteral("/");
+    QVERIFY(QDir().mkpath(sent));
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Downloads"))));
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("Desktop"))));
+    const QString came = dir.filePath(QStringLiteral("Downloads/came.jpg"));
+    const QString changed = dir.filePath(QStringLiteral("Downloads/changed.jpg"));
+    const QString chosen = dir.filePath(QStringLiteral("Downloads/chosen.jpg"));
+    const QString unstamped = dir.filePath(QStringLiteral("Downloads/unstamped.jpg"));
+    const QString copy = sent + QStringLiteral("photo_1.jpg");
+    const QString shared = sent + QStringLiteral("photo_2.jpg");
+    const QString original = dir.filePath(QStringLiteral("Desktop/notes.pdf"));
+    const QString theirs = dir.filePath(QStringLiteral("Downloads/maryam.jpg"));
+    const QStringList all{came, changed, chosen, unstamped, copy, shared, original, theirs};
+    for (const QString& path : all) {
+        QFile made(path);
+        QVERIFY(made.open(QIODevice::WriteOnly));
+        QCOMPARE(made.write("fifteen bytes.."), qint64(15));
+    }
+    const QDateTime day = QDateTime::fromMSecsSinceEpoch(1764583200000);
+    int number = 0;
+    const auto add = [&](const ChatId& chat, const QString& path, ToxFile::FileDirection direction) {
+        ++number;
+        const QByteArray id = fileId.left(31) + char('0' + number);
+        history->addNewFileMessage(chat, id, QFileInfo(path).fileName(), path, 15,
+                                   direction == ToxFile::SENDING ? self : maryam,
+                                   day.addSecs(number), QStringLiteral("Name"), direction);
+        return id;
+    };
+    const QByteArray cameId = add(family, came, ToxFile::RECEIVING);
+    const QByteArray changedId = add(family, changed, ToxFile::RECEIVING);
+    const QByteArray chosenId = add(family, chosen, ToxFile::RECEIVING);
+    const QByteArray unstampedId = add(family, unstamped, ToxFile::RECEIVING);
+    add(family, copy, ToxFile::SENDING);
+    add(family, shared, ToxFile::SENDING);
+    add(family, original, ToxFile::SENDING);
+    // The copy forwarded to Maryam too, and a file of hers.
+    add(maryam, shared, ToxFile::SENDING);
+    const QByteArray theirsId = add(maryam, theirs, ToxFile::RECEIVING);
+    letRowsIn();
+    // As ChatHistory keeps a file of a group that came whole: what it was then.
+    for (const auto& kept : {std::make_pair(cameId, came), std::make_pair(changedId, changed),
+                             std::make_pair(theirsId, theirs)}) {
+        history->setFileFinished(kept.first, true, kept.second,
+                                 History::stampRecord(Air::fileStampAt(kept.second)));
+    }
+    history->setFileUnderway(family, chosenId, chosen, Air::fileStampAt(chosen), true);
+    history->setFileFinished(unstampedId, true, unstamped, QByteArray("hash"));
+    history->sync();
+    {
+        // The person wrote into one since.
+        QFile written(changed);
+        QVERIFY(written.open(QIODevice::Append));
+        QCOMPARE(written.write("!"), qint64(1));
+    }
+
+    const QVector<History::ChatFile> files = history->chatFiles(family);
+    QCOMPARE(files.size(), 7);
+    QVERIFY(Air::ChatFiles::removeGone(*history, family, files, mediaRoot).isEmpty());
+    for (const QString& path : all) {
+        QVERIFY2(QFile::exists(path), qPrintable(path));
+    }
+
+    history->removeChatHistory(family);
+    QStringList removed = Air::ChatFiles::removeGone(*history, family, files, mediaRoot);
+    removed.sort();
+    QCOMPARE(removed, QStringList({came, copy}));
+    for (const QString& path : all) {
+        QCOMPARE(QFile::exists(path), path != came && path != copy);
+    }
+}
+
+/**
+ * KHANDAQ (16.12.2026): the widget reads the files of a group it deletes while their rows are
+ * there, stops those under way while the group has its number, and takes from the disk what goes
+ * once the chat went (Air::ChatFiles::removeGone).
+ */
+void TestHistory::theWidgetTakesTheFilesOfAGroupItDeletes()
+{
+    QFile widget(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/widget/widget.cpp"));
+    QVERIFY(widget.open(QIODevice::ReadOnly));
+    const QString source = QString::fromUtf8(widget.readAll()).simplified();
+    const int start = source.indexOf(QStringLiteral("void Widget::deleteGroup(const GroupId& groupId) {"));
+    QVERIFY(start >= 0);
+    const int end = source.indexOf(QStringLiteral("void Widget::keepLeftGroup("), start);
+    QVERIFY(end > start);
+    const QString deletes = source.mid(start, end - start);
+    int at = -1;
+    for (const char* const step :
+         {"files = history->chatFiles(groupId);", "history->removeChatHistory(groupId);",
+          "core->dropGroupFileArrivals(static_cast<int>(g->getId()));",
+          "if (file.direction == ToxFile::SENDING) { core->cancelGroupFileSend(file.fileId); }",
+          "discardGroup(g, false, true);",
+          "Air::ChatFiles::removeGone(*history, groupId, files,"}) {
+        const int found = deletes.indexOf(QLatin1String(step));
+        QVERIFY2(found > at, step);
+        at = found;
+    }
 }
 
 int main(int argc, char* argv[])

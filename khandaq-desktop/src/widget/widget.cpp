@@ -111,6 +111,7 @@
 #include "src/model/group.h"
 #include "src/model/owngroupledger.h"
 #include "src/model/air/airautoaway.h"
+#include "src/model/air/airchatfiles.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airshare.h"
@@ -7180,11 +7181,31 @@ void Widget::deleteGroup(const GroupId& groupId)
     if (!g) {
         return;
     }
-    if (History* const history = profile.getHistory()) {
+    // KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): its files go from this device
+    // with it, read while their rows are here.
+    QVector<History::ChatFile> files;
+    History* const history = profile.getHistory();
+    if (history) {
+        files = history->chatFiles(groupId);
         history->removeChatHistory(groupId);
+    }
+    // Those under way stop first, while the group has its number: what comes of one goes with its
+    // scratch file, and one of ours never goes on.
+    if (!g->isLeft()) {
+        core->dropGroupFileArrivals(static_cast<int>(g->getId()));
+        for (const History::ChatFile& file : qAsConst(files)) {
+            if (file.direction == ToxFile::SENDING) {
+                core->cancelGroupFileSend(file.fileId);
+            }
+        }
     }
     // Left first while we are in it (discardGroup).
     discardGroup(g, false, true);
+    // Then its files, once nothing of its chat shows or plays them.
+    if (history) {
+        Air::ChatFiles::removeGone(*history, groupId, files,
+                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+    }
 }
 
 void Widget::keepLeftGroup(Group* g)

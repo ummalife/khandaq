@@ -289,6 +289,52 @@ public class GroupCaptionAfterOfferTest
         assertTrue(once.indexOf("rows.isEmpty()") < once.indexOf("MediaSendPreviewHelper.sendGroupCaption("));
     }
 
+    /**
+     * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): what a forward hands a group after a file goes once the
+     * file's line went (AirForwardSendTest.in_a_group_what_follows_a_file_waits_for_its_line): the queue lets it go
+     * when the caption of the batch went, sent or not, or at once when the batch has none or could stage nothing.
+     */
+    @Test
+    public void what_follows_a_forward_of_a_file_waits_for_its_caption()
+    {
+        final String queue = code("OutgoingAttachmentQueue.java");
+        final String once = body(queue, "void send()");
+        assertTrue(once.indexOf("released.run()") > once.indexOf("HelperGroup.flush_pending_group_messages(groupId)"));
+        assertTrue(once.contains("finally"));
+
+        final String stage = body(queue, "private static void stageGroupBatch(");
+        assertTrue(flat(stage).contains("new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows, "
+                                        + "released)"));
+        // With a caption only the caption lets it go; without one, at once.
+        final int watched = stage.indexOf("startGroupCaptionWatcher(pending, key);");
+        assertTrue(watched > 0);
+        assertTrue(stage.substring(watched, stage.indexOf("released.run();", watched)).contains("else"));
+        assertEquals(3, count(stage, "released.run();"));
+
+        assertTrue(flat(body(code("MediaSendPreviewHelper.java"), "static void sendForwardedMedia("))
+                           .contains("OutgoingAttachmentQueue.enqueueGroupUris(context, uris, groupId, false, caption, "
+                                     + "album, released)"));
+        final String forward = code("AirForwardSend.java");
+        assertTrue(flat(body(forward, "private static final class AppGroupWire"))
+                           .contains("groupId, going.plan, null, released)"));
+        assertTrue(forward.contains("toGroupInOrder(sends, new AppGroupWire(app, groupId), main::post)"));
+    }
+
+    private static String flat(final String text)
+    {
+        return text.replaceAll("\\s+", " ");
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int found = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length()))
+        {
+            found++;
+        }
+        return found;
+    }
+
     private static String code(final String name)
     {
         return AntispamOnRequestTest.code(source(name));

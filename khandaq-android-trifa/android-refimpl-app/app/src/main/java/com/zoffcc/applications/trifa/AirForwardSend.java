@@ -19,6 +19,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
@@ -611,6 +613,75 @@ final class AirForwardSend
         return outcomes;
     }
 
+    /**
+     * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): how a group is handed what a forward sends it: a text,
+     * after what it was handed before; the files of a piece with their text after them, its line or its caption
+     * ({@link #going}), and {@code released} run once that text went, or once the files are staged when it has none.
+     */
+    interface GroupWire
+    {
+        void text(String text);
+
+        void media(Piece piece, List<Uri> uris, Going going, Runnable released);
+    }
+
+    /** A piece a group takes, with those of its files that go there (none for a text). */
+    static final class GroupSend
+    {
+        final Piece piece;
+        final List<Uri> uris;
+
+        GroupSend(final Piece piece, final List<Uri> uris)
+        {
+            this.piece = piece;
+            this.uris = uris;
+        }
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): hands a group the pieces of a forward one after another:
+     * a text, then the next at once; a file or an album, then the next once its line or caption went. In a group a text
+     * has no id that ties it to its file: the first text of ours after a file's offer is its line, and nothing else of
+     * ours may go between the two. Every piece went at once before, and another file's offer, or a forwarded text, went
+     * between a file and its line. {@code next} runs each next piece, on the thread the first ran on.
+     */
+    static void toGroupInOrder(final List<GroupSend> sends, final GroupWire wire, final Executor next)
+    {
+        handFrom(sends, 0, wire, next);
+    }
+
+    private static void handFrom(final List<GroupSend> sends, final int index, final GroupWire wire,
+                                 final Executor next)
+    {
+        if (index >= sends.size())
+        {
+            return;
+        }
+        final AtomicBoolean handed = new AtomicBoolean(false);
+        final Runnable onward = () -> {
+            if (handed.compareAndSet(false, true))
+            {
+                next.execute(() -> handFrom(sends, index + 1, wire, next));
+            }
+        };
+        final GroupSend send = sends.get(index);
+        try
+        {
+            if (send.piece.kind == Piece.Kind.TEXT)
+            {
+                wire.text(send.piece.text);
+                onward.run();
+                return;
+            }
+            wire.media(send.piece, send.uris, going(send.piece, send.uris.size() == send.piece.files.size()), onward);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "toGroupInOrder:EE:" + e.getMessage());
+            onward.run();
+        }
+    }
+
     // ---- the app ----
 
     /**
@@ -921,7 +992,7 @@ final class AirForwardSend
                 OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
                         () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, going.text,
                                                                         MediaSendPreviewHelper.TARGET_FRIEND, friend,
-                                                                        null, going.plan, publicKey));
+                                                                        null, going.plan, publicKey, null));
                 went = true;
             }
             return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
@@ -937,33 +1008,56 @@ final class AirForwardSend
                 return new AirForwardTargets.Outcome(chat.id, chat.title, false, refusal);
             }
             final List<String> refusals = new ArrayList<>();
-            boolean went = false;
+            final List<GroupSend> sends = new ArrayList<>();
             for (final Piece piece : pieces)
             {
                 if (piece.kind == Piece.Kind.TEXT)
                 {
-                    final String text = piece.text;
-                    // After the files handed to the group before it: the same queue, in order.
-                    OutgoingAttachmentQueue.inGroupOrder(
-                            () -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, text));
-                    went = true;
+                    sends.add(new GroupSend(piece, Collections.emptyList()));
                     continue;
                 }
                 final List<Uri> uris = fitting(piece, true, refusals);
-                if (uris.isEmpty())
+                if (!uris.isEmpty())
                 {
-                    continue;
+                    sends.add(new GroupSend(piece, uris));
                 }
+            }
+            // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): one after another, a file's line before what
+            // follows it; the next ones on the main thread, as this one runs.
+            final Handler main = new Handler(Looper.getMainLooper());
+            toGroupInOrder(sends, new AppGroupWire(app, groupId), main::post);
+            return new AirForwardTargets.Outcome(chat.id, chat.title, !sends.isEmpty(), joined(refusals));
+        }
+
+        /** The app's way to a group: a text after the files handed to the group before it, files through its queue. */
+        private static final class AppGroupWire implements GroupWire
+        {
+            private final Context app;
+            private final String groupId;
+
+            AppGroupWire(final Context app, final String groupId)
+            {
+                this.app = app;
+                this.groupId = groupId;
+            }
+
+            @Override
+            public void text(final String text)
+            {
+                // After the files handed to the group before it: the same queue, in order.
+                OutgoingAttachmentQueue.inGroupOrder(() -> MediaSendPreviewHelper.sendGroupCaption(app, groupId, text));
+            }
+
+            @Override
+            public void media(final Piece piece, final List<Uri> uris, final Going going, final Runnable released)
+            {
                 // KHANDAQ (MED-25): a file goes as a file; a photo, a video, an album and a circle as media.
                 // KHANDAQ (inbox #171): with its line as the first text of ours after it (going).
-                final Going going = going(piece, uris.size() == piece.files.size());
                 OutgoingMedia.sendingAsFiles(piece.asFile ? uris : null,
                         () -> MediaSendPreviewHelper.sendForwardedMedia(app, uris, going.text,
                                                                         MediaSendPreviewHelper.TARGET_GROUP, -1,
-                                                                        groupId, going.plan, null));
-                went = true;
+                                                                        groupId, going.plan, null, released));
             }
-            return new AirForwardTargets.Outcome(chat.id, chat.title, went, joined(refusals));
         }
 
         /** Into Saved Messages, in order, off the main thread: a copy of each file is kept here. */

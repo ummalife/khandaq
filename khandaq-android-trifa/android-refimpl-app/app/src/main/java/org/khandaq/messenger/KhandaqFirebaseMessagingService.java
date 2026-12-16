@@ -1,5 +1,6 @@
 package org.khandaq.messenger;
 
+import android.content.Intent;
 import android.util.Log;
 
 import com.google.firebase.messaging.FirebaseMessagingService;
@@ -11,6 +12,20 @@ import androidx.annotation.NonNull;
 /** Receives FCM wake pushes and forwards token updates to TRIfA core. */
 public class KhandaqFirebaseMessagingService extends FirebaseMessagingService {
     private static final String TAG = "KhandaqFCM";
+
+    /**
+     * KHANDAQ (SEC-05; DESIGN-spaces.md 9.2, 10): a notification message that comes while the main space is at Off
+     * (kept by FCM while the phone was offline, or before the token's deletion went) goes no further: the SDK would
+     * draw "Khandaq", "New message" by itself. Notification delegation is off at Off, so it comes here.
+     */
+    @Override
+    public void handleIntent(@NonNull Intent intent) {
+        if (com.zoffcc.applications.trifa.PushOff.dropsWake(this, intent)) {
+            Log.i(TAG, "a notification message at Off dropped");
+            return;
+        }
+        super.handleIntent(intent);
+    }
 
     @Override
     public void onNewToken(@NonNull String token) {

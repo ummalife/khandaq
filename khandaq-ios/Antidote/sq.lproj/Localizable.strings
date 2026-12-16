@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "„Pa tekst“ tregon kush shkroi, pa fjalët. „Pa emrin e dërguesit“ shfaq fjalët pa emrin, grupin apo foton, megjithëse vetë fjalët mund të tregojnë kush i shkroi. „Joaktiv“ nuk shfaq asgjë për këtë profil.";
 
-"air_settings_notify_level_off_note" = "Me “Joaktiv”, një push nga një kontakt mund të shfaqë ende “Mesazh i ri”: iOS shfaq çdo push që mbërrin.";
 
 "air_settings_chat_sounds" = "Tingujt në bisedë";
 

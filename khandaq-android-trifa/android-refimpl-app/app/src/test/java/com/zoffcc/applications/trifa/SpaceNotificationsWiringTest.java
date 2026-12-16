@@ -42,9 +42,10 @@ public class SpaceNotificationsWiringTest
     {
         final String relay = code(JAVA + "HelperRelay.java");
         assertTrue(body(relay, "staticvoidown_push_token_load()").startsWith(
-                "{if(Spaces.secondLive()){TRIFAGlobals.global_notification_token=null;return;}"));
+                "{if(Spaces.secondLive()||PushOff.off){"
+                + "TRIFAGlobals.global_notification_token=null;return;}"));
         assertTrue(body(relay, "publicstaticvoidapply_notification_token_auto(").startsWith(
-                "{if(Spaces.secondLive()){return;}"));
+                "{if(Spaces.secondLive()||PushOff.off){return;}"));
         assertTrue(body(code(JAVA + "MainApplication.java"), "publicvoidonCreate()").contains(
                 "if(!Spaces.secondLive()){org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);}"));
         assertTrue(code(KQ + "KhandaqFirebaseMessagingService.java").contains(

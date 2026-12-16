@@ -388,10 +388,11 @@ public class HelperRelay
 
     static void own_push_token_load()
     {
-        if (Spaces.secondLive())
+        if (Spaces.secondLive() || PushOff.off)
         {
             // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space has no push address until R2, so it
             // gives contacts none, wakes no relay and sends no presence or wake set; with it closed it gets nothing.
+            // KHANDAQ (SEC-05): nor the main space at Off (PushOff).
             TRIFAGlobals.global_notification_token = null;
             return;
         }
@@ -509,9 +510,10 @@ public class HelperRelay
     /** Apply FCM/push token silently — no user dialog (Khandaq 0.2 embedded FCM). */
     public static void apply_notification_token_auto(final String token)
     {
-        if (Spaces.secondLive())
+        if (Spaces.secondLive() || PushOff.off)
         {
             // KHANDAQ (task 18, A10): the device's token is the main space's; the second space keeps none (10).
+            // KHANDAQ (SEC-05): at Off none is kept or given out; leaving Off gives the next (PushOff).
             return;
         }
         final String normalized = PushUrlValidator.normalizeOwnToken(token);
@@ -584,6 +586,11 @@ public class HelperRelay
 
     static boolean have_own_pushurl()
     {
+        if (PushOff.off)
+        {
+            // KHANDAQ (SEC-05): at Off this phone has no address to show; one kept from before is never given.
+            return false;
+        }
         try
         {
             // KHANDAQ (ANR, 16.12.2026): the kept token, not a read on the profile screen's main thread.

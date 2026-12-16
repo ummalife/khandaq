@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "„Bez teksta“ navodi ko je pisao i ne prikazuje tekst. „Bez imena pošiljaoca“ prikazuje tekst bez imena, grupe i fotografije, iako sam tekst može otkriti ko je pisao. „Isključeno“ za ovaj profil ne prikazuje ništa.";
 
-"air_settings_notify_level_off_note" = "Uz „Isključeno” push od kontakta i dalje može prikazati „Nova poruka”: iOS prikazuje svaki push koji stigne.";
 
 "air_settings_chat_sounds" = "Zvukovi u razgovoru";
 

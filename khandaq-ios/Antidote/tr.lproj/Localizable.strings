@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Metin yok”: kimin yazdığını gösterir, metni göstermez. “Gönderen adı yok”: metni ad, grup ya da fotoğraf olmadan gösterir; yine de metnin kendisi kimin yazdığını belli edebilir. “Kapalı”: bu profil için hiçbir şey göstermez.";
 
-"air_settings_notify_level_off_note" = "“Kapalı” seçiliyken bile bir kişiden gelen push yine “Yeni mesaj” gösterebilir: iOS gelen her push’u gösterir.";
 
 "air_settings_chat_sounds" = "Sohbet sesleri";
 

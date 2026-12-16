@@ -23,6 +23,10 @@ public final class KhandaqPushHelper {
             if (FirebaseApp.getApps(context).isEmpty()) {
                 FirebaseApp.initializeApp(context);
             }
+            // KHANDAQ (SEC-05): at Off no token is asked for, and one left from before is deleted.
+            if (!com.zoffcc.applications.trifa.PushOff.firebaseReady()) {
+                return;
+            }
             FirebaseMessaging.getInstance().getToken()
                     .addOnCompleteListener(task -> {
                         if (!task.isSuccessful() || task.getResult() == null) {

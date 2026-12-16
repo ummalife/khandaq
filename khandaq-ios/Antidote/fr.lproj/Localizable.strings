@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "« Sans texte » indique qui a écrit, sans les mots. « Sans nom d’expéditeur » affiche les mots sans le nom, le groupe ni la photo, même si les mots peuvent eux-mêmes révéler l’auteur. « Désactivé » n’affiche rien pour ce profil.";
 
-"air_settings_notify_level_off_note" = "Avec « Désactivé », un push d’un contact peut encore indiquer « Nouveau message » : iOS affiche chaque push reçu.";
 
 "air_settings_chat_sounds" = "Sons dans la conversation";
 

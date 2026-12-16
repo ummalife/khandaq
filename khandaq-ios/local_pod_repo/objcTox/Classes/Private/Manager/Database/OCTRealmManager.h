@@ -190,6 +190,19 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                                     tsrcvd:(UInt32)tsrcvd;
 
 /**
+ * KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): where a person's text stands in its chat, its
+ * sortTimestamp. One that came no later than 2 s after the start of the whole second it says it was written in
+ * (tssent, msgV3) came live and stands where it came; one that came later stands at that second (#H5), never later
+ * than it came. A text that says no second stands where it came.
+ *
+ * @param afterALiveRow The chat holds a text of the same person written in the same second that came live: a part of
+ *        a long text then stands after it, though it came past the window.
+ */
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow;
+
+/**
  * KHANDAQ (caption above its own photo): a text this device sends, sorted at the moment it was sent.
  *
  * @param sentDateInterval The moment the text was sent, to the fraction of a second. tssent is the same

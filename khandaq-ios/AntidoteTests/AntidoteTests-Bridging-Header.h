@@ -165,6 +165,22 @@
                                   sentPush:(BOOL)sentPush
                                     tssent:(UInt32)tssent
                                     tsrcvd:(UInt32)tsrcvd;
+// 16.12.2026 (docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): where a person's text stands, live or late, among texts of ours
+// sent at a moment of the test's (OwnCaptionOrderTests).
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow
+    NS_SWIFT_NAME(sortTimestamp(ofTextWrittenInSecond:arrivedAt:afterALiveRow:));
+- (OCTMessageAbstract *)addMessageWithText:(NSString *)text
+                                      type:(OCTToxMessageType)type
+                                      chat:(OCTChat *)chat
+                                    sender:(OCTFriend *)sender
+                                 messageId:(OCTToxMessageId)messageId
+                              msgv3HashHex:(NSString *)msgv3HashHex
+                                  sentPush:(BOOL)sentPush
+                                    tssent:(UInt32)tssent
+                                    tsrcvd:(UInt32)tsrcvd
+                          sentDateInterval:(NSTimeInterval)sentDateInterval;
 // 26.11.2026 (DESIGN-group-contacts-private-mentions.md): the two queries the group history sync serves from, which
 // must never hand out a private message.
 - (NSArray<OCTMessageAbstract *> *)groupMessagesForHistorySyncInChat:(OCTChat *)chat;

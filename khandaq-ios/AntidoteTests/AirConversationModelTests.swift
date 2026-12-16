@@ -8139,6 +8139,36 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(table.isEditing)
     }
 
+    /// KHANDAQ (16.12.2026): the buttons of the Select bar are named in our words, in a chat with a person as in a
+    /// group: Forward of a person's chat was its glyph alone, which VoiceOver could not read and a walk could not find.
+    func testTheSelectBarNamesItsButtons() throws {
+        let person = try personChat(words: ["Salam"])
+        let personAction = #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:))
+        let personBar = try XCTUnwrap(toolbars(in: person.view).first { bar in
+            bar.items?.contains { $0.action == personAction } ?? false
+        }, "a person's chat has no Select bar")
+        let personForward = try XCTUnwrap(personBar.items?.first { $0.action == personAction },
+                                          "no Forward on a person's Select bar")
+        XCTAssertEqual(personForward.accessibilityLabel, String(localized: "chat_forward_action"))
+        XCTAssertEqual(personForward.accessibilityIdentifier, "chat.select.forward")
+
+        let (chat, realmManager) = try group()
+        let group = try open(chat, realmManager)
+        settle(for: 0.2)
+        let groupAction = #selector(ChatGroupController.editMessagesForwardButtonPressed)
+        let groupBar = try XCTUnwrap(toolbars(in: group.view).first { bar in
+            bar.items?.contains { $0.action == groupAction } ?? false
+        }, "a group has no Select bar")
+        let groupForward = try XCTUnwrap(groupBar.items?.first { $0.action == groupAction },
+                                         "no Forward on a group's Select bar")
+        XCTAssertEqual(groupForward.accessibilityLabel, String(localized: "chat_forward_action"))
+
+        for item in (personBar.items ?? []) + (groupBar.items ?? []) where item.action != nil {
+            XCTAssertFalse((item.accessibilityLabel ?? item.title ?? "").isEmpty,
+                           "a button of the Select bar has no name")
+        }
+    }
+
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message picked in Select that
     /// goes at its end leaves the choice; Select stays with the rest. The end of a message not picked changes nothing.
     func testTheChoiceLetsAMessageThatGoesAtItsEndGo() throws {
@@ -8196,6 +8226,11 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
             return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
         }
         return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    /// The toolbars in the view of a chat, its Select bar among them (the screen's own property is not reachable here).
+    private func toolbars(in view: UIView) -> [UIToolbar] {
+        return [view as? UIToolbar].compactMap { $0 } + view.subviews.flatMap { toolbars(in: $0) }
     }
 
     /// A chat with Amina on a screen in a window, with texts of ours, the oldest first.

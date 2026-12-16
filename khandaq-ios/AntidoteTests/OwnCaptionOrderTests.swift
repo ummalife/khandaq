@@ -16,6 +16,11 @@ import XCTest
  The texts go through objcTox's own chats submanager into a Realm of the test's own, with a stand-in for
  Tox that sends every message at once. The file messages are stored as OCTSubmanagerFilesImpl stores them
  when it offers a file.
+
+ The person's side (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3, the pass by hand of inbox #146): a photo of
+ the desktop came, then its caption, a text whose msgV3 trailer says the whole second it was written in; sorted by
+ that second, the caption stood over the photo, a text of its own. Their texts are stored as OCTSubmanagerChatsImpl
+ stores one that came, at the moment the test stores it.
  */
 final class OwnCaptionOrderTests: XCTestCase {
     private var directory: URL?
@@ -24,6 +29,7 @@ final class OwnCaptionOrderTests: XCTestCase {
     private var dataSource: SendingDataSource?
     private var chats: OCTSubmanagerChats?
     private var chat: OCTChat?
+    private var friend: OCTFriend?
 
     override func setUp() {
         super.setUp()
@@ -39,6 +45,7 @@ final class OwnCaptionOrderTests: XCTestCase {
         chats = nil
         dataSource = nil
         chat = nil
+        friend = nil
         messageClass = nil
         realmManager = nil
         if let directory = directory {
@@ -81,6 +88,97 @@ final class OwnCaptionOrderTests: XCTestCase {
         XCTAssertEqual(try shownOrder(), ["stripes.png", "Look at this"])
     }
 
+    // MARK: - The person's texts (docs/MESSAGE-TIME-AND-EDITS.md 2.4.3)
+
+    /// His photo, then its caption in the same second: under the photo, the message right after it.
+    func testHisCaptionInTheSecondOfHisPhotoStandsUnderIt() throws {
+        waitForTheFirstHalfOfASecond()
+        let second = wholeSecondNow()
+
+        try storeHisFile("dates.jpg")
+        let caption = try storeHisText("Dates from Medina", writtenIn: second)
+
+        XCTAssertEqual(try shownOrder(), ["Dates from Medina", "dates.jpg"], "his caption stands over his photo")
+        XCTAssertEqual(caption.sortTimestamp, caption.dateInterval, accuracy: 0.0001, "it stands where it came")
+    }
+
+    /// The photo comes late in a second, its caption early in the next, saying the second of the photo (main,
+    /// 16.12.2026: 12:00:00.9 and 12:00:01.1 saying 12:00:00): under the photo still.
+    func testHisCaptionThatCrossesIntoTheNextSecondStandsUnderHisPhoto() throws {
+        while Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1) < 0.85 {
+            usleep(10_000)
+        }
+        let second = wholeSecondNow()
+        try storeHisFile("dates.jpg")
+        while Date().timeIntervalSince1970 < TimeInterval(second) + 1.1 {
+            usleep(10_000)
+        }
+        let caption = try storeHisText("Dates from Medina", writtenIn: second)
+
+        XCTAssertGreaterThan(caption.dateInterval - TimeInterval(second), 1, "the caption did not cross the second")
+        XCTAssertEqual(try shownOrder(), ["Dates from Medina", "dates.jpg"],
+                       "a caption that came in the next second stands over its photo")
+    }
+
+    /// #H5, unchanged: a text that came past its window, held on the way, stands at the second it says, before a
+    /// photo that came before it, and so does a text he wrote while away, an hour before, among our texts of then.
+    func testALateTextStandsAtTheSecondItSays() throws {
+        try storeHisFile("dates.jpg")
+        let late = try storeHisText("Held on the way", writtenIn: wholeSecondNow() - 5)
+
+        XCTAssertEqual(try shownOrder(), ["dates.jpg", "Held on the way"])
+        XCTAssertEqual(late.sortTimestamp, late.tssent, "a late text no longer stands at the second it says")
+    }
+
+    func testATextFromWhileHeWasAwayStandsAmongTheTextsOfThen() throws {
+        let anHourAgo = wholeSecondNow() - 3_600
+        try storeOurText("Before his", sentAt: TimeInterval(anHourAgo) - 60)
+        try storeOurText("After his", sentAt: TimeInterval(anHourAgo) + 60)
+        try storeOurText("Now", sentAt: Date().timeIntervalSince1970)
+        let away = try storeHisText("Written while away", writtenIn: anHourAgo)
+
+        XCTAssertEqual(try shownOrder(), ["Now", "After his", "Written while away", "Before his"])
+        XCTAssertEqual(away.sortTimestamp, TimeInterval(anHourAgo))
+    }
+
+    /// The parts of his long text say one second; the first came live, the next past the window: in their order.
+    func testThePartsOfHisLongTextStayInOrderAcrossTheWindow() throws {
+        while Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 1) > 0.7 {
+            usleep(10_000)
+        }
+        let second = wholeSecondNow() - 1
+        let first = try storeHisText("Part one", writtenIn: second)
+        while Date().timeIntervalSince1970 <= TimeInterval(second) + 2.05 {
+            usleep(10_000)
+        }
+        try storeHisText("Part two", writtenIn: second)
+
+        XCTAssertLessThanOrEqual(first.dateInterval - TimeInterval(second), 2, "the first part did not come live")
+        XCTAssertEqual(try shownOrder(), ["Part two", "Part one"])
+    }
+
+    /// The rule itself, by its numbers.
+    func testWhereATextStandsByWhenItCame() throws {
+        let manager = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let second: UInt32 = 1_700_000_000
+        let start = TimeInterval(second)
+        let cases: [(arrival: TimeInterval, tssent: UInt32, afterALiveRow: Bool, sort: TimeInterval, why: String)] = [
+            (start + 0.4, second, false, start + 0.4, "in its second"),
+            (start + 1.1, second, false, start + 1.1, "in the next second"),
+            (start + 2.0, second, false, start + 2.0, "at the end of the window"),
+            (start + 2.01, second, false, start, "just past the window"),
+            (start + 3_600, second, false, start, "an hour late"),
+            (start + 3_600, second, true, start + 3_600, "after a live part of its second"),
+            (start - 30, second, false, start - 30, "an author's clock ahead"),
+            (start + 0.4, 0, false, start + 0.4, "no second said"),
+        ]
+        for one in cases {
+            XCTAssertEqual(manager.sortTimestamp(ofTextWrittenInSecond: one.tssent, arrivedAt: one.arrival,
+                                                 afterALiveRow: one.afterALiveRow),
+                           one.sort, accuracy: 0.0001, one.why)
+        }
+    }
+
     // MARK: - Helpers
 
     private func makeChat() throws {
@@ -98,6 +196,7 @@ final class OwnCaptionOrderTests: XCTestCase {
         friend.capabilities2 = ""
         realmManager.add(friend)
         chat = realmManager.getOrCreateChat(with: friend)
+        self.friend = friend
         messageClass = try appClass("OCTMessageAbstract", as: AnyClass.self)
         self.realmManager = realmManager
 
@@ -135,6 +234,36 @@ final class OwnCaptionOrderTests: XCTestCase {
         let path = try XCTUnwrap(directory).appendingPathComponent(name).path
         _ = realmManager.addMessage(withFileNumber: 0, fileType: .waitingConfirmation, fileSize: 6_266, fileName: name,
                                     filePath: path, fileUTI: nil, chat: chat, sender: nil)
+    }
+
+    private func wholeSecondNow() -> UInt32 {
+        return UInt32(Date().timeIntervalSince1970.rounded(.down))
+    }
+
+    /// A file of his, as OCTSubmanagerFilesImpl stores one he offers.
+    private func storeHisFile(_ name: String) throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let chat = try XCTUnwrap(self.chat)
+        let path = try XCTUnwrap(directory).appendingPathComponent(name).path
+        _ = realmManager.addMessage(withFileNumber: 0, fileType: .waitingConfirmation, fileSize: 6_266, fileName: name,
+                                    filePath: path, fileUTI: nil, chat: chat, sender: try XCTUnwrap(friend))
+    }
+
+    /// A text of his that comes now, saying it was written in `second`, as OCTSubmanagerChatsImpl stores it.
+    @discardableResult
+    private func storeHisText(_ text: String, writtenIn second: UInt32) throws -> OCTMessageAbstract {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        return try XCTUnwrap(realmManager.addMessage(withText: text, type: .normal, chat: try XCTUnwrap(chat),
+                                                     sender: try XCTUnwrap(friend), messageId: 0, msgv3HashHex: nil,
+                                                     sentPush: false, tssent: second, tsrcvd: 0))
+    }
+
+    /// A text of ours as OCTSubmanagerChatsImpl stores one it sent at `moment`.
+    private func storeOurText(_ text: String, sentAt moment: TimeInterval) throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        _ = realmManager.addMessage(withText: text, type: .normal, chat: try XCTUnwrap(chat), sender: nil, messageId: 1,
+                                    msgv3HashHex: nil, sentPush: false, tssent: UInt32(moment.rounded(.down)),
+                                    tsrcvd: 0, sentDateInterval: moment)
     }
 
     /// Sends `text` as ChatInputViewManager sends a caption; the expectation is met once it is stored.

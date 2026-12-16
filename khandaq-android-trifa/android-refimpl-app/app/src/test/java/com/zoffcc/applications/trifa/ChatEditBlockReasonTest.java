@@ -243,7 +243,7 @@ public class ChatEditBlockReasonTest
         assertTrue(editPath.contains("HelperMessageEdit.savedDirectText(friend_pubkey, edited, newBody)"));
         // KHANDAQ (X-9): Save takes the way the rule gives now; the packet's way holds a correction to the limit,
         // with the chat it goes to (MessageEditInPlaceTest).
-        assertTrue(editPath.contains("HelperMessageEdit.saveDirectEdit("));
+        assertTrue(editPath.contains("HelperMessageEdit.saveDirectEditLater("));
         assertFalse(editPath.contains("MAX_EDIT_TEXT_BYTES"));
         final String edit = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/HelperMessageEdit.java")), java.nio.charset.StandardCharsets.UTF_8);

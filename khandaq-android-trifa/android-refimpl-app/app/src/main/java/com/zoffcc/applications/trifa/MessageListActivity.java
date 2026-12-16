@@ -2352,28 +2352,31 @@ public class MessageListActivity extends KqActivity
             // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again on the row as it is now and
             // takes its way: a note here, at any length (Khandaq Testers 8253); a text that never left where it
             // waits, within a new message's limit; one that reached them as the packet (isDirectEditTooLong).
-            final HelperMessageEdit.SaveOutcome outcome = HelperMessageEdit.saveDirectEdit(
-                    tox_friend_by_public_key__wrapper(friend_pubkey), edited, newText);
-            if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
-                return; // edit mode stays active so the user can shorten the text
-            }
-            final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
-            if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
-            {
-                HelperGeneric.clear_chat_input_field(ml_new_message);
-            }
-            else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
-            {
-                // Nothing went, the edit ended: the field keeps the words, to send as a new message.
-                AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
-                        HelperMessageEdit.directEditFacts(em, System.currentTimeMillis()))), false);
-            }
-            else
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
-            }
+            // KHANDAQ (ANR, 16.12.2026): the Save runs on its own thread (HelperMessageEdit.SAVE_THREAD), and its
+            // outcome comes here while this edit is open; it waited on the main thread for the queue of waiting texts
+            // (AirChatPanel.UNSENT_LOCK) and the database.
+            HelperMessageEdit.saveDirectEditLater(this, friend_pubkey, edited, newText, outcome -> {
+                if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
+                    return; // edit mode stays active so the user can shorten the text
+                }
+                final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
+                if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
+                {
+                    HelperGeneric.clear_chat_input_field(ml_new_message);
+                }
+                else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
+                {
+                    // Nothing went, the edit ended: the field keeps the words, to send as a new message.
+                    AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
+                            HelperMessageEdit.directEditFacts(em, System.currentTimeMillis()))), false);
+                }
+                else
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
+                }
+            });
             return;
         }
 

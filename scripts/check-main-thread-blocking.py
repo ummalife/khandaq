@@ -591,6 +591,32 @@ for name, call, n in (("MessageListActivity.java", chat_reload, 5), ("HelperGene
     if re.search(r"\.\s*is_new\(\s*false\s*\)", code):
         failures.append(f"{name}: clears a chat's \"new\" flags itself, on the main thread")
 
+# ------------------------------------------- 16. a Save of an edit runs off the main thread
+#
+# 16.12.2026: Send in edit mode saved the edit on the main thread (HelperMessageEdit.saveDirectEdit, saveGroupEdit):
+# it read its row again, waited for AirChatPanel.UNSENT_LOCK, which the queue of waiting texts holds while it sends,
+# or for the passes of a group's queue, wrote the row and could send the edit packet. The screens ask it of
+# HelperMessageEdit.saveDirectEditLater and saveGroupEditLater, which run it on SAVE_THREAD, one after another, and
+# hand its outcome to the main thread. (code_lines: MessageListActivity has a "*/*" type before the Save.)
+edit_helper = code_lines((TRIFA / "HelperMessageEdit.java").read_text(encoding="utf-8", errors="replace"))
+save_later = body(edit_helper, r"private static boolean saveLater\(")
+if not save_later:
+    failures.append("HelperMessageEdit.java: saveLater not found - re-aim check 16")
+elif not (0 <= save_later.find("SAVE_THREAD.execute(") < save_later.find("save.call()")
+          < save_later.find("new Handler(Looper.getMainLooper()).post(") < save_later.find("done.saved(")):
+    failures.append("HelperMessageEdit.java: saveLater() no longer saves on SAVE_THREAD and hands the outcome to the "
+                    "main thread")
+if not re.search(r"static final ExecutorService SAVE_THREAD\s*=\s*Executors\.newSingleThreadExecutor\(", edit_helper):
+    failures.append("HelperMessageEdit.java: SAVE_THREAD is no longer one thread; Saves of an edit would race")
+for name, later in (("MessageListActivity.java", "HelperMessageEdit.saveDirectEditLater("),
+                    ("GroupMessageListActivity.java", "HelperMessageEdit.saveGroupEditLater(")):
+    screen = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"HelperMessageEdit\.save(Direct|Group)Edit\(", screen):
+        failures.append(f"{name}: saves an edit on the main thread again, where the queue of waiting texts and a "
+                        f"long write hold it: {later}")
+    if later not in screen:
+        failures.append(f"{name}: Save of an edit no longer goes through {later} - re-aim check 16")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -601,4 +627,5 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
-      f"with no lock of sqldb, a chat's flags on its load's worker")
+      f"with no lock of sqldb, a chat's flags on its load's worker, "
+      f"an edit's Save on its own thread")

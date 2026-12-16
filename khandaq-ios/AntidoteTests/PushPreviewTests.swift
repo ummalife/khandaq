@@ -883,11 +883,11 @@ final class PushPreviewTests: XCTestCase {
     private let scriptA = "\u{1D49C}"
     private let vectorGid = "0102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F20"
 
-    private func shown(_ fields: [String: Any]) -> (title: String, body: String)? {
+    private func shown(_ fields: [String: Any], language: String = "en") -> (title: String, body: String)? {
         guard let bytes = OCTPushPreview.plaintext(withFields: fields), let preview = PushPreviewCrypto.decode(bytes) else {
             return nil
         }
-        return PushPreviewText.content(for: preview, showsContent: true, language: "en")
+        return PushPreviewText.content(for: preview, showsContent: true, language: language)
     }
 
     func testTheWakeOfAForwardedFileSaysWhomItsLineNamesAndItsWords() {
@@ -940,11 +940,15 @@ final class PushPreviewTests: XCTestCase {
     }
 
     func testAForwardedVoiceNoteInAGroupWhoseLineNamesNobodySaysForwarded() {
-        let content = shown(["k": "voice", "n": "Isa", "g": "Line walk", "gid": vectorGid,
-                             "ts": NSNumber(value: Int64(sentAt)), "h": "gf:" + String(repeating: "CD", count: 32),
-                             "fn": ""])
+        let fields: [String: Any] = ["k": "voice", "n": "Isa", "g": "Line walk", "gid": vectorGid,
+                                     "ts": NSNumber(value: Int64(sentAt)), "h": "gf:" + String(repeating: "CD", count: 32),
+                                     "fn": ""]
+        let content = shown(fields)
         XCTAssertEqual(content?.title, "Line walk")
         XCTAssertEqual(content?.body, "\u{2068}Isa\u{2069}: 🎤 Voice message\nForwarded")
+        // KHANDAQ (17.12.2026): the Russian line of the vector too.
+        XCTAssertEqual(shown(fields, language: "ru")?.body,
+                       "\u{2068}Isa\u{2069}: 🎤 Голосовое сообщение\nПереслано")
     }
 
     func testAForwardedAlbumSaysItsLineBeforeItsCaption() {

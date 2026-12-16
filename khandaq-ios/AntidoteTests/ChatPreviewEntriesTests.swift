@@ -158,6 +158,26 @@ final class ChatPreviewEntriesTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (17.12.2026, "shown" of tools/forwards): the preview of Saved Messages draws their runs as the
+    /// conversation does: what they keep of one person in one run, of another in one of their own, our note apart.
+    func testThePreviewOfSavedMessagesKeepsTheForwardsOfTwoPeopleInTwoRuns() throws {
+        let saved = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        saved.isSavedMessages = true
+        let messages = [
+            try entry(MessageReplyHelper.forwardMark + "Forwarded from Amina\nWa alaykum salam", at: 0),
+            try entry(MessageReplyHelper.forwardMark + "Amina\nIs the lesson at nine?", at: 10),
+            try entry(MessageReplyHelper.forwardMark + "Forwarded from Bilal\nSalam", at: 20),
+            try entry("Buy dates", at: 30),
+        ]
+
+        let entries = ChatPreviewController.entries(of: messages, in: saved, groups: OCTSubmanagerGroupsMock())
+
+        XCTAssertEqual(entries.map { $0.side }, [.incoming, .incoming, .incoming, .outgoing])
+        XCTAssertEqual(entries.map { $0.runPlace }, [AirBubbleRunPlace(joinsAbove: false, joinsBelow: true),
+                                                     AirBubbleRunPlace(joinsAbove: true, joinsBelow: false),
+                                                     .alone, .alone])
+    }
+
     /// The forwarded line of this device naming `name`: the mark, "Forwarded from" and the name isolated.
     private static func line(naming name: String) -> String {
         return MessageReplyHelper.forwardMark

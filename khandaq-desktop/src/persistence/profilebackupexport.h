@@ -23,6 +23,7 @@
 
 #include <QByteArray>
 #include <QDate>
+#include <QDateTime>
 #include <QHash>
 #include <QJsonObject>
 #include <QString>
@@ -132,6 +133,13 @@ Made write(const Snapshot& snapshot, const Choice& choice, QIODevice* out, const
  * file said it was sent (ToxFile::sentTime), before t, when it came, where the line stands; nothing for any other.
  */
 void putFileSentAt(QJsonObject& line, const ToxFile& file, qint64 t);
+
+/**
+ * KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): of the line of a text of a member of a group (gather), written, when its
+ * author's 02 69 said it was written (text_messages.sent_at, History::HistMessage::sentAt), before t, when it came,
+ * where the line stands; nothing for a text that said no time.
+ */
+void putTextWritten(QJsonObject& line, const QDateTime& written, qint64 t);
 
 /** The name a backup is offered under: khandaq-backup-YYYY-MM-DD.kbk, the date of the backup (7.5). */
 QString fileName(const QDate& date);

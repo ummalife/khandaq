@@ -345,6 +345,11 @@ extension ProfileBackupExport {
         if kind == .group, !ours, case .file = content, message.tssent > 0 {
             row.sentAtMs = ProfileBackup.milliseconds(message.tssent)
         }
+        // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member keeps when it was written (tssent, set only by
+        // its author's 02 69); its t is when it came, where it stands.
+        if kind == .group, !ours, case .text = content, message.tssent > 0 {
+            row.writtenMs = ProfileBackup.milliseconds(message.tssent)
+        }
         return row
     }
 

@@ -2780,5 +2780,154 @@
     }
    }
   ]
+ },
+ "textWritten": {
+  "lines": [
+   {
+    "case": "a member's text written 25 minutes before it came",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":1765504200000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D",
+     "written": 1765504200000
+    }
+   },
+   {
+    "case": "written the moment it came",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":1765505700000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D",
+     "written": 1765505700000
+    }
+   },
+   {
+    "case": "with sentAt beside it: sentAt left out, written kept",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":1765505640000,\"sentAt\":1765505640000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D",
+     "written": 1765505640000
+    }
+   },
+   {
+    "case": "a millisecond after it came: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":1765505700001}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D"
+    }
+   },
+   {
+    "case": "0: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":0}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D"
+    }
+   },
+   {
+    "case": "as a string: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":\"1765505640000\"}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D"
+    }
+   },
+   {
+    "case": "as a fraction: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"text\":\"Salam\",\"gid\":\"0A0B0C0D\",\"written\":1765505699999.5}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "text": "Salam",
+     "name": "Bilal",
+     "gid": "0A0B0C0D"
+    }
+   },
+   {
+    "case": "on a text of ours: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"me\",\"text\":\"Salam\",\"state\":\"sent\",\"gid\":\"0A0B0C0E\",\"written\":1765505640000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "me",
+     "text": "Salam",
+     "state": "sent",
+     "gid": "0A0B0C0E"
+    }
+   },
+   {
+    "case": "on a member's file: left out",
+    "section": "message",
+    "chat": "group",
+    "line": "{\"t\":1765505700000,\"from\":\"B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3\",\"name\":\"Bilal\",\"file\":{\"name\":\"voice.opus\",\"size\":6,\"id\":\"8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0\"},\"written\":1765505640000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "B2F10AF75048AECFB6072DCB2C6A2F44A60F7B883EC06417DD317834040C17A3",
+     "file": {
+      "name": "voice.opus",
+      "size": 6,
+      "id": "8BA90A382471A55FB88E12E2603393F5FBF2395B693004442D3EFDD4430A54B0"
+     },
+     "name": "Bilal"
+    }
+   },
+   {
+    "case": "on a text of a person: left out",
+    "section": "message",
+    "chat": "person",
+    "line": "{\"t\":1765505700000,\"from\":\"5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036\",\"text\":\"Salam\",\"written\":1765505640000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "5F5A8619F6759771D68BF8DDB53C0A9799CD863A723AABA9C7B877E371EB4036",
+     "text": "Salam"
+    }
+   },
+   {
+    "case": "in Saved Messages: left out",
+    "section": "message",
+    "chat": "saved",
+    "line": "{\"t\":1765505700000,\"from\":\"me\",\"text\":\"Salam\",\"written\":1765505640000}",
+    "reads": {
+     "t": 1765505700000,
+     "from": "me",
+     "text": "Salam"
+    }
+   }
+  ]
  }
 }

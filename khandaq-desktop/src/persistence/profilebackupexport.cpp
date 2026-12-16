@@ -279,6 +279,9 @@ void linesOf(ChatKind kind, const QString& chatKey, const ChatId& chatId, Histor
                 if (!privateEntry.isNull() && privateEntry.peerKey.size() == 64) {
                     line.insert(QStringLiteral("private"), privateEntry.peerKey.toUpper());
                 }
+                if (!ours) {
+                    putTextWritten(line, row.sentAt, t);
+                }
             }
             if (ours) {
                 QString state;
@@ -928,6 +931,14 @@ void putFileSentAt(QJsonObject& line, const ToxFile& file, qint64 t)
                               : 0;
     if (sentMs > 0 && sentMs < t) {
         line.insert(QStringLiteral("sentAt"), static_cast<double>(sentMs));
+    }
+}
+
+void putTextWritten(QJsonObject& line, const QDateTime& written, qint64 t)
+{
+    const qint64 writtenMs = written.isValid() ? written.toMSecsSinceEpoch() : 0;
+    if (writtenMs > 0 && writtenMs < t) {
+        line.insert(QStringLiteral("written"), static_cast<double>(writtenMs));
     }
 }
 

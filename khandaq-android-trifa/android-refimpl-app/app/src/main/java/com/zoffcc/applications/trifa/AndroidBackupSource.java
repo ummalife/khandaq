@@ -618,6 +618,12 @@ final class AndroidBackupSource implements BackupExport.Source
                         {
                             line.put("action", true);
                         }
+                        // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a member's text its author's 02 69 dated
+                        // keeps when it was written, before t, when it came, where it stands.
+                        if (!ours && m.written_timestamp > 0L && m.written_timestamp < t)
+                        {
+                            line.put("written", m.written_timestamp);
+                        }
                     }
                     if (m.private_message == 1)
                     {

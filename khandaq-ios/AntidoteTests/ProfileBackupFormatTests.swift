@@ -476,4 +476,47 @@ final class ProfileBackupFormatTests: XCTestCase {
         text.content = .text("Salam", action: false)
         XCTAssertNil(ProfileBackup.line(of: text, chat: .group)["sentAt"], "a text")
     }
+
+    /// KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7, vectors textWritten): when a text of a member of a group was written
+    /// (`written`), kept from 1 up to its t and left out else, of a text of a member of a group only; a line writes it
+    /// before its t only, and a row read back has it.
+    func testTheTimeATextOfAMemberWasWrittenReadsAsTheVectorsSay() throws {
+        let lines = try XCTUnwrap((try vectors()["textWritten"] as? [String: Any])?["lines"] as? [[String: Any]])
+        XCTAssertEqual(lines.count, 11)
+        var kept = 0
+        for one in lines {
+            let name = one["case"] as? String ?? ""
+            let chat: ProfileBackup.ChatKind
+            switch one["chat"] as? String {
+                case "group"?:
+                    chat = .group
+                case "saved"?:
+                    chat = .saved
+                default:
+                    chat = .person
+            }
+            let made = try ProfileBackup.readMessage(Data((one["line"] as? String ?? "").utf8), chat: chat)
+            let got = made.map { KQJSON.object($0).foundation } ?? NSNull()
+            XCTAssertTrue((got as AnyObject).isEqual(one["reads"]), "\(name)\n got \(got)\n want \(one["reads"] ?? "")")
+            kept += made?["written"] != nil ? 1 : 0
+        }
+        XCTAssertEqual(kept, 3)
+
+        let key = String(repeating: "B2", count: 32)
+        var row = ProfileBackupRow(content: .text("Salam", action: false), timeMs: 1_765_505_400_000, ours: false, author: key)
+        row.writtenMs = 1_765_503_900_000
+        let line = ProfileBackup.line(of: row, chat: .group)
+        XCTAssertEqual(line["written"], ProfileBackup.integer(1_765_503_900_000))
+        XCTAssertEqual(ProfileBackup.row(of: line)?.writtenMs, 1_765_503_900_000)
+        XCTAssertNil(ProfileBackup.line(of: row, chat: .person)["written"], "a text of a person")
+        var ours = row
+        ours.ours = true
+        XCTAssertNil(ProfileBackup.line(of: ours, chat: .group)["written"], "a text of ours")
+        var same = row
+        same.writtenMs = row.timeMs
+        XCTAssertNil(ProfileBackup.line(of: same, chat: .group)["written"], "the moment it came says nothing")
+        var file = row
+        file.content = .file(name: "voice.opus", size: 6, id: String(repeating: "8B", count: 32), sha256: nil, reply: nil)
+        XCTAssertNil(ProfileBackup.line(of: file, chat: .group)["written"], "a file")
+    }
 }

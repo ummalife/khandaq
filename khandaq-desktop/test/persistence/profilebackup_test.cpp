@@ -297,6 +297,7 @@ private slots:
     void theKeysOfAutoDeleteReadAsTheVectorsSay();
     void theMarkOfTheCommunityCardReadsAsTheVectorsSay();
     void theTimeAFileOfAMemberSaidReadsAsTheVectorsSay();
+    void theTimeATextOfAMemberWasWrittenReadsAsTheVectorsSay();
 };
 
 void TestProfileBackup::theVectorsAreThere()
@@ -786,6 +787,64 @@ void TestProfileBackup::theTimeAFileOfAMemberSaidReadsAsTheVectorsSay()
     }
     // Both ways are taken: what reads is kept, the rest left out.
     QCOMPARE(kept, 2);
+}
+
+/**
+ * KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): each message line of the vectors with written, in a
+ * chat of its own, reads as the reference reads it: the time a text of a member of a group was
+ * written is kept from 1 to t, and left out otherwise and on any other line, the line still read.
+ */
+void TestProfileBackup::theTimeATextOfAMemberWasWrittenReadsAsTheVectorsSay()
+{
+    const QJsonArray lines =
+        vectors().value(QStringLiteral("textWritten")).toObject().value(QStringLiteral("lines")).toArray();
+    QCOMPARE(lines.size(), 11);
+    const QJsonObject people = vectors().value(QStringLiteral("people")).toObject();
+    const QByteArray save = hex(people.value(QStringLiteral("me")).toObject().value(QStringLiteral("save")));
+    const QJsonObject heads{
+        {QStringLiteral("person"),
+         QJsonObject{{QStringLiteral("chat"), QStringLiteral("person")},
+                     {QStringLiteral("key"), people.value(QStringLiteral("bilal"))}}},
+        {QStringLiteral("group"),
+         QJsonObject{{QStringLiteral("chat"), QStringLiteral("group")},
+                     {QStringLiteral("key"), people.value(QStringLiteral("group"))}}},
+        {QStringLiteral("saved"), QJsonObject{{QStringLiteral("chat"), QStringLiteral("saved")}}}};
+    int kept = 0;
+    for (const QJsonValue& value : lines) {
+        const QJsonObject one = value.toObject();
+        const QString name = one.value(QStringLiteral("case")).toString();
+        QCOMPARE(one.value(QStringLiteral("section")).toString(), QStringLiteral("message"));
+        const QByteArray line = one.value(QStringLiteral("line")).toString().toUtf8();
+        Counts counts;
+        counts.chats = 1;
+        counts.messages = 1;
+        const QByteArray body =
+            jsonBytes(heads.value(one.value(QStringLiteral("chat")).toString()).toObject()) + '\n' + line + '\n';
+        const QByteArray meta =
+            metaBody(1765503600000, QStringLiteral("desktop"), QStringLiteral("0.2.115"), {}, counts);
+        const QByteArray content =
+            sectionHead(static_cast<int>(Kind::Meta), static_cast<quint64>(meta.size()), true) + meta
+            + sectionHead(static_cast<int>(Kind::Identity), static_cast<quint64>(save.size()), true) + save
+            + sectionHead(static_cast<int>(Kind::Chat), static_cast<quint64>(body.size())) + body;
+        QJsonObject reads;
+        const Refusal refusal =
+            restore(seal(content), sealedWith().value(QStringLiteral("password")).toString(), &reads);
+        QVERIFY2(!refusal.refused(), qPrintable(name + QStringLiteral(": ") + refusal.code + QLatin1Char(' ')
+                                                + refusal.detail));
+        const QJsonObject got = reads.value(QStringLiteral("chats"))
+                                    .toArray()
+                                    .at(0)
+                                    .toObject()
+                                    .value(QStringLiteral("messages"))
+                                    .toArray()
+                                    .at(0)
+                                    .toObject();
+        const QString difference = differenceOf(got, one.value(QStringLiteral("reads")).toObject());
+        QVERIFY2(difference.isEmpty(), qPrintable(name + QStringLiteral(": ") + difference));
+        kept += got.contains(QStringLiteral("written"));
+    }
+    // Both ways are taken: what reads is kept, the rest left out.
+    QCOMPARE(kept, 3);
 }
 
 QTEST_GUILESS_MAIN(TestProfileBackup)

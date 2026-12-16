@@ -3,6 +3,7 @@ package com.zoffcc.applications.sorm;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,8 @@ public class InMemoryOrma extends OrmaDatabase
     public final Rows<FriendList> friends = new Rows<>(FriendList.class, "tox_public_key_string");
     public final Rows<Filetransfer> transfers = new Rows<>(Filetransfer.class, "id");
     public final Rows<FileDB> files = new Rows<>(FileDB.class, "id");
+    /** The where clause of every read of Message, as sorm wrote it, in their order: for a test of how it reads. */
+    public final List<String> messageReads = Collections.synchronizedList(new ArrayList<>());
 
     public InMemoryOrma()
     {
@@ -281,12 +284,14 @@ public class InMemoryOrma extends OrmaDatabase
         @Override
         public List<Message> toList()
         {
+            messageReads.add(sql_where);
             return messages.select(mode, sql_where, bind_where_vars, sql_orderby, sql_limit);
         }
 
         @Override
         public int count()
         {
+            messageReads.add(sql_where);
             return messages.select(mode, sql_where, bind_where_vars, "", "").size();
         }
 

@@ -97,12 +97,7 @@ final class ForwardLineUi
     /** The rows among {@code rows} that are the lines of files among them (ForwardLine.linesOf). */
     static Set<Object> linesAmong(final List<?> rows, final boolean group)
     {
-        final List<ForwardLine.Row> all = new ArrayList<>(rows.size());
-        for (final Object o : rows)
-        {
-            all.add(rowOf(o));
-        }
-        final int[] at = ForwardLine.linesOf(all, group);
+        final int[] at = lineIndexes(rows, group);
         final Set<Object> lines = Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for (final int line : at)
         {
@@ -112,6 +107,17 @@ final class ForwardLineUi
             }
         }
         return lines;
+    }
+
+    /** For each row of {@code rows}, the index of its line among them (ForwardLine.linesOf), -1 for none. */
+    static int[] lineIndexes(final List<?> rows, final boolean group)
+    {
+        final List<ForwardLine.Row> all = new ArrayList<>(rows.size());
+        for (final Object o : rows)
+        {
+            all.add(rowOf(o));
+        }
+        return ForwardLine.linesOf(all, group);
     }
 
     /** The words a text row holds as a line is read: without a reply's header or a mention block. */

@@ -1954,53 +1954,82 @@ extension AirListDataSource {
     /// as a caption when it went or dated 0 to 5 s after it (ChatPrivateController.isCaption). KHANDAQ (15.12.2026, inbox
     /// #171): a forwarded file is one with its line (ForwardLine), however late the line goes to a person.
     static func transitEntries(_ rows: [OCTMessageAbstract], isGroup: Bool) -> Int {
+        return transitMessages(rows, isGroup: isGroup).count
+    }
+
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the messages `rows` are, by the rule of
+    /// transitEntries, oldest first, each with every row it is kept in: the tray of the conversation shows one entry
+    /// for each.
+    static func transitMessages(_ rows: [OCTMessageAbstract], isGroup: Bool) -> [AirTransitMessage] {
         let ordered = rows.filter { !$0.isInvalidated }.sorted {
             ($0.dateInterval, $0.sortTimestamp) < ($1.dateInterval, $1.sortTimestamp)
         }
-        let rows = ordered.map { ForwardLineLog.row(of: $0, isGroup: isGroup, withheld: { _ in false }) }
-        let lines = Set(ForwardLine.linesOf(rows, isGroup: isGroup).compactMap { $0 })
-        var albums = Set<String>()
-        var count = 0
-        var previous: OCTMessageAbstract?
-        for (index, message) in ordered.enumerated() {
-            defer {
-                previous = message
+        let lineRows = ordered.map { ForwardLineLog.row(of: $0, isGroup: isGroup, withheld: { _ in false }) }
+        // A line belongs to the first file that names it.
+        var fileOfLine: [Int: Int] = [:]
+        for (index, line) in ForwardLine.linesOf(lineRows, isGroup: isGroup).enumerated() {
+            if let line = line, fileOfLine[line] == nil {
+                fileOfLine[line] = index
             }
-            if lines.contains(index) {
+        }
+        var messages: [AirTransitMessage] = []
+        var messageOfAlbum: [String: Int] = [:]
+        var messageOfFile: [Int: Int] = [:]
+        for (index, message) in ordered.enumerated() {
+            if fileOfLine[index] != nil {
                 continue
             }
             if let file = message.messageFile {
-                if let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file) {
-                    count += albums.insert(tag.album).inserted ? 1 : 0
+                let tag = MediaAlbum.readTag(isGroup ? file.groupMsgIdHashHex : file.fileIdHex, at: .file)
+                if let tag = tag, let at = messageOfAlbum[tag.album] {
+                    messages[at].files.append(message)
+                    messageOfFile[index] = at
+                    continue
                 }
-                else {
-                    count += 1
+                if let tag = tag {
+                    messageOfAlbum[tag.album] = messages.count
                 }
+                messageOfFile[index] = messages.count
+                messages.append(AirTransitMessage(files: [message], album: tag))
                 continue
             }
             // The caption of an album between two people carries the album's tag.
             if !isGroup, let tag = MediaAlbum.readTag(message.messageText?.msgv3HashHex, at: .text),
-               albums.contains(tag.album) {
+               let at = messageOfAlbum[tag.album] {
+                messages[at].take(message)
                 continue
             }
-            if let picture = previous, isTransitCaption(message, of: picture, isGroup: isGroup) {
+            if index > 0, let at = messageOfFile[index - 1],
+               isTransitCaption(message, of: ordered[index - 1], isGroup: isGroup) {
+                messages[at].take(message)
                 continue
             }
-            count += 1
+            messages.append(AirTransitMessage(text: message))
         }
-        return count
+        for (line, file) in fileOfLine.sorted(by: { $0.key < $1.key }) {
+            if let at = messageOfFile[file] {
+                messages[at].others.append(ordered[line])
+            }
+        }
+        return messages
     }
 
-    /// Whether the text `caption` is drawn under the photo or the video `file` that waits before it.
-    fileprivate static func isTransitCaption(_ caption: OCTMessageAbstract, of file: OCTMessageAbstract, isGroup: Bool) -> Bool {
-        guard let messageFile = file.messageFile, caption.messageFile == nil, let words = caption.messageText?.text,
-              !words.isEmpty, LocationMessage.parse(words) == nil, !VideoMessage.isCircle(file, isGroup: isGroup),
+    /// Whether `file` is a photo or a video the conversation draws as a picture, the kind of file a caption goes under.
+    static func isTransitPicture(_ file: OCTMessageAbstract, isGroup: Bool) -> Bool {
+        guard let messageFile = file.messageFile, !VideoMessage.isCircle(file, isGroup: isGroup),
               !VoiceMessageHelper.isVoiceMessage(fileName: messageFile.fileName, filePath: nil) else {
             return false
         }
         let uti = ChatFileMediaLoader.inferredUTI(for: messageFile)
-        guard ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: messageFile.fileName)
-                || ChatFileMediaLoader.isVideoFile(uti: uti, fileName: messageFile.fileName) else {
+        return ChatFileMediaLoader.isDrawnImage(uti: uti, fileName: messageFile.fileName)
+            || ChatFileMediaLoader.isVideoFile(uti: uti, fileName: messageFile.fileName)
+    }
+
+    /// Whether the text `caption` is drawn under the photo or the video `file` that waits before it.
+    fileprivate static func isTransitCaption(_ caption: OCTMessageAbstract, of file: OCTMessageAbstract,
+                                             isGroup: Bool) -> Bool {
+        guard let messageFile = file.messageFile, caption.messageFile == nil, let words = caption.messageText?.text,
+              !words.isEmpty, LocationMessage.parse(words) == nil, isTransitPicture(file, isGroup: isGroup) else {
             return false
         }
         // KHANDAQ (15.12.2026, inbox #171): a file that says a line follows takes no other caption (its line is counted
@@ -2019,6 +2048,76 @@ extension AirListDataSource {
         }
         let delta = caption.dateInterval - file.dateInterval
         return delta >= 0 && delta <= 5.0
+    }
+}
+
+/// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): one message of ours in transit as the conversation shows
+/// it (AirListDataSource.transitMessages), with every row it is kept in.
+struct AirTransitMessage {
+    /// Its files, oldest first: the items of an album, a photo, a video, any other file.
+    fileprivate(set) var files: [OCTMessageAbstract] = []
+    /// Its words: a text of its own, or the caption of its picture or of its album.
+    fileprivate(set) var text: OCTMessageAbstract?
+    /// The rows it holds besides: the line "Forwarded from" of a forwarded file, a second caption.
+    fileprivate(set) var others: [OCTMessageAbstract] = []
+    /// The tag of its album; nil for any other message.
+    fileprivate(set) var album: MediaAlbum.Tag?
+
+    fileprivate init(files: [OCTMessageAbstract] = [], text: OCTMessageAbstract? = nil, album: MediaAlbum.Tag? = nil) {
+        self.files = files
+        self.text = text
+        self.album = album
+    }
+
+    /// The row the tray names it by: its first file, or its text.
+    var head: OCTMessageAbstract? {
+        return files.first ?? text
+    }
+
+    /// Every row it is kept in: the log leaves them all out while it waits in the tray, Cancel takes them all.
+    var rows: [OCTMessageAbstract] {
+        return files + [text].compactMap { $0 } + others
+    }
+
+    fileprivate mutating func take(_ caption: OCTMessageAbstract) {
+        if text == nil {
+            text = caption
+        }
+        else {
+            others.append(caption)
+        }
+    }
+
+    /// Its entry in the tray of a conversation with one person (design/DESIGN.md "In transit tray"): a text as its
+    /// words; a photo or a video as its picture with its caption, or with its name and size when it has none; an album
+    /// as what it holds with its caption on a second line; any other file as its name and size. `words` makes a text
+    /// the line the tray shows; nil for a message with nothing to show.
+    func trayItem(time: String, words: (String) -> String) -> AirQueueItem? {
+        guard let head = head, let id = head.uniqueIdentifier else {
+            return nil
+        }
+        let caption = text?.messageText?.text.flatMap { $0.isEmpty ? nil : words($0) }
+        if let album = album {
+            let shown = [MediaAlbum.title(count: album.count, videos: album.videos), caption].compactMap { $0 }
+            return AirQueueItem(id: id, text: shown.joined(separator: "\n"), time: time, status: .transit,
+                                spoken: shown.joined(separator: ", "))
+        }
+        guard let file = head.messageFile else {
+            return caption.map { AirQueueItem(id: id, text: $0, time: time, status: .transit) }
+        }
+        let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: file.filePath())
+        let name = isVoice ? String(localized: "air_voice_spoken") : NameDisplay.fileName(file.fileName)
+        let named = String(localized: "air_tray_file_format", NameDisplay.isolate(name),
+                           AirByteSize.text(file.fileSize))
+        guard AirListDataSource.isTransitPicture(head, isGroup: false), let path = file.filePath() else {
+            return AirQueueItem(id: id, text: named, time: time, status: .transit)
+        }
+        let uti = ChatFileMediaLoader.inferredUTI(for: file)
+        let isVideo = ChatFileMediaLoader.isVideoFile(uti: uti, fileName: file.fileName)
+        let shown = caption ?? named
+        let kind = String(localized: isVideo ? "media_label_video" : "media_label_photo")
+        return AirQueueItem(id: id, text: shown, time: time, status: .transit, spoken: kind + ", " + shown,
+                            picture: AirTrayPicture(path: path, isVideo: isVideo))
     }
 }
 

@@ -64,6 +64,9 @@ import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Priority;
+import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.bumptech.glide.request.RequestOptions;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.Message;
@@ -73,6 +76,7 @@ import org.khandaq.messenger.R;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -83,10 +87,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.LongFunction;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOGFRIEND_ON_STARTUP_DONE_DB_KEY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOGFRIEND_TOXID_DB_KEY;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.LOG_FRIEND_TOXID;
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 
 /**
@@ -101,9 +107,9 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MS
  * friend change already notifies, through the contact marks, and once every 30 seconds for the words
  * that age ("offline for 25 minutes").
  *
- * <p>While the person is away, our texts without a receipt wait in the tray, not in the log
- * ({@link AirTranscript#isTrayRow}); when they come online the tray empties, one row 90 ms after the
- * other, and the texts rise into the log in the same order.
+ * <p>While the person is away, our texts without a receipt and our files they have not taken wait in the tray, one
+ * entry a message (KHANDAQ, 16.12.2026), not in the log ({@link AirTranscript#isTrayRow}); when they come online the
+ * tray empties, one row 90 ms after the other, and the messages rise into the log in the same order.
  */
 final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listener
 {
@@ -131,10 +137,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     // ---- what the worker reads ----
 
     /** One of our texts in the tray, with the words a row shows. */
-    private static final class TrayItem
+    /**
+     * One entry of the tray. KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): a message as the conversation
+     * shows it, a text, a photo or a video with its caption, an album, a file.
+     */
+    static final class TrayItem
     {
+        /** Its first row: its first file, or its text. */
         final long id;
-        /** The text as the row shows it: without the reply header, a location as its coordinates. */
+        /**
+         * The text as the row shows it: without the reply header, a location as its coordinates; an album as what it
+         * holds with its caption on a second line; a file by its name and size.
+         */
         final String text;
         /** What the editor starts with. */
         final String body;
@@ -144,9 +158,19 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         /** Never handed to toxcore: no other device can hold a copy yet. */
         final boolean neverLeft;
         final boolean editable;
+        /** Every row of the message, its first included: the log leaves them out, Cancel takes them all. */
+        final long[] rows;
+        /** What a screen reader says for it when its words alone do not say what it is: "Photo, Dunes at noon". */
+        @Nullable
+        final String spoken;
+        /** The file of a photo or a video it shows small before its words; null for any other entry. */
+        @Nullable
+        final Message picture;
+        final boolean pictureIsVideo;
 
         TrayItem(final long id, final String text, final String body, final String markup, final String time,
-                 final boolean neverLeft, final boolean editable)
+                 final boolean neverLeft, final boolean editable, final long[] rows, @Nullable final String spoken,
+                 @Nullable final Message picture, final boolean pictureIsVideo)
         {
             this.id = id;
             this.text = text;
@@ -155,6 +179,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             this.time = time;
             this.neverLeft = neverLeft;
             this.editable = editable;
+            this.rows = rows;
+            this.spoken = spoken;
+            this.picture = picture;
+            this.pictureIsVideo = pictureIsVideo;
+        }
+
+        long pictureId()
+        {
+            return (picture == null) ? -1L : picture.id;
         }
 
         @Override
@@ -167,13 +200,15 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final TrayItem that = (TrayItem) other;
             return id == that.id && neverLeft == that.neverLeft && editable == that.editable
                    && text.equals(that.text) && body.equals(that.body) && markup.equals(that.markup)
-                   && time.equals(that.time);
+                   && time.equals(that.time) && Arrays.equals(rows, that.rows) && Objects.equals(spoken, that.spoken)
+                   && pictureId() == that.pictureId() && pictureIsVideo == that.pictureIsVideo;
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, text, body, markup, time, neverLeft, editable);
+            return Objects.hash(id, text, body, markup, time, neverLeft, editable, Arrays.hashCode(rows), spoken,
+                                pictureId(), pictureIsVideo);
         }
     }
 
@@ -824,7 +859,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                             friend.status_message == null ? "" : KhandaqEmojiShown.lineOrNothing(friend.status_message).trim(),
                             friend.alias_name, reach, AirContactMarks.verifiedMs(key), HelperFriend.can_wake_address(key, friend.push_url),
                             friend.muted_until, ChatBubbleUiHelper.peer_avatar_meta(friend), canChunk,
-                            live ? null : readTray(key), ContactIds.addressOf(key), null, friend.chat_sound);
+                            live ? null : readTray(context, key), ContactIds.addressOf(key), null, friend.chat_sound);
     }
 
     /**
@@ -909,41 +944,140 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return key == null ? "" : HelperFriend.contact_fallback_label(key);
     }
 
-    /** Our texts that wait for the person, oldest first (AirRepository.isWaitingDirectText). */
-    private static List<TrayItem> readTray(final String key)
+    /**
+     * Our messages that wait for the person, oldest first. KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"):
+     * one entry a message, as the row of the list and its pill count them (AirRepository.directTransitMessages): a
+     * text, a photo or a video with its caption, an album with its items and its caption, a file.
+     */
+    private static List<TrayItem> readTray(final Context context, final String key)
     {
-        final List<Message> rows = TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
-                .orderBySent_timestampDesc().limit(TRAY_ROWS_MAX).toList();
-        if (rows == null || rows.isEmpty())
+        final List<AirRepository.TransitMessage> messages =
+                AirRepository.directTransitMessages(context, AirRepository.directTransitRows(key));
+        if (messages.isEmpty())
         {
             return Collections.emptyList();
         }
         final long now = System.currentTimeMillis();
-        final List<TrayItem> items = new ArrayList<>(rows.size());
-        for (int i = rows.size() - 1; i >= 0; i--)
+        final TrayWords words = TrayWords.of(context);
+        final List<TrayItem> items = new ArrayList<>(Math.min(messages.size(), TRAY_ROWS_MAX));
+        for (final AirRepository.TransitMessage message : messages)
         {
-            final Message m = rows.get(i);
-            if (!AirRepository.isWaitingDirectText(m) || TextUtils.isEmpty(m.text))
+            final TrayItem item = trayItemOf(context, words, message, now);
+            if (item != null)
             {
-                continue;
+                items.add(item);
             }
-            final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(m.text);
-            final String body = parsed.bodyText == null ? "" : parsed.bodyText;
-            final double[] location = HelperLocationMessage.parse(body);
-            final String shownText = location != null
-                                     ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
-            final boolean neverLeft = neverLeft(m);
-            // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. A text
-            // that left once is corrected on the person's device too, by the rules of a correction. KHANDAQ (inbox
-            // #154): a forwarded text never, as in the menu (HelperMessageEdit.editWay).
-            final String markup = HelperMessageEdit.keptMarkup(m.text, body);
-            final boolean editable = markup != null && location == null && !HelperMessageEdit.isForwarded(body)
-                                     && (neverLeft || HelperMessageEdit.directEditBlockReason(m, now) == 0);
-            items.add(new TrayItem(m.id, shownText, body, markup == null ? "" : markup,
-                                   HelperGeneric.format_chat_message_time(m, true), neverLeft, editable));
         }
-        return items;
+        return items.size() <= TRAY_ROWS_MAX ? items : new ArrayList<>(items.subList(items.size() - TRAY_ROWS_MAX,
+                                                                                     items.size()));
+    }
+
+    /** The words of the entries of the tray, in the app's language; a test gives its own. */
+    static final class TrayWords
+    {
+        /** "%1$s, %2$s": a file's name, then its size. */
+        String file;
+        /** A voice message's name in the tray. */
+        String voice;
+        String photo;
+        String video;
+        MediaAlbum.Words album;
+        /** "2.3 MB". */
+        LongFunction<String> size;
+
+        static TrayWords of(final Context context)
+        {
+            final TrayWords words = new TrayWords();
+            words.file = context.getString(R.string.air_file_send_what_format);
+            words.voice = context.getString(R.string.air_voice_spoken);
+            words.photo = context.getString(R.string.media_label_photo);
+            words.video = context.getString(R.string.media_label_video);
+            words.album = MediaAlbumUi.words(context);
+            words.size = bytes -> AirByteSize.text(context, bytes);
+            return words;
+        }
+    }
+
+    /**
+     * The entry of {@code message}: a text as its words; a photo or a video as its picture with its caption, or with
+     * its name and size when it has none; an album as what it holds with its caption on a second line; any other file
+     * by its name and size. Null for a message with nothing to show.
+     */
+    @Nullable
+    static TrayItem trayItemOf(final Context context, final TrayWords words, final AirRepository.TransitMessage message,
+                               final long now)
+    {
+        final Message head = message.head();
+        if (head == null)
+        {
+            return null;
+        }
+        final List<Message> all = message.rows();
+        final long[] rows = new long[all.size()];
+        for (int i = 0; i < rows.length; i++)
+        {
+            rows[i] = all.get(i).id;
+        }
+        final String time = HelperGeneric.format_chat_message_time(head, true);
+        if (head.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value)
+        {
+            return textItem(head, time, now, rows);
+        }
+        final String caption = ((message.text == null) || TextUtils.isEmpty(message.text.text))
+                               ? null : shownWords(message.text.text);
+        if (message.album != null)
+        {
+            final String holds = MediaAlbum.albumText(message.album.count, message.album.videos, words.album);
+            return new TrayItem(head.id, (caption == null) ? holds : holds + "\n" + caption, "", "", time, false, false,
+                                rows, (caption == null) ? holds : holds + ", " + caption, null, false);
+        }
+        final String fileName = AirFileEntry.directFileName(head);
+        final String name = HelperFiletransfer.isVoiceMessage(head) ? words.voice
+                                                                    : ((fileName == null) ? "" : fileName);
+        final long bytes = CircleRows.directSize(head);
+        final String named = AirFileSendQuestion.what(words.file, name, (bytes > 0) ? words.size.apply(bytes) : null);
+        if (!ChatCaptionHelper.file_shows_inline_media(context, head))
+        {
+            return new TrayItem(head.id, named, "", "", time, false, false, rows, null, null, false);
+        }
+        final String mime = HelperFiletransfer.guess_message_file_mime_type(context, head);
+        final boolean video = (mime != null) && mime.startsWith("video/");
+        final String shown = (caption == null) ? named : caption;
+        return new TrayItem(head.id, shown, "", "", time, false, false, rows,
+                            (video ? words.video : words.photo) + ", " + shown, head, video);
+    }
+
+    /** A text of ours as an entry, editable by the rules of the log; null for one without words. */
+    @Nullable
+    private static TrayItem textItem(final Message m, final String time, final long now, final long[] rows)
+    {
+        if (TextUtils.isEmpty(m.text))
+        {
+            return null;
+        }
+        final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(m.text);
+        final String body = parsed.bodyText == null ? "" : parsed.bodyText;
+        final double[] location = HelperLocationMessage.parse(body);
+        final String shownText = location != null
+                                 ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
+        final boolean neverLeft = neverLeft(m);
+        // As in the log: a reply keeps its quote (KHANDAQ, owner, 28.11), a location is not corrected. A text
+        // that left once is corrected on the person's device too, by the rules of a correction. KHANDAQ (inbox
+        // #154): a forwarded text never, as in the menu (HelperMessageEdit.editWay).
+        final String markup = HelperMessageEdit.keptMarkup(m.text, body);
+        final boolean editable = markup != null && location == null && !HelperMessageEdit.isForwarded(body)
+                                 && (neverLeft || HelperMessageEdit.directEditBlockReason(m, now) == 0);
+        return new TrayItem(m.id, shownText, body, markup == null ? "" : markup, time, neverLeft, editable, rows, null,
+                            null, false);
+    }
+
+    /** The words of a caption as the tray shows a text: without a reply header, a location as its coordinates. */
+    private static String shownWords(final String raw)
+    {
+        final MessageReplyHelper.ParsedMessage parsed = MessageReplyHelper.parse(raw);
+        final String body = parsed.bodyText == null ? "" : parsed.bodyText;
+        final double[] location = HelperLocationMessage.parse(body);
+        return location != null ? String.format(Locale.ROOT, "%.5f, %.5f", location[0], location[1]) : body;
     }
 
     /** Never handed to toxcore: no message number and no msgV3 id. */
@@ -1548,6 +1682,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private View newTrayRow(final long id)
     {
         final View row = LayoutInflater.from(activity).inflate(R.layout.air_tray_item, trayItems, false);
+        row.findViewById(R.id.air_tray_item_picture).setClipToOutline(true);
         AirUi.markAsButton(row);
         row.setOnClickListener(v -> showTrayActions(id));
         return row;
@@ -1567,11 +1702,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             time.setLayoutParams(timeParams);
         }
         setText(text, item.text);
+        bindTrayPicture(row.findViewById(R.id.air_tray_item_picture), item);
         AirTranscript.setMarkIcon(mark, AirConversationModel.EntryStatus.TRANSIT);
         mark.setAlpha(AirTranscript.markAlpha(AirConversationModel.EntryStatus.TRANSIT));
 
         final StringBuilder spoken = new StringBuilder();
-        appendPart(spoken, item.text);
+        appendPart(spoken, (item.spoken != null) ? item.spoken : item.text);
         appendPart(spoken, item.time);
         appendPart(spoken, AirTranscript.statusWord(activity, AirConversationModel.EntryStatus.TRANSIT));
         appendSentence(spoken, activity.getString(R.string.air_tray_item_hint));
@@ -1612,6 +1748,54 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             ids[i] = added.get(i);
         }
         row.setTag(R.id.air_tray_actions, ids);
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the picture of an entry of a photo or a video, as a
+     * cell of an album draws it; gone for any other entry.
+     */
+    private void bindTrayPicture(final ImageView picture, final TrayItem item)
+    {
+        final Object shown = picture.getTag(R.id.air_tray_item_picture);
+        if (item.picture == null)
+        {
+            if (shown != null)
+            {
+                GlideApp.with(activity).clear(picture);
+                picture.setImageDrawable(null);
+                picture.setTag(R.id.air_tray_item_picture, null);
+            }
+            picture.setVisibility(View.GONE);
+            return;
+        }
+        picture.setVisibility(View.VISIBLE);
+        if (Long.valueOf(item.picture.id).equals(shown))
+        {
+            return;
+        }
+        picture.setTag(R.id.air_tray_item_picture, item.picture.id);
+        try
+        {
+            final MediaAlbumUi.Cell cell = MediaAlbumUi.Cell.ofDirect(activity, item.picture);
+            if (item.pictureIsVideo)
+            {
+                ChatMediaHelper.bindVideoPreview(activity, cell.path, cell.id, cell.exportPath, picture, durationMs -> {
+                }, false);
+                return;
+            }
+            final Object model = cell.model();
+            if (model == null)
+            {
+                picture.setImageDrawable(null);
+                return;
+            }
+            GlideApp.with(activity).load(model).apply(new RequestOptions().centerCrop())
+                    .diskCacheStrategy(DiskCacheStrategy.NONE).priority(Priority.LOW).into(picture);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "trayPicture:EE:" + e.getMessage());
+        }
     }
 
     /** The heading, the words under it and the list follow the open state; the chevron turns over. */
@@ -1763,7 +1947,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             if (MessageListFragment.is_at_bottom)
             {
-                AirTranscript.markUnloaded(activity, id);
+                // KHANDAQ (16.12.2026): every row of the message, its caption and the items of an album too.
+                final TrayItem item = trayItemsById.get(id);
+                for (final long row : (item == null) ? new long[]{id} : item.rows)
+                {
+                    AirTranscript.markUnloaded(activity, row);
+                }
             }
         }
         reloadLog();
@@ -1950,21 +2139,83 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         });
     }
 
+    /** What Cancel of an entry of the tray takes (trayCancelOf). */
+    static final class TrayCancel
+    {
+        /** Our files to the person that still wait: called off, they stay in the log as "Not sent". */
+        final List<Message> files = new ArrayList<>();
+        /** Our texts the person has not got: deleted, and taken back if a copy ever went out. */
+        final List<Message> texts = new ArrayList<>();
+        /** Why nothing is taken, or 0: a text of the message has reached the person already. */
+        int problem;
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): what Cancel takes of an entry whose message is kept in
+     * {@code rows}, as they read now (the rows of {@link TrayItem#rows}: every file of an album by its tag or of a
+     * picture, and its caption by its msgV3): the whole message, as it went, never a part of it. Of ours to the person
+     * {@code key} only; a row gone meanwhile (null), a file the person has taken or that was called off, stay as they
+     * are. Nothing is taken when a text of it has reached the person already.
+     */
+    static TrayCancel trayCancelOf(final String key, final List<Message> rows)
+    {
+        final TrayCancel cancel = new TrayCancel();
+        for (final Message m : rows)
+        {
+            if ((m == null) || (m.direction != 1) || TextUtils.isEmpty(key) || !key.equals(m.tox_friendpubkey))
+            {
+                continue;
+            }
+            if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            {
+                if (AirRepository.isWaitingDirectFile(m))
+                {
+                    cancel.files.add(m);
+                }
+            }
+            else if (m.read)
+            {
+                cancel.problem = R.string.air_tray_already_left;
+            }
+            else
+            {
+                cancel.texts.add(m);
+            }
+        }
+        if (cancel.problem != 0)
+        {
+            cancel.files.clear();
+            cancel.texts.clear();
+        }
+        return cancel;
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): Cancel takes the whole message, as it went, never a
+     * part of it (trayCancelOf): its texts are deleted, its files are called off and stay in the log as "Not sent".
+     */
     private void cancelTrayItem(final long id)
     {
+        final TrayItem item = trayItemsById.get(id);
+        final long[] rows = (item == null) ? new long[]{id} : item.rows;
+        final String key = publicKey;
         worker().post(() -> {
-            Message removed = null;
+            final List<Message> removed = new ArrayList<>();
+            final List<Message> files = new ArrayList<>();
             int problem = 0;
             try
             {
                 synchronized (UNSENT_LOCK)
                 {
-                    final Message m = readMessage(id);
-                    if (m != null && m.read)
+                    final List<Message> current = new ArrayList<>(rows.length);
+                    for (final long row : rows)
                     {
-                        problem = R.string.air_tray_already_left;
+                        current.add(readMessage(row));
                     }
-                    else if (m != null)
+                    final TrayCancel cancel = trayCancelOf(key, current);
+                    problem = cancel.problem;
+                    files.addAll(cancel.files);
+                    for (final Message m : cancel.texts)
                     {
                         // Gone here, and taken back from the person's device if a copy ever went out.
                         if (!neverLeft(m))
@@ -1973,10 +2224,16 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                         }
                         // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
                         HelperReply.rememberDeletedReplyTarget(m);
-                        TrifaToxService.orma.deleteFromMessage().idEq(id).execute();
-                        ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, id); // task 19 B: its marks go with it
-                        removed = m;
+                        TrifaToxService.orma.deleteFromMessage().idEq(m.id).execute();
+                        // Task 19 B: its marks go with it.
+                        ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id);
+                        removed.add(m);
                     }
+                }
+                // A file never left: its transfer is called off, as the Cancel of its entry in the log does.
+                for (final Message file : files)
+                {
+                    HelperFiletransfer.cancel_outgoing_filetransfer(file);
                 }
             }
             catch (Exception e)
@@ -1984,25 +2241,24 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 Log.i(TAG, "trayCancel:EE:" + e.getMessage());
             }
             AirRepository.requestRefresh();
-            if (removed != null)
+            if (!removed.isEmpty())
             {
                 try
                 {
                     HelperFriend.update_single_friend_in_friendlist_view(
-                            HelperFriend.main_get_friend(removed.tox_friendpubkey));
+                            HelperFriend.main_get_friend(removed.get(0).tox_friendpubkey));
                 }
                 catch (Exception ignored)
                 {
                 }
             }
-            final Message gone = removed;
             final int message = problem;
             MAIN.post(() -> {
-                if (gone != null)
+                // The person may have come online meanwhile and the texts stood in the log already.
+                final MessageListFragment fragment = fragment();
+                if (fragment != null && fragment.adapter != null)
                 {
-                    // The person may have come online meanwhile and the text stood in the log already.
-                    final MessageListFragment fragment = fragment();
-                    if (fragment != null && fragment.adapter != null)
+                    for (final Message gone : removed)
                     {
                         fragment.adapter.remove_item(gone);
                     }

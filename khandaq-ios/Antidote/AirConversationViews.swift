@@ -333,17 +333,28 @@ final class AirEntryRowView: UIControl {
     let timeLabel = airLabel(.caption, color: KQColor.ink3)
     let textLabel = airLabel(.body, color: KQColor.ink, lines: 2)
     let mark = AirStatusMarkView()
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the photo or the video of the entry, small before its
+    /// words; only an entry of a picture has it.
+    let pictureView = UIImageView()
     private var timeWidth: Constraint?
     private var textLeadingToTime: Constraint?
     private var textLeadingToEdge: Constraint?
     private var textTopToEdge: Constraint?
     private var textTopToTime: Constraint?
+    private var textBottom: Constraint?
+    private var pictureConstraints: [Constraint] = []
+    private var picturePath: String?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         textLabel.lineBreakMode = .byTruncatingTail
-        for view in [timeLabel, textLabel, mark] as [UIView] {
+        pictureView.contentMode = .scaleAspectFill
+        pictureView.clipsToBounds = true
+        pictureView.layer.cornerRadius = KQRadius.small
+        pictureView.backgroundColor = KQColor.sunken
+        pictureView.isHidden = true
+        for view in [timeLabel, textLabel, mark, pictureView] as [UIView] {
             view.isUserInteractionEnabled = false
             addSubview(view)
         }
@@ -358,7 +369,7 @@ final class AirEntryRowView: UIControl {
             textLeadingToEdge = $0.leading.equalToSuperview().constraint
             textTopToEdge = $0.top.equalToSuperview().offset(KQSpace.x4).constraint
             textTopToTime = $0.top.equalTo(timeLabel.snp.bottom).offset(KQSpace.x2).constraint
-            $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+            textBottom = $0.bottom.equalToSuperview().offset(-KQSpace.x4).constraint
             $0.trailing.equalTo(mark.snp.leading).offset(-KQSpace.x10)
         }
         mark.snp.makeConstraints {
@@ -385,6 +396,61 @@ final class AirEntryRowView: UIControl {
             textLeadingToTime?.activate()
             textTopToEdge?.activate()
         }
+    }
+
+    /// The picture of an entry of a photo or a video, read small off the main thread; nil for any other entry.
+    func setPicture(_ picture: AirTrayPicture?) {
+        showPicture(picture != nil)
+        guard let picture = picture else {
+            picturePath = nil
+            pictureView.image = nil
+            return
+        }
+        guard picture.path != picturePath else {
+            return
+        }
+        picturePath = picture.path
+        pictureView.image = nil
+        AirTrayPictures.load(picture) { [weak self] image in
+            guard let self = self, self.picturePath == picture.path else {
+                return
+            }
+            self.pictureView.image = image
+        }
+    }
+
+    /// The picture stands where the words began and the words move after it; the entry is as tall as the taller.
+    private func showPicture(_ shows: Bool) {
+        guard shows == pictureView.isHidden else {
+            return
+        }
+        let room = shows ? KQSize.tilePhone + KQSpace.x8 : 0
+        textLeadingToTime?.update(offset: KQSpace.x10 + room)
+        textLeadingToEdge?.update(offset: room)
+        pictureView.isHidden = !shows
+        guard shows else {
+            pictureConstraints.forEach { $0.deactivate() }
+            textBottom?.activate()
+            return
+        }
+        textBottom?.deactivate()
+        guard pictureConstraints.isEmpty else {
+            pictureConstraints.forEach { $0.activate() }
+            return
+        }
+        var made: [Constraint] = []
+        pictureView.snp.makeConstraints {
+            made.append($0.size.equalTo(KQSize.tilePhone).constraint)
+            made.append($0.trailing.equalTo(textLabel.snp.leading).offset(-KQSpace.x8).constraint)
+            made.append($0.top.equalTo(textLabel.snp.top).constraint)
+            made.append($0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4).constraint)
+            made.append($0.bottom.equalToSuperview().offset(-KQSpace.x4).priority(.low).constraint)
+        }
+        textLabel.snp.makeConstraints {
+            made.append($0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4).constraint)
+            made.append($0.bottom.equalToSuperview().offset(-KQSpace.x4).priority(.low).constraint)
+        }
+        pictureConstraints = made
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -415,6 +481,59 @@ struct AirQueueItem: Equatable {
     let text: String
     let time: String
     let status: AirEntryStatus
+    /// What VoiceOver reads for it when its words alone do not say what it is: "Photo, Dunes at noon".
+    var spoken: String? = nil
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the photo or the video it shows small before its
+    /// words.
+    var picture: AirTrayPicture? = nil
+}
+
+/// The file of a photo or a video an entry of the tray shows.
+struct AirTrayPicture: Equatable {
+    let path: String
+    let isVideo: Bool
+}
+
+/// The pictures of the tray's photos and videos, read small off the main thread and kept until another space opens.
+enum AirTrayPictures {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 60
+        return cache
+    }()
+
+    static func load(_ picture: AirTrayPicture, completion: @escaping (UIImage?) -> Void) {
+        let key = picture.path as NSString
+        if let cached = cache.object(forKey: key) {
+            completion(cached)
+            return
+        }
+        let done: (UIImage?) -> Void = { image in
+            if let image = image {
+                cache.setObject(image, forKey: key)
+            }
+            completion(image)
+        }
+        if picture.isVideo {
+            ChatFileMediaLoader.loadPreview(at: picture.path) { preview in
+                done(preview?.image)
+            }
+            return
+        }
+        // Cut to a square: the shorter side of the picture fills the tile.
+        let side = KQSize.tilePhone * UIScreen.main.scale * 2
+        DispatchQueue.global(qos: .userInitiated).async {
+            let image = ChatFileMediaLoader.downsampledImage(at: picture.path, maxPixelSide: side)
+            DispatchQueue.main.async {
+                done(image)
+            }
+        }
+    }
+
+    /// KHANDAQ (task 18, I9): another space opens: the pictures of its files go.
+    static func forget() {
+        cache.removeAllObjects()
+    }
 }
 
 // MARK: - The "On its way" tray
@@ -587,10 +706,11 @@ final class AirTrayView: UIView {
             let row = rows[item.id] ?? makeRow(id: item.id)
             row.timeLabel.text = item.time
             row.textLabel.text = item.text
+            row.setPicture(item.picture)
             row.mark.set(item.status, animated: rows[item.id] != nil)
             row.alpha = 1
             row.transform = .identity
-            row.accessibilityLabel = item.text
+            row.accessibilityLabel = item.spoken ?? item.text
             row.accessibilityValue = [item.time, item.status.spokenText].compactMap { $0 }.joined(separator: ", ")
             row.accessibilityHint = String(localized: "air_tray_item_hint")
             row.accessibilityCustomActions = [

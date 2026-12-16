@@ -90,7 +90,7 @@ public class ReplyTargetDeletedWiringTest
         assertBefore("HelperMessageDelete.java", "static void handleIncomingGroupDelete(",
                      "HelperReply.rememberDeletedReplyTarget(gm);", "orma.deleteFromGroupMessage().idEq(gm.id)");
         assertBefore("AirChatPanel.java", "HelperMessageDelete.sendOwnFriendDelete(m);",
-                     "HelperReply.rememberDeletedReplyTarget(m);", "orma.deleteFromMessage().idEq(id)");
+                     "HelperReply.rememberDeletedReplyTarget(m);", "orma.deleteFromMessage().idEq(m.id)");
         assertBefore("HelperFiletransfer.java", "static void drop_outgoing_file_rows(final Message m)",
                      "HelperReply.rememberDeletedReplyTarget(m);", "orma.deleteFromMessage().idEq(m.id)");
     }

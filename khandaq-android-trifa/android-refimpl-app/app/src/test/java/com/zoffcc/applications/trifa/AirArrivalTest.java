@@ -596,11 +596,14 @@ public class AirArrivalTest
         assertTrue(bare(code("GroupMessageListFragment.java")).contains(
                 "finalAirArrival.LogAnimatoritemAnimator=newAirArrival.LogAnimator();"));
 
-        // A text that left the tray: by itself, and all of them as the person comes.
+        // A text that left the tray: by itself, and all of them as the person comes, every row of each message
+        // (KHANDAQ, 16.12.2026: a picture with its caption, an album).
         assertTrue(bare(body(code("MessageListFragment.java"), "synchronized void modify_message(")).contains(
                 "if(is_at_bottom&&isResumed()){AirTranscript.markUnloaded(getContext(),AirArrival.key(m));}"));
-        assertTrue(bare(body(code("AirChatPanel.java"), "private void departTray()")).contains(
-                "if(MessageListFragment.is_at_bottom){AirTranscript.markUnloaded(activity,id);}"));
+        final String depart = bare(body(code("AirChatPanel.java"), "private void departTray()"));
+        assertTrue(depart.contains("if(MessageListFragment.is_at_bottom){"));
+        assertTrue(depart.contains(
+                "for(finallongrow:(item==null)?newlong[]{id}:item.rows){AirTranscript.markUnloaded(activity,row);}"));
     }
 
     @Test

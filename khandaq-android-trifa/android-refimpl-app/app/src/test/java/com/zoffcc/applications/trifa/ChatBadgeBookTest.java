@@ -291,7 +291,7 @@ public class ChatBadgeBookTest
                                                            "ChatBadgeBook.groupMessageGone(gm.group_identifier, gm.id);"});
         calls.put("MainActivity.java", new String[]{"ChatBadgeBook.friendMessageGone(m_to_delete.tox_friendpubkey",
                                                     "ChatBadgeBook.groupMessageGone(m_to_delete.group_identifier"});
-        calls.put("AirChatPanel.java", new String[]{"ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, id);"});
+        calls.put("AirChatPanel.java", new String[]{"ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id);"});
         calls.put("HelperFiletransfer.java", new String[]{"ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id);"});
         calls.put("GroupOutgoingCopy.java", new String[]{"ChatBadgeBook.groupMessageGone(m.group_identifier, m.id);"});
         calls.put("HelperFriend.java", new String[]{"ChatBadgeBook.chatGone(ChatBadgeBook.friendChat(friend_pubkey));"});

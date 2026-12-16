@@ -2,7 +2,8 @@
 <!--
     KHANDAQ (redesign, stage 2): one message of the "In transit" tray, laid out like an entry of the
     transcript (AirEntryRowView on iOS): the time column, two lines of the text, the status mark.
-    A tap offers to edit or cancel it while it has not left.
+    A tap offers to edit or cancel it while it has not left. KHANDAQ (16.12.2026, design/DESIGN.md "In
+    transit tray"): a photo or a video has its picture before its words.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -24,6 +25,19 @@
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
         android:textColor="?attr/kqInk3" />
+
+    <ImageView
+        android:id="@+id/air_tray_item_picture"
+        android:layout_width="@dimen/kq_size_tile_phone"
+        android:layout_height="@dimen/kq_size_tile_phone"
+        android:layout_marginStart="@dimen/kq_space_10"
+        android:layout_marginTop="@dimen/kq_space_4"
+        android:layout_marginBottom="@dimen/kq_space_4"
+        android:background="@drawable/air_bg_tray_picture"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/air_tray_item_text"

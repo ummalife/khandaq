@@ -92,13 +92,14 @@ final class AirTranscript
     /**
      * One of our texts to the open conversation's person that waits for them
      * ({@link AirRepository#isWaitingDirectText}) while they are away: it stands in the tray, not in the
-     * log. While they are online there is no tray, as on iOS.
+     * log. While they are online there is no tray, as on iOS. KHANDAQ (16.12.2026, design/DESIGN.md "In transit
+     * tray"): and one of our files they have not taken ({@link AirRepository#isWaitingDirectFile}), with its caption.
      */
     static boolean isTrayRow(final Message m)
     {
         final String key = personKey;
         return !personOnline && key != null && m != null && key.equalsIgnoreCase(m.tox_friendpubkey)
-               && AirRepository.isWaitingDirectText(m);
+               && (AirRepository.isWaitingDirectText(m) || AirRepository.isWaitingDirectFile(m));
     }
 
     /** The log without the tray's messages; the same list when there are none. */

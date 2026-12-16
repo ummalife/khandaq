@@ -286,7 +286,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   amber, and the row says how many are waiting. It counts messages as the conversation shows them,
   not the rows they are kept in (inbox #163, 14.12.2026): a photo or a video with the caption drawn
   under it is one, an album with its items and its caption is one; a caption that waits alone, a
-  file that draws no caption and words that stand on their own count for themselves.
+  file that draws no caption and words that stand on their own count for themselves. The tray of the
+  conversation shows the same messages, one entry each (below, In transit tray; 16.12.2026).
 - **Tiles** show the person's photo when they set one; otherwise initials in their tone. Your own
   tile is ink; Saved messages is a bookmark; a person who has not accepted your request yet is a
   dashed outline.
@@ -620,12 +621,31 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   apps not to show it, and says under the switch what it cannot hide
   (docs/DESIGN-online-badge.md §5, §6).
 - **In transit tray,** between the log and the field on the `transit-tray` ground, no stripe: our
-  texts that wait for a person who is offline. Folded it reads "3 in transit"; unfolded it adds the
-  line about the wake signal and the entries (at most 28% of the screen, then it scrolls); while the
-  keyboard is up the wake line steps aside, the hint under the field says the same. An entry
-  can be edited (texts with a msgV3 hash, not replies) or cancelled while it waits. When the person
-  comes online the entries leave for the log one by one, 90 ms apart, their marks turn to a check and
-  then two, and the tray folds; a day head appears if the day changed. Reduced motion: one fade.
+  messages that wait for a person who is offline. Since 16.12.2026 it counts them as the row and the
+  pill do (above, In transit), and each message is one entry: a text as its words; a photo or a video
+  as its picture (`size-tile-phone`) before its caption, or before its name and size when it has
+  none; an album as "Album: 3 photos" with its caption on a second line; any other file as its name
+  and size. The rows a message is kept in all leave the log while it waits there. Folded it reads
+  "2 in transit"; unfolded the heading says "In transit: 2 messages" and it adds the line about the
+  wake signal and the entries (at most 28% of the screen, then it scrolls); while the keyboard is up
+  the wake line steps aside, the hint under the field says the same. An entry can be edited (texts
+  with a msgV3 hash, not replies) or cancelled while it waits. Cancel takes the whole message, never
+  a part of it, because it went as one: every file of an album or of a picture, and its caption. The
+  files stay in the log as "Not sent" with "Send again", as a cancelled file does; the caption is
+  withdrawn, as a cancelled text is. When the person comes online the entries leave for the log one
+  by one, 90 ms apart, their marks turn to a check and then two, and the tray folds; a day head
+  appears if the day changed. Reduced motion: one fade. The cases:
+  - a photo with "Dunes at noon", then an album of three with "Three from the walk": "In transit:
+    2 messages", the picture beside "Dunes at noon", and "Album: 3 photos" over "Three from the
+    walk"; the row of the person and the pill say 2 as well;
+  - a photo without a caption: its picture beside "IMG_0412.jpg, 2.3 MB"; an album without one:
+    "Album: 3 photos" alone; an album of photos and videos: "Album: 3 photos, 2 videos";
+  - words 6 s after a photo, not sent as its caption: two entries, the picture and the words;
+  - a caption whose picture has left already: an entry of its words, as a text;
+  - a forwarded file with its line "Forwarded from": one entry, the file;
+  - Cancel on an album of two with its caption, beside the two messages above: both files say "Not
+    sent" in the log as one album, its caption is gone, the tray says "In transit: 2 messages" again,
+    and only the other two messages reach the person.
 - **Refused messages** stand above the tray with the red mark and "Not sent. Retry". Retry sends the
   same text through the same path as the field; a tap also offers Edit and Cancel. objcTox keeps no
   row for them, so each client keeps them itself, per chat with their text and time, until Retry
@@ -723,11 +743,16 @@ what differs from iOS, or is particular to Android, is listed here.
   `FriendList.notification_silent`, so no schema changes. Since task 19A (MSG-22) no hours online are
   kept: the hours that older versions marked for the day strip are dropped when the value is next
   written.
-- **In transit tray.** A row is a text of ours to a person who is offline that has not been
-  delivered. A text that never left the phone is rewritten in place when edited, so the person gets
-  the edited text as a new message; a text that left once and came back to the queue is corrected
-  with the edit packet. Cancel deletes the row, and sends the delete packet when the text had left
-  once. While the person is online the same texts stand in the log with their marks.
+- **In transit tray.** An entry is a message of ours to a person who is offline that has not been
+  delivered, one entry a message as on iOS (above, 16.12.2026): a text, a photo or a video with its
+  caption, an album, a file. A text that never left the phone is rewritten in place when edited, so
+  the person gets the edited text as a new message; a text that left once and came back to the queue
+  is corrected with the edit packet. Cancel deletes a text, and sends the delete packet when the text
+  had left once; on a file, a picture or an album it calls off every file, which stays in the log as
+  "Not sent", and deletes the caption as it deletes a text. A file the person has taken already, or
+  one called off, stays as it is; nothing of the message is taken once its caption has reached the
+  person (AirChatPanel.trayCancelOf). While the person is online the same messages stand in the log
+  with their marks.
 - **Refused messages** keep their place in the log with the red mark and "Not sent. Retry" inside
   the bubble, instead of a block above the tray: on Android a refused text is a stored history row (the
   delivery watchdog gave up on it), it may have reached the person already, and Retry resends it
@@ -1065,7 +1090,8 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   to 200 MB", the limit its refusal already used.
 - **In transit:** a file of ours that waits for a person who is offline lies in the tray with the
   texts ("trip-photos.zip, 8.4 MB") and can be cancelled there; it leaves once the person is back, when
-  objcTox sends it again.
+  objcTox sends it again. A photo or a video stands there as its picture with its caption, an album as
+  one entry; Cancel calls off all of it (above, In transit tray).
 - **Calls in the log** are messages too: the phone glyph and "Call, 4:12" in tabular figures,
   "Missed call" for theirs that nobody answered, "No answer" for ours.
 - **Calling someone offline** no longer starts a call that cannot get through. Both call buttons stay

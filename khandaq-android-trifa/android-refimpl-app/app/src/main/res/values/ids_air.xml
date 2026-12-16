@@ -2,6 +2,9 @@
 <!-- The Air screen as a main-screen id next to the old bottom-navigation tabs (MainActivity.currentMainTab). -->
 <resources>
     <item name="main_screen_air" type="id" />
+    <!-- Redesign v2 (owner, 16.12.2026): the main-screen ids of the Contacts and Calls tabs (AirTabs.Tab). -->
+    <item name="air_tab_contacts" type="id" />
+    <item name="air_tab_calls" type="id" />
     <!-- The conversation: the mic tint a chat asks of ChatInputBarHelper, and the mark an entry shows. -->
     <item name="air_mic_tint" type="id" />
     <item name="air_entry_status" type="id" />

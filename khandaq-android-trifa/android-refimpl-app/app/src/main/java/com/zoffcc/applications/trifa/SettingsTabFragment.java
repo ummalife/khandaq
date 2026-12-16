@@ -45,7 +45,7 @@ import com.zoffcc.applications.trifa.ToxProfileImportHelper.ImportMode;
  * (AirScreenKit), built in code; every switch and picker reads and writes the same prefs as before.
  */
 public class SettingsTabFragment extends Fragment
-        implements AirBlockList.Listener, AirBlockList.SnapshotCallback
+        implements AirBlockList.Listener, AirBlockList.SnapshotCallback, AirTabPage
 {
     private static final String TAG = "trifa.SettingsTab";
 
@@ -601,6 +601,11 @@ public class SettingsTabFragment extends Fragment
         if (!isHidden() && getActivity() instanceof AppCompatActivity)
         {
             MainHeaderBrandingHelper.setTitle((AppCompatActivity) getActivity(), titleRes());
+        }
+        // KHANDAQ (redesign v2): a section is a screen of its own, with the up arrow and without the tabs.
+        if (getActivity() instanceof MainActivity)
+        {
+            ((MainActivity) getActivity()).onSettingsSectionChanged();
         }
     }
 
@@ -1739,6 +1744,34 @@ public class SettingsTabFragment extends Fragment
         catch (Exception ignored)
         {
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the page of the Settings tab. Left for another tab it opens on its list again
+     * (onHiddenChanged); nothing else waits on it being shown.
+     */
+    @Override
+    public void onTabShown()
+    {
+    }
+
+    @Override
+    public void onTabHidden()
+    {
+    }
+
+    /** Settings tapped while it shows: from a section back to the list of sections. */
+    @Override
+    public void onTabReselected()
+    {
+        handleBackPress();
+    }
+
+    /** Back while Settings shows: from a section to the list; on the list the host goes to Chats. */
+    @Override
+    public boolean onTabBack()
+    {
+        return handleBackPress();
     }
 
     /** Back from a section's screen goes to the list of sections. */

@@ -93,11 +93,15 @@ public class AirHeaderRuleTest
         assertTrue(view.contains("android:background=\"?attr/kqLine\""));
         assertFalse(view.contains("android:visibility"));
 
-        // The header, and so its line, stands over You and Settings only: Air draws its own, and every
-        // other tab lands on Air. The pages themselves leave the line alone.
+        // The header, and so its line, stands over You and Settings only: Air draws its own, and so do the pages of
+        // Contacts and Calls (redesign v2, AirTabPage); every other screen lands on Air. The pages themselves leave
+        // the line alone.
         final String main = read(JAVA + "MainActivity.java");
-        assertTrue(main.contains("(requestedTabId == R.id.bottom_nav_settings || requestedTabId == R.id.bottom_nav_profile)\n"
-                                 + "                          ? requestedTabId : R.id.main_screen_air;"));
+        assertTrue(main.contains("final int tabId = requestedTabId == R.id.bottom_nav_profile\n"
+                                 + "                          || (asked != null && tabPages.get(asked) != null) ? requestedTabId"
+                                 + " : R.id.main_screen_air;"));
+        assertTrue(main.contains("final boolean air = tabId == R.id.main_screen_air || tabId == R.id.air_tab_contacts\n"
+                                 + "                            || tabId == R.id.air_tab_calls;"));
         assertTrue(main.contains("header.setVisibility(air ? View.GONE : View.VISIBLE);"));
         for (final String page : new String[]{"MainActivity", "ProfileContentFragment", "AirYouScreen",
                                               "SettingsTabFragment"})

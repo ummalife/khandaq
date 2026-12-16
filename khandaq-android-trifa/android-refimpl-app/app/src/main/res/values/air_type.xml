@@ -35,4 +35,9 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
         <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the label of the tab on screen, the navigation role in semibold (the kit's 600). -->
+    <style name="TextAppearance.KQ.Air.NavigationStrong" parent="TextAppearance.KQ.Navigation">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+    </style>
 </resources>

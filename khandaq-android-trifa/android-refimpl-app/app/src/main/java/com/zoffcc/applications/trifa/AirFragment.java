@@ -70,7 +70,7 @@ import java.util.Set;
  */
 public class AirFragment extends Fragment
         implements AirRepository.Listener, AirRequestStore.Listener, AirInviteStore.Listener, AirAdapter.Listener,
-                   AirAdapter.EmptyListener, AirAdapter.CommandIdListener
+                   AirAdapter.EmptyListener, AirAdapter.CommandIdListener, AirTabPage
 {
     private static final String STATE_FILTER = "air_filter";
     private static final long TICK_MS = 60_000L;
@@ -416,6 +416,38 @@ public class AirFragment extends Fragment
         {
             appearanceShown = appearance;
             adapter.notifyDataSetChanged();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the page of the Chats tab. What Air does when it shows and when another tab takes its
+     * place (the appearance chosen, a refresh; the end of a choice, the keyboard put away) is in onHiddenChanged.
+     */
+    @Override
+    public void onTabShown()
+    {
+    }
+
+    @Override
+    public void onTabHidden()
+    {
+    }
+
+    /** Chats tapped while the list shows: back to its top, at once with reduced motion. */
+    @Override
+    public void onTabReselected()
+    {
+        if (list == null)
+        {
+            return;
+        }
+        if (AirUi.reducedMotion())
+        {
+            list.scrollToPosition(0);
+        }
+        else
+        {
+            list.smoothScrollToPosition(0);
         }
     }
 

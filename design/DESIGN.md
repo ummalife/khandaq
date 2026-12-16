@@ -146,8 +146,12 @@ Rules on top of the generated palette below:
 
 ## Layout
 
-- **Phone.** No tab bar. Air on top: the "you" block (your name and how your node reaches the
-  network) with Settings and Create, the command line "Find a chat or paste an ID", the pills
+- **Phone.** Tabs at the bottom since the redesign v2 (the owner's decision of 16.12.2026; before it, no
+  tab bar): Chats, Contacts, Calls and Settings, their labels always shown (see "Air on the phone",
+  Tabs). Chats is Air: on top the "you" block (your name and how your node reaches the network) with
+  Settings and Create until the kit's top bar takes its place (the Khandaq mark, your photo and Compose;
+  your name and the state of your node move to the profile card at the top of Settings), the command
+  line "Find a chat or paste an ID", the pills
   All, Requests, In transit, Favorites with their counts (All has a pill of its own since 0.2.65:
   without one, the list a swipe led to was a folder nobody could see). The list: Requests, Online now, Offline, Just
   for you; while searching, Messages. The conversation is bubbles on the ground (see Bubbles): ours at the
@@ -269,7 +273,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Screen | Decision | State |
 | --- | --- | --- |
 | Theme choice on iOS | System, light or dark in Settings; colours resolve per trait collection | in the iOS client |
-| Main screen Air (E1, E2) | One screen instead of four tabs, sections by reachability | in the iOS client; next Android, then desktop |
+| Main screen (E1, E2) | Air, one list with sections by reachability, as the Chats tab; since the redesign v2 (owner, 16.12.2026) tabs at the bottom: Chats, Contacts, Calls, Settings | Air in the iOS and Android clients; the tabs on Android since 16.12.2026 (Chats and Settings, Contacts and Calls as their screens land), iOS next; the desktop keeps its columns |
 | Conversation with one person (E5, E6, E7, E10, E16) | Bubbles since 01.12.2026 (a transcript before; see Bubbles), the In transit tray, the composer with its delivery hint, the dossier from the header | the transcript in every client; bubbles for 0.2.99 in all three |
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
@@ -278,16 +282,29 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
-| Network state (E4) | A quiet line under your name that opens the Network screen in words; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | in the iOS client; next Android, then desktop |
+| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card; the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS and Android clients; on the card of Settings with the kit's top bar of Chats (Android next, then iOS) |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
 
 ### Air on the phone
 
 Decided while building it in the iOS client (11.11.2026); Android and desktop follow the same rules.
 
-- **No tabs.** Air is the root of one navigation stack. Settings opens from its button, the profile
-  from the "you" block, New contact from Create; each is pushed over Air. After a theme or language
-  change the same screen comes back over Air. The iPad takes the same stack at its own size, in every
+- **Tabs** (redesign v2, the owner's decision of 16.12.2026; until then no tabs, Air the root of one
+  navigation stack). Chats (Air), Contacts, Calls and Settings at the bottom, in that order, mirrored right
+  to left, each the root of its own screens; a client shows a tab once its screen is there, never an
+  empty one. A screen pushed over a tab (a conversation, My profile, a section of Settings, New contact)
+  has no tab bar, as the kit's subpages have none, and neither has the keyboard. Tapping the tab on
+  screen takes it back to its start (the top of the list, the list of Settings); Back on another tab
+  goes to Chats, and on Chats it ends a search, a choice or a filter first, then leaves as before. The
+  tab on screen is kept across a theme or language change and a rebuild, by its name. On Android the
+  bar is the kit's: 68 high on the field fill under a hairline, the icon of the tab on screen in a pill
+  of the selected tint, icon and label in the accent; at 200 % text (175 % or more, or a label too long
+  for its column) the tabs stand in two rows of two, each at least 48 high, without their icons, the
+  tab on screen on the tint. On iOS the system's `UITabBar` keeps one row at the accessibility sizes and
+  shows a tab in the Large Content Viewer on a long press instead of two rows. TalkBack and VoiceOver
+  say each as a tab with its place and whether it is the one on screen. Before the tabs Settings opened
+  from its button, the profile from the "you" block, New contact from Create, each pushed over Air; the
+  profile and New contact still are. The iPad takes the same stack at its own size, in every
   orientation and in windows of any width (task 23, 06.12.2026): the split of the old iPad layout held the
   screens from before the redesign and was never shipped; a two-column iPad is a design of its own, not yet made.
   On a screen wider than `text-measure` (760) and its 16-point edges, Air, Settings, You and every screen of

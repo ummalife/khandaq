@@ -296,4 +296,7 @@ private final class WatchdogManager: NSObject, OCTManager {
 
     func setIdleIteration(allowed: Bool) {
     }
+
+    func holdToxcorePace() {
+    }
 }

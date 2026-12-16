@@ -424,3 +424,19 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   minutes of wakes, and the calm chat list of step 3, where no wake ends the hold.
 - Leaving the idle pace sets the timer again at once (`setTheTimerAgainNow`, as Android's `IterateSleeper.wake`): a
   call that begins or a screen that opens waits toxcore's gap, not what is left of the idle one.
+
+**Step 3: the idle pace on the calm chat list** (inbox #87, 16.12.2026).
+
+- The list is calm when `ChatListController` (the Air screen of a phone) shows, nothing is presented over it (a
+  sheet, an alert, a call: from the list, one of its parents or the window's root), no chat's screen is shown and the
+  app is not in the background. Then the pace is idle, with no call and no file, as in the background. The PIN lock
+  has a window of its own, and the list under it may go idle. An iPad's list is `PrimaryIpadController`, which this
+  does not cover: an iPad in front keeps toxcore's pace.
+- Any other screen, tab, sheet, alert or call is toxcore's pace at once; a call that starts or ends sets the pace again
+  at once. The list becoming calm again, from any of them, from the background or on another manager (a new profile,
+  a restart of the core), holds toxcore's pace 30 s first, as on Android.
+- UIKit does not tell the screen under a sheet or an alert that one came or went, so the list looks once a second
+  while it shows (a timer of the main run loop, stopped in the background). It sets the pace again only when the calm
+  changed, and every 30 s while calm, as a call or a file that ends does not say so.
+- Expected, not measured: on the calm list the loop wakes about 5 times a second in place of 20, and the list's look
+  once a second. The simulator window measures it, with the receipt by LAT (section 2) and the gaps over 245 ms.

@@ -72,6 +72,95 @@ final class IdleIterationTests: XCTestCase {
                        "a file transfer, either way")
     }
 
+    /// PWR-01 (inbox #87, 16.12.2026): the chat list alone on the screen: shown, nothing over it, no chat beside it,
+    /// in front.
+    func testTheChatListAloneOnTheScreenIsIdle() {
+        XCTAssertTrue(IdleIterationPolicy.onlyTheList(inBackground: false, listShown: true, chatsShown: 0,
+                                                      presented: false))
+        XCTAssertFalse(IdleIterationPolicy.onlyTheList(inBackground: false, listShown: false, chatsShown: 0,
+                                                       presented: false), "a chat over it, another screen or tab")
+        XCTAssertFalse(IdleIterationPolicy.onlyTheList(inBackground: false, listShown: true, chatsShown: 1,
+                                                       presented: false), "a chat's screen shown")
+        XCTAssertFalse(IdleIterationPolicy.onlyTheList(inBackground: false, listShown: true, chatsShown: 0,
+                                                       presented: true), "a sheet, an alert or a call over it")
+        XCTAssertFalse(IdleIterationPolicy.onlyTheList(inBackground: true, listShown: true, chatsShown: 0,
+                                                       presented: false), "the list in the background")
+    }
+
+    /// The list alone takes the idle pace with no call and no file, the list's first 30 s held; any other screen is
+    /// toxcore's pace; the background is as before.
+    func testTheListAloneTakesTheIdlePaceAfterAHoldAndOtherScreensNever() {
+        typealias P = IdleIterationPolicy.Pace
+        let none = { false }
+        let some = { true }
+        func pace(inBackground: Bool = false, listShown: Bool = true, chatsShown: Int = 0, presented: Bool = false,
+                  was: Bool = false, call: @escaping () -> Bool = { false },
+                  file: @escaping () -> Bool = { false }) -> P {
+            return IdleIterationPolicy.pace(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown,
+                                            presented: presented, wasOnlyTheList: was, callActive: call,
+                                            fileTransferActive: file)
+        }
+        XCTAssertEqual(pace(), P(allowed: true, holdFirst: true, onlyTheList: true), "back on the list: held first")
+        XCTAssertEqual(pace(was: true), P(allowed: true, holdFirst: false, onlyTheList: true), "it stays: no new hold")
+        XCTAssertEqual(pace(listShown: false, was: true), P(allowed: false, holdFirst: false, onlyTheList: false),
+                       "a chat or another screen")
+        XCTAssertEqual(pace(presented: true, was: true), P(allowed: false, holdFirst: false, onlyTheList: false),
+                       "a sheet over the list")
+        XCTAssertEqual(pace(chatsShown: 1), P(allowed: false, holdFirst: false, onlyTheList: false), "a chat beside it")
+        XCTAssertEqual(pace(was: true, call: some), P(allowed: false, holdFirst: false, onlyTheList: true), "a call")
+        XCTAssertEqual(pace(was: true, file: some), P(allowed: false, holdFirst: false, onlyTheList: true), "a file")
+        XCTAssertEqual(pace(inBackground: true, was: true), P(allowed: true, holdFirst: false, onlyTheList: false),
+                       "the background")
+        XCTAssertEqual(pace(inBackground: true, call: some), P(allowed: false, holdFirst: false, onlyTheList: false))
+        XCTAssertEqual(pace(listShown: false, call: none, file: none).allowed, false, "in front away from the list")
+        XCTAssertTrue(IdleIterationPolicy.allowed(inBackground: false, onlyTheList: true, callActive: false,
+                                                  fileTransferActive: false))
+        XCTAssertEqual(IdleIterationPolicy.reapplySeconds, 30)
+    }
+
+    /// The screens tell the pace what they show: the list as it appears and goes, with its check once a second, and
+    /// each chat's screen with its notifications; apply holds before it lets the pace go idle.
+    func testTheScreensTellThePaceWhatTheyShow() throws {
+        let list = try Self.source("Antidote/ChatListController.swift")
+        let appeared = try XCTUnwrap(Self.body(of: "override func viewDidAppear(_ animated: Bool) {", in: list))
+        XCTAssertTrue(appeared.contains("IdleIterationPolicy.listShown(self, true)"))
+        XCTAssertTrue(appeared.contains("paceCheck = ForegroundTimer(interval: 1) {\n"
+                                        + "            IdleIterationPolicy.screensChanged()\n        }"))
+        let goes = try XCTUnwrap(Self.body(of: "override func viewWillDisappear(_ animated: Bool) {", in: list))
+        XCTAssertTrue(goes.contains("paceCheck = nil\n        IdleIterationPolicy.listShown(self, false)"))
+
+        // Every chat that holds its notifications back tells the pace on the next line, and as it goes.
+        let session = try Self.source("Antidote/ActiveSessionCoordinator.swift").components(separatedBy: "\n")
+        for (shown, said) in [("banNotificationsForChat", "true"), ("unbanNotificationsForChat", "false")] {
+            var told = 0
+            for (index, line) in session.enumerated() where line.contains("notificationCoordinator.\(shown)(") {
+                XCTAssertTrue(session[index + 1].contains("IdleIterationPolicy.chatShown(")
+                              && session[index + 1].hasSuffix(", \(said))"), "after line \(index + 1): \(line)")
+                told += 1
+            }
+            XCTAssertEqual(told, 3, "the chats of the list, of a group's and of a person's screen")
+        }
+        let whole = session.joined(separator: "\n")
+        for hook in ["func callCoordinatorDidStartCall(_ coordinator: CallCoordinator) {",
+                     "func callCoordinatorDidFinishCall(_ coordinator: CallCoordinator) {"] {
+            let body = try XCTUnwrap(Self.body(of: hook, in: whole), hook)
+            XCTAssertTrue(body.contains("IdleIterationPolicy.screensChanged(force: true)"),
+                          "a call sets the pace: \(hook)")
+        }
+
+        let power = try Self.source("Antidote/BackgroundPower.swift")
+        let apply = try XCTUnwrap(Self.body(of: "static func apply(to manager: OCTManager, inBackground: Bool) {",
+                                            in: power))
+        let hold = try XCTUnwrap(apply.range(of: "if pace.holdFirst {\n            manager.holdToxcorePace()\n"))
+        XCTAssertTrue(apply.contains("wasOnlyTheList: wasOnlyTheList && sameManager"),
+                      "another manager (a new profile, a restart of the core) holds first again")
+        let idle = try XCTUnwrap(apply.range(of: "manager.setIdleIteration(allowed: pace.allowed)"))
+        XCTAssertLessThan(hold.lowerBound, idle.lowerBound, "the hold comes before the idle pace is allowed")
+
+        XCTAssertFalse(ChatPrivateController.isSubclass(of: ChatListController.self))
+        XCTAssertFalse(ChatGroupController.isSubclass(of: ChatListController.self))
+    }
+
     func testAnInactiveAppIsOnScreen() {
         XCTAssertFalse(IdleIterationPolicy.inBackground(.active))
         XCTAssertFalse(IdleIterationPolicy.inBackground(.inactive), "the notification list over the app")
@@ -138,6 +227,57 @@ final class IdleIterationTests: XCTestCase {
         tox.iterateOnce()
 
         XCTAssertEqual(timerGap(), core, "the timer still waited out the idle gap")
+    }
+
+    /// The list that becomes calm holds toxcore's pace 30 s, as an event of the core does, and sets the timer again
+    /// at once (OCTTox holdToxcorePace, passed on by the manager; PWR-01, inbox #87, 16.12.2026).
+    func testOCTToxHoldsToxcoresPaceWhenTheListBecomesCalm() throws {
+        let tox = try Self.offlineTox()
+        let core = tox.iterationIntervalMs()
+        tox.idleIterationAllowed = true
+        XCTAssertEqual(tox.iterationIntervalMs(), kOCTToxIdleIterationIntervalMs)
+        tox.holdToxcorePace()
+        XCTAssertEqual(tox.iterationIntervalMs(), core, "held")
+        tox.idleIterationAllowed = true
+        XCTAssertEqual(tox.iterationIntervalMs(), core, "setting the pace keeps the hold")
+
+        let running = try Self.offlineTox()
+        let idle = UInt64(kOCTToxIdleIterationIntervalMs) * NSEC_PER_MSEC
+        let timerGap = { (running.value(forKey: "previousIterate") as? NSNumber)?.uint64Value }
+        running.idleIterationAllowed = true
+        running.start()
+        defer { running.stop() }
+        XCTAssertTrue(Self.waits(seconds: 2) { timerGap() == idle }, "the idle gap")
+        running.holdToxcorePace()
+        // A run on the tox queue: what the hold queued there before it has run.
+        running.iterateOnce()
+        XCTAssertEqual(timerGap(), UInt64(core) * NSEC_PER_MSEC, "the timer still waited out the idle gap")
+
+        let manager = try Self.source("local_pod_repo/objcTox/Classes/Private/Manager/OCTManagerImpl.m")
+        let passes = try XCTUnwrap(Self.body(of: "- (void)holdToxcorePace\n{", in: manager))
+        XCTAssertEqual(passes.trimmingCharacters(in: .whitespacesAndNewlines), "[self.tox holdToxcorePace];")
+    }
+
+    /// A file of the app's sources (khandaq-ios/...).
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()      // AntidoteTests
+            .deletingLastPathComponent()      // khandaq-ios
+            .appendingPathComponent(path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// The body of the function whose line is `head`, up to its closing brace at the same indent.
+    private static func body(of head: String, in text: String) -> String? {
+        guard let start = text.range(of: head) else {
+            return nil
+        }
+        let lineStart = text[..<start.lowerBound].lastIndex(of: "\n").map { text.index(after: $0) } ?? text.startIndex
+        let indent = String(text[lineStart..<start.lowerBound])
+        guard let end = text.range(of: "\n" + indent + "}\n", range: start.upperBound..<text.endIndex) else {
+            return nil
+        }
+        return String(text[start.upperBound..<end.lowerBound])
     }
 
     /// An OCTTox with no network.

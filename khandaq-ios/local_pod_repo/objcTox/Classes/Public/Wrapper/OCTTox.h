@@ -163,6 +163,12 @@
 @property (assign, atomic) BOOL idleIterationAllowed;
 
 /**
+ * KHANDAQ (PWR-01, 16.12.2026): holds toxcore's pace kOCTToxEventHoldMs from now, as an event of the core does, and
+ * sets the timer again at once. The app does so as the chat list becomes the only screen (IdleIterationPolicy).
+ */
+- (void)holdToxcorePace;
+
+/**
  * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate now, in ms (OCTToxIterationIntervalMs). On the
  * tox_iterate queue, or before start.
  */

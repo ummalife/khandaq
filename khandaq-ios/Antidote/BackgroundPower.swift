@@ -40,9 +40,41 @@ enum BackgroundActivity {
 /// KHANDAQ (task 10, power P5): the pace of tox_iterate. In front it is toxcore's own (tox_iteration_interval). In the
 /// background with no call and no file transfer it is the idle one, 200 ms (OCTTox idleIterationAllowed), but
 /// toxcore's own for 30 s after any event the core reports (kOCTToxEventHoldMs, PWR-01).
+///
+/// KHANDAQ (PWR-01, inbox #87, 16.12.2026): the idle pace also while the chat list is the only screen:
+/// ChatListController (the Air screen of a phone) shown, nothing presented over it, no chat's screen shown, the app not
+/// in the background. Any other screen, sheet, alert or call is toxcore's pace at once; the list becoming the only
+/// screen again, from any of them or from the background, holds toxcore's pace 30 s first. An iPad's list is
+/// PrimaryIpadController, which never takes the idle pace: an iPad in front keeps toxcore's pace.
 enum IdleIterationPolicy {
-    static func allowed(inBackground: Bool, callActive: Bool, fileTransferActive: Bool) -> Bool {
-        return inBackground && !callActive && !fileTransferActive
+    static func allowed(inBackground: Bool, onlyTheList: Bool = false, callActive: Bool,
+                        fileTransferActive: Bool) -> Bool {
+        return (inBackground || onlyTheList) && !callActive && !fileTransferActive
+    }
+
+    /// The chat list alone on the screen.
+    static func onlyTheList(inBackground: Bool, listShown: Bool, chatsShown: Int, presented: Bool) -> Bool {
+        return !inBackground && listShown && chatsShown == 0 && !presented
+    }
+
+    /// What the pace becomes.
+    struct Pace: Equatable {
+        /// OCTManager setIdleIteration(allowed:).
+        let allowed: Bool
+        /// OCTManager holdToxcorePace first: the list has just become the only screen.
+        let holdFirst: Bool
+        let onlyTheList: Bool
+    }
+
+    /// The pace for the app now. The call and the file are read from the database only when the pace could be idle.
+    static func pace(inBackground: Bool, listShown: Bool, chatsShown: Int, presented: Bool, wasOnlyTheList: Bool,
+                     callActive: () -> Bool, fileTransferActive: () -> Bool) -> Pace {
+        let only = onlyTheList(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown,
+                               presented: presented)
+        let allowed = (inBackground || only) && self.allowed(inBackground: inBackground, onlyTheList: only,
+                                                              callActive: callActive(),
+                                                              fileTransferActive: fileTransferActive())
+        return Pace(allowed: allowed, holdFirst: only && !wasOnlyTheList, onlyTheList: only)
     }
 
     /// An app that is inactive (the notification list over it, an alert of the system) is still on screen.
@@ -50,13 +82,90 @@ enum IdleIterationPolicy {
         return state == .background
     }
 
-    /// Sets the pace of `manager` for the app now: as it goes to the background, wakes there or comes to the front.
-    /// Main thread.
+    /// The ChatListController shown: from its viewDidAppear to its viewWillDisappear, or until it goes. Main thread.
+    private static weak var shownList: UIViewController?
+    static var listShown: Bool {
+        return shownList != nil
+    }
+    /// The chats whose screen is shown, by their unique identifier. Main thread.
+    private static var chatsShown = Set<String>()
+    private static var wasOnlyTheList = false
+    /// The manager whose pace was set last: another one (a new profile, a restart of the core) holds first again.
+    private static weak var appliedTo: AnyObject?
+    /// While the list is the only screen, its check sets the pace again this often whatever changed: a call or a file
+    /// that ends does not say so.
+    static let reapplySeconds: TimeInterval = 30
+    private static var nextApply = Date.distantPast
+
+    /// ChatListController appeared (true) or goes (false).
+    static func listShown(_ list: UIViewController, _ shown: Bool) {
+        if shown {
+            shownList = list
+        }
+        else if shownList === list {
+            shownList = nil
+        }
+        screensChanged(force: true)
+    }
+
+    /// A chat's screen appears (true) or goes (false), as its notifications are held back (ActiveSessionCoordinator).
+    static func chatShown(_ chatId: String, _ shown: Bool) {
+        if shown {
+            chatsShown.insert(chatId)
+        }
+        else {
+            chatsShown.remove(chatId)
+        }
+        screensChanged(force: true)
+    }
+
+    /// The screens changed, or the list's check came due: UIKit does not tell the list of a sheet, an alert or a call
+    /// over it, so the list looks once a second while it shows (ChatListController). Sets the pace again when the
+    /// list alone changed, and every reapplySeconds while it is alone; a call that starts or ends sets it again
+    /// (ActiveSessionCoordinator). Main thread.
+    static func screensChanged(force: Bool = false) {
+        guard !ToxOptionsRestartScheduler.isRestartInProgress, let manager = AppDelegate.shared.activeToxManager else {
+            return
+        }
+        let inBackground = self.inBackground(UIApplication.shared.applicationState)
+        let only = onlyTheList(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown.count,
+                               presented: somethingPresented())
+        guard force || only != wasOnlyTheList || appliedTo !== (manager as AnyObject)
+              || (only && Date() >= nextApply) else {
+            return
+        }
+        apply(to: manager, inBackground: inBackground)
+    }
+
+    /// Whether anything is presented over the list shown: a sheet, an alert, a call (presented over the current
+    /// context of the screen that starts it). UIKit presents from the list, from one of its parents or from the
+    /// window's root. The lock has a window of its own, and the list under it may go idle. Main thread.
+    static func somethingPresented() -> Bool {
+        var controller = shownList
+        while let current = controller {
+            if current.presentedViewController != nil {
+                return true
+            }
+            controller = current.parent
+        }
+        return AppDelegate.shared.window?.rootViewController?.presentedViewController != nil
+    }
+
+    /// Sets the pace of `manager` for the app now: as it goes to the background, wakes there or comes to the front, and
+    /// as the screens change. Main thread.
     static func apply(to manager: OCTManager, inBackground: Bool) {
-        let allowed = inBackground && self.allowed(inBackground: true,
-                                                   callActive: BackgroundActivity.callActive(manager),
-                                                   fileTransferActive: BackgroundActivity.fileTransferActive(manager))
-        manager.setIdleIteration(allowed: allowed)
+        let sameManager = appliedTo === (manager as AnyObject)
+        let pace = self.pace(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown.count,
+                             presented: somethingPresented(), wasOnlyTheList: wasOnlyTheList && sameManager,
+                             callActive: { BackgroundActivity.callActive(manager) },
+                             fileTransferActive: { BackgroundActivity.fileTransferActive(manager) })
+        if pace.holdFirst {
+            manager.holdToxcorePace()
+        }
+        appliedTo = manager as AnyObject
+        wasOnlyTheList = pace.onlyTheList
+        nextApply = Date().addingTimeInterval(reapplySeconds)
+        manager.setIdleIteration(allowed: pace.allowed)
     }
 }
 

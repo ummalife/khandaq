@@ -1120,10 +1120,13 @@ extension ActiveSessionCoordinator: CallCoordinatorDelegate {
 
     func callCoordinatorDidStartCall(_ coordinator: CallCoordinator) {
         delegate?.activeSessionCoordinatorDidStartCall(self)
+        // KHANDAQ (PWR-01, inbox #87): a call is toxcore's pace at once, on the calm list too.
+        IdleIterationPolicy.screensChanged(force: true)
     }
 
     func callCoordinatorDidFinishCall(_ coordinator: CallCoordinator) {
         delegate?.activeSessionCoordinatorDidFinishCall(self)
+        IdleIterationPolicy.screensChanged(force: true)
     }
 }
 
@@ -1161,10 +1164,12 @@ extension ActiveSessionCoordinator: FriendsTabCoordinatorDelegate {
 extension ActiveSessionCoordinator: ChatsTabCoordinatorDelegate {
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, chatWillAppear chat: OCTChat) {
         notificationCoordinator.banNotificationsForChat(chat)
+        IdleIterationPolicy.chatShown(chat.uniqueIdentifier, true)
     }
 
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, chatWillDisapper chat: OCTChat) {
         notificationCoordinator.unbanNotificationsForChat(chat)
+        IdleIterationPolicy.chatShown(chat.uniqueIdentifier, false)
     }
 
     func chatsTabCoordinator(_ coordinator: ChatsTabCoordinator, callToChat chat: OCTChat, enableVideo: Bool) {
@@ -1190,10 +1195,12 @@ extension ActiveSessionCoordinator: ChatsTabCoordinatorDelegate {
 extension ActiveSessionCoordinator: ChatGroupControllerDelegate {
     func chatGroupControllerWillAppear(_ controller: ChatGroupController) {
         notificationCoordinator.banNotificationsForChat(controller.chat)
+        IdleIterationPolicy.chatShown(controller.chat.uniqueIdentifier, true)
     }
 
     func chatGroupControllerWillDisappear(_ controller: ChatGroupController) {
         notificationCoordinator.unbanNotificationsForChat(controller.chat)
+        IdleIterationPolicy.chatShown(controller.chat.uniqueIdentifier, false)
     }
 
     func chatGroupControllerDidRequestGroupInfo(_ controller: ChatGroupController) {
@@ -1284,10 +1291,12 @@ extension ActiveSessionCoordinator: PrimaryIpadControllerDelegate {
 extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
     func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {
         notificationCoordinator.banNotificationsForChat(controller.chat)
+        IdleIterationPolicy.chatShown(controller.chat.uniqueIdentifier, true)
     }
 
     func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {
         notificationCoordinator.unbanNotificationsForChat(controller.chat)
+        IdleIterationPolicy.chatShown(controller.chat.uniqueIdentifier, false)
     }
 
     func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {

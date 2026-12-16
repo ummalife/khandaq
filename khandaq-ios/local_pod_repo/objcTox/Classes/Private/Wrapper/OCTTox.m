@@ -2599,6 +2599,12 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     });
 }
 
+- (void)holdToxcorePace
+{
+    [self noteCoreEventAtNs:OCTToxEventClockNs()];
+    [self setTheTimerAgainNow];
+}
+
 - (uint32_t)iterationIntervalMs
 {
     const uint64_t eventAtNs = atomic_load_explicit(&_coreEventAtNs, memory_order_relaxed);

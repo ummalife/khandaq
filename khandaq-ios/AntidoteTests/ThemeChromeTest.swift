@@ -139,10 +139,11 @@ class ThemeChromeTest: XCTestCase {
         withExtendedLifetime((list, ipad)) {}
     }
 
-    /// KHANDAQ (decision X-8, 10.12.2026): an alert and an action sheet draw their actions in ink, as the desktop draws
-    /// the actions of its dialogs, light and dark; they were in the system blue. With TEST_RUNNER_X8_SHOTS set to a
-    /// folder, their pictures for the eyes.
-    func testTheActionsOfAnAlertAndOfAnActionSheetAreInInk() throws {
+    /// KHANDAQ (redesign v2, 16.12.2026): an alert and an action sheet draw their actions in the kit's action colour
+    /// (accent), light and dark. Decision X-8 (10.12.2026) had them in ink, as the desktop drew its dialogs; the
+    /// redesign replaced it (COORDINATION 14), and before X-8 they were in the system blue. With TEST_RUNNER_X8_SHOTS
+    /// set to a folder, their pictures for the eyes.
+    func testTheActionsOfAnAlertAndOfAnActionSheetAreInTheActionColour() throws {
         ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
         let shots = ProcessInfo.processInfo.environment["X8_SHOTS"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
         if let shots = shots {
@@ -174,9 +175,9 @@ class ThemeChromeTest: XCTestCase {
                 }
                 // The views that draw the actions take the tint: UIKit keeps them to itself, so any view of the dialog.
                 let traits = UITraitCollection(userInterfaceStyle: interface)
-                let ink = KQColor.ink.resolvedColor(with: traits)
-                XCTAssertTrue(allViews(in: dialog.view).contains { $0.tintColor.resolvedColor(with: traits) == ink },
-                              "\(style.rawValue), interface style \(interface.rawValue): no view of the dialog in ink")
+                let accent = KQColor.accent.resolvedColor(with: traits)
+                XCTAssertTrue(allViews(in: dialog.view).contains { $0.tintColor.resolvedColor(with: traits) == accent },
+                              "\(style.rawValue), interface style \(interface.rawValue): no view of the dialog in accent")
                 if let shots = shots {
                     let name = (style == .alert ? "alert" : "sheet") + (interface == .dark ? "-dark" : "-light")
                     let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
@@ -190,6 +191,65 @@ class ThemeChromeTest: XCTestCase {
                     RunLoop.current.run(until: Date().addingTimeInterval(0.05))
                 }
             }
+        }
+    }
+
+    /// KHANDAQ (redesign v2): the navigation bar of the kit on the system's bar: Plex title, the words of a text item in
+    /// the action colour (ink-3 while it is off), the glyphs and the back chevron in ink-2, a hairline under the bar.
+    func testTheNavigationBarTakesTheKitsLook() throws {
+        ThemeChrome.applyGlobalAppearance(theme)
+        let appearance = ThemeChrome.navigationBarAppearance(theme: theme)
+        let title = try XCTUnwrap(appearance.titleTextAttributes[.font] as? UIFont)
+        XCTAssertTrue(title.familyName.hasPrefix("IBM Plex Sans"), title.familyName)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            for (name, attributes, expected) in [
+                ("plain", appearance.buttonAppearance.normal.titleTextAttributes, KQColor.accent),
+                ("done", appearance.doneButtonAppearance.normal.titleTextAttributes, KQColor.accent),
+                ("plain off", appearance.buttonAppearance.disabled.titleTextAttributes, KQColor.ink3),
+            ] {
+                let color = try XCTUnwrap(attributes[.foregroundColor] as? UIColor, name)
+                XCTAssertEqual(color.resolvedColor(with: traits), expected.resolvedColor(with: traits),
+                               "\(name), interface style \(style.rawValue)")
+            }
+            XCTAssertEqual(appearance.shadowColor?.resolvedColor(with: traits), KQColor.line.resolvedColor(with: traits))
+            XCTAssertEqual(UINavigationBar.appearance().tintColor?.resolvedColor(with: traits),
+                           KQColor.ink2.resolvedColor(with: traits), "interface style \(style.rawValue)")
+        }
+        let navigation = UINavigationController(rootViewController: UIViewController())
+        ThemeChrome.apply(to: navigation, theme: theme)
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        XCTAssertEqual(navigation.navigationBar.tintColor.resolvedColor(with: light), ThemeChrome.barTint.resolvedColor(with: light))
+        let words = navigation.navigationBar.standardAppearance.buttonAppearance.normal.titleTextAttributes[.foregroundColor] as? UIColor
+        XCTAssertEqual(words?.resolvedColor(with: light), KQColor.accent.resolvedColor(with: light))
+    }
+
+    /// KHANDAQ (redesign v2, COORDINATION 13a): the bottom tabs on the system's tab bar: the chosen tab in the action
+    /// colour, the others in ink-2, a count on the action colour with its own label colour, light and dark.
+    func testTheTabBarTakesTheKitsLook() throws {
+        let appearance = ThemeChrome.tabBarAppearance(theme: theme)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let traits = UITraitCollection(userInterfaceStyle: style)
+            let layout = appearance.stackedLayoutAppearance
+            XCTAssertEqual(layout.selected.iconColor?.resolvedColor(with: traits), KQColor.accent.resolvedColor(with: traits))
+            XCTAssertEqual(layout.normal.iconColor?.resolvedColor(with: traits), KQColor.ink2.resolvedColor(with: traits))
+            let badge = try XCTUnwrap(layout.normal.badgeBackgroundColor).resolvedColor(with: traits)
+            let label = try XCTUnwrap(layout.normal.badgeTextAttributes[.foregroundColor] as? UIColor).resolvedColor(with: traits)
+            XCTAssertGreaterThanOrEqual(contrast(badge, label), 4.5, "interface style \(style.rawValue)")
+        }
+        let tabs = UITabBarController()
+        ThemeChrome.apply(to: tabs, theme: theme)
+        let light = UITraitCollection(userInterfaceStyle: .light)
+        XCTAssertEqual(tabs.tabBar.standardAppearance.stackedLayoutAppearance.selected.iconColor?.resolvedColor(with: light),
+                       KQColor.accent.resolvedColor(with: light))
+    }
+
+    /// KHANDAQ (redesign v2): a page of sections draws its title at the leading side of the bar from iOS 16.
+    func testAPageOfSectionsTitlesItsBarAtTheLeadingSide() throws {
+        let page = AirScrollController()
+        page.loadViewIfNeeded()
+        if #available(iOS 16.0, *) {
+            XCTAssertEqual(page.navigationItem.style, .editor)
         }
     }
 

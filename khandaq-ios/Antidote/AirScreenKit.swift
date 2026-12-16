@@ -89,6 +89,11 @@ class AirScrollController: UIViewController {
         // The screen pushed from here shows only the chevron: a long title would make UIKit fall back
         // to the system "Back", which does not follow the in-app language.
         navigationItem.backButtonDisplayMode = .minimal
+        // KHANDAQ (redesign v2): the title at the leading side of the bar, next to the back chevron, as the kit draws
+        // the bar of a page; before iOS 16 the system centres it.
+        if #available(iOS 16.0, *) {
+            navigationItem.style = .editor
+        }
         scroll.alwaysBounceVertical = true
         scroll.keyboardDismissMode = .interactive
         view.addSubview(scroll)

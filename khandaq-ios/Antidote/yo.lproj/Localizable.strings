@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Lo UDP";
 
+"settings_call_on_top" = "Jẹ́ kí ìpè wà lókè àwọn fèrèsé mìíràn";
+
+"settings_call_on_top_detail" = "Ìpè fídíò máa ń wà lórí ìbòjú gẹ́gẹ́ bí àwòrán nínú àwòrán nígbà tí o bá ń lo àwọn áàpù mìíràn.";
+
 "settings_call_audio_vpio" = "Ìdínkù àtúnwí ohùn àti ariwo";
 
 "settings_call_audio_vpio_detail" = "Ìṣiṣẹ́ ohùn ti Apple ń yọ ìró agbóhùnsókè àti ariwo tí kò dáwọ́ dúró kúrò nínú gbohùngbohùn yín. Yóò bẹ̀rẹ̀ láti ìpè tó kàn.";

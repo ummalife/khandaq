@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP istifadə et";
 
+"settings_call_on_top" = "Zəngi digər pəncərələrin üstündə saxla";
+
+"settings_call_on_top_detail" = "Digər tətbiqlərdən istifadə edərkən video zəng ekranda «şəkil içində şəkil» kimi qalır.";
+
 "settings_call_audio_vpio" = "Əks-səda və küyün azaldılması";
 
 "settings_call_audio_vpio_detail" = "Apple-ın səs emalı dinamikin səsini və sabit küyü mikrofonunuzdan təmizləyir. Növbəti zəngdən tətbiq olunur.";

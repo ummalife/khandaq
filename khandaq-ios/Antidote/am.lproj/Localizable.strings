@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP መጠቀም";
 
+"settings_call_on_top" = "ጥሪውን ከሌሎች መስኮቶች በላይ አቆይ";
+
+"settings_call_on_top_detail" = "ሌሎች መተግበሪያዎችን ሲጠቀሙ የቪዲዮ ጥሪው በሥዕል ውስጥ ሥዕል ሆኖ በማያ ገጹ ላይ ይቆያል።";
+
 "settings_call_audio_vpio" = "የማሚቶ እና የጫጫታ ቅነሳ";
 
 "settings_call_audio_vpio_detail" = "የApple የድምፅ ሂደት የድምፅ ማጉያውን ድምፅ እና የማያቋርጥ ጫጫታ ከማይክሮፎንዎ ያስወግዳል። ከሚቀጥለው ጥሪ ጀምሮ ይተገበራል።";

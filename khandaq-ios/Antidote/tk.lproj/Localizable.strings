@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP ulanmak";
 
+"settings_call_on_top" = "Jaňy beýleki penjireleriň üstünde sakla";
+
+"settings_call_on_top_detail" = "Beýleki programmalary ulanýarkaňyz wideo jaň ekranda «surat içinde surat» görnüşinde galýar.";
+
 "settings_call_audio_vpio" = "Ýaňy we galmagaly azaltmak";
 
 "settings_call_audio_vpio_detail" = "Apple ses işleýji ulgamy dinamigiň sesini we hemişelik galmagaly mikrofonyňyzdan aýyrýar. Indiki jaňdan güýje girýär.";

@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP’dan foydalanish";
 
+"settings_call_on_top" = "Qoʻngʻiroqni boshqa oynalar ustida saqlash";
+
+"settings_call_on_top_detail" = "Boshqa ilovalardan foydalanayotganingizda videoqoʻngʻiroq ekranda «rasm ichida rasm» koʻrinishida qoladi.";
+
 "settings_call_audio_vpio" = "Exo va shovqinni kamaytirish";
 
 "settings_call_audio_vpio_detail" = "Apple’ning ovozga ishlov berish funksiyasi mikrofoningizdan dinamik ovozini va doimiy shovqinni olib tashlaydi. Keyingi qoʻngʻiroqdan boshlab amal qiladi.";

@@ -358,6 +358,8 @@
 "settings_longer_bg_mode_description" = "离开应用后，消息有更多时间发出，但通知服务器会知道这台设备连接的网络。";
 "settings_import_profile_invalid_file" = "所选文件不是有效的 Tox 资料（.tox）。";
 "settings_group_system_messages" = "群组系统消息";
+"settings_call_on_top" = "通话窗口置顶";
+"settings_call_on_top_detail" = "使用其他应用时，视频通话会以画中画留在屏幕上。";
 "settings_call_audio_vpio" = "回声消除与降噪";
 "settings_call_audio_vpio_detail" = "Apple 的语音处理会去掉麦克风中的扬声器声音和稳定噪声。从下一次通话起生效。";
 "settings_call_agc" = "麦克风自动音量";

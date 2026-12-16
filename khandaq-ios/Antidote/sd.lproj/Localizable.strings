@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP استعمال ڪريو";
 
+"settings_call_on_top" = "ڪال کي ٻين ونڊوز مٿان رکو";
+
+"settings_call_on_top_detail" = "جڏهن توهان ٻيون ايپس استعمال ڪندا آهيو، وڊيو ڪال تصوير ۾ تصوير طور اسڪرين تي رهي ٿي.";
+
 "settings_call_audio_vpio" = "گونج ۽ شور گھٽائڻ";
 
 "settings_call_audio_vpio_detail" = "Apple جي آواز جي پروسيسنگ اسپيڪر جو آواز ۽ مسلسل شور اوهان جي مائڪروفون مان ڪڍي ٿي. ايندڙ ڪال کان لاڳو ٿيندو.";

@@ -82,13 +82,25 @@ class CallActiveController: CallBaseController {
                         startCallDurationTimer()
                     }
             }
+            updatePicture()
         }
     }
+
+    // KHANDAQ (CALL-04): the system's picture in picture of this call (AirCallPicture, iOS 15 and later, where the
+    // device has it).
+    fileprivate var picture: AnyObject?
 
     // KHANDAQ (#121): local smooth call-duration timer (see the .active state case).
     fileprivate var callDurationTimer: Timer?
     fileprivate var callDurationBase: TimeInterval = 0
     fileprivate var callDurationBaseTime: TimeInterval = 0
+
+    /// KHANDAQ (CALL-04): picture in picture shows the person as the call screen does.
+    override var person: AirCallPerson? {
+        didSet {
+            updatePicture()
+        }
+    }
 
     var mute: Bool = false {
         didSet {
@@ -113,6 +125,7 @@ class CallActiveController: CallBaseController {
             refreshOwnFrame()
             if outgoingVideo != oldValue {
                 updateStage()
+                updatePicture()
             }
         }
     }
@@ -124,9 +137,13 @@ class CallActiveController: CallBaseController {
             }
 
             // KHANDAQ (calls stage, 26.11): the feed takes its place in a slot that keeps the shape of its
-            // frames (R1); it was pinned to the edges of the screen and drew them aspect-fit.
-            remoteSlot.show(videoFeed)
+            // frames (R1); it was pinned to the edges of the screen and drew them aspect-fit. CALL-04: while
+            // picture in picture shows the call, the feed is its.
+            if !showFeedInPicture(videoFeed) {
+                remoteSlot.show(videoFeed)
+            }
             updateStage()
+            updatePicture()
             if isViewLoaded {
                 updateViewsWithTraitCollection(self.traitCollection)
             }
@@ -220,6 +237,9 @@ class CallActiveController: CallBaseController {
                      NSNotification.Name.UIApplicationDidBecomeActive] {
             center.addObserver(self, selector: #selector(CallActiveController.cameraMayHaveChanged), name: name, object: nil)
         }
+        // KHANDAQ (CALL-04): the lock and the setting read again as Khandaq leaves the screen.
+        center.addObserver(self, selector: #selector(CallActiveController.updatePicture),
+                           name: NSNotification.Name.UIApplicationWillResignActive, object: nil)
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
@@ -248,6 +268,7 @@ class CallActiveController: CallBaseController {
 
         updateViewsWithTraitCollection(self.traitCollection)
         updateStage()
+        createPicture()
     }
 
     override func willTransition(to newCollection: UITraitCollection, with coordinator: UIViewControllerTransitionCoordinator) {
@@ -281,6 +302,7 @@ class CallActiveController: CallBaseController {
         super.prepareForRemoval()
 
         stopCallDurationTimer()
+        endPicture()
         bigMuteButton?.isEnabled = false
         bigSpeakerButton?.isEnabled = false
         bigVideoButton?.isEnabled = false
@@ -290,6 +312,95 @@ class CallActiveController: CallBaseController {
         smallSpeakerButton?.isEnabled = false
         smallVideoButton?.isEnabled = false
         smallDeclineButton?.isEnabled = false
+    }
+}
+
+// MARK: Picture in picture (CALL-04)
+extension CallActiveController {
+    /// The call as the rule of docs/CALL-ON-TOP.md section 2 reads it: ours rings while it reaches them.
+    var pictureCall: AirCallOnTop.Call {
+        switch state {
+            case .none:
+                return .none
+            case .reaching:
+                return .ours
+            case .active:
+                return .on
+        }
+    }
+
+    /// What the rule reads now, Khandaq out of the screen: picture in picture only starts from the background.
+    var pictureScene: AirCallOnTop.Scene {
+        return AirCallOnTop.Scene(call: pictureCall,
+                                  video: videoFeed != nil || outgoingVideo,
+                                  appInFront: false,
+                                  locked: AirCallOnTop.locked,
+                                  enabled: AirCallOnTop.enabled(),
+                                  systemCan: AirCallOnTop.systemCan)
+    }
+
+    /// The call screen's picture in picture: nil where the device has none.
+    @available(iOS 15.0, *)
+    var callPicture: AirCallPicture? {
+        return picture as? AirCallPicture
+    }
+
+    /// Whether picture in picture shows the call now.
+    var pictureShown: Bool {
+        if #available(iOS 15.0, *) {
+            return (picture as? AirCallPicture)?.isActive ?? false
+        }
+        return false
+    }
+
+    fileprivate func createPicture() {
+        guard #available(iOS 15.0, *), picture == nil, AirCallOnTop.systemCan else {
+            return
+        }
+        let source: UIView = view
+        let callPicture = AirCallPicture(makeController: { AirCallPicture.makeController(source, $0) })
+        callPicture.takeFeed = { [weak self] in
+            guard let strongSelf = self, let feed = strongSelf.videoFeed else {
+                return nil
+            }
+            strongSelf.remoteSlot.show(nil)
+            return feed
+        }
+        callPicture.giveFeedBack = { [weak self] _ in
+            guard let strongSelf = self else {
+                return
+            }
+            // The feed of now: it may have gone or come while picture in picture showed the call.
+            strongSelf.remoteSlot.show(strongSelf.videoFeed)
+            strongSelf.updateStage()
+        }
+        picture = callPicture
+        updatePicture()
+    }
+
+    @objc func updatePicture() {
+        guard #available(iOS 15.0, *), let callPicture = picture as? AirCallPicture else {
+            return
+        }
+        callPicture.content.show(person: person, name: callerName, calling: pictureCall == .ours)
+        callPicture.scene = pictureScene
+    }
+
+    /// While picture in picture shows the call, a feed that comes or goes is its: true then.
+    fileprivate func showFeedInPicture(_ feed: UIView?) -> Bool {
+        guard #available(iOS 15.0, *), let callPicture = picture as? AirCallPicture, callPicture.isActive else {
+            return false
+        }
+        callPicture.content.show(feed: feed)
+        return true
+    }
+
+    fileprivate func endPicture() {
+        guard #available(iOS 15.0, *), let callPicture = picture as? AirCallPicture else {
+            return
+        }
+        callPicture.end()
+        picture = nil
     }
 }
 

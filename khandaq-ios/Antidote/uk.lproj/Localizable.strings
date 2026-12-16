@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Використовувати UDP";
 
+"settings_call_on_top" = "Дзвінок поверх інших вікон";
+
+"settings_call_on_top_detail" = "Відеодзвінок лишається на екрані в режимі «Картинка в картинці», поки ви в інших застосунках.";
+
 "settings_call_audio_vpio" = "Придушення відлуння й шуму";
 
 "settings_call_audio_vpio_detail" = "Обробка голосу від Apple прибирає з вашого мікрофона звук динаміка й постійний шум. Діє з наступного дзвінка.";

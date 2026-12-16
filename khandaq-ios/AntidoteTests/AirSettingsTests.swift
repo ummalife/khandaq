@@ -1120,6 +1120,33 @@ class CallSettingsTests: XCTestCase {
         UserDefaults.standard.set("hd", forKey: AirCallsController.callVideoResolutionKey)
         XCTAssertEqual(OCTVideoEngine.capturePresetsInOrder(), OCTVideoEngine.capturePresetsInOrder(forHD: true))
     }
+
+    /// KHANDAQ (CALL-04, docs/CALL-ON-TOP.md section 8.4): Keep the call on top heads the page where the device has
+    /// picture in picture, on until turned off, kept on the phone; a device without it has no such row.
+    func testKeepTheCallOnTopHeadsThePageWhereTheDeviceHasPictureInPicture() throws {
+        AirCallOnTop.systemCanForTests = false
+        defer {
+            AirCallOnTop.systemCanForTests = nil
+        }
+        XCTAssertFalse(screen().view.allSubviews.contains { $0.accessibilityIdentifier == "settings.call-on-top" })
+
+        AirCallOnTop.systemCanForTests = true
+        let controller = screen()
+        let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
+        let onTop = try XCTUnwrap(ids.firstIndex(of: "settings.call-on-top"), "\(ids)")
+        let quality = try XCTUnwrap(ids.firstIndex(of: "settings.call-quality.high"), "\(ids)")
+        XCTAssertLessThan(onTop, quality, "at the head of the page")
+        let toggle = try XCTUnwrap(controller.view.allSubviews.compactMap { $0 as? UISwitch }
+            .first { $0.accessibilityIdentifier == "settings.call-on-top" })
+        XCTAssertTrue(toggle.isOn, "on until turned off")
+        let appsBefore = UserDefaults.standard.object(forKey: AirCallOnTop.enabledKey) as? Bool
+        toggle.isOn = false
+        toggle.sendActions(for: .valueChanged)
+        XCTAssertFalse(AirCallOnTop.enabled(suite))
+        XCTAssertEqual(UserDefaults.standard.object(forKey: AirCallOnTop.enabledKey) as? Bool, appsBefore,
+                       "the screen's defaults, not the app's")
+        assertTranslated(["settings_call_on_top", "settings_call_on_top_detail"])
+    }
 }
 
 private extension UIView {

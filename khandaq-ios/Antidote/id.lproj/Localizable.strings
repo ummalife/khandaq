@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Gunakan UDP";
 
+"settings_call_on_top" = "Tetap tampilkan panggilan di atas";
+
+"settings_call_on_top_detail" = "Panggilan video tetap di layar dalam mode gambar dalam gambar saat Anda menggunakan aplikasi lain.";
+
 "settings_call_audio_vpio" = "Peredam gema dan bising";
 
 "settings_call_audio_vpio_detail" = "Pemrosesan suara Apple menghilangkan suara speaker dan bising yang konstan dari mikrofon Anda. Berlaku mulai panggilan berikutnya.";

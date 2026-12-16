@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Gunakan UDP";
 
+"settings_call_on_top" = "Kekalkan panggilan di atas";
+
+"settings_call_on_top_detail" = "Panggilan video kekal pada skrin dalam gambar dalam gambar semasa anda menggunakan apl lain.";
+
 "settings_call_audio_vpio" = "Pengurangan gema dan hingar";
 
 "settings_call_audio_vpio_detail" = "Pemprosesan suara Apple membuang bunyi pembesar suara dan hingar berterusan daripada mikrofon anda. Berkuat kuasa mulai panggilan seterusnya.";

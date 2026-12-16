@@ -201,6 +201,8 @@
 "settings_group_system_messages" = "Group system messages";
 /* Settings screen menu */
 "settings_udp_enabled" = "Use UDP";
+"settings_call_on_top" = "Keep the call on top";
+"settings_call_on_top_detail" = "A video call stays on the screen in picture in picture while you use other apps.";
 "settings_call_audio_vpio" = "Echo and noise reduction";
 "settings_call_audio_vpio_detail" = "Apple's voice processing takes the sound of the speaker and steady noise out of your microphone. Applies from the next call.";
 "settings_call_agc" = "Automatic microphone level";

@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Usar UDP";
 
+"settings_call_on_top" = "Mantener la llamada encima";
+
+"settings_call_on_top_detail" = "Una videollamada sigue en pantalla en imagen dentro de imagen mientras usas otras apps.";
+
 "settings_call_audio_vpio" = "Reducción de eco y ruido";
 
 "settings_call_audio_vpio_detail" = "El procesamiento de voz de Apple elimina de tu micrófono el sonido del altavoz y el ruido constante. Se aplica a partir de la próxima llamada.";

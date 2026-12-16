@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "Isticmaal UDP";
 
+"settings_call_on_top" = "Wicitaanka ku hay daaqadaha kale korkooda";
+
+"settings_call_on_top_detail" = "Wicitaanka muuqaalka ahi wuxuu shaashadda ku sii jiraa sawir gudaha sawir marka aad isticmaalayso apps kale.";
+
 "settings_call_audio_vpio" = "Ka-hortagga dhawaaq-celiska iyo buuqa";
 
 "settings_call_audio_vpio_detail" = "Habaynta codka ee Apple waxay makarafoonkaaga ka saartaa codka sameecadda iyo buuqa joogtada ah. Waxay dhaqan gelaysaa wicitaanka xiga.";

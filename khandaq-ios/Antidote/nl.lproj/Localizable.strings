@@ -292,6 +292,10 @@
 /* Settings screen menu */
 "settings_udp_enabled" = "UDP gebruiken";
 
+"settings_call_on_top" = "Gesprek bovenop houden";
+
+"settings_call_on_top_detail" = "Een videogesprek blijft in beeld-in-beeld op het scherm terwijl je andere apps gebruikt.";
+
 "settings_call_audio_vpio" = "Echo- en ruisonderdrukking";
 
 "settings_call_audio_vpio_detail" = "De spraakverwerking van Apple haalt het geluid van de luidspreker en constante ruis uit je microfoon. Geldt vanaf het volgende gesprek.";

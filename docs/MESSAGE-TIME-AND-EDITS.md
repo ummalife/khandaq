@@ -162,10 +162,12 @@ stands everything of a person in the order it came (D model/sessionchatlog.cpp),
 A clock of its author's that runs behind ours by more than the window still makes a live text late, and stands it
 earlier (as 2.4 dates it, accepted there). A clock that runs ahead makes it live.
 
-- **Android:** by the second it says (A HelperGeneric.java `receive_incoming_message`: `sent_timestamp` of its
-  trailer's seconds; the log orders by `sent_timestamp`), a file by when it came (A MainActivity.java
-  `android_tox_callback_file_recv_cb_method`), so a caption that comes in the second of its photo stands over it:
-  open, a task of its own.
+- **Android:** 1 to 4 since version 7 (A DirectTextPlace.java, as HelperGeneric.java `receive_incoming_message`
+  stores the text: its row keeps the second it says, `rcvd_timestamp_ms` marks one that stands where it came; the log
+  is read by `sent_timestamp` and each row then stands at its place, MessageListFragment.java `get_messages`). Rule 3
+  by what the app keeps in memory of the person's last part that stands where it came, never by a read of the log: a
+  part stands after it while the app runs and no later than 10 s after it (`PART_WINDOW_MS`), else at its second. A
+  row stored before stays where it stood.
 - **iOS:** 1 to 4 since version 7 (objcTox OCTRealmManager.m `sortTimestampOfTextWrittenInSecond:arrivedAt:`
   `afterALiveRow:`); a row stored before stays where it stood.
 - **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too.

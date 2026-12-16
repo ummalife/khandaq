@@ -4475,6 +4475,11 @@ public class HelperGeneric
                 return;
             }
 
+            // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a text that came live stands where it came,
+            // under the photo it is the caption of; its row still says its second. Nothing is read from the log for
+            // it (DirectTextPlace).
+            DirectTextPlace.INCOMING.place(m, message_timestamp);
+
             long db_result = -1;
 
             if (MainActivity.message_list_activity != null)

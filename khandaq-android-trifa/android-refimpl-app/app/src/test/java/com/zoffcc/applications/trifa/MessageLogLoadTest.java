@@ -107,6 +107,31 @@ public class MessageLogLoadTest
     }
 
     @Test
+    public void his_caption_given_while_the_log_is_read_stands_under_his_photo()
+    {
+        // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came live stands where it
+        // came (DirectTextPlace), a row the list keeps from an add while the log was read too: a photo of his at
+        // x.85, its caption at x+1.1 saying x.
+        final long second = 1_795_870_000L;
+        final List<Message> rows = new ArrayList<>();
+        final List<Message> withPhoto = log(3);
+        withPhoto.add(hisPhoto(4, second * 1000L + 850L));
+        final MessagelistAdapter list = shown(rows, withPhoto);
+        final long readAfter = list.adds_so_far();
+        final Message caption = text(5, 0, "Dates from Medina", second * 1000L);
+        caption.rcvd_timestamp = second * 1000L + 1100L;
+        new DirectTextPlace().place(caption, second);
+        list.add_item(caption);
+        final List<Message> read = log(3);
+        read.add(hisPhoto(4, second * 1000L + 850L));
+        list.add_list_clear(read, readAfter);
+
+        assertEquals(5, list.getItemCount());
+        assertEquals(4, rows.get(3).id);
+        assertEquals(5, rows.get(4).id);
+    }
+
+    @Test
     public void a_row_changed_while_the_log_is_read_stays_as_the_list_has_it_now()
     {
         final List<Message> rows = new ArrayList<>();
@@ -269,6 +294,16 @@ public class MessageLogLoadTest
         final Message m = text(id, 1, "photo.jpg", at);
         m.TRIFA_MESSAGE_TYPE = TRIFA_MSG_FILE.value;
         m.filename_fullpath = "/data/khandaq/files/photo.jpg";
+        return m;
+    }
+
+    /** A photo of the person, as the file callback writes its row: at the moment it came. */
+    private static Message hisPhoto(final long id, final long at)
+    {
+        final Message m = photo(id, at);
+        m.direction = 0;
+        m.rcvd_timestamp = at;
+        m.read = true;
         return m;
     }
 

@@ -174,7 +174,7 @@ final class OurCallKitCall {
     private var muted = false
 
     /// Whether our calls go through CallKit: not on the simulator, whose CallKit performs the start of a call but never
-    /// activates its audio session (16.12.2026); not in a walk with KHANDAQ_QA_CALL_MEDIA, which rings through no
+    /// activates its audio session (16.12.2026); not in a QA walk with drawn call media, which rings through no
     /// CallKit and opens nothing of the computer it runs on (CallQAMedia).
     static var carriesOurCalls: Bool {
         #if targetEnvironment(simulator)

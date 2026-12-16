@@ -23,7 +23,7 @@ public class GroupOpensAtOnceWiringTest
         final int remembered = first.indexOf(
                 "finalSnapshotlast=LAST_SHOWN.get(groupId.toLowerCase(Locale.ROOT));if(last!=null){show(last);return;}");
         assertTrue(remembered >= 0);
-        assertTrue(first.indexOf("setText(name,title);bindTile(groupId,title);", remembered) > remembered);
+        assertTrue(first.indexOf("setText(name,title);bindTile(groupId,title,null);", remembered) > remembered);
         assertTrue(bare(body(panel, "void show(final Snapshot s)")).contains(
                 "shown=s;LAST_SHOWN.put(s.groupId.toLowerCase(Locale.ROOT),s);"));
     }

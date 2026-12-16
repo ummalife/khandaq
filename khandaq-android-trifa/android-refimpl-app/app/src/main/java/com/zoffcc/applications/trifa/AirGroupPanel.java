@@ -69,6 +69,15 @@ final class AirGroupPanel
     private final View replyBar;
 
     private Snapshot shown;
+    /** What the tile was last bound to: the group, its title, the key of its photo (null for the initials). */
+    private String tileGroupId = null;
+    private String tileTitle = null;
+    private String tilePhotoKey = null;
+    /**
+     * KHANDAQ (docs/GROUP-PHOTO.md, redesign v2): a change of a group's photo on this device reads the open group
+     * again, whole, off the main thread (GroupMessageListActivity.set_peer_count_header).
+     */
+    private final GroupPhotos.Listener photoListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
 
@@ -136,6 +145,12 @@ final class AirGroupPanel
         String waitingInviter;
         /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): this device left the group, its history kept. */
         boolean left;
+        /**
+         * KHANDAQ (docs/GROUP-PHOTO.md rules 11 and 34): the group's photo for its tile, read with the rest off the
+         * main thread; null for the initials, and always for Khandaq Community, which shows its logo.
+         */
+        @androidx.annotation.Nullable
+        ChatBubbleUiHelper.AvatarMeta photo;
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
                  final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
@@ -210,6 +225,22 @@ final class AirGroupPanel
         ask.setOnClickListener(v -> askModerator());
         field.addTextChangedListener(fieldWatcher);
         updateCounter();
+        GroupPhotos.addListener(photoListener);
+    }
+
+    /** The activity is going away: nothing of it is told of a group's photo any more. */
+    void stop()
+    {
+        GroupPhotos.removeListener(photoListener);
+    }
+
+    private void onGroupPhotoChanged(final String groupId)
+    {
+        final String open = GroupMessageListActivity.group_id;
+        if (open != null && open.equalsIgnoreCase(groupId) && !activity.isFinishing())
+        {
+            activity.set_peer_count_header();
+        }
     }
 
     /** The header in the design's colours; GroupMessageListActivity.apply_chat_header calls it. */
@@ -408,7 +439,23 @@ final class AirGroupPanel
         final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
         snapshot.waitingInviter = waitingInviter(groupId);
         snapshot.left = HelperGroup.is_group_we_left(groupId);
+        snapshot.photo = photoOf(groupId);
         return snapshot;
+    }
+
+    /** The group's photo (GroupPhotos.photo: the database and the store, off the main thread); null when unreadable. */
+    @androidx.annotation.Nullable
+    private static ChatBubbleUiHelper.AvatarMeta photoOf(final String groupId)
+    {
+        try
+        {
+            return GroupPhotos.photo(groupId);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "photoOf:EE:" + e.getMessage());
+            return null;
+        }
     }
 
     /** KHANDAQ (GRP-10, rule 9.4): the contact the line asks while a join by the group's ID waits ("" for a member). */
@@ -596,7 +643,7 @@ final class AirGroupPanel
         // Two quick questions to toxcore, or one row of the database when it does not know the group.
         final String title = title(groupId, HelperGroup.tox_group_by_groupid__wrapper(groupId));
         setText(name, title);
-        bindTile(groupId, title);
+        bindTile(groupId, title, null);
     }
 
     /** KHANDAQ (task 16, stage 3, part 2): the group's name as the header shows it now; null before the first read. */
@@ -639,7 +686,7 @@ final class AirGroupPanel
         shown = s;
         LAST_SHOWN.put(s.groupId.toLowerCase(Locale.ROOT), s);
         setText(name, s.title);
-        bindTile(s.groupId, s.title);
+        bindTile(s.groupId, s.title, s.photo);
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, while we are in it.
         AirCommunityCard.bind(root, s.groupId, !s.left);
 
@@ -1133,14 +1180,38 @@ final class AirGroupPanel
         return text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
     }
 
-    /** The group's picture in the header: its letters on its tone, Khandaq Community's logo for it. */
-    private void bindTile(final String groupId, final String title)
+    /**
+     * The group's picture in the header: its letters on its tone, Khandaq Community's logo for it, or the group's photo
+     * (docs/GROUP-PHOTO.md, redesign v2). Bound again only when the group, its title or its picture changed, so a read
+     * that changed none of them does not reload it.
+     */
+    private void bindTile(final String groupId, final String title,
+                          @androidx.annotation.Nullable final ChatBubbleUiHelper.AvatarMeta photo)
     {
-        tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(groupId));
-        if (KhandaqCommunity.isCommunity(groupId))
+        final boolean community = KhandaqCommunity.isCommunity(groupId);
+        if (!TextUtils.equals(tileGroupId, groupId) || !TextUtils.equals(tileTitle, title)
+            || tile.kind() != AirTileView.Kind.GROUP)
         {
-            tile.showCommunityLogo(); // KHANDAQ (0.2.60)
+            tileGroupId = groupId;
+            tileTitle = title;
+            tilePhotoKey = null;
+            tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(groupId));
+            if (community)
+            {
+                tile.showCommunityLogo(); // KHANDAQ (0.2.60)
+            }
         }
+        if (community)
+        {
+            return;
+        }
+        final String key = GroupPhotos.photoKey(groupId, photo);
+        if (TextUtils.equals(tilePhotoKey, key))
+        {
+            return;
+        }
+        tilePhotoKey = key;
+        ChatBubbleUiHelper.show_member_photo(tile, key == null ? null : photo);
     }
 
     /** Sets a text only when it differs, so an unchanged read neither lays out nor speaks. */

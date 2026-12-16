@@ -187,6 +187,45 @@ public class ConversationHeadTest
                                                  "9 members, only you online"));
     }
 
+    /**
+     * The group's photo on the tile of its head (docs/GROUP-PHOTO.md rules 11 and 34): read with the rest of the group
+     * off the main thread, loaded only when the picture changed, Khandaq Community keeping its logo; a change of the
+     * photo here reads the open group again, and the closed screen is told of none.
+     */
+    @Test
+    public void the_group_head_shows_the_groups_photo_read_off_the_main_thread()
+    {
+        final String panel = PresenceInTitleTest.read(JAVA + "AirGroupPanel.java");
+        final String read = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Snapshot read(final String groupId)"));
+        assertTrue(read.contains("snapshot.photo=photoOf(groupId);returnsnapshot;"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "private static ChatBubbleUiHelper.AvatarMeta photoOf("))
+                               .contains("returnGroupPhotos.photo(groupId);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "void show(final Snapshot s)"))
+                               .contains("bindTile(s.groupId,s.title,s.photo);"));
+
+        final String tile = ChatPinsTest.bare(ChatPinsTest.body(panel, "private void bindTile("));
+        ChatPinsTest.assertInOrder(tile,
+                                   "tile.bind(AirTileView.Kind.GROUP,title,AirModel.Tone.index(groupId));",
+                                   "if(community){tile.showCommunityLogo();}",
+                                   "if(community){return;}",
+                                   "finalStringkey=GroupPhotos.photoKey(groupId,photo);",
+                                   "if(TextUtils.equals(tilePhotoKey,key)){return;}",
+                                   "tilePhotoKey=key;",
+                                   "ChatBubbleUiHelper.show_member_photo(tile,key==null?null:photo);");
+        assertFalse(tile.contains("GroupPhotos.photo("));
+
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "void start()"))
+                               .contains("GroupPhotos.addListener(photoListener);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "void stop()"))
+                               .contains("GroupPhotos.removeListener(photoListener);"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "private void onGroupPhotoChanged("))
+                               .contains("open.equalsIgnoreCase(groupId)&&!activity.isFinishing()){"
+                                         + "activity.set_peer_count_header();}"));
+        final String activity = PresenceInTitleTest.read(JAVA + "GroupMessageListActivity.java");
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(activity, "protected void onDestroy()"))
+                               .contains("if(airPanel!=null){airPanel.stop();}super.onDestroy();"));
+    }
+
     private static void assertLive(final CharSequence shown, final String part, final int live)
     {
         assertTrue(shown.toString(), shown instanceof Spanned);

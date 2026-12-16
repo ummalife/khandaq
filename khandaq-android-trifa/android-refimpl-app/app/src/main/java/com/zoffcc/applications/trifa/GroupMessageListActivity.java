@@ -1621,6 +1621,11 @@ public class GroupMessageListActivity extends KqActivity
         {
             group_handler.removeCallbacks(update_group_all_users_later);
         }
+        // KHANDAQ (docs/GROUP-PHOTO.md, redesign v2): no change of a group's photo reaches the closed screen.
+        if (airPanel != null)
+        {
+            airPanel.stop();
+        }
         super.onDestroy();
     }
 

@@ -752,7 +752,11 @@ final class ChatListUiHelper
         return media != null ? media : context.getString(R.string.chat_list_preview_file);
     }
 
-    /** The label of a photo, a video or a voice note (a sound file too); null for any other file. */
+    /**
+     * The label of a photo, a video or a voice note; null for any other file, an audio file that is no voice note
+     * included: the list names it by its name, as every other file (docs/PARITY.md MSG-26; KHANDAQ, 15.12.2026: an mp3
+     * was named "Voice message" here, as iOS and the desktop never did).
+     */
     private static String media_kind_label(final Context context, final String filename, final String text)
     {
         if (isVoiceMessagePath(filename) || isVoiceMessagePath(text)
@@ -770,10 +774,6 @@ final class ChatListUiHelper
         if (mime != null && mime.startsWith("video/"))
         {
             return context.getString(R.string.media_label_video);
-        }
-        if (mime != null && mime.startsWith("audio/"))
-        {
-            return context.getString(R.string.voice_message_label);
         }
         return null;
     }

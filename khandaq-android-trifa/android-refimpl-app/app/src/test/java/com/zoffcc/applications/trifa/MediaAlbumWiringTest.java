@@ -411,8 +411,10 @@ public class MediaAlbumWiringTest
                       "display_toast(words(app,said(saved,failed,missing),missing),false,0);");
         final String entry = java("AirFileEntry.java");
         assertEquals(2, entry.split("offerCopy\\(itemRoot,e,m\\);", -1).length - 1);
+        // KHANDAQ (15.12.2026, MED-06): an audio file that is no voice note is saved and shared as any file; a voice
+        // note alone is not (AudioFileIsAFileTest).
         assertTrue(body(entry, "privatestaticvoidofferCopy(").startsWith(
-                "{if(e.voice){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
+                "{if(e.voiceNote){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
                 + "view.getContext(),row));return;}"));
         final String chat = java("MessageListActivity.java");
         assertEquals(2, chat.split("if\\(!HelperFiletransfer\\.isVoiceMessage\\(message_\\)\\)\\{"

@@ -330,6 +330,54 @@ final class GroupSettingsContractTests: XCTestCase {
         withExtendedLifetime((delegate, objects, friends, chats, user)) {}
     }
 
+    /// The note of the connection says what the header says (16.12.2026, a walk of MSG-35 on iOS: "Connecting to the
+    /// group" stood under a header of "2 online" until the chat was opened again). toxcore does not tell every change of
+    /// a group's connection, so the note is asked with the header: when our own node comes online and when the members
+    /// are read again, with no word of the connection.
+    func testTheNoteOfTheConnectionFollowsTheHeaderWithNoWordOfTheConnection() throws {
+        let ownNode = AirSelfNetwork.state
+        defer { AirSelfNetwork.update(ownNode) }
+        AirSelfNetwork.update(.connecting)
+        let (_, groups, chat) = try groupDossier(privacy: .public)
+        let realm = try XCTUnwrap(groups.realm)
+        groups.connectingGroups.insert(chat.groupNumber)
+        // The screen holds its managers weakly: the test keeps them.
+        let delegate = QuietGroupChat()
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let user = OCTSubmanagerUserMock()
+        let screen = ChatGroupController(theme: try theme(), chat: chat, submanagerGroups: groups,
+                                         submanagerObjects: objects, submanagerFriends: friends, submanagerChats: chats,
+                                         submanagerUser: user, delegate: delegate)
+        host(UINavigationController(rootViewController: screen))
+        screen.beginAppearanceTransition(true, animated: false)
+        screen.endAppearanceTransition()
+        let note = try XCTUnwrap(screen.connectionNote, "a group that connects says so")
+
+        // Our own node comes online while the group still connects: the header says the group is not connected, and the
+        // note that says so stays as it was.
+        AirSelfNetwork.update(.direct)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(screen.groupTitleView.presence, String(localized: "air_group_header_open_offline"))
+        XCTAssertTrue(screen.connectionNote === note, "the note was made again with the same words")
+
+        // The group connects with no word of it; the members are read again.
+        groups.connectingGroups.remove(chat.groupNumber)
+        NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil,
+                                        userInfo: [kOCTGroupPeersUpdatedChatUniqueIdentifierKey: chat.uniqueIdentifier])
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(screen.groupTitleView.presence, String(localized: "air_group_header_open_none"))
+        XCTAssertNil(screen.connectionNote, "the header says the group is connected and the note that it connects")
+
+        // It loses the connection, again with no word of it; our own node goes connecting and the note comes back.
+        groups.connectingGroups.insert(chat.groupNumber)
+        AirSelfNetwork.update(.connecting)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertNotNil(screen.connectionNote, "a group that connects says nothing of it")
+        withExtendedLifetime((delegate, objects, friends, chats, user)) {}
+    }
+
     /// Section 8, rule 1, from the list: the menu of a group's row asks the question of the dossier, and the row of a
     /// group left with its history offers neither Mute, Wallpaper, Copy Group ID, Rename nor Leave the group.
     func testTheRowOfAGroupAsksTheQuestionOfLeavingAndALeftOneOffersNoLeave() throws {

@@ -2661,7 +2661,30 @@ extension ChatGroupController: AirAbsenceHost {
     }
 }
 
+// MARK: - The note of the connection with the header (KHANDAQ, 16.12.2026)
+
+extension ChatGroupController {
+    /// The note of the connection follows the header (refreshGroupAir), as both read the group's connection. toxcore
+    /// does not tell every change of it: it compares the state over one pass of its loop of the groups, and the answer
+    /// that connects us, read before that pass, changes it unseen. Heard only from that word, the note said "Connecting
+    /// to the group" for four minutes under a header of "2 online" (a walk of MSG-35 on iOS), until the chat was opened
+    /// again. Made again only when it is wrong: an unchanged note keeps its place at the end of the log.
+    func updateConnectionNoteIfWrong() {
+        guard (connectionNote != nil) != saysItConnects else {
+            return
+        }
+        updateConnectionBanner()
+    }
+}
+
 private extension ChatGroupController {
+    /// The chat says it connects: the group is not connected, and not left with its history.
+    var saysItConnects: Bool {
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history joins nothing, so it says nothing
+        // of connecting; its field says "You left this group.".
+        return !submanagerGroups.isGroupConnected(for: chat) && !submanagerGroups.isGroupLeft(for: chat)
+    }
+
     func updateLastReadDate() {
         submanagerObjects.change(chat, lastReadDateInterval: Date().timeIntervalSince1970)
         // KHANDAQ (#54): opening the group also clears the separate in-group private-message unread
@@ -2729,9 +2752,7 @@ private extension ChatGroupController {
     }
 
     func updateConnectionBanner() {
-        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8): a group left with its history joins nothing, so it says nothing
-        // of connecting; its field says "You left this group.".
-        guard !submanagerGroups.isGroupConnected(for: chat) && !submanagerGroups.isGroupLeft(for: chat) else {
+        guard saysItConnects else {
             if connectionNote != nil {
                 connectionNote = nil
                 refreshLogEnd()

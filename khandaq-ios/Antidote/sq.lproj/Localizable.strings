@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Thirrje hyrëse";
 
+"air_call_outgoing" = "Thirrje dalëse";
+
+"air_calls_empty" = "Ende pa thirrje";
+
 "air_call_ended" = "Thirrja përfundoi";
 
 "air_call_line_direct" = "Lidhje e drejtpërdrejtë";

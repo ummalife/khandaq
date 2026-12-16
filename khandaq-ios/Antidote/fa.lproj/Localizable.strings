@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "تماس ورودی";
 
+"air_call_outgoing" = "تماس خروجی";
+
+"air_calls_empty" = "هنوز تماسی نیست";
+
 "air_call_ended" = "تماس پایان یافت";
 
 "air_call_line_direct" = "اتصال مستقیم";

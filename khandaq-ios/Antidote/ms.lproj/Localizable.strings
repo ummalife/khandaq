@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Panggilan masuk";
 
+"air_call_outgoing" = "Panggilan keluar";
+
+"air_calls_empty" = "Belum ada panggilan";
+
 "air_call_ended" = "Panggilan tamat";
 
 "air_call_line_direct" = "Sambungan terus";

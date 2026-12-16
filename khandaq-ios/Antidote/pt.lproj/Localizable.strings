@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Chamada recebida";
 
+"air_call_outgoing" = "Chamada efetuada";
+
+"air_calls_empty" = "Ainda sem chamadas";
+
 "air_call_ended" = "Chamada encerrada";
 
 "air_call_line_direct" = "Conexão direta";

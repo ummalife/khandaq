@@ -664,6 +664,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/AirBubbleMotion.swift
   khandaq-ios/Antidote/AirBubbleViews.swift
   khandaq-ios/Antidote/AirCalls.swift
+  khandaq-ios/Antidote/AirCallsHistory.swift
   khandaq-ios/Antidote/AirConversationModel.swift
   khandaq-ios/Antidote/AirConversationViews.swift
   khandaq-ios/Antidote/AirFileEntry.swift
@@ -763,6 +764,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/ru.lproj/Localizable.stringsdict
   khandaq-ios/Antidote/zh.lproj/Localizable.strings
   khandaq-ios/AntidoteTests/AirCallTests.swift
+  khandaq-ios/AntidoteTests/AirCallsHistoryTests.swift
   khandaq-ios/AntidoteTests/AirConversationModelTests.swift
   khandaq-ios/AntidoteTests/AirEntryTextCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/AirErrorTests.swift

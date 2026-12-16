@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Ìpè tí ń wọlé";
 
+"air_call_outgoing" = "Ìpè tí ó jáde";
+
+"air_calls_empty" = "Kò tíì sí ìpè";
+
 "air_call_ended" = "Ìpè ti parí";
 
 "air_call_line_direct" = "Ìsopọ̀ tààrà";

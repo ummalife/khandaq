@@ -1213,6 +1213,8 @@
 "air_call_audio_only" = "Позвонить без видео";
 "air_call_calling" = "Вызываем";
 "air_call_incoming" = "Входящий звонок";
+"air_call_outgoing" = "Исходящий звонок";
+"air_calls_empty" = "Звонков пока нет";
 "air_call_ended" = "Звонок окончен";
 "air_call_line_direct" = "Прямая связь";
 "air_call_line_relay" = "Через ретранслятор";

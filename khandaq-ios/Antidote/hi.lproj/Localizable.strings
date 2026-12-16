@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "आने वाली कॉल";
 
+"air_call_outgoing" = "आउटगोइंग कॉल";
+
+"air_calls_empty" = "अभी कोई कॉल नहीं";
+
 "air_call_ended" = "कॉल ख़त्म हुई";
 
 "air_call_line_direct" = "सीधा कनेक्शन";

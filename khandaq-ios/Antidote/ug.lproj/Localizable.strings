@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "كەلگەن چاقىرىق";
 
+"air_call_outgoing" = "چىقىش چاقىرىقى";
+
+"air_calls_empty" = "تېخى چاقىرىق يوق";
+
 "air_call_ended" = "چاقىرىق ئاخىرلاشتى";
 
 "air_call_line_direct" = "بىۋاسىتە ئۇلىنىش";

@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Gelýän jaň";
 
+"air_call_outgoing" = "Çykýan jaň";
+
+"air_calls_empty" = "Entek jaň ýok";
+
 "air_call_ended" = "Jaň tamamlandy";
 
 "air_call_line_direct" = "Göni baglanyşyk";

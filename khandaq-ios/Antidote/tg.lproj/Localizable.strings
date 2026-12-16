@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Занги даромадӣ";
 
+"air_call_outgoing" = "Занги баромадӣ";
+
+"air_calls_empty" = "Ҳанӯз занг нест";
+
 "air_call_ended" = "Занг анҷом ёфт";
 
 "air_call_line_direct" = "Алоқаи бевосита";

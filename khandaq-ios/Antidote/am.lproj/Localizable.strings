@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "ገቢ ጥሪ";
 
+"air_call_outgoing" = "ወጪ ጥሪ";
+
+"air_calls_empty" = "እስካሁን ጥሪዎች የሉም";
+
 "air_call_ended" = "ጥሪው አብቅቷል";
 
 "air_call_line_direct" = "ቀጥተኛ ግንኙነት";

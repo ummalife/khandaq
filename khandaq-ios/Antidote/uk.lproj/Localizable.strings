@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Вхідний дзвінок";
 
+"air_call_outgoing" = "Вихідний дзвінок";
+
+"air_calls_empty" = "Дзвінків поки немає";
+
 "air_call_ended" = "Дзвінок завершено";
 
 "air_call_line_direct" = "Пряме з’єднання";

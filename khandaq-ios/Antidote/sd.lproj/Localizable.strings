@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "ايندڙ ڪال";
 
+"air_call_outgoing" = "ڪيل ڪال";
+
+"air_calls_empty" = "اڃا ڪا ڪال ناهي";
+
 "air_call_ended" = "ڪال ختم ٿي";
 
 "air_call_line_direct" = "سڌو ڪنيڪشن";

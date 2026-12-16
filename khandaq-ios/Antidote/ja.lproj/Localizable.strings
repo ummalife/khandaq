@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "着信";
 
+"air_call_outgoing" = "発信した通話";
+
+"air_calls_empty" = "通話はまだありません";
+
 "air_call_ended" = "通話終了";
 
 "air_call_line_direct" = "直接接続";

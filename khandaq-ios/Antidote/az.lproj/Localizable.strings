@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Gələn zəng";
 
+"air_call_outgoing" = "Gedən zəng";
+
+"air_calls_empty" = "Hələ zəng yoxdur";
+
 "air_call_ended" = "Zəng bitdi";
 
 "air_call_line_direct" = "Birbaşa əlaqə";

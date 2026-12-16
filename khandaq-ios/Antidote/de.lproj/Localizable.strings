@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Eingehender Anruf";
 
+"air_call_outgoing" = "Ausgehender Anruf";
+
+"air_calls_empty" = "Noch keine Anrufe";
+
 "air_call_ended" = "Anruf beendet";
 
 "air_call_line_direct" = "Direkte Verbindung";

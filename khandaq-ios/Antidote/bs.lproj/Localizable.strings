@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Dolazni poziv";
 
+"air_call_outgoing" = "Odlazni poziv";
+
+"air_calls_empty" = "Još nema poziva";
+
 "air_call_ended" = "Poziv je završen";
 
 "air_call_line_direct" = "Direktna veza";

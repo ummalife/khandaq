@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "آوݨ والی کال";
 
+"air_call_outgoing" = "جاݨ والی کال";
+
+"air_calls_empty" = "اجے کوئی کال نہیں";
+
 "air_call_ended" = "کال مک گئی";
 
 "air_call_line_direct" = "سدھا کنکشن";

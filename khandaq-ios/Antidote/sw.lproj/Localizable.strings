@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Simu inayoingia";
 
+"air_call_outgoing" = "Simu inayotoka";
+
+"air_calls_empty" = "Bado hakuna simu";
+
 "air_call_ended" = "Simu imeisha";
 
 "air_call_line_direct" = "Moja kwa moja";

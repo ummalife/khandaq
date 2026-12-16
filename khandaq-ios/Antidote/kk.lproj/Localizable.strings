@@ -2155,6 +2155,10 @@
 
 "air_call_incoming" = "Кіріс қоңырау";
 
+"air_call_outgoing" = "Шығыс қоңырау";
+
+"air_calls_empty" = "Әзірге қоңыраулар жоқ";
+
 "air_call_ended" = "Қоңырау аяқталды";
 
 "air_call_line_direct" = "Тікелей байланыс";

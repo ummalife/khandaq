@@ -1213,6 +1213,8 @@
 "air_call_audio_only" = "Call without video";
 "air_call_calling" = "Calling";
 "air_call_incoming" = "Incoming call";
+"air_call_outgoing" = "Outgoing call";
+"air_calls_empty" = "No calls yet";
 "air_call_ended" = "Call ended";
 "air_call_line_direct" = "Direct link";
 "air_call_line_relay" = "Via a relay";

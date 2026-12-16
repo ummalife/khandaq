@@ -1197,6 +1197,8 @@
 "air_call_audio_only" = "不开视频呼叫";
 "air_call_calling" = "正在呼叫";
 "air_call_incoming" = "来电";
+"air_call_outgoing" = "呼出通话";
+"air_calls_empty" = "暂无通话";
 "air_call_ended" = "通话已结束";
 "air_call_line_direct" = "直连";
 "air_call_line_relay" = "经中继连接";

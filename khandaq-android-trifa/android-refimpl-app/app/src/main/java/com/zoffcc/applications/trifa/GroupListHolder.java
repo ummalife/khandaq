@@ -52,7 +52,6 @@ import static com.zoffcc.applications.trifa.FriendListFragment.fl_loading_progre
 import static com.zoffcc.applications.trifa.HelperFriend.delete_friend_all_files;
 import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
 import static com.zoffcc.applications.trifa.HelperGroup.delete_group;
-import static com.zoffcc.applications.trifa.HelperGroup.delete_group_all_files;
 import static com.zoffcc.applications.trifa.HelperGroup.delete_group_all_messages;
 import static com.zoffcc.applications.trifa.HelperGroup.format_group_list_status_subtitle;
 import static com.zoffcc.applications.trifa.HelperGroup.is_group_we_left;
@@ -670,7 +669,7 @@ public class GroupListHolder extends RecyclerView.ViewHolder implements View.OnC
         }
 
         HelperGeneric.logI(TAG, "onMenuItemClick:info:33");
-        delete_group_all_files(f2.group_identifier);
+        // KHANDAQ (16.12.2026): its files go first, on the thread that then deletes its messages.
         delete_group_all_messages(f2.group_identifier);
         delete_group(f2.group_identifier);
         HelperGeneric.logI(TAG, "onMenuItemClick:info:34");

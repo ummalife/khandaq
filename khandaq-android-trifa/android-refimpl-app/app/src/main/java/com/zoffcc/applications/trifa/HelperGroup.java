@@ -89,9 +89,6 @@ import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.main_activity_s;
 import static com.zoffcc.applications.trifa.MainActivity.group_message_list_activity;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages_incoming_file;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages_text_only;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_by_chat_id;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_chat_id;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_name;
@@ -144,7 +141,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTIO
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_FILENAME_BYTES;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_FT_DIRECTION.TRIFA_FT_DIRECTION_INCOMING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
@@ -5521,36 +5517,40 @@ public class HelperGroup
         }
     }
 
-    static void delete_group_all_files(final String group_identifier)
+    /**
+     * KHANDAQ (16.12.2026): the files of every file message of a deleted group, a member's in the encrypted store and
+     * the copy made of one of ours for sending, each passed to {@code deleteFiles} once, here and now, while their rows
+     * still say where they are. It took every second incoming file only (two {@code next()} a turn), never our copies,
+     * and handed them to the task of a selection in the chat, which raced the thread of
+     * {@code delete_group_all_messages} and found no row of the ones it deleted first: a deleted group left its files
+     * on the device. The person's own originals are never touched ({@code MainActivity.delete_files_of_group_message}).
+     */
+    static void delete_group_all_files(final String group_identifier,
+                                       final java.util.function.Consumer<GroupMessage> deleteFiles)
     {
+        final List<GroupMessage> rows;
         try
         {
-            Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 = orma.selectFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).
-                    directionEq(TRIFA_FT_DIRECTION_INCOMING.value).
+            rows = orma.selectFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).
                     TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                    toList().iterator();
-            selected_group_messages.clear();
-            selected_group_messages_text_only.clear();
-            selected_group_messages_incoming_file.clear();
-
-            while (i1.hasNext())
-            {
-                try
-                {
-                    MainActivity.selected_group_messages.add(i1.next().id);
-                    MainActivity.selected_group_messages_incoming_file.add(i1.next().id);
-                }
-                catch (Exception e2)
-                {
-                    e2.printStackTrace();
-                }
-            }
-
-            HelperConference.delete_selected_group_messages(MainActivity.main_activity_s, false, "deleting Messages ...");
+                    orderByIdAsc().
+                    toList();
         }
         catch (Exception e)
         {
             e.printStackTrace();
+            return;
+        }
+        for (final GroupMessage row : rows)
+        {
+            try
+            {
+                deleteFiles.accept(row);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -5561,6 +5561,8 @@ public class HelperGroup
             @Override
             public void run()
             {
+                // KHANDAQ (16.12.2026): the group's files first, on this thread, before their rows go.
+                delete_group_all_files(group_identifier, MainActivity::delete_files_of_group_message);
                 try
                 {
                     HelperGeneric.logI(TAG, "group_conference_all_messages:del");

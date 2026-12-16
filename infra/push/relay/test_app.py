@@ -1593,6 +1593,91 @@ def test_a_failed_send_is_one_line_in_the_log(relay, caplog):
     assert "bad\\r\\nINFO forged line" in failed[0], "the operator still reads what came back"
 
 
+class _FcmAnswer:
+    """What requests.post gives back for one FCM v1 send."""
+
+    def __init__(self, status: int, body: dict):
+        self.status_code = status
+        self._body = body
+        self.text = str(body)
+
+    def json(self):
+        return self._body
+
+
+def _fcm_error(status: int, error_code: str = "") -> _FcmAnswer:
+    details = [{"@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", "errorCode": error_code}]
+    return _FcmAnswer(status, {"error": {"code": status, "message": "Requested entity was not found.",
+                                         "status": "NOT_FOUND", "details": details if error_code else []}})
+
+
+def _wake_with_fcm_answer(m, monkeypatch, answer: _FcmAnswer, preview: bool = False):
+    """A signed wake that goes through the real FCM v1 send, with Google's answer the test's own."""
+    monkeypatch.setattr(m, "_get_access_token", lambda: "access-token")
+    monkeypatch.setattr(m.requests, "post", lambda *a, **k: answer)
+    if preview:
+        m._send_preview = lambda token, sender, prv, pid, repeat, ttl=0: m._fcm_v1_post(token, {"message": {}})
+        return _Clock().post(m.app.test_client(), {"token": TOKEN, "sender": SENDER, "preview": PREVIEW, "pid": PID})
+    m._send_wake = lambda token, sender="", ttl=0: m._fcm_v1_post(token, {"message": {}})
+    ts = int(time.time())
+    return m.app.test_client().post(
+        "/wake", json={"token": TOKEN},
+        headers={"Authorization": "Bearer " + sign(TOKEN, "", ts), "X-Khandaq-Ts": str(ts)})
+
+
+def test_a_token_fcm_no_longer_knows_is_gone(relay, monkeypatch, caplog):
+    """
+    KHANDAQ (SEC-05). A phone at notification level off deletes its FCM token; the address its contacts hold then
+    reaches no device, and FCM answers 404 UNREGISTERED. That is the device's answer, not a failure of the relay's:
+    410 makes the address dead at the sender until a new packet 181 (WAKE.md W7). A 502 had the sender use up a slot
+    and wake the same dead address again. Nothing from upstream reaches the caller either way.
+    """
+    m = relay()
+    with caplog.at_level("WARNING"):
+        r = _wake_with_fcm_answer(m, monkeypatch, _fcm_error(404, "UNREGISTERED"))
+    assert r.status_code == 410
+    assert r.get_json() == {"error": "gone"}
+    assert "UNREGISTERED" not in r.get_data(as_text=True) and TOKEN not in r.get_data(as_text=True)
+    assert "UNREGISTERED" in caplog.text, "the operator still reads why"
+    assert TOKEN not in caplog.text
+
+    # A preview wake to the same token: the same answer.
+    r = _wake_with_fcm_answer(relay(), monkeypatch, _fcm_error(404, "UNREGISTERED"), preview=True)
+    assert r.status_code == 410
+
+    # The legacy GET, which every client in the field spoke: the same handler, the same answer.
+    m = relay()
+    _wake_with_fcm_answer(m, monkeypatch, _fcm_error(404, "UNREGISTERED"))
+    ts = int(time.time()) + 1
+    assert m.app.test_client().get(f"/toxfcm/fcm.php?id={TOKEN}&auth={sign(TOKEN, '', ts)}&ts={ts}").status_code == 410
+
+
+def test_only_unregistered_makes_an_address_gone(relay, monkeypatch):
+    """
+    KHANDAQ (SEC-05). A 410 makes an address dead at every sender, so nothing else may give one: a 404 without
+    UNREGISTERED is a wrong project id, which would kill every address of every device; INVALID_ARGUMENT may be the
+    payload's fault; a 5xx, an expired access token and a relay without a service account say nothing of the token.
+    """
+    for answer in (_fcm_error(404), _fcm_error(400, "INVALID_ARGUMENT"), _fcm_error(403, "SENDER_ID_MISMATCH"),
+                   _fcm_error(503, "UNAVAILABLE"), _fcm_error(429, "QUOTA_EXCEEDED")):
+        r = _wake_with_fcm_answer(relay(), monkeypatch, answer)
+        assert r.status_code == 502, (answer.status_code, answer.json())
+        assert r.get_json() == {"error": "upstream send failed"}
+    m = relay()
+    m._send_wake = lambda token, sender="", ttl=0: (False, "FCM_SERVICE_ACCOUNT_FILE not configured")
+    ts = int(time.time())
+    r = m.app.test_client().post("/wake", json={"token": TOKEN},
+                                 headers={"Authorization": "Bearer " + sign(TOKEN, "", ts), "X-Khandaq-Ts": str(ts)})
+    assert r.status_code == 503
+    # The word inside FCM's text, not in the place _fcm_v1_post writes it, is no answer of FCM's about the token.
+    m = relay()
+    m._send_wake = lambda token, sender="", ttl=0: (False, "FCM v1 HTTP 500 []: FCM v1 HTTP 404 [UNREGISTERED]")
+    ts = int(time.time())
+    r = m.app.test_client().post("/wake", json={"token": TOKEN},
+                                 headers={"Authorization": "Bearer " + sign(TOKEN, "", ts), "X-Khandaq-Ts": str(ts)})
+    assert r.status_code == 502
+
+
 def test_the_preview_message_is_data_only_for_android_and_an_alert_for_ios(relay):
     m = relay()
     msg = m._preview_payload(TOKEN, SENDER, PREVIEW, PID, False)["message"]
@@ -2286,7 +2371,7 @@ def test_neither_route_ids_nor_tokens_reach_the_log(relay, caplog):
         m._send_wake = lambda token, sender="", ttl=0: (False, f"FCM v1 HTTP 404 [UNREGISTERED]: {token} {route}")
         failed = _wake_route(m, route)
         m.app.test_client().post("/route/revoke", json={"cap": ROUTE_CAP_1})
-    assert failed.status_code == 502
+    assert failed.status_code == 410
     logged = "\n".join(r.getMessage() for r in caplog.records)
     assert route not in logged, "a route id reached the log"
     assert TOKEN not in logged, "the token reached the log"

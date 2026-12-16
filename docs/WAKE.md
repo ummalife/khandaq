@@ -174,8 +174,9 @@ body is built from the parsed fields only (`Air::Wake::body`).
   (section 2).
 - After being blocked or removed: the address goes with the contact's settings, and their queue with them
   (`Outbox::removeChat`): nothing waits, nothing wakes.
-- A stale address: a dead route answers 404 and is marked dead (W7); an old token fails at the push service and the
-  slots run out; an address not sent again for 180 days is dropped.
+- A stale address: a dead route answers 404 and is marked dead (W7); a token FCM no longer knows answers 410 and is
+  marked dead too (the relay since SEC-05; before, it failed at the push service with 502 until the slots ran out);
+  an address not sent again for 180 days is dropped.
 - A contact who gives the address of somebody else's phone: the desktop then wakes that phone when it writes to that
   contact. The phones have the same exposure; the capability in the address is the victim's for that contact, so the
   victim can revoke it, and A3 keeps every wake on our relay (no other host, no SSRF).

@@ -1120,6 +1120,19 @@ enum MessageForwarder {
             defer { done() }
             return forward(file, to: chat, manager: manager, failed: failed, unprepared: unprepared)
         }
+        return forward(file, line: text, forwardId: forwardId, lineTag: lineTag, to: chat, manager: manager,
+                       failed: failed, unprepared: unprepared, then: done)
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the file `file` with the line `text`, under the
+    /// forward tag of `forwardId` (a circle under its new tag that says so), and the line after it under `lineTag`:
+    /// to a person as the msgV3 text of that tag, in a group as the first text of ours after the file's offer. True
+    /// when the file went; `then` runs once, on the main queue, when the line went or will not, as
+    /// `forward(_:caption:)`'s.
+    @discardableResult
+    static func forward(_ file: OCTMessageAbstract, line text: String, forwardId: [UInt8], lineTag: String,
+                        to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)?,
+                        unprepared: ((OCTMessageAbstract) -> Void)?, then done: @escaping () -> Void) -> Bool {
         if let source = manager.objects.object(withUniqueIdentifier: file.chatUniqueIdentifier, for: .chat) as? OCTChat,
            KhandaqCommunity.fileHold(of: file, in: source) != .none {
             done()

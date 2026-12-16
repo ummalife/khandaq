@@ -753,11 +753,19 @@ extension MessageForwarder {
                             guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
                                 continue
                             }
-                            if forward(album, to: chat, manager: manager, unprepared: keep) {
+                            // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): an album waits for its line, its
+                            // caption, as a file does: nothing of ours comes between the album and its line.
+                            let next = index
+                            let waits = chat.isGroup && next < one.sends.count
+                            let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
+                            if forward(album, to: chat, manager: manager, unprepared: keep, then: rest) {
                                 handed = true
                             }
                             else {
                                 refusal = String(localized: "group_file_send_failed")
+                            }
+                            if waits {
+                                return
                             }
                     }
                 }

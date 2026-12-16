@@ -429,8 +429,12 @@ Cells (`x, y, w, h`) in index order, and the canvas:
 
 Drawn at width `W`: an edge at unit `u` stands at `round(u * W / 600)`, edges and not sizes, so that
 neighbours meet without a seam; then each cell is inset by 1 point (pt, dp, px) on every side that
-touches another cell, for a gap of 2. The outer corners take the bubble's radius. In Arabic the grid
-is mirrored: `x` becomes `600 - x - w`. `W` is the width a single photo had: 240 pt on iOS
+touches another cell, for a gap of 2. The outer corners take the bubble's radius. **Redesign v2**
+(16.12.2026, docs/MEDIA-BOX.md version 2, section 4): the grid stands 4 in from each edge of its
+bubble, as a picture alone does, and its outer corners are rounded 12; the cells, their edges and the
+gap of 2 stay as they are, and a caption under the grid stands 10 in from the bubble's edges. A client
+that draws version 1 of MEDIA-BOX.md keeps the grid on the bubble's edges until its stage of the
+redesign. In Arabic the grid is mirrored: `x` becomes `600 - x - w`. `W` is the width a single photo had: 240 pt on iOS
 (`MediaAlbumGridView.width`; a single photo has the box of docs/MEDIA-BOX.md, 300 pt, since
 15.12.2026), `ChatBubbleUiHelper.media_thumb_max_w_px` on Android
 (`MessageListHolder_file_incoming_state_cancel.java:358`, at most 300 dp).
@@ -488,7 +492,7 @@ the rule and its arithmetic are the same, frozen in the vectors (§7).
   all of it in integers, `floor((2 * a + b) / (2 * b))` for `a / b + 1/2`. Rows stand one under the
   other from `y = 0`; the canvas is 600 by the sum of their heights.
 - Drawn at `W` as §4.1 draws its cells: the edges at `W`, the gap of 2, mirrored in Arabic, the
-  outer corners of the bubble.
+  outer corners of the bubble (redesign v2: inset 4 and rounded 12, as §4.1).
 
 ## 5. Reply, forward, delete, reactions, unread, notifications
 

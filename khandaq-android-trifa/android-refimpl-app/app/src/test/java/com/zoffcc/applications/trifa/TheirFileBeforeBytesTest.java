@@ -1,13 +1,25 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.res.Resources;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+
+import androidx.core.widget.ImageViewCompat;
+import androidx.test.core.app.ApplicationProvider;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
@@ -21,6 +33,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -174,5 +187,106 @@ public class TheirFileBeforeBytesTest
             assertTrue(locale, strings.contains("%1$s"));
         }
         assertTrue(new File(RES + "drawable/kq_ic_image.xml").isFile());
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, the white bubble): a photo of a member that comes while its chat is open is drawn first as
+     * the box before its bytes, whose mark is tinted, and then, in the same row, as itself. The tint of the mark stayed
+     * on the view and painted the photo over in one colour (white over the poster of its BEGIN) until the chat was
+     * opened again, which made the row anew.
+     */
+    @Test
+    public void a_photo_that_comes_while_its_row_is_on_screen_is_not_painted_over_by_the_mark_of_its_box()
+    {
+        final Context context = appResources(ApplicationProvider.getApplicationContext());
+        // The views of a member's file row that this reads (the layouts are not in the resources of these JVM tests).
+        final FrameLayout row = new FrameLayout(context);
+        final LinearLayout body = new LinearLayout(context);
+        body.setId(R.id.air_file_body);
+        final LinearLayout container = new LinearLayout(context);
+        container.setId(R.id.ft_preview_container);
+        final ImageView preview = new ImageView(context);
+        preview.setId(R.id.ft_preview_image);
+        container.addView(preview);
+        body.addView(container);
+        row.addView(body);
+        final GroupMessage m = new GroupMessage();
+        m.direction = 0;
+        m.file_name = "garden.jpg";
+        m.text = "garden.jpg";
+        m.filename_fullpath = new File(context.getFilesDir(), "garden.jpg").getAbsolutePath();
+        m.filesize = 232458L;
+        m.msg_id_hash = "4C45D6D76153D88D84E2860F596FA467F6119D3853C4573E7A704CE70516AA8A";
+        m.group_identifier = "039203739b2bffc883e555daffff338d256b804833621728ff59de88f7d93a78";
+
+        AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                ChatTransferProgressHelper.Phase.TRANSFERRING, 36952L, m.filesize, 15, 0f, false, true));
+        assertNotNull("the mark of the box before its bytes is tinted", ImageViewCompat.getImageTintList(preview));
+        assertEquals(ImageView.ScaleType.CENTER, preview.getScaleType());
+
+        AirFileEntry.applyGroupState(context, row, m, false, new ChatTransferProgressHelper.Snapshot(
+                ChatTransferProgressHelper.Phase.COMPLETE, m.filesize, m.filesize, 100, 0f, false, true));
+        assertNull("the photo itself is drawn with no tint", ImageViewCompat.getImageTintList(preview));
+        assertEquals(ImageView.ScaleType.CENTER_CROP, preview.getScaleType());
+    }
+
+    /** The app's words (GroupRelayedHistoryTest.AppStrings) and its colours and sizes (BubbleTokens) in one context. */
+    private static Context appResources(final Context base)
+    {
+        final Resources words = new GroupRelayedHistoryTest.AppStrings(base).getResources();
+        final Context tokens = BubbleTokens.context(base, 1f);
+        final Resources looks = tokens.getResources();
+        final Resources both = new Resources(looks.getAssets(), looks.getDisplayMetrics(), looks.getConfiguration())
+        {
+            @Override
+            public String getString(final int id)
+            {
+                return words.getString(id);
+            }
+
+            @Override
+            public String getString(final int id, final Object... formatArgs)
+            {
+                return words.getString(id, formatArgs);
+            }
+
+            @Override
+            public CharSequence getText(final int id)
+            {
+                return words.getText(id);
+            }
+
+            @Override
+            public float getDimension(final int id)
+            {
+                return looks.getDimension(id);
+            }
+
+            @Override
+            public int getDimensionPixelSize(final int id)
+            {
+                return looks.getDimensionPixelSize(id);
+            }
+
+            @Override
+            public int getColor(final int id, final Theme theme)
+            {
+                return looks.getColor(id, theme);
+            }
+
+            @Override
+            public int getInteger(final int id)
+            {
+                return looks.getInteger(id);
+            }
+        };
+        return new ContextWrapper(tokens)
+        {
+            @Override
+            public Resources getResources()
+            {
+                return both;
+            }
+        };
     }
 }

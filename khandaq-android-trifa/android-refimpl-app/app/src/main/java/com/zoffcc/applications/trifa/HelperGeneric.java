@@ -805,6 +805,11 @@ public class HelperGeneric
             {
                 // ******** friend going offline ********
                 // Log.i(TAG, "friend_connection_status:friend going offline:" + System.currentTimeMillis());
+                if (!from_relay)
+                {
+                    // KHANDAQ (16.12.2026): toxcore ended our avatar transfers to them; their rows go too.
+                    HelperFiletransfer.forget_outgoing_avatar_transfers(f.tox_public_key_string);
+                }
             }
             else
             {

@@ -9560,6 +9560,37 @@ public class HelperGroup
     }
 
     /**
+     * KHANDAQ (16.12.2026): the role a row of a member's message keeps, for the line of its author while that member is
+     * not in the group's list (AirFileEntry.authorRole): its live role by its key, else -1. A row of a file kept none,
+     * so it held the 0 of an int, TOX_GROUP_ROLE_FOUNDER, and a member's photo said "founder" after a restart until
+     * the group was back; a text keeps its live role since before.
+     */
+    static int member_role_for_row(final long group_number, final String peer_pubkey)
+    {
+        if ((group_number < 0) || TextUtils.isEmpty(peer_pubkey))
+        {
+            return -1;
+        }
+        try
+        {
+            final long peer_id = MainActivity.tox_group_peer_by_public_key(group_number, peer_pubkey);
+            if (peer_id >= 0)
+            {
+                final int role = tox_group_peer_get_role(group_number, peer_id);
+                if (AirGroupModel.isKnownRole(role))
+                {
+                    return role;
+                }
+            }
+        }
+        catch (Throwable ignored)
+        {
+            // No toxcore here, or the member is not in the group: no role.
+        }
+        return -1;
+    }
+
+    /**
      * KHANDAQ (MSG-24, DESIGN-forward-multi.md section 3): the name a member's file came with, as its BEGIN said it
      * (asm.displayFilename, raw off the wire, which only a forward's name takes, never a path); null when it said
      * none. GroupMessage.file_name keeps the name the file is kept under here.
@@ -9657,6 +9688,8 @@ public class HelperGroup
             m.is_new = true;
             m.tox_group_peer_pubkey = peer_pubkey;
             m.direction = 0;
+            // KHANDAQ (16.12.2026): the member's role by its key, -1 when it is not in the group now (member_role_for_row).
+            m.tox_group_peer_role = member_role_for_row(groupNumber, peer_pubkey);
             m.TOX_MESSAGE_TYPE = 0;
             m.read = false;
             m.private_message = 0;
@@ -9875,6 +9908,8 @@ public class HelperGroup
             m.is_new = true;
             m.tox_group_peer_pubkey = peer_pubkey;
             m.direction = 0;
+            // KHANDAQ (16.12.2026): the member's role by its key, -1 when it is not in the group now (member_role_for_row).
+            m.tox_group_peer_role = member_role_for_row(groupNumber, peer_pubkey);
             m.TOX_MESSAGE_TYPE = 0;
             m.read = false;
             m.private_message = 0;
@@ -13377,6 +13412,8 @@ public class HelperGroup
             m.is_new = do_badge_update;
             m.tox_group_peer_pubkey = peer_pubkey;
             m.direction = 0; // msg received
+            // KHANDAQ (16.12.2026): the member's role by its key, -1 when it is not in the group now (member_role_for_row).
+            m.tox_group_peer_role = member_role_for_row(group_number, peer_pubkey);
             m.TOX_MESSAGE_TYPE = 0;
             m.read = false;
             m.tox_group_peername = null;

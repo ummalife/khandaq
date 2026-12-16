@@ -353,7 +353,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10254; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10255; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2897,6 +2897,12 @@ public class MainActivity extends KqActivity
         // hence null: a forward sends it under that one, as before.
         if (new_version == 10254) {
             run_multi_sql("ALTER TABLE GroupMessage ADD COLUMN file_name_came TEXT");
+        }
+        // KHANDAQ (16.12.2026): a row of a member's file kept no role, so it held 0, the founder's, and its author was
+        // said to be the founder while away (HelperGroup.member_role_for_row). Such a row has none now; a founder's
+        // file says so again once the founder is in the group, as the live role is asked first.
+        if (new_version == 10255) {
+            run_multi_sql("UPDATE GroupMessage SET tox_group_peer_role = -1 WHERE TRIFA_MESSAGE_TYPE = 1 AND direction = 0 AND tox_group_peer_role = 0");
         }
     }
 

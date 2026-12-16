@@ -653,6 +653,8 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         m.group_identifier = chatId;
         m.tox_group_peer_pubkey = ours ? "" : (String) line.get("from");
         m.tox_group_peername = line.containsKey("name") ? (String) line.get("name") : "";
+        // KHANDAQ (16.12.2026): a backup keeps no role; 0 would be the founder's (HelperGroup.member_role_for_row).
+        m.tox_group_peer_role = -1;
         m.direction = ours ? 1 : 0;
         m.TOX_MESSAGE_TYPE = keptType(line);
         m.sent_timestamp = t;

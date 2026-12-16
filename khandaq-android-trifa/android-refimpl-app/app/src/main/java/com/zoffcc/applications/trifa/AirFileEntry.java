@@ -637,7 +637,7 @@ final class AirFileEntry
         }
     }
 
-    private static int authorRole(final GroupMessage m)
+    static int authorRole(final GroupMessage m)
     {
         try
         {

@@ -211,7 +211,12 @@ final class TextFormatTests: XCTestCase {
             return try String(contentsOf: app.appendingPathComponent(name), encoding: .utf8)
         }
         XCTAssertTrue(try source("AirTranscriptCell.swift").contains("hiddenNote: entry.hiddenNote, formatted: true)"))
-        XCTAssertTrue(try source("ChatGenericFileCell.swift").contains("bubbleView.showText(shownCaption ?? \"\", formatted: true)"))
+        // KHANDAQ (17.12.2026): the call that shows a caption, found by its start and asked for the formatting at its end,
+        // so that an argument put between them (the search of a conversation, MSG-13, #1646) leaves it checked.
+        let caption = try source("ChatGenericFileCell.swift").components(separatedBy: "\n")
+            .filter { $0.contains("bubbleView.showText(shownCaption ?? \"\"") }
+        XCTAssertEqual(caption.count, 1, "\(caption)")
+        XCTAssertTrue(caption.allSatisfy { $0.hasSuffix("formatted: true)") }, "\(caption)")
         XCTAssertTrue(try source("ChatGroupController+Air.swift").contains("entry.inGroup = true"))
         XCTAssertTrue(try source("ChatBaseTextCell.swift").contains("inGroup: textModel.inGroup)"))
         XCTAssertTrue(try source("ChatGenericFileCell.swift").contains("inGroup: fileModel.inGroup)"))

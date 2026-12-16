@@ -38,6 +38,7 @@ import java.util.Map;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -142,6 +143,74 @@ public class BackupMadeByAndroidTest
         assertEquals(1, named);
         assertEquals(2, actions);
         assertArrayEquals(PHOTO, read.files.get(sha256(PHOTO)));
+    }
+
+    /**
+     * KHANDAQ (docs/GROUP-PHOTO.md rule 31): a group with a photo, its state in the table GroupPhoto (a real SQLite
+     * file) and its JPEG in the store, makes a backup that carries neither: no file, picture, header or line of it
+     * holds the JPEG or its hash. A restore gets the photo again from a founder or moderator at the join.
+     */
+    @Test
+    public void a_groups_photo_stays_out_of_a_backup() throws Exception
+    {
+        final java.sql.Connection saved = com.zoffcc.applications.sorm.OrmaDatabase.sqldb;
+        final android.database.sqlite.SQLiteDatabase sql = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(
+                new File(folder.getRoot(), "main.db"), null);
+        try
+        {
+            com.zoffcc.applications.sorm.OrmaDatabase.sqldb = SqliteJdbcForTest.connection(sql, () -> {
+            });
+            sql.execSQL(GroupPhotoBook.SCHEMA_SQL);
+            final GroupPhotoBook book = new GroupPhotoBook(GroupPhotosTest.plainFiles(),
+                                                           folder.newFolder("vfs").getPath() + GroupPhotoBook.DIR);
+            final byte[] jpeg = new byte[4096];
+            for (int i = 0; i < jpeg.length; i++)
+            {
+                jpeg[i] = (byte) (i * 31 + 7);
+            }
+            jpeg[0] = (byte) 0xFF;
+            jpeg[1] = (byte) 0xD8;
+            jpeg[2] = (byte) 0xFF;
+            final GroupPhotoRules.State state = GroupPhotosTest.stateOf(jpeg, T0 / 1000L);
+            assertTrue(book.putJpeg(group, state, jpeg));
+            assertTrue(book.put(group, state));
+
+            final Context context = RuntimeEnvironment.getApplication();
+            rows(context);
+            final ByteArrayOutputStream file = new ByteArrayOutputStream();
+            final byte[] zeros = new byte[16];
+            final BackupV2.Writer writer = new BackupV2.Writer(file, PRIMITIVES, PASSWORD, zeros, zeros, 1, 8);
+            BackupExport.write(new Made(new AndroidBackupSource(context), save), new BackupExport.Choices(true, false),
+                               writer, null);
+            writer.close();
+            final Lines read = new Lines();
+            try (BackupV2.Reader reader = new BackupV2.Reader(new ByteArrayInputStream(file.toByteArray()),
+                                                              PRIMITIVES, PASSWORD))
+            {
+                BackupContent.read(reader, read);
+            }
+            assertTrue("the group is in it", read.kinds.contains("group"));
+            final String hash = state.hashHex();
+            assertFalse(read.files.containsKey(sha256(jpeg)));
+            for (final byte[] picture : read.pictures)
+            {
+                assertFalse(java.util.Arrays.equals(jpeg, picture));
+            }
+            for (final Map<String, Object> said : read.headers)
+            {
+                assertFalse(said.toString(), said.toString().toUpperCase(Locale.ROOT).contains(hash));
+            }
+            for (final Map<String, Object> line : read.lines)
+            {
+                assertFalse(line.toString(), line.toString().toUpperCase(Locale.ROOT).contains(hash));
+            }
+            assertTrue("the photo is still held here", book.hasJpeg(group, state));
+        }
+        finally
+        {
+            com.zoffcc.applications.sorm.OrmaDatabase.sqldb = saved;
+            sql.close();
+        }
     }
 
     /** The rows of the profile, as Android writes them when the messages come and go. */
@@ -413,6 +482,8 @@ public class BackupMadeByAndroidTest
         Map<String, Object> meta;
         byte[] identity;
         final List<String> kinds = new ArrayList<>();
+        final List<Map<String, Object>> headers = new ArrayList<>();
+        final List<byte[]> pictures = new ArrayList<>();
         final List<Map<String, Object>> lines = new ArrayList<>();
         final Map<String, byte[]> files = new LinkedHashMap<>();
         private ByteArrayOutputStream bytes;
@@ -433,6 +504,7 @@ public class BackupMadeByAndroidTest
 
         public void avatar(final byte[] picture, final String kind)
         {
+            pictures.add(picture.clone());
         }
 
         public void appearance(final KqExchange.Read read, final byte[] file)
@@ -445,11 +517,13 @@ public class BackupMadeByAndroidTest
 
         public void chatPicture(final String key, final byte[] jpeg)
         {
+            pictures.add(jpeg.clone());
         }
 
         public void chat(final Map<String, Object> header)
         {
             kinds.add((String) header.get("chat"));
+            headers.add(header);
         }
 
         public void message(final Map<String, Object> line)

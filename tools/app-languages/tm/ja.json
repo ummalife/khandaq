@@ -2683,6 +2683,7 @@
   "{1} bytes over the limit: too long to save": {
    "other": "上限を{1}バイト超えているため、保存できません"
   },
+  "{1} changed the group photo": "{1}がグループの写真を変更しました",
   "{1} changed their name": "{1}が名前を変更しました",
   "{1} characters left.": {
    "other": "あと{1}文字です。"
@@ -2798,6 +2799,7 @@
    "other": "プライベートの未読{1}件"
   },
   "{1} px": "{1} px",
+  "{1} removed the group photo": "{1}がグループの写真を削除しました",
   "{1} renamed the group to {2}": "{1}がグループ名を{2}に変更しました",
   "{1} set messages to auto-delete after {2}.": "{1}がメッセージを{2}後に自動削除するよう設定しました。",
   "{1} turned off auto-delete.": "{1}が自動削除をオフにしました。",

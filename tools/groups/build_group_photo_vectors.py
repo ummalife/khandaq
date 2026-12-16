@@ -385,6 +385,7 @@ def state_cases():
     removed = build_state(FLAG_CHANGE, NOW, 0, ZERO).hex().upper()
     wide_same_time = build_state(0, NOW - HOUR, len(JPEG_WIDE), WIDE_HASH).hex().upper()
     square_same_time = build_state(0, NOW - HOUR, len(JPEG_SQUARE), SQUARE_HASH).hex().upper()
+    progressive_same_time = build_state(0, NOW - HOUR, len(JPEG_PROGRESSIVE), sha256(JPEG_PROGRESSIVE)).hex().upper()
     raw = [
         ("founder-first", {"role": "founder", "hex": photo}),
         ("moderator-first", {"role": "moderator", "hex": change}),
@@ -395,6 +396,11 @@ def state_cases():
         ("older-than-held", {"role": "founder", "hex": square_same_time, "held": held(JPEG_WIDE, at=NOW)}),
         ("same-time-greater-hash", {"role": "founder", "hex": square_same_time, "held": held(JPEG_WIDE)}),
         ("same-time-lower-hash", {"role": "founder", "hex": wide_same_time, "held": held(JPEG_SQUARE)}),
+        # The hash compared unsigned: one whose first byte has its top bit set is the greater (a signed compare would
+        # take it for the lower), over a photo and over a removal of the same second.
+        ("same-time-hash-top-bit", {"role": "founder", "hex": progressive_same_time, "held": held(JPEG_SQUARE)}),
+        ("removal-loses-tie-to-hash-top-bit", {"role": "founder", "hex": build_state(
+            0, NOW - HOUR, 0, ZERO).hex().upper(), "held": held(JPEG_PROGRESSIVE)}),
         ("same-without-photo", {"role": "moderator", "hex": square_same_time, "held": held(JPEG_SQUARE)}),
         ("same-with-photo", {"role": "moderator", "hex": square_same_time, "held": held(JPEG_SQUARE),
                              "havePhoto": True}),
@@ -538,7 +544,7 @@ BY_HAND = {
         "founder-first": "newer", "moderator-first": "newer", "user-dropped": "dropped:role",
         "observer-dropped": "dropped:role", "community-dropped": "dropped:community", "newer-over-held": "newer",
         "older-than-held": "older", "same-time-greater-hash": "newer", "same-time-lower-hash": "older",
-        "same-without-photo": "same", "same-with-photo": "same", "removed-over-photo": "newer",
+        "same-time-hash-top-bit": "newer", "removal-loses-tie-to-hash-top-bit": "older", "same-without-photo": "same", "same-with-photo": "same", "removed-over-photo": "newer",
         "removed-again": "same", "photo-after-removal": "newer", "removal-loses-tie": "older",
         "future-within-slack": "newer", "future-past-slack": "dropped:future", "time-top-bit": "dropped:future",
         "bad-length": "dropped:length",

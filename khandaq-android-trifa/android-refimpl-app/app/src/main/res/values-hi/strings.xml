@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s ने ग्रुप जॉइन किया</string>
     <string name="group_sys_peer_left">%1$s ने ग्रुप छोड़ दिया (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s ने अपना नाम बदला</string>
+    <string name="group_sys_peer_changed_photo">%1$s ने ग्रुप की फ़ोटो बदली</string>
+    <string name="group_sys_peer_removed_photo">%1$s ने ग्रुप की फ़ोटो हटाई</string>
     <string name="group_sys_open_member_menu">%1$s का मेन्यू खोलें</string>
     <string name="group_sys_peer_number">सदस्य %1$d</string>
     <string name="group_sys_privacy_changed">निजता बदली गई:</string>

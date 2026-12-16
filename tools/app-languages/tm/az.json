@@ -2703,6 +2703,7 @@
    "one": "Limitdən {1} bayt artıq: yadda saxlamaq üçün çox uzundur",
    "other": "Limitdən {1} bayt artıq: yadda saxlamaq üçün çox uzundur"
   },
+  "{1} changed the group photo": "{1} qrupun fotosunu dəyişdi",
   "{1} changed their name": "{1} adını dəyişdi",
   "{1} characters left.": {
    "one": "{1} simvol qalıb.",
@@ -2846,6 +2847,7 @@
    "one": "{1} oxunmamış şəxsi mesaj",
    "other": "{1} oxunmamış şəxsi mesaj"
   },
+  "{1} removed the group photo": "{1} qrupun fotosunu sildi",
   "{1} renamed the group to {2}": "{1} qrupun adını dəyişdi: {2}",
   "{1} set messages to auto-delete after {2}.": "{1} mesajların {2} keçdikdən sonra avtomatik silinməsini ayarladı.",
   "{1} turned off auto-delete.": "{1} avtomatik silməni söndürdü.",

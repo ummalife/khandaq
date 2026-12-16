@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s گروپ ۾ شامل ٿيا</string>
     <string name="group_sys_peer_left">%1$s گروپ ڇڏي ويا (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s پنهنجو نالو بدلايو</string>
+    <string name="group_sys_peer_changed_photo">%1$s گروپ جي تصوير بدلائي</string>
+    <string name="group_sys_peer_removed_photo">%1$s گروپ جي تصوير هٽائي</string>
     <string name="group_sys_open_member_menu">%1$s جو مينيو کوليو</string>
     <string name="group_sys_peer_number">ميمبر %1$d</string>
     <string name="group_sys_privacy_changed">پرائيويسي بدلي وئي:</string>

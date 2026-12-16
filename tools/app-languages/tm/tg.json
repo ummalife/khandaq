@@ -2676,6 +2676,7 @@
   "{1} bytes over the limit: too long to save": {
    "other": "{1} байт аз ҳад зиёд: барои захира аз ҳад дароз"
   },
+  "{1} changed the group photo": "{1} акси гурӯҳро иваз кард",
   "{1} changed their name": "{1} номашро иваз кард",
   "{1} characters left.": {
    "other": "{1} аломат боқӣ монд."
@@ -2791,6 +2792,7 @@
    "other": "{1} шахсии нохонда"
   },
   "{1} px": "{1} пиксел",
+  "{1} removed the group photo": "{1} акси гурӯҳро хориҷ кард",
   "{1} renamed the group to {2}": "{1} номи гурӯҳро ба {2} иваз кард",
   "{1} set messages to auto-delete after {2}.": "{1} паёмҳоро барои нест шудани худкор пас аз {2} танзим кард.",
   "{1} turned off auto-delete.": "{1} нест кардани худкорро хомӯш кард.",

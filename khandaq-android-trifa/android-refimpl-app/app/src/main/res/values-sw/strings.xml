@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s amejiunga na kikundi</string>
     <string name="group_sys_peer_left">%1$s ameondoka kwenye kikundi (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s amebadilisha jina lake</string>
+    <string name="group_sys_peer_changed_photo">%1$s amebadilisha picha ya kikundi</string>
+    <string name="group_sys_peer_removed_photo">%1$s ameondoa picha ya kikundi</string>
     <string name="group_sys_open_member_menu">Fungua menyu ya %1$s</string>
     <string name="group_sys_peer_number">Mwanachama %1$d</string>
     <string name="group_sys_privacy_changed">Faragha imebadilishwa kuwa:</string>

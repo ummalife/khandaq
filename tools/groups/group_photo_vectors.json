@@ -513,6 +513,47 @@
    }
   },
   {
+   "id": "same-time-hash-top-bit",
+   "role": "founder",
+   "hex": "667788113435026A0000000000694092F000000129D3748477743275DDAACF95FAE5B472A967C5C1355F5EC3D0FE0911ACE9C00A45",
+   "held": {
+    "setAt": 1765839600,
+    "size": 306,
+    "hash": "4CDF6C63E8ED6DE1F3BC09D6F7AC7A50F9DA422592B3800D7F0B57D718130EAE"
+   },
+   "now": 1765843200,
+   "expect": {
+    "outcome": "newer",
+    "held": {
+     "setAt": 1765839600,
+     "size": 297,
+     "hash": "D3748477743275DDAACF95FAE5B472A967C5C1355F5EC3D0FE0911ACE9C00A45"
+    },
+    "change": false,
+    "wantPhoto": true,
+    "photoGone": true
+   }
+  },
+  {
+   "id": "removal-loses-tie-to-hash-top-bit",
+   "role": "founder",
+   "hex": "667788113435026A0000000000694092F0000000000000000000000000000000000000000000000000000000000000000000000000",
+   "held": {
+    "setAt": 1765839600,
+    "size": 297,
+    "hash": "D3748477743275DDAACF95FAE5B472A967C5C1355F5EC3D0FE0911ACE9C00A45"
+   },
+   "now": 1765843200,
+   "expect": {
+    "outcome": "older",
+    "held": {
+     "setAt": 1765839600,
+     "size": 297,
+     "hash": "D3748477743275DDAACF95FAE5B472A967C5C1355F5EC3D0FE0911ACE9C00A45"
+    }
+   }
+  },
+  {
    "id": "same-without-photo",
    "role": "moderator",
    "hex": "667788113435026A0000000000694092F0000001324CDF6C63E8ED6DE1F3BC09D6F7AC7A50F9DA422592B3800D7F0B57D718130EAE",

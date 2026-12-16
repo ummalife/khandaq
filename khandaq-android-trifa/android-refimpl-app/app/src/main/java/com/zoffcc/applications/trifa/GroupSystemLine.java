@@ -73,7 +73,10 @@ final class GroupSystemLine
         RENAMED("renamed", R.string.group_sys_peer_renamed, "M"),
         NOW_MODERATOR("moderator", R.string.group_sys_peer_now_moderator, "M"),
         NOW_MEMBER("member", R.string.group_sys_peer_now_member, "M"),
-        NOW_OBSERVER("observer", R.string.group_sys_peer_now_observer, "M");
+        NOW_OBSERVER("observer", R.string.group_sys_peer_now_observer, "M"),
+        // KHANDAQ (docs/GROUP-PHOTO.md rule 37): a founder or moderator changed or removed the group's photo.
+        PHOTO_CHANGED("photo", R.string.group_sys_peer_changed_photo, "M"),
+        PHOTO_REMOVED("photoRemoved", R.string.group_sys_peer_removed_photo, "M");
 
         final String token;
         @StringRes

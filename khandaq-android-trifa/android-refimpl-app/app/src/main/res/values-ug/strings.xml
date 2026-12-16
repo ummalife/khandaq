@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s گۇرۇپپىغا قوشۇلدى</string>
     <string name="group_sys_peer_left">%1$s گۇرۇپپىدىن چېكىندى (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s ئىسمىنى ئۆزگەرتتى</string>
+    <string name="group_sys_peer_changed_photo">%1$s گۇرۇپپا سۈرىتىنى ئۆزگەرتتى</string>
+    <string name="group_sys_peer_removed_photo">%1$s گۇرۇپپا سۈرىتىنى چىقىرىۋەتتى</string>
     <string name="group_sys_open_member_menu">%1$s نىڭ تىزىملىكىنى ئېچىش</string>
     <string name="group_sys_peer_number">ئەزا %1$d</string>
     <string name="group_sys_privacy_changed">شەخسىيەت ھالىتى ئۆزگەرتىلدى:</string>

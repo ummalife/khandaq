@@ -93,7 +93,8 @@ ANDROID_TESTS = "khandaq-android-trifa/android-refimpl-app/app/src/test/java/com
 TEST_FILES = {
     "android": [ANDROID_TESTS + "ForwardVectorsTest.java", ANDROID_TESTS + "ForwardOriginTest.java",
                 ANDROID_TESTS + "ForwardLineVectorsTest.java", ANDROID_TESTS + "ForwardLineUiTest.java",
-                ANDROID_TESTS + "AirForwardSendTest.java", ANDROID_TESTS + "ForwardLineAlertsTest.java"],
+                ANDROID_TESTS + "AirForwardSendTest.java", ANDROID_TESTS + "ForwardLineAlertsTest.java",
+                ANDROID_TESTS + "WireWordsTest.java"],
     "desktop": ["khandaq-desktop/test/model/airforward_test.cpp", "khandaq-desktop/test/widget/chatreplycaption_test.cpp",
                 "khandaq-desktop/test/model/airforwardtargets_test.cpp", "khandaq-desktop/test/widget/notesform_test.cpp"],
     "ios": ["khandaq-ios/AntidoteTests/ForwardVectorsTests.swift", "khandaq-ios/AntidoteTests/ForwardPickerTests.swift",
@@ -1098,6 +1099,9 @@ def glues():
                      ios=["testOurWordForUsIsShownOverOursAndNeverWritten"]),
         replies.glue("language", "A writer in a language other than those of wireLanguages writes the line in the "
                      "words of English (the writes with a language), and shows its own words on its screen.",
+                     android=["the_shared_cases_say_whose_words_go_on_the_wire",
+                              "a_writer_in_another_language_takes_the_english_words",
+                              "the_writers_take_their_words_of_the_wire_through_it"],
                      desktop=["aWriterInAnotherLanguageWritesTheEnglishWords"],
                      ios=["testAWriterInAnotherLanguageWritesTheWordsOfEnglish"]),
         replies.glue("tag", "Every case of the tags: the forward tag of a file and of its line, an album and a circle "
@@ -1128,7 +1132,8 @@ def glues():
                      "words; a file kept in Saved Messages stands at the side of whom its line names.",
                      android=["a_forwarded_file_says_whom_it_came_from_on_both_sides",
                               "in_a_group_the_line_is_the_first_text_of_its_author_within_5_s",
-                              "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names"],
+                              "a_file_kept_in_saved_messages_stands_at_the_side_of_whom_its_line_names",
+                              "a_forwarded_album_says_whom_it_came_from_over_its_grid"],
                      desktop=["aForwardedFileSaysWhomItCameFromOnBothSides",
                               "inAGroupTheLineIsTheFirstTextOfItsAuthorWithin5s",
                               "aFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"],

@@ -6,6 +6,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import org.junit.Before;
+import org.khandaq.messenger.R;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -270,6 +271,87 @@ public class TransitEntriesTest
     }
 
     /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): Cancel takes the whole message, as it went: every file
+     * of an album or of a picture that still waits and its caption, none of another person's or of theirs; nothing
+     * when its caption has reached the person already.
+     */
+    @Test
+    public void cancel_takes_the_whole_message_that_still_waits()
+    {
+        final String album = "0123456789abcdef";
+        final List<Message> items = new ArrayList<>();
+        for (int index = 0; index < 3; index++)
+        {
+            final Message item = file(index * 100, "photo" + index + ".jpg");
+            item.ft_id_anchor_hex = MediaAlbumTest.item(album, index, 3, 0, true);
+            items.add(item);
+        }
+        final Message albumCaption = text(400, "Three from the walk");
+        albumCaption.msg_idv3_hash = MediaAlbumTest.caption(album, 3, 0);
+        final List<Message> albumRows = new ArrayList<>(items);
+        albumRows.add(albumCaption);
+        final AirChatPanel.TrayCancel whole = cancelOf(albumRows);
+        assertEquals("an album with its caption: every file", ids(items), ids(whole.files));
+        assertEquals("and its caption", ids(albumCaption), ids(whole.texts));
+        assertEquals(0, whole.problem);
+
+        final Message photo = file(0, "photo.jpg");
+        final Message caption = text(400, "Dunes at noon");
+        final AirChatPanel.TrayCancel picture = cancelOf(Arrays.asList(photo, caption));
+        assertEquals("a photo with its caption", ids(photo), ids(picture.files));
+        assertEquals(ids(caption), ids(picture.texts));
+
+        final Message salam = text(0, "Salam");
+        final AirChatPanel.TrayCancel words = cancelOf(Collections.singletonList(salam));
+        assertTrue("a text: no file", words.files.isEmpty());
+        assertEquals(ids(salam), ids(words.texts));
+
+        // Of an album whose first photo the person took already, the two that wait and the caption.
+        final Message taken = items.get(0);
+        final AirChatPanel.TrayItem entry = entry(albumRows.toArray(new Message[0]));
+        taken.ft_accepted = true;
+        taken.state = ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME.value;
+        final AirChatPanel.TrayCancel part = AirChatPanel.trayCancelOf(PERSON, rowsOf(entry, albumRows));
+        assertEquals("the files that still wait", ids(items.get(1), items.get(2)), ids(part.files));
+        assertEquals(ids(albumCaption), ids(part.texts));
+        taken.ft_accepted = false;
+        taken.state = TOX_FILE_CONTROL_PAUSE.value;
+
+        // A row gone meanwhile, one called off, one of another person's and one of theirs are not taken.
+        final Message cancelled = items.get(1);
+        cancelled.state = ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL.value;
+        final Message otherPerson = file(0, "other.jpg");
+        otherPerson.tox_friendpubkey = "F" + PERSON.substring(1);
+        final Message theirs = file(0, "theirs.jpg");
+        theirs.direction = 0;
+        final List<Message> mixed = new ArrayList<>(Arrays.asList(null, items.get(0), cancelled, items.get(2),
+                                                                  otherPerson, theirs, albumCaption));
+        final AirChatPanel.TrayCancel ours = AirChatPanel.trayCancelOf(PERSON, mixed);
+        assertEquals(ids(items.get(0), items.get(2)), ids(ours.files));
+        assertEquals(ids(albumCaption), ids(ours.texts));
+        cancelled.state = TOX_FILE_CONTROL_PAUSE.value;
+
+        // A caption that reached the person: nothing of the message is taken, and the tray says why.
+        albumCaption.read = true;
+        final AirChatPanel.TrayCancel left = AirChatPanel.trayCancelOf(PERSON, rowsOf(entry, albumRows));
+        albumCaption.read = false;
+        assertTrue(left.files.isEmpty());
+        assertTrue(left.texts.isEmpty());
+        assertEquals(R.string.air_tray_already_left, left.problem);
+
+        // The panel makes no choice of its own: cancelTrayItem does what trayCancelOf says.
+        final String panel = AntispamOnRequestTest.code(BubbleTokens.read(
+                "src/main/java/com/zoffcc/applications/trifa/AirChatPanel.java"));
+        final String cancelTray = bare(ChatPinsTest.body(panel, "private void cancelTrayItem("));
+        assertTrue(cancelTray.contains("finalTrayCancelcancel=trayCancelOf(key,current);"));
+        assertTrue(cancelTray.contains("problem=cancel.problem;files.addAll(cancel.files);"));
+        assertTrue(cancelTray.contains("for(finalMessagem:cancel.texts)"));
+        assertFalse("a row's kind or state is trayCancelOf's to read", cancelTray.contains("TRIFA_MESSAGE_TYPE")
+                                                                        || cancelTray.contains(".read")
+                                                                        || cancelTray.contains(".state"));
+    }
+
+    /**
      * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): while the person is away, a file of ours they have not
      * taken stands in the tray with its caption, not in the log; theirs and one cancelled stay in the log, and while
      * they are online there is no tray.
@@ -354,6 +436,34 @@ public class TransitEntriesTest
             }
         };
         return words;
+    }
+
+    /** What Cancel takes of the one entry `rows` make, its rows read as they stand. */
+    private AirChatPanel.TrayCancel cancelOf(final List<Message> rows)
+    {
+        return AirChatPanel.trayCancelOf(PERSON, rowsOf(entry(rows.toArray(new Message[0])), rows));
+    }
+
+    /** The rows of `entry` among `rows`, as cancelTrayItem reads them by id. */
+    private static List<Message> rowsOf(final AirChatPanel.TrayItem entry, final List<Message> rows)
+    {
+        final List<Message> found = new ArrayList<>();
+        for (final long id : entry.rows)
+        {
+            for (final Message m : rows)
+            {
+                if (m.id == id)
+                {
+                    found.add(m);
+                }
+            }
+        }
+        return found;
+    }
+
+    private static String bare(final String source)
+    {
+        return source.replaceAll("\\s+", "");
     }
 
     private static List<Long> ids(final Message... rows)

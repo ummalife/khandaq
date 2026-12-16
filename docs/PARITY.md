@@ -426,10 +426,12 @@ release. Nothing is listed as tested without a run.
 
 - MSG-12, the In transit tray of a conversation by the rule of inbox #163 (16.12.2026): Android not by hand, as the
   stand has no onion, which a chat with a person needs: its entries with their pictures, the heading and Cancel of a
-  picture or an album (AirChatPanel.cancelTrayItem, which no test runs) were not seen; its JVM tests build the
-  entries and their rows (TransitEntriesTest). iOS in the simulator only (Practical testing). A video, a voice
-  message, a caption whose picture has left, a forwarded file and words sent after a picture were not in the tray by
-  hand on either client; the desktop keeps no queue of files to a person, so it has no such tray.
+  picture or an album were not seen. Its JVM tests build the entries and their rows and choose what Cancel takes
+  (AirChatPanel.trayCancelOf: an album with its caption, a photo with its caption, a text, an album the person took a
+  part of), but the calls cancelTrayItem makes with that choice were not run. iOS in the simulator only (Practical
+  testing). A video, a voice message, a caption whose picture has left, a forwarded file and words sent after a
+  picture were not in the tray by hand on either client; the desktop keeps no queue of files to a person, so it has
+  no such tray.
 - MSG-12 on iOS by hand (16.12.2026): in the simulator only (Practical testing), not on an iPhone; Android and
   the desktop not by hand (Android counts it in TransitEntriesTest; the desktop counts the texts that wait, never
   a file). The conversation's In transit tray, which then listed the four pictures of a photo and an album as four

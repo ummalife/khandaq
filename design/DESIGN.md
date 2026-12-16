@@ -749,8 +749,10 @@ what differs from iOS, or is particular to Android, is listed here.
   the person gets the edited text as a new message; a text that left once and came back to the queue
   is corrected with the edit packet. Cancel deletes a text, and sends the delete packet when the text
   had left once; on a file, a picture or an album it calls off every file, which stays in the log as
-  "Not sent", and deletes the caption as it deletes a text. While the person is online the same
-  messages stand in the log with their marks.
+  "Not sent", and deletes the caption as it deletes a text. A file the person has taken already, or
+  one called off, stays as it is; nothing of the message is taken once its caption has reached the
+  person (AirChatPanel.trayCancelOf). While the person is online the same messages stand in the log
+  with their marks.
 - **Refused messages** keep their place in the log with the red mark and "Not sent. Retry" inside
   the bubble, instead of a block above the tray: on Android a refused text is a stored history row (the
   delivery watchdog gave up on it), it may have reached the person already, and Retry resends it

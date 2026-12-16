@@ -2139,15 +2139,66 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         });
     }
 
+    /** What Cancel of an entry of the tray takes (trayCancelOf). */
+    static final class TrayCancel
+    {
+        /** Our files to the person that still wait: called off, they stay in the log as "Not sent". */
+        final List<Message> files = new ArrayList<>();
+        /** Our texts the person has not got: deleted, and taken back if a copy ever went out. */
+        final List<Message> texts = new ArrayList<>();
+        /** Why nothing is taken, or 0: a text of the message has reached the person already. */
+        int problem;
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): what Cancel takes of an entry whose message is kept in
+     * {@code rows}, as they read now (the rows of {@link TrayItem#rows}: every file of an album by its tag or of a
+     * picture, and its caption by its msgV3): the whole message, as it went, never a part of it. Of ours to the person
+     * {@code key} only; a row gone meanwhile (null), a file the person has taken or that was called off, stay as they
+     * are. Nothing is taken when a text of it has reached the person already.
+     */
+    static TrayCancel trayCancelOf(final String key, final List<Message> rows)
+    {
+        final TrayCancel cancel = new TrayCancel();
+        for (final Message m : rows)
+        {
+            if ((m == null) || (m.direction != 1) || TextUtils.isEmpty(key) || !key.equals(m.tox_friendpubkey))
+            {
+                continue;
+            }
+            if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
+            {
+                if (AirRepository.isWaitingDirectFile(m))
+                {
+                    cancel.files.add(m);
+                }
+            }
+            else if (m.read)
+            {
+                cancel.problem = R.string.air_tray_already_left;
+            }
+            else
+            {
+                cancel.texts.add(m);
+            }
+        }
+        if (cancel.problem != 0)
+        {
+            cancel.files.clear();
+            cancel.texts.clear();
+        }
+        return cancel;
+    }
+
     /**
      * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): Cancel takes the whole message, as it went, never a
-     * part of it: its texts are deleted, its files are called off and stay in the log as "Not sent". Nothing is taken
-     * when a text of it has left already.
+     * part of it (trayCancelOf): its texts are deleted, its files are called off and stay in the log as "Not sent".
      */
     private void cancelTrayItem(final long id)
     {
         final TrayItem item = trayItemsById.get(id);
         final long[] rows = (item == null) ? new long[]{id} : item.rows;
+        final String key = publicKey;
         worker().post(() -> {
             final List<Message> removed = new ArrayList<>();
             final List<Message> files = new ArrayList<>();
@@ -2156,47 +2207,27 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             {
                 synchronized (UNSENT_LOCK)
                 {
-                    final List<Message> texts = new ArrayList<>();
+                    final List<Message> current = new ArrayList<>(rows.length);
                     for (final long row : rows)
                     {
-                        final Message m = readMessage(row);
-                        if (m == null)
-                        {
-                            continue;
-                        }
-                        if (m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
-                        {
-                            files.add(m);
-                        }
-                        else if (m.read)
-                        {
-                            problem = R.string.air_tray_already_left;
-                        }
-                        else
-                        {
-                            texts.add(m);
-                        }
+                        current.add(readMessage(row));
                     }
-                    if (problem != 0)
+                    final TrayCancel cancel = trayCancelOf(key, current);
+                    problem = cancel.problem;
+                    files.addAll(cancel.files);
+                    for (final Message m : cancel.texts)
                     {
-                        files.clear();
-                    }
-                    else
-                    {
-                        for (final Message m : texts)
+                        // Gone here, and taken back from the person's device if a copy ever went out.
+                        if (!neverLeft(m))
                         {
-                            // Gone here, and taken back from the person's device if a copy ever went out.
-                            if (!neverLeft(m))
-                            {
-                                HelperMessageDelete.sendOwnFriendDelete(m);
-                            }
-                            // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
-                            HelperReply.rememberDeletedReplyTarget(m);
-                            TrifaToxService.orma.deleteFromMessage().idEq(m.id).execute();
-                            // Task 19 B: its marks go with it.
-                            ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id);
-                            removed.add(m);
+                            HelperMessageDelete.sendOwnFriendDelete(m);
                         }
+                        // KHANDAQ (inbox #10, 27.11): a reply to it says it was deleted.
+                        HelperReply.rememberDeletedReplyTarget(m);
+                        TrifaToxService.orma.deleteFromMessage().idEq(m.id).execute();
+                        // Task 19 B: its marks go with it.
+                        ChatBadgeBook.friendMessageGone(m.tox_friendpubkey, m.id);
+                        removed.add(m);
                     }
                 }
                 // A file never left: its transfer is called off, as the Cancel of its entry in the log does.

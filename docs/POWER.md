@@ -410,9 +410,8 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - The idle gap is 200 ms, and the timer may fire up to a fifth of it late (`OCTToxTimerLeewayNs`): 240 ms at most,
   10 ms under the 250 ms at which the receipt waits for the request that goes once a second. The test that kept the
   gap at 250 ms or less keeps it below 250 now and names both reasons, this and the onion.
-- Not measured yet: the tox queue also runs the app's synchronous blocks (`performSyncBlockOnToxQueue`), and a run
-  that waits for one comes later than its leeway. The simulator window counts the gaps over 245 ms and what held
-  them; if there are any, the leeway gets a cap.
+- The tox queue also runs the app's synchronous blocks (`performSyncBlockOnToxQueue`), and a run that waits for one
+  comes later than its leeway. In the run below no gap went over 245 ms in either build, so the leeway has no cap.
 
 **Step 2: an event holds toxcore's pace 30 s** (the coordinator's decision, 16.12.2026).
 
@@ -437,8 +436,8 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - UIKit does not tell the screen under a sheet or an alert that one came or went, so the list looks once a second
   while it shows (a timer of the main run loop, stopped in the background). It sets the pace again only when the calm
   changed, and every 30 s while calm, as a call or a file that ends does not say so.
-- Expected, not measured: on the calm list the loop wakes about 5 times a second in place of 20, and the list's look
-  once a second. The simulator window measures it, with the receipt by LAT (section 2) and the gaps over 245 ms.
+- On the calm list the loop wakes 5 times a second in place of 20, and the list looks once a second: the run below,
+  with the receipt by LAT (section 2) and the gaps over 245 ms.
 
 **Step 3b: the iPad's list** (the coordinator's decision, 16.12.2026).
 
@@ -447,3 +446,72 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   is open beside it: a person's or a group's screen anywhere in that column's navigation, so a dossier pushed over a
   chat leaves it open. Friends, Settings or the profile beside the list leave it calm. The same holds, the same look
   once a second and the same 30 s before the idle pace.
+
+**The run** (inbox #87, 16.12.2026). Two simulator windows, one for each build, the change first:
+
+- An iPhone 17 Pro simulator with iOS 26.5 on the Mac.
+- The walk's own Tox network on the Mac, each program in a sandbox that reaches localhost only: a DHT node with a TCP
+  relay, four more DHT nodes and one test contact, a toxcore peer built on the Mac.
+- A fresh test profile with no password, that contact (added by her Tox ID) and no group; LAN discovery and IPv6 off.
+- Debug builds of master before steps 1 to 3b (`888f6eb0f`) and of the change (`bf796f51e`, merged as `939bd12e6`),
+  with the same local patch, not committed: the DHT nodes from the environment, a UI test that walks the screens,
+  and a temporary log of the loop's runs and of its gaps over 245 ms with the block of the queue that held each.
+- The walk, the same in both: the list quiet 90 s, then 4 texts 40 s apart on it (more than the 30 s a text holds);
+  a chat quiet 45 s, then 3 texts 15 s apart; the Create sheet over the list 45 s; the list again 45 s, 40 s after
+  the sheet; Home, and the background 45 s.
+- Counted: the loop's runs a second and its gaps (that log, each 10 s), the CPU time of the app (`ps`), `idlew` of
+  `top`, and the receipt: from the contact's send to the receipt at the contact, on the Mac's clock alone.
+
+| Phase | Build | Loop runs a second | Gaps over 245 ms | Longest gap | CPU of the app, s a minute | `idlew` a second |
+|---|---|---|---|---|---|---|
+| the list, quiet | master | 20.0 | 0 | 62 ms | 1.00 | 1.6 |
+| the list, quiet | the change | 5.0 | 0 | 236 ms | 0.93 | 1.4 |
+| the list, 4 texts | master | 20.0 | 0 | 72 ms | 1.10 | 1.6 |
+| the list, 4 texts | the change | 15.6 | 0 | 233 ms | 1.28 | 1.7 |
+| a chat, quiet | master | 20.0 | 0 | 60 ms | 1.34 | 1.8 |
+| a chat, quiet | the change | 20.0 | 0 | 60 ms | 1.45 | 2.0 |
+| a chat, 3 texts | master | 20.0 | 0 | 60 ms | 1.38 | 1.9 |
+| a chat, 3 texts | the change | 20.0 | 0 | 81 ms | 1.51 | 2.1 |
+| the sheet over the list | master | 20.0 | 0 | 61 ms | 1.28 | 1.9 |
+| the sheet over the list | the change | 20.0 | 0 | 62 ms | 1.32 | 1.8 |
+| the list again | master | 20.0 | 0 | 59 ms | 1.15 | 1.6 |
+| the list again | the change | 5.0 | 0 | 232 ms | 1.18 | 1.6 |
+| the background | master | 5.0 | 0 | 234 ms | 1.04 | 1.3 |
+| the background | the change | 5.0 | 0 | 232 ms | 1.11 | 1.4 |
+
+| Where | Build | Receipt: median | least | most | Lost |
+|---|---|---|---|---|---|
+| the list | master | 115.5 ms | 109 | 117 | 0 of 4 |
+| the list | the change | 219 | 157 | 277 | 0 of 4 |
+| a chat | master | 113 | 50 | 120 | 0 of 3 |
+| a chat | the change | 114 | 113 | 114 | 0 of 3 |
+
+**What it shows.**
+
+- On the calm list the loop runs 5 times a second in place of 20, quiet and again after a chat and a sheet. On master
+  it ran 20 times a second on the list with nothing coming. A chat, the sheet over the list and the background run
+  as before.
+- With 4 texts the list ran 15.6 times a second: each text held toxcore's pace 30 s of every 40, as step 2 gives
+  (100 s at 20 and 41 s at 5).
+- No gap over 245 ms in any phase of either build, the longest 236 ms: the app's blocks on the tox queue did not hold
+  a run past its leeway.
+- LAT passes (section 2, points 1 to 3). On the calm list the receipt comes about 0.1 s later (the median 104 ms
+  later, the most 160 ms), none lost and none of about 1 s: the idle gap under 250 ms keeps toxcore's request at once.
+  In a chat as before.
+- The CPU does not tell the builds apart here. In a chat and in the background both run the same pace, and the
+  change still spent 3 to 9 % more there: that is the spread between two windows. `idlew` stayed at 1.3 to 2.1 a
+  second in every phase of both builds; on the simulator it does not follow the loop's timer. The list's look once a
+  second is inside those numbers and was not measured apart.
+
+**What it does not show.**
+
+- A phone: no battery, heat or radio, and a simulator's CPU and wakes are the Mac's. On a phone the change saves 15
+  wakes of the loop a second on the calm list; their price in energy is not measured.
+- One window of each build, not A B B A. The host's load was not recorded; the gate passed it by memory, swap and
+  the disk.
+- One contact and no group: a UI test joins no group. A profile's main space joins Khandaq Community by itself, and
+  on iOS every callback of a group (a message, a peer who joins, leaves or renames, a custom packet) holds toxcore's
+  pace 30 s. How much of the time a real list stays at 20 runs a second for that is not known. Android holds it only
+  for a message of a private group, one addressed to us or a reply to ours (`IteratePacer.groupMessageHolds`).
+- The background: the simulator did not suspend the app after 25 s as a phone does, so its row compares the pace only.
+- The delay of reading a text in the app, LAT points 4 to 8, and an iPad.

@@ -4329,7 +4329,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
     /// older message, shows it. KHANDAQ (inbox #109, MSG-20): an album shows its items, their copies and its caption in
     /// its entry, at its anchor, and a quote of any of them leads there; the row after one was the next item, or
     /// another message. nil when the log leaves the message out.
-    fileprivate func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
+    func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
         if storageIndex >= 0, storageIndex < messages.count,
            let album = albumLog.album(containing: messages[storageIndex]) {
             let anchor = messages.indexOfObject(album.anchor)
@@ -4347,7 +4347,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
 
     /// KHANDAQ (inbox #109, MSG-20): the caption the log shows under `message`, a picture: its album's under any item
     /// of an album, else the text merged into its bubble (captionMessage); nil for none (ChatReplyController.captionOf).
-    fileprivate func captionShown(under message: OCTMessageAbstract) -> OCTMessageAbstract? {
+    func captionShown(under message: OCTMessageAbstract) -> OCTMessageAbstract? {
         guard !message.isInvalidated, message.messageFile != nil else {
             return nil
         }

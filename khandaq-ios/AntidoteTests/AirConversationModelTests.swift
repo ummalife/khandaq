@@ -8485,6 +8485,38 @@ final class ForwardLineScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(line.uniqueIdentifier, photoLine.uniqueIdentifier)
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): a quote of the line of a person's forwarded file leads
+    /// to the row of its file, which shows it, wherever the line stands (here after another text), as in a group.
+    func testAQuoteOfAPersonsLineLeadsToItsFile() throws {
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let (screen, rows) = try conversation(savedMessages: false, [
+            .file("sea.jpg", ours: false, id: tag(forward, ForwardLine.fileIndex)),
+            .text("Wa alaykum salam", ours: false, id: nil),
+            .text("\u{21AA} Forwarded from Bilal\nThe sea", ours: false, id: tag(forward, ForwardLine.lineIndex)),
+        ])
+        let (photo, words, line) = (rows[0], rows[1], rows[2])
+        XCTAssertTrue(screen.isMergedCaptionRow(storageIndex: try storage(of: line, in: screen)), "the line has a row")
+        XCTAssertEqual(screen.replyTargetRow(forStorageIndex: try storage(of: line, in: screen)),
+                       try display(of: photo, in: screen), "a quote of the line leads elsewhere")
+        XCTAssertEqual(screen.replyTargetRow(forStorageIndex: try storage(of: words, in: screen)),
+                       try display(of: words, in: screen))
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): a reply to a person's forwarded picture names it by the
+    /// words of its line, without "Forwarded from" and the name, as in a group.
+    func testAReplyToAPersonsForwardedPictureNamesItByItsWords() throws {
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        let (screen, rows) = try conversation(savedMessages: false, [
+            .file("sea.jpg", ours: false, id: tag(forward, ForwardLine.fileIndex)),
+            .text("\u{21AA} Forwarded from Bilal\nThe sea", ours: false, id: tag(forward, ForwardLine.lineIndex)),
+        ])
+        let (photo, line) = (rows[0], rows[1])
+        XCTAssertEqual(screen.captionShown(under: photo)?.uniqueIdentifier, line.uniqueIdentifier)
+        let named = ReplyTargetMatcher.pictureRow(photo, authors: .direct(ownTail: nil, personTail: nil),
+                                                  captionOf: { screen.captionShown(under: $0) })
+        XCTAssertEqual(named.words, "The sea", "a quote names the photo by more than the words of its line")
+    }
+
     // MARK: - Saved Messages
 
     /// A copy kept with its line stands at the side of whom the line names, the words under it; a copy without the tag

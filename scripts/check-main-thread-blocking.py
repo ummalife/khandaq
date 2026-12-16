@@ -250,6 +250,32 @@ else:
         failures.append("AirChatPanel.java: FIRST_LOOK_WAIT_MS is gone or above 200 ms; the main thread waits "
                         "that long for a database that does not answer")
 
+# ------------------------------------------- 8. a row of a conference's members' drawer reads nothing itself
+#
+# Play, 16.12.2026: "Input dispatching timed out" in ConferenceCustomDrawerPeerItem.bindView. fill_drawer_peer_icon
+# read the member's friend row (your own photo's name in g_opts) and stat'ed the photo in the encrypted store
+# (IOCipher) on the main thread, row by row at every layout of the drawer. DrawerPhotos looks the photo up on its
+# reader now: a query, a stat or g_opts back in the row's method is back on the main thread.
+helper = strip_comments((TRIFA / "ChatBubbleUiHelper.java").read_text(encoding="utf-8", errors="replace"))
+drawer = body(helper, r"static void fill_drawer_peer_icon\([^)]*@Nullable final String groupId\)")
+photos = strip_comments((TRIFA / "DrawerPhotos.java").read_text(encoding="utf-8", errors="replace"))
+send = body(photos, r"static void send\(")
+if not drawer or not send:
+    failures.append("ChatBubbleUiHelper.fill_drawer_peer_icon() or DrawerPhotos.send() not found - re-aim check 8")
+else:
+    # The length of your ID (global_my_toxid) is no file's.
+    for pattern, what in ((r"(?<![\w.])orma\.", "the database"),
+                          (r"(?<!global_my_toxid)\.length\(\)", "the size of a file"),
+                          (r"get_g_opts\(|get_vfs_image_filename_own_avatar\(", "g_opts")):
+        if re.search(pattern, drawer):
+            failures.append(f"ChatBubbleUiHelper.java: fill_drawer_peer_icon() reads {what} on the main thread "
+                            "again, row by row at every layout of the drawer: look the photo up with DrawerPhotos.send")
+    if "DrawerPhotos.send(icon," not in drawer:
+        failures.append("ChatBubbleUiHelper.java: fill_drawer_peer_icon() no longer looks its photo up through "
+                        "DrawerPhotos - re-aim check 8")
+    if "READER.execute(" not in send:
+        failures.append("DrawerPhotos.java: send() no longer looks the photo up on its reader")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -258,4 +284,4 @@ if failures:
 
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
-      f"worker")
+      f"worker, the drawer's photos on a reader")

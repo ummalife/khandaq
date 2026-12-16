@@ -84,6 +84,23 @@ public class WakeFactsTest
         assertEquals(expected, WakeService.newestWaitingTexts());
     }
 
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the waiting texts are read by index_transit_on_Message (schema 10256), whose first
+     * column is "direction + 0": sorm writes it for directionInTransitEq only. With directionEq the read would walk the
+     * index of TRIFA_MESSAGE_TYPE, which holds nearly every row of Message (TransitIndexTest).
+     */
+    @Test
+    public void the_waiting_texts_are_read_by_the_index_of_those_in_transit()
+    {
+        text(A, 1, false, 1_000L, 0, 7L);
+        db.messageReads.clear();
+        WakeService.newestWaitingTexts();
+        assertEquals(db.messageReads.toString(), 1, db.messageReads.size());
+        final String where = db.messageReads.get(0);
+        assertTrue(where, where.contains(" and direction + 0="));
+        assertFalse(where, where.contains(" and direction="));
+    }
+
     @Test
     public void the_address_book_lives_in_the_profile_s_globals_and_a_start_reads_it_again()
     {

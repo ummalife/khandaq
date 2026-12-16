@@ -855,18 +855,27 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     {
         private final EmptyListener listener;
         private AirModel.EmptyState state;
+        /** Our own node, whose state titles {@link AirModel.EmptyState#PRESENCE_UNKNOWN}. */
+        private AirModel.NetworkState node = AirModel.NetworkState.CONNECTING;
 
         EmptyFooter(final EmptyListener listener)
         {
             this.listener = listener;
         }
 
-        void setState(final AirModel.EmptyState next)
+        void setState(final AirModel.EmptyState next, final AirModel.NetworkState ownNode)
         {
+            final AirModel.NetworkState nextNode = ownNode == null ? AirModel.NetworkState.CONNECTING : ownNode;
             if (next == state)
             {
+                if (next == AirModel.EmptyState.PRESENCE_UNKNOWN && nextNode != node)
+                {
+                    node = nextNode;
+                    notifyItemChanged(0);
+                }
                 return;
             }
+            node = nextNode;
             final AirModel.EmptyState previous = state;
             state = next;
             if (previous == null)
@@ -904,7 +913,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         @Override
         public void onBindViewHolder(@NonNull final Holder holder, final int position)
         {
-            holder.bind(state);
+            holder.bind(state, node);
         }
 
         final class Holder extends RecyclerView.ViewHolder
@@ -928,10 +937,21 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 });
             }
 
-            void bind(final AirModel.EmptyState next)
+            void bind(final AirModel.EmptyState next, final AirModel.NetworkState ownNode)
             {
                 switch (next)
                 {
+                    case NO_ONLINE:
+                        title.setText(R.string.air_empty_no_online_title);
+                        body.setText(R.string.air_empty_no_online_body);
+                        action.setText(R.string.air_empty_show_all);
+                        break;
+                    case PRESENCE_UNKNOWN:
+                        // KHANDAQ (CNT-14): the words of the connection band for our node; never "Nobody online".
+                        title.setText(AirNetworkActivity.titleOf(ownNode));
+                        body.setText(R.string.air_empty_no_online_body);
+                        action.setText(R.string.air_empty_show_all);
+                        break;
                     case NOTHING_YET:
                         title.setText(R.string.air_empty_nothing_title);
                         body.setText(R.string.air_empty_nothing_body);

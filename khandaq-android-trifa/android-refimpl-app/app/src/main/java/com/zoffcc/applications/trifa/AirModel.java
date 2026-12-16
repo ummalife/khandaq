@@ -31,16 +31,19 @@ final class AirModel
     enum Filter
     {
         ALL("all"),
+        /** KHANDAQ (CNT-14, docs/DESIGN-chatlist-online-filter.md): the people online now, no groups. */
+        ONLINE("online"),
         REQUESTS("requests"),
         TRANSIT("transit"),
         FAVORITES("favorites");
 
         /**
          * The pills, in the order they stand on screen. KHANDAQ (0.2.65, tester feedback): everything has a pill of
-         * its own, first; without it the list a swipe or a second tap led to was a folder nobody could see.
+         * its own, first; without it the list a swipe or a second tap led to was a folder nobody could see. KHANDAQ
+         * (CNT-14, redesign v2): All, Online, In transit, Requests, Favorites, as the kit and every client.
          */
         static final List<Filter> PILLS = Collections.unmodifiableList(
-                java.util.Arrays.asList(ALL, REQUESTS, TRANSIT, FAVORITES));
+                java.util.Arrays.asList(ALL, ONLINE, TRANSIT, REQUESTS, FAVORITES));
 
         /** Order for the sideways swipe on the list: the pills from left to right. */
         static final List<Filter> SWIPE_ORDER = PILLS;
@@ -905,7 +908,14 @@ final class AirModel
         NO_REQUESTS,
         NO_TRANSIT,
         /** Nothing starred: only saved messages. */
-        NO_FAVORITES
+        NO_FAVORITES,
+        /** KHANDAQ (CNT-14): our node is online and no person is. */
+        NO_ONLINE,
+        /**
+         * KHANDAQ (CNT-14): under Online while our node is not online: nobody's presence is known, so the list says
+         * the state of our node, never "Nobody online".
+         */
+        PRESENCE_UNKNOWN
     }
 
     /** The numbers on the pills, counted over everything whatever the filter or the query. */
@@ -1077,7 +1087,7 @@ final class AirModel
             final List<Entry> visible = new ArrayList<>();
             for (final Entry entry : entries)
             {
-                if (!matches(entry, filter))
+                if (!matches(entry, filter, ownNode))
                 {
                     continue;
                 }
@@ -1136,14 +1146,20 @@ final class AirModel
                 }
             }
 
-            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching);
+            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching, byPresence);
             return new Snapshot(sections, counts, state);
         }
 
-        static boolean matches(final Entry entry, final Filter filter)
+        /**
+         * KHANDAQ (CNT-14): Online keeps exactly the rows whose tile carries the online dot ({@link
+         * Entry#presenceDot}), and none while our own node is not online.
+         */
+        static boolean matches(final Entry entry, final Filter filter, final NetworkState ownNode)
         {
             switch (filter)
             {
+                case ONLINE:
+                    return (ownNode == null || ownNode.isOnline()) && entry.presenceDot();
                 case REQUESTS:
                     return entry.reach.kind == Reach.Kind.PENDING;
                 case TRANSIT:
@@ -1228,7 +1244,7 @@ final class AirModel
 
         private static EmptyState emptyState(final List<Section> sections, final List<Entry> entries,
                                              final List<Entry> visible, final List<Request> requests,
-                                             final Filter filter, final boolean searching)
+                                             final Filter filter, final boolean searching, final boolean byPresence)
         {
             if (searching)
             {
@@ -1237,6 +1253,12 @@ final class AirModel
 
             switch (filter)
             {
+                case ONLINE:
+                    if (!sections.isEmpty())
+                    {
+                        return null;
+                    }
+                    return byPresence ? EmptyState.NO_ONLINE : EmptyState.PRESENCE_UNKNOWN;
                 case REQUESTS:
                     return sections.isEmpty() ? EmptyState.NO_REQUESTS : null;
                 case TRANSIT:
@@ -1562,6 +1584,12 @@ final class AirModel
             grouped.append(head, i, Math.min(i + 4, head.length()));
         }
         return grouped.toString();
+    }
+
+    /** What a tap on the pill {@code tapped} shows while {@code shown} shows: the pill that shows goes back to All. */
+    static Filter afterTap(final Filter shown, final Filter tapped)
+    {
+        return shown == tapped ? Filter.ALL : tapped;
     }
 
     /** Index of {@code filter} in {@link Filter#SWIPE_ORDER} moved by {@code step}, or null at either end. */

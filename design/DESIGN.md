@@ -152,10 +152,13 @@ Rules on top of the generated palette below:
   Settings and Create until the kit's top bar takes its place (the Khandaq mark, your photo and Compose;
   your name and the state of your node move to the profile card at the top of Settings), the command
   line "Find a chat or paste an ID", the pills
-  All, Requests, In transit, Favorites with their counts (All has a pill of its own since 0.2.65:
-  without one, the list a swipe led to was a folder nobody could see). The list: Requests, Online now, Offline, Just
-  for you; while searching, Messages. The conversation is bubbles on the ground (see Bubbles): ours at the
-  end edge, tinted, the time and the delivery mark inside, the On its way tray above the composer. New
+  All, Online, In transit, Requests, Favorites; In transit and Requests carry their counts (All has a
+  pill of its own since 0.2.65: without one, the list a swipe led to was a folder nobody could see; Online
+  is the people online now, no groups, and has no count:
+  [DESIGN-chatlist-online-filter.md](../docs/DESIGN-chatlist-online-filter.md)). The list: Requests,
+  Online now, Offline, Just for you; while searching, Messages. The conversation is bubbles on the
+  ground (see Bubbles): ours at the end edge, tinted, the time and the delivery mark inside, the On its
+  way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
   marks (filter pills, inline Retry) keep their drawn size and get a 44 pt touch area around them.
 - **Desktop.** The list column is `list-column` wide, the column of a conversation is the whole log at any
@@ -354,7 +357,7 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   (below, New contact and requests).
 - **Select** is in the row menu, not in a header Edit button: the header stays the same on every
   visit. While selecting, the navigation bar shows the count and Delete.
-- **Sideways swipe on the list** moves between the pills: All, Requests, In transit, Favorites.
+- **Sideways swipe on the list** moves between the pills: All, Online, In transit, Requests, Favorites.
   The active pill pressed again returns to All. A swipe on a row also opens the row's actions, which
   the change of filter closes again, so Delete is in the row menu as well (iOS, 0.2.65).
 - **Leaving a conversation** (iOS, 0.2.65): besides the system swipe from the edge, a flick toward

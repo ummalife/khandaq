@@ -55,6 +55,7 @@
     <string name="air_net_offline">babu hanyar sadarwa: saƙonni suna jira</string>
     <string name="air_net_restricted">babu haɗi ta wannan intanet</string>
     <string name="air_filter_all">Duka</string>
+    <string name="air_filter_online">Kan layi</string>
     <string name="air_filter_requests">Buƙatu</string>
     <string name="air_filter_transit">Kan hanya</string>
     <string name="air_section_live">Kan layi yanzu</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Saƙonnin da ke jiran wani ya shigo kan layi suna taruwa a nan.</string>
     <string name="air_empty_no_favorites_title">Babu waɗanda aka fi so tukuna</string>
     <string name="air_empty_no_favorites_body">Ku yi wa hira alama a menu ɗinta, kuma za ta kasance a nan.</string>
+    <string name="air_empty_no_online_title">Babu kowa a kan layi</string>
+    <string name="air_empty_no_online_body">Abokan hulɗa suna bayyana a nan muddin suna kan layi.</string>
     <string name="air_empty_show_all">Nuna dukkan hirarraki</string>
     <string name="air_request_declined">An ƙi buƙata</string>
     <string name="air_undo">Janye</string>

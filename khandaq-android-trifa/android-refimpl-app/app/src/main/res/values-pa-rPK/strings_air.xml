@@ -55,6 +55,7 @@
     <string name="air_net_offline">نیٹ ورک نہیں: سنیہے اڈیک رہے نیں</string>
     <string name="air_net_restricted">ایس انٹرنیٹ راہیں کنکشن نہیں بݨ رہیا</string>
     <string name="air_filter_all">ساریاں</string>
+    <string name="air_filter_online">آن لائن</string>
     <string name="air_filter_requests">درخواستاں</string>
     <string name="air_filter_transit">رستے وچ</string>
     <string name="air_section_live">ہݨ آن لائن</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">کسے دے آن لائن آوݨ دی اڈیک کرن والے سنیہے ایتھے کٹھے ہوندے نیں۔</string>
     <string name="air_empty_no_favorites_title">اجے کوئی پسندیدہ نہیں</string>
     <string name="air_empty_no_favorites_body">کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔</string>
+    <string name="air_empty_no_online_title">کوئی آن لائن نہیں</string>
+    <string name="air_empty_no_online_body">رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔</string>
     <string name="air_empty_show_all">ساریاں چیٹاں وکھاؤ</string>
     <string name="air_request_declined">درخواست توں انکار ہو گیا</string>
     <string name="air_undo">واپس لوو</string>

@@ -55,6 +55,7 @@
     <string name="air_net_offline">тармак жок: билдирүүлөр күтүп турат</string>
     <string name="air_net_restricted">бул интернет аркылуу байланыш жок</string>
     <string name="air_filter_all">Баары</string>
+    <string name="air_filter_online">Онлайн</string>
     <string name="air_filter_requests">Сурамдар</string>
     <string name="air_filter_transit">Жолдо</string>
     <string name="air_section_live">Азыр онлайн</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Кимдир бирөөнүн онлайн болушун күткөн билдирүүлөр бул жерге чогулат.</string>
     <string name="air_empty_no_favorites_title">Азырынча тандалмалар жок</string>
     <string name="air_empty_no_favorites_body">Маекти анын менюсунан белгилесеңиз, ал бул жерде болот.</string>
+    <string name="air_empty_no_online_title">Онлайн эч ким жок</string>
+    <string name="air_empty_no_online_body">Контакттар онлайн болуп турганда ушул жерде көрүнөт.</string>
     <string name="air_empty_show_all">Бардык маектерди көрсөтүү</string>
     <string name="air_request_declined">Сурамдан баш тартылды</string>
     <string name="air_undo">Артка кайтаруу</string>

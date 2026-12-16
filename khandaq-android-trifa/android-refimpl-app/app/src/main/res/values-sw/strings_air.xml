@@ -55,6 +55,7 @@
     <string name="air_net_offline">hakuna mtandao: jumbe zinasubiri</string>
     <string name="air_net_restricted">hakuna muunganisho kupitia intaneti hii</string>
     <string name="air_filter_all">Zote</string>
+    <string name="air_filter_online">Mtandaoni</string>
     <string name="air_filter_requests">Maombi</string>
     <string name="air_filter_transit">Njiani</string>
     <string name="air_section_live">Mtandaoni sasa</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Jumbe zinazomsubiri mtu aingie mtandaoni hukusanyika hapa.</string>
     <string name="air_empty_no_favorites_title">Bado hakuna vipendwa</string>
     <string name="air_empty_no_favorites_body">Weka alama kwenye gumzo kupitia menyu yake nalo litaonekana hapa.</string>
+    <string name="air_empty_no_online_title">Hakuna aliye mtandaoni</string>
+    <string name="air_empty_no_online_body">Waasiliani huonekana hapa wakiwa mtandaoni.</string>
     <string name="air_empty_show_all">Onyesha gumzo zote</string>
     <string name="air_request_declined">Ombi limekataliwa</string>
     <string name="air_undo">Tendua</string>

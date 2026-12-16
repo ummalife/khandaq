@@ -55,6 +55,7 @@
     <string name="air_net_offline">tarmoq yoʻq: xabarlar kutib turadi</string>
     <string name="air_net_restricted">bu internet orqali aloqa yoʻq</string>
     <string name="air_filter_all">Hammasi</string>
+    <string name="air_filter_online">Onlayn</string>
     <string name="air_filter_requests">Soʻrovlar</string>
     <string name="air_filter_transit">Yoʻlda</string>
     <string name="air_section_live">Hozir onlayn</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Kimdir onlayn boʻlishini kutayotgan xabarlar shu yerda yigʻiladi.</string>
     <string name="air_empty_no_favorites_title">Hozircha sevimlilar yoʻq</string>
     <string name="air_empty_no_favorites_body">Chatni uning menyusida belgilang, u shu yerda paydo boʻladi.</string>
+    <string name="air_empty_no_online_title">Hech kim onlayn emas</string>
+    <string name="air_empty_no_online_body">Kontaktlar onlayn boʻlgan vaqtda shu yerda koʻrinadi.</string>
     <string name="air_empty_show_all">Barcha chatlarni koʻrsatish</string>
     <string name="air_request_declined">Soʻrov rad etildi</string>
     <string name="air_undo">Ortga qaytarish</string>

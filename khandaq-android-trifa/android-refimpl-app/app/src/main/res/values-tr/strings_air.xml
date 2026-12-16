@@ -55,6 +55,7 @@
     <string name="air_net_offline">ağ yok: mesajlar bekliyor</string>
     <string name="air_net_restricted">bu internet üzerinden bağlantı yok</string>
     <string name="air_filter_all">Tümü</string>
+    <string name="air_filter_online">Çevrimiçi</string>
     <string name="air_filter_requests">İstekler</string>
     <string name="air_filter_transit">Yolda</string>
     <string name="air_section_live">Şu an çevrimiçi</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Birinin çevrimiçi olmasını bekleyen mesajlar burada toplanır.</string>
     <string name="air_empty_no_favorites_title">Henüz favori yok</string>
     <string name="air_empty_no_favorites_body">Bir sohbeti menüsünden işaretleyin, burada görünsün.</string>
+    <string name="air_empty_no_online_title">Kimse çevrimiçi değil</string>
+    <string name="air_empty_no_online_body">Kişiler çevrimiçi oldukları sürece burada görünür.</string>
     <string name="air_empty_show_all">Tüm sohbetleri göster</string>
     <string name="air_request_declined">İstek reddedildi</string>
     <string name="air_undo">Geri al</string>

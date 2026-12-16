@@ -55,6 +55,7 @@
     <string name="air_net_offline">tor ýok: habarlar garaşýar</string>
     <string name="air_net_restricted">bu internet arkaly baglanyşyk ýok</string>
     <string name="air_filter_all">Hemmesi</string>
+    <string name="air_filter_online">Onlaýn</string>
     <string name="air_filter_requests">Haýyşlar</string>
     <string name="air_filter_transit">Ýolda</string>
     <string name="air_section_live">Häzir onlaýn</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Kimdir biriniň onlaýn bolmagyna garaşýan habarlar şu ýerde ýygnanýar.</string>
     <string name="air_empty_no_favorites_title">Entek saýlanan çat ýok</string>
     <string name="air_empty_no_favorites_body">Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.</string>
+    <string name="air_empty_no_online_title">Hiç kim onlaýn däl</string>
+    <string name="air_empty_no_online_body">Kontaktlar onlaýn wagty şu ýerde görünýär.</string>
     <string name="air_empty_show_all">Ähli çatlary görkez</string>
     <string name="air_request_declined">Haýyş ret edildi</string>
     <string name="air_undo">Yzyna al</string>

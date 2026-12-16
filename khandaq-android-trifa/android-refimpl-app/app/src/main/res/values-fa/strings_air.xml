@@ -55,6 +55,7 @@
     <string name="air_net_offline">بدون شبکه: پیام‌ها منتظر می‌مانند</string>
     <string name="air_net_restricted">اتصالی از طریق این اینترنت نیست</string>
     <string name="air_filter_all">همه</string>
+    <string name="air_filter_online">آنلاین</string>
     <string name="air_filter_requests">درخواست‌ها</string>
     <string name="air_filter_transit">در راه</string>
     <string name="air_section_live">اکنون آنلاین</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">پیام‌هایی که منتظر آنلاین شدن کسی هستند اینجا جمع می‌شوند.</string>
     <string name="air_empty_no_favorites_title">هنوز برگزیده‌ای نیست</string>
     <string name="air_empty_no_favorites_body">گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.</string>
+    <string name="air_empty_no_online_title">هیچ‌کس آنلاین نیست</string>
+    <string name="air_empty_no_online_body">مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.</string>
     <string name="air_empty_show_all">نمایش همهٔ گفت‌وگوها</string>
     <string name="air_request_declined">درخواست رد شد</string>
     <string name="air_undo">واگرد</string>

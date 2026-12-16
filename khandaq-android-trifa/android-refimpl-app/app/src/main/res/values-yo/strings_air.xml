@@ -55,6 +55,7 @@
     <string name="air_net_offline">kò sí nẹ́tíwọ́ọ̀kì: àwọn ìfiránṣẹ́ ń dúró</string>
     <string name="air_net_restricted">kò sí ìsopọ̀ nípasẹ̀ íńtánẹ́ẹ̀tì yìí</string>
     <string name="air_filter_all">Gbogbo</string>
+    <string name="air_filter_online">Lórí ayélujára</string>
     <string name="air_filter_requests">Ìbéèrè</string>
     <string name="air_filter_transit">Lójú ọ̀nà</string>
     <string name="air_section_live">Lórí ayélujára báyìí</string>
@@ -99,6 +100,8 @@
     <string name="air_empty_no_transit_body">Àwọn ìfiránṣẹ́ tí ń dúró de ẹni tí yóò dé orí ayélujára ń kó jọ síbí.</string>
     <string name="air_empty_no_favorites_title">Kò tíì sí àyànfẹ́</string>
     <string name="air_empty_no_favorites_body">Ẹ sàmì sí ìjíròrò kan nínú mẹ́nù rẹ̀, yóò sì wà níbí.</string>
+    <string name="air_empty_no_online_title">Kò sí ẹnikẹ́ni lórí ayélujára</string>
+    <string name="air_empty_no_online_body">Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.</string>
     <string name="air_empty_show_all">Fi gbogbo ìjíròrò hàn</string>
     <string name="air_request_declined">A kò gba ìbéèrè náà</string>
     <string name="air_undo">Dá a padà</string>

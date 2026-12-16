@@ -58,6 +58,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">لا اتصال عبر هذا الإنترنت</string>
     <string name="air_filter_all">الكل</string>
+    <string name="air_filter_online">متصل</string>
     <string name="air_filter_requests">الطلبات</string>
     <string name="air_filter_transit">في الطريق</string>
     <string name="air_section_live">متصلون الآن</string>
@@ -117,6 +118,8 @@
     <string name="air_empty_no_transit_body">تتجمع هنا الرسائل التي تنتظر أن يتصل صاحبها.</string>
     <string name="air_empty_no_favorites_title">المفضلة فارغة</string>
     <string name="air_empty_no_favorites_body">ضع علامة على محادثة من قائمتها وستظهر هنا.</string>
+    <string name="air_empty_no_online_title">لا أحد متصل</string>
+    <string name="air_empty_no_online_body">تظهر هنا جهات الاتصال ما دامت متصلة.</string>
     <string name="air_empty_show_all">عرض كل المحادثات</string>
     <string name="air_request_declined">تم رفض الطلب</string>
     <string name="air_undo">تراجع</string>

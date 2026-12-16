@@ -55,6 +55,7 @@
     <string name="air_net_offline">nema mreže: poruke čekaju</string>
     <string name="air_net_restricted">nema veze preko ovog interneta</string>
     <string name="air_filter_all">Sve</string>
+    <string name="air_filter_online">Na mreži</string>
     <string name="air_filter_requests">Zahtjevi</string>
     <string name="air_filter_transit">U tranzitu</string>
     <string name="air_section_live">Sada na mreži</string>
@@ -105,6 +106,8 @@
     <string name="air_empty_no_transit_body">Ovdje se skupljaju poruke koje čekaju da se neko pojavi na mreži.</string>
     <string name="air_empty_no_favorites_title">Još nema omiljenih</string>
     <string name="air_empty_no_favorites_body">Označite razgovor u njegovom meniju i pojavit će se ovdje.</string>
+    <string name="air_empty_no_online_title">Niko nije na mreži</string>
+    <string name="air_empty_no_online_body">Kontakti se ovdje pojavljuju dok su na mreži.</string>
     <string name="air_empty_show_all">Prikaži sve razgovore</string>
     <string name="air_request_declined">Zahtjev je odbijen</string>
     <string name="air_undo">Poništi</string>

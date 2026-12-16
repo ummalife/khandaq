@@ -55,6 +55,7 @@
     <string name="air_net_offline">አውታረ መረብ የለም፦ መልእክቶች ይጠብቃሉ</string>
     <string name="air_net_restricted">በዚህ በይነመረብ በኩል ግንኙነት የለም</string>
     <string name="air_filter_all">ሁሉም</string>
+    <string name="air_filter_online">መስመር ላይ</string>
     <string name="air_filter_requests">ጥያቄዎች</string>
     <string name="air_filter_transit">በመንገድ ላይ</string>
     <string name="air_section_live">አሁን መስመር ላይ</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">አንድ ሰው መስመር ላይ እስኪገባ የሚጠብቁ መልእክቶች እዚህ ይሰበሰባሉ።</string>
     <string name="air_empty_no_favorites_title">እስካሁን ተወዳጆች የሉም</string>
     <string name="air_empty_no_favorites_body">ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።</string>
+    <string name="air_empty_no_online_title">ማንም መስመር ላይ የለም</string>
+    <string name="air_empty_no_online_body">እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።</string>
     <string name="air_empty_show_all">ሁሉንም ውይይቶች አሳይ</string>
     <string name="air_request_declined">ጥያቄው ውድቅ ተደርጓል</string>
     <string name="air_undo">ቀልብስ</string>

@@ -55,6 +55,7 @@
     <string name="air_net_offline">نیٹ ورک نہیں: پیغامات انتظار میں ہیں</string>
     <string name="air_net_restricted">اس انٹرنیٹ کے ذریعے کوئی کنکشن نہیں</string>
     <string name="air_filter_all">تمام</string>
+    <string name="air_filter_online">آن لائن</string>
     <string name="air_filter_requests">درخواستیں</string>
     <string name="air_filter_transit">راستے میں</string>
     <string name="air_section_live">ابھی آن لائن</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">وہ پیغامات یہاں جمع ہوتے ہیں جو کسی کے آن لائن آنے کا انتظار کر رہے ہیں۔</string>
     <string name="air_empty_no_favorites_title">ابھی کوئی پسندیدہ نہیں</string>
     <string name="air_empty_no_favorites_body">کسی چیٹ کو اس کے مینو میں نشان زد کریں، وہ یہاں آ جائے گی۔</string>
+    <string name="air_empty_no_online_title">کوئی آن لائن نہیں</string>
+    <string name="air_empty_no_online_body">رابطے جب تک آن لائن رہتے ہیں، یہاں نظر آتے ہیں۔</string>
     <string name="air_empty_show_all">تمام چیٹس دکھائیں</string>
     <string name="air_request_declined">درخواست مسترد کر دی گئی</string>
     <string name="air_undo">کالعدم کریں</string>

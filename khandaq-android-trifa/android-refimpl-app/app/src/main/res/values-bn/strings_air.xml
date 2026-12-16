@@ -55,6 +55,7 @@
     <string name="air_net_offline">নেটওয়ার্ক নেই: মেসেজ অপেক্ষা করছে</string>
     <string name="air_net_restricted">এই ইন্টারনেট দিয়ে সংযোগ হচ্ছে না</string>
     <string name="air_filter_all">সব</string>
+    <string name="air_filter_online">অনলাইন</string>
     <string name="air_filter_requests">অনুরোধ</string>
     <string name="air_filter_transit">পথে</string>
     <string name="air_section_live">এখন অনলাইনে</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">কারও অনলাইনে আসার অপেক্ষায় থাকা মেসেজ এখানে জমা হয়।</string>
     <string name="air_empty_no_favorites_title">এখনো কোনো প্রিয় নেই</string>
     <string name="air_empty_no_favorites_body">কোনো চ্যাটের মেনু থেকে সেটিকে চিহ্নিত করুন, তা এখানে দেখা যাবে।</string>
+    <string name="air_empty_no_online_title">কেউ অনলাইনে নেই</string>
+    <string name="air_empty_no_online_body">কন্টাক্টরা যতক্ষণ অনলাইনে থাকে, ততক্ষণ এখানে দেখা যায়।</string>
     <string name="air_empty_show_all">সব চ্যাট দেখান</string>
     <string name="air_request_declined">অনুরোধ প্রত্যাখ্যান করা হয়েছে</string>
     <string name="air_undo">পূর্বাবস্থায় ফেরান</string>

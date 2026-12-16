@@ -55,6 +55,7 @@
     <string name="air_net_offline">شبکه نشته: پیغامونه انتظار کوي</string>
     <string name="air_net_restricted">د دې انټرنېټ له لارې نښلون نشته</string>
     <string name="air_filter_all">ټول</string>
+    <string name="air_filter_online">آنلاین</string>
     <string name="air_filter_requests">غوښتنې</string>
     <string name="air_filter_transit">په لاره کې</string>
     <string name="air_section_live">اوس آنلاین</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">هغه پیغامونه چې د چا د آنلاین کېدو په تمه دي، دلته راټولېږي.</string>
     <string name="air_empty_no_favorites_title">تر اوسه خوښې نشته</string>
     <string name="air_empty_no_favorites_body">چټ د هغه په مینو کې نښه کړئ، او دلته به وي.</string>
+    <string name="air_empty_no_online_title">هېڅوک آنلاین نه دي</string>
+    <string name="air_empty_no_online_body">اړیکې تر هغه وخته دلته ښکاري چې آنلاین وي.</string>
     <string name="air_empty_show_all">ټول چټونه ښودل</string>
     <string name="air_request_declined">غوښتنه رد شوه</string>
     <string name="air_undo">بېرته ګرځول</string>

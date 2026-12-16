@@ -55,6 +55,7 @@
     <string name="air_net_offline">نيٽ ورڪ ناهي: پيغام انتظار ڪن ٿا</string>
     <string name="air_net_restricted">هن انٽرنيٽ ذريعي ڪنيڪشن ناهي</string>
     <string name="air_filter_all">سڀ</string>
+    <string name="air_filter_online">آن لائين</string>
     <string name="air_filter_requests">درخواستون</string>
     <string name="air_filter_transit">رستي ۾</string>
     <string name="air_section_live">هن وقت آن لائين</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">جيڪي پيغام ڪنهن جي آن لائين ٿيڻ جو انتظار ڪن ٿا، اهي هتي گڏ ٿين ٿا.</string>
     <string name="air_empty_no_favorites_title">اڃا ڪا پسنديده چيٽ ناهي</string>
     <string name="air_empty_no_favorites_body">ڪنهن چيٽ کي ان جي مينيو مان نشان لڳايو، ته اها هتي هوندي.</string>
+    <string name="air_empty_no_online_title">ڪوبه آن لائين ناهي</string>
+    <string name="air_empty_no_online_body">رابطا جيستائين آن لائين هجن، هتي نظر اچن ٿا.</string>
     <string name="air_empty_show_all">سڀ چيٽون ڏيکاريو</string>
     <string name="air_request_declined">درخواست رد ٿي وئي</string>
     <string name="air_undo">واپس وٺو</string>

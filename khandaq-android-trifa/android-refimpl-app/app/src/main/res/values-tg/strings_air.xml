@@ -55,6 +55,7 @@
     <string name="air_net_offline">шабака нест: паёмҳо интизоранд</string>
     <string name="air_net_restricted">тавассути ин интернет алоқа нест</string>
     <string name="air_filter_all">Ҳама</string>
+    <string name="air_filter_online">Дар шабака</string>
     <string name="air_filter_requests">Дархостҳо</string>
     <string name="air_filter_transit">Дар роҳ</string>
     <string name="air_section_live">Ҳоло дар шабака</string>
@@ -99,6 +100,8 @@
     <string name="air_empty_no_transit_body">Паёмҳое, ки интизори ба шабака омадани касе ҳастанд, дар ин ҷо ҷамъ мешаванд.</string>
     <string name="air_empty_no_favorites_title">Ҳанӯз баргузида нест</string>
     <string name="air_empty_no_favorites_body">Чатро тавассути менюи он қайд кунед, то дар ин ҷо пайдо шавад.</string>
+    <string name="air_empty_no_online_title">Ҳеҷ кас дар шабака нест</string>
+    <string name="air_empty_no_online_body">Мухотабон то вақте ки дар шабака ҳастанд, дар ин ҷо намоён мешаванд.</string>
     <string name="air_empty_show_all">Нишон додани ҳамаи чатҳо</string>
     <string name="air_request_declined">Дархост рад карда шуд</string>
     <string name="air_undo">Баргардондан</string>

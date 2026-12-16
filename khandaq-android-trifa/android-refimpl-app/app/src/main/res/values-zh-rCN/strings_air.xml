@@ -58,6 +58,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">无法通过此网络连接</string>
     <string name="air_filter_all">全部</string>
+    <string name="air_filter_online">在线</string>
     <string name="air_filter_requests">请求</string>
     <string name="air_filter_transit">传送中</string>
     <string name="air_section_live">当前在线</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">等待对方上线的消息会集中在这里。</string>
     <string name="air_empty_no_favorites_title">收藏为空</string>
     <string name="air_empty_no_favorites_body">在聊天的菜单中标记它，它就会出现在这里。</string>
+    <string name="air_empty_no_online_title">无人在线</string>
+    <string name="air_empty_no_online_body">联系人在线时会显示在这里。</string>
     <string name="air_empty_show_all">显示全部聊天</string>
     <string name="air_request_declined">已拒绝请求</string>
     <string name="air_undo">撤销</string>

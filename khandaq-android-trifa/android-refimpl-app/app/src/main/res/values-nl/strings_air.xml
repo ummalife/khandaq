@@ -55,6 +55,7 @@
     <string name="air_net_offline">geen netwerk: berichten wachten</string>
     <string name="air_net_restricted">geen verbinding via dit internet</string>
     <string name="air_filter_all">Alle</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Verzoeken</string>
     <string name="air_filter_transit">Onderweg</string>
     <string name="air_section_live">Nu online</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Berichten die wachten tot iemand online komt, verzamelen zich hier.</string>
     <string name="air_empty_no_favorites_title">Nog geen favorieten</string>
     <string name="air_empty_no_favorites_body">Markeer een chat in het menu ervan en hij staat hier.</string>
+    <string name="air_empty_no_online_title">Niemand online</string>
+    <string name="air_empty_no_online_body">Contacten verschijnen hier zolang ze online zijn.</string>
     <string name="air_empty_show_all">Alle chats tonen</string>
     <string name="air_request_declined">Verzoek geweigerd</string>
     <string name="air_undo">Ongedaan maken</string>

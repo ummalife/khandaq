@@ -55,6 +55,7 @@
     <string name="air_net_offline">pa rrjet: mesazhet presin</string>
     <string name="air_net_restricted">pa lidhje përmes këtij interneti</string>
     <string name="air_filter_all">Të gjitha</string>
+    <string name="air_filter_online">Në linjë</string>
     <string name="air_filter_requests">Kërkesat</string>
     <string name="air_filter_transit">Në tranzit</string>
     <string name="air_section_live">Në linjë tani</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Këtu mblidhen mesazhet që presin që dikush të vijë në linjë.</string>
     <string name="air_empty_no_favorites_title">Ende pa të preferuara</string>
     <string name="air_empty_no_favorites_body">Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.</string>
+    <string name="air_empty_no_online_title">Askush në linjë</string>
+    <string name="air_empty_no_online_body">Kontaktet shfaqen këtu sa kohë që janë në linjë.</string>
     <string name="air_empty_show_all">Shfaq të gjitha bisedat</string>
     <string name="air_request_declined">Kërkesa u refuzua</string>
     <string name="air_undo">Zhbëj</string>

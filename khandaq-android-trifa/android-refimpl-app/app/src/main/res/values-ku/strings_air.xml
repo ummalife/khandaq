@@ -55,6 +55,7 @@
     <string name="air_net_offline">tor tune: peyam li bendê ne</string>
     <string name="air_net_restricted">bi vê înternetê pêwendî tune</string>
     <string name="air_filter_all">Hemû</string>
+    <string name="air_filter_online">Serhêl</string>
     <string name="air_filter_requests">Daxwaz</string>
     <string name="air_filter_transit">Di rê de</string>
     <string name="air_section_live">Niha serhêl</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Peyamên ku li benda serhêlbûna kesekî ne li vir kom dibin.</string>
     <string name="air_empty_no_favorites_title">Hîn bijare tune</string>
     <string name="air_empty_no_favorites_body">Sohbetekê di menûya wê de nîşan bikin û ew ê li vir be.</string>
+    <string name="air_empty_no_online_title">Kes serhêl tune</string>
+    <string name="air_empty_no_online_body">Têkilî dema ku serhêl in li vir xuya dibin.</string>
     <string name="air_empty_show_all">Hemû sohbetan nîşan bidin</string>
     <string name="air_request_declined">Daxwaz hate redkirin</string>
     <string name="air_undo">Vegerînin</string>

@@ -55,6 +55,7 @@
     <string name="air_net_offline">sin red: los mensajes esperan</string>
     <string name="air_net_restricted">sin conexión a través de esta red</string>
     <string name="air_filter_all">Todos</string>
+    <string name="air_filter_online">En línea</string>
     <string name="air_filter_requests">Solicitudes</string>
     <string name="air_filter_transit">En tránsito</string>
     <string name="air_section_live">En línea ahora</string>
@@ -105,6 +106,8 @@
     <string name="air_empty_no_transit_body">Aquí se reúnen los mensajes que esperan a que alguien se conecte.</string>
     <string name="air_empty_no_favorites_title">Aún no hay favoritos</string>
     <string name="air_empty_no_favorites_body">Marca un chat desde su menú y aparecerá aquí.</string>
+    <string name="air_empty_no_online_title">Nadie en línea</string>
+    <string name="air_empty_no_online_body">Los contactos aparecen aquí mientras están en línea.</string>
     <string name="air_empty_show_all">Mostrar todos los chats</string>
     <string name="air_request_declined">Solicitud rechazada</string>
     <string name="air_undo">Deshacer</string>

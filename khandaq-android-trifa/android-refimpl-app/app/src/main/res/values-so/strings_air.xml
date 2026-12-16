@@ -55,6 +55,7 @@
     <string name="air_net_offline">shabakad ma jirto: fariimuhu way sugayaan</string>
     <string name="air_net_restricted">xiriir lagama helo internetkan</string>
     <string name="air_filter_all">Dhammaan</string>
+    <string name="air_filter_online">Khadka ku jira</string>
     <string name="air_filter_requests">Codsiyada</string>
     <string name="air_filter_transit">Jidka ku jira</string>
     <string name="air_section_live">Hadda khadka ku jira</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">Fariimaha sugaya in qof khadka soo galo halkan ayay isugu yimaadaan.</string>
     <string name="air_empty_no_favorites_title">Weli ma jiraan kuwa la jecel yahay</string>
     <string name="air_empty_no_favorites_body">Ku calaamadee wada-sheekaysi liiskiisa doorashooyinka, halkan ayuu ka muuqan doonaa.</string>
+    <string name="air_empty_no_online_title">Qofna khadka kuma jiro</string>
+    <string name="air_empty_no_online_body">Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.</string>
     <string name="air_empty_show_all">Muuji dhammaan wada-sheekaysiyada</string>
     <string name="air_request_declined">Codsiga waa la diiday</string>
     <string name="air_undo">Ka noqo</string>

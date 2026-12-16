@@ -1369,7 +1369,7 @@ public class AirFragment extends Fragment
             pill.title.setText(pillTitle(pillFilter));
             pill.count.configure(R.style.TextAppearance_KQ_Air_CaptionMedium, AirUi.color(context, R.color.kq_ink_2));
             AirUi.markAsToggle(view);
-            view.setOnClickListener(v -> applyFilter(filter == pillFilter ? AirModel.Filter.ALL : pillFilter));
+            view.setOnClickListener(v -> applyFilter(AirModel.afterTap(filter, pillFilter)));
             view.setTag(pillFilter.accessibilityName);
             container.addView(view);
             pills.put(pillFilter, pill);
@@ -1383,6 +1383,8 @@ public class AirFragment extends Fragment
         {
             case ALL:
                 return R.string.air_filter_all;
+            case ONLINE:
+                return R.string.air_filter_online;
             case REQUESTS:
                 return R.string.air_filter_requests;
             case TRANSIT:
@@ -1584,7 +1586,8 @@ public class AirFragment extends Fragment
         final boolean idRow = (commandIdRow != null && commandIdRow.shown())
                               || (groupKeyRow != null && groupKeyRow.shown())
                               || (memberKeyRow != null && memberKeyRow.shown());
-        footer.setState(idRow && snapshot.emptyState == AirModel.EmptyState.NO_MATCH ? null : snapshot.emptyState);
+        footer.setState(idRow && snapshot.emptyState == AirModel.EmptyState.NO_MATCH ? null : snapshot.emptyState,
+                        current.network);
         bindPills(snapshot.counts, true);
     }
 

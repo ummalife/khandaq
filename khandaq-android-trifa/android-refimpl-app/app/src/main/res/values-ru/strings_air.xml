@@ -58,6 +58,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">нет связи через этот интернет</string>
     <string name="air_filter_all">Все</string>
+    <string name="air_filter_online">В сети</string>
     <string name="air_filter_requests">Запросы</string>
     <string name="air_filter_transit">В пути</string>
     <string name="air_section_live">В сети сейчас</string>
@@ -111,6 +112,8 @@
     <string name="air_empty_no_transit_body">Сообщения, которые ждут, пока человек появится в сети, собираются здесь.</string>
     <string name="air_empty_no_favorites_title">Нет избранных чатов</string>
     <string name="air_empty_no_favorites_body">Отметьте чат в его меню, и он будет здесь.</string>
+    <string name="air_empty_no_online_title">Никого нет в сети</string>
+    <string name="air_empty_no_online_body">Здесь появляются контакты, пока они в сети.</string>
     <string name="air_empty_show_all">Показать все чаты</string>
     <string name="air_request_declined">Запрос отклонён</string>
     <string name="air_undo">Отменить</string>

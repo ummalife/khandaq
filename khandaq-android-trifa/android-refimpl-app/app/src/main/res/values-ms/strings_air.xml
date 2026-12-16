@@ -55,6 +55,7 @@
     <string name="air_net_offline">tiada rangkaian: mesej menunggu</string>
     <string name="air_net_restricted">tiada sambungan melalui internet ini</string>
     <string name="air_filter_all">Semua</string>
+    <string name="air_filter_online">Dalam talian</string>
     <string name="air_filter_requests">Permintaan</string>
     <string name="air_filter_transit">Dalam perjalanan</string>
     <string name="air_section_live">Dalam talian sekarang</string>
@@ -99,6 +100,8 @@
     <string name="air_empty_no_transit_body">Mesej yang menunggu seseorang kembali dalam talian dikumpulkan di sini.</string>
     <string name="air_empty_no_favorites_title">Belum ada kegemaran</string>
     <string name="air_empty_no_favorites_body">Tandai sembang dalam menunya dan ia akan berada di sini.</string>
+    <string name="air_empty_no_online_title">Tiada sesiapa dalam talian</string>
+    <string name="air_empty_no_online_body">Kenalan dipaparkan di sini semasa mereka dalam talian.</string>
     <string name="air_empty_show_all">Tunjukkan semua sembang</string>
     <string name="air_request_declined">Permintaan ditolak</string>
     <string name="air_undo">Buat asal</string>

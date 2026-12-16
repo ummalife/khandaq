@@ -55,6 +55,7 @@
     <string name="air_net_offline">تور يوق: ئۇچۇرلار كۈتۈۋاتىدۇ</string>
     <string name="air_net_restricted">بۇ ئىنتېرنېت ئارقىلىق ئۇلانغىلى بولمايدۇ</string>
     <string name="air_filter_all">ھەممىسى</string>
+    <string name="air_filter_online">توردا</string>
     <string name="air_filter_requests">ئىلتىماسلار</string>
     <string name="air_filter_transit">يولدا</string>
     <string name="air_section_live">ھازىر توردا</string>
@@ -102,6 +103,8 @@
     <string name="air_empty_no_transit_body">بىرەرسىنىڭ تورغا چىقىشىنى كۈتۈۋاتقان ئۇچۇرلار بۇ يەرگە توپلىنىدۇ.</string>
     <string name="air_empty_no_favorites_title">تېخى سۆيۈملۈكلەر يوق</string>
     <string name="air_empty_no_favorites_body">سۆھبەتنى ئۇنىڭ تىزىملىكىدە بەلگىلىسىڭىز، ئۇ بۇ يەردە بولىدۇ.</string>
+    <string name="air_empty_no_online_title">ھېچكىم توردا يوق</string>
+    <string name="air_empty_no_online_body">ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.</string>
     <string name="air_empty_show_all">ھەممە سۆھبەتلەرنى كۆرسىتىش</string>
     <string name="air_request_declined">ئىلتىماس رەت قىلىندى</string>
     <string name="air_undo">يېنىۋېلىش</string>

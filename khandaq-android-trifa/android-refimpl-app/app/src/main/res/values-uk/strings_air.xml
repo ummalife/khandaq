@@ -55,6 +55,7 @@
     <string name="air_net_offline">немає мережі: повідомлення чекають</string>
     <string name="air_net_restricted">немає з’єднання через цей інтернет</string>
     <string name="air_filter_all">Усі</string>
+    <string name="air_filter_online">У мережі</string>
     <string name="air_filter_requests">Запити</string>
     <string name="air_filter_transit">У дорозі</string>
     <string name="air_section_live">Зараз у мережі</string>
@@ -108,6 +109,8 @@
     <string name="air_empty_no_transit_body">Тут збираються повідомлення, які чекають, поки людина з’явиться в мережі.</string>
     <string name="air_empty_no_favorites_title">Обраних поки немає</string>
     <string name="air_empty_no_favorites_body">Позначте чат у його меню, і він з’явиться тут.</string>
+    <string name="air_empty_no_online_title">Нікого немає в мережі</string>
+    <string name="air_empty_no_online_body">Тут з’являються контакти, поки вони в мережі.</string>
     <string name="air_empty_show_all">Показати всі чати</string>
     <string name="air_request_declined">Запит відхилено</string>
     <string name="air_undo">Скасувати</string>

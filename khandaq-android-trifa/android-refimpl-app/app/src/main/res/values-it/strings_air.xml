@@ -55,6 +55,7 @@
     <string name="air_net_offline">nessuna rete: i messaggi aspettano</string>
     <string name="air_net_restricted">nessun collegamento tramite questa connessione internet</string>
     <string name="air_filter_all">Tutte</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Richieste</string>
     <string name="air_filter_transit">In transito</string>
     <string name="air_section_live">Online ora</string>
@@ -105,6 +106,8 @@
     <string name="air_empty_no_transit_body">Qui si raccolgono i messaggi in attesa che qualcuno torni online.</string>
     <string name="air_empty_no_favorites_title">Ancora nessun preferito</string>
     <string name="air_empty_no_favorites_body">Segna una chat dal suo menu e la troverai qui.</string>
+    <string name="air_empty_no_online_title">Nessuno online</string>
+    <string name="air_empty_no_online_body">I contatti compaiono qui finché sono online.</string>
     <string name="air_empty_show_all">Mostra tutte le chat</string>
     <string name="air_request_declined">Richiesta rifiutata</string>
     <string name="air_undo">Annulla</string>

@@ -91,6 +91,13 @@ static BOOL OCTGroupContactChecksumHolds(const uint8_t *address)
     return check[0] == address[kOCTGroupContactCheckedLength] && check[1] == address[kOCTGroupContactCheckedLength + 1];
 }
 
+/// The kinds of the exchange: 61, 62 and, since GRP-23, 63.
+static BOOL OCTGroupContactKnowsKind(uint8_t kind)
+{
+    return kind == OCTGroupContactPacketKindOffer || kind == OCTGroupContactPacketKindAccept
+        || kind == OCTGroupContactPacketKindOfferToContact;
+}
+
 @implementation OCTGroupContactPacket
 
 - (instancetype)initWithKind:(OCTGroupContactPacketKind)kind addressHex:(NSString *)addressHex nonceHex:(NSString *)nonceHex
@@ -130,7 +137,7 @@ static BOOL OCTGroupContactChecksumHolds(const uint8_t *address)
 
 + (nullable NSData *)packetWithKind:(OCTGroupContactPacketKind)kind addressHex:(NSString *)addressHex nonceHex:(NSString *)nonceHex
 {
-    if (kind != OCTGroupContactPacketKindOffer && kind != OCTGroupContactPacketKindAccept) {
+    if (! OCTGroupContactKnowsKind(kind)) {
         return nil;
     }
     NSData *address = OCTGroupContactBytes(addressHex, kOCTGroupContactAddressLength);
@@ -154,10 +161,11 @@ static BOOL OCTGroupContactChecksumHolds(const uint8_t *address)
         return NO;
     }
     const uint8_t *bytes = data.bytes;
+    // The header holds the version 01: a 63 of version 02 is the voice note of the history for new members.
     if (memcmp(bytes, kOCTGroupContactHeader, sizeof(kOCTGroupContactHeader)) != 0) {
         return NO;
     }
-    return bytes[7] == OCTGroupContactPacketKindOffer || bytes[7] == OCTGroupContactPacketKindAccept;
+    return OCTGroupContactKnowsKind(bytes[7]);
 }
 
 + (nullable OCTGroupContactPacket *)parsePacket:(NSData *)data
@@ -297,6 +305,7 @@ const NSTimeInterval kOCTGroupMemberProofClaimLifetime = 30.0 * 24.0 * 60.0 * 60
 const NSTimeInterval kOCTGroupMemberProofQuietInterval = 24.0 * 60.0 * 60.0;
 const NSTimeInterval kOCTGroupMemberProofAnswerWindow = 60.0;
 const NSUInteger kOCTGroupMemberProofAnswerLimit = 30;
+const NSTimeInterval kOCTGroupMemberProofInvitationLifetime = 30.0 * 24.0 * 60.0 * 60.0;
 
 static const uint8_t kOCTGroupMemberProofVersion = 1;
 static const NSUInteger kOCTGroupMemberProofSubjectLength = 32;
@@ -479,6 +488,36 @@ static BOOL OCTGroupMemberProofKnowsWhy(uint8_t why)
         *keptSelfKeyAfter = now;
     }
     return kept.length > 0 && [kept caseInsensitiveCompare:now] != NSOrderedSame;
+}
+
++ (OCTGroupMemberProofClaimActions)actionsForOfferToContact:(BOOL)contact linked:(BOOL)linked
+{
+    if (! contact) {
+        return 0;
+    }
+    return [self actionsForEvent:OCTGroupMemberProofEventOffer
+                         contact:YES
+                          linked:linked
+                    offerMatches:NO
+                  claimWithoutId:NO];
+}
+
++ (BOOL)startsOfferToContactWithWhy:(uint8_t)why
+                           recorded:(BOOL)recorded
+                         invitedAgo:(NSTimeInterval)invitedAgo
+                             linked:(BOOL)linked
+                         offerWaits:(BOOL)offerWaits
+                            blocked:(BOOL)blocked
+                             hidden:(BOOL)hidden
+                        takesRecord:(nullable BOOL *)takesRecord
+{
+    // Why 02 leaves the record waiting for a why 01; the first why 01 takes it, whatever follows.
+    const BOOL takes = why == OCTGroupInviteMemberReasonJoined && recorded;
+    if (takesRecord) {
+        *takesRecord = takes;
+    }
+    const BOOL kept = invitedAgo < kOCTGroupMemberProofInvitationLifetime;
+    return takes && kept && ! (linked || offerWaits || blocked || hidden);
 }
 
 @end

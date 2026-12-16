@@ -995,6 +995,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
             [[self groupContactStore] removeWaitingOffersInGroup:contactChatIdHex];
             // KHANDAQ (SEC-08): and its claims.
             [[self groupContactStore] removeClaimsInGroup:contactChatIdHex];
+            // KHANDAQ (GRP-23): and our records of invitations to it, and our offers to a contact there, waiting or
+            // gone.
+            [[self groupContactStore] forgetInvitationsInGroup:contactChatIdHex];
         }
     }
 
@@ -1674,6 +1677,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
 
     __block BOOL result = NO;
     __block NSError *localError = nil;
+    __block NSString *contactKey = nil;
+    __block NSString *chatIdHex = nil;
 
     [self performSyncOnToxQueue:^(OCTTox *tox) {
         int32_t connectionStatus = [tox groupConnectionStatusForGroupNumber:groupNumber error:nil];
@@ -1685,7 +1690,21 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         result = [tox groupInviteFriendWithGroupNumber:groupNumber
                                           friendNumber:friendNumber
                                                  error:&localError];
+
+        if (result) {
+            contactKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+            chatIdHex = [tox groupChatIdHexForGroupNumber:groupNumber error:nil];
+        }
     }];
+
+    // KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): toxcore took our invitation, sent at once or once
+    // it waited for the contact to be online (the app's AirOutgoingInvites sends both through here): when is kept for
+    // this device alone, and the contact's first why 01 for the group takes it.
+    if (result) {
+        [[self groupContactStore] noteInvitationOfContact:contactKey ?: @""
+                                                  toGroup:chatIdHex ?: @""
+                                                       at:[[NSDate date] timeIntervalSince1970]];
+    }
 
     if (error) {
         *error = localError;
@@ -3915,7 +3934,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     OCTToxGroupNumber groupNumber = (OCTToxGroupNumber)chat.groupNumber;
     for (OCTGroupContactPendingOffer *offer in waiting) {
         // A member who became a contact meanwhile (their own offer, a request by ID) is asked nothing more; the silent
-        // offer of a key of ours that changed (GRP-21) goes to a member who is linked already.
+        // offer of a key of ours that changed (GRP-21), and the one to an invited contact (GRP-23), go to a member who
+        // is linked already, where a second accept finds its member linked.
         if (! offer.silent && [self groupContactLinkForMemberPublicKeyHex:offer.memberPublicKeyHex inChat:chat] != nil) {
             [store removePendingOfferToMember:offer.memberPublicKeyHex inGroup:chatIdHex];
             continue;
@@ -3925,7 +3945,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         if (peerError != nil || ! [self isGroupPeerOnlineWithId:peerId inChat:chat]) {
             continue;
         }
-        if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, OCTGroupContactPacketKindOffer, offer.nonceHex)) {
+        // KHANDAQ (GRP-23): the offer made for an invited contact goes as an offer to a contact (63).
+        if (! OCTGroupContactSendPacket(tox, groupNumber, peerId, offer.kind, offer.nonceHex)) {
             continue;
         }
         [store markWaitingOfferSentToMember:offer.memberPublicKeyHex inGroup:chatIdHex nonceHex:offer.nonceHex sentAt:now];
@@ -4030,7 +4051,8 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         return;
     }
 
-    BOOL linked = packet.kind == OCTGroupContactPacketKindOffer
+    // KHANDAQ (GRP-23): an offer to a contact (63) is an offer, read by the rules of section 13.
+    BOOL linked = packet.kind != OCTGroupContactPacketKindAccept
         ? [self handleGroupContactOffer:packet chat:chat chatIdHex:chatIdHex groupNumber:groupNumber peerId:peerId memberKey:memberKey]
         : [self handleGroupContactAccept:packet chatIdHex:chatIdHex memberKey:memberKey];
     // KHANDAQ (inbox #90): the member is known as a contact now. One who was a contact already (by their ID, or through
@@ -4109,11 +4131,15 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     const BOOL contact = [realmManager friendWithPublicKey:contactKey] != nil;
     OCTGroupContactLink *link = [store linkForMember:memberKey inGroup:chatIdHex];
     const BOOL linked = link != nil && [link.contactPublicKeyHex caseInsensitiveCompare:contactKey] == NSOrderedSame;
-    const OCTGroupMemberProofClaimActions actions = [OCTGroupMemberProof actionsForEvent:OCTGroupMemberProofEventOffer
-                                                                                contact:contact
-                                                                                 linked:linked
-                                                                           offerMatches:NO
-                                                                         claimWithoutId:NO];
+    // KHANDAQ (GRP-23, section 13): an offer to a contact (63) is the offer of a contact; from a key that is no contact
+    // it does nothing at all: no request card, no claim, no word to the screens, nothing sent.
+    const OCTGroupMemberProofClaimActions actions = packet.kind == OCTGroupContactPacketKindOfferToContact
+        ? [OCTGroupMemberProof actionsForOfferToContact:contact linked:linked]
+        : [OCTGroupMemberProof actionsForEvent:OCTGroupMemberProofEventOffer
+                                       contact:contact
+                                        linked:linked
+                                  offerMatches:NO
+                                claimWithoutId:NO];
     if (actions & OCTGroupMemberProofClaimActionAcceptNow) {
         OCTGroupContactSendPacket([self.dataSource managerGetTox], groupNumber, peerId, OCTGroupContactPacketKindAccept, packet.nonceHex);
         // KHANDAQ (#48 packet copies): answered: a copy of it only hears the accept again.
@@ -4140,6 +4166,9 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         if ([store saveClaim:claim at:now]) {
             [self askMemberClaimsOfContact:contactKey];
         }
+        return NO;
+    }
+    if (! (actions & OCTGroupMemberProofClaimActionCard)) {
         return NO;
     }
 
@@ -4448,6 +4477,58 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     if (offered && chat != nil) {
         [self sendWaitingContactOffersInChat:chat];
     }
+}
+
+/// GRP-23 (section 13): a contact's packet 162 that held, of a group we are in and a key that is not ours there. The
+/// first why 01 takes our record of their invitation to the group; while that record is under 30 days old, the key
+/// hears a silent offer to a contact (63), kept and sent as the silent offers of section 7 are, unless the member is
+/// linked already, an offer of ours to them waits or went, the contact is blocked here or the member is hidden.
+- (void)startOfferToContact:(NSString *)contactPublicKeyHex
+                     reason:(uint8_t)reason
+         memberPublicKeyHex:(NSString *)memberPublicKeyHex
+             groupChatIdHex:(NSString *)groupChatIdHex
+{
+    NSString *contactKey = contactPublicKeyHex.uppercaseString;
+    NSString *memberKey = memberPublicKeyHex.lowercaseString;
+    NSString *chatIdHex = groupChatIdHex.lowercaseString;
+    OCTGroupContactStore *store = [self groupContactStore];
+    const NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+    NSTimeInterval invitedAt = 0;
+    const BOOL recorded = [store invitationOfContact:contactKey toGroup:chatIdHex invitedAt:&invitedAt];
+    if (! recorded) {
+        return;
+    }
+    const BOOL linked = [store linkForMember:memberKey inGroup:chatIdHex] != nil;
+    const BOOL offerWaits = [store pendingOfferToMember:memberKey inGroup:chatIdHex at:now] != nil;
+    BOOL takes = NO;
+    const BOOL goes = [OCTGroupMemberProof startsOfferToContactWithWhy:reason
+                                                              recorded:recorded
+                                                            invitedAgo:now - invitedAt
+                                                                linked:linked
+                                                            offerWaits:offerWaits
+                                                               blocked:[OCTChatBadgeRules isBlockedKey:contactKey]
+                                                                hidden:[self isGroupMemberHiddenWithKey:memberKey]
+                                                           takesRecord:&takes];
+    if (takes) {
+        [store removeInvitationOfContact:contactKey toGroup:chatIdHex];
+    }
+    OCTChat *chat = goes ? [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatIdHex] : nil;
+    if (chat == nil) {
+        return;
+    }
+    NSString *memberName = [self knownMemberNameForPublicKeyHex:memberKey inChat:chat] ?: @"";
+    OCTGroupContactPendingOffer *offer = [[OCTGroupContactPendingOffer alloc]
+            initWithGroupChatIdHex:chatIdHex
+                memberPublicKeyHex:memberKey
+                        memberName:memberName
+                          nonceHex:[OCTGroupContactExchange randomNonceHex]
+                            sentAt:now
+                           waiting:YES
+                            silent:YES
+        invitedContactPublicKeyHex:contactKey];
+    [store savePendingOffer:offer];
+    OCTLogInfo(@"an invited contact joined: a silent offer to a contact waits for their key");
+    [self sendWaitingContactOffersInChat:chat];
 }
 
 #pragma mark - OCTToxDelegate
@@ -5125,6 +5206,13 @@ groupNumber:(OCTToxGroupNumber)groupNumber
         kOCTGroupInviteMemberPublicKeyKey: memberPublicKeyHex.uppercaseString,
         kOCTGroupInviteMemberContactPublicKeyKey: contactPublicKeyHex.uppercaseString,
     }];
+
+    // KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): a contact who joined by our invitation may start
+    // the group exchange with their key there.
+    [self startOfferToContact:contactPublicKeyHex
+                       reason:reason
+           memberPublicKeyHex:memberPublicKeyHex
+               groupChatIdHex:groupChatIdHex];
 }
 
 - (void)tox:(OCTTox *)tox groupPeerExitWithGroupNumber:(OCTToxGroupNumber)groupNumber

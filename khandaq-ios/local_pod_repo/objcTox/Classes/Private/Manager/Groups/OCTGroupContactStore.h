@@ -50,6 +50,12 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
 /// KHANDAQ (GRP-21, docs/DESIGN-group-member-proof.md section 7): an offer from our new key in the group to a member we
 /// were linked with: it says nothing, and goes to that member although they are linked.
 @property (nonatomic, assign, readonly) BOOL silent;
+/// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): the contact whose join by our invitation made this
+/// silent offer, 64 hex characters, upper case; empty for any other offer. It goes as an offer to a contact (63), and
+/// goes with that contact and with its group.
+@property (nonatomic, copy, readonly) NSString *invitedContactPublicKeyHex;
+/// The packet the offer goes as: 63 for one made for an invited contact, 61 for any other.
+@property (nonatomic, assign, readonly) OCTGroupContactPacketKind kind;
 
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
                     memberPublicKeyHex:(NSString *)memberPublicKeyHex
@@ -57,7 +63,15 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
                               nonceHex:(NSString *)nonceHex
                                 sentAt:(NSTimeInterval)sentAt
                                waiting:(BOOL)waiting
-                                silent:(BOOL)silent NS_DESIGNATED_INITIALIZER;
+                                silent:(BOOL)silent
+            invitedContactPublicKeyHex:(nullable NSString *)invitedContactPublicKeyHex NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
+                    memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                            memberName:(NSString *)memberName
+                              nonceHex:(NSString *)nonceHex
+                                sentAt:(NSTimeInterval)sentAt
+                               waiting:(BOOL)waiting
+                                silent:(BOOL)silent;
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
                     memberPublicKeyHex:(NSString *)memberPublicKeyHex
                             memberName:(NSString *)memberName
@@ -187,7 +201,8 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
                                                           nonceHex:(NSString *)nonceHex
                                                                 at:(NSTimeInterval)now;
 /// Takes the offer with that nonce in any group: nil when there is none still alive, the offer has not gone yet, or
-/// another answer took it.
+/// another answer took it. Never an offer to a contact (GRP-23): it asked nobody to become one, so a request with its
+/// nonce is an ordinary request.
 - (nullable OCTGroupContactPendingOffer *)takePendingOfferWithNonceHex:(NSString *)nonceHex at:(NSTimeInterval)now;
 - (void)removePendingOfferToMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex;
 
@@ -206,6 +221,29 @@ FOUNDATION_EXPORT NSString *OCTGroupContactLocalizedString(NSString *key, NSStri
                               sentAt:(NSTimeInterval)sentAt;
 /// Leaving a group drops the offers that wait there: they have not gone and never will.
 - (void)removeWaitingOffersInGroup:(NSString *)groupChatIdHex;
+
+#pragma mark - Our invitations of contacts (GRP-23)
+
+// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): when toxcore took our invitation of a contact to a
+// group, kept for this device alone (kqgcinv|<group>|<contact>), one per pair, a newer one in place of the one before.
+// The first packet 162 of why 01 of that contact for that group takes it, and may make an offer to a contact (63) to
+// their key there.
+
+/// Keeps `now` as when toxcore took our invitation of that contact to that group; the records 30 days old or more go.
+- (void)noteInvitationOfContact:(NSString *)contactPublicKeyHex
+                        toGroup:(NSString *)groupChatIdHex
+                             at:(NSTimeInterval)now;
+/// Whether we keep a record of our invitation of that contact to that group, and when toxcore took it.
+- (BOOL)invitationOfContact:(NSString *)contactPublicKeyHex
+                    toGroup:(NSString *)groupChatIdHex
+                  invitedAt:(nullable NSTimeInterval *)invitedAt;
+- (void)removeInvitationOfContact:(NSString *)contactPublicKeyHex toGroup:(NSString *)groupChatIdHex;
+/// We left the group or deleted it: our records of invitations to it go, and our offers to a contact there, waiting or
+/// gone.
+- (void)forgetInvitationsInGroup:(NSString *)groupChatIdHex;
+/// The contact was removed or blocked: our records of their invitations go, and our offers to a contact made for them,
+/// waiting or gone.
+- (void)forgetInvitationsOfContact:(NSString *)contactPublicKeyHex;
 
 #pragma mark - Offers we received
 

@@ -13,12 +13,17 @@ NS_ASSUME_NONNULL_BEGIN
  * and checksum complete it.
  *
  * The exchange travels in lossless group custom private packets, the same bytes on every client: the magic
- * 66 77 88 11 34 35, the version 01, the kind (61 offer, 62 accept), the sender's own address (key 32, nospam 4,
- * checksum 2) and the nonce of the offer (8, repeated by the accept), 54 bytes in all.
+ * 66 77 88 11 34 35, the version 01, the kind (61 offer, 62 accept, 63 offer to a contact), the sender's own address
+ * (key 32, nospam 4, checksum 2) and the nonce of the offer (8, repeated by the accept), 54 bytes in all.
  */
 typedef NS_ENUM(uint8_t, OCTGroupContactPacketKind) {
     OCTGroupContactPacketKindOffer = 0x61,
     OCTGroupContactPacketKindAccept = 0x62,
+    /// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): the silent offer of an inviter to a contact who
+    /// joined the group by their invitation: an offer of a contact where the ID in it is one, dropped silently
+    /// elsewhere. 63 under version 02 is the voice note of the history for new members (OCTNewMemberHistory), read by
+    /// its version.
+    OCTGroupContactPacketKindOfferToContact = 0x63,
 };
 
 /// What came of "Add to contacts" on a member.
@@ -96,7 +101,7 @@ FOUNDATION_EXPORT NSString *const kOCTGroupContactAddedPublicKeyKey;
                          addressHex:(NSString *)addressHex
                            nonceHex:(NSString *)nonceHex;
 
-/// YES for any packet with the header of the exchange (magic, version, 61 or 62), whatever its length: the
+/// YES for any packet with the header of the exchange (magic, version 01, 61, 62 or 63), whatever its length: the
 /// dispatcher hands it to the exchange alone, which drops the ones that do not hold.
 + (BOOL)isContactPacket:(NSData *)data;
 
@@ -212,6 +217,9 @@ FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofQuietInterval;
 /// At most kOCTGroupMemberProofAnswerLimit answers to one contact in any kOCTGroupMemberProofAnswerWindow.
 FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofAnswerWindow;
 FOUNDATION_EXPORT const NSUInteger kOCTGroupMemberProofAnswerLimit;
+/// KHANDAQ (GRP-23, section 13): our record of an invitation of a contact to a group starts the offer to a contact
+/// while it is younger than this: 30 days.
+FOUNDATION_EXPORT const NSTimeInterval kOCTGroupMemberProofInvitationLifetime;
 
 /// One event of the exchange (section 3 of the contract).
 typedef NS_ENUM(NSInteger, OCTGroupMemberProofEvent) {
@@ -324,6 +332,27 @@ typedef NS_OPTIONS(NSUInteger, OCTGroupMemberProofAnswerActions) {
            selfKeyNow:(NSString *)selfKeyNow
      keptSelfKeyAfter:(NSString *_Nullable *_Nullable)keptSelfKeyAfter
     NS_SWIFT_NAME(reoffer(linked:contact:keptSelfKey:selfKeyNow:keptSelfKeyAfter:));
+
+/// KHANDAQ (GRP-23, section 13): what an offer to a contact (63) makes its member do: the rows of section 3 for an
+/// offer when the ID in it is a contact (linked: the member is linked to that contact already); nothing at all
+/// otherwise, no card, no claim and nothing sent, so that a key a contact names falsely never shows a stranger our ID.
++ (OCTGroupMemberProofClaimActions)actionsForOfferToContact:(BOOL)contact linked:(BOOL)linked
+    NS_SWIFT_NAME(actionsForOfferToContact(contact:linked:));
+
+/// KHANDAQ (GRP-23, section 13): whether a contact's packet 162 of `why` makes our silent offer to a contact (63) to
+/// their key in the group, and (`takesRecord`) whether it takes our record of their invitation to it: the first why 01
+/// does, whatever follows. recorded: we keep one, made `invitedAgo` seconds before; linked: the member is linked
+/// already, to anyone; offerWaits: an offer of ours to the member waits or went; blocked: the contact is blocked here;
+/// hidden: the member is hidden in the group.
++ (BOOL)startsOfferToContactWithWhy:(uint8_t)why
+                           recorded:(BOOL)recorded
+                         invitedAgo:(NSTimeInterval)invitedAgo
+                             linked:(BOOL)linked
+                         offerWaits:(BOOL)offerWaits
+                            blocked:(BOOL)blocked
+                             hidden:(BOOL)hidden
+                        takesRecord:(nullable BOOL *)takesRecord
+    NS_SWIFT_NAME(startsOfferToContact(why:recorded:invitedAgo:linked:offerWaits:blocked:hidden:takesRecord:));
 
 @end
 

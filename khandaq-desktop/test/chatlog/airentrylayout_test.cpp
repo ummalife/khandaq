@@ -407,6 +407,7 @@ private slots:
     void aRightToLeftParagraphHasItsMetaUnderItInALeftToRightInterface();
     void theMirrorInARightToLeftInterface();
     void anEditedEntrySaysSoBeforeItsTime();
+    void aDrawnEntryTakesTheTimeItWasWritten();
     void ourMarkStandsAfterTheTimeWhileItShows();
     void theMetaTakesTheColoursOfItsBubble();
     void linksAndMentionsTakeTheColoursOfTheirBubble();
@@ -1286,6 +1287,28 @@ void TestAirEntryLayout::anEditedEntrySaysSoBeforeItsTime()
     QVERIFY(!entry->updateMarks(Air::EntryMarks{}));
     QVERIFY(entry->updateMarks(edited));
     QCOMPARE(time->getLead(), word);
+}
+
+/**
+ * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): an entry drawn when its text came
+ * takes the time its author's packet 02 69 says it was written, and is laid out again only when the
+ * time it shows changes.
+ */
+void TestAirEntryLayout::aDrawnEntryTakesTheTimeItWasWritten()
+{
+    const QDateTime came(QDate(2026, 11, 28), QTime(10, 5));
+    const QDateTime written(QDate(2026, 11, 28), QTime(9, 58));
+    const ChatMessage::Ptr entry = message(member(QStringLiteral("Amina"), 2),
+                                           QStringLiteral("Written with no network"),
+                                           Air::EntryMarks{}, came);
+    layOut(*entry, 600);
+    auto* const time = qobject_cast<AirLabel*>(entry->getContent(2));
+    QVERIFY(time);
+    QCOMPARE(time->getText(), bubbleTime(came.time()));
+    QVERIFY(!entry->setTime(came));
+    QVERIFY(entry->setTime(written));
+    QCOMPARE(time->getText(), bubbleTime(written.time()));
+    QVERIFY(!entry->setTime(written));
 }
 
 /**

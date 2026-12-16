@@ -578,6 +578,18 @@ bool ChatMessage::setStatus(Air::EntryStatus status)
     return mark->isShown() != wasShown;
 }
 
+bool ChatMessage::setTime(const QDateTime& date)
+{
+    auto* const time =
+        getLayout() == Layout::AirEntry ? qobject_cast<AirLabel*>(getContent(2)) : nullptr;
+    const QString shown = entryTime(date);
+    if (!time || time->getText() == shown) {
+        return false;
+    }
+    time->setText(shown);
+    return true;
+}
+
 bool ChatMessage::updateMessage(const QString& rawMessage, MessageType type,
                                 const Air::EntryMarks& marks, SmileyPack& smileyPack,
                                 const QVector<Air::Mention>& known)

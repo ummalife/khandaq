@@ -208,6 +208,12 @@ public:
      */
     bool setStatus(Air::EntryStatus status);
     /**
+     * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the time at the end of a
+     * message entry, which its author's packet 02 69 moves to when it was written after the entry
+     * was drawn. Returns whether it changed, so the entry is laid out again: the time may be wider.
+     */
+    bool setTime(const QDateTime& date);
+    /**
      * Shows what changed on a message since it was drawn (stage 3, item 10): the new words of an
      * edit, its type (KHANDAQ, beta feedback 2026-11-22: a saved message edited into an action or
      * out of one), and the marks. Returns whether the entry may have changed its height.

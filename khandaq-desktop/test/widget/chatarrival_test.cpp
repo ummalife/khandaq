@@ -28,20 +28,24 @@
 #include "src/chatlog/chatline.h"
 #include "src/chatlog/chatlinecontent.h"
 #include "src/chatlog/chatwidget.h"
+#include "src/chatlog/content/airlabel.h"
 #include "src/chatlog/documentcache.h"
 #include "src/core/core.h"
 #include "src/core/toxfile.h"
 #include "src/friendlist.h"
 #include "src/grouplist.h"
+#include "src/model/air/airmessagemarks.h"
 #include "src/model/friend.h"
 #include "src/model/sessionchatlog.h"
 #include "src/persistence/paths.h"
 #include "src/persistence/settings.h"
 #include "src/persistence/smileypack.h"
+#include "src/widget/air/airstrings.h"
 #include "src/widget/air/airstyle.h"
 #include "src/widget/air/airtokens.h"
 #include "src/widget/style.h"
 #include "src/widget/tool/imessageboxmanager.h"
+#include "src/widget/translator.h"
 
 #include "mock/mockbootstraplistgenerator.h"
 #include "mock/mockcoresettings.h"
@@ -181,6 +185,7 @@ private slots:
     void aSelectionKeepsTheLogStill();
     void aViewThatLeavesTheEndShowsItInItsPlace();
     void aConversationLeftOrClearedEndsTheMotion();
+    void aTextOfAMemberThatWaitedSaysWhenItWasWrittenOnceDrawn();
 
 private:
     /** A chat of count messages, theirs and ours by turns, a second apart, the last one a while. */
@@ -661,6 +666,43 @@ void TestChatArrival::aConversationLeftOrClearedEndsTheMotion()
     view = nullptr;
     host.reset();
     QTest::qWait(AirTokens::Motion::layout + 50);
+}
+
+/**
+ * KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the packet 02 69 of a text that
+ * waited comes after the text, so its bubble is drawn with the time it came; the time it was
+ * written reaches that bubble at once, not only once the conversation is drawn again.
+ */
+void TestChatArrival::aTextOfAMemberThatWaitedSaysWhenItWasWrittenOnceDrawn()
+{
+    if (!core) {
+        QSKIP("No home of the test's own, or no core, for a transcript");
+    }
+    open(4, ChatWidget::Kind::Group);
+    if (QTest::currentTestFailed()) {
+        return;
+    }
+    const QString words = QStringLiteral("Written with no network.");
+    const QDateTime came = QDateTime::currentDateTime();
+    Message text = textAt(words, came);
+    text.wireId = Air::groupWireId(0x6dea6848);
+    log->onMessageReceived(person, text);
+    settle();
+    const ChatLine::Ptr line = lineSaying(*view, words);
+    QVERIFY(line);
+    auto* const time = qobject_cast<AirLabel*>(line->getContent(2));
+    QVERIFY(time);
+    const auto shown = [](const QDateTime& at) {
+        return AirStrings::messageTimeText(at.toLocalTime().time(), Translator::locale());
+    };
+    QCOMPARE(time->getText(), shown(came));
+
+    const QDateTime written = came.addSecs(-7 * 60);
+    QVERIFY(log->dateText(person, text.wireId, written, [](const Message&) { return true; }));
+    settle();
+    // The same bubble, not one drawn again.
+    QCOMPARE(lineSaying(*view, words), line);
+    QCOMPARE(time->getText(), shown(written));
 }
 
 int main(int argc, char* argv[])

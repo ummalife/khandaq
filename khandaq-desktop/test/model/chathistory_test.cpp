@@ -32,6 +32,7 @@
 #include "src/model/air/airattachments.h"
 #include "src/model/air/airlocalstore.h"
 #include "src/model/air/airmedia.h"
+#include "src/model/air/airmediaclean.h"
 #include "src/model/air/airmention.h"
 #include "src/model/air/airmessagemarks.h"
 #include "src/model/air/airmodel.h"
@@ -56,6 +57,7 @@
 
 #include <QApplication>
 #include <QDateTime>
+#include <QDir>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QSet>
@@ -495,6 +497,8 @@ private slots:
     void theSearchStepsALateFileOfAMemberWhereItCame();
     void aSearchOfTwentyThousandLooksOffTheMainThread();
     void aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart();
+    void aFileOfAPersonKeepsWhatItWasWhenItCameWhole();
+    void clearHistoryTakesTheFilesThatGoWithIt();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -4274,6 +4278,131 @@ void TestChatHistory::aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestar
     QVERIFY(reopened.findFileEntry(placedId, ToxFile::RECEIVING, &shown));
     QCOMPARE(shown.status, ToxFile::BROKEN);
     QVERIFY(!shown.placeChosen);
+}
+
+/**
+ * KHANDAQ (16.12.2026): a file of a person that came whole keeps what it was then, with whether
+ * they chose its place, which Remove of the contact with its history goes by
+ * (Air::ChatFiles::goesWithChat).
+ */
+void TestChatHistory::aFileOfAPersonKeepsWhatItWasWhenItCameWhole()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    const QByteArray chosenId(32, 'c');
+    const QByteArray placedId(32, 'a');
+    for (const QByteArray& id : {chosenId, placedId}) {
+        const bool chosen = id == chosenId;
+        const QString name = chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3");
+        {
+            QFile out(dir.filePath(name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            QCOMPARE(out.write(QByteArray(1234, 'k')), qint64{1234});
+        }
+        ToxFile offer = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
+        offer.setFilePath(dir.filePath(name));
+        personHistory.onFileUpdated(maryam, offer);
+        offer.placeChosen = chosen;
+        offer.status = ToxFile::TRANSMITTING;
+        personHistory.onFileUpdated(maryam, offer);
+        offer.status = ToxFile::FINISHED;
+        personHistory.onFileUpdated(maryam, offer);
+    }
+    history->sync();
+    QCoreApplication::processEvents();
+
+    const QVector<History::ChatFile> files = history->chatFiles(maryam);
+    QCOMPARE(files.size(), 2);
+    for (const History::ChatFile& kept : files) {
+        const bool chosen = kept.fileId == chosenId;
+        QCOMPARE(kept.filePath,
+                 dir.filePath(chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3")));
+        QVERIFY(kept.stamp == Air::fileStampAt(kept.filePath));
+        QCOMPARE(kept.stamp.bytes, qint64{1234});
+        QCOMPARE(kept.placeChosen, chosen);
+    }
+}
+
+/**
+ * KHANDAQ (17.12.2026, CNT-12, GRP-06): Clear history takes from the disk the files of the
+ * conversation that go with it (Air::ChatFiles::goesWithChat), of a person and of a group, each
+ * right after what shows or plays it let go of it. A file still coming stays with its transfer,
+ * and so does our own original.
+ */
+void TestChatHistory::clearHistoryTakesTheFilesThatGoWithIt()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString mediaRoot = dir.path() + QStringLiteral("/media/");
+    const QString sent = Air::MediaClean::sentFolder(mediaRoot) + QStringLiteral("/");
+    QVERIFY(QDir().mkpath(sent));
+    const QString came = dir.filePath(QStringLiteral("came.jpg"));
+    const QString coming = Air::partFilePath(dir.filePath(QStringLiteral("coming.mkv")));
+    const QString copy = sent + QStringLiteral("photo_1.jpg");
+    const QString original = dir.filePath(QStringLiteral("notes.pdf"));
+    const QString theirs = dir.filePath(QStringLiteral("group.jpg"));
+    const QStringList all{came, coming, copy, original, theirs};
+    for (const QString& path : all) {
+        QFile out(path);
+        QVERIFY(out.open(QIODevice::WriteOnly));
+        QCOMPARE(out.write(QByteArray(1234, 'k')), qint64{1234});
+    }
+    QStringList letGo;
+    const auto recordLetGo = [&letGo](const QString& path) {
+        if (QFile::exists(path)) {
+            letGo.append(path);
+        }
+    };
+    const auto pass = [](ChatHistory& log, const ToxPk& sender, ToxFile offer, const QString& path,
+                         ToxFile::FileStatus last) {
+        offer.setFilePath(path);
+        log.onFileUpdated(sender, offer);
+        offer.stamp = Air::fileStampAt(path);
+        offer.status = ToxFile::TRANSMITTING;
+        log.onFileUpdated(sender, offer);
+        if (last != ToxFile::TRANSMITTING) {
+            offer.status = last;
+            log.onFileUpdated(sender, offer);
+        }
+    };
+    const ToxPk self = idHandler.getSelfPublicKey();
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    personHistory.setFilesGo(mediaRoot, recordLetGo);
+    pass(personHistory, maryam, offeredFile(1, QByteArray(32, 'c'), QStringLiteral("came.jpg"),
+                                            ToxFile::RECEIVING),
+         came, ToxFile::FINISHED);
+    pass(personHistory, maryam, offeredFile(2, QByteArray(32, 'g'), QStringLiteral("coming.mkv"),
+                                            ToxFile::RECEIVING),
+         coming, ToxFile::TRANSMITTING);
+    pass(personHistory, self, offeredFile(3, QByteArray(32, 'o'), QStringLiteral("photo_1.jpg"),
+                                          ToxFile::SENDING),
+         copy, ToxFile::FINISHED);
+    pass(personHistory, self, offeredFile(4, QByteArray(32, 'n'), QStringLiteral("notes.pdf"),
+                                          ToxFile::SENDING),
+         original, ToxFile::FINISHED);
+    chatHistory->setFilesGo(mediaRoot, recordLetGo);
+    pass(*chatHistory, maryam, offeredFile(5, QByteArray(32, 't'), QStringLiteral("group.jpg"),
+                                           ToxFile::RECEIVING),
+         theirs, ToxFile::FINISHED);
+    history->sync();
+    QCoreApplication::processEvents();
+    QCOMPARE(history->chatFiles(maryam).size(), 4);
+    QCOMPARE(history->chatFiles(family).size(), 1);
+
+    QVERIFY(personHistory.clearHistory());
+    QVERIFY(chatHistory->clearHistory());
+    QStringList expected{came, copy, theirs};
+    QCOMPARE(letGo, expected);
+    for (const QString& path : all) {
+        QCOMPARE(QFile::exists(path), !expected.contains(path));
+    }
 }
 
 int main(int argc, char* argv[])

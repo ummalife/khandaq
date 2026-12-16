@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Sem texto” mostra quem escreveu e deixa as palavras de fora. “Sem o nome do remetente” mostra as palavras sem o nome, o grupo ou a foto, embora as próprias palavras possam revelar quem escreveu. “Desativado” não mostra nada deste perfil.";
 
-"air_settings_notify_level_off_note" = "Em “Desativado”, um push de um contato ainda pode dizer “Nova mensagem”: o iOS mostra todo push que chega.";
 
 "air_settings_chat_sounds" = "Sons na conversa";
 

@@ -2745,6 +2745,7 @@
    "one": "{1} bajt preko ograničenja: predugo za čuvanje",
    "other": "{1} bajtova preko ograničenja: predugo za čuvanje"
   },
+  "{1} changed the group photo": "{1} mijenja fotografiju grupe",
   "{1} changed their name": "{1} ima novo ime",
   "{1} characters left.": {
    "few": "Preostala su {1} znaka.",
@@ -2911,6 +2912,7 @@
    "one": "{1} nepročitana privatna",
    "other": "{1} nepročitanih privatnih"
   },
+  "{1} removed the group photo": "{1} uklanja fotografiju grupe",
   "{1} renamed the group to {2}": "{1}: novi naziv grupe je „{2}“",
   "{1} set messages to auto-delete after {2}.": "{1}: automatsko brisanje poruka je uključeno ({2}).",
   "{1} turned off auto-delete.": "{1}: automatsko brisanje je isključeno.",

@@ -468,8 +468,6 @@ final class AirNotificationsController: AirScrollController {
         let levels = addSection(String(localized: "air_settings_notify_level"), rows: levelRows,
                                 note: String(localized: "air_settings_notify_level_note"))
         levels.accessibilityIdentifier = "settings.preview"
-        // What iOS does with a push it got, which the app cannot hide (DESIGN-spaces.md 10).
-        levels.addArrangedSubview(AirKit.note(String(localized: "air_settings_notify_level_off_note")))
         // KHANDAQ (task 19C, NOT-09): Sound while Busy, as on Android and the desktop; Busy is picked on My profile.
         let busySound = AirSettingRow.toggle(title: String(localized: "air_settings_busy_sound"),
                                              isOn: userDefaults.busySound,

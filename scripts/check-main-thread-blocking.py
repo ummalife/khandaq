@@ -547,6 +547,99 @@ elif not (0 <= unless.find("reader_of_this_thread() != null") < unless.find("ret
           < unless.find("lock.lock();")):
     failures.append("sorm/OrmaDatabase.java: lock_unless_on_reader() takes the lock for a read on the reader too")
 
+# ------------------------------------------- 15. a chat's "new" flags are cleared on its load's worker
+#
+# 16.12.2026: a reload of the chat in front (MessageListActivity's refresh after a message, its filters, a page of the
+# log; a group's filter) called the synchronous update_all_messages, which cleared the chat's "new" flags on the main
+# thread: a write, which a long write of another thread held 1.6 s on an emulator, reader or not. Every load is the
+# worker's now (update_all_messages_async: read_front, read_log); the synchronous loads are gone. The old Tox
+# conferences (Conference*) keep theirs.
+
+
+def code_lines(text: str) -> str:
+    """The source without its comment lines; no block is cut out, as a "*/*" type in a string looks like one."""
+    return "\n".join(l for l in text.splitlines() if not l.strip().startswith(("//", "/*", "*")))
+
+
+for name, worker, read_on_worker in (("MessageListFragment.java", "read_front", r"private Set<Long> read_front\(\)"),
+                                     ("GroupMessageListFragment.java", "read_log",
+                                      r"LogRead read_log\(final boolean unread\)")):
+    code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"void update_all_messages\(", code):
+        failures.append(f"{name}: the synchronous update_all_messages is back; a reload clears the flags on the "
+                        "main thread: update_all_messages_async")
+    resets = len(re.findall(r"\.\s*is_new\(\s*false\s*\)", code))
+    if resets != 1 or not re.search(r"\.\s*is_new\(\s*false\s*\)", body(code, read_on_worker)):
+        failures.append(f"{name}: the chat's \"new\" flags are cleared outside {worker}, "
+                        "on the load's worker - re-aim check 15")
+for src in sorted(TRIFA.glob("*.java")):
+    if src.name.startswith("Conference"):
+        continue
+    code = code_lines(src.read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"\bupdate_all_messages\(", code):
+        failures.append(f"{src.name}: loads a chat's log on its caller's thread (update_all_messages); the "
+                        "worker's load is update_all_messages_async")
+chat_reload = "message_list_fragment.update_all_messages_async(false, false, true);"
+group_reload = "group_message_list_fragment.update_all_messages_async(false);"
+for name, call, n in (("MessageListActivity.java", chat_reload, 5), ("HelperGeneric.java", chat_reload, 1),
+                      ("MessageListHolder_paging.java", chat_reload, 2),
+                      ("GroupMessageListActivity.java", group_reload, 1)):
+    code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if code.count(call) != n:
+        failures.append(f"{name}: a reload of the chat in front no longer clears its \"new\" flags on the load's "
+                        f"worker ({n} x {call}) - re-aim check 15")
+    if re.search(r"\.\s*is_new\(\s*false\s*\)", code):
+        failures.append(f"{name}: clears a chat's \"new\" flags itself, on the main thread")
+
+# ------------------------------------------- 16. a Save of an edit runs off the main thread
+#
+# 16.12.2026: Send in edit mode saved the edit on the main thread (HelperMessageEdit.saveDirectEdit, saveGroupEdit):
+# it read its row again, waited for AirChatPanel.UNSENT_LOCK, which the queue of waiting texts holds while it sends,
+# or for the passes of a group's queue, wrote the row and could send the edit packet. The screens ask it of
+# HelperMessageEdit.saveDirectEditLater and saveGroupEditLater, which run it on SAVE_THREAD, one after another, and
+# hand its outcome to the main thread. (code_lines: MessageListActivity has a "*/*" type before the Save.)
+edit_helper = code_lines((TRIFA / "HelperMessageEdit.java").read_text(encoding="utf-8", errors="replace"))
+save_later = body(edit_helper, r"private static boolean saveLater\(")
+if not save_later:
+    failures.append("HelperMessageEdit.java: saveLater not found - re-aim check 16")
+elif not (0 <= save_later.find("SAVE_THREAD.execute(") < save_later.find("save.call()")
+          < save_later.find("new Handler(Looper.getMainLooper()).post(") < save_later.find("done.saved(")):
+    failures.append("HelperMessageEdit.java: saveLater() no longer saves on SAVE_THREAD and hands the outcome to the "
+                    "main thread")
+if not re.search(r"static final ExecutorService SAVE_THREAD\s*=\s*Executors\.newSingleThreadExecutor\(", edit_helper):
+    failures.append("HelperMessageEdit.java: SAVE_THREAD is no longer one thread; Saves of an edit would race")
+for name, later in (("MessageListActivity.java", "HelperMessageEdit.saveDirectEditLater("),
+                    ("GroupMessageListActivity.java", "HelperMessageEdit.saveGroupEditLater(")):
+    screen = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"HelperMessageEdit\.save(Direct|Group)Edit\(", screen):
+        failures.append(f"{name}: saves an edit on the main thread again, where the queue of waiting texts and a "
+                        f"long write hold it: {later}")
+    if later not in screen:
+        failures.append(f"{name}: Save of an edit no longer goes through {later} - re-aim check 16")
+
+# ------------------------------------------- 17. a group's members are read on its load's worker
+#
+# 16.12.2026: the binding of a group's log asked the peer table (GroupPeerDB) on the main thread: up to three queries
+# for the name of an author toxcore does not list (HelperGroup.group_peer_name_from_records) and up to three LIKE
+# queries for the author of every quoted reply (HelperReply.memberKeyByTail). The load of the log reads the group's
+# members on its worker (GroupPeerSnapshot.keep in read_log); both take them from the snapshot, the table only without
+# one. Every write of a member's name or of the members ends the snapshot.
+
+group_log = code_lines((TRIFA / "GroupMessageListFragment.java").read_text(encoding="utf-8", errors="replace"))
+if "GroupPeerSnapshot.keep(current_group_id);" not in body(group_log, r"LogRead read_log\(final boolean unread\)"):
+    failures.append("GroupMessageListFragment.java: read_log no longer reads the group's members on the load's "
+                    "worker (GroupPeerSnapshot.keep)")
+for name, method, table in (("HelperGroup.java", "group_peer_name_from_records", "lookup_group_peer_by_pubkey("),
+                            ("HelperReply.java", "memberKeyByTail", "selectFromGroupPeerDB()")):
+    asks = body(code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace")), rf"static String {method}\(")
+    if not (0 <= asks.find("GroupPeerSnapshot.of(") < asks.find(table)):
+        failures.append(f"{name}: {method} asks the peer table before the group's snapshot of its members, on the "
+                        "main thread - re-aim check 17")
+snapshot = code_lines((TRIFA / "GroupPeerSnapshot.java").read_text(encoding="utf-8", errors="replace"))
+if not (0 <= snapshot.find("final long writesBefore = WRITES.get();") < snapshot.find("selectFromGroupPeerDB()")):
+    failures.append("GroupPeerSnapshot.java: keep() takes the count of writes after it reads the rows; a write "
+                    "between them would leave an old snapshot good - re-aim check 17")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -557,4 +650,6 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
-      f"with no lock of sqldb")
+      f"with no lock of sqldb, a chat's flags on its load's worker, "
+      f"an edit's Save on its own thread, "
+      f"a group's members on its load's worker")

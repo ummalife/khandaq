@@ -2388,7 +2388,6 @@
 
 "air_settings_notify_level_note" = "“Geen tekst” noemt wie schreef en laat de tekst weg. “Geen naam van afzender” toont de tekst zonder de naam, de groep of de foto, al kan de tekst zelf verraden wie schreef. “Uit” toont niets voor dit profiel.";
 
-"air_settings_notify_level_off_note" = "Bij ‘Uit’ kan een push van een contact nog steeds ‘Nieuw bericht’ tonen: iOS toont elke push die binnenkomt.";
 
 "air_settings_chat_sounds" = "Geluiden in chat";
 

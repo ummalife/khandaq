@@ -2768,6 +2768,7 @@
    "one": "{1} byte oltre il limite: troppo lungo per salvarlo",
    "other": "{1} byte oltre il limite: troppo lungo per salvarlo"
   },
+  "{1} changed the group photo": "{1} ha cambiato la foto del gruppo",
   "{1} changed their name": "{1} ha cambiato nome",
   "{1} characters left.": {
    "many": "Mancano {1} caratteri.",
@@ -2933,6 +2934,7 @@
    "one": "{1} privato non letto",
    "other": "{1} privati non letti"
   },
+  "{1} removed the group photo": "{1} ha rimosso la foto del gruppo",
   "{1} renamed the group to {2}": "{1} ha rinominato il gruppo in {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ha impostato l’eliminazione automatica dei messaggi dopo {2}.",
   "{1} turned off auto-delete.": "{1} ha disattivato l’eliminazione automatica.",

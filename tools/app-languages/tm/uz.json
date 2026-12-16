@@ -2709,6 +2709,7 @@
    "one": "chegaradan {1} bayt ortiq: saqlash uchun juda uzun",
    "other": "chegaradan {1} bayt ortiq: saqlash uchun juda uzun"
   },
+  "{1} changed the group photo": "{1} guruh rasmini oʻzgartirdi",
   "{1} changed their name": "{1} ismini oʻzgartirdi",
   "{1} characters left.": {
    "one": "{1} ta belgi qoldi.",
@@ -2853,6 +2854,7 @@
    "other": "{1} ta oʻqilmagan shaxsiy xabar"
   },
   "{1} px": "{1} piksel",
+  "{1} removed the group photo": "{1} guruh rasmini olib tashladi",
   "{1} renamed the group to {2}": "{1} guruh nomini «{2}» deb oʻzgartirdi",
   "{1} set messages to auto-delete after {2}.": "{1} xabarlarni {2} oʻtgach avtomatik oʻchiriladigan qilib sozladi.",
   "{1} turned off auto-delete.": "{1} avtomatik oʻchirishni bekor qildi.",

@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s топко кошулду</string>
     <string name="group_sys_peer_left">%1$s топтон чыкты (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s атын өзгөрттү</string>
+    <string name="group_sys_peer_changed_photo">%1$s топтун сүрөтүн өзгөрттү</string>
+    <string name="group_sys_peer_removed_photo">%1$s топтун сүрөтүн алып салды</string>
     <string name="group_sys_open_member_menu">Менюну ачуу: %1$s</string>
     <string name="group_sys_peer_number">Мүчө %1$d</string>
     <string name="group_sys_privacy_changed">Купуялык өзгөрдү:</string>

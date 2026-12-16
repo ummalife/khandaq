@@ -114,6 +114,8 @@ public class MainApplication extends Application
             KhandaqVibration.load(sp);
             // KHANDAQ (task 19C): whether a message notifies, shows its text and rings, for every process too.
             NotificationPreference.load(sp);
+            // KHANDAQ (SEC-05): whether the main space gives contacts an address, before Firebase gives a token.
+            PushOff.started(this);
             sp.registerOnSharedPreferenceChangeListener(sp_change_listener);
         }
         catch (Throwable ignored)
@@ -698,6 +700,8 @@ public class MainApplication extends Application
         if (NotificationPreference.concerns(key))
         {
             NotificationPreference.load(sharedPreferences);
+            // KHANDAQ (SEC-05): Off registers no push, and leaving it registers again.
+            PushOff.settingsChanged(this);
         }
     };
 

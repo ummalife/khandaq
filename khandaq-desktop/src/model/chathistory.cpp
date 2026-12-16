@@ -23,6 +23,7 @@
 #include "src/persistence/emojishown.h"
 #include "src/core/chatid.h"
 #include "src/friendlist.h"
+#include "src/model/air/airchatfiles.h"
 #include "src/model/air/airconversation.h"
 #include "src/model/air/airhistorysync.h"
 #include "src/model/air/airlocalstore.h"
@@ -472,6 +473,13 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             // (NewMemberHistoryService).
             if (isSuccess && !friendChat && !file.filePath.isEmpty()) {
                 kept = History::stampRecord(Air::fileStampAt(file.filePath));
+            }
+            // KHANDAQ (16.12.2026): a file of a person that came whole keeps so what it was then, with
+            // whether they chose its place: Remove of the contact with its history takes it only
+            // while it is still so (Air::ChatFiles::goesWithChat).
+            if (isSuccess && friendChat && file.direction == ToxFile::RECEIVING
+                && !file.filePath.isEmpty()) {
+                kept = History::stampRecord(Air::fileStampAt(file.filePath), file.placeChosen);
             }
             // KHANDAQ (05.12.2026, K-01): a file another member relayed keeps that mark there.
             if (unconfirmedFile(file)) {
@@ -1357,6 +1365,21 @@ bool ChatHistory::clearHistory()
         anchors = history->anchorsSince(chat.getPersistentId(),
                                         QDateTime::currentMSecsSinceEpoch() - clearedKeepMs);
     }
+    // KHANDAQ (17.12.2026): the files of the conversation, read while their rows are there, go with
+    // it (setFilesGo); one still coming or going stays with its transfer.
+    QVector<History::ChatFile> files;
+    if (!filesMediaRoot.isEmpty() && canUseHistory()) {
+        for (const History::ChatFile& file : history->chatFiles(chat.getPersistentId())) {
+            ToxFile shown;
+            const bool underway = sessionChatLog.findFileEntry(file.fileId, file.direction, &shown)
+                                  && shown.status != ToxFile::BROKEN
+                                  && shown.status != ToxFile::CANCELED
+                                  && shown.status != ToxFile::FINISHED;
+            if (!underway) {
+                files.append(file);
+            }
+        }
+    }
     // Also while nothing is kept any more: what was kept before goes.
     if (history && !history->clearChatMessages(chat.getPersistentId())) {
         return false;
@@ -1392,6 +1415,9 @@ bool ChatHistory::clearHistory()
     unheldNewestMs = 0;
     if (badgeBook) {
         badgeBook->clear(chatKey());
+    }
+    if (!files.isEmpty()) {
+        Air::ChatFiles::removeGone(*history, chat.getPersistentId(), files, filesMediaRoot, fileLetGo);
     }
     emit cleared();
     return true;
@@ -2150,6 +2176,12 @@ bool ChatHistory::laterFileGoesTo(const ToxFile& file) const
 void ChatHistory::setAutoDelete(Air::AutoDelete::People* people)
 {
     autoDelete = people;
+}
+
+void ChatHistory::setFilesGo(const QString& mediaRoot, std::function<void(const QString&)> letGo)
+{
+    filesMediaRoot = mediaRoot;
+    fileLetGo = std::move(letGo);
 }
 
 Air::AutoDelete::Message ChatHistory::autoDeleteOf(const ToxPk& author, int kind, qint64 timeMs,

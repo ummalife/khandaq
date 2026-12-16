@@ -37,6 +37,8 @@ static NSString *const kOCTGroupWakeDefaultsPrefix = @"khandaq.groupWake.";
 static NSData *sOCTPushPreviewMasterKey = nil;
 /// KHANDAQ (task 18, I9): whether the open profile gives contacts a wake URL of its own (ownPushRegistered).
 static BOOL sOCTOwnPushRegistered = YES;
+/// KHANDAQ (SEC-05): whether the main space's level is Off (ownPushOff).
+static BOOL sOCTOwnPushOff = NO;
 static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(void);
 static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewForwardLines(void);
 
@@ -449,6 +451,27 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
 {
     @synchronized(self) {
         sOCTOwnPushRegistered = ownPushRegistered;
+    }
+}
+
++ (BOOL)ownPushOff
+{
+    @synchronized(self) {
+        return sOCTOwnPushOff;
+    }
+}
+
++ (void)setOwnPushOff:(BOOL)ownPushOff
+{
+    @synchronized(self) {
+        sOCTOwnPushOff = ownPushOff;
+    }
+}
+
++ (nullable NSString *)ownWakeToken:(nullable NSString *)token
+{
+    @synchronized(self) {
+        return (sOCTOwnPushRegistered && ! sOCTOwnPushOff) ? token : nil;
     }
 }
 

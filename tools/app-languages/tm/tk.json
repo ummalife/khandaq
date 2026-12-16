@@ -2707,6 +2707,7 @@
    "one": "Çäkden {1} baýt artyk: ýatda saklamak üçin gaty uzyn",
    "other": "Çäkden {1} baýt artyk: ýatda saklamak üçin gaty uzyn"
   },
+  "{1} changed the group photo": "{1} toparyň suratyny üýtgetdi",
   "{1} changed their name": "{1} adyny üýtgetdi",
   "{1} characters left.": {
    "one": "{1} nyşan galdy.",
@@ -2850,6 +2851,7 @@
    "one": "{1} okalmadyk şahsy habar",
    "other": "{1} okalmadyk şahsy habar"
   },
+  "{1} removed the group photo": "{1} toparyň suratyny aýyrdy",
   "{1} renamed the group to {2}": "{1} toparyň adyny üýtgetdi: {2}",
   "{1} set messages to auto-delete after {2}.": "{1} habarlary {2} geçenden soň awtomatik pozular ýaly sazlady.",
   "{1} turned off auto-delete.": "{1} awtomatik pozmagy öçürdi.",

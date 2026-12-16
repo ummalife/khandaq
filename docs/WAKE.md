@@ -75,6 +75,89 @@ written when the address changes and at most once a day otherwise, so a contact 
 again writes nothing. An address not sent again for 180 days (the relay's `PUSH_ROUTE_TTL_DAYS` and
 `PUSH_CAP_TTL_DAYS`) is dropped: a phone sends it again each time it comes online. A second space keeps none (5.7).
 
+### 2.1 Which address a phone gives: packet 190/04 (R2)
+
+A contract of 16 December 2026; no client sends or reads 190/04 yet. With it a phone gives a route address (A4, A5) to
+each contact that says it wakes one, so R2 waits for no share of the fleet (PUSH_AUTH_ROLLOUT.md): the relay cannot
+measure that share, as every client sends the same request, and a contact given an address it cannot wake could no
+longer wake us.
+
+- P1. The packet: lossless custom packet 190, subtype 0x04, version 0x01, then one byte of abilities, 4 bytes in all:
+
+      BE 04 01 <abilities>
+
+  Bit 0 (0x01) says that this client wakes a route address of our relay (A3 to A6). The other bits are sent as 0 and
+  read as nothing; they are kept for abilities of later. A packet of any other length or version changes nothing. As
+  every packet 190 it is taken from a friend only (PUSH_PREVIEWS.md), whatever the device's previews can do (Android
+  below API 28 included).
+
+  | Bytes | Read as |
+  |---|---|
+  | `BE040101`, `BE0401FF` | wakes a route address |
+  | `BE040100`, `BE0401FE` | does not |
+  | `BE0401`, `BE04010100`, `BE040201` | nothing: what was kept stays |
+
+- P2. Who sends it: every client that wakes a route address and knows this packet (Android, iOS and the desktop), each
+  space from its own profile, with bit 0 set, to a friend each time the friend comes online (its Tox link is up),
+  first of the packets that go then. It has nothing to do with push: the desktop, which has none, sends it, and so does
+  a phone at level Off or without a token.
+- P3. What a phone keeps: per friend and per space, whether the friend's last 190/04 read had bit 0 (`wakesRoute`),
+  with the space's own settings as the address of section 2 is; gone with the friend (removed or blocked), never in a
+  backup nor in a log. A friend that never sent one counts as not. It is confirmed at every connection: when the
+  friend comes online and no 190/04 with bit 0 comes within 10 s (P5), `wakesRoute` is cleared and the friend gets
+  the token address as one without it. A friend gone back to a build without 190/04 sends none, and a flag kept for
+  ever would leave it with an address it cannot wake. A 190/04 with bit 0 clear clears it at once. The desktop keeps
+  nothing, as it gives no address.
+- P4. Which address packet 181 carries to friend F:
+
+  | The space | F's `wakesRoute` | The address |
+  |---|---|---|
+  | either, at level Off | either | none (5.8; DESIGN-spaces.md 10) |
+  | main | set, a route id held | the route address `https://push.khandaq.org/wake?r=<route id>`, `cap` as today |
+  | main | set, no route id held, the relay knows no routes | the token address, until a route id is held |
+  | main | set, no route id held yet | nothing new: F keeps the address it has |
+  | main | not set | the token address, as today |
+  | second | set, a route id held | the route address |
+  | second | otherwise | none |
+
+  The relay knows no routes when it answers `/register/challenge` or `/route` with 404 or 501 (a relay without R1).
+  No answer, a 5xx or a challenge that has not come is no such answer: the phone asks again (P6) and gives no token
+  address meanwhile, as a token address handed out on every failure of the network would give the token away.
+- P5. When packet 181 goes: as today (F comes online, the token changes, F's capability is registered), and also to F
+  at once when F's `wakesRoute` turns set, and to every online friend with `wakesRoute` when the space gets a route id
+  or a new one. When F comes online with `wakesRoute`, the route address goes at once; without it, 181 waits up to
+  10 s for F's 190/04, so a contact on a build that sends it is never handed the token address first. Either way,
+  10 s after F came online with no 190/04 with bit 0, the token address goes (P3). When the token changes, the route
+  id held is dropped (the relay's route names the old token) and a new one is asked for; a friend with `wakesRoute`
+  keeps the address it has until the new route address comes, or the relay says it knows no routes (P4).
+- P6. The route id of a space (PUSH_RELAY.md "Route ids"): asked for when the space has a token, its level is not Off
+  and it holds none or its token changed (a challenge for the token, then `POST /route` with the space's route
+  capability); refreshed (`POST /route` with `r`) at a start when it was made or refreshed more than 30 days before,
+  so the relay's 180 days never run out, and asked for anew when a refresh is answered 404; a request with no answer
+  or a 5xx is asked again 1 min later, doubling to 2 h, as W7 holds an address; revoked (`POST /route/revoke`) when
+  the level turns Off, as the token is deleted (SEC-05). The route capability is 32 random bytes in base64url, made
+  once per space, kept with the space's settings, given to nobody, never in a backup nor in a log; no route id is
+  logged either. While the main space is at Off the device holds no token (SEC-05), so the second space holds no route
+  id either and gets no push; from R3, when no contact can wake a token address any more, Off revokes only the main
+  space's route and keeps the token.
+- P7. What an older client does:
+  - A contact whose build does not send 190/04 (the builds of R1 included) keeps the main space's token address and
+    wakes us as before; it gets no address of the second space, as before R2.
+  - A client that does not know 190/04 drops it: Android's `PushPreviewPeers.onPacket` reads subtypes 1 to 3 only,
+    iOS's `OCTTox` drops a packet 190 it cannot read, the desktop's `Air::PushPreview::take` refuses any other
+    subtype, and a client without packet 190 ignores the packet. So it goes to every friend, as 190/01 does.
+  - A phone whose build does not read 190/04 gives every contact the token address, as today.
+  - A contact that sent 190/04 and then goes back to a build without it (an older APK or IPA installed by hand; the
+    stores do not go back) sends none at its next connection, so 10 s later it gets the token address again (P3)
+    and wakes us as before.
+- P8. What stays:
+  - A contact that held the token address keeps knowing the token until it changes (Off, a new install); a route
+    address given later does not take that back. R3 does, at the relay.
+  - A contact can leave out 190/04 and be given the main space's token address, as every contact is today; R3 ends
+    that too. It is given nothing by the second space, so a contact of both cannot link them by an address.
+  - The relay changes nothing (R1 serves routes). The share of wakes by route grows in `emission_paths` of
+    `/health/detail` as contacts update; `token_address_pct` stays R3's gate.
+
 ## 3. When a client wakes
 
 - W1. Something of ours waits for F: a text that could not go, or went without its receipt and now waits for F, or
@@ -174,8 +257,9 @@ body is built from the parsed fields only (`Air::Wake::body`).
   (section 2).
 - After being blocked or removed: the address goes with the contact's settings, and their queue with them
   (`Outbox::removeChat`): nothing waits, nothing wakes.
-- A stale address: a dead route answers 404 and is marked dead (W7); an old token fails at the push service and the
-  slots run out; an address not sent again for 180 days is dropped.
+- A stale address: a dead route answers 404 and is marked dead (W7); a token FCM no longer knows answers 410 and is
+  marked dead too (the relay since SEC-05; before, it failed at the push service with 502 until the slots ran out);
+  an address not sent again for 180 days is dropped.
 - A contact who gives the address of somebody else's phone: the desktop then wakes that phone when it writes to that
   contact. The phones have the same exposure; the capability in the address is the victim's for that contact, so the
   victim can revoke it, and A3 keeps every wake on our relay (no other host, no SSRF).

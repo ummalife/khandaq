@@ -2700,6 +2700,7 @@
    "one": "Sınır {1} bayt aşıldı: kaydetmek için çok uzun",
    "other": "Sınır {1} bayt aşıldı: kaydetmek için çok uzun"
   },
+  "{1} changed the group photo": "{1} grup fotoğrafını değiştirdi",
   "{1} changed their name": "{1} adını değiştirdi",
   "{1} characters left.": {
    "one": "{1} karakter kaldı.",
@@ -2844,6 +2845,7 @@
    "other": "{1} okunmamış özel mesaj"
   },
   "{1} px": "{1} piksel",
+  "{1} removed the group photo": "{1} grup fotoğrafını kaldırdı",
   "{1} renamed the group to {2}": "{1} grubun adını {2} olarak değiştirdi",
   "{1} set messages to auto-delete after {2}.": "{1}, mesajları {2} sonra otomatik silinecek şekilde ayarladı.",
   "{1} turned off auto-delete.": "{1} otomatik silmeyi kapattı.",

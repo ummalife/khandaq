@@ -2679,6 +2679,7 @@
   "{1} bytes over the limit: too long to save": {
    "other": "báìtì {1} ju ààlà lọ: ó ti gùn jù láti fi pamọ́"
   },
+  "{1} changed the group photo": "{1} yí fọ́tò ẹgbẹ́ padà",
   "{1} changed their name": "{1} yí orúkọ rẹ̀ padà",
   "{1} characters left.": {
    "other": "Àmì {1} ló kù."
@@ -2799,6 +2800,7 @@
   "{1} private unread": {
    "other": "àdáni tí a kò tíì kà: {1}"
   },
+  "{1} removed the group photo": "{1} yọ fọ́tò ẹgbẹ́ kúrò",
   "{1} renamed the group to {2}": "{1} yí orúkọ ẹgbẹ́ padà sí {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ti ṣètò kí àwọn ìfiránṣẹ́ máa pa ara wọn rẹ́ lẹ́yìn {2}.",
   "{1} turned off auto-delete.": "{1} ti dá píparẹ́ láìfọwọ́yí dúró.",

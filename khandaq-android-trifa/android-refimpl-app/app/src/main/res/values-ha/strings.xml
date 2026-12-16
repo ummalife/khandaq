@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s ya shiga rukunin</string>
     <string name="group_sys_peer_left">%1$s ya fita daga rukunin (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s ya canza suna</string>
+    <string name="group_sys_peer_changed_photo">%1$s ya canza hoton rukunin</string>
+    <string name="group_sys_peer_removed_photo">%1$s ya cire hoton rukunin</string>
     <string name="group_sys_open_member_menu">Buɗe menu na %1$s</string>
     <string name="group_sys_peer_number">Memba %1$d</string>
     <string name="group_sys_privacy_changed">An canza sirri zuwa:</string>

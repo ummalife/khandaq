@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s a rejoint le groupe</string>
     <string name="group_sys_peer_left">%1$s a quitté le groupe (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s a changé de nom</string>
+    <string name="group_sys_peer_changed_photo">%1$s a changé la photo du groupe</string>
+    <string name="group_sys_peer_removed_photo">%1$s a supprimé la photo du groupe</string>
     <string name="group_sys_open_member_menu">Ouvrir le menu de %1$s</string>
     <string name="group_sys_peer_number">Membre %1$d</string>
     <string name="group_sys_privacy_changed">Confidentialité modifiée :</string>

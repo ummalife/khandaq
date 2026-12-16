@@ -39,7 +39,6 @@ import static com.zoffcc.applications.trifa.HelperGeneric.hash_to_bucket;
 import static com.zoffcc.applications.trifa.HelperGeneric.isColorDarkBrightness;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__global_font_size;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__message_paging_num_msgs_per_page;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.CONFERENCE_CHAT_BG_CORNER_RADIUS_IN_PX;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_EMOJI_SIZE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_PAGING_SHOW_OLDER_HASH;
@@ -153,13 +152,15 @@ public class MessageListHolder_paging extends RecyclerView.ViewHolder implements
                     MessageListFragment.current_page_offset =
                             MessageListFragment.current_page_offset - PREF__message_paging_num_msgs_per_page;
                 }
-                MainActivity.message_list_fragment.update_all_messages(false, true, PREF__messageview_paging);
+                // KHANDAQ (ANR, 16.12.2026): the page and the "new" flags on the load's worker (read_front).
+                MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
             }
             else
             {
                 MessageListFragment.current_page_offset =
                         MessageListFragment.current_page_offset + PREF__message_paging_num_msgs_per_page;
-                MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
+                // KHANDAQ (ANR, 16.12.2026): the page and the "new" flags on the load's worker (read_front).
+                MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
             }
         }
         catch (Exception ignored)

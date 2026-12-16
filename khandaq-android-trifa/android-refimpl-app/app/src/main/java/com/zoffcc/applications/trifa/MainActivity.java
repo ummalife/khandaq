@@ -352,7 +352,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10256; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10257; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2922,6 +2922,11 @@ public class MainActivity extends KqActivity
         // Built on ProfileStore's thread, as every step: 33 ms for 50k rows, 128 ms for 200k on a Mac.
         if (new_version == 10256) {
             run_multi_sql("CREATE INDEX IF NOT EXISTS `index_transit_on_Message` ON `Message` (direction + 0, `TRIFA_MESSAGE_TYPE`, `read`, `tox_friendpubkey`)");
+        }
+        // KHANDAQ (docs/GROUP-PHOTO.md section 7): the photo of each group, its state (GroupPhotoBook); the JPEG is in
+        // the encrypted file store. The table starts empty: no group had a photo before.
+        if (new_version == 10257) {
+            run_multi_sql(GroupPhotoBook.SCHEMA_SQL);
         }
     }
 
@@ -9847,6 +9852,8 @@ public class MainActivity extends KqActivity
         // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
         NewMemberHistorySetting.onPeerJoined(group_number, peer_id);
         NewMemberHistoryClient.onPeersChanged(group_number);
+        // KHANDAQ (docs/GROUP-PHOTO.md rule 20): a founder or moderator tells it the group's photo.
+        GroupPhotos.onPeerJoined(group_number, peer_id);
         update_group_in_friendlist(temp_group_identifier);
         update_group_in_groupmessagelist(temp_group_identifier, true);
         // KHANDAQ (0.2.56): history queued to this member just before it came back may be lost; it is
@@ -10206,6 +10213,14 @@ public class MainActivity extends KqActivity
             return;
         }
 
+        // KHANDAQ (docs/GROUP-PHOTO.md): the group's photo, 02 6A to 02 6C, before the mute check: the photo is the
+        // group's, as its topic is (rule 14).
+        if (GroupPhotos.isOurs(data, length))
+        {
+            GroupPhotos.onPacket(group_number, peer_id, data, length);
+            return;
+        }
+
         // check for muted or kicked peers
         if (is_group_muted_or_kicked_peer(group_number, peer_id))
         {
@@ -10426,6 +10441,14 @@ public class MainActivity extends KqActivity
         }
         catch(Exception e)
         {
+        }
+
+        // KHANDAQ (docs/GROUP-PHOTO.md): the group's photo, 02 6A to 02 6C, before the mute check (rule 14), and
+        // before the size check below: a photo is up to 36,741 bytes.
+        if (GroupPhotos.isOurs(data, length))
+        {
+            GroupPhotos.onPacket(group_number, peer_id, data, length);
+            return;
         }
 
         // check for muted or kicked peers

@@ -537,6 +537,8 @@ public class GroupMessageListFragment extends Fragment
     @Nullable
     LogRead read_log(final boolean unread)
     {
+        // KHANDAQ (ANR, 16.12.2026): the members' names and keys the binding of the log asks, read here once.
+        GroupPeerSnapshot.keep(current_group_id);
         final Set<Long> unread_ids = (unread && !group_show_only_files) ? AirUnreadMark.unreadOfGroup(current_group_id)
                                                                          : null;
         // reset "new" flags (DB write) off the UI thread
@@ -911,48 +913,6 @@ public class GroupMessageListFragment extends Fragment
         {
             main_handler_s.post(myRunnable);
         }
-    }
-
-    void update_all_messages(boolean always, boolean paging)
-    {
-        HelperGeneric.logI(TAG, "update_all_messages");
-
-        try
-        {
-            // reset "new" flags for messages -------
-            if (orma != null)
-            {
-                orma.updateGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        is_new(false).execute();
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
-        try
-        {
-            if ((always) || (data_values != null))
-            {
-                // KHANDAQ: no early data_values.clear() — the list is shared with the adapter, and
-                // add_list_clear() needs the old content to detect "nothing changed" and skip the blink.
-                //
-                // One loader for every path (this one, onCreateView and the async open-chat path):
-                // the four query branches that used to live here were copies of it, and an
-                // attachment filter added to the loader alone silently did nothing here.
-                adapter.add_list_clear(load_group_messages_for_display());
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            HelperGeneric.logI(TAG, "data_values:005:EE1:" + e.getMessage());
-        }
-        // KHANDAQ (inbox #46, under a search): closing the search loads the log here (the query's listener).
-        on_log_loaded();
     }
 
     // KHANDAQ (#22): opening a group read+sorted ALL its messages on the UI thread (onResume), which

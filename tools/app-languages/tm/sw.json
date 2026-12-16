@@ -2707,6 +2707,7 @@
    "one": "baiti {1} zaidi ya kikomo: ni mrefu mno kuhifadhiwa",
    "other": "baiti {1} zaidi ya kikomo: ni mrefu mno kuhifadhiwa"
   },
+  "{1} changed the group photo": "{1} amebadilisha picha ya kikundi",
   "{1} changed their name": "{1} amebadilisha jina lake",
   "{1} characters left.": {
    "one": "Imebaki herufi {1}.",
@@ -2851,6 +2852,7 @@
    "other": "jumbe {1} za faragha hazijasomwa"
   },
   "{1} px": "pikseli {1}",
+  "{1} removed the group photo": "{1} ameondoa picha ya kikundi",
   "{1} renamed the group to {2}": "{1} amebadilisha jina la kikundi kuwa {2}",
   "{1} set messages to auto-delete after {2}.": "{1} ameweka jumbe zifutwe kiotomatiki baada ya {2}.",
   "{1} turned off auto-delete.": "{1} amezima kufuta kiotomatiki.",

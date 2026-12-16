@@ -1317,7 +1317,6 @@
 "air_notify_level_no_sender" = "不显示发送者";
 "air_notify_level_normal" = "正常";
 "air_settings_notify_level_note" = "“不显示内容”只显示是谁发来的，不显示内容。“不显示发送者”显示内容，但不显示名字、群组和头像，不过内容本身仍可能透露是谁写的。“关闭”时此个人资料不显示任何通知。";
-"air_settings_notify_level_off_note" = "选择“关闭”时，联系人发来的推送仍可能显示“新消息”，因为 iOS 会显示收到的每条推送。";
 "air_settings_chat_sounds" = "聊天提示音";
 "air_settings_chat_sounds_note" = "在已打开的聊天中发送或收到消息时的提示音";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */

@@ -2737,6 +2737,7 @@
    "one": "{1} byte boven de limiet: te lang om op te slaan",
    "other": "{1} bytes boven de limiet: te lang om op te slaan"
   },
+  "{1} changed the group photo": "{1} heeft de groepsfoto gewijzigd",
   "{1} changed their name": "{1} heeft de naam gewijzigd",
   "{1} characters left.": {
    "one": "Nog {1} teken.",
@@ -2880,6 +2881,7 @@
    "one": "{1} privé ongelezen",
    "other": "{1} privé ongelezen"
   },
+  "{1} removed the group photo": "{1} heeft de groepsfoto verwijderd",
   "{1} renamed the group to {2}": "{1} heeft de groep hernoemd tot {2}",
   "{1} set messages to auto-delete after {2}.": "{1} heeft berichten ingesteld om automatisch te verwijderen na {2}.",
   "{1} turned off auto-delete.": "{1} heeft automatisch verwijderen uitgezet.",

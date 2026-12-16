@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s bergabung ke grup</string>
     <string name="group_sys_peer_left">%1$s keluar dari grup (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s mengganti namanya</string>
+    <string name="group_sys_peer_changed_photo">%1$s mengganti foto grup</string>
+    <string name="group_sys_peer_removed_photo">%1$s menghapus foto grup</string>
     <string name="group_sys_open_member_menu">Buka menu untuk %1$s</string>
     <string name="group_sys_peer_number">Anggota %1$d</string>
     <string name="group_sys_privacy_changed">Privasi diubah menjadi:</string>

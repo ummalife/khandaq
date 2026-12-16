@@ -3482,7 +3482,10 @@
      "everyCaseOfTheReads",
      "everyCaseOfTheWrites"
     ],
-    "ios": []
+    "ios": [
+     "testEveryReadOfTheForwards",
+     "testEveryWriteOfTheForwards"
+    ]
    }
   },
   {
@@ -3496,7 +3499,10 @@
      "theWordsOfTheContractAreTheOnesOfThisPort",
      "aHeaderIsWrittenInWordsEveryClientReads"
     ],
-    "ios": []
+    "ios": [
+     "testTheWordsOfTheForwards",
+     "testTheHeaderLinesThisClientWrites"
+    ]
    }
   },
   {
@@ -3511,7 +3517,11 @@
      "aForwardNamesItsAuthorByTheNameTheyGaveThemselves",
      "ourOwnMessageGoesUnderOurNameAndIntoSavedMessagesWithoutAHeader"
     ],
-    "ios": []
+    "ios": [
+     "testAForwardHandsTheCoreTheHeaderAndTheWords",
+     "testOurOwnNameGoesIntoTheHeaderOfAForwardCleaned",
+     "testSavedMessagesKeepWhoseARowIs"
+    ]
    }
   },
   {
@@ -3524,7 +3534,9 @@
     "desktop": [
      "theWordForYouIsShownAndNeverWritten"
     ],
-    "ios": []
+    "ios": [
+     "testOurWordForUsIsShownOverOursAndNeverWritten"
+    ]
    }
   },
   {
@@ -3540,7 +3552,10 @@
      "aServiceLineAndAnAuthorNobodyConfirmedGoAsOfNobody",
      "theTitleOfAGroupGoesIntoSavedMessagesOnly"
     ],
-    "ios": []
+    "ios": [
+     "testAServiceLineOfAGroupGoesAsOfNobody",
+     "testSavedMessagesKeepWhoseARowIs"
+    ]
    }
   },
   {
@@ -3555,7 +3570,11 @@
      "aKeptForwardStandsAtTheSideOfWhomItNamesAndInTheirRun",
      "theLineOverAForwardSaysWhomItsHeaderNames"
     ],
-    "ios": []
+    "ios": [
+     "testTheSideOfARowOfSavedMessages",
+     "testWhatSavedMessagesKeepOfOnePersonStandsInTheirRun",
+     "testEveryReadOfTheForwards"
+    ]
    }
   },
   {

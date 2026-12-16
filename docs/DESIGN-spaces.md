@@ -722,8 +722,10 @@ second space's profile.
 - This changes the peer-to-peer push address, so it goes in stages by `PUSH_AUTH_ROLLOUT.md`:
   - **R1:** the relay serves `/route` and `wake?r=`; every client accepts the new shape from contacts (and the call
     kind of 9.4 in a preview). Nothing publishes it yet.
-  - **R2:** once the accept share of the fleet meets the rollout's bar, phones publish route ids: the main space
-    replaces its token address with one, and the second space registers push only this way.
+  - **R2:** phones publish route ids per contact (WAKE.md 2.1): a contact that says it wakes a route address
+    (packet 190/04) gets the space's route address in place of the token address; the others keep the main
+    space's token address and get nothing from the second space, which registers push only this way. Until
+    16 December 2026 R2 waited for the accept share of the fleet, which the relay cannot measure.
   - **R3:** when no contact still sends wakes to a token address (measured at the relay), the old `/toxfcm/fcm.php`
     shape is turned off.
   These are the three steps `PUSH_AUTH_ROLLOUT.md` already plans for moving from `/toxfcm/fcm.php` to `/wake`
@@ -734,9 +736,12 @@ second space's profile.
 - iOS: the notification extension cannot hide a push it received (that needs Apple's filtering entitlement), which is
   one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
   preview tells which); a wake without a preview shows the relay's generic text. Until the route ids of R2 the main
-  space at off still gives its token address to contacts, so a push from one shows "Khandaq", "New message" (I6).
-  Apple's `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension
-  drop such a push at off; it is not requested, which is the owner's call.
+  space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
+  address and deletes its push token (SEC-05, both phones since 16 December 2026): the address contacts hold then
+  wakes nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Android
+  also drops a notification message that still comes at off before the FCM SDK draws it. Apple's
+  `com.apple.developer.usernotifications.filtering` entitlement, granted on request, would let the extension drop a
+  push at off; it is not requested, which is the owner's call.
 - Group wakes (packets 190/02, 190/03) are per space as the push address is.
 
 ## 11. A forgotten PIN

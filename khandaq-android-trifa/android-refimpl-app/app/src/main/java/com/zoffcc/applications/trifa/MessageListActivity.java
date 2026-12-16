@@ -115,7 +115,6 @@ import static com.zoffcc.applications.trifa.HelperMsgNotification.change_msg_not
 import static com.zoffcc.applications.trifa.MainActivity.CallingWaitingActivity_ID;
 import static com.zoffcc.applications.trifa.MainActivity.launch_outgoing_calling_activity;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_eac_delay_ms;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_incognito_keyboard;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__use_software_aec;
 import static com.zoffcc.applications.trifa.HelperGeneric.clear_audio_play_buffers;
@@ -412,8 +411,8 @@ public class MessageListActivity extends KqActivity
                             show_only_files = false;
                             MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
                             search_messages_text = null;
-                            MainActivity.message_list_fragment.update_all_messages(false, false,
-                                                                                   PREF__messageview_paging);
+                            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+                            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
                         }
                         else if ((id == 1) || (id == 2) || (id == 3))
                         {
@@ -428,8 +427,8 @@ public class MessageListActivity extends KqActivity
                                               : ((id == 2) ? MessageListFragment.ATTACH_AUDIO
                                                            : MessageListFragment.ATTACH_VOICE);
                             search_messages_text = null;
-                            MainActivity.message_list_fragment.update_all_messages(false, false,
-                                                                                   PREF__messageview_paging);
+                            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+                            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
                         }
                     }
                     catch (Exception e2)
@@ -1492,7 +1491,9 @@ public class MessageListActivity extends KqActivity
                     resolve_friend_for_chat();
                     if (friendnum >= 0 || FavoritesChatHelper.isFavoritesChat(get_friend_pubkey()))
                     {
-                        MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
+                        // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front); the
+                        // flags' write here on the main thread waited 1.6 s for a long write on an emulator.
+                        MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
                     }
                 }
             }
@@ -2351,28 +2352,31 @@ public class MessageListActivity extends KqActivity
             // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again on the row as it is now and
             // takes its way: a note here, at any length (Khandaq Testers 8253); a text that never left where it
             // waits, within a new message's limit; one that reached them as the packet (isDirectEditTooLong).
-            final HelperMessageEdit.SaveOutcome outcome = HelperMessageEdit.saveDirectEdit(
-                    tox_friend_by_public_key__wrapper(friend_pubkey), edited, newText);
-            if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
-                return; // edit mode stays active so the user can shorten the text
-            }
-            final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
-            if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
-            {
-                HelperGeneric.clear_chat_input_field(ml_new_message);
-            }
-            else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
-            {
-                // Nothing went, the edit ended: the field keeps the words, to send as a new message.
-                AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
-                        HelperMessageEdit.directEditFacts(em, System.currentTimeMillis()))), false);
-            }
-            else
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
-            }
+            // KHANDAQ (ANR, 16.12.2026): the Save runs on its own thread (HelperMessageEdit.SAVE_THREAD), and its
+            // outcome comes here while this edit is open; it waited on the main thread for the queue of waiting texts
+            // (AirChatPanel.UNSENT_LOCK) and the database.
+            HelperMessageEdit.saveDirectEditLater(this, friend_pubkey, edited, newText, outcome -> {
+                if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
+                    return; // edit mode stays active so the user can shorten the text
+                }
+                final com.zoffcc.applications.sorm.Message em = ChatReplyPreviewController.consumeEditDirect();
+                if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
+                {
+                    HelperGeneric.clear_chat_input_field(ml_new_message);
+                }
+                else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (em != null))
+                {
+                    // Nothing went, the edit ended: the field keeps the words, to send as a new message.
+                    AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
+                            HelperMessageEdit.directEditFacts(em, System.currentTimeMillis()))), false);
+                }
+                else
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
+                }
+            });
             return;
         }
 
@@ -3977,7 +3981,8 @@ public class MessageListActivity extends KqActivity
             show_only_files = (kind != MessageListFragment.ATTACH_ALL);
             MessageListFragment.attachment_filter_kind = kind;
             search_messages_text = null;
-            MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
+            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
         }
         catch (Exception e)
         {
@@ -3998,7 +4003,8 @@ public class MessageListActivity extends KqActivity
             show_only_files = true;
             MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
             search_messages_text = null;
-            MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
+            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
         }
         catch (Exception e)
         {

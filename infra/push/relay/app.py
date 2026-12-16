@@ -2025,6 +2025,14 @@ def _one_log_line(text: str) -> str:
     return (text or "").replace("\r", "\\r").replace("\n", "\\n")
 
 
+# KHANDAQ (SEC-05): FCM's own word that the token is no longer registered: the device deleted it (a phone whose
+# main space is at notification level off does, DESIGN-spaces.md 10) or the app is gone from it. The prefix is
+# _fcm_v1_post's, written before any redaction; a redaction can only take a match away (a 502), never make one.
+# Only this errorCode: a 404 without it (a wrong FCM_PROJECT_ID) says nothing of the token, and as a 410 it would
+# make every address of every device dead at every sender.
+_FCM_TOKEN_GONE = "FCM v1 HTTP 404 [UNREGISTERED]"
+
+
 def _wake_send_failed(client_ip: str, detail: str):
     """The answer to a wake whose send failed; `detail` must already be redacted."""
     # KHANDAQ (0.2.64, CodeQL py/log-injection): `detail` is FCM's response or an exception text, and the
@@ -2039,6 +2047,10 @@ def _wake_send_failed(client_ip: str, detail: str):
     # `auth failed: [Errno 13] Permission denied: '/run/secrets/firebase-sa.json'`: an internal
     # path and the precise failure mode, handed out for free. Nothing about the upstream error
     # belongs on the far side of this boundary; the operator reads it in the line above.
+    if detail.startswith(_FCM_TOKEN_GONE):
+        # KHANDAQ (SEC-05): the device's answer, not a failure of ours: 410 makes the address dead at the sender
+        # until a new packet 181 (WAKE.md W7), where a 502 used up a slot and had it wake the address again.
+        return jsonify({"error": "gone"}), 410
     return jsonify({"error": "upstream send failed"}), 503 if "not configured" in detail else 502
 
 

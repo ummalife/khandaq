@@ -89,9 +89,6 @@ import static com.zoffcc.applications.trifa.MainActivity.context_s;
 import static com.zoffcc.applications.trifa.MainActivity.main_activity_s;
 import static com.zoffcc.applications.trifa.MainActivity.group_message_list_activity;
 import static com.zoffcc.applications.trifa.MainActivity.main_handler_s;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages_incoming_file;
-import static com.zoffcc.applications.trifa.MainActivity.selected_group_messages_text_only;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_by_chat_id;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_chat_id;
 import static com.zoffcc.applications.trifa.MainActivity.tox_group_get_name;
@@ -144,7 +141,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTIO
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_FILENAME_BYTES;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_PEERNAME_BYTES;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TOX_NGC_HISTORY_SYNC_MAX_SECONDS_BACK;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_FT_DIRECTION.TRIFA_FT_DIRECTION_INCOMING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
@@ -902,7 +898,12 @@ public class HelperGroup
     static String group_peer_name_from_records(final String group_identifier, final String group_peer_pubkey)
     {
         String default_name = "";
-        final GroupPeerDB peer_from_db = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
+        // KHANDAQ (ANR, 16.12.2026): the member's row from the group's snapshot (GroupPeerSnapshot), read by the load
+        // of its log on its worker; a binding of the log asks the table only without one.
+        final GroupPeerSnapshot members = GroupPeerSnapshot.of(group_identifier);
+        final GroupPeerDB peer_from_db = (members != null) ? members.row(group_identifier, group_peer_pubkey)
+                                                           : lookup_group_peer_by_pubkey(group_identifier,
+                                                                                         group_peer_pubkey);
         if (peer_from_db != null)
         {
             final String picked = pick_non_hex_group_peer_name(peer_from_db.peer_name, group_peer_pubkey);
@@ -4539,6 +4540,7 @@ public class HelperGroup
                             tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                             peer_name(resolved_name).
                             execute();
+                    GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
                 }
                 return;
             }
@@ -4572,6 +4574,7 @@ public class HelperGroup
             p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
+            GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
         }
         catch (Exception e)
         {
@@ -4742,6 +4745,7 @@ public class HelperGroup
                         group_identifierEq(group_identifier.toLowerCase()).
                         tox_group_peer_pubkeyEq(db_peer.tox_group_peer_pubkey).
                         execute();
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
                 group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, db_peer.tox_group_peer_pubkey));
             }
         }
@@ -5307,6 +5311,7 @@ public class HelperGroup
                         group_identifierEq(group_identifier.toLowerCase()).
                         tox_group_peer_pubkeyEq(row.tox_group_peer_pubkey).
                         execute();
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
             }
         }
         group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, pubkey));
@@ -5521,36 +5526,40 @@ public class HelperGroup
         }
     }
 
-    static void delete_group_all_files(final String group_identifier)
+    /**
+     * KHANDAQ (16.12.2026): the files of every file message of a deleted group, a member's in the encrypted store and
+     * the copy made of one of ours for sending, each passed to {@code deleteFiles} once, here and now, while their rows
+     * still say where they are. It took every second incoming file only (two {@code next()} a turn), never our copies,
+     * and handed them to the task of a selection in the chat, which raced the thread of
+     * {@code delete_group_all_messages} and found no row of the ones it deleted first: a deleted group left its files
+     * on the device. The person's own originals are never touched ({@code MainActivity.delete_files_of_group_message}).
+     */
+    static void delete_group_all_files(final String group_identifier,
+                                       final java.util.function.Consumer<GroupMessage> deleteFiles)
     {
+        final List<GroupMessage> rows;
         try
         {
-            Iterator<com.zoffcc.applications.sorm.GroupMessage> i1 = orma.selectFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).
-                    directionEq(TRIFA_FT_DIRECTION_INCOMING.value).
+            rows = orma.selectFromGroupMessage().group_identifierEq(group_identifier.toLowerCase()).
                     TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).
-                    toList().iterator();
-            selected_group_messages.clear();
-            selected_group_messages_text_only.clear();
-            selected_group_messages_incoming_file.clear();
-
-            while (i1.hasNext())
-            {
-                try
-                {
-                    MainActivity.selected_group_messages.add(i1.next().id);
-                    MainActivity.selected_group_messages_incoming_file.add(i1.next().id);
-                }
-                catch (Exception e2)
-                {
-                    e2.printStackTrace();
-                }
-            }
-
-            HelperConference.delete_selected_group_messages(MainActivity.main_activity_s, false, "deleting Messages ...");
+                    orderByIdAsc().
+                    toList();
         }
         catch (Exception e)
         {
             e.printStackTrace();
+            return;
+        }
+        for (final GroupMessage row : rows)
+        {
+            try
+            {
+                deleteFiles.accept(row);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
         }
     }
 
@@ -5561,6 +5570,8 @@ public class HelperGroup
             @Override
             public void run()
             {
+                // KHANDAQ (16.12.2026): the group's files first, on this thread, before their rows go.
+                delete_group_all_files(group_identifier, MainActivity::delete_files_of_group_message);
                 try
                 {
                     HelperGeneric.logI(TAG, "group_conference_all_messages:del");
@@ -5590,6 +5601,8 @@ public class HelperGroup
             ProfileAppearance.chatGone(group_identifier);
             // KHANDAQ (inbox #123): and the place the group was left at (DESIGN-resume-position.md section 5).
             ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
+            // KHANDAQ (docs/GROUP-PHOTO.md rule 30): and its photo, the state and the JPEG.
+            GroupPhotos.groupGone(group_identifier);
         }
         catch (Exception e)
         {
@@ -5699,6 +5712,7 @@ public class HelperGroup
                     // KHANDAQ (inbox #105): a member toxcore lists (it comes with its peer id) is seen now.
                     last_update_timestamp(peerid >= 0 ? System.currentTimeMillis() : existing.last_update_timestamp).
                     execute();
+            GroupPeerSnapshot.renamed(existing.peer_name, peer_name); // KHANDAQ (ANR, 16.12.2026): and the snapshot
         }
         catch (Exception ignored)
         {
@@ -5843,6 +5857,7 @@ public class HelperGroup
             try
             {
                 orma.insertIntoGroupPeerDB(p);
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
             }
             catch (Exception insert_error)
             {
@@ -6519,6 +6534,27 @@ public class HelperGroup
     {
         return group_member_line(GroupSystemLine.Kind.RENAMED, resolveGroupPeerKey(group_number, peer_id),
                                  resolveGroupPeerLabel(group_number, peer_id), 0);
+    }
+
+    /**
+     * KHANDAQ (docs/GROUP-PHOTO.md rule 37): "%1$s changed the group photo." or "... removed ...", for a change a
+     * founder or moderator sent to the group and this device took, or our own (peer_id below 0): a service line of
+     * this device alone, shown and hidden with the others.
+     */
+    static void add_group_photo_line(final String group_identifier, final long group_number, final long peer_id,
+                                     final boolean removed)
+    {
+        try
+        {
+            final long peer = peer_id >= 0 ? peer_id : MainActivity.tox_group_self_get_peer_id(group_number);
+            add_system_message_to_group_chat(group_identifier, group_member_line(
+                    removed ? GroupSystemLine.Kind.PHOTO_REMOVED : GroupSystemLine.Kind.PHOTO_CHANGED,
+                    resolveGroupPeerKey(group_number, peer), resolveGroupPeerLabel(group_number, peer), 0));
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "add_group_photo_line:EE:" + e.getMessage());
+        }
     }
 
     private static String resolveGroupPeerLabel(final long group_number, final long peer_id)

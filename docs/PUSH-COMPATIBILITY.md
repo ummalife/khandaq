@@ -73,12 +73,12 @@ if the number reaches zero sooner; later requires saying why.
 
 ## Route ids (task 18)
 
-A route id replaces the device token in the push address a contact holds ([PUSH_RELAY.md](PUSH_RELAY.md) "Route
-ids"). It goes by the stages R1 to R3 of [PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md): the clients accept first,
-publish once the accepting builds meet the bar there, and token addresses are turned off when
-`emission_paths.token_address_pct` stays at 0. The signature is unchanged except that the route id stands where
-the token stood, so HMAC adoption and capability adoption are read as before; route wakes are counted under the
-path `route`.
+A route id replaces the device token in the push address a contact holds ([PUSH_RELAY.md](PUSH_RELAY.md) "Route ids").
+It goes by the stages R1 to R3 of [PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md): the clients accept first, publish to
+each contact that says it wakes a route address (packet 190/04, [WAKE.md](WAKE.md) 2.1), and token addresses are
+turned off when `emission_paths.token_address_pct` stays at 0. The signature is unchanged except that the route id
+stands where the token stood, so HMAC adoption and capability adoption are read as before; route wakes are counted
+under the path `route`.
 
 ## What is deployed right now
 

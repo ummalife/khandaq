@@ -101,13 +101,15 @@ public final class WakePush
         }
     }
 
-    private static boolean notificationsWanted(final Context context)
+    static boolean notificationsWanted(final Context context)
     {
         try
         {
             // The key MainActivity reads PREF__notification from; this process may not have run it yet.
+            // KHANDAQ (SEC-05; DESIGN-spaces.md 9.2): and the level not Off, which shows nothing.
             return PreferenceManager.getDefaultSharedPreferences(context).getBoolean("notifications_new_message",
                                                                                      true) &&
+                   !PushOff.mainLevelOff(context) &&
                    NotificationManagerCompat.from(context).areNotificationsEnabled();
         }
         catch (Exception e)

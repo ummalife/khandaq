@@ -2760,6 +2760,7 @@
    "one": "{1} octet de trop : trop long pour être enregistré",
    "other": "{1} octets de trop : trop long pour être enregistré"
   },
+  "{1} changed the group photo": "{1} a changé la photo du groupe",
   "{1} changed their name": "{1} a changé de nom",
   "{1} characters left.": {
    "many": "{1} caractères restants.",
@@ -2926,6 +2927,7 @@
    "one": "{1} message privé non lu",
    "other": "{1} messages privés non lus"
   },
+  "{1} removed the group photo": "{1} a supprimé la photo du groupe",
   "{1} renamed the group to {2}": "{1} a renommé le groupe en {2}",
   "{1} set messages to auto-delete after {2}.": "{1} a activé la suppression automatique des messages après {2}.",
   "{1} turned off auto-delete.": "{1} a désactivé la suppression automatique.",

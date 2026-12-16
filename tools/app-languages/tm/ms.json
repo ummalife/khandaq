@@ -2678,6 +2678,7 @@
   "{1} bytes over the limit: too long to save": {
    "other": "{1} bait melebihi had: terlalu panjang untuk disimpan"
   },
+  "{1} changed the group photo": "{1} menukar foto kumpulan",
   "{1} changed their name": "{1} menukar namanya",
   "{1} characters left.": {
    "other": "{1} aksara lagi."
@@ -2793,6 +2794,7 @@
    "other": "{1} mesej peribadi belum dibaca"
   },
   "{1} px": "{1} piksel",
+  "{1} removed the group photo": "{1} mengalih keluar foto kumpulan",
   "{1} renamed the group to {2}": "{1} menamakan semula kumpulan kepada {2}",
   "{1} set messages to auto-delete after {2}.": "{1} menetapkan mesej dipadam secara automatik selepas {2}.",
   "{1} turned off auto-delete.": "{1} mematikan padam automatik.",

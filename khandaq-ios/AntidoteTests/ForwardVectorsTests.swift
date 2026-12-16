@@ -591,6 +591,26 @@ final class ForwardVectorsTests: XCTestCase {
         XCTAssertEqual(bed.chats.sent, ["\u{21AA} Forwarded from Amina\nSalam", "\u{21AA} Forwarded from Yusuf\nSalam"])
     }
 
+    /// KHANDAQ (17.12.2026, "nobody" of tools/forwards): a service line of a group, which Select may pick, names no
+    /// member and is not ours: it goes as of nobody, "Forwarded" to people and with the group into Saved Messages, never
+    /// under our name.
+    func testAServiceLineOfAGroupGoesAsOfNobody() throws {
+        let words = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        words.text = "Amina joined the group"
+        let line = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        line.dateInterval = 1_795_870_000
+        line.groupSystemMessage = true
+        line.messageText = words
+        XCTAssertFalse(line.isOutgoing(), "a service line is ours")
+        let source = MessageForwarder.forwardSource(of: line, ownName: "Yusuf", inSavedMessages: false, isGroup: true,
+                                                    groupTitle: "Lessons", withholdsAuthor: false, friend: { _ in nil })
+        for (toSaved, header) in [(false, "\u{21AA} Forwarded"), (true, "\u{21AA} Forwarded \u{00B7} Lessons")] {
+            let goes = try XCTUnwrap(MessageForwarder.forwardedText(line, source: source, toSaved: toSaved, language: "en"))
+            XCTAssertEqual(goes.header, header, "into Saved Messages: \(toSaved)")
+            XCTAssertEqual(goes.words, "Amina joined the group")
+        }
+    }
+
     // MARK: - Helpers
 
     /// A row of `text`: ours, the person's, or a member's of a group (relayed when nobody confirmed its author).

@@ -649,6 +649,7 @@ private:
     void restoreLeftGroups();
     void removeFriend(Friend* f, bool fake = false);
     void forgetFriend(const Friend& f, bool removeHistory);
+    void forgetAndDropFriend(Friend* f, bool removeHistory);
     void dropFriend(Friend* f, bool fake);
     void blockFriend(const ToxPk& friendPk);
     /** Remove, confirmed in the dossier: the contact and the conversation, without a second

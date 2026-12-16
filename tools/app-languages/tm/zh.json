@@ -2818,6 +2818,7 @@
   "{1} bytes over the limit: too long to save": {
    "other": "超出上限 {1} 字节：无法保存"
   },
+  "{1} changed the group photo": "{1}更换了群组照片",
   "{1} changed their name": "{1}修改了名称",
   "{1} characters left.": "还差 {1} 个字符。",
   "{1} characters missing": "还差 {1} 个字符",
@@ -2895,6 +2896,7 @@
   "{1} photos": "{1} 张照片",
   "{1} private unread": "{1}条私信未读",
   "{1} px": "{1} 像素",
+  "{1} removed the group photo": "{1}移除了群组照片",
   "{1} renamed the group to {2}": "{1} 将群组名称改为 {2}",
   "{1} set messages to auto-delete after {2}.": "{1} 将消息设置为 {2}后自动删除。",
   "{1} turned off auto-delete.": "{1} 关闭了自动删除。",

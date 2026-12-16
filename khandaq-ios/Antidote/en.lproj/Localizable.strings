@@ -1334,7 +1334,6 @@
 "air_notify_level_no_sender" = "No sender name";
 "air_notify_level_normal" = "Normal";
 "air_settings_notify_level_note" = "No text names who wrote and keeps the words out. No sender name shows the words without the name, the group or the photo, though the words themselves can tell who wrote them. Off shows nothing for this profile.";
-"air_settings_notify_level_off_note" = "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.";
 "air_settings_chat_sounds" = "Sounds in chat";
 "air_settings_chat_sounds_note" = "A sound when you send or receive a message in an open chat";
 /* KHANDAQ (sound sets, 30.11.2026): docs/SOUNDS.md, rule 9 and "Sound sets" */

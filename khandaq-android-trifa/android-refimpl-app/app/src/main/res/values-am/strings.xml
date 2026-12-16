@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s ቡድኑን ተቀላቅለዋል</string>
     <string name="group_sys_peer_left">%1$s ከቡድኑ ወጥተዋል (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s ስማቸውን ቀይረዋል</string>
+    <string name="group_sys_peer_changed_photo">%1$s የቡድኑን ፎቶ ቀይረዋል</string>
+    <string name="group_sys_peer_removed_photo">%1$s የቡድኑን ፎቶ አስወግደዋል</string>
     <string name="group_sys_open_member_menu">የ%1$s ምናሌን ክፈት</string>
     <string name="group_sys_peer_number">አባል %1$d</string>
     <string name="group_sys_privacy_changed">ግላዊነት ተቀይሯል፦</string>

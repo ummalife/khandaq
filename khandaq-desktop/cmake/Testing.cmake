@@ -158,6 +158,8 @@ auto_test(persistence/dbupgrade dbTo11 "" "dbutility_library")
 auto_test(persistence offlinemsgengine "" "")
 auto_test(persistence outbox "" "")
 auto_test(persistence history "" "")
+# KHANDAQ (16.12.2026): and where the widget deletes a group (GROUP-SETTINGS.md section 8, rule 5).
+target_compile_definitions(test_history PRIVATE KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 auto_test(persistence profilefile "" "")
 auto_test(persistence profileremove "" "")
 # KHANDAQ (task 16, stage 3, part 3): the folder of a profile's photos, its owner file, its backup mark and the sweep.

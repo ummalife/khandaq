@@ -2145,3 +2145,156 @@ final class GroupSendWireTox: NSObject {
         return body()
     }
 }
+
+// MARK: - The files of a group go with it
+
+/**
+ KHANDAQ (16.12.2026): a group deleted on this device takes its files with it: the folder its members' files came
+ into, with what of one was still coming, and the copies of ours in the folder of uploads; a cleared history takes the
+ files of its messages. Nothing took them: the sweep of files (scheduleFilesCleanup) passes over the folder "group", so
+ a group deleted here left every photo, video and file of it on the device. The folder of another group stays, and so
+ does a file a message of another chat still holds.
+ */
+final class GroupDeleteFilesTests: XCTestCase {
+    private static let groupId = String(repeating: "D4", count: 32)
+    private static let otherId = String(repeating: "E5", count: 32)
+    private static let author = String(repeating: "A1", count: 32)
+
+    private var directory: URL?
+    private var realmManager: OCTRealmManager?
+    private var source: MemberPacketsDataSource?
+    private var groups: OCTSubmanagerGroups?
+    private var chat: OCTChat?
+    private var other: OCTChat?
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("group-delete-files-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        self.directory = directory
+        let realmManager = try XCTUnwrap(try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+            .init(databaseFileURL: directory.appendingPathComponent("profile.realm"), encryptionKey: nil))
+        self.realmManager = realmManager
+        chat = realmManager.getOrCreateGroupChat(withGroupNumber: 3, chatIdHex: Self.groupId, groupName: "Hiking club",
+                                                 privacyState: .private)
+        other = realmManager.getOrCreateGroupChat(withGroupNumber: 4, chatIdHex: Self.otherId, groupName: "Book club",
+                                                  privacyState: .private)
+        let source = MemberPacketsDataSource(tox: NSObject(), realmManager: realmManager,
+                                             folder: directory.appendingPathComponent("files").path)
+        self.source = source
+        let impl = try GroupTestBed.appClass("OCTSubmanagerGroupsImpl", as: OCTSubmanagerGroupsImpl.Type.self).init()
+        impl.setValue(source, forKey: "dataSource")
+        groups = impl as AnyObject as? OCTSubmanagerGroups
+    }
+
+    override func tearDown() {
+        groups = nil
+        chat = nil
+        other = nil
+        source = nil
+        realmManager = nil
+        if let directory = directory {
+            try? FileManager.default.removeItem(at: directory)
+        }
+        super.tearDown()
+    }
+
+    func testADeletedGroupTakesItsFilesAndItsFolder() throws {
+        let chat = try XCTUnwrap(self.chat)
+        let other = try XCTUnwrap(self.other)
+        let folder = try self.folder(of: Self.groupId)
+        let theirs = try memberFile("photo.jpg", in: chat)
+        let ours = try ourFile("video.mp4", in: chat)
+        let coming = try write(folder + "/.0f0f0f0f.part")
+        let elsewhere = try memberFile("photo.jpg", in: other)
+
+        try XCTUnwrap(groups).removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
+
+        XCTAssertTrue(chat.isInvalidated, "the group's chat goes")
+        XCTAssertFalse(exists(theirs), "a member's file")
+        XCTAssertFalse(exists(ours), "the copy of ours")
+        XCTAssertFalse(exists(coming), "what of a member's file still came")
+        XCTAssertFalse(exists(folder), "the group's folder")
+        XCTAssertTrue(exists(elsewhere), "a file of the same name in another group")
+        XCTAssertEqual(try rows(in: other), 1)
+    }
+
+    func testAFileAMessageOfAnotherChatHoldsStays() throws {
+        let chat = try XCTUnwrap(self.chat)
+        let other = try XCTUnwrap(self.other)
+        let folder = try self.folder(of: Self.groupId)
+        let theirs = try memberFile("photo.jpg", in: chat)
+        let held = try memberFile("plan.pdf", in: chat)
+        _ = try XCTUnwrap(realmManager).addMessage(withFileNumber: 0, fileType: .ready, fileSize: 3, fileName: "plan.pdf",
+                                                   filePath: held, fileUTI: nil, chat: other, sender: nil)
+
+        try XCTUnwrap(groups).removeAllMessages(in: chat, removeChat: true, leaveGroup: false)
+
+        XCTAssertFalse(exists(theirs))
+        XCTAssertTrue(exists(held), "a message of another chat still holds it")
+        XCTAssertTrue(exists(folder), "and the folder it lies in")
+    }
+
+    func testAClearedHistoryTakesTheFilesOfItsMessages() throws {
+        let chat = try XCTUnwrap(self.chat)
+        let folder = try self.folder(of: Self.groupId)
+        let theirs = try memberFile("photo.jpg", in: chat)
+        let ours = try ourFile("video.mp4", in: chat)
+        let coming = try write(folder + "/.0f0f0f0f.part")
+
+        try XCTUnwrap(groups).removeAllMessages(in: chat, removeChat: false, leaveGroup: false)
+
+        XCTAssertFalse(chat.isInvalidated, "the group stays")
+        XCTAssertEqual(try rows(in: chat), 0)
+        XCTAssertFalse(exists(theirs))
+        XCTAssertFalse(exists(ours))
+        XCTAssertTrue(exists(coming), "a file of the group that still comes has no message to go with")
+    }
+
+    // MARK: - Helpers
+
+    /// The folder a member's files of the group come into (groupFilesDirectoryForChatIdHex:).
+    private func folder(of chatIdHex: String) throws -> String {
+        return try XCTUnwrap(directory).appendingPathComponent("files/group/\(chatIdHex.lowercased())").path
+    }
+
+    /// A member's file in the group's folder, with its row as the history of the group stores it.
+    private func memberFile(_ name: String, in chat: OCTChat) throws -> String {
+        let path = try write(try folder(of: try XCTUnwrap(chat.groupChatIdHex)) + "/" + name)
+        _ = try XCTUnwrap(try XCTUnwrap(realmManager).addGroupSyncedMessage(withFileName: name, fileSize: 3, filePath: path,
+                                                                            fileType: .ready, chat: chat, peerId: 0,
+                                                                            peerName: "Amina",
+                                                                            senderPubkeyHex: Self.author, fileUTI: nil,
+                                                                            groupMsgIdHashHex: nil,
+                                                                            dateInterval: Date().timeIntervalSince1970))
+        return path
+    }
+
+    /// The copy of a file of ours for sending, in the folder of uploads (groupUploadsDirectory), with its row.
+    private func ourFile(_ name: String, in chat: OCTChat) throws -> String {
+        let path = try write(try XCTUnwrap(directory).appendingPathComponent("files/group/\(name)").path)
+        _ = try XCTUnwrap(realmManager).addMessage(withFileNumber: 0, fileType: .ready, fileSize: 3, fileName: name,
+                                                   filePath: path, fileUTI: nil, chat: chat, sender: nil)
+        return path
+    }
+
+    private func write(_ path: String) throws -> String {
+        try FileManager.default.createDirectory(atPath: (path as NSString).deletingLastPathComponent,
+                                                withIntermediateDirectories: true, attributes: nil)
+        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: Data([1, 2, 3])))
+        return path
+    }
+
+    private func exists(_ path: String) -> Bool {
+        return FileManager.default.fileExists(atPath: path)
+    }
+
+    private func rows(in chat: OCTChat) throws -> Int {
+        let rowClass: AnyClass = try GroupTestBed.appClass("OCTMessageAbstract", as: AnyClass.self)
+        let results = try XCTUnwrap(realmManager).objects(with: rowClass,
+                                                          predicate: NSPredicate(format: "chatUniqueIdentifier == %@",
+                                                                                 chat.uniqueIdentifier))
+        return Int(results?.count ?? 0)
+    }
+}

@@ -52,7 +52,6 @@ import com.vanniktech.emoji.listeners.OnEmojiPopupShownListener;
 import com.vanniktech.emoji.listeners.OnSoftKeyboardCloseListener;
 import com.vanniktech.emoji.listeners.OnSoftKeyboardOpenListener;
 import com.zoffcc.applications.sorm.ConferenceMessage;
-import com.zoffcc.applications.sorm.FriendList;
 
 import androidx.annotation.Px;
 import androidx.appcompat.view.ActionMode;
@@ -1099,44 +1098,10 @@ public class ConferenceMessageListActivity extends KqActivity
                                     try
                                     {
                                         ConferenceCustomDrawerPeerItem new_item = null;
-                                        FriendList fl_temp = null;
-                                        boolean have_avatar_for_pubkey = false;
-
-                                        try
-                                        {
-                                            fl_temp = (FriendList) orma.selectFromFriendList().
-                                                    tox_public_key_stringEq(peer_pubkey).toList().get(0);
-
-                                            if ((fl_temp.avatar_filename != null) && (fl_temp.avatar_pathname != null))
-                                            {
-                                                info.guardianproject.iocipher.File f1 = null;
-                                                try
-                                                {
-                                                    f1 = new info.guardianproject.iocipher.File(
-                                                            fl_temp.avatar_pathname + "/" + fl_temp.avatar_filename);
-                                                    if (f1.length() > 0)
-                                                    {
-                                                        have_avatar_for_pubkey = true;
-                                                    }
-                                                }
-                                                catch (Exception e)
-                                                {
-                                                    e.printStackTrace();
-                                                }
-                                            }
-                                            else
-                                            {
-                                                have_avatar_for_pubkey = false;
-                                                fl_temp = null;
-                                            }
-                                        }
-                                        catch (Exception e)
-                                        {
-                                            // e.printStackTrace();
-                                            have_avatar_for_pubkey = false;
-                                            // Log.i(TAG, "have_avatar_for_pubkey:00a04:" + have_avatar_for_pubkey);
-                                            fl_temp = null;
-                                        }
+                                        // KHANDAQ (ANR, 16.12.2026): no friend row and no stat of their photo here, on the
+                                        // main thread, for each member who comes: the item never read what they
+                                        // gave (have_avatar_for_pubkey); its row looks its photo up off the main
+                                        // thread itself (fill_drawer_peer_icon).
 
                                         try
                                         {
@@ -1146,7 +1111,7 @@ public class ConferenceMessageListActivity extends KqActivity
                                                                                 offline ? R.color.kq_danger_fill
                                                                                         : R.color.kq_live_fill);
 
-                                            new_item = new ConferenceCustomDrawerPeerItem(have_avatar_for_pubkey,
+                                            new_item = new ConferenceCustomDrawerPeerItem(false,
                                                                                           peer_pubkey).
                                                     withIdentifier(peernum).
                                                     withName(name3).

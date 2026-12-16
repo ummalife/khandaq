@@ -29,6 +29,8 @@ import java.sql.Statement;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.Assert.assertEquals;
@@ -220,6 +222,57 @@ public class ReaderConnectionTest
         offMain(() -> db.selectFromMessage().tox_friendpubkeyEq("C3").toList());
         assertEquals(reads, reader.made.size());
         assertEquals(writes + 1, writer.made.size());
+    }
+
+    @Test(timeout = 20_000L)
+    public void a_transfer_read_on_the_reader_does_not_wait_for_a_raw_statement() throws Exception
+    {
+        openReader();
+        // A raw statement of another thread (run_multi_sql) holds the global write lock while it writes; at most
+        // 3 s here, so a read that waits for it still ends.
+        final CountDownLatch held = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        final Thread raw = new Thread(() -> {
+            OrmaDatabase.orma_global_writeLock.lock();
+            try
+            {
+                held.countDown();
+                release.await(3, TimeUnit.SECONDS);
+            }
+            catch (InterruptedException ignored)
+            {
+            }
+            finally
+            {
+                OrmaDatabase.orma_global_writeLock.unlock();
+            }
+        }, "test-raw-write");
+        raw.start();
+        assertTrue(held.await(10, TimeUnit.SECONDS));
+        final Thread beside;
+        try
+        {
+            // MainActivity's resume of stalled transfers, on the main thread: read on the reader, with no wait.
+            final long t0 = System.nanoTime();
+            assertEquals(1, db.selectFromFiletransfer().directionEq(0).toList().size());
+            db.selectFromFiletransfer().count();
+            final long waited = (System.nanoTime() - t0) / 1_000_000L;
+            assertTrue("the main thread's transfer read waited " + waited + " ms for a raw statement", waited < 1000L);
+            assertTrue(last(reader).asked.get(0), last(reader).asked.get(0).contains("count(*)"));
+
+            // Another thread's read is on sqldb and waits for the lock, as before.
+            beside = new Thread(() -> db.selectFromFiletransfer().toList(), "test-beside");
+            beside.start();
+            beside.join(300L);
+            assertTrue("a read of sqldb went past a raw statement's lock", beside.isAlive());
+        }
+        finally
+        {
+            release.countDown();
+            raw.join(10_000L);
+        }
+        beside.join(10_000L);
+        assertFalse(beside.isAlive());
     }
 
     @Test(timeout = 20_000L)

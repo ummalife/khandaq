@@ -149,8 +149,8 @@ public class AudioFileIsAFileTest
         assertTrue(bind.startsWith("{AirFileEntry.setCopyActions(itemView,null);"));
         final String copy = bare(body(holder, "private AirFileEntry.CopyActions copyActions(final Message message2,"));
         assertTrue(copy.contains("ask_export(anchor,message2);"));
-        assertTrue(copy.contains("returnexported!=null;"));
-        assertTrue(copy.contains("try_to_share_file(message2,exported,anchor.getContext());"));
+        // Share: FileEntryShareTest.
+        assertTrue(copy.contains("returnAirFileEntry.canShare(exported,message2.filename_fullpath);"));
     }
 
     /** The first line of an audio file over its player, and back in its row for the next file of the recycled row. */

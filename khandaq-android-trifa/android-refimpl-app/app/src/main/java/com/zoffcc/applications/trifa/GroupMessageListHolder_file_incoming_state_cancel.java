@@ -829,6 +829,8 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
         }
 
         // KHANDAQ (redesign, stage 3b): the entry's "Save to the phone" does what the old export button did.
+        // KHANDAQ (MED-06, 16.12.2026): and Share hands over the file in the app's store, as a person's does
+        // (AirFileEntry.shareSource); a group's Save keeps no place either.
         final GroupMessage copy_m = m;
         AirFileEntry.setCopyActions(itemView, new AirFileEntry.CopyActions()
         {
@@ -841,13 +843,14 @@ public class GroupMessageListHolder_file_incoming_state_cancel extends RecyclerV
             @Override
             public boolean canShare()
             {
-                return false;
+                return AirFileEntry.canShare(null, copy_m.filename_fullpath);
             }
 
             @Override
             public void share(final View anchor)
             {
-                // Never offered: a group's file had no share button here (canShare() is false).
+                AirFileEntry.share(anchor, AirFileEntry.shareSource(null, copy_m.filename_fullpath,
+                                                                    FavoritesChatHelper.groupForwardName(copy_m)));
             }
         });
 

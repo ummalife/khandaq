@@ -180,6 +180,8 @@ extension ChatGroupController {
                                      : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier)),
                                  photo: nil)
         groupTitleView.presence = reach.headerText
+        // KHANDAQ (16.12.2026): the note of the connection reads the group's connection with the header.
+        updateConnectionNoteIfWrong()
 
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): Khandaq Community says what it is while we are in it,
         // until Got it.

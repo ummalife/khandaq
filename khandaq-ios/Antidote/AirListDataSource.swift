@@ -667,7 +667,8 @@ private extension AirListDataSource {
     }
 
     func groupEntry(for chat: OCTChat, ownNode: AirNetworkState, transitCount: Int, isFavorite: Bool) -> AirEntry {
-        let online = submanagerGroups.isGroupConnected(for: chat) ? Int(submanagerGroups.onlineGroupPeerCount(for: chat)) : 0
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): as the header counts them, an automated test client left out.
+        let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
         let (preview, style) = previewLine(for: chat, friend: nil)
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .group,

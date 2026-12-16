@@ -260,3 +260,137 @@ final class GroupMemberVectorsTests: XCTestCase {
         return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
     }
 }
+
+/// KHANDAQ (GRP-11 on iOS by hand, 16.12.2026): in a public group with Amina, Bilal and the automated test client
+/// tt2 4711 online, the header said "2 online" and the row of the group in the chat list "3 online": the row took
+/// toxcore's count, the test client among them (docs/MEMBERS.md v2, "Automated test clients", rule 1). The row, and the
+/// place of the group in the list, now count as the header does; a test client who is a contact is a member again (rule 5).
+final class GroupListRowTestClientTests: XCTestCase {
+    private let amina = String(repeating: "A1", count: 32)
+    private let bilal = String(repeating: "B2", count: 32)
+    private let bot = String(repeating: "C3", count: 32)
+    private let you = String(repeating: "5E", count: 32)
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var ownNode: AirNetworkState = .connecting
+
+    override func setUp() {
+        super.setUp()
+        // The members read as online only while our own node is (UX-1, NET-01); the test host has no session.
+        ownNode = AirSelfNetwork.state
+        AirSelfNetwork.update(.direct)
+    }
+
+    override func tearDown() {
+        AirSelfNetwork.update(ownNode)
+        kept = []
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories = []
+        super.tearDown()
+    }
+
+    func testTheRowOfAGroupSaysTheOnlineOfItsHeaderWithNoTestClient() throws {
+        let (chat, groups, list) = try group(online: [7, 8, 9])
+        XCTAssertEqual(groups.onlineGroupPeerCount(for: chat), 3, "toxcore counts the test client")
+        XCTAssertEqual(AirGroupMembers.counts(chat: chat, submanagerGroups: groups, ownNode: .direct).reach.online, 2)
+        XCTAssertEqual(AirGroupMembers.onlineNow(chat: chat, submanagerGroups: groups), 2)
+        XCTAssertEqual(try reach(of: chat, in: list), AirReach.group(online: 2), "the row counted the test client")
+    }
+
+    func testAGroupWhereOnlyATestClientIsOnlineHasNobodyOnline() throws {
+        let (chat, groups, list) = try group(online: [9])
+        XCTAssertEqual(AirGroupMembers.counts(chat: chat, submanagerGroups: groups, ownNode: .direct).reach.online, 0)
+        XCTAssertEqual(AirGroupMembers.onlineNow(chat: chat, submanagerGroups: groups), 0)
+        let reach = try reach(of: chat, in: list)
+        XCTAssertEqual(reach, AirReach.group(online: 0))
+        XCTAssertFalse(reach.isLive, "a group with only a test client online stood among the live ones")
+    }
+
+    func testATestClientWhoIsAContactIsCountedInTheRowAsInTheHeader() throws {
+        let (chat, groups, list) = try group(online: [7, 8, 9], botIsContact: true)
+        XCTAssertEqual(AirGroupMembers.counts(chat: chat, submanagerGroups: groups, ownNode: .direct).reach.online, 3)
+        XCTAssertEqual(AirGroupMembers.onlineNow(chat: chat, submanagerGroups: groups), 3)
+        XCTAssertEqual(try reach(of: chat, in: list), AirReach.group(online: 3))
+    }
+
+    func testAGroupNotConnectedHasNobodyOnlineInItsRow() throws {
+        let (chat, groups, list) = try group(online: [7, 8, 9], connected: false)
+        XCTAssertEqual(AirGroupMembers.onlineNow(chat: chat, submanagerGroups: groups), 0)
+        XCTAssertEqual(try reach(of: chat, in: list), AirReach.group(online: 0))
+    }
+
+    /// The reach the row of the group in the chat list says.
+    private func reach(of chat: OCTChat, in list: AirListDataSource) throws -> AirReach {
+        for (section, content) in list.snapshot.sections.enumerated() {
+            for row in content.items.indices {
+                if let entry = list.snapshot.entry(at: IndexPath(row: row, section: section)), entry.id == chat.uniqueIdentifier {
+                    return entry.reach
+                }
+            }
+        }
+        throw NSError(domain: "GroupListRowTestClientTests", code: 1,
+                      userInfo: [NSLocalizedDescriptionKey: "the chat list has no row of the group"])
+    }
+
+    /// A public group of the test's own with you, Amina (7), Bilal (8) and tt2 4711 (9), the peers `online` online, and the
+    /// chat list over it (AirConversationModelTests.lastDelivery).
+    private func group(online: Set<Int32>, botIsContact: Bool = false,
+                       connected: Bool = true) throws -> (OCTChat, OCTSubmanagerGroupsMock, AirListDataSource) {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("list-bot-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        let realmManagerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                                encryptionKey: nil))
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        chat.groupNumber = 12
+        chat.groupName = "Members Walk"
+        chat.groupPeerCount = 4
+        chat.lastActivityDateInterval = 1_800_000_000
+        realmManager.add(chat)
+        if botIsContact {
+            let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+            friend.nickname = "tt2 4711"
+            friend.publicKey = bot
+            friend.capabilities2 = ""
+            realmManager.add(friend)
+        }
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        realm.add(try peer(Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId), "AZ iOS", you, in: chat))
+        realm.add(try peer(7, "Amina Walk", amina, in: chat))
+        realm.add(try peer(8, "Bilal Walk", bilal, in: chat))
+        realm.add(try peer(9, "tt2 4711", bot, in: chat))
+        try realm.commitWriteTransaction()
+
+        // The list holds its submanagers weakly: the test keeps them. It reads the group as it is made.
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let groups = OCTSubmanagerGroupsMock()
+        groups.realm = realm
+        groups.selfPublicKey = you
+        groups.onlinePeers[chat.groupNumber] = online.union([Int32(bitPattern: OCTSubmanagerGroupsMock.selfPeerId)])
+        if !connected {
+            groups.connectingGroups.insert(chat.groupNumber)
+        }
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let friends = OCTSubmanagerFriendsMock()
+        let list = AirListDataSource(theme: ThemeAppearance.resolvedTheme(),
+                                     tableView: UITableView(),
+                                     submanagerChats: chats,
+                                     submanagerGroups: groups,
+                                     submanagerObjects: objects,
+                                     submanagerFriends: friends)
+        kept += [realmManager, chats, groups, objects, friends, list]
+        return (chat, groups, list)
+    }
+
+    private func peer(_ peerId: Int32, _ name: String, _ key: String, in chat: OCTChat) throws -> OCTGroupPeer {
+        let peer = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = peerId
+        peer.peerName = name
+        peer.peerPublicKeyHex = key
+        return peer
+    }
+}

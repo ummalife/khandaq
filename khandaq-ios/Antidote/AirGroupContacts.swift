@@ -264,7 +264,8 @@ enum AirContactInGroup {
         if KhandaqCommunity.isCommunity(chat) {
             return 0
         }
-        let online = submanagerGroups.isGroupConnected(for: chat) ? Int(submanagerGroups.onlineGroupPeerCount(for: chat)) : 0
+        // KHANDAQ (GRP-11, docs/MEMBERS.md v2): a group where only a test client is online is not live.
+        let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
         return AirReach.group(online: max(0, online)).isLive ? 1 : 2
     }
 }

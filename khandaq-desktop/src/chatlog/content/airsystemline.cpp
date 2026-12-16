@@ -357,10 +357,13 @@ void AirSystemLine::paint(QPainter* painter, const QStyleOptionGraphicsItem* opt
         QTextLayout::FormatRange selected;
         selected.start = selectionStart();
         selected.length = selectionStop() - selectionStart();
-        // KHANDAQ (#102): the plate is as light as a selected ground: what is chosen stands on the
-        // stronger line.
-        selected.format.setBackground(air().color(Color::LineStrong));
-        selected.format.setForeground(air().color(selectionHasFocus ? Color::Ink : Color::Ink2));
+        // KHANDAQ (#102, the redesign v2, 17.12.2026): the plate is as light as a selected ground, so
+        // what is chosen stands as a selection does: on the accent in its own ink while the row has the
+        // focus, else on the chosen ground of our bubble in the ink. Not on line-strong: a border's
+        // colour, which no text reads on in the kit v2.
+        selected.format.setBackground(
+            air().color(selectionHasFocus ? Color::Accent : Color::BubbleOwnSelected));
+        selected.format.setForeground(air().color(selectionHasFocus ? Color::OnAccent : Color::Ink));
         selections.append(selected);
     }
     layout->draw(painter, QPointF(shift(), 0), selections);

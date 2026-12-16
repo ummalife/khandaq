@@ -228,6 +228,10 @@ docs/**
 # tools/chat-search/ (the folding, the reference and the vectors); it travels with the code, like the other
 # contracts.
 !docs/CHAT-SEARCH.md
+# KHANDAQ (GRP-25, 16.12.2026): the photo of a group, packets 02 6A to 02 6C, the same on every client, with
+# tools/groups/build_group_photo_vectors.py (the reference and the vectors); it travels with the code, like the other
+# contracts.
+!docs/GROUP-PHOTO.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

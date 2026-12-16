@@ -625,6 +625,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         offeredAt = [[NSDate date] timeIntervalSince1970];
     }
 
+    // KHANDAQ (PWR-01 step 4b, inbox #87): the data of a file holds toxcore's pace.
+    void (^came)(uint32_t) = self.fileDataCameBlock;
+    if (came) {
+        came(groupNumber);
+    }
+
     // KHANDAQ (audit): the Single/Chunk handlers do synchronous file I/O (writeToFile:) that would jank
     // the UI, so all incoming assembly runs on the serial sendQueue: it keeps the chunks in order and the
     // @synchronized guards make the handlers thread-safe. Nothing on that queue may touch the Realm: the

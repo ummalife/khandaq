@@ -39,7 +39,8 @@ enum BackgroundActivity {
 
 /// KHANDAQ (task 10, power P5): the pace of tox_iterate. In front it is toxcore's own (tox_iteration_interval). In the
 /// background with no call and no file transfer it is the idle one, 200 ms (OCTTox idleIterationAllowed), but
-/// toxcore's own for 30 s after any event the core reports (kOCTToxEventHoldMs, PWR-01).
+/// toxcore's own for 30 s after any event the core reports but a group's, and after a member's text for us
+/// (kOCTToxEventHoldMs, PWR-01; GroupMessagePace, step 4).
 ///
 /// KHANDAQ (PWR-01, inbox #87, 16.12.2026): the idle pace also while the chat list is the only screen:
 /// ChatListController (the Air screen of a phone) shown, nothing presented over it, no chat's screen shown, the app not
@@ -267,5 +268,38 @@ final class ForegroundTimer {
         if Date().timeIntervalSince(lastFire) >= interval {
             fire()
         }
+    }
+}
+
+/// KHANDAQ (PWR-01 step 4, inbox #87): whether a member's text holds toxcore's pace 30 s (OCTSubmanagerGroups
+/// groupMessageHoldsPace, OCTTox holdToxcorePace), by Android's rule (IteratePacer.groupMessageHolds): a text of a
+/// private group, one addressed to us (a mention of us, or a private text to us in the group) or a reply to ours. Any
+/// other text of a public group (Khandaq Community and the others) comes at the idle pace on the calm list, with its
+/// notification as always. No other event of a group holds the pace (OCTTox).
+enum GroupMessagePace {
+    static func holds(privateGroup: Bool, addressedToUs: Bool, repliesToUs: Bool) -> Bool {
+        return privateGroup || addressedToUs || repliesToUs
+    }
+
+    /// The rule for a text that came: `selfKey` and `selfName` are ours in its group, nil when toxcore cannot say, and
+    /// `privateGroup` is true for a group toxcore cannot say of. A blank text holds nothing, as on Android.
+    static func textHolds(_ text: String, selfKey: String?, selfName: String?, privateGroup: Bool,
+                          privateMessage: Bool) -> Bool {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return false
+        }
+        return holds(privateGroup: privateGroup,
+                     addressedToUs: privateMessage || mentionsUs(text, selfKey: selfKey, selfName: selfName),
+                     repliesToUs: MessageReplyHelper.repliesTo(text, pubkey: selfKey))
+    }
+
+    /// A mention of us as a notification reads one (NotificationCoordinator.namesSelf): by our key in the group, or by
+    /// our name while toxcore cannot say our key.
+    static func mentionsUs(_ text: String, selfKey: String?, selfName: String?) -> Bool {
+        guard text.contains(GroupMentionHelper.mentionBlockPrefix) else {
+            return false
+        }
+        let mentions = GroupMentionHelper.parse(text).mentions
+        return !mentions.isEmpty && AirGroupTranscript.mentionsMe(mentions, selfKey: selfKey, selfName: selfName)
     }
 }

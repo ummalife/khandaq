@@ -458,6 +458,19 @@ enum MessageReplyHelper {
         return String(pubkey.suffix(8)).uppercased()
     }
 
+    /// KHANDAQ (PWR-01 step 4, inbox #87): whether a text is a reply to a message written with `pubkey` (our key in a
+    /// group): its head names the author by the last 8 characters of the key. A legacy quote names nobody, nor a head
+    /// whose name is a word an older version wrote for nobody (Android MessageReplyHelper.repliesTo).
+    static func repliesTo(_ rawText: String?, pubkey: String?) -> Bool {
+        guard let pubkey = pubkey, let reply = parse(rawText).reply, !reply.legacyQuote,
+              !ReplyHeads.isUnknownWord(reply.senderName) else {
+            return false
+        }
+        let tail = reply.senderPubkeyTail.trimmingCharacters(in: .whitespaces)
+        let ours = pubkeyTail(pubkey.trimmingCharacters(in: .whitespaces))
+        return !tail.isEmpty && tail.caseInsensitiveCompare(ours) == .orderedSame
+    }
+
     static func stableLocalId(_ uniqueIdentifier: String) -> Int64 {
         var hash: UInt64 = 5381
         for byte in uniqueIdentifier.utf8 {

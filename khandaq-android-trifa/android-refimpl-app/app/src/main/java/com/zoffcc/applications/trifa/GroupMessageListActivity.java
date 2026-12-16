@@ -150,7 +150,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.tox_group_peer_get_publi
 import static com.zoffcc.applications.trifa.HelperMsgNotification.change_msg_notification;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_mode;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__audio_play_volume_percent;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_bitrate;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_frame_delta_ms;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_max_quantizer;
@@ -2973,28 +2972,31 @@ public class GroupMessageListActivity extends KqActivity
             }
             // KHANDAQ (X-9, docs/MESSAGE-TIME-AND-EDITS.md 3.2): Save asks the rule again and takes its way: a text
             // still waiting for the group changes between two passes of its queue, one that went goes as the packet.
-            final HelperMessageEdit.SaveOutcome outcome = HelperMessageEdit.saveGroupEdit(
-                    (edited == null) ? -1L : tox_group_by_groupid__wrapper(edited.group_identifier), edited, newText);
-            if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
-                return; // edit mode stays active so the user can shorten the text
-            }
-            final com.zoffcc.applications.sorm.GroupMessage egm = ChatReplyPreviewController.consumeEditGroup();
-            if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
-            {
-                HelperGeneric.clear_chat_input_field(ml_new_group_message);
-            }
-            else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (egm != null))
-            {
-                // Nothing went, the edit ended: the field keeps the words, to send as a new message.
-                AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
-                        HelperMessageEdit.groupEditFacts(egm, System.currentTimeMillis()))), false);
-            }
-            else
-            {
-                AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
-            }
+            // KHANDAQ (ANR, 16.12.2026): the Save runs on its own thread (HelperMessageEdit.SAVE_THREAD), and its
+            // outcome comes here while this edit is open; it waited on the main thread for the passes of the group's
+            // queue.
+            HelperMessageEdit.saveGroupEditLater(this, edited, newText, outcome -> {
+                if (outcome == HelperMessageEdit.SaveOutcome.TOO_LONG)
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_too_long), false);
+                    return; // edit mode stays active so the user can shorten the text
+                }
+                final com.zoffcc.applications.sorm.GroupMessage egm = ChatReplyPreviewController.consumeEditGroup();
+                if (outcome == HelperMessageEdit.SaveOutcome.SAVED)
+                {
+                    HelperGeneric.clear_chat_input_field(ml_new_group_message);
+                }
+                else if ((outcome == HelperMessageEdit.SaveOutcome.NO_WAY) && (egm != null))
+                {
+                    // Nothing went, the edit ended: the field keeps the words, to send as a new message.
+                    AirComposerNotice.say(getString(HelperMessageEdit.noWayReason(
+                            HelperMessageEdit.groupEditFacts(egm, System.currentTimeMillis()))), false);
+                }
+                else
+                {
+                    AirComposerNotice.say(getString(R.string.chat_edit_failed), true);
+                }
+            });
             return;
         }
 
@@ -3868,8 +3870,9 @@ public class GroupMessageListActivity extends KqActivity
 
             if (MainActivity.group_message_list_fragment != null)
             {
-                // always=true: with data_values still null the reload would otherwise be skipped.
-                MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
+                // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_log), not on the
+                // main thread, where a long write of another thread holds the database.
+                MainActivity.group_message_list_fragment.update_all_messages_async(false);
             }
         }
         catch (Exception e)

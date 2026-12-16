@@ -1,5 +1,8 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -11,9 +14,16 @@ import org.khandaq.messenger.R;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.BooleanSupplier;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -842,6 +852,138 @@ public class HelperMessageEdit
             return SaveOutcome.TOO_LONG;
         }
         return sendOwnGroupEdit(groupNumber, gm, newText) ? SaveOutcome.SAVED : SaveOutcome.FAILED;
+    }
+
+    // ---- KHANDAQ (ANR, 16.12.2026): a Save of an edit, off the main thread ----
+
+    /**
+     * The thread every Save of an edit runs on, one after another in the order they were asked. A Save reads its row
+     * again, may wait for AirChatPanel.UNSENT_LOCK, which the queue of waiting texts holds while it sends
+     * (TrifaToxService), or for the passes of a group's queue (IN_PLACE_TRIES x IN_PLACE_PAUSE_MS), writes the row and
+     * may send the edit packet: all of it on the main thread before, where a long write of another thread held it.
+     */
+    static final ExecutorService SAVE_THREAD = Executors.newSingleThreadExecutor(r -> {
+        final Thread thread = new Thread(r, "kq-edit-save");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    /** What a screen does with the outcome of a Save, on the main thread. */
+    interface SaveDone
+    {
+        void saved(SaveOutcome outcome);
+    }
+
+    /** A Save asked of an edit: its number, in the order asked, and the words it saves. */
+    private static final class SaveAsked
+    {
+        final long number;
+        @Nullable
+        final String text;
+
+        SaveAsked(final long number, @Nullable final String text)
+        {
+            this.number = number;
+            this.text = text;
+        }
+    }
+
+    /** The newest Save asked of each edit ("d" or "g" and its row) that has not ended yet. Main thread only. */
+    private static final Map<String, SaveAsked> SAVES_ASKED = new HashMap<>();
+    private static long saves_asked = 0L;
+
+    /**
+     * {@link #saveDirectEdit} on {@link #SAVE_THREAD}. {@code done} has the outcome on the main thread, while
+     * {@code screen} is there, this edit is still the one open (ChatReplyPreviewController) and no newer Save of it
+     * was asked meanwhile, whose outcome is the one that counts. Main thread. False: these words of this edit are being
+     * saved already, and nothing more is asked; other words are saved after them, in turn.
+     */
+    static boolean saveDirectEditLater(final Activity screen, @Nullable final String friendPubkey,
+                                       @Nullable final Message edited, @Nullable final String newText,
+                                       final SaveDone done)
+    {
+        final long row = (edited == null) ? -1L : edited.id;
+        return saveLater(screen, "d" + row, newText,
+                         () -> saveDirectEdit(friendNumberOf(friendPubkey), edited, newText), () -> {
+                    final Message open = ChatReplyPreviewController.peekEditDirect();
+                    return (open != null) && (open.id == row);
+                }, done);
+    }
+
+    /** As {@link #saveDirectEditLater}, for {@link #saveGroupEdit}. */
+    static boolean saveGroupEditLater(final Activity screen, @Nullable final GroupMessage edited,
+                                      @Nullable final String newText, final SaveDone done)
+    {
+        final long row = (edited == null) ? -1L : edited.id;
+        return saveLater(screen, "g" + row, newText,
+                         () -> saveGroupEdit(groupNumberOf(edited), edited, newText), () -> {
+                    final GroupMessage open = ChatReplyPreviewController.peekEditGroup();
+                    return (open != null) && (open.id == row);
+                }, done);
+    }
+
+    private static boolean saveLater(final Activity screen, final String edit, @Nullable final String newText,
+                                     final Callable<SaveOutcome> save, final BooleanSupplier stillOpen,
+                                     final SaveDone done)
+    {
+        final SaveAsked newest = SAVES_ASKED.get(edit);
+        if ((newest != null) && Objects.equals(newest.text, newText))
+        {
+            return false;
+        }
+        final SaveAsked asked = new SaveAsked(++saves_asked, newText);
+        SAVES_ASKED.put(edit, asked);
+        SAVE_THREAD.execute(() -> {
+            SaveOutcome outcome;
+            try
+            {
+                outcome = save.call();
+            }
+            catch (Throwable t)
+            {
+                Log.i(TAG, "saveLater:EE:" + t.getMessage());
+                outcome = SaveOutcome.FAILED;
+            }
+            final SaveOutcome ended = outcome;
+            new Handler(Looper.getMainLooper()).post(() -> {
+                if (SAVES_ASKED.get(edit) != asked)
+                {
+                    return; // a newer Save of this edit has the last word
+                }
+                SAVES_ASKED.remove(edit);
+                if (!screen.isFinishing() && !screen.isDestroyed() && stillOpen.getAsBoolean())
+                {
+                    done.saved(ended);
+                }
+            });
+        });
+        return true;
+    }
+
+    /** toxcore's number of the friend, asked on the Save's thread; -1 with none (or no toxcore). */
+    private static long friendNumberOf(@Nullable final String friendPubkey)
+    {
+        try
+        {
+            return (friendPubkey == null) ? -1L : HelperFriend.tox_friend_by_public_key__wrapper(friendPubkey);
+        }
+        catch (Throwable t)
+        {
+            return -1L;
+        }
+    }
+
+    /** toxcore's number of the group of the text, asked on the Save's thread; -1 with none (or no toxcore). */
+    private static long groupNumberOf(@Nullable final GroupMessage edited)
+    {
+        try
+        {
+            return (edited == null) ? -1L : HelperGroup.tox_group_by_groupid__wrapper(edited.group_identifier);
+        }
+        catch (Throwable t)
+        {
+            return -1L;
+        }
     }
 
     /** Why a text has no way of an edit now, in the words Android said for it before (3.2). */

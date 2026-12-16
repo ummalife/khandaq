@@ -756,81 +756,6 @@ public class MessageListFragment extends Fragment
         current_page_offset = -1; // reset paging when we change friend that is shown
     }
 
-    void update_all_messages(final boolean from_resume_fragment, final boolean stay_at_top, final boolean paging)
-    {
-        Log.i(TAG, "update_all_messages");
-
-        try
-        {
-            // reset "new" flags for messages -------
-            final String fpk = query_friend_pubkey();
-            if (fpk != null)
-            {
-                orma.updateMessage().tox_friendpubkeyEq(fpk).is_new(
-                        false).execute();
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
-        try
-        {
-            int number_of_items_old = data_values.size();
-
-            // KHANDAQ: no early data_values.clear() — the list is shared with the adapter, and
-            // add_list_clear() needs the old content to detect "nothing changed" and skip the blink.
-            List<com.zoffcc.applications.sorm.Message> ml = get_messages();
-            adapter.add_list_clear(ml);
-            try
-            {
-                if (from_resume_fragment)
-                {
-                    if ((number_of_items_old > 0) && (data_values.size() > number_of_items_old))
-                    {
-                        if (is_at_bottom)
-                        {
-                            is_at_bottom = false;
-                        }
-
-                        if (!faded_in)
-                        {
-                            try
-                            {
-                                do_fade_anim_on_fab(unread_messages_notice_button, true, this.getClass().getName());
-                                unread_messages_notice_button.setVisibility(View.VISIBLE);
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-
-                        try
-                        {
-                            // the button turns ink: there are also new messages/FTs below
-                            tint_jump_button(true);
-                        }
-                        catch (Exception ignored)
-                        {
-                        }
-                    }
-                }
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            Log.i(TAG, "data_values:005:EE1:" + e.getMessage());
-        }
-        on_log_loaded();
-    }
-
     /**
      * KHANDAQ (redesign, stage 2): the person came online or went away, or their name changed. Every
      * entry redraws its author and mark in place ({@link MessagelistAdapter#PAYLOAD_AIR}), with no
@@ -849,7 +774,10 @@ public class MessageListFragment extends Fragment
     // KHANDAQ (#22): opening a chat read+sorted ALL its messages on the UI thread (onResume), which
     // froze older phones on a busy chat. Do the heavy DB read off the UI thread and only touch the
     // adapter on the main thread. A generation counter drops a stale load if the user re-enters or
-    // switches chats before it finishes. Used only for the open-chat path; other callers stay sync.
+    // switches chats before it finishes.
+    // KHANDAQ (ANR, 16.12.2026): every load of the log is this one now. The synchronous update_all_messages, which the
+    // refreshes of the chat in front, its filters and its pages called on the main thread, cleared the "new" flags
+    // there, a write that a long write of another thread held for seconds (an emulator walk: 1.6 s at a refresh).
     private static volatile int message_load_generation = 0;
     /** Not private only so that a test can wait for the loads it began. */
     static final java.util.concurrent.ExecutorService message_load_executor =
@@ -887,8 +815,9 @@ public class MessageListFragment extends Fragment
     }
 
     /**
-     * KHANDAQ (ANR, 16.12.2026): {@code unread} as the chat comes to the front (onResume): what is unread is read and
-     * the "new" flags cleared before the log, on this worker (read_front).
+     * KHANDAQ (ANR, 16.12.2026): {@code unread} as the chat comes to the front (onResume) and at a reload of the chat
+     * in front (a refresh, a filter, a page): what is unread is read and the "new" flags cleared before the log, on
+     * this worker (read_front).
      */
     void update_all_messages_async(final boolean from_resume_fragment, final boolean scroll_to_end_if_at_bottom,
                                    final boolean unread)

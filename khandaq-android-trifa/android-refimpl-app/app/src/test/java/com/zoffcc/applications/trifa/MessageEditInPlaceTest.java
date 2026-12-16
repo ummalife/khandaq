@@ -138,13 +138,13 @@ public class MessageEditInPlaceTest
         final String direct = bare(body(read(JAVA + "MessageListActivity.java"), "public void send_text_message(final String friend_pubkey, final String message, "
                                                 + "final boolean rawStandalone)"));
         assertInOrder(direct, "HelperMessageEdit.savedDirectText(friend_pubkey,edited,newBody);",
-                      "finalHelperMessageEdit.SaveOutcomeoutcome=HelperMessageEdit.saveDirectEdit(",
+                      "HelperMessageEdit.saveDirectEditLater(this,friend_pubkey,edited,newText,outcome->{",
                       "if(outcome==HelperMessageEdit.SaveOutcome.TOO_LONG){",
                       "ChatReplyPreviewController.consumeEditDirect();",
                       "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){HelperGeneric.clear_chat_input_field(ml_new_message);}");
         final String group = bare(body(read(JAVA + "GroupMessageListActivity.java"),
                                        "synchronized public void send_message_onclick("));
-        assertInOrder(group, "finalHelperMessageEdit.SaveOutcomeoutcome=HelperMessageEdit.saveGroupEdit(",
+        assertInOrder(group, "HelperMessageEdit.saveGroupEditLater(this,edited,newText,outcome->{",
                       "ChatReplyPreviewController.consumeEditGroup();",
                       "if(outcome==HelperMessageEdit.SaveOutcome.SAVED){HelperGeneric.clear_chat_input_field("
                       + "ml_new_group_message);}");

@@ -167,8 +167,7 @@ public class CallEntryTest
                 "m.filetransfer_kind=TOX_FILE_KIND_DATA.value;", "m.filetransfer_kind=TOX_FILE_KIND_FTV2.value;",
                 "filetransfer_kind(kind)",
                 // where an old table left it empty,
-                "`filetransfer_kind`INTEGERDEFAULT0", "\"onCreate:filetransfer_kind",
-                "\"updateMessagesetfiletransfer_kind='0'wherefiletransfer_kindisNULL\"",
+                "`filetransfer_kind`INTEGERDEFAULT0", "newFill(\"Message\",\"filetransfer_kind\",\"'0'\")",
                 // and compared between two states of one row.
                 "a.filetransfer_kind!=b.filetransfer_kind"};
         for (final String name : sources())

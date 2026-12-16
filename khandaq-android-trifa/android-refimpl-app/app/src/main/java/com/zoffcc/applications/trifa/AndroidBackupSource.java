@@ -572,7 +572,11 @@ final class AndroidBackupSource implements BackupExport.Source
                     BackupExport.FileBytes bytes = null;
                     if (m.TRIFA_MESSAGE_TYPE == TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value)
                     {
-                        final String name = fileName(m.file_name, m.filename_fullpath);
+                        // KHANDAQ (MSG-24, PROFILE-BACKUP.md: `name` as it came): a member's file by the name it came
+                        // with, kept since schema step 10254; else, as before, by the name it is kept under.
+                        final String name = fileName(!TextUtils.isEmpty(m.file_name_came) ? m.file_name_came
+                                                                                          : m.file_name,
+                                                     m.filename_fullpath);
                         if (name == null)
                         {
                             continue;

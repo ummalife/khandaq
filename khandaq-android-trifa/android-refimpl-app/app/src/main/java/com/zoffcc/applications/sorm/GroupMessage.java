@@ -139,6 +139,13 @@ public class GroupMessage
     @Column(helpers = Column.Helpers.ALL)
     public long written_timestamp = 0;
 
+    // KHANDAQ (MSG-24, DESIGN-forward-multi.md section 3): the name a member's file came with, as its packet said it
+    // (raw: never part of a path), which a forward sends it under; file_name is the one it is kept under here, with
+    // "_", letters and digits when that name was taken. Null for ours, for every text and for a file that came
+    // before schema step 10254, which a forward sends under file_name, as before.
+    @Column(helpers = Column.Helpers.ALL)
+    public String file_name_came;
+
     static GroupMessage deep_copy(GroupMessage in)
     {
         GroupMessage out = new GroupMessage();
@@ -180,6 +187,7 @@ public class GroupMessage
         out.reactions_pending = in.reactions_pending;
         out.reply_header = in.reply_header;
         out.written_timestamp = in.written_timestamp;
+        out.file_name_came = in.file_name_came;
 
         return out;
     }
@@ -187,7 +195,7 @@ public class GroupMessage
     @Override
     public String toString()
     {
-        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp;
+        return "id=" + id + ", message_id_tox=" + message_id_tox + ", group_identifier=" + group_identifier + ", tox_group_peer_pubkey=" + tox_group_peer_pubkey + ", tox_group_peer_role=" + tox_group_peer_role + ", private_message=" + private_message + ", tox_group_peername=" + tox_group_peername + ", direction=" + direction + ", TOX_MESSAGE_TYPE=" + TOX_MESSAGE_TYPE + ", TRIFA_MESSAGE_TYPE=" + TRIFA_MESSAGE_TYPE + ", sent_timestamp=" + sent_timestamp + ", rcvd_timestamp=" + rcvd_timestamp + ", read=" + read + ", is_new=" + is_new + ", text=" + text + ", was_synced=" + was_synced + ", TRIFA_SYNC_TYPE=" + TRIFA_SYNC_TYPE + ", sync_confirmations=" + sync_confirmations + ", tox_group_peer_pubkey_syncer_01=" + tox_group_peer_pubkey_syncer_01 + ", tox_group_peer_pubkey_syncer_02=" + tox_group_peer_pubkey_syncer_02 + ", tox_group_peer_pubkey_syncer_03=" + tox_group_peer_pubkey_syncer_03 + ", tox_group_peer_pubkey_syncer_01_sent_timestamp=" + tox_group_peer_pubkey_syncer_01_sent_timestamp + ", tox_group_peer_pubkey_syncer_02_sent_timestamp=" + tox_group_peer_pubkey_syncer_02_sent_timestamp + ", tox_group_peer_pubkey_syncer_03_sent_timestamp=" + tox_group_peer_pubkey_syncer_03_sent_timestamp + ", msg_id_hash=" + msg_id_hash + ", sent_privately_to_tox_group_peer_pubkey=" + sent_privately_to_tox_group_peer_pubkey + ", path_name=" + path_name + ", file_name=" + file_name + ", filename_fullpath=" + filename_fullpath + ", filesize=" + filesize + ", storage_frame_work=" + storage_frame_work + ", edited=" + edited + ", edited_timestamp=" + edited_timestamp + ", edit_pending=" + edit_pending + ", reactions=" + reactions + ", reactions_pending=" + reactions_pending + ", reply_header=" + reply_header + ", written_timestamp=" + written_timestamp + ", file_name_came=" + file_name_came;
     }
 
 
@@ -273,6 +281,7 @@ public class GroupMessage
                 out.reactions_pending = rs.getBoolean("reactions_pending");
                 out.reply_header = rs.getString("reply_header");
                 out.written_timestamp = rs.getLong("written_timestamp");
+                out.file_name_came = rs.getString("file_name_came");
 
                 list.add(out);
             }
@@ -351,6 +360,7 @@ public class GroupMessage
                     + ",reactions_pending"
                     + ",reply_header"
                     + ",written_timestamp"
+                    + ",file_name_came"
                     + ")" +
                     "values" +
                     "("
@@ -391,6 +401,7 @@ public class GroupMessage
                     + ",?35"
                     + ",?36"
                     + ",?37"
+                    + ",?38"
                     + ")";
 
             insert_pstmt = sqldb.prepareStatement(insert_pstmt_sql);
@@ -433,6 +444,7 @@ public class GroupMessage
             insert_pstmt.setBoolean(35, this.reactions_pending);
             insert_pstmt.setString(36, this.reply_header);
             insert_pstmt.setLong(37, this.written_timestamp);
+            insert_pstmt.setString(38, this.file_name_came);
             // @formatter:on
 
             if (ORMA_TRACE)
@@ -949,6 +961,22 @@ public class GroupMessage
         }
         this.sql_set = this.sql_set + " written_timestamp=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
         bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_Long, written_timestamp));
+        bind_set_count++;
+        return this;
+    }
+
+    public GroupMessage file_name_came(String file_name_came)
+    {
+        if (this.sql_set.equals(""))
+        {
+            this.sql_set = " set ";
+        }
+        else
+        {
+            this.sql_set = this.sql_set + " , ";
+        }
+        this.sql_set = this.sql_set + " file_name_came=?" + (BINDVAR_OFFSET_SET + bind_set_count) + " ";
+        bind_set_vars.add(new OrmaBindvar(BINDVAR_TYPE_String, file_name_came));
         bind_set_count++;
         return this;
     }

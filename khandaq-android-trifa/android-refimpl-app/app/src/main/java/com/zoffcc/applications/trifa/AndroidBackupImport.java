@@ -691,6 +691,9 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
             m.message_id_tox = "";
             m.msg_id_hash = (String) f.get("id");
             m.file_name = name;
+            // KHANDAQ (MSG-24): the name it came with, as the backup writes it (section 4.7), which a forward sends
+            // it under (FavoritesChatHelper.groupForwardName); its file is kept under a safe name of its own above.
+            m.file_name_came = (String) f.get("name");
             m.path_name = path.substring(0, path.lastIndexOf('/') + 1);
             m.filename_fullpath = sha == null ? null : path;
             m.filesize = BackupContent.whole(f.get("size"));

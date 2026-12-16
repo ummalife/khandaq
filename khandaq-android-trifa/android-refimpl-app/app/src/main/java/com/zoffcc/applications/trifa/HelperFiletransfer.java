@@ -4135,7 +4135,14 @@ public class HelperFiletransfer
         }
         // KHANDAQ (docs/NAMES.md §8): display-safe whichever it is.
         // KHANDAQ (12.12.2026, docs/NAMES.md section 8): a name that is only an extension is no name either.
-        String name = NameRules.sanitizeDisplayText(message.file_name);
+        // KHANDAQ (MSG-24, 16.12.2026): the name the file came with first, when its row keeps a safe one (the rule of
+        // FavoritesChatHelper.forwardName): a member's file whose name was taken here is kept as "note.txt_", 43
+        // letters and digits and ".txt", which reads as no name, and its entry said File.
+        String name = NameRules.sanitizeDisplayText(FavoritesChatHelper.forwardName(message.file_name_came, null));
+        if (NameRules.shownFileName(name).isEmpty() || looksLikeInternalFtName(name))
+        {
+            name = NameRules.sanitizeDisplayText(message.file_name);
+        }
         if (NameRules.shownFileName(name).isEmpty() || looksLikeInternalFtName(name))
         {
             name = display_name_from_message_text(message.text);

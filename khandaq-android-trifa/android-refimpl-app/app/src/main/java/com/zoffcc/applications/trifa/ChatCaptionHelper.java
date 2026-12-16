@@ -137,7 +137,7 @@ public class ChatCaptionHelper
         return HelperFiletransfer.incoming_file_is_here(state, filedb_id, filetransfer_id);
     }
 
-    private static boolean file_shows_inline_media(final Context c, final Message m)
+    static boolean file_shows_inline_media(final Context c, final Message m)
     {
         if ((m == null) || (m.TRIFA_MESSAGE_TYPE != TRIFA_MSG_FILE.value))
         {

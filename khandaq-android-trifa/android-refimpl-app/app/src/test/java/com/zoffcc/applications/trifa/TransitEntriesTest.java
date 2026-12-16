@@ -12,14 +12,22 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 
+import java.io.File;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (14.12.2026, inbox #163, design/DESIGN.md "In transit"): the count of the In transit pill and of a row of the
@@ -126,7 +134,242 @@ public class TransitEntriesTest
         assertEquals(2, group(groupFile(0, "voice_1.file.m4a", tag), groupText(5_001, "\u21AA Forwarded from Amina")));
     }
 
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the tray of the conversation has one entry a message,
+     * as the row and the pill count them, with every row the message is kept in: the log leaves them all out, Cancel
+     * takes them all.
+     */
+    @Test
+    public void the_tray_has_one_entry_a_message_with_every_row_of_it()
+    {
+        final Message photo = file(0, "photo.jpg");
+        final Message caption = text(900, "Dunes at noon");
+        final String album = "0123456789abcdef";
+        final List<Message> items = new ArrayList<>();
+        for (int index = 0; index < 3; index++)
+        {
+            final Message item = file(60_000 + index * 100, "photo" + index + ".jpg");
+            item.ft_id_anchor_hex = MediaAlbumTest.item(album, index, 3, 0, true);
+            items.add(item);
+        }
+        final Message albumCaption = text(60_400, "Three from the walk");
+        albumCaption.msg_idv3_hash = MediaAlbumTest.caption(album, 3, 0);
+        final Message words = text(120_000, "Salam");
+        final List<Message> rows = Arrays.asList(words, albumCaption, items.get(2), items.get(1), items.get(0), caption,
+                                                 photo);
+        final List<AirRepository.TransitMessage> messages = AirRepository.directTransitMessages(context, rows);
+        assertEquals(3, messages.size());
+        assertEquals("the count of the pill", 3, AirRepository.directTransitEntries(context, rows));
+        assertEquals(ids(photo, caption), ids(messages.get(0).rows()));
+        assertSame(photo, messages.get(0).head());
+        assertNull(messages.get(0).album);
+        assertEquals(ids(items.get(0), items.get(1), items.get(2), albumCaption), ids(messages.get(1).rows()));
+        assertSame(items.get(0), messages.get(1).head());
+        assertEquals(3, messages.get(1).album.count);
+        assertEquals(ids(words), ids(messages.get(2).rows()));
+        assertSame(words, messages.get(2).head());
+
+        final List<AirRepository.TransitMessage> alone =
+                AirRepository.directTransitMessages(context, Collections.singletonList(caption));
+        assertEquals("a caption whose picture has left", ids(caption), ids(alone.get(0).rows()));
+        final Message later = text(6_000, "Later");
+        final List<AirRepository.TransitMessage> apart =
+                AirRepository.directTransitMessages(context, Arrays.asList(photo, later));
+        assertEquals("words 6 s after the picture are a message of their own", 2, apart.size());
+        assertEquals(ids(later), ids(apart.get(1).rows()));
+
+        final byte[] forward = {1, 2, 3, 4, 5, 6, 7, 8};
+        final Message forwarded = file(0, "photo.jpg");
+        forwarded.ft_id_anchor_hex = ForwardLine.tag(forward, ForwardLine.FILE);
+        final Message line = text(30_000, "\u21AA Forwarded from Amina\nThe sea");
+        line.msg_idv3_hash = ForwardLine.tag(forward, ForwardLine.LINE);
+        final List<AirRepository.TransitMessage> withLine =
+                AirRepository.directTransitMessages(context, Arrays.asList(line, forwarded));
+        assertEquals("a forwarded file with its line", 1, withLine.size());
+        assertSame(forwarded, withLine.get(0).head());
+        assertEquals(ids(forwarded, line), ids(withLine.get(0).rows()));
+    }
+
+    /**
+     * The entry says what the message is: a picture with its caption, or its name and size without one; an album as
+     * what it holds with its caption on a second line; a file by its name and size; a text by its words.
+     */
+    @Test
+    public void an_entry_of_the_tray_says_what_the_message_is() throws Exception
+    {
+        final Message photo = file(0, "photo.jpg");
+        final Message caption = text(400, "Dunes at noon");
+        final AirChatPanel.TrayItem picture = entry(photo, caption);
+        assertEquals(photo.id, picture.id);
+        assertArrayEquals(new long[]{photo.id, caption.id}, picture.rows);
+        assertEquals("Dunes at noon", picture.text);
+        assertEquals("Photo, Dunes at noon", picture.spoken);
+        assertSame(photo, picture.picture);
+        assertFalse(picture.pictureIsVideo);
+        assertFalse("a picture is not edited in the tray", picture.editable);
+
+        final Message clip = file(0, "clip.mp4");
+        final File folder = new File(context.getCacheDir(), "transit-tray");
+        assertTrue(folder.isDirectory() || folder.mkdirs());
+        final File bytes = new File(folder, "clip.mp4");
+        Files.write(bytes.toPath(), new byte[2048]);
+        clip.filename_fullpath = bytes.getAbsolutePath();
+        final AirChatPanel.TrayItem video = entry(clip);
+        assertTrue(bytes.delete());
+        assertSame(clip, video.picture);
+        assertTrue(video.pictureIsVideo);
+        assertEquals("a picture without a caption, by its name and size", "clip.mp4, 2048 bytes", video.text);
+        assertEquals("Video, clip.mp4, 2048 bytes", video.spoken);
+
+        final String album = "0123456789abcdef";
+        final List<Message> items = new ArrayList<>();
+        for (int index = 0; index < 3; index++)
+        {
+            final Message item = file(index * 100, "photo" + index + ".jpg");
+            item.ft_id_anchor_hex = MediaAlbumTest.item(album, index, 3, 0, true);
+            items.add(item);
+        }
+        final Message albumCaption = text(400, "Three from the walk");
+        albumCaption.msg_idv3_hash = MediaAlbumTest.caption(album, 3, 0);
+        final List<Message> withCaption = new ArrayList<>(items);
+        withCaption.add(albumCaption);
+        final AirChatPanel.TrayItem albumEntry = entry(withCaption.toArray(new Message[0]));
+        assertEquals(items.get(0).id, albumEntry.id);
+        assertEquals("Album: 3 photos\nThree from the walk", albumEntry.text);
+        assertEquals("Album: 3 photos, Three from the walk", albumEntry.spoken);
+        assertNull(albumEntry.picture);
+        assertFalse(albumEntry.editable);
+        assertEquals("an album without its caption", "Album: 3 photos", entry(items.toArray(new Message[0])).text);
+        final String mixed = "00112233aabbccdd";
+        final Message a = file(0, "a.jpg");
+        a.ft_id_anchor_hex = MediaAlbumTest.item(mixed, 0, 3, 1, false);
+        final Message b = file(100, "b.jpg");
+        b.ft_id_anchor_hex = MediaAlbumTest.item(mixed, 1, 3, 1, false);
+        final Message c = file(200, "c.mp4");
+        c.ft_id_anchor_hex = MediaAlbumTest.item(mixed, 2, 3, 1, false);
+        assertEquals("Album: 2 photos, 1 video", entry(a, b, c).text);
+
+        final Message report = file(0, "report.pdf");
+        final List<AirRepository.TransitMessage> two = AirRepository.directTransitMessages(
+                context, Arrays.asList(report, text(300, "The report")));
+        assertEquals(2, two.size());
+        final AirChatPanel.TrayItem document = AirChatPanel.trayItemOf(context, WORDS, two.get(0), T0);
+        assertNull("a file of words draws no picture", document.picture);
+        assertEquals("report.pdf", document.text);
+        assertNull(document.spoken);
+
+        final Message salam = text(0, "Salam");
+        final AirChatPanel.TrayItem words = entry(salam);
+        assertEquals("Salam", words.text);
+        assertArrayEquals(new long[]{salam.id}, words.rows);
+        assertNull(words.picture);
+        assertNull(words.spoken);
+        final List<AirRepository.TransitMessage> empty =
+                AirRepository.directTransitMessages(context, Collections.singletonList(text(0, "")));
+        assertNull("no words, nothing to show", AirChatPanel.trayItemOf(context, WORDS, empty.get(0), T0));
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): while the person is away, a file of ours they have not
+     * taken stands in the tray with its caption, not in the log; theirs and one cancelled stay in the log, and while
+     * they are online there is no tray.
+     */
+    @Test
+    public void a_file_waiting_for_a_person_away_leaves_the_log_for_the_tray()
+    {
+        final String keyBefore = AirTranscript.personKey;
+        final boolean onlineBefore = AirTranscript.personOnline;
+        try
+        {
+            AirTranscript.personKey = PERSON;
+            AirTranscript.personOnline = false;
+            final Message photo = file(0, "photo.jpg");
+            assertTrue(AirTranscript.isTrayRow(photo));
+            assertTrue("its caption", AirTranscript.isTrayRow(text(400, "Dunes at noon")));
+            final Message theirs = file(0, "photo.jpg");
+            theirs.direction = 0;
+            assertFalse("a file of theirs", AirTranscript.isTrayRow(theirs));
+            final Message cancelled = file(0, "photo.jpg");
+            cancelled.state = ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL.value;
+            assertFalse("a file called off says Not sent in the log", AirTranscript.isTrayRow(cancelled));
+            final Message taken = file(0, "photo.jpg");
+            taken.ft_accepted = true;
+            taken.state = ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME.value;
+            assertFalse("a file the person is taking", AirTranscript.isTrayRow(taken));
+            AirTranscript.personOnline = true;
+            assertFalse("no tray while the person is online", AirTranscript.isTrayRow(photo));
+        }
+        finally
+        {
+            AirTranscript.personKey = keyBefore;
+            AirTranscript.personOnline = onlineBefore;
+        }
+    }
+
     // ---- rows ----
+
+    private AirChatPanel.TrayItem entry(final Message... rows)
+    {
+        final List<AirRepository.TransitMessage> messages =
+                AirRepository.directTransitMessages(context, Arrays.asList(rows));
+        assertEquals(1, messages.size());
+        return AirChatPanel.trayItemOf(context, WORDS, messages.get(0), T0 + 60_000);
+    }
+
+    /** The English words of the tray (values/strings.xml, strings_air_files.xml and strings_album.xml). */
+    private static final AirChatPanel.TrayWords WORDS = english();
+
+    private static AirChatPanel.TrayWords english()
+    {
+        final AirChatPanel.TrayWords words = new AirChatPanel.TrayWords();
+        words.file = "%1$s, %2$s";
+        words.voice = "Voice message";
+        words.photo = "Photo";
+        words.video = "Video";
+        words.size = bytes -> bytes + " bytes";
+        words.album = new MediaAlbum.Words()
+        {
+            @Override
+            public String photos(final int n)
+            {
+                return n + ((n == 1) ? " photo" : " photos");
+            }
+
+            @Override
+            public String videos(final int n)
+            {
+                return n + ((n == 1) ? " video" : " videos");
+            }
+
+            @Override
+            public String photosAndVideos(final String photos, final String videos)
+            {
+                return photos + ", " + videos;
+            }
+
+            @Override
+            public String album(final String holds)
+            {
+                return "Album: " + holds;
+            }
+        };
+        return words;
+    }
+
+    private static List<Long> ids(final Message... rows)
+    {
+        return ids(Arrays.asList(rows));
+    }
+
+    private static List<Long> ids(final List<Message> rows)
+    {
+        final List<Long> ids = new ArrayList<>(rows.size());
+        for (final Message m : rows)
+        {
+            ids.add(m.id);
+        }
+        return ids;
+    }
 
     private int direct(final Message... rows)
     {

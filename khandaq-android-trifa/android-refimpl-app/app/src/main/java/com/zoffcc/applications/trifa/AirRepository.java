@@ -1029,6 +1029,18 @@ final class AirRepository
      * notes to yourself and system rows never wait. The conversation's tray and the list's count both
      * use it, and both only while the person is away.
      */
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): one of our 1:1 files that the person has not taken yet,
+     * queued or offered. With the texts of {@link #isWaitingDirectText} it waits in the conversation's tray while they
+     * are away, and the list counts it.
+     */
+    static boolean isWaitingDirectFile(final Message m)
+    {
+        return m != null && m.direction == 1 && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value && isFileInTransit(m)
+               && !HelperMessageEdit.isLocalCallLogRow(m) && !TextUtils.isEmpty(m.tox_friendpubkey)
+               && !FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);
+    }
+
     static boolean isWaitingDirectText(final Message m)
     {
         return m != null && m.direction == 1 && m.TRIFA_MESSAGE_TYPE == TRIFA_MSG_TYPE_TEXT.value && !m.read
@@ -1112,11 +1124,8 @@ final class AirRepository
     {
         for (final Message message : rows)
         {
-            final boolean waiting = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value
-                                    ? isFileInTransit(message) && !HelperMessageEdit.isLocalCallLogRow(message)
-                                      && !TextUtils.isEmpty(message.tox_friendpubkey)
-                                      && !FavoritesChatHelper.isFavoritesChat(message.tox_friendpubkey)
-                                    : isWaitingDirectText(message);
+            final boolean waiting = message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value ? isWaitingDirectFile(message)
+                                                                                    : isWaitingDirectText(message);
             if (!waiting)
             {
                 continue;
@@ -1139,41 +1148,160 @@ final class AirRepository
      */
     static int directTransitEntries(final Context context, final List<Message> rows)
     {
+        return directTransitMessages(context, rows).size();
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): one message of ours in transit to a person as the
+     * conversation shows it ({@link #directTransitMessages}), with every row it is kept in.
+     */
+    static final class TransitMessage
+    {
+        /** Its files, oldest first: the items of an album, a photo, a video, any other file. */
+        final List<Message> files = new ArrayList<>();
+        /** The rows it holds besides: the line "Forwarded from" of a forwarded file, a second caption. */
+        final List<Message> others = new ArrayList<>();
+        /** The tag of its album; null for any other message. */
+        @Nullable
+        final MediaAlbum.Tag album;
+        /** Its words: a text of its own, or the caption of its picture or of its album; null for none. */
+        @Nullable
+        Message text;
+
+        private TransitMessage(@Nullable final MediaAlbum.Tag album)
+        {
+            this.album = album;
+        }
+
+        /** The row the tray names it by: its first file, or its text. */
+        @Nullable
+        Message head()
+        {
+            return files.isEmpty() ? text : files.get(0);
+        }
+
+        /** Every row it is kept in: the log leaves them all out while it waits in the tray, Cancel takes them all. */
+        List<Message> rows()
+        {
+            final List<Message> all = new ArrayList<>(files);
+            if (text != null)
+            {
+                all.add(text);
+            }
+            all.addAll(others);
+            return all;
+        }
+
+        private void take(final Message caption)
+        {
+            if (text == null)
+            {
+                text = caption;
+            }
+            else
+            {
+                others.add(caption);
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the messages {@code rows} are, by the rule of
+     * {@link #directTransitEntries}, oldest first, each with every row it is kept in: the tray of the conversation
+     * shows one entry for each.
+     */
+    static List<TransitMessage> directTransitMessages(final Context context, final List<Message> rows)
+    {
         final List<Message> ordered = new ArrayList<>(rows);
         Collections.sort(ordered, (a, b) -> (a.sent_timestamp != b.sent_timestamp)
                                             ? Long.compare(a.sent_timestamp, b.sent_timestamp) : Long.compare(a.id, b.id));
-        final Set<String> albums = new HashSet<>();
-        // KHANDAQ (15.12.2026, inbox #171): a forwarded file and its line are one message.
-        final Set<Object> lines = ForwardLineUi.linesAmong(ordered, false);
-        int count = 0;
-        Message previous = null;
-        for (final Message message : ordered)
+        // KHANDAQ (15.12.2026, inbox #171): a forwarded file and its line are one message; a line belongs to the first
+        // file that names it.
+        final int[] lineOf = ForwardLineUi.lineIndexes(ordered, false);
+        final Map<Integer, Integer> fileOfLine = new HashMap<>();
+        for (int index = 0; index < lineOf.length; index++)
         {
-            if (lines.contains(message))
+            if ((lineOf[index] >= 0) && !fileOfLine.containsKey(lineOf[index]))
             {
-                previous = message;
+                fileOfLine.put(lineOf[index], index);
+            }
+        }
+        final List<TransitMessage> messages = new ArrayList<>();
+        final Map<String, TransitMessage> ofAlbum = new HashMap<>();
+        final Map<Integer, TransitMessage> ofFile = new HashMap<>();
+        for (int index = 0; index < ordered.size(); index++)
+        {
+            final Message message = ordered.get(index);
+            if (fileOfLine.containsKey(index))
+            {
                 continue;
             }
             if (message.TRIFA_MESSAGE_TYPE == TRIFA_MSG_FILE.value)
             {
                 final MediaAlbum.Tag item = MediaAlbum.readTag(message.ft_id_anchor_hex, MediaAlbum.Where.FILE);
-                if ((item == null) || albums.add(item.albumId))
+                TransitMessage of = (item == null) ? null : ofAlbum.get(item.albumId);
+                if (of == null)
                 {
-                    count++;
+                    of = new TransitMessage(item);
+                    messages.add(of);
+                    if (item != null)
+                    {
+                        ofAlbum.put(item.albumId, of);
+                    }
                 }
+                of.files.add(message);
+                ofFile.put(index, of);
+                continue;
             }
-            else
+            final MediaAlbum.Tag caption = MediaAlbum.readTag(message.msg_idv3_hash, MediaAlbum.Where.TEXT);
+            final TransitMessage album = (caption == null) ? null : ofAlbum.get(caption.albumId);
+            if (album != null)
             {
-                final MediaAlbum.Tag caption = MediaAlbum.readTag(message.msg_idv3_hash, MediaAlbum.Where.TEXT);
-                final boolean ofAlbum = (caption != null) && albums.contains(caption.albumId);
-                if (!ofAlbum && !((previous != null) && ChatCaptionHelper.draws_as_caption(context, previous, message)))
-                {
-                    count++;
-                }
+                album.take(message);
+                continue;
             }
-            previous = message;
+            final TransitMessage picture = (index > 0) ? ofFile.get(index - 1) : null;
+            if ((picture != null) && ChatCaptionHelper.draws_as_caption(context, ordered.get(index - 1), message))
+            {
+                picture.take(message);
+                continue;
+            }
+            final TransitMessage words = new TransitMessage(null);
+            words.text = message;
+            messages.add(words);
         }
-        return count;
+        final List<Integer> lines = new ArrayList<>(fileOfLine.keySet());
+        Collections.sort(lines);
+        for (final Integer line : lines)
+        {
+            final TransitMessage of = ofFile.get(fileOfLine.get(line));
+            if (of != null)
+            {
+                of.others.add(ordered.get(line));
+            }
+        }
+        return messages;
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): our rows to the person {@code key} in transit, as
+     * {@link #directTransitCounts} reads them for every person: texts without a receipt, files they have not taken.
+     */
+    static List<Message> directTransitRows(final String key)
+    {
+        final Map<String, Map<Long, Message>> byKey = new HashMap<>();
+        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
+                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
+                .orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
+                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).stateEq(TOX_FILE_CONTROL_PAUSE.value)
+                .ft_acceptedEq(false).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
+                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).ft_outgoing_queuedEq(true)
+                .stateNotEq(TOX_FILE_CONTROL_CANCEL.value).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX)
+                .toList());
+        final Map<Long, Message> ofPerson = byKey.get(key.toUpperCase(Locale.ROOT));
+        return (ofPerson == null) ? new ArrayList<>() : new ArrayList<>(ofPerson.values());
     }
 
     /** Our group messages that toxcore has not taken yet (no message id), counted per group id. */

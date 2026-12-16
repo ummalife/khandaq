@@ -175,8 +175,12 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var openDossierOnAppear = false
     fileprivate var searchButton: UIBarButtonItem!
     fileprivate var filesButton: UIBarButtonItem?
-    /// The messages in the tray, oldest first; the log leaves them out.
+    /// The entries of the tray, oldest first, by the id of each message's first row.
     fileprivate var trayIds: [String] = []
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): every row of each entry's message, by the entry's id.
+    fileprivate var trayMembers: [String: [String]] = [:]
+    /// The rows of the messages in the tray; the log leaves them out.
+    fileprivate var trayHiddenIds = Set<String>()
     fileprivate var isTrayDeparting = false
     fileprivate var needsTrayRefresh = false
     /// Changes of the messages that came while the tray was emptying into the log; applied once it folded.
@@ -4274,8 +4278,8 @@ extension ChatPrivateController: UISearchResultsUpdating {
         var map: [Int]?
         // KHANDAQ (inbox #114, docs/CHAT-SEARCH.md section 3): a search leaves no message out; what waits in the
         // tray does.
-        if !trayIds.isEmpty {
-            let hidden = Set(trayIds)
+        if !trayHiddenIds.isEmpty {
+            let hidden = trayHiddenIds
             var rows: [Int] = []
             rows.reserveCapacity(loaded)
             for index in 0..<loaded {
@@ -4861,9 +4865,11 @@ extension ChatPrivateController {
 
     // MARK: Tray
 
-    /// Our texts waiting for the person, oldest first. Only while they are not online: once they are,
-    /// objcTox sends every undelivered text again and the messages belong to the log.
-    fileprivate func trayItems() -> [AirQueueItem] {
+    /// Our messages waiting for the person, oldest first. Only while they are not online: once they are,
+    /// objcTox sends every undelivered text again and the messages belong to the log. KHANDAQ (16.12.2026,
+    /// design/DESIGN.md "In transit tray"): one entry a message, as the row of the list and its pill count them
+    /// (AirListDataSource.transitMessages): a picture with its caption, an album with its items and its caption.
+    fileprivate func trayMessages() -> [AirTransitMessage] {
         guard let friend = friend, !friend.isInvalidated, !chat.isSavedMessages, !isFriendOnline else {
             return []
         }
@@ -4875,27 +4881,13 @@ extension ChatPrivateController {
             format: "senderUniqueIdentifier == nil AND ((messageText != nil AND messageText.isDelivered == NO) OR (messageFile != nil AND messageFile.fileType == %d AND messageFile.internalFileNumber == %d AND messageFile.pausedBy == 0))",
             OCTMessageFileType.waitingConfirmation.rawValue,
             Int32(bitPattern: kOCTToxFileNumberFailure)))
-        var items: [AirQueueItem] = []
+        var rows: [OCTMessageAbstract] = []
         for index in 0..<waiting.count {
-            guard let message = waiting.object(at: index), !message.isInvalidated, !message.isCaption,
-                  let id = message.uniqueIdentifier else {
-                continue
+            if let message = waiting.object(at: index), !message.isInvalidated, message.uniqueIdentifier != nil {
+                rows.append(message)
             }
-            let text: String
-            if let file = message.messageFile {
-                let isVoice = VoiceMessageHelper.isVoiceMessage(fileName: file.fileName, filePath: file.filePath())
-                let name = isVoice ? String(localized: "air_voice_spoken") : NameDisplay.fileName(file.fileName)
-                text = String(localized: "air_tray_file_format", NameDisplay.isolate(name), AirByteSize.text(file.fileSize))
-            }
-            else if let raw = message.messageText?.text, !raw.isEmpty {
-                text = plainEntryText(raw)
-            }
-            else {
-                continue
-            }
-            items.append(AirQueueItem(id: id, text: text, time: timeFormatter.string(from: message.date()), status: .transit))
         }
-        return items.reversed()
+        return AirListDataSource.transitMessages(rows, isGroup: false)
     }
 
     /// Brings the tray in line with the messages. Returns true when the log has to show other rows.
@@ -4908,22 +4900,35 @@ extension ChatPrivateController {
             needsTrayRefresh = true
             return false
         }
-        let items = trayItems()
+        var items: [AirQueueItem] = []
+        var members: [String: [String]] = [:]
+        for message in trayMessages() {
+            guard let head = message.head,
+                  let item = message.trayItem(time: timeFormatter.string(from: head.date()),
+                                              words: { self.plainEntryText($0) }) else {
+                continue
+            }
+            items.append(item)
+            members[item.id] = message.rows.compactMap { $0.uniqueIdentifier }
+        }
         let ids = items.map { $0.id }
+        let hidden = Set(members.values.joined())
         if animated, ids.isEmpty, !trayIds.isEmpty, isFriendOnline, !trayView.isHidden, view.window != nil {
             departTray()
             return false
         }
 
-        let changed = ids != trayIds
+        let changed = ids != trayIds || hidden != trayHiddenIds
         if changed {
             // A message that left the tray without the person coming online (a late receipt) rises too.
-            for id in trayIds where !ids.contains(id) {
+            for id in trayHiddenIds where !hidden.contains(id) {
                 arrivals.add(id: id, fromField: false)
             }
             trayIds = ids
+            trayHiddenIds = hidden
             displayGeneration += 1
         }
+        trayMembers = members
 
         var detail = ""
         if let friend = friend, !friend.isInvalidated {
@@ -4953,15 +4958,20 @@ extension ChatPrivateController {
     /// log in the same order; then the tray folds. With Reduce Motion they fade together.
     fileprivate func departTray() {
         let leaving = trayIds
+        let members = trayMembers
         isTrayDeparting = true
         trayIds = []
+        trayMembers = [:]
+        trayHiddenIds = []
         displayGeneration += 1
 
         let step = UIAccessibilityIsReduceMotionEnabled() ? 0 : KQMotion.stagger
         for (index, id) in leaving.enumerated() {
-            // The clock they had in the tray turns into the mark of the log.
-            statusMemory[id] = .transit
-            arrivals.add(id: id, fromField: false, delay: step * Double(index))
+            // The clock they had in the tray turns into the mark of the log, on every row of the message.
+            for row in members[id] ?? [id] {
+                statusMemory[row] = .transit
+                arrivals.add(id: row, fromField: false, delay: step * Double(index))
+            }
         }
         tableView?.reloadData()
 
@@ -4989,8 +4999,24 @@ extension ChatPrivateController {
     }
 
     fileprivate func trayMessage(id: String) -> OCTMessageAbstract? {
+        guard trayIds.contains(id) else {
+            return nil
+        }
+        return waitingTrayRow(id: id)
+    }
+
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the rows of the entry's message that still wait, its
+    /// files and its caption: Cancel takes them all, never a part.
+    fileprivate func trayRows(id: String) -> [OCTMessageAbstract] {
+        guard trayIds.contains(id) else {
+            return []
+        }
+        return (trayMembers[id] ?? [id]).compactMap { waitingTrayRow(id: $0) }
+    }
+
+    private func waitingTrayRow(id: String) -> OCTMessageAbstract? {
         // The managers may have gone (managersAreThere): a change of the failed sends is heard all the same.
-        guard trayIds.contains(id), managersAreThere, let objects = submanagerObjects,
+        guard managersAreThere, let objects = submanagerObjects,
               let message = objects.object(withUniqueIdentifier: id, for: .messageAbstract) as? OCTMessageAbstract,
               !message.isInvalidated,
               message.messageText?.isDelivered == false || message.messageFile?.fileType == .waitingConfirmation else {
@@ -5036,19 +5062,27 @@ extension ChatPrivateController {
                 }
                 presentMessageEditor(for: message)
             case .cancel:
-                if message.messageFile != nil {
-                    // A file never left: the transfer is called off and the entry says "Not sent" with
-                    // "Send again" in the log.
-                    do {
-                        try submanagerFiles.cancelFileTransfer(message)
+                // KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the whole message, as it went: every file
+                // of an album or of a picture, and its caption.
+                var failure: NSError?
+                for row in trayRows(id: id) {
+                    if row.messageFile != nil {
+                        // A file never left: the transfer is called off and the entry says "Not sent" with
+                        // "Send again" in the log.
+                        do {
+                            try submanagerFiles.cancelFileTransfer(row)
+                        }
+                        catch let error as NSError {
+                            failure = failure ?? error
+                        }
+                        continue
                     }
-                    catch let error as NSError {
-                        handleErrorWithType(.cancelFileTransfer, error: error)
-                    }
-                    return
+                    // Gone here, and retracted on the person's device if a copy ever reached it.
+                    submanagerChats.deleteMessage(forBoth: row)
                 }
-                // Gone here, and retracted on the person's device if a copy ever reached it.
-                submanagerChats.deleteMessage(forBoth: message)
+                if let failure = failure {
+                    handleErrorWithType(.cancelFileTransfer, error: failure)
+                }
         }
     }
 

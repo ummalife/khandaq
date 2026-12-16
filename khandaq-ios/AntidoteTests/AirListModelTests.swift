@@ -1184,10 +1184,117 @@ final class TransitEntriesTests: XCTestCase {
                                                         isGroup: true), 2)
     }
 
+    /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the tray of the conversation has one entry a message,
+    /// as the row and the pill count them, with every row the message is kept in: the log leaves them all out, Cancel
+    /// takes them all.
+    func testTheTrayHasOneEntryAMessageWithEveryRowOfIt() throws {
+        let photo = try file("photo.jpg", at: 0)
+        let caption = try text("Dunes at noon", at: 9)
+        caption.isCaption = true
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        var album: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            album.append(try file("photo_\(index).jpg", at: 60 + TimeInterval(index), fileId: id))
+        }
+        let albumCaption = try text("Three from the walk", at: 64, msgv3: plan.captionId)
+        let words = try text("Salam", at: 120)
+        let messages = AirListDataSource.transitMessages([words, albumCaption] + album.reversed() + [caption, photo],
+                                                         isGroup: false)
+        XCTAssertEqual(messages.count, 3)
+        let pill = AirListDataSource.transitEntries([words, photo, caption] + album + [albumCaption], isGroup: false)
+        XCTAssertEqual(messages.count, pill, "the count of the pill")
+        XCTAssertEqual(ids(messages[0].rows), ids([photo, caption]))
+        XCTAssertEqual(messages[0].head?.uniqueIdentifier, photo.uniqueIdentifier)
+        XCTAssertNil(messages[0].album)
+        XCTAssertEqual(ids(messages[1].rows), ids(album + [albumCaption]))
+        XCTAssertEqual(messages[1].head?.uniqueIdentifier, album[0].uniqueIdentifier)
+        XCTAssertEqual(messages[1].album?.count, 3)
+        XCTAssertEqual(ids(messages[2].rows), ids([words]))
+        XCTAssertEqual(messages[2].head?.uniqueIdentifier, words.uniqueIdentifier)
+
+        let alone = AirListDataSource.transitMessages([caption], isGroup: false)
+        XCTAssertEqual(alone.map { ids($0.rows) }, [ids([caption])], "a caption whose picture has left")
+        let later = try text("Later", at: 6)
+        XCTAssertEqual(AirListDataSource.transitMessages([photo, later], isGroup: false).map { ids($0.rows) },
+                       [ids([photo]), ids([later])], "words 6 s after the picture are a message of their own")
+
+        let forward: [UInt8] = [1, 2, 3, 4, 5, 6, 7, 8]
+        let fileTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex))
+        let lineTag = try XCTUnwrap(ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex))
+        let forwarded = try file("photo.jpg", at: 0, fileId: fileTag)
+        let line = try text("\u{21AA} Forwarded from Amina\nThe sea", at: 30, msgv3: lineTag)
+        let withLine = AirListDataSource.transitMessages([line, forwarded], isGroup: false)
+        XCTAssertEqual(withLine.count, 1)
+        XCTAssertEqual(withLine.first?.head?.uniqueIdentifier, forwarded.uniqueIdentifier)
+        XCTAssertEqual(Set(withLine.first.map { ids($0.rows) } ?? []), Set(ids([forwarded, line])),
+                       "a forwarded file with its line")
+    }
+
+    /// The entry says what the message is: a picture with its caption, or its name and size without one; an album as
+    /// what it holds with its caption on a second line; a file by its name and size; a text by its words.
+    func testAnEntryOfTheTraySaysWhatTheMessageIs() throws {
+        let photo = try file("photo.jpg", at: 0)
+        let entry = try XCTUnwrap(trayItems([photo, try text("Dunes at noon", at: 0.4)]).first)
+        XCTAssertEqual(trayItems([photo, try text("Dunes at noon", at: 0.4)]).count, 1)
+        XCTAssertEqual(entry.id, photo.uniqueIdentifier)
+        XCTAssertEqual(entry.text, "Dunes at noon")
+        XCTAssertEqual(entry.spoken, String(localized: "media_label_photo") + ", Dunes at noon")
+        let path = try XCTUnwrap(photo.messageFile?.filePath())
+        XCTAssertEqual(entry.picture, AirTrayPicture(path: path, isVideo: false))
+        XCTAssertEqual(entry.time, "09:53")
+        XCTAssertEqual(entry.status, .transit)
+
+        let clip = try XCTUnwrap(trayItems([try file("clip.mp4", at: 0)]).first)
+        XCTAssertEqual(clip.picture?.isVideo, true)
+        XCTAssertTrue(clip.text.contains("clip.mp4"), "a picture without a caption, by its name and size")
+        XCTAssertEqual(clip.spoken, String(localized: "media_label_video") + ", " + clip.text)
+
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 0, hasCaption: true))
+        var album: [OCTMessageAbstract] = []
+        for (index, id) in plan.itemIds.enumerated() {
+            album.append(try file("photo_\(index).jpg", at: TimeInterval(index), fileId: id))
+        }
+        let title = MediaAlbum.title(count: 3, videos: 0)
+        let albumCaption = try text("Three from the walk", at: 4, msgv3: plan.captionId)
+        let withCaption = try XCTUnwrap(trayItems(album + [albumCaption]).first)
+        XCTAssertEqual(withCaption.id, album[0].uniqueIdentifier)
+        XCTAssertEqual(withCaption.text, title + "\n" + "Three from the walk")
+        XCTAssertEqual(withCaption.spoken, title + ", Three from the walk")
+        XCTAssertNil(withCaption.picture)
+        XCTAssertEqual(trayItems(album).map { $0.text }, [title], "an album without its caption")
+        let mixed = try XCTUnwrap(MediaAlbum.plan(count: 3, videos: 1, hasCaption: false))
+        let mixedRows = [try file("a.jpg", at: 0, fileId: mixed.itemIds[0]),
+                         try file("b.jpg", at: 1, fileId: mixed.itemIds[1]),
+                         try file("c.mp4", at: 2, fileId: mixed.itemIds[2])]
+        XCTAssertEqual(trayItems(mixedRows).map { $0.text }, [MediaAlbum.title(count: 3, videos: 1)])
+
+        let report = try XCTUnwrap(trayItems([try file("report.pdf", at: 0), try text("The report", at: 0.3)]).first)
+        XCTAssertNil(report.picture, "a file of words draws no picture")
+        XCTAssertTrue(report.text.contains("report.pdf"))
+        XCTAssertNil(report.spoken)
+        let words = try XCTUnwrap(trayItems([try text("Salam", at: 0)]).first)
+        XCTAssertEqual(words.text, "Salam")
+        XCTAssertNil(words.picture)
+        XCTAssertNil(words.spoken)
+        XCTAssertTrue(trayItems([try text("", at: 0)]).isEmpty, "no words, nothing to show")
+        let shown = AirListDataSource.transitMessages([photo, try text("Dunes at noon", at: 0.4)], isGroup: false)
+            .first?.trayItem(time: "09:53", words: { $0.uppercased() })
+        XCTAssertEqual(shown?.text, "DUNES AT NOON", "a caption as the tray shows a text")
+    }
+
     // MARK: - Rows, as objcTox keeps ours (made from the app's classes: OwnCaptionOrderTests)
 
     private func entries(_ rows: [OCTMessageAbstract]) -> Int {
         return AirListDataSource.transitEntries(rows, isGroup: false)
+    }
+
+    private func trayItems(_ rows: [OCTMessageAbstract]) -> [AirQueueItem] {
+        return AirListDataSource.transitMessages(rows, isGroup: false)
+            .compactMap { $0.trayItem(time: "09:53", words: { $0 }) }
+    }
+
+    private func ids(_ rows: [OCTMessageAbstract]) -> [String] {
+        return rows.compactMap { $0.uniqueIdentifier }
     }
 
     private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
@@ -1199,6 +1306,7 @@ final class TransitEntriesTests: XCTestCase {
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.dateInterval = start + seconds
         message.sortTimestamp = message.dateInterval
+        message.uniqueIdentifier = UUID().uuidString
         return message
     }
 
@@ -1219,6 +1327,8 @@ final class TransitEntriesTests: XCTestCase {
         file.fileIdHex = fileId
         file.groupMsgIdHashHex = groupId
         file.fileType = .waitingConfirmation
+        file.fileSize = 2_300_000
+        file.internalFilePath = "Documents/transit/" + name
         let message = try message(at: seconds)
         message.messageFile = file
         return message

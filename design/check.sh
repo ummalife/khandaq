@@ -809,4 +809,9 @@ CLIENT_FILES=(
   khandaq-desktop/translations/languages.cmake
 )
 
-python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"
+# The list goes through a file: on Windows hundreds of paths exceed the 32 767 characters of a command line.
+GLYPH_LIST=$(mktemp)
+trap 'rm -f "$GLYPH_LIST"' EXIT
+# Paths stay relative to the root (the script runs there): a Windows Python cannot read MSYS paths from a file.
+printf '%s\n' "${CLIENT_FILES[@]}" > "$GLYPH_LIST"
+(cd "$ROOT" && python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "@$GLYPH_LIST")

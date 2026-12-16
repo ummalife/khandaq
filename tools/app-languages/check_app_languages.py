@@ -1297,6 +1297,22 @@ def main(argv: list[str]) -> int:
 
 # ---- self-test -----------------------------------------------------------------------------------------------------
 
+def remove_tree(root: Path) -> None:
+    """Removes a test tree, git objects included: Windows refuses to delete read-only files."""
+    import os
+    import shutil
+    import stat
+
+    def writable_again(func, path, _error):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(root, onexc=writable_again)
+    else:
+        shutil.rmtree(root, onerror=writable_again)
+
+
 class SelfTest(unittest.TestCase):
     """Each rule on a made-up tree of three languages: English, Russian (whole) and Persian (right to left)."""
 
@@ -1346,7 +1362,7 @@ class SelfTest(unittest.TestCase):
         }
         files.update(changes or {})
         root = Path(tempfile.mkdtemp())
-        self.addCleanup(lambda: __import__("shutil").rmtree(root))
+        self.addCleanup(remove_tree, root)
         for path, text in files.items():
             if text is None:
                 continue

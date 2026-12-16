@@ -14,6 +14,11 @@ class ChatProgressBridge: NSObject, ChatProgressProtocol {
 
 extension ChatProgressBridge: OCTSubmanagerFilesProgressSubscriber {
     func submanagerFiles(onProgressUpdate progress: Float, message: OCTMessageAbstract) {
+        // KHANDAQ (MSG-34, 16.12.2026): a word of a row that went already (its auto-delete end, a delete for everyone
+        // or on this device) is not read: Realm aborts the app on any property of a deleted row.
+        guard !message.isInvalidated else {
+            return
+        }
         // KHANDAQ (task 15): a file that moves holds the update window and its action (UpdateBusy).
         UpdateBusy.noteFileProgress()
         if let messageId = message.uniqueIdentifier {
@@ -67,7 +72,10 @@ final class ChatGroupProgressBridge: NSObject, ChatProgressProtocol {
     }
 
     private func poll() {
-        guard let message = message, let file = message.messageFile else {
+        // KHANDAQ (MSG-34, 16.12.2026, walk adg2): the row of a file still going can go under the bar (its auto-delete
+        // end, a delete for everyone or on this device) while its cell waits for reuse with the timer on: Realm aborts
+        // the app on any property of a deleted row (RLMVerifyAttached), so the bar stops with it.
+        guard let message = message, !message.isInvalidated, let file = message.messageFile, !file.isInvalidated else {
             stop()
             return
         }

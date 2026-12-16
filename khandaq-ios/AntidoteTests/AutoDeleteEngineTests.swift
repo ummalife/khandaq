@@ -499,6 +499,32 @@ final class AutoDeleteEngineTests: XCTestCase {
         chatsObject = chats
     }
 
+    // MARK: - A file still going (section 7)
+
+    /// KHANDAQ (MSG-34, 16.12.2026): a word of progress of a file to the person that comes after its row went (its end,
+    /// a delete for everyone or on this device) is dropped: the bar read the row Realm had deleted, and the app aborted.
+    func testAWordOfProgressOfARowThatWentIsDropped() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "walk.bin"
+        file.fileType = .loading
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = try XCTUnwrap(chat).uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.messageFile = file
+        realmManager.add(message)
+        let bridge = ChatProgressBridge()
+        var shown: [Float] = []
+        bridge.updateProgress = { shown.append($0) }
+        bridge.submanagerFiles(onProgressUpdate: 0.25, message: message)
+
+        realmManager.removeMessages([message])
+        XCTAssertTrue(message.isInvalidated)
+        bridge.submanagerFiles(onProgressUpdate: 0.5, message: message)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(shown, [0.25], "only the word of the row that was there")
+    }
+
     private func book() throws -> OCTAutoDeleteBook {
         return try XCTUnwrap(chatsObject?.autoDeleteBook)
     }

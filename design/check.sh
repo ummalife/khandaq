@@ -248,7 +248,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_grip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_icon_button.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_input.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell_lock.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete_lock.xml

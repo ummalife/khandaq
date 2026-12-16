@@ -36,6 +36,8 @@ final class GroupPhotoBook
 
     /** The folder of the photos of groups in the encrypted file store. */
     static final String DIR = "/datadir/groupphoto/";
+    /** A group's chat id: 32 bytes, in hex. */
+    static final int ID_LENGTH = 64;
     static final String JPEG = ".jpg";
     static final String PART = ".part";
 
@@ -76,15 +78,35 @@ final class GroupPhotoBook
         return new GroupPhotoBook(VFS, VFS_PREFIX + DIR);
     }
 
-    /** A group's id as the table and the folders keep it: lower case, as GroupDB keeps it. */
-    static String id(final String groupId)
+    /**
+     * A group's id as the table and the folders keep it: its chat id, exactly 64 hex characters, in lower case as
+     * GroupDB keeps it; null for anything else. The store takes no other id: it is a name in a path of the VFS, so an
+     * id refused leaves every call of the store reading, writing, making and deleting nothing.
+     */
+    @Nullable
+    static String id(@Nullable final String groupId)
     {
+        if (groupId == null || groupId.length() != ID_LENGTH)
+        {
+            return null;
+        }
+        for (int i = 0; i < ID_LENGTH; i++)
+        {
+            final char c = groupId.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+            {
+                return null;
+            }
+        }
         return groupId.toLowerCase(Locale.ROOT);
     }
 
-    String folder(final String groupId)
+    /** The group's folder, or null for an id the store does not take. */
+    @Nullable
+    String folder(@Nullable final String groupId)
     {
-        return root + id(groupId) + "/";
+        final String id = id(groupId);
+        return id == null ? null : root + id + "/";
     }
 
     static String fileName(final GroupPhotoRules.State state)
@@ -97,7 +119,12 @@ final class GroupPhotoBook
     @Nullable
     GroupPhotoRules.State state(final String groupId)
     {
-        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(GET_SQL, 3, id(groupId)))
+        final String id = id(groupId);
+        if (id == null)
+        {
+            return null;
+        }
+        for (final Object[] row : OrmaDatabase.run_query_rows_with_args(GET_SQL, 3, id))
         {
             if (row[0] instanceof Number && row[1] instanceof Number && row[2] instanceof String)
             {
@@ -116,11 +143,16 @@ final class GroupPhotoBook
     /** Holds the state, and puts away the JPEGs of every other state (rule 14). False when it was not written. */
     boolean put(final String groupId, final GroupPhotoRules.State state)
     {
-        final boolean written = OrmaDatabase.run_update_with_args(PUT_SQL, id(groupId), state.setAt, (long) state.size,
+        final String id = id(groupId);
+        if (id == null)
+        {
+            return false;
+        }
+        final boolean written = OrmaDatabase.run_update_with_args(PUT_SQL, id, state.setAt, (long) state.size,
                                                                   state.hashHex()) > 0;
         if (written)
         {
-            keepOnly(groupId, state.hasPhoto() ? fileName(state) : null);
+            keepOnly(root + id + "/", state.hasPhoto() ? fileName(state) : null);
         }
         return written;
     }
@@ -130,7 +162,9 @@ final class GroupPhotoBook
     /** Whether the JPEG of the state is here, whole. */
     boolean hasJpeg(final String groupId, @Nullable final GroupPhotoRules.State state)
     {
-        return state != null && state.hasPhoto() && files.length(folder(groupId) + fileName(state)) == state.size;
+        final String folder = folder(groupId);
+        return folder != null && state != null && state.hasPhoto()
+               && files.length(folder + fileName(state)) == state.size;
     }
 
     /** The JPEG of the state, or null when it is not here whole. */
@@ -169,11 +203,12 @@ final class GroupPhotoBook
     /** Writes the JPEG of a state whole, then puts it in its place. False when it is not there. */
     boolean putJpeg(final String groupId, final GroupPhotoRules.State state, final byte[] jpeg)
     {
-        if (!state.hasPhoto() || jpeg.length != state.size || !state.hashIs(GroupPhotoRules.sha256(jpeg)))
+        final String folder = folder(groupId);
+        if (folder == null || !state.hasPhoto() || jpeg.length != state.size
+            || !state.hashIs(GroupPhotoRules.sha256(jpeg)))
         {
             return false;
         }
-        final String folder = folder(groupId);
         final String part = folder + state.hashHex() + PART;
         final String target = folder + fileName(state);
         files.mkdirs(folder);
@@ -208,16 +243,16 @@ final class GroupPhotoBook
     /** Deletes the JPEG of a state (one this device cannot decode, rule 24). */
     void dropJpeg(final String groupId, final GroupPhotoRules.State state)
     {
-        if (state.hasPhoto())
+        final String folder = folder(groupId);
+        if (folder != null && state.hasPhoto())
         {
-            files.delete(folder(groupId) + fileName(state));
+            files.delete(folder + fileName(state));
         }
     }
 
-    /** Every file of the group's folder but the one named, and the folder when nothing is left in it. */
-    private void keepOnly(final String groupId, @Nullable final String keep)
+    /** Every file of a group's folder under the root but the one named, and the folder when it is left empty. */
+    private void keepOnly(final String folder, @Nullable final String keep)
     {
-        final String folder = folder(groupId);
         boolean kept = false;
         for (final String name : files.list(folder))
         {
@@ -241,17 +276,23 @@ final class GroupPhotoBook
     /** The group went from this device: its state and its JPEG go (rule 30). */
     void forget(final String groupId)
     {
-        OrmaDatabase.run_update_with_args(DROP_SQL, id(groupId));
-        keepOnly(groupId, null);
+        final String id = id(groupId);
+        if (id == null)
+        {
+            return;
+        }
+        OrmaDatabase.run_update_with_args(DROP_SQL, id);
+        keepOnly(root + id + "/", null);
     }
 
     /** Every group went: a profile was imported over this one. */
     void forgetAll()
     {
         OrmaDatabase.run_update_with_args(DROP_ALL_SQL);
+        // The names the root lists are its own entries, one level down: every one goes, whatever its name.
         for (final String group : files.list(root))
         {
-            keepOnly(group, null);
+            keepOnly(root + group + "/", null);
         }
         files.delete(root);
     }

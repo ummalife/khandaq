@@ -230,7 +230,7 @@ final class GroupPhotos
     /** A group went from this device, deleted or left with its history deleted (rule 30). */
     static void groupGone(@Nullable final String groupId)
     {
-        if (groupId != null)
+        if (GroupPhotoBook.id(groupId) != null)
         {
             get().gone(groupId);
         }
@@ -255,7 +255,7 @@ final class GroupPhotos
     /** Whether this device may set, change or remove the group's photo now (rules 1 to 3). Fast: toxcore only. */
     static boolean canEdit(@Nullable final String groupId)
     {
-        return groupId != null && get().allowed(groupId) == Result.DONE;
+        return get().allowed(groupId) == Result.DONE;
     }
 
     /**
@@ -265,15 +265,15 @@ final class GroupPhotos
     @Nullable
     static ChatBubbleUiHelper.AvatarMeta photo(@Nullable final String groupId)
     {
-        return groupId == null ? null : get().meta(groupId);
+        return GroupPhotoBook.id(groupId) == null ? null : get().meta(groupId);
     }
 
     /** A key for a tile's photo that changes with the picture: the group's id and the picture's file. */
     @Nullable
     static String photoKey(@Nullable final String groupId, @Nullable final ChatBubbleUiHelper.AvatarMeta photo)
     {
-        return groupId == null || photo == null || !photo.loadable ? null
-               : GroupPhotoBook.id(groupId) + "@" + photo.filename;
+        final String id = GroupPhotoBook.id(groupId);
+        return id == null || photo == null || !photo.loadable ? null : id + "@" + photo.filename;
     }
 
     /**
@@ -323,7 +323,7 @@ final class GroupPhotos
     {
         final int id = GroupPhotoRules.idOf(data, length);
         final String groupId = platform.groupId(groupNumber);
-        if (id == 0 || groupId == null)
+        if (id == 0 || GroupPhotoBook.id(groupId) == null)
         {
             return;
         }
@@ -623,7 +623,7 @@ final class GroupPhotos
     void peerJoined(final long groupNumber, final long peerId)
     {
         final String groupId = platform.groupId(groupNumber);
-        if (groupId == null || community(groupId))
+        if (GroupPhotoBook.id(groupId) == null || community(groupId))
         {
             return;
         }
@@ -684,9 +684,9 @@ final class GroupPhotos
 
     // ---- a change made here (rules 13, 19 and 26) ----
 
-    Result allowed(final String groupId)
+    Result allowed(@Nullable final String groupId)
     {
-        if (community(groupId))
+        if (GroupPhotoBook.id(groupId) == null || community(groupId))
         {
             return Result.NOT_ALLOWED;
         }

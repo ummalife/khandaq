@@ -33,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.concurrent.Callable;
@@ -418,7 +419,8 @@ public class GroupPhotosTest
             final int[] sizes = new int[GroupPhotoRules.LADDER.length];
             for (int i = 0; i < sizes.length; i++)
             {
-                sizes[i] = jpegSize(picture, Math.min(GroupPhotoRules.LADDER[i][0], side), GroupPhotoRules.LADDER[i][1]);
+                sizes[i] = jpegSize(picture, Math.min(GroupPhotoRules.LADDER[i][0], side),
+                                    GroupPhotoRules.LADDER[i][1]);
             }
             final int step = GroupPhotoRules.ladder(sizes);
             steps.add(step);
@@ -504,6 +506,85 @@ public class GroupPhotosTest
         assertNull(book.jpeg(GROUP, second));
         db.execSQL("UPDATE " + GroupPhotoBook.TABLE + " SET hash = 'AB'");
         assertNull("a row that is not a state is none", book.state(GROUP));
+    }
+
+    @Test
+    public void the_store_takes_a_chat_id_alone_and_touches_no_other_path() throws IOException
+    {
+        final String root = new File(folder.getRoot(), "vfs").getPath() + GroupPhotoBook.DIR;
+        assertEquals(GROUP, GroupPhotoBook.id(GROUP.toUpperCase(Locale.ROOT)));
+        assertEquals(root + GROUP + "/", book.folder(GROUP.toUpperCase(Locale.ROOT)));
+        final GroupPhotoRules.State state = stateOf(square, 100L);
+        final GroupPhotoRules.State other = stateOf(wide, 200L);
+        final String[] refused = {"../x", "", GROUP.substring(1), GROUP + "a", "zz" + GROUP.substring(2),
+                                  "../" + GROUP.substring(3), GROUP.substring(0, 60) + "/../",
+                                  "\u0663" + GROUP.substring(1), GROUP.substring(0, 63) + "g"};
+        // What each would reach were it taken: a row under its name, and its JPEG where its folder would be.
+        for (final String id : refused)
+        {
+            final String lower = id.toLowerCase(Locale.ROOT);
+            db.execSQL("INSERT INTO " + GroupPhotoBook.TABLE + " VALUES (?, ?, ?, ?)",
+                       new Object[]{lower, state.setAt, state.size, state.hashHex()});
+            final File jpeg = new File(root + lower + "/" + GroupPhotoBook.fileName(state));
+            jpeg.getParentFile().mkdirs();
+            Files.write(jpeg.toPath(), square);
+        }
+        final Map<String, Long> tree = tree(folder.getRoot());
+        final long rows = AppSchemaForTest.number(db, "SELECT count(*) FROM " + GroupPhotoBook.TABLE);
+        assertEquals(refused.length, rows);
+
+        assertNull(GroupPhotoBook.id(null));
+        for (final String id : refused)
+        {
+            assertNull(id, book.state(id));
+            assertFalse(id, book.hasJpeg(id, state));
+            assertNull(id, book.jpeg(id, state));
+            assertFalse(id, book.put(id, other));
+            assertFalse(id, book.putJpeg(id, other, wide));
+            book.dropJpeg(id, state);
+            book.forget(id);
+            assertNull(id, GroupPhotos.photo(id));
+            assertNull(id, GroupPhotos.photoKey(id, new ChatBubbleUiHelper.AvatarMeta(true, root, "x.jpg", 1L)));
+            assertFalse(id, GroupPhotos.canEdit(id));
+            assertEquals(id, GroupPhotos.Result.NOT_ALLOWED, GroupPhotos.set(id, picture(300, 300, true)));
+            assertEquals(id, GroupPhotos.Result.NOT_ALLOWED, GroupPhotos.remove(id));
+            GroupPhotos.groupGone(id);
+            assertNull(id, GroupPhotos.largeIcon(id, 64));
+            assertNull(id, GroupPhotoBook.id(id));
+            assertNull(id, book.folder(id));
+        }
+        // A group toxcore names so: nothing of it is taken or answered.
+        tox.peer(1, FOUNDER, GroupPhotoRules.ROLE_FOUNDER);
+        tox.groupId = "../x";
+        receive(1, GroupPhotoRules.statePacket(true, other));
+        receive(1, GroupPhotoRules.photoPacket(other.hash(), wide));
+        receive(1, GroupPhotoRules.askPacket(state.hash()));
+        GroupPhotos.onPeerJoined(NUMBER, 1);
+        tox.advance(60_000L);
+        assertTrue(tox.sent.isEmpty());
+        assertTrue(tox.lines.isEmpty());
+
+        assertEquals("nothing made, written or deleted", tree, tree(folder.getRoot()));
+        assertEquals(rows, AppSchemaForTest.number(db, "SELECT count(*) FROM " + GroupPhotoBook.TABLE));
+        assertEquals(0L, AppSchemaForTest.number(db, "SELECT count(*) FROM " + GroupPhotoBook.TABLE
+                                                     + " WHERE set_at <> ?", String.valueOf(state.setAt)));
+    }
+
+    /** Every file and folder under a folder, the database's own files aside, with the size of each file. */
+    private static Map<String, Long> tree(final File top) throws IOException
+    {
+        final Map<String, Long> all = new java.util.TreeMap<>();
+        try (java.util.stream.Stream<java.nio.file.Path> walk = Files.walk(top.toPath()))
+        {
+            walk.forEach(path -> {
+                final String name = top.toPath().relativize(path).toString();
+                if (!name.startsWith("main.db"))
+                {
+                    all.put(name, path.toFile().isDirectory() ? -1L : path.toFile().length());
+                }
+            });
+        }
+        return all;
     }
 
     // ---- helpers ----

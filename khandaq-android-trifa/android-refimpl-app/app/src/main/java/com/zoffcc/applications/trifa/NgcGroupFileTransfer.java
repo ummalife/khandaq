@@ -3484,6 +3484,16 @@ public final class NgcGroupFileTransfer
     }
 
     /**
+     * KHANDAQ (PWR-01, inbox #87): when this device last sent a packet of a group file, -1 when it never did. The tox
+     * loop's pacer holds its full mode 30 s from it, as from a friend's file data (PowerSignals). Any thread.
+     */
+    static long lastPacketSentAtMs()
+    {
+        final long sent = lastPacketSentMs;
+        return (sent > 0L) ? sent : -1L;
+    }
+
+    /**
      * KHANDAQ (task 15): this device sent a packet of a group file within the stall window. An update waits for it
      * (docs/UPDATES.md section 7); the chunks that land stamp global_last_activity_incoming_ft_ts. Any thread.
      */

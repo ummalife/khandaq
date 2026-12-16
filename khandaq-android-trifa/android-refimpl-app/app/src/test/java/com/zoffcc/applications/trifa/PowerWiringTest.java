@@ -325,6 +325,18 @@ public class PowerWiringTest
     }
 
     @Test
+    public void a_packet_of_a_group_file_that_went_reaches_the_pacer()
+    {
+        final String transfer = code("trifa/NgcGroupFileTransfer.java");
+        assertTrue(bare(body(transfer, "static void spendPace("))
+                       .startsWith("lastPacketSentMs=System.currentTimeMillis();"));
+        assertEquals("finallongsent=lastPacketSentMs;return(sent>0L)?sent:-1L;",
+                     bare(body(transfer, "static long lastPacketSentAtMs()")));
+        final String signals = bare(body(code("trifa/PowerSignals.java"), "static long iterate_sleep_ms()"));
+        assertTrue(signals.contains("f.sinceGroupFileSentMs=since(NgcGroupFileTransfer.lastPacketSentAtMs(),now);"));
+    }
+
+    @Test
     public void the_pacer_is_told_what_the_loop_used_to_look_at()
     {
         final String signals = bare(body(code("trifa/PowerSignals.java"), "static long iterate_sleep_ms()"));
@@ -333,6 +345,7 @@ public class PowerWiringTest
         assertTrue(signals.contains("f.fastGroups=HelperGroup.needs_fast_group_iterate();"));
         assertTrue(signals.contains("f.sinceOutgoingFileMs=since(global_last_activity_outgoung_ft_ts,now);"));
         assertTrue(signals.contains("f.sinceIncomingFileMs=since(global_last_activity_incoming_ft_ts,now);"));
+        assertTrue(signals.contains("f.sinceGroupFileSentMs=since(NgcGroupFileTransfer.lastPacketSentAtMs(),now);"));
         assertTrue(signals.contains("f.sending=now<TrifaToxService.outbox_gate.sendingUntilMs();"));
         assertTrue(signals.contains("f.messagesWritten=writes!=seen_direct_message_writes;"
                                     + "seen_direct_message_writes=writes;"));

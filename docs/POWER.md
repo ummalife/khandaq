@@ -541,9 +541,11 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   began while the list was calm would have loaded at the idle pace until then.
 - Now each packet the file transfer handles (`fileDataCameBlock`: a SINGLE or a BEGIN the rule of the downloads
   took, a CHUNK, a REQUEST and the rest) holds toxcore's pace 30 s, as the data of a group's file that comes holds
-  the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes: Android counts
-  only a friend's file that goes, iOS also a group's, so a file sent from a chat keeps its pace on the calm list.
-- Next for Android: a group's file that goes should hold the pace too; today only a friend's does (`MainActivity`).
+  the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes, so a file sent
+  from a chat keeps its pace on the calm list.
+- Android, since 16.12.2026 too: a packet of a group's file that goes holds the full mode 30 s as a friend's file
+  data does (`IteratePacer`, `sinceGroupFileSentMs`); until then only a friend's file that went held it. It brings no
+  burst of 5 ms: those packets go from the transfer's own thread at its own pace (`NgcUploadPace`).
 
 **Step 4: the run** (inbox #87, 16.12.2026). One simulator window for both builds, one after the other, on the stand
 of the run above with the same local patch:

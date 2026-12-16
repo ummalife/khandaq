@@ -197,6 +197,27 @@ public class IteratePacerTest
     }
 
     @Test
+    public void a_group_file_of_ours_that_goes_keeps_it_off_as_a_friends_file_does_but_without_the_burst()
+    {
+        final IteratePacer pacer = background();
+        final IteratePacer.Facts group = quiet();
+        group.sinceGroupFileSentMs = IteratePacer.HOLD_MS - 1L;
+        assertEquals(TOX, pacer.sleepMs(group, T));
+        group.sinceGroupFileSentMs = IteratePacer.HOLD_MS;
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(group, T));
+
+        final IteratePacer.Facts sent = quiet();
+        sent.sinceGroupFileSentMs = 0L;
+        assertEquals("on the calm list too", TOX, onTheList().sleepMs(sent, T));
+
+        final IteratePacer front = new IteratePacer();
+        front.setUiVisible(true, 0L);
+        assertEquals("its packets go from their own thread: no burst of 5 ms", TOX, front.sleepMs(sent, T));
+        sent.sinceIncomingFileMs = 0L;
+        assertEquals("a file that comes keeps its burst after one went to a group", 5L, front.sleepMs(sent, T));
+    }
+
+    @Test
     public void something_of_ours_still_on_its_way_keeps_it_off()
     {
         final IteratePacer pacer = background();

@@ -18,7 +18,8 @@ package com.zoffcc.applications.trifa;
  *
  * <p>It is entered only with the app in the background, the screen off, or the chat list alone on the screen (PWR-01,
  * inbox #87: no chat open, no other screen of ours started; {@link #setOnlyTheList}), and only with no call, no file
- * data moving either way in the last {@link #HOLD_MS}, nothing of ours still being sent, and none of the events below
+ * data moving either way in the last {@link #HOLD_MS} (a friend's file or a group's), nothing of ours still being
+ * sent, and none of the events below
  * in their hold. On the list a text that comes waits one sleep at most before toxcore reads it; an open chat keeps the
  * full mode, and coming back from it to the list holds the full mode {@link #HOLD_MS}. A group that connects or mends
  * its mesh does not keep it off: its handshakes repeat every few seconds, so a fifth of a second between iterations
@@ -78,6 +79,12 @@ final class IteratePacer
         long sinceOutgoingFileMs = -1L;
         /** Milliseconds since file data last came in, negative when it never did. */
         long sinceIncomingFileMs = -1L;
+        /**
+         * Milliseconds since a packet of a group's file of ours last went (NgcGroupFileTransfer), negative when none
+         * did. It holds the full mode as a friend's file data does (PWR-01, inbox #87), but not the burst of 5 ms:
+         * those packets go from the transfer's own thread at its own pace (NgcUploadPace), not from a tick's request.
+         */
+        long sinceGroupFileSentMs = -1L;
         /** Something of ours is still on its way (OutboxPollGate.sendingUntilMs). */
         boolean sending;
         /** Message was written since the last tick (OrmaDatabase.direct_message_writes). */
@@ -227,7 +234,8 @@ final class IteratePacer
             return false;
         }
         if (((f.sinceOutgoingFileMs >= 0L) && (f.sinceOutgoingFileMs < HOLD_MS))
-            || ((f.sinceIncomingFileMs >= 0L) && (f.sinceIncomingFileMs < HOLD_MS)))
+            || ((f.sinceIncomingFileMs >= 0L) && (f.sinceIncomingFileMs < HOLD_MS))
+            || ((f.sinceGroupFileSentMs >= 0L) && (f.sinceGroupFileSentMs < HOLD_MS)))
         {
             return false;
         }

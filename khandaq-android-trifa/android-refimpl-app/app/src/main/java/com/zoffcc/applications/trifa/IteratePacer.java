@@ -24,7 +24,9 @@ package com.zoffcc.applications.trifa;
  * <p>It is left at once (the caller cuts the sleep short, {@link IterateSleeper}) on a push ({@link #PUSH_HOLD_MS}),
  * an incoming call, a network change, the screen coming on, the app coming to the front or a reconnect the user
  * asked for ({@link #HOLD_MS} each). A message, a file offer or a receipt with a friend, in or out, writes the Message
- * table, which holds full mode {@link #HOLD_MS} from the next tick; a call is full mode for as long as it lasts. A
+ * table, which holds full mode {@link #HOLD_MS} from the next tick; a text that comes from a friend holds it from the
+ * tick that reads it ({@link Wake#MESSAGE}, PWR-01), so that its receipt goes out at once and not one economy sleep
+ * later; a call is full mode for as long as it lasts. A
  * group's message holds it only by {@link #groupMessageHolds}: the messages of public groups (Khandaq Community and the
  * others) come at the economy cadence all the same, with their notification as always. It does not depend on push:
  * without push, friends see us online all the same.
@@ -47,7 +49,7 @@ final class IteratePacer
 
     enum Wake
     {
-        PUSH, CALL, NETWORK, USER, GROUP_MESSAGE
+        PUSH, CALL, NETWORK, USER, GROUP_MESSAGE, MESSAGE
     }
 
     enum Mode

@@ -7249,6 +7249,8 @@ public class MainActivity extends KqActivity
             HelperGeneric.logI(TAG, "global_last_activity_for_battery_savings_ts:005:*PING*");
         }
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
+        // KHANDAQ (PWR-01): as in android_tox_callback_friend_message_cb_method
+        PowerSignals.wake(IteratePacer.Wake.MESSAGE);
         HelperGeneric.receive_incoming_message(1, 0, friend_number, friend_message, raw_message, raw_message_length,
                                                null, null, 0);
     }
@@ -7666,6 +7668,9 @@ public class MainActivity extends KqActivity
             HelperGeneric.logI(TAG, "global_last_activity_for_battery_savings_ts:007:*PING*");
         }
         global_last_activity_for_battery_savings_ts = System.currentTimeMillis();
+        // KHANDAQ (PWR-01, inbox #87): a text from a friend holds the tox loop at full speed from this tick, so that
+        // its receipt goes out at the next one and not after a sleep of the economy pace (IteratePacer.Wake.MESSAGE)
+        PowerSignals.wake(IteratePacer.Wake.MESSAGE);
 
         final long fn = friend_number;
         final int mt = message_type;

@@ -232,6 +232,20 @@ public class IteratePacerTest
     }
 
     @Test
+    public void a_text_from_a_friend_holds_full_mode_from_the_tick_that_reads_it()
+    {
+        // PWR-01 (inbox #87): its receipt goes out at the next tick, not one economy sleep later; the Message table is
+        // written on another thread and would hold full mode only from a later tick
+        final IteratePacer pacer = background();
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T));
+        pacer.wake(IteratePacer.Wake.MESSAGE, T);
+        assertEquals(TOX, pacer.sleepMs(quiet(), T));
+        assertEquals(IteratePacer.Mode.FULL, pacer.lastMode());
+        assertEquals(TOX, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS - 1L));
+        assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T + IteratePacer.HOLD_MS));
+    }
+
+    @Test
     public void a_group_message_holds_full_mode_only_in_a_private_group_addressed_to_us_or_replying_to_us()
     {
         assertFalse("any other message of a public group", IteratePacer.groupMessageHolds(false, false, false));

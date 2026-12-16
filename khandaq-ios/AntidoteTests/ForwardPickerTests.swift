@@ -419,6 +419,61 @@ final class ForwardPickerTests: XCTestCase {
                       "a file in the group does not say its line follows")
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, docs/MEDIA-METADATA.md section 6): a photo of a forward
+    /// that cannot be cleaned does not go, and the question after the forward hears of the line it was to go with:
+    /// the line of a file, the album's line for the last item of an album that goes item by item. Sent as a file it
+    /// goes as it is, with that line tied to it as the line of any file forwarded is; in a group each file's line
+    /// right after it, before the next file. One without a line goes alone, as before. It went without its line.
+    func testAPhotoThatCannotBeCleanedGoesAsAFileWithItsLine() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let header = "\u{21AA} Forwarded from Amina"
+        let line = header + "\nThe garden"
+        let sunset = try bed.uncleanPhoto("sunset.jpg", in: aminaChat, from: amina, test: self)
+        let dawn = try bed.uncleanPhoto("dawn.jpg", in: aminaChat, from: amina, test: self)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+
+        var heard: [(file: String, line: String?)] = []
+        let hear: MessageForwarder.Unprepared = { heard.append((file: $0.uniqueIdentifier, line: $1)) }
+        XCTAssertFalse(MessageForwarder.forwardWithLine(sunset, line: nil, caption: nil, to: aminaChat,
+                                                        manager: bed.manager, unprepared: hear))
+        XCTAssertTrue(MessageForwarder.forwardAlbum([photo, dawn], caption: line, isLine: true, header: header,
+                                                    to: aminaChat, manager: bed.manager, unprepared: hear))
+        XCTAssertEqual(heard.map { $0.file }, [sunset.uniqueIdentifier, dawn.uniqueIdentifier])
+        XCTAssertEqual(heard.map { $0.line }, [header, line], "the question hears of no line a file was to go with")
+        let filesBefore = bed.files.sentFileIds.count
+        let linesBefore = bed.chats.sentAlbumCaptions.count
+
+        XCTAssertTrue(MessageForwarder.sendAsFiles([(message: sunset, chat: aminaChat, title: "Amina", line: header),
+                                                    (message: sunset, chat: lessons, title: "Lessons", line: header),
+                                                    (message: dawn, chat: lessons, title: "Lessons", line: line),
+                                                    (message: dawn, chat: aminaChat, title: "Amina", line: nil)],
+                                                   manager: bed.manager, late: { _, _ in }))
+        bed.waitForGroup(handed: 4)
+        let deadline = Date().addingTimeInterval(5)
+        while bed.files.sentFileIds.count < filesBefore + 2 && Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(bed.groupSaid, ["file", header, "file", line], "a file sent as a file went apart from its line")
+        XCTAssertTrue(bed.groups.sentFileMsgIds.allSatisfy { ForwardLine.saysALineFollows($0) },
+                      "a file sent as a file in the group does not say its line follows")
+        let files = Array(bed.files.sentFileIds.dropFirst(filesBefore))
+        let lines = Array(bed.chats.sentAlbumCaptions.dropFirst(linesBefore))
+        XCTAssertEqual(files.count, 2)
+        XCTAssertEqual(lines.map { $0.text }, [header], "a file sent as a file went without its line")
+        XCTAssertTrue(ForwardLine.isLineOfPersonFile(fileHex: files.first?.fileIdHex,
+                                                     textHex: lines.first?.messageIdHex),
+                      "a file sent as a file goes without its line tied to it")
+        XCTAssertNil(files.last?.fileIdHex, "a file without a line went under the tag of a forward")
+        for sent in files {
+            let bytes = try Data(contentsOf: URL(fileURLWithPath: sent.file))
+            XCTAssertTrue(String(decoding: bytes, as: UTF8.self).hasPrefix("not a picture"),
+                          "a file did not go as it is")
+        }
+    }
+
     /// KHANDAQ (16.12.2026, docs/PUSH_PREVIEWS.md): in a group the line of a file that fits one message wakes nobody,
     /// however long (here past the 900 bytes of a wake), and the wake of its file says whom it names (fn); a line
     /// longer than one message wakes as any text, and the wake of its file says nothing of a line. It woke nobody
@@ -741,6 +796,27 @@ private final class PickerBed {
         message.sortTimestamp = message.dateInterval
         message.messageFile = file
         message.senderUniqueIdentifier = friend?.uniqueIdentifier
+        realmManager.add(message)
+        return message
+    }
+
+    /// KHANDAQ (16.12.2026): a "photo" of `friend` in `chat` that cannot be cleaned (docs/MEDIA-METADATA.md section
+    /// 6), here: words under the name of a JPEG in the folder of the test, `name`.
+    func uncleanPhoto(_ name: String, in chat: OCTChat, from friend: OCTFriend,
+                      test: ForwardPickerTests) throws -> OCTMessageAbstract {
+        let url = try test.temporaryDirectory().appendingPathComponent(name)
+        try Data("not a picture: \(name)".utf8).write(to: url)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.internalSetFilePath(url.path)
+        file.fileSize = Int64((try? Data(contentsOf: url))?.count ?? 0)
+        file.fileType = .ready
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageFile = file
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
         realmManager.add(message)
         return message
     }

@@ -395,9 +395,11 @@ final class OutgoingMediaTests: XCTestCase {
         let target = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         kept += [manager, files, target]
         let message = try row(video, name: "clip.mp4", uti: "public.mpeg-4", id: nil)
-        var unprepared: [OCTMessageAbstract] = []
-        XCTAssertFalse(MessageForwarder.forward(message, to: target, manager: manager, unprepared: { unprepared.append($0) }))
+        var unprepared: [(file: OCTMessageAbstract, line: String?)] = []
+        XCTAssertFalse(MessageForwarder.forward(message, to: target, manager: manager,
+                                                unprepared: { unprepared.append((file: $0, line: $1)) }))
         XCTAssertEqual(unprepared.count, 1, "the question would not come")
+        XCTAssertNil(unprepared.first?.line, "a file forwarded without a line was to go with one")
         XCTAssertTrue(files.sent.isEmpty, "a video that could not be cleaned went")
         XCTAssertTrue(MessageForwarder.forward(message, to: target, manager: manager, asFile: true))
         XCTAssertEqual(files.sent.first?.name, "clip.mp4")

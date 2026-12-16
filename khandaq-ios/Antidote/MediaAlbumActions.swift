@@ -183,7 +183,7 @@ extension MessageForwarder {
     /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): `then` as forwardAlbum's.
     @discardableResult
     static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
-                        unprepared: ((OCTMessageAbstract) -> Void)? = nil, then: (() -> Void)? = nil) -> Bool {
+                        unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
         let items = forwardableItems(of: album, manager: manager)
         guard !items.isEmpty else {
             then?()
@@ -309,7 +309,7 @@ extension MessageForwarder {
     @discardableResult
     static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, isLine: Bool = false,
                              header: String? = nil, to chat: OCTChat, manager: OCTManager,
-                             unprepared: ((OCTMessageAbstract) -> Void)? = nil, then: (() -> Void)? = nil) -> Bool {
+                             unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
             let next = thenOnce
@@ -425,7 +425,7 @@ extension MessageForwarder {
     /// group each waits for the line of the one before it, so that nothing comes between a file and its line; `then`
     /// runs once, when the last line went or will not. True when any went that went at once (in a group, the first).
     private static func forwardOneByOne(_ items: [OCTMessageAbstract], line: String, header: String, to chat: OCTChat,
-                                        manager: OCTManager, unprepared: ((OCTMessageAbstract) -> Void)?,
+                                        manager: OCTManager, unprepared: Unprepared?,
                                         then: @escaping () -> Void) -> Bool {
         var handed = false
         func go(_ index: Int) {

@@ -41,6 +41,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.TextViewCompat;
 
+import java.util.function.BooleanSupplier;
+
 import org.khandaq.messenger.R;
 
 import java.util.ArrayList;
@@ -351,6 +353,17 @@ final class AirCallStageController
         }
         avatarKey = key;
         final AirTileView tile = avatar;
+        loadPersonPhoto(activity, tile, key, () -> tile == avatar);
+    }
+
+    /**
+     * The person's photo into {@code tile}: read off the main thread, put in while the activity lives and
+     * {@code wanted} still holds (the tile is still the person's). No photo leaves the initials. Shared with the wait
+     * for a call (CallingWaitingActivity).
+     */
+    static void loadPersonPhoto(final Activity activity, final AirTileView tile, final String key,
+                                final BooleanSupplier wanted)
+    {
         final Thread loader = new Thread(() -> {
             ChatBubbleUiHelper.AvatarMeta meta = null;
             try
@@ -367,7 +380,7 @@ final class AirCallStageController
                 return;
             }
             tile.post(() -> {
-                if (activity.isFinishing() || activity.isDestroyed() || (tile != avatar))
+                if (activity.isFinishing() || activity.isDestroyed() || !wanted.getAsBoolean())
                 {
                     return;
                 }
@@ -376,6 +389,13 @@ final class AirCallStageController
             });
         }, "air-call-avatar");
         loader.start();
+    }
+
+    /** R9: the person's tile at {@code side} px: its initials up to their share of it and its corners of 28 %. */
+    static void sizePersonTile(final AirTileView tile, final int side)
+    {
+        tile.setLargeInitials(side * AVATAR_INITIALS_SHARE);
+        tile.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);
     }
 
     /**
@@ -538,8 +558,7 @@ final class AirCallStageController
             if (avatarSide != side)
             {
                 avatarSide = side;
-                avatar.setLargeInitials(side * AVATAR_INITIALS_SHARE);
-                avatar.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);
+                sizePersonTile(avatar, side);
             }
         }
         setVisible(avatarSlot, side > 0);

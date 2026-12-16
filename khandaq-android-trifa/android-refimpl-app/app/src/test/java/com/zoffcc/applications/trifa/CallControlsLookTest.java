@@ -180,7 +180,8 @@ public class CallControlsLookTest
     {
         final String stage = read(JAVA + "AirCallStageController.java");
         assertTrue(stage.contains("AirCallStage.avatarDp(stage.getWidth() / density, largeText)"));
-        assertTrue(stage.contains("avatar.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);"));
+        assertTrue(stage.contains("tile.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);"));
+        assertTrue(stage.contains("sizePersonTile(avatar, side);"));
         assertTrue(stage.contains("final Drawable link = middle ? null : linkChip;"));
     }
 
@@ -245,5 +246,50 @@ public class CallControlsLookTest
         // Microphone, Speaker, Camera, With video, Answer, End (Flip went to the top bar).
         assertEquals(6, count(row, "@style/TextAppearance.KQ.Air.CaptionMedium"));
         assertFalse(row.contains("@style/TextAppearance.KQ.Caption\""));
+    }
+
+    /**
+     * The wait for a call is the kit's {@code waiting}: the call screen's ground and night resources, its top bar with
+     * the mark and the word, the person's tile at its size with the photo loaded as on a call (one helper), the name
+     * and the words in the call's type and inks, what the app did in the secondary ink, no clock; Cancel the wide pill
+     * of call-control with its words, keeping its id and its click.
+     */
+    @Test
+    public void the_wait_is_the_kit_waiting() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling_waiting.xml");
+        assertTrue(layout.contains("android:background=\"?attr/kqCallGround\""));
+        assertTrue(layout.contains("android:minHeight=\"@dimen/kq_size_call_top\""));
+        assertTrue(layout.contains("android:src=\"@drawable/kq_brand_mark\""));
+        assertTrue(layout.contains("app:tint=\"?attr/kqCallMark\""));
+        assertTrue(view(layout, "call_waiting_friend_name").contains("@style/TextAppearance.KQ.Call.Name"));
+        assertTrue(view(layout, "call_waiting_friend_name").contains("?attr/kqCallInk"));
+        assertTrue(view(layout, "call_waiting_text").contains("@style/TextAppearance.KQ.Call.State"));
+        assertTrue(view(layout, "call_waiting_text").contains("?attr/kqCallInk2"));
+        assertTrue(view(layout, "call_waiting_detail").contains("?attr/kqInk2"));
+        assertTrue(view(layout, "call_waiting_person").contains("FrameLayout"));
+        assertFalse(layout.contains("kq_ic_clock"));
+        assertFalse(layout.contains("kqLockTop"));
+        assertFalse(layout.contains("kqFixedWhite"));
+        final String cancel = view(layout, "decline_waiting_button");
+        assertTrue(cancel.startsWith("<TextView"));
+        assertTrue(cancel.contains("android:background=\"@drawable/air_bg_call_pill\""));
+        assertTrue(cancel.contains("android:text=\"@string/air_call_cancel\""));
+        assertTrue(cancel.contains("android:minHeight=\"@dimen/kq_size_target_android\""));
+        final String pill = read(RES + "drawable/air_bg_call_pill.xml");
+        assertTrue(pill.contains("?attr/kqCallControl"));
+        assertTrue(pill.contains("@dimen/kq_radius_button_android"));
+
+        final String activity = read(JAVA + "CallingWaitingActivity.java");
+        assertTrue(activity.contains("getDelegate().setLocalNightMode(AppCompatDelegate.MODE_NIGHT_YES);"));
+        assertTrue(activity.contains("TextView decline_waiting_button = null;"));
+        assertTrue(activity.contains("AirUi.markAsButton(decline_waiting_button);"));
+        assertTrue(activity.contains("decline_waiting_button.setOnClickListener(v -> {"));
+        assertTrue(activity.contains("AirCallStageController.loadPersonPhoto(this, tile, key, () -> tile == person);"));
+        assertTrue(activity.contains(
+                "AirCallStage.avatarDp(configuration.screenWidthDp, configuration.fontScale > 1f)"));
+        assertTrue(activity.contains("AirCallStageController.sizePersonTile(person, side);"));
+        assertTrue(read(JAVA + "AirCallStageController.java")
+                           .contains("loadPersonPhoto(activity, tile, key, () -> tile == avatar);"));
     }
 }

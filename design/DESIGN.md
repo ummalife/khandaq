@@ -1200,7 +1200,9 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   on; a tap says "Yusuf is offline: the call will not get through", whether a wake signal (with no
   text) goes to the phone, and offers Wait and call. The wait is a screen of its own: the name,
   "Waiting for Yusuf to come online", what the app did, and Cancel; the call starts by itself once the
-  person is online. Nothing on it moves.
+  person is online. Nothing on it moves. On Android since the redesign v2 (C07) it is the kit's
+  `waiting`: the call screen's ground, top bar and person tile, the name and the words in the call's
+  type, and Cancel one wide pill at the bottom where End stands on a call.
 - **Access is asked before a call, never assumed.** Without the microphone a call does not start: an
   alert says so with Open Settings (it used to crash the app). An incoming call answered without the
   microphone is declined and explained the same way instead of going on in silence. Without the

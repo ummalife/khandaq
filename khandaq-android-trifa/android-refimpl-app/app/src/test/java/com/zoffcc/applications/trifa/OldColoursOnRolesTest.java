@@ -81,9 +81,10 @@ public class OldColoursOnRolesTest
     }
 
     /**
-     * Every colour of the tokens asked for in code goes through the palette in force; the two left read the resource on
+     * Every colour of the tokens asked for in code goes through the palette in force; the one left reads the resource on
      * purpose: the crop's controls take the dark side of switch-on whatever the theme (CropBarInkTest; the light side of
-     * live before the redesign v2), and a call waiting stands on the lock's ground, as the calls do by the contract.
+     * live before the redesign v2). A call waiting stands on the call's ground through the palette, as the call does
+     * (redesign v2, C07).
      */
     @Test
     public void no_token_is_read_past_the_palette_in_code() throws IOException
@@ -122,12 +123,11 @@ public class OldColoursOnRolesTest
         }
         final Map<String, Integer> expected = new TreeMap<>();
         expected.put("AirUi.java", 1);
-        expected.put("CallingWaitingActivity.java", 1);
         assertEquals(expected, found);
         assertTrue(method("AirUi.java", "static int cropActiveControls(")
                            .contains("ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on)"));
         assertTrue(read(JAVA + "CallingWaitingActivity.java")
-                           .contains("ContextCompat.getColor(this, R.color.kq_lock_top)"));
+                           .contains("final int ground = AirUi.color(this, R.color.kq_call_ground);"));
     }
 
     /** The main screen: the system bars over Air, the header over Settings and You, its up arrow. */

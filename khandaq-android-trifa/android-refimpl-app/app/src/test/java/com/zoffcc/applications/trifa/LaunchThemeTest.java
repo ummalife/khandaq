@@ -127,12 +127,19 @@ public class LaunchThemeTest
 
     // ---- the two themes ----
 
-    /** The colours of the launch screen of each theme, under names that do not change with the phone's theme. */
+    /**
+     * The colours of the launch screen of each theme, under names that do not change with the phone's theme: the surface
+     * of that theme (redesign v2, the kit's system bars and top bar), as the launch screen that follows the phone has it.
+     */
     @Test
     public void the_launch_screens_have_the_grounds_of_their_themes() throws Exception
     {
-        assertEquals(colour("values", "onboarding_form_bg"), colour("values", "launch_bg_light"));
-        assertEquals(colour("values-night", "onboarding_form_bg"), colour("values", "launch_bg_dark"));
+        assertEquals(named("values", "kq_colors.xml", "color", "kq_surface").getTextContent().trim(),
+                     colour("values", "launch_bg_light"));
+        assertEquals(named("values-night", "kq_colors.xml", "color", "kq_surface").getTextContent().trim(),
+                     colour("values", "launch_bg_dark"));
+        assertTrue(BubbleTokens.read(RES + "drawable/splash_bg.xml").contains(
+                "<solid android:color=\"?attr/kqSurface\" />"));
         for (final File folder : new File(RES).listFiles((dir, name) -> name.startsWith("values-")))
         {
             final String other = folder.getName();

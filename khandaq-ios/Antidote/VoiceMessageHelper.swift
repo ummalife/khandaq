@@ -8,11 +8,16 @@ import Foundation
 /// Cross-platform voice message detection (Android uses `.file.m4a` in the wire filename).
 enum VoiceMessageHelper {
     /// KHANDAQ (14.12.2026, design/DESIGN.md "Files, voice and calls on the phone"; tools/video-messages voiceNames):
-    /// a voice note by the one rule of every client (OCTPushPreview.isVoiceNoteName), on the name the file came with or
-    /// on the last part of the path it is kept at. Before, any name with `.file.m4a` inside it was one, a picture named
-    /// `x.file.m4a.jpg` too.
+    /// a voice note by the one rule of every client (OCTPushPreview.isVoiceNoteName), on the name the file came with,
+    /// or on the last part of the path it is kept at when it has none. Before, any name with `.file.m4a` inside it was
+    /// one, a picture named `x.file.m4a.jpg` too. KHANDAQ (MED-06, 16.12.2026): never by that path when it has a name:
+    /// a file is kept under its name made safe to show (OCTFileTools displaySafeFileName: its edges trimmed), and a
+    /// file named "voice_1A2B3C4D.file.m4a " (a space after it) was a voice note by the name it was kept under.
     static func isVoiceMessage(fileName: String?, filePath: String?) -> Bool {
-        return OCTPushPreview.isVoiceNoteName(fileName) || isVoiceMessagePath(filePath)
+        if let fileName = fileName, !fileName.isEmpty {
+            return OCTPushPreview.isVoiceNoteName(fileName)
+        }
+        return isVoiceMessagePath(filePath)
     }
 
     /// Strict test used ONLY to decide whether a file may be fetched WITHOUT the user asking.

@@ -128,6 +128,30 @@ final class VideoMessageVectorTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (MED-06, 16.12.2026): the name a file came with decides, never the one this app keeps it under: a group
+    /// keeps a file under its name made safe to show (its edges trimmed, "_" for a dot it begins with), and under " 2"
+    /// before its extension when a message of the group gives that name already (OCTFileTools
+    /// createNewGroupFilePathInDirectory). The path decides only for a file without a name. A file named
+    /// "voice_1A2B3C4D.file.m4a " (a space after it) was a voice note kept as "voice_1A2B3C4D.file.m4a".
+    func testTheNameAFileCameWithDecidesNotTheOneItIsKeptUnder() throws {
+        let folder = NSTemporaryDirectory() + "kept-names-" + UUID().uuidString
+        let cases = try self.cases("voiceNames")
+        XCTAssertGreaterThanOrEqual(cases.count, 27)
+        for item in cases {
+            let what = item["case"] as? String ?? "?"
+            let name = try XCTUnwrap(item["name"] as? String, what)
+            let voice = try XCTUnwrap(item["voice"] as? Bool, what)
+            let kept = OCTFileTools.createNewGroupFilePath(inDirectory: folder, fileName: name, namesInUse: nil)
+            let taken: Set<String> = [(kept as NSString).lastPathComponent.lowercased()]
+            let second = OCTFileTools.createNewGroupFilePath(inDirectory: folder, fileName: name, namesInUse: taken)
+            XCTAssertNotEqual(kept, second, what)
+            for path in [kept, second] {
+                XCTAssertEqual(VoiceMessageHelper.isVoiceMessage(fileName: name, filePath: path), voice,
+                               "\(what), kept as \((path as NSString).lastPathComponent)")
+            }
+        }
+    }
+
     func testNames() throws {
         let cases = try self.cases("names")
         for item in cases {

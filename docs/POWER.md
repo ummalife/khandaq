@@ -543,3 +543,4 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   took, a CHUNK, a REQUEST and the rest) holds toxcore's pace 30 s, as the data of a group's file that comes holds
   the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes: Android counts
   only a friend's file that goes, iOS also a group's, so a file sent from a chat keeps its pace on the calm list.
+- Next for Android: a group's file that goes should hold the pace too; today only a friend's does (`MainActivity`).

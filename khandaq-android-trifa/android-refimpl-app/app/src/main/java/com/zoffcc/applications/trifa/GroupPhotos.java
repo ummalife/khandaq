@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.os.Handler;
@@ -905,7 +904,7 @@ final class GroupPhotos
         final Canvas canvas = new Canvas(out);
         if (opaque)
         {
-            canvas.drawColor(Color.WHITE);
+            canvas.drawColor(KqPhoto.UNDER);
         }
         canvas.drawBitmap(picture, from, new Rect(0, 0, sidePx, sidePx),
                           new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG));

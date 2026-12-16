@@ -519,7 +519,7 @@ final class MediaAlbumMenuTests: XCTestCase {
         facts.album = ChatMessageMenuAlbum(caption: "Trip", canSave: true, isHere: true)
         facts.canTranslate = true
         XCTAssertEqual(ChatMessageMenu.items(for: facts),
-                       [.reply, .pin, .copyCaption, .translate, .forward, .saveAll, .delete, .select],
+                       [.reply, .pin, .copyCaption, .translate, .forward, .saveToSaved, .saveAll, .delete, .select],
                        "an album here goes on whole, and its caption translates")
     }
 
@@ -786,7 +786,7 @@ final class MediaAlbumMenuTests: XCTestCase {
         var menu = ChatMessageMenuFacts()
         menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canSendAgain: true, isHere: true, canCancelSending: true)
         XCTAssertEqual(ChatMessageMenu.items(for: menu),
-                       [.reply, .pin, .forward, .saveAll, .sendAgain, .cancelSending, .delete, .select])
+                       [.reply, .pin, .forward, .saveToSaved, .saveAll, .sendAgain, .cancelSending, .delete, .select])
         XCTAssertEqual(ChatMessageMenuItem.cancelSending.title, String(localized: "air_tray_cancel"))
     }
 

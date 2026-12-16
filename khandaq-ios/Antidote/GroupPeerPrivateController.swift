@@ -618,9 +618,10 @@ extension GroupPeerPrivateController: UITableViewDelegate {
 extension GroupPeerPrivateController {
     /// KHANDAQ (14.12.2026, docs/MESSAGE-MENU.md section 2.1): the items of the menu of a private message here: Reply
     /// (the answer is written here) while we may write privately to a member who is in the group, Pin or Unpin, the
-    /// copies, Translate, Forward, Delete (from this device: a private message has no delete for everyone), Report on
-    /// the member's; never Edit (a private message of a group is not editable) and no Select (no choosing of several
-    /// here). The menu of the group's log had none of this here: only Report, in the system's menu, on theirs.
+    /// copies, Translate, Forward, Save to Saved Messages (version 2, 16.12.2026), Delete (from this device: a private
+    /// message has no delete for everyone), Report on the member's; never Edit (a private message of a group is not
+    /// editable) and no Select (no choosing of several here). The menu of the group's log had none of this here: only
+    /// Report, in the system's menu, on theirs.
     static func menuFacts(of message: OCTMessageAbstract, inChat chatId: String, mayWrite: Bool,
                           pressedLink: String?) -> ChatMessageMenuFacts {
         var facts = ChatMessageMenuFacts()
@@ -696,6 +697,10 @@ extension GroupPeerPrivateController {
                     }
                 case .forward:
                     MessageForwarder.presentForwardPicker(for: message, from: self, sourceView: cell)
+                case .saveToSaved:
+                    // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.5): kept in Saved Messages
+                    // at once.
+                    MessageForwarder.saveToSaved([.message(message)], from: self)
                 case .delete:
                     self.confirmDelete(of: message, sourceView: cell)
                 case .report:

@@ -1138,4 +1138,54 @@ extension MessageForwarder {
         controller.present(picker, animated: true, completion: nil)
         return true
     }
+
+    /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.2): Save to Saved Messages of the menu of a
+    /// message: what Send of the picker keeps in Saved Messages alone, without the picker, under the same header (the
+    /// files copied off the main thread by its path of Saved Messages). The person stays in the chat; a toast says it
+    /// is saved, or, in the words of Forward, that a message deleted meanwhile was not or that a file is not here. No
+    /// sound and nothing over the wire. False when nothing was kept.
+    @discardableResult
+    static func saveToSaved(_ picked: [Picked], from controller: UIViewController) -> Bool {
+        guard let manager = toxManager else {
+            return false
+        }
+        let entries = forwardable(picked)
+        guard !entries.isEmpty else {
+            return false
+        }
+        guard filesHere(entries, manager: manager) else {
+            AirToast.show(String(localized: "air_forward_files_away"), in: controller.view)
+            return false
+        }
+        guard let chat = manager.objects.getOrCreateSavedMessagesChat(), !chat.isInvalidated else {
+            return false
+        }
+        let id = chat.uniqueIdentifier ?? savedMessagesId
+        let saved = ForwardTargets.Chat(id: id, kind: .saved, title: String(localized: "saved_messages_title"),
+                                        pinned: true, pinIndex: 0, latestMs: 0, refusal: "", gone: .none)
+        let target = Target(chat: saved, tile: (.saved, nil), octChat: chat, friend: nil)
+        let result = send(entries, to: [saved], comment: "", targets: [id: target], manager: manager, late: toldLate)
+        let text = savedToastText(result)
+        guard !text.isEmpty, let host = controller.view.window ?? UIApplication.shared.keyWindow else {
+            return result.open != nil
+        }
+        if result.held {
+            AirToast.show(text, actionTitle: String(localized: "alert_ok"), seconds: 24 * 3600, in: host, action: {})
+        }
+        else {
+            AirToast.show(text, in: host)
+        }
+        return result.open != nil
+    }
+
+    /// The words of the toast after Save to Saved Messages: "Saved to Saved Messages" once Saved Messages took
+    /// something, over what Forward says of a message deleted meanwhile or of a part that did not go.
+    static func savedToastText(_ result: ForwardTargets.Result) -> String {
+        let more = toastText(result)
+        guard result.open != nil else {
+            return more
+        }
+        let saved = String(localized: "air_msg_saved_to_saved")
+        return more.isEmpty ? saved : saved + "\n" + more
+    }
 }

@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Arquivos que ainda não estão neste dispositivo não podem ser encaminhados";
 
+"air_msg_save_to_saved" = "Salvar em “Mensagens salvas”";
+
+"air_msg_saved_to_saved" = "Salvo em “Mensagens salvas”";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Digite sua senha";
 

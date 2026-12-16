@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "जो फ़ाइलें अभी इस डिवाइस पर नहीं हैं, उन्हें फ़ॉरवर्ड नहीं किया जा सकता";
 
+"air_msg_save_to_saved" = "“सेव किए गए मैसेज” में सेव करें";
+
+"air_msg_saved_to_saved" = "“सेव किए गए मैसेज” में सेव हो गया";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "अपना पासवर्ड डालें";
 

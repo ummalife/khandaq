@@ -1015,6 +1015,17 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                     MessageForwarder.presentForwardPicker(for: message, caption: self.pictureCaption(of: message),
                                                           line: self.lineLog.line(of: message),
                                                           from: self, sourceView: source)
+                case .saveToSaved:
+                    // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.2): what Forward takes, kept
+                    // at once.
+                    guard !message.isInvalidated else { return }
+                    if let album = album {
+                        MessageForwarder.saveToSaved([.album(album)], from: self)
+                        return
+                    }
+                    let picked = MessageForwarder.picked(message, caption: self.pictureCaption(of: message),
+                                                         line: self.lineLog.line(of: message))
+                    MessageForwarder.saveToSaved([picked], from: self)
                 case .delete:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
                     if let album = album {

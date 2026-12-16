@@ -22,6 +22,9 @@ enum ChatMessageMenuItem: Equatable {
     case copyPhoto
     case translate
     case forward
+    /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.1, item 9): kept in Saved Messages at once,
+    /// without the picker, where Forward is.
+    case saveToSaved
     case delete
     case report
     case select
@@ -56,6 +59,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "chat_translate_action")
             case .forward:
                 return String(localized: "chat_forward_action")
+            case .saveToSaved:
+                return String(localized: "air_msg_save_to_saved")
             case .delete:
                 return String(localized: "alert_delete")
             case .report:
@@ -98,6 +103,8 @@ enum ChatMessageMenuItem: Equatable {
                 return "character.bubble"
             case .forward:
                 return "arrowshape.turn.up.right"
+            case .saveToSaved:
+                return "bookmark"
             case .delete:
                 return "trash"
             case .report:
@@ -150,6 +157,9 @@ struct ChatMessageMenuFacts: Equatable {
     /// KHANDAQ (14.12.2026, docs/MESSAGE-MENU.md section 2.1, item 15): Select starts the choice of several; false where
     /// a screen has no choosing of several (the private chat with a member of a group).
     var canSelect = true
+    /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.4): the message is in Saved Messages, where Save
+    /// to Saved Messages is not offered: it is kept there already.
+    var inSavedMessages = false
     /// KHANDAQ (media albums): the message is an album; nil for any other.
     var album: ChatMessageMenuAlbum?
 }
@@ -212,6 +222,11 @@ enum ChatMessageMenu {
         }
         if forwards(facts) {
             items.append(.forward)
+            // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.1, item 9): right after Forward, wherever
+            // it is (a private message of a group too), never in Saved Messages itself.
+            if !facts.inSavedMessages {
+                items.append(.saveToSaved)
+            }
         }
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 8, choice 8): Download all (Show all in its place for the files of
         // Khandaq Community held until their tap), Save all, Send again, then Cancel sending.

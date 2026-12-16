@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Ba za a iya tura fayilolin da ba su iso wannan naʼura ba tukuna";
 
+"air_msg_save_to_saved" = "Ajiye a “Saƙonnin da aka adana”";
+
+"air_msg_saved_to_saved" = "An ajiye a “Saƙonnin da aka adana”";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Ku shigar da kalmar sirrinku";
 

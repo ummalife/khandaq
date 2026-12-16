@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Файли, яких ще немає на цьому пристрої, не можна переслати";
 
+"air_msg_save_to_saved" = "Зберегти в «Збережені повідомлення»";
+
+"air_msg_saved_to_saved" = "Збережено в «Збережені повідомлення»";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Введіть пароль";
 

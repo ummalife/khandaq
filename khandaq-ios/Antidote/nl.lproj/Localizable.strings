@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Bestanden die nog niet op dit apparaat staan, kunnen niet worden doorgestuurd";
 
+"air_msg_save_to_saved" = "Bewaren in Bewaarde berichten";
+
+"air_msg_saved_to_saved" = "Bewaard in Bewaarde berichten";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Voer je wachtwoord in";
 

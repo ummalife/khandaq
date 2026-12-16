@@ -1809,6 +1809,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         "arrowshape.turn.up.right": "msg-action-forward",
         "checkmark.circle": "msg-action-select",
         "trash": "msg-action-delete",
+        // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): Save to Saved Messages, the kit's bookmark.
+        "bookmark": "kq-bookmark",
     ]
 
     /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer.

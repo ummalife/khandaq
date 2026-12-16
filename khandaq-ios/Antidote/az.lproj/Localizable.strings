@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Hələ bu cihazda olmayan faylları yönləndirmək olmur";
 
+"air_msg_save_to_saved" = "«Saxlanılmış mesajlar» bölməsinə saxla";
+
+"air_msg_saved_to_saved" = "«Saxlanılmış mesajlar» bölməsinə saxlanıldı";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolunuzu daxil edin";
 

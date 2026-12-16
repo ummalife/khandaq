@@ -1330,10 +1330,12 @@ final class GroupMessageMenuTests: XCTestCase, GroupScreenTesting {
         }
         XCTAssertEqual(try menu(on: "See you at six", in: screen).map { $0.title },
                        (["chat_reply_action", "chat_edit_action", "chat_pin_action", "chat_copy_text_action"] + translate
-                        + ["chat_forward_action", "alert_delete", "chat_select_action"]).map { String(localized: $0) })
+                        + ["chat_forward_action", "air_msg_save_to_saved", "alert_delete", "chat_select_action"])
+                        .map { String(localized: $0) })
         XCTAssertEqual(try menu(on: "Fine by me", in: screen).map { $0.title },
                        (["chat_reply_action", "chat_pin_action", "chat_copy_text_action"] + translate
-                        + ["chat_forward_action", "alert_delete", "chat_report_action", "chat_select_action"])
+                        + ["chat_forward_action", "air_msg_save_to_saved", "alert_delete", "chat_report_action",
+                           "chat_select_action"])
                         .map { String(localized: $0) })
     }
 

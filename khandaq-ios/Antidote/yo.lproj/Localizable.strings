@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "A kò lè fi àwọn fáìlì tí kò tíì sí lórí ẹ̀rọ yìí ránṣẹ́ síwájú";
 
+"air_msg_save_to_saved" = "Fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
+
+"air_msg_saved_to_saved" = "A ti fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Ẹ tẹ ọ̀rọ̀ aṣínà yín";
 

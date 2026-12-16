@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "جیہڑیاں فائلاں اجے ایس ڈیوائس اُتے نہیں، اوہ اگے نہیں گھلیاں جا سکدیاں";
 
+"air_msg_save_to_saved" = "“سانبھے سنیہے” وچ سانبھو";
+
+"air_msg_saved_to_saved" = "“سانبھے سنیہے” وچ سانبھیا گیا";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "اپݨا پاس ورڈ پاؤ";
 

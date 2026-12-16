@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "Файлҳоеро, ки ҳанӯз дар ин дастгоҳ нестанд, бозфиристодан мумкин нест";
 
+"air_msg_save_to_saved" = "Ба «Паёмҳои захирашуда» захира кардан";
+
+"air_msg_saved_to_saved" = "Ба «Паёмҳои захирашуда» захира шуд";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Пароли худро ворид кунед";
 

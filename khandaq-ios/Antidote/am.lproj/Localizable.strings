@@ -3180,6 +3180,10 @@
 
 "air_forward_files_away" = "ገና በዚህ መሣሪያ ላይ ያልደረሱ ፋይሎችን ማስተላለፍ አይቻልም";
 
+"air_msg_save_to_saved" = "ወደ «የተቀመጡ መልእክቶች» አስቀምጥ";
+
+"air_msg_saved_to_saved" = "ወደ «የተቀመጡ መልእክቶች» ተቀምጧል";
+
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "የይለፍ ቃልዎን ያስገቡ";
 

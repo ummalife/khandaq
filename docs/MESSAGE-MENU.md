@@ -347,10 +347,11 @@ with the facts mapped to its own.
 docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
 
 Version 2, Save to Saved Messages (2.1 item 9, 2.2): Android with this version (`AirMessageMenu.Item.SAVE_TO_SAVED`,
-the menu's `AirForwardSend.saveToSaved`, the 33 cases in MessageMenuVectorsTest); iOS next (`ChatMessageMenu`, the
-same cases in MessageMenuVectorsTests). The desktop later, by the owner's rule that the phones come first: until then
-the vectors name the item in `pending` for the desktop and test_airmessagemenu leaves it out of what it expects
-(`Air::messageActions` brings it, and takes `desktop` out of `pending`). docs/PARITY.md MSG-36 follows each client.
+the menu's `AirForwardSend.saveToSaved`, the 33 cases in MessageMenuVectorsTest); iOS since 16.12.2026
+(`ChatMessageMenuItem.saveToSaved`, `MessageForwarder.saveToSaved`, the same cases in MessageMenuVectorsTests). The
+desktop later, by the owner's rule that the phones come first: until then the vectors name the item in `pending` for
+the desktop and test_airmessagemenu leaves it out of what it expects (`Air::messageActions` brings it, and takes
+`desktop` out of `pending`). docs/PARITY.md MSG-36 follows each client.
 
 ## 8. Choices made here that the owner's words do not settle
 

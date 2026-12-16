@@ -1354,6 +1354,9 @@ extension ChatPrivateController {
                 }
             case .forward:
                 MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
+            case .saveToSaved:
+                // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.3): the whole album with its caption.
+                MessageForwarder.saveToSaved([.album(album)], from: self)
             case .delete:
                 let rows = album.allRows
                 // One entry: it is asked about as one message.
@@ -2237,6 +2240,16 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
                                               line: lineLog.line(of: message), from: self, sourceView: cell)
     }
 
+    /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.2): Save to Saved Messages of the menu: the
+    /// message as Forward takes it (a photo or a video with the caption under it, a file with its line), kept at once.
+    func saveToSavedPressed(_ cell: ChatMovableDateCell) {
+        guard let message = drawnEntry(of: cell)?.message else {
+            return
+        }
+        MessageForwarder.saveToSaved([MessageForwarder.picked(message, caption: pictureCaption(of: message),
+                                                              line: lineLog.line(of: message))], from: self)
+    }
+
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
@@ -2694,6 +2707,8 @@ extension ChatPrivateController {
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
         facts.isFile = message.messageFile != nil
         facts.isHere = ChatMessageMenu.isHere(message)
+        // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): no Save to Saved Messages where the message is kept.
+        facts.inSavedMessages = chat.isSavedMessages
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
         let album = cell is ChatAlbumCell ? album(anchoredAt: message) : nil
         let tiles = (cell as? ChatAlbumCell)?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
@@ -2737,6 +2752,8 @@ extension ChatPrivateController {
                     }
                 case .forward:
                     self.chatMovableDateCellForwardPressed(cell)
+                case .saveToSaved:
+                    self.saveToSavedPressed(cell)
                 case .delete:
                     self.chatMovableDateCellDeletePressed(cell)
                 case .report:

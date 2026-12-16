@@ -315,8 +315,9 @@ public class AirUnreadMarkTest
                 // KHANDAQ (MSG-13): a search leaves the log whole; the files alone leave messages out.
                 {"MessageListFragment.java", "MessageListActivity.java", "!show_only_files",
                  "update_all_messages_async(true);", "synchronized void add_message(final Message m, "},
+                // KHANDAQ (ANR, 16.12.2026): a group's resume reads what is unread with the log, on the load's worker.
                 {"GroupMessageListFragment.java", "GroupMessageListActivity.java",
-                 "!group_show_only_files", "update_all_messages_async();",
+                 "!group_show_only_files", "update_all_messages_async(true);",
                  "synchronized void add_message(final GroupMessage m)"},
         };
         for (final String[] chat : chats)
@@ -392,26 +393,30 @@ public class AirUnreadMarkTest
     public void what_was_unread_is_read_before_each_reset_of_a_group()
     {
         final String fragment = read(JAVA + "GroupMessageListFragment.java");
-        for (final String method : new String[]{"public View onCreateView(", "public void onResume()"})
-        {
-            final String body = method(fragment, method);
-            final int capture = body.indexOf("capture_unread();");
-            final int reset = body.indexOf("is_new(");
-            assertTrue(method, capture > 0 && reset > capture);
-            assertEquals(method + ": one reset", reset, body.lastIndexOf("is_new("));
-        }
+        // KHANDAQ (ANR, 16.12.2026): the open and the resume read it with the log, on the load's worker (read_log):
+        // what is unread first, then the one reset; never on the main thread.
+        final String read = method(fragment, "LogRead read_log(final boolean unread)");
+        final int capture = read.indexOf("AirUnreadMark.unreadOfGroup(current_group_id)");
+        final int reset = read.indexOf("is_new(");
+        assertTrue(capture > 0 && reset > capture);
+        assertEquals("one reset", reset, read.lastIndexOf("is_new("));
+        assertTrue(read.contains("!group_show_only_files"));
+        assertFalse(read.contains("group_search_messages_text"));
+        assertTrue(method(fragment, "FirstRead<LogRead> read_open_log()").contains("read_log(true)"));
+        assertTrue(method(fragment, "public void onResume()").contains("update_all_messages_async(true);"));
         final String created = method(fragment, "public View onCreateView(");
+        assertFalse(created.contains("is_new("));
         assertTrue(created.indexOf("unread_mark.restore(savedInstanceState, current_group_id);")
-                   < created.indexOf("capture_unread();"));
+                   < created.indexOf("unread_mark.capture(read.unread);"));
         assertTrue(created.contains("listingsView.addItemDecoration(unread_mark);"));
-        // The group's log is loaded in onCreateView: the mark is placed once the adapter has it.
+        // The group's log read in time is in the adapter in onCreateView: the mark is placed once the adapter has it.
         assertTrue(created.indexOf("unread_mark.place(listingsView, null);") > created.indexOf("listingsView.setAdapter(adapter);"));
-        final String load = method(fragment, "void update_all_messages_async()");
-        assertTrue(load.indexOf("unread_mark.place(listingsView, null);") > load.indexOf("adapter.add_list_clear(loaded);"));
-        final String capture = method(fragment, "private void capture_unread()");
-        assertTrue(capture.contains("!group_show_only_files"));
-        assertFalse(capture.contains("group_search_messages_text"));
-        assertTrue(capture.contains("AirUnreadMark.unreadOfGroup(current_group_id)"));
+        // A log read later, or again: what was unread goes to the mark, the log to the list, then the mark is placed.
+        final String shown = method(fragment, "private void show_log(");
+        final int list = shown.indexOf("adapter.add_list_clear(read.log, readAfter, holds);");
+        assertTrue(list > shown.indexOf("unread_mark.capture(read.unread);"));
+        assertTrue(shown.indexOf("unread_mark.capture(read.unread);") > 0);
+        assertTrue(shown.indexOf("unread_mark.place(listingsView, null);") > list);
         assertTrue(method(fragment, "public void onSaveInstanceState(").contains("unread_mark.save(outState, current_group_id);"));
     }
 

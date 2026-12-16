@@ -288,6 +288,42 @@ else:
     if "READER.execute(" not in send:
         failures.append("PeerPhotos.java: send() no longer looks the photo up on its reader")
 
+# ------------------------------------------- 9. a group's open and resume read its log on the load's worker
+#
+# 16.12.2026, emulator: the first open of a group of 2000 lines stood 2 s in GroupMessageListFragment.onCreateView,
+# which read what was unread, cleared the "new" flags and read the whole log on the main thread; onResume read the
+# unread and cleared the flags there again. The database's one connection makes any of them wait for a long write.
+# They are read on the load's worker now (read_log): the open through FirstRead, waited for FIRST_LOG_WAIT_MS at most,
+# the resume through update_all_messages_async. A query back in either is back on the main thread.
+fragment = strip_comments((TRIFA / "GroupMessageListFragment.java").read_text(encoding="utf-8", errors="replace"))
+group_open = body(fragment, r"public View onCreateView\(")
+group_resume = body(fragment, r"public void onResume\(\)")
+open_read = body(fragment, r"FirstRead<LogRead> read_open_log\(\)")
+if not group_open or not group_resume or not open_read:
+    failures.append("GroupMessageListFragment.java: onCreateView(), onResume() or read_open_log() not found - "
+                    "re-aim check 9")
+else:
+    for name, code in (("onCreateView()", group_open), ("onResume()", group_resume)):
+        for pattern, what in ((r"(?<![\w.])orma\.", "the database"),
+                              (r"load_group_messages_for_display\(|load_group_messages_stored\(", "the log"),
+                              (r"unreadOfGroup\(", "what is unread"),
+                              (r"(?<![\w.])read_log\(", "the log (read_log)")):
+            if re.search(pattern, code):
+                failures.append(f"GroupMessageListFragment.java: {name} reads {what} on the main thread again, "
+                                "where a long write holds the database: read it on the load's worker (read_log)")
+    if "read_open_log()" not in group_open or "awaitInTime(FIRST_LOG_WAIT_MS," not in group_open:
+        failures.append("GroupMessageListFragment.java: onCreateView() no longer reads its log through FirstRead - "
+                        "re-aim check 9")
+    if "FirstRead.start(group_message_load_executor::execute," not in open_read:
+        failures.append("GroupMessageListFragment.java: read_open_log() no longer reads on the load's worker")
+    if "update_all_messages_async(true)" not in group_resume:
+        failures.append("GroupMessageListFragment.java: onResume() no longer loads the log off the main thread - "
+                        "re-aim check 9")
+    wait = re.search(r"FIRST_LOG_WAIT_MS\s*=\s*(\d+)L?;", fragment)
+    if not wait or int(wait.group(1)) > 200:
+        failures.append("GroupMessageListFragment.java: FIRST_LOG_WAIT_MS is gone or above 200 ms; the main thread "
+                        "waits that long for a database that does not answer")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -296,4 +332,4 @@ if failures:
 
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
-      f"worker, people's photos on a reader")
+      f"worker, people's photos on a reader, a group's log on the load's worker")

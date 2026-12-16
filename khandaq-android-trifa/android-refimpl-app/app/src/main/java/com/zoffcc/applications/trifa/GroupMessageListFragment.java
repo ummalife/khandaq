@@ -24,6 +24,8 @@ import org.khandaq.messenger.R;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -36,6 +38,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -95,6 +98,104 @@ public class GroupMessageListFragment extends Fragment
     private final Runnable pinned_refresh = this::refresh_pinned_bar;
     /** KHANDAQ (MSG-13): the search of the group looks again once a burst of changes of the log settled. */
     private final Runnable search_log_changed = this::search_log_changed;
+    /**
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" at a group's open): how long the main thread waits
+     * for the group's first log before the first frame (FirstRead). A database that answers reads it in a few
+     * milliseconds.
+     */
+    static final long FIRST_LOG_WAIT_MS = 100L;
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    /** KHANDAQ (ANR, 16.12.2026): the open's read of the log, until it is shown (OpenLog); null after. */
+    OpenLog open_log = null;
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): a read of the log, made on the load's worker (read_log): what was unread before the
+     * "new" flags were cleared, and the log.
+     */
+    static final class LogRead
+    {
+        /** The unread messages by id; null when the load did not ask (only an open or a return of the group asks). */
+        @Nullable
+        final Set<Long> unread;
+        final List<GroupMessage> log;
+        /** The open's log read in time: the list holds it since the first frame, and the mark has what was unread. */
+        final boolean drawn;
+
+        LogRead(@Nullable final Set<Long> unread, final List<GroupMessage> log, final boolean drawn)
+        {
+            this.unread = unread;
+            this.log = log;
+            this.drawn = drawn;
+        }
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the open's read of the log is shown once, when it is read and the group is in front,
+     * whichever comes last, and never after the screen let it go. Until then the group's resumes read the log no more:
+     * the open reads it once. Main thread.
+     */
+    static final class OpenLog
+    {
+        private final java.util.concurrent.Executor later;
+        private final java.util.function.Consumer<LogRead> show;
+        private boolean read = false;
+        private LogRead value = null;
+        private boolean resumed = false;
+        private boolean done = false;
+
+        /** {@code show} hears the read (null: nothing read); after a resume, through {@code later}. */
+        OpenLog(final java.util.concurrent.Executor later, final java.util.function.Consumer<LogRead> show)
+        {
+            this.later = later;
+            this.show = show;
+        }
+
+        /**
+         * The read ended. Shown here when the group is in front already: a read later than the open comes in the
+         * order the load's worker read it, before any load read after it.
+         */
+        void read(@Nullable final LogRead value)
+        {
+            if (read || done)
+            {
+                return;
+            }
+            read = true;
+            if (resumed)
+            {
+                done = true;
+                show.accept(value);
+                return;
+            }
+            this.value = value;
+        }
+
+        /** The group is in front: a read that ended already is shown after the resume, as a load's answer was. */
+        void resumed()
+        {
+            resumed = true;
+            if (read && !done)
+            {
+                done = true;
+                final LogRead shown = value;
+                value = null;
+                later.execute(() -> show.accept(shown));
+            }
+        }
+
+        /** Whether it is still to come; the resumes read no log meanwhile. */
+        boolean pending()
+        {
+            return !done;
+        }
+
+        /** The screen let it go: a read that ends from now on is shown nowhere. */
+        void drop()
+        {
+            done = true;
+            value = null;
+        }
+    }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState)
@@ -147,41 +248,32 @@ public class GroupMessageListFragment extends Fragment
         }, this::rows_after);
         unread_mark.restore(savedInstanceState, current_group_id);
 
-        try
+        // KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" at a group's open): what is unread, the reset
+        // of the "new" flags and the log are read on the load's worker (read_log), in that order, and the main thread
+        // waits for them FIRST_LOG_WAIT_MS at most (FirstRead). The main thread read them here before, and the
+        // database's one connection made it wait for any long write (2 s for 2000 lines on an emulator, the first
+        // time). Read in time, the log is in the list before the first frame, as before; read later, the group opens
+        // with an empty list and its log comes once, when it is read (OpenLog). The first resume reads it no more.
+        final java.util.function.Predicate<GroupMessage> open_holds = read_holds();
+        final OpenLog open = new OpenLog(MAIN::post, read -> show_open_log(read, open_holds));
+        open_log = open;
+        final FirstRead<LogRead> first = read_open_log();
+        data_values = new ArrayList<>();
+        if (first.awaitInTime(FIRST_LOG_WAIT_MS, MAIN::post, open::read))
         {
-            // reset "new" flags for messages -------
-            if (orma != null)
+            final LogRead read = first.value();
+            if (read != null)
             {
-                capture_unread();
-                orma.updateGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        is_new(false).execute();
+                if (read.unread != null)
+                {
+                    unread_mark.capture(read.unread);
+                }
+                // A list of its own: the log the read gave stays as it read it.
+                data_values.addAll(read.log);
             }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
+            open.read((read == null) ? null : new LogRead(null, read.log, true));
         }
 
-
-        try
-        {
-            if (orma != null)
-            {
-                // Same loader as everywhere else — see load_group_messages_for_display().
-                data_values = load_group_messages_for_display();
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            // data_values is NULL here!!
-        }
-
-        // --------------
-        // --------------
-        // --------------
         adapter = new GroupMessagelistAdapter(view.getContext(), data_values);
         listingsView = (com.l4digital.fastscroll.FastScrollRecyclerView) view.findViewById(R.id.msg_rv_list);
 
@@ -437,15 +529,65 @@ public class GroupMessageListFragment extends Fragment
     }
 
     /**
-     * KHANDAQ (testers' ideas, 0.2.67): what is unread in this group, read before it is cleared, for the mark over
-     * the first of it. The plain log only: not the files of the group (a search leaves the log whole, MSG-13).
+     * KHANDAQ (ANR, 16.12.2026): the log as a load reads it, on the load's worker, never on the main thread: with
+     * {@code unread}, what is unread in this group first, read before it is cleared, for the mark over the first of it
+     * (KHANDAQ, testers' ideas, 0.2.67: the plain log only, not the files of the group; a search leaves the log whole,
+     * MSG-13); then the "new" flags cleared; then the log. Null when the log could not be read.
      */
-    private void capture_unread()
+    @Nullable
+    LogRead read_log(final boolean unread)
     {
-        if ((unread_mark != null) && !group_show_only_files)
+        final Set<Long> unread_ids = (unread && !group_show_only_files) ? AirUnreadMark.unreadOfGroup(current_group_id)
+                                                                         : null;
+        // reset "new" flags (DB write) off the UI thread
+        try
         {
-            unread_mark.capture(AirUnreadMark.unreadOfGroup(current_group_id));
+            if (orma != null && current_group_id != null)
+            {
+                orma.updateGroupMessage().
+                        group_identifierEq(current_group_id.toLowerCase()).
+                        is_new(false).execute();
+            }
         }
+        catch (Exception ignored)
+        {
+        }
+        final List<GroupMessage> loaded;
+        try
+        {
+            loaded = load_group_messages_for_display();
+        }
+        catch (Exception e)
+        {
+            return null;
+        }
+        return (loaded == null) ? null : new LogRead(unread_ids, loaded, false);
+    }
+
+    /** KHANDAQ (ANR, 16.12.2026): the open's read of the log (read_log), on the load's worker (FirstRead). */
+    FirstRead<LogRead> read_open_log()
+    {
+        return FirstRead.start(group_message_load_executor::execute, () -> read_log(true));
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the open's read of the log, once the group is in front (OpenLog). Read in time, its
+     * log is in the list since the first frame; read later, it comes now, with what was unread. None read (a half-read
+     * database), the usual load follows. Main thread.
+     */
+    private void show_open_log(@Nullable final LogRead read, final java.util.function.Predicate<GroupMessage> holds)
+    {
+        if ((getView() == null) || (adapter == null))
+        {
+            return;
+        }
+        if (read == null)
+        {
+            update_all_messages_async(true);
+            return;
+        }
+        // The read began before the list was made: every row the list was given since may be newer than the read.
+        show_log(read, 0L, holds);
     }
 
     /** KHANDAQ (01.12.2026, inbox #104): the rows of the log written after {@code last_row}, for AirAbsence. */
@@ -493,6 +635,12 @@ public class GroupMessageListFragment extends Fragment
     @Override
     public void onDestroyView()
     {
+        // KHANDAQ (ANR, 16.12.2026): the open's read of the log, still to come, is shown nowhere.
+        if (open_log != null)
+        {
+            open_log.drop();
+            open_log = null;
+        }
         // KHANDAQ (task 19 B): the buttons of this log hear nothing more.
         if (badge_jumps != null)
         {
@@ -552,32 +700,24 @@ public class GroupMessageListFragment extends Fragment
             e.printStackTrace();
         }
 
-        try
-        {
-            // reset "new" flags for messages -------
-            if (orma != null)
-            {
-                // KHANDAQ (testers' ideas, 0.2.67): what came before the group is in front for the first time;
-                // what comes while it is away is AirAbsence's.
-                capture_unread();
-                orma.updateGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        is_new(false).execute();
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
         // KHANDAQ (01.12.2026, inbox #104): the load below marks what came while the group was away.
         if (unread_mark != null)
         {
             unread_mark.back();
         }
         // KHANDAQ (#22): load off the UI thread so opening a busy group doesn't freeze older phones.
-        update_all_messages_async();
+        // KHANDAQ (testers' ideas, 0.2.67): what came before the group is in front for the first time is read with the
+        // log, before the reset of the "new" flags; what comes while it is away is AirAbsence's. KHANDAQ (ANR,
+        // 16.12.2026): both on the load's worker (read_log): the main thread asks the database nothing here, and the
+        // log the open is reading (OpenLog) is shown once, not read again.
+        if ((open_log != null) && open_log.pending())
+        {
+            open_log.resumed();
+        }
+        else
+        {
+            update_all_messages_async(true);
+        }
         if (badge_jumps != null)
         {
             badge_jumps.schedule();
@@ -820,7 +960,8 @@ public class GroupMessageListFragment extends Fragment
     // the UI thread; only the adapter update touches the main thread. A generation counter drops a
     // stale load if the user re-enters/switches before it finishes. Used only for the open-chat path.
     private static volatile int group_message_load_generation = 0;
-    private static final java.util.concurrent.ExecutorService group_message_load_executor =
+    /** Not private only so that a test can wait for the loads it began. */
+    static final java.util.concurrent.ExecutorService group_message_load_executor =
             java.util.concurrent.Executors.newSingleThreadExecutor();
 
 
@@ -942,41 +1083,28 @@ public class GroupMessageListFragment extends Fragment
 
     void update_all_messages_async()
     {
+        update_all_messages_async(false);
+    }
+
+    /**
+     * The log read again off the main thread (read_log), then put in the list on it (show_log), unless a newer load
+     * began meanwhile. {@code unread}: a return of the group, which reads what is unread first, for its mark.
+     */
+    void update_all_messages_async(final boolean unread)
+    {
         final int loadGen = ++group_message_load_generation;
         group_message_load_executor.execute(new Runnable()
         {
             @Override
             public void run()
             {
-                // reset "new" flags (DB write) off the UI thread
-                try
-                {
-                    if (orma != null && current_group_id != null)
-                    {
-                        orma.updateGroupMessage().
-                                group_identifierEq(current_group_id.toLowerCase()).
-                                is_new(false).execute();
-                    }
-                }
-                catch (Exception ignored)
-                {
-                }
-
                 // KHANDAQ (inbox #68): a row the list is given from here on may be written after the read began; it
                 // stays when the log comes (GroupMessagelistAdapter.add_list_clear(List, long)).
                 final GroupMessagelistAdapter shown = adapter;
                 final long readAfter = (shown != null) ? shown.adds_so_far() : 0L;
                 final java.util.function.Predicate<GroupMessage> holds = read_holds();
-                final java.util.List<GroupMessage> loaded;
-                try
-                {
-                    loaded = load_group_messages_for_display();
-                }
-                catch (Exception e)
-                {
-                    return;
-                }
-                if (loaded == null)
+                final LogRead read = read_log(unread);
+                if (read == null)
                 {
                     return;
                 }
@@ -996,28 +1124,44 @@ public class GroupMessageListFragment extends Fragment
                         {
                             return; // a newer load superseded this one
                         }
-                        try
-                        {
-                            // no early clear — shared list, see add_list_clear unchanged-skip
-                            adapter.add_list_clear(loaded, readAfter, holds);
-                            // KHANDAQ (testers' ideas, 0.2.67): back with unread messages and no mark yet.
-                            final boolean at_unread_line =
-                                    (unread_mark != null) && unread_mark.place(listingsView, null);
-                            if (at_unread_line)
-                            {
-                                // KHANDAQ (task 19 B): opened at its unread line, as before (decision D1).
-                                badge_open_pending = false;
-                            }
-                        }
-                        catch (Exception e)
-                        {
-                            e.printStackTrace();
-                        }
-                        on_log_loaded();
+                        show_log(read, readAfter, holds);
                     }
                 });
             }
         });
+    }
+
+    /**
+     * A log read (read_log) into the list, then the mark over what was unread and what follows a load of the log
+     * (on_log_loaded). The open's log read in time is in the list already. Main thread.
+     */
+    private void show_log(final LogRead read, final long readAfter,
+                          final java.util.function.Predicate<GroupMessage> holds)
+    {
+        try
+        {
+            if (!read.drawn)
+            {
+                if ((read.unread != null) && (unread_mark != null))
+                {
+                    unread_mark.capture(read.unread);
+                }
+                // No early clear: the list is shared, see add_list_clear's unchanged-skip.
+                adapter.add_list_clear(read.log, readAfter, holds);
+            }
+            // KHANDAQ (testers' ideas, 0.2.67): back with unread messages and no mark yet.
+            final boolean at_unread_line = (unread_mark != null) && unread_mark.place(listingsView, null);
+            if (at_unread_line)
+            {
+                // KHANDAQ (task 19 B): opened at its unread line, as before (decision D1).
+                badge_open_pending = false;
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        on_log_loaded();
     }
 
     public void scrollToReplyTarget(final MessageReplyHelper.ReplyMeta replyMeta)

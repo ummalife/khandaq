@@ -2,10 +2,11 @@ package com.zoffcc.applications.trifa;
 
 import android.util.Log;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
+import static com.zoffcc.applications.trifa.MainActivity.tox_friend_get_connection_status;
 import static com.zoffcc.applications.trifa.MainActivity.tox_friend_send_lossless_packet;
 import static com.zoffcc.applications.trifa.MainActivity.tox_self_get_friend_list;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.global_self_connection_status;
@@ -52,6 +53,45 @@ public final class ConnectionHealthMonitor
     private static final Set<Long> friendsReassemblingChunks = ConcurrentHashMap.newKeySet();
 
     private static long lastTickMs = 0L;
+
+    /**
+     * KHANDAQ (PWR-01, inbox #87): where the keepalive tick learns the friends and the state of their links. The
+     * tick used to read each friend's link from the database (HelperFriend.is_friend_online_real: a query and a
+     * friend row per friend every 5 s), 7 % of the app's CPU in the background on an emulator (16.12.2026).
+     * toxcore keeps both in memory and is their source: the list changes when a friend is added or removed, the
+     * link when it comes up or goes down, so there is no copy here to fall out of date.
+     */
+    interface FriendLinks
+    {
+        long[] friendNumbers();
+
+        /** TOX_CONNECTION: none, TCP or UDP. */
+        int connectionStatus(long friendNumber);
+
+        /** Whether the keepalive went out. */
+        boolean sendKeepalive(long friendNumber);
+    }
+
+    private static final FriendLinks TOXCORE_LINKS = new FriendLinks()
+    {
+        @Override
+        public long[] friendNumbers()
+        {
+            return tox_self_get_friend_list();
+        }
+
+        @Override
+        public int connectionStatus(final long friendNumber)
+        {
+            return tox_friend_get_connection_status(friendNumber);
+        }
+
+        @Override
+        public boolean sendKeepalive(final long friendNumber)
+        {
+            return ConnectionHealthMonitor.sendKeepalive(friendNumber);
+        }
+    };
 
     private ConnectionHealthMonitor()
     {
@@ -148,7 +188,7 @@ public final class ConnectionHealthMonitor
             return;
         }
 
-        tickFriendKeepalives(now);
+        tickFriendKeepalives(now, TOXCORE_LINKS);
     }
 
     private static void noteFriendActivity(final long friendNumber)
@@ -168,26 +208,28 @@ public final class ConnectionHealthMonitor
         friendLastKeepaliveSentMs.remove(friendNumber);
     }
 
-    private static void tickFriendKeepalives(final long now)
+    static void tickFriendKeepalives(final long now, final FriendLinks links)
     {
         final long[] friendNumbers;
         try
         {
-            friendNumbers = tox_self_get_friend_list();
+            friendNumbers = links.friendNumbers();
         }
         catch (Exception e)
         {
             return;
         }
 
-        if (friendNumbers == null || friendNumbers.length == 0)
+        if (friendNumbers == null)
         {
             return;
         }
 
+        forgetRemovedFriends(friendNumbers);
+
         for (long fn : friendNumbers)
         {
-            if (fn < 0 || is_friend_online_real(fn) == 0)
+            if (fn < 0 || !isLinked(links, fn))
             {
                 continue;
             }
@@ -201,7 +243,7 @@ public final class ConnectionHealthMonitor
                 continue;
             }
 
-            if (sendKeepalive(fn))
+            if (links.sendKeepalive(fn))
             {
                 friendLastKeepaliveSentMs.put(fn, now);
             }
@@ -220,6 +262,37 @@ public final class ConnectionHealthMonitor
                 }
             }
         }
+    }
+
+    private static boolean isLinked(final FriendLinks links, final long friendNumber)
+    {
+        try
+        {
+            return links.connectionStatus(friendNumber) != TOX_CONNECTION_NONE.value;
+        }
+        catch (Exception e)
+        {
+            return false;
+        }
+    }
+
+    /**
+     * A friend gone from toxcore's list leaves nothing behind here: its number can come back as another person,
+     * who must not inherit its keepalives, its chunks or the time of its last keepalive.
+     */
+    static void forgetRemovedFriends(final long[] friendNumbers)
+    {
+        final Set<Long> present = new HashSet<>(friendNumbers.length * 2 + 1);
+        for (long fn : friendNumbers)
+        {
+            present.add(fn);
+        }
+        friendLastActivityMs.keySet().retainAll(present);
+        friendLastKeepaliveSentMs.keySet().retainAll(present);
+        friendMissedKeepalives.keySet().retainAll(present);
+        friendLastLoggedConn.keySet().retainAll(present);
+        friendsSendingKeepalives.retainAll(present);
+        friendsReassemblingChunks.retainAll(present);
     }
 
     private static boolean sendKeepalive(final long friendNumber)

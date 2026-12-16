@@ -290,6 +290,23 @@ public class PowerWiringTest
         assertEquals(60_000L, longConstant(monitor, "FRIEND_SILENT_PROBE_MS"));
     }
 
+    @Test
+    public void the_keepalive_tick_asks_toxcore_for_the_friends_and_their_links_not_the_database()
+    {
+        // PWR-01 (inbox #87): the database read of each friend every 5 s was 7 % of the background's CPU; the
+        // decisions on the links toxcore gives are tested in FriendKeepaliveTickTest
+        final String monitor = bare(code("trifa/ConnectionHealthMonitor.java"));
+        assertTrue(monitor.contains("tickFriendKeepalives(now,TOXCORE_LINKS);"));
+        assertTrue(monitor.contains("publiclong[]friendNumbers(){returntox_self_get_friend_list();}"));
+        assertTrue(monitor.contains(
+                "publicintconnectionStatus(finallongfriendNumber){returntox_friend_get_connection_status(friendNumber);}"));
+        assertTrue(monitor.contains(
+                "publicbooleansendKeepalive(finallongfriendNumber){returnConnectionHealthMonitor.sendKeepalive(friendNumber);}"));
+        assertFalse(monitor.contains("is_friend_online"));
+        assertFalse(monitor.contains("orma"));
+        assertFalse(monitor.contains("selectFromFriendList"));
+    }
+
     // ------------------------------------------------------------------ P1: economy mode of the tox loop
 
     @Test

@@ -467,6 +467,35 @@ final class AutoDeleteGroupTests: XCTestCase {
         XCTAssertEqual(shown?.count, 1, "the line of our timer, not the member's notice")
     }
 
+    // MARK: - A file still going (section 7)
+
+    /// KHANDAQ (MSG-34, 16.12.2026, walk adg2 with Android): the bar of a file of ours still going to the group stops when
+    /// its row goes (its end, a delete for everyone or on this device). Its timer read the row Realm had deleted, four
+    /// times a second from a cell that waited for reuse, and the app aborted (RLMVerifyAttached in
+    /// ChatGroupProgressBridge.poll, iOS 1.4.41).
+    func testTheBarOfAFileStillGoingStopsWhenItsRowGoes() throws {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let message = try ourFileStillGoing(progress: 0.25)
+        let bridge = ChatGroupProgressBridge()
+        var shown: [Float] = []
+        bridge.updateProgress = { shown.append($0) }
+        bridge.observe(message)
+        XCTAssertEqual(shown, [0.25])
+
+        // Its timer reads the row as the file moves.
+        realmManager.update(message, with: { ($0 as AnyObject).setValue(0.5, forKeyPath: "messageFile.groupTransferProgress") })
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(shown.last, 0.5, "the timer of the bar runs")
+
+        // The row goes under it.
+        let before = shown.count
+        realmManager.removeMessages([message])
+        XCTAssertTrue(message.isInvalidated)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(shown.count, before, "a row that went feeds no bar")
+        XCTAssertEqual(Mirror(reflecting: bridge).descendant("timer").map { "\($0)" }, "nil", "and the timer of the bar stops")
+    }
+
     // MARK: - Helpers
 
     private func makeGroup() throws {
@@ -498,6 +527,22 @@ final class AutoDeleteGroupTests: XCTestCase {
         let realmManager = try XCTUnwrap(self.realmManager)
         return try XCTUnwrap(realmManager.addGroupMessage(withText: text, type: .normal, chat: try XCTUnwrap(chat), peerId: 0,
                                                           peerName: "", messageId: messageId))
+    }
+
+    /// A file of ours still going to the group, at `progress`, as objcTox keeps one.
+    private func ourFileStillGoing(progress: Float) throws -> OCTMessageAbstract {
+        let realmManager = try XCTUnwrap(self.realmManager)
+        let file = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "walk.bin"
+        file.fileSize = 125_829_120
+        file.fileType = .loading
+        file.groupTransferProgress = progress
+        let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = try XCTUnwrap(chat).uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.messageFile = file
+        realmManager.add(message)
+        return message
     }
 
     /// A member's text with its author's key, as the history of the group stores it.

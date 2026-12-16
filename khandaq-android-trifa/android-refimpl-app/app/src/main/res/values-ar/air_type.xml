@@ -31,4 +31,14 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
         <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
     </style>
+    <!-- KHANDAQ (redesign v2, C07): the kit's names of the Calls tab (.km-name) and its days (.km-history h2), the
+         body and the label at 500. -->
+    <style name="TextAppearance.KQ.Air.BodyMedium" parent="TextAppearance.KQ.Body">
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.LabelMedium" parent="TextAppearance.KQ.Label">
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+    </style>
 </resources>

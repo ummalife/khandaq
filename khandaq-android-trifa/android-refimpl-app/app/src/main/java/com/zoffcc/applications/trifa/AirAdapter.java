@@ -255,6 +255,16 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
     private void bindTile(final AirTileView tile, final AirModel.Entry entry)
     {
+        bindTile(tile, entry, photos);
+    }
+
+    /**
+     * The tile of a chat: its kind, initials and tone, then its photo from {@code photos} (the repository's, by
+     * {@link AirModel.Entry#photoKey}) or none; the Community's logo. Shared with the Calls tab (AirCallsPage).
+     */
+    static void bindTile(final AirTileView tile, final AirModel.Entry entry,
+                         final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+    {
         tile.bind(AirUi.tileKind(entry), entry.title, entry.tone);
         if (AirUi.isCommunity(entry))
         {

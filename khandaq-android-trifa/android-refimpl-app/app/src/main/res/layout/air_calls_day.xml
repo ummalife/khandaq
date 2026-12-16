@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07): the day over its box on the Calls tab, the kit's .km-history h2 (15 at 500, the
+     secondary ink, 6 in from the box, 8 above it); 12 above it after the box of the day before (AirCallsPage). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_calls_day"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:accessibilityHeading="true"
+    android:paddingStart="@dimen/kq_space_6"
+    android:paddingEnd="@dimen/kq_space_6"
+    android:paddingBottom="@dimen/kq_space_8"
+    android:textAlignment="viewStart"
+    android:textAppearance="@style/TextAppearance.KQ.Air.LabelMedium"
+    android:textColor="?attr/kqInk2" />

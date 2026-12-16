@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, C07): a call on the Calls tab, the kit's .km-person in its day's box: the person's tile of
+    48 with the online dot, the name, under it the glyph and the words of the call (the danger ink for a missed one)
+    and its length apart, the time at the end; under the words with large text (AirCallsPage.timeUnderName). A hairline
+    over every row but the first of its day; the first and the last round the box's corners
+    (AirCallsPage.boxEdges). One node for TalkBack, a button that opens the conversation; no call button.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_calls_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/air_bg_calls_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:orientation="vertical">
+
+    <View
+        android:id="@+id/air_calls_row_rule"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/kq_stroke_hairline"
+        android:background="?attr/kqLine"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:id="@+id/air_calls_row_body"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:importantForAccessibility="noHideDescendants"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_14"
+        android:paddingTop="@dimen/kq_space_10"
+        android:paddingEnd="@dimen/kq_space_14"
+        android:paddingBottom="@dimen/kq_space_10">
+
+        <com.zoffcc.applications.trifa.AirTileView
+            android:id="@+id/air_calls_row_tile"
+            android:layout_width="@dimen/kq_size_tile_phone"
+            android:layout_height="@dimen/kq_size_tile_phone"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/air_calls_row_lines"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_12"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/air_calls_row_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.BodyMedium"
+                android:textColor="?attr/kqInk" />
+
+            <LinearLayout
+                android:id="@+id/air_calls_row_meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_2"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/air_calls_row_glyph"
+                    android:layout_width="@dimen/kq_size_icon_small"
+                    android:layout_height="@dimen/kq_size_icon_small"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter" />
+
+                <!-- Gives way first, so the length after it keeps its room. -->
+                <TextView
+                    android:id="@+id/air_calls_row_words"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_4"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="?attr/kqInk2" />
+
+                <TextView
+                    android:id="@+id/air_calls_row_length"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_6"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/air_calls_row_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_12"
+            android:maxLines="1"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Caption"
+            android:textColor="?attr/kqInk2" />
+    </LinearLayout>
+</LinearLayout>

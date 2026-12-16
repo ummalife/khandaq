@@ -93,6 +93,8 @@ final class AirTabs
         {
             case CHATS:
                 return new AirFragment();
+            case CALLS:
+                return new AirCallsPage();
             case SETTINGS:
                 return new SettingsTabFragment();
             default:

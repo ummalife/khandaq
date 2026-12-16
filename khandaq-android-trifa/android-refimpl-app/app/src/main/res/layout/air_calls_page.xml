@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, C07; the owner's decision of 16.12.2026): the page of the Calls tab, the kit's `calls`
+    (AirCallsPage). The kit's Android bar of 64 with the title, then the call entries the conversations keep, by day,
+    each day a box of rows on the page's ground; "No calls yet" while there is none. No "+" and no call from here: a
+    row opens the conversation, which has the call buttons.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_calls_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/kqBg"
+    android:orientation="vertical">
+
+    <FrameLayout
+        android:id="@+id/air_calls_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqSurface"
+        android:minHeight="@dimen/kq_size_bar_android"
+        android:paddingStart="@dimen/kq_space_6"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_6"
+        android:paddingBottom="@dimen/kq_space_4">
+
+        <TextView
+            android:id="@+id/air_calls_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:accessibilityHeading="true"
+            android:paddingStart="@dimen/kq_space_12"
+            android:paddingEnd="@dimen/kq_space_6"
+            android:text="@string/air_settings_calls"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BarTitle"
+            android:textColor="?attr/kqInk" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <com.zoffcc.applications.trifa.AirListView
+            android:id="@+id/air_calls_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingTop="@dimen/kq_space_16"
+            android:paddingEnd="@dimen/kq_space_16"
+            android:paddingBottom="@dimen/kq_space_16"
+            android:scrollbarStyle="outsideOverlay"
+            android:scrollbars="vertical" />
+
+        <TextView
+            android:id="@+id/air_calls_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingTop="@dimen/kq_space_32"
+            android:paddingEnd="@dimen/kq_space_16"
+            android:text="@string/air_calls_empty"
+            android:textAppearance="@style/TextAppearance.KQ.Body"
+            android:textColor="?attr/kqInk2"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

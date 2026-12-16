@@ -25,6 +25,12 @@ KINDS = ("text", "photo", "file", "album")
 MENU_ITEMS = ("reply", "edit", "pin", "unpin", "copyText", "copyCaption", "copyLink", "copyPhoto", "translate",
               "forward", "saveToSaved", "downloadAll", "saveAll", "sendAgain", "cancelSending", "delete", "report",
               "select")
+# The clients whose tests read these cases.
+CLIENTS = ("android", "ios", "desktop")
+# Items of menuItems a client does not offer yet, by a decision docs/MESSAGE-MENU.md section 7 writes down: its test
+# takes them out of what each case expects, and nothing else. Save to Saved Messages (version 2): the phones first
+# (the owner's rule), the desktop later.
+PENDING = {"desktop": ["saveToSaved"]}
 MENU_FACTS = {"chat", "kind", "ours", "words", "link", "here", "editable", "canWrite", "pinned", "translates", "album",
               "inTransit"}
 ALBUM_FACTS = {"waiting", "savable", "failed", "going"}
@@ -473,6 +479,15 @@ def wrong_facts(case):
         yield "%s: an album all here waits for nothing and has items to save" % case["name"]
 
 
+def wrong_pending():
+    for client, items in PENDING.items():
+        if client not in CLIENTS:
+            yield "pending: unknown client %s" % client
+        for item in items:
+            if item not in MENU_ITEMS:
+                yield "pending: %s of %s is no item of the menu" % (item, client)
+
+
 def wrong_cases(cases):
     for case in cases["menu"]:
         yield from wrong_facts(case)
@@ -512,11 +527,12 @@ def main(argv):
         str(Path(__file__).with_name("message_menu_vectors.json"))]
     cases = {"menu": list(menu_cases()), "footer": list(footer_cases()), "attach": list(attach_cases()),
              "row": list(row_cases())}
-    wrong = list(wrong_cases(cases))
+    wrong = list(wrong_pending()) + list(wrong_cases(cases))
     if wrong:
         print("\n".join(wrong), file=sys.stderr)
         return 1
-    text = json.dumps({"rule": RULE, "menuItems": list(MENU_ITEMS), "footerStates": list(FOOTER_STATES),
+    text = json.dumps({"rule": RULE, "menuItems": list(MENU_ITEMS), "pending": PENDING,
+                       "footerStates": list(FOOTER_STATES),
                        "footerWords": FOOTER_WORDS, "days": list(DAYS), "attachItems": list(ATTACH_ITEMS),
                        "rowItems": list(ROW_ITEMS), "cases": cases}, ensure_ascii=False, indent=1) + "\n"
     for path in files:

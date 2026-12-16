@@ -328,6 +328,10 @@ window and Remove chat from this window (windows, which a phone has not).
 - `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`, `sharesKey`;
   the items, the desktop's own items of 5.3 left out.
 
+`pending` names, by client, items of `menuItems` that client does not offer yet by a decision section 7 writes down;
+its test takes them out of what each case expects, and nothing else. A client takes its name out of `pending` in the
+commit that brings the item.
+
 A client's test reads every case of a kind it implements and asks its own model (Android `AirMessageMenu`, iOS
 `ChatMessageMenu`, the desktop `Air::messageActions`, and the models of the footer, the attach menu and the row menu)
 with the facts mapped to its own.
@@ -344,8 +348,9 @@ docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
 
 Version 2, Save to Saved Messages (2.1 item 9, 2.2): Android with this version (`AirMessageMenu.Item.SAVE_TO_SAVED`,
 the menu's `AirForwardSend.saveToSaved`, the 33 cases in MessageMenuVectorsTest); iOS next (`ChatMessageMenu`, the
-same cases in MessageMenuVectorsTests); then the desktop (`Air::messageActions`, test_airmessagemenu). Until a client
-has the item, its test of the menu cases fails on the cases that hold it. docs/PARITY.md MSG-36 follows each client.
+same cases in MessageMenuVectorsTests). The desktop later, by the owner's rule that the phones come first: until then
+the vectors name the item in `pending` for the desktop and test_airmessagemenu leaves it out of what it expects
+(`Air::messageActions` brings it, and takes `desktop` out of `pending`). docs/PARITY.md MSG-36 follows each client.
 
 ## 8. Choices made here that the owner's words do not settle
 

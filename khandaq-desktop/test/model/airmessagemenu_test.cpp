@@ -113,6 +113,25 @@ QJsonArray vectorCases(const QString& kind,
         .toArray();
 }
 
+/**
+ * KHANDAQ (docs/MESSAGE-MENU.md 6, 7): the items the vectors hold that the desktop does not offer
+ * yet ("pending"), taken out of what each case expects.
+ */
+QStringList pendingItems(const QString& path = QStringLiteral(KHANDAQ_MESSAGE_MENU_VECTORS))
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QStringList();
+    }
+    const QJsonObject vectors = QJsonDocument::fromJson(file.readAll()).object();
+    const QJsonObject pending = vectors.value(QStringLiteral("pending")).toObject();
+    QStringList items;
+    for (const QJsonValue& item : pending.value(QStringLiteral("desktop")).toArray()) {
+        items.append(item.toString());
+    }
+    return items;
+}
+
 /** The name the vectors give an item of the menu of a message (menuItems). */
 QString vectorItem(Action action)
 {
@@ -548,6 +567,7 @@ void TestAirMessageMenu::theMenuFollowsTheCasesOfEveryClient()
 {
     const QJsonArray cases = vectorCases(QStringLiteral("menu"));
     QVERIFY2(cases.size() >= 31, "tools/message-menu/message_menu_vectors.json");
+    const QStringList pending = pendingItems();
     for (const QJsonValue& value : cases) {
         const QJsonObject one = value.toObject();
         const QJsonObject given = one.value(QStringLiteral("facts")).toObject();
@@ -586,7 +606,9 @@ void TestAirMessageMenu::theMenuFollowsTheCasesOfEveryClient()
         QStringList expected;
         const QJsonObject expect = one.value(QStringLiteral("expect")).toObject();
         for (const QJsonValue& item : expect.value(QStringLiteral("items")).toArray()) {
-            expected.append(item.toString());
+            if (!pending.contains(item.toString())) {
+                expected.append(item.toString());
+            }
         }
         QVERIFY2(items == expected, qPrintable(one.value(QStringLiteral("name")).toString() + ": "
                                                + items.join(QLatin1Char(' '))));

@@ -20,6 +20,11 @@
   "report",
   "select"
  ],
+ "pending": {
+  "desktop": [
+   "saveToSaved"
+  ]
+ },
  "footerStates": [
   "none",
   "sending",

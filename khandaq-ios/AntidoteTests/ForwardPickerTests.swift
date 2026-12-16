@@ -340,6 +340,47 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertNotEqual(round.uppercased(), circleTag.uppercased(), "a circle forwarded is not a new circle")
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, G5): an album forwarded into Saved Messages is kept as an
+    /// album, as Android and the desktop keep one: its items under the tags of a new album, its caption the note after
+    /// them under the tag of its caption; one of somebody else with its line, under tags that say so, one of ours with
+    /// its words, under tags that do not. It was kept as its files and its words, with no line.
+    func testAnAlbumIsKeptInSavedMessagesAsAnAlbumWithItsLine() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let theirs = try bed.album(of: amina, words: "The garden", in: aminaChat, test: self)
+        let ours = try bed.album(of: nil, words: "Our trip", in: aminaChat, test: self)
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let byId = Dictionary(targets.map { ($0.chat.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let saved = try XCTUnwrap(targets.first { $0.chat.title == "Saved Messages" }?.chat)
+        let result = MessageForwarder.send([.album(theirs), .album(ours)], to: [saved], comment: "", targets: byId,
+                                           manager: bed.manager, late: { _, _ in })
+        XCTAssertTrue(result.sound)
+        let written = expectation(description: "Saved Messages wrote the forward")
+        SavedMessagesQueue.shared.afterAll { written.fulfill() }
+        wait(for: [written], timeout: 10)
+
+        XCTAssertEqual(bed.objects.saved, ["\u{21AA} Forwarded from Amina\nThe garden", "Our trip"])
+        let files = bed.objects.savedFileIds
+        let notes = bed.objects.savedTextIds
+        XCTAssertEqual(files.count, 4)
+        XCTAssertEqual(notes.count, 2)
+        guard files.count == 4, notes.count == 2 else {
+            return
+        }
+        for (album, forwarded) in [(0, true), (1, false)] {
+            let kept = try XCTUnwrap(MediaAlbum.readTag(notes[album], at: .text), "a caption kept under no tag of one")
+            XCTAssertEqual(ForwardLine.readTag(hex: notes[album]).forwarded, forwarded, "the caption of album \(album)")
+            for item in files[(album * 2)..<(album * 2 + 2)] {
+                XCTAssertEqual(MediaAlbum.readTag(item, at: .file)?.album, kept.album,
+                               "an item kept apart from its album")
+                XCTAssertEqual(ForwardLine.readTag(hex: item).forwarded, forwarded, "an item of album \(album)")
+            }
+        }
+        let first = MediaAlbum.readTag(theirs.anchor.messageFile?.fileIdHex, at: .file)?.album
+        XCTAssertNotEqual(MediaAlbum.readTag(notes[0], at: .text)?.album, first, "kept under the id it came with")
+    }
+
     /// KHANDAQ (inbox #153, G9): the choice of Select goes in the order of the log, the oldest first: the newest message
     /// is at storage index 0 and at the row 0 of a group, and the choice went the newest first.
     func testTheChoiceOfSelectGoesTheOldestFirst() throws {
@@ -571,6 +612,24 @@ private final class PickerBed {
         return message
     }
 
+    /// KHANDAQ (16.12.2026): an album of two photos of `friend` in `chat`, ours for nil, with `words` as its caption,
+    /// as the log reads it.
+    func album(of friend: OCTFriend?, words: String, in chat: OCTChat,
+               test: ForwardPickerTests) throws -> MediaAlbumLog.Album {
+        let plan = try XCTUnwrap(MediaAlbum.plan(count: 2, videos: 0, hasCaption: true))
+        let items = [try photo(in: chat, from: friend, test: test), try photo(in: chat, from: friend, test: test)]
+        let caption = try text(words, in: chat, from: friend, id: plan.captionId)
+        realmManager.realm.beginWriteTransaction()
+        for (item, id) in zip(items, plan.itemIds) {
+            item.messageFile?.fileIdHex = id
+        }
+        try realmManager.realm.commitWriteTransaction()
+        let grid = MediaAlbum.Grid(anchor: 0, shape: plan.shape, author: friend == nil ? "self" : "them", cells: [0, 1],
+                                   caption: 2, items: [0, 1], copies: [])
+        return MediaAlbumLog.Album(grid: grid, anchor: items[0], cells: items, items: items, copies: [],
+                                   caption: caption)
+    }
+
     /// A text of `friend` in `chat`, ours for nil; `id`, its msgV3 id.
     func text(_ words: String, in chat: OCTChat, from friend: OCTFriend?, id: String? = nil) throws -> OCTMessageAbstract {
         let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
@@ -685,8 +744,19 @@ private final class PickerObjects: OCTSubmanagerObjectsMock {
     /// KHANDAQ (inbox #171): the id each file was kept with, in order; nil for none.
     private(set) var savedFileIds: [String?] = []
 
+    /// KHANDAQ (16.12.2026): the msgV3 id each note was kept with, in order; nil for none.
+    private(set) var savedTextIds: [String?] = []
+
     override func addSavedTextMessage(_ text: String!, to chat: OCTChat!) -> OCTMessageAbstract! {
         saved.append(text ?? "")
+        savedTextIds.append(nil)
+        return nil
+    }
+
+    override func addSavedTextMessage(_ text: String!, msgv3HashHex: String?,
+                                      to chat: OCTChat!) -> OCTMessageAbstract! {
+        saved.append(text ?? "")
+        savedTextIds.append(msgv3HashHex)
         return nil
     }
 

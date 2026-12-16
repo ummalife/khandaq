@@ -517,12 +517,25 @@ static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
 - (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text toChat:(OCTChat *)chat
 {
+    return [self addSavedTextMessage:text msgv3HashHex:nil toChat:chat];
+}
+
+- (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text
+                               msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                     toChat:(OCTChat *)chat
+{
     NSParameterAssert(chat);
 
     OCTMessageText *messageText = [OCTMessageText new];
     messageText.text = text ?: @"";
     messageText.isDelivered = YES;
     messageText.type = OCTToxMessageTypeNormal;
+    // KHANDAQ (16.12.2026): the caption of an album kept in Saved Messages keeps the tag of its caption, as a caption
+    // sent with it keeps it.
+    if (msgv3HashHex.length == 64 && [msgv3HashHex rangeOfCharacterFromSet:[[NSCharacterSet
+            characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet]].location == NSNotFound) {
+        messageText.msgv3HashHex = msgv3HashHex.uppercaseString;
+    }
 
     OCTMessageAbstract *message = [self addMessageAbstractWithChat:chat sender:nil messageText:messageText messageFile:nil messageCall:nil tssent:0 tsrcvd:0];
     [self markSavedChatRead:chat upTo:message];

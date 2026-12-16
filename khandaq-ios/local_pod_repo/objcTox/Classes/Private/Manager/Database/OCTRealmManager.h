@@ -126,6 +126,11 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
 // locally only — never sent over Tox.
 - (OCTChat *)getOrCreateSavedMessagesChat;
 - (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text toChat:(OCTChat *)chat;
+// KHANDAQ (16.12.2026): as above, kept under the msgV3 id `msgv3HashHex` (64 hex, the tag of an album's caption);
+// any other text keeps no id.
+- (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text
+                               msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                     toChat:(OCTChat *)chat;
 - (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
                                            fileName:(NSString *)fileName
                                            fileSize:(OCTToxFileSize)fileSize

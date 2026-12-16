@@ -130,6 +130,10 @@
 // to a friend as objcTox stores one it sent.
 - (OCTChat *)getOrCreateSavedMessagesChat;
 - (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text toChat:(OCTChat *)chat;
+// 16.12.2026: a note kept under a msgV3 id, the caption of an album kept in Saved Messages.
+- (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text
+                               msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                     toChat:(OCTChat *)chat;
 // Task 30: a file of a group as objcTox stores one, ours (peer 0) or a member's.
 - (OCTMessageAbstract *)addGroupMessageWithFileName:(NSString *)fileName
                                            fileSize:(uint64_t)fileSize

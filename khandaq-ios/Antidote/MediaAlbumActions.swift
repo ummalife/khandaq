@@ -172,15 +172,14 @@ extension OCTMessageAbstract {
 }
 
 /// KHANDAQ (media albums, DESIGN-media-albums.md 5.2): an album forwarded goes as a new album, its items that are here in
-/// their order under a new album id, with its caption as the caption. Saved Messages keeps them as files, as before.
+/// their order under a new album id, with its caption as the caption; into Saved Messages too (savedSteps).
 extension MessageForwarder {
     /// KHANDAQ (inbox #122): the picker of several chats for an album, which goes whole, as a new album to each.
     static func presentForwardPicker(forAlbum album: MediaAlbumLog.Album, from controller: UIViewController, sourceView: UIView) {
         present([.album(album)], from: controller)
     }
 
-    /// Forwards `album` to `chat`: as a new album, or as its files and its caption to Saved Messages. True when anything
-    /// went.
+    /// Forwards `album` to `chat`: as a new album, kept in Saved Messages as one too. True when anything went.
     @discardableResult
     static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
                         unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
@@ -204,18 +203,26 @@ extension MessageForwarder {
     }
 
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `album` in Saved Messages: its
-    /// files, copied off the main thread one at a time, then its caption. KHANDAQ (inbox #153, docs/DESIGN-forward-multi.md
-    /// section 5): the caption as a note of its own words, without the line of a forward, so that it stays the caption
-    /// of what it came with: a forwarded text is never a caption. KHANDAQ (inbox #171): an album that came forwarded
-    /// too, its words without its line: Saved Messages keep no album, and the line of its files would name nobody's.
+    /// files, copied off the main thread one at a time, then its caption. KHANDAQ (16.12.2026,
+    /// docs/DESIGN-forward-multi.md 5.1, G5): as an album, as Android and the desktop keep one: its items under the
+    /// tags of a new album, then its caption, the note after them under the tag of its caption; with its line, written
+    /// as for a text of its row into Saved Messages (forwardedLine), under tags that say so (savedAlbumSteps). It was
+    /// kept as its files and its words, with no line. With fewer than two of its items here: its files, then the words
+    /// of its caption as a note of its own, without a line (inbox #153: a forwarded text is never a caption).
     static func savedSteps(of album: MediaAlbumLog.Album, to chat: OCTChat,
                            manager: OCTManager) -> [SavedMessagesQueue.Step] {
-        let items = forwardableItems(of: album, manager: manager).filter { !$0.isInvalidated }.flatMap { row in
-            savedSteps(of: row, to: chat, manager: manager) ?? []
-        }
+        let rows = forwardableItems(of: album, manager: manager).filter { !$0.isInvalidated }
         let kept = album.isForwarded
             ? album.captionText.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
             : album.caption.flatMap { captionWords(of: $0) }
+        let line = forwardedLine(of: album.anchor, lineText: album.isForwarded ? album.lineText : nil, words: kept,
+                                 toSaved: true, manager: manager)
+        if let steps = savedAlbumSteps(rows, line: line, words: kept, to: chat, manager: manager) {
+            return steps
+        }
+        let items = rows.flatMap { row in
+            savedSteps(of: row, to: chat, manager: manager) ?? []
+        }
         guard !items.isEmpty, let words = kept else {
             return items
         }
@@ -224,6 +231,46 @@ extension MessageForwarder {
                 manager.objects.addSavedTextMessage(words, to: chat)
             }
         }]
+    }
+
+    /// KHANDAQ (16.12.2026): the steps that keep `rows` in Saved Messages as a new album, its items in their order,
+    /// then its caption: `line`, the line of a forward, kept whole under tags that say so (flags bit 1), Saved
+    /// Messages having no limit of a message, or else `words`, under the tag of the caption when it fits one, as a note
+    /// after the album when it is longer, as a caption is sent. Nil when they go as no album: fewer than two, or a row
+    /// not here.
+    private static func savedAlbumSteps(_ rows: [OCTMessageAbstract], line: String?, words: String?, to chat: OCTChat,
+                                        manager: OCTManager) -> [SavedMessagesQueue.Step]? {
+        let videos = rows.filter { row in
+            guard let file = row.messageFile else {
+                return false
+            }
+            return ChatFileMediaLoader.isVideoFile(uti: ChatFileMediaLoader.inferredUTI(for: file),
+                                                   fileName: file.fileName)
+        }.count
+        let tagged = line != nil || (words.map { MediaAlbum.captionFits($0) } ?? false)
+        guard var plan = MediaAlbum.plan(count: rows.count, videos: videos, hasCaption: tagged) else {
+            return nil
+        }
+        if line != nil {
+            plan.itemIds = plan.itemIds.map { ForwardLine.forwardedAlbum($0) }
+            plan.captionId = plan.captionId.map { ForwardLine.forwardedAlbum($0) }
+        }
+        var steps: [SavedMessagesQueue.Step] = []
+        for (index, row) in rows.enumerated() {
+            guard let item = savedSteps(of: row, to: chat, manager: manager, idHex: plan.itemIds[index]) else {
+                return nil
+            }
+            steps += item
+        }
+        if let caption = line ?? words {
+            let id = tagged ? plan.captionId : nil
+            steps.append(.text {
+                if !chat.isInvalidated {
+                    manager.objects.addSavedTextMessage(caption, msgv3HashHex: id, to: chat)
+                }
+            })
+        }
+        return steps
     }
 
     /// The items of `album` that can go: here, on the disk, and not waiting for Accept in Khandaq Community.

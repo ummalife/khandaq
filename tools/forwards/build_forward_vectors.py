@@ -1120,7 +1120,8 @@ def glues():
                      android=["a_forwarded_file_goes_with_its_line_tied_to_it_by_its_tag"],
                      desktop=["aForwardedFileIsKeptWithItsLineAndItsTag"],
                      ios=["testAForwardedFileGoesWithItsLineTiedToItByItsTag",
-                          "testAnAlbumGoesWithItsLineUnderTagsThatSaySo", "testAFileGoesWithTheLineItsRowWrites"]),
+                          "testAnAlbumGoesWithItsLineUnderTagsThatSaySo", "testAFileGoesWithTheLineItsRowWrites",
+                          "testAnAlbumIsKeptInSavedMessagesAsAnAlbumWithItsLine"]),
         replies.glue("chat", "In the chat the line of a file is drawn by its file, over it on the side of whom sent "
                      "it, its words the caption of a picture; the file takes no other caption; Delete takes the "
                      "line with its file, a quote of the line leads to its file, a reply names a picture by its "
@@ -1135,7 +1136,8 @@ def glues():
                           "testAPersonsForwardedFilesFindTheirLinesByTheirTags",
                           "testInAGroupOnlyTheFirstTextOfItsAuthorWithin5sIsTheLine",
                           "testAForwardedAlbumDrawsItsLineOverItsGrid",
-                          "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
+                          "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
+                          "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"]),
         replies.glue("again", "A forward of a file writes the header of a text of its row from the line it came with: "
                      "ours under our name and into Saved Messages without one; a forward that came under the one it "
                      "came from; a forward of ours with its line; Saved Messages to people without the group.",

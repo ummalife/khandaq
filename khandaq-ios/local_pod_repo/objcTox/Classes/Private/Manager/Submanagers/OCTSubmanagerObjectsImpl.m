@@ -151,6 +151,13 @@
     return [[self.dataSource managerGetRealmManager] addSavedTextMessage:text toChat:chat];
 }
 
+- (OCTMessageAbstract *)addSavedTextMessage:(NSString *)text
+                               msgv3HashHex:(nullable NSString *)msgv3HashHex
+                                     toChat:(OCTChat *)chat
+{
+    return [[self.dataSource managerGetRealmManager] addSavedTextMessage:text msgv3HashHex:msgv3HashHex toChat:chat];
+}
+
 - (OCTMessageAbstract *)addSavedFileMessageWithPath:(NSString *)filePath
                                            fileName:(NSString *)fileName
                                            fileSize:(OCTToxFileSize)fileSize

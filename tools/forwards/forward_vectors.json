@@ -3700,7 +3700,8 @@
     "ios": [
      "testAForwardedFileGoesWithItsLineTiedToItByItsTag",
      "testAnAlbumGoesWithItsLineUnderTagsThatSaySo",
-     "testAFileGoesWithTheLineItsRowWrites"
+     "testAFileGoesWithTheLineItsRowWrites",
+     "testAnAlbumIsKeptInSavedMessagesAsAnAlbumWithItsLine"
     ]
    }
   },
@@ -3723,7 +3724,8 @@
      "testAPersonsForwardedFilesFindTheirLinesByTheirTags",
      "testInAGroupOnlyTheFirstTextOfItsAuthorWithin5sIsTheLine",
      "testAForwardedAlbumDrawsItsLineOverItsGrid",
-     "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
+     "testAFileKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames",
+     "testAnAlbumKeptInSavedMessagesStandsAtTheSideOfWhomItsLineNames"
     ]
    }
   },

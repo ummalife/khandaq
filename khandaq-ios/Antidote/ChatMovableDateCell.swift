@@ -1264,9 +1264,10 @@ enum MessageForwarder {
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md section 4): the steps that keep `message` in Saved Messages, in
     /// the turn of SavedMessagesQueue: its words, or a copy of its file made off the main thread; nil when nothing of
     /// it can be kept. KHANDAQ (02.12.2026, inbox #113): a row of somebody else keeps whose it is, by the header of a
-    /// forward, and the group of a member's; one of ours goes without one and stays ours.
-    static func savedSteps(of message: OCTMessageAbstract, to chat: OCTChat,
-                           manager: OCTManager, forwardId: [UInt8]? = nil) -> [SavedMessagesQueue.Step]? {
+    /// forward, and the group of a member's; one of ours goes without one and stays ours. `idHex`: the id a file is
+    /// kept under, an item's of an album kept as one (MediaAlbumActions).
+    static func savedSteps(of message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
+                           forwardId: [UInt8]? = nil, idHex: String? = nil) -> [SavedMessagesQueue.Step]? {
         if let raw = message.messageText?.text, !raw.isEmpty {
             guard let text = forwardedText(message, source: forwardSource(of: message, manager: manager), toSaved: true) else {
                 return nil
@@ -1291,7 +1292,7 @@ enum MessageForwarder {
         // there, a new tag of its length and side, as a forward to anyone else.
         let newCircle = VideoMessage.circleTag(of: message).flatMap { VideoMessage.newTagHex(durationMs: $0.durationMs, side: $0.side) }
         // KHANDAQ (15.12.2026, inbox #171): kept with its line, under the tag of its forward (savedStepsWithLine).
-        let circleTag = forwardId.map { id in
+        let circleTag = idHex ?? forwardId.map { id in
             newCircle.map { ForwardLine.forwardedCircle($0, forwardId: id) }
                 ?? ForwardLine.tagHex(forwardId: id, index: ForwardLine.fileIndex)
         } ?? newCircle

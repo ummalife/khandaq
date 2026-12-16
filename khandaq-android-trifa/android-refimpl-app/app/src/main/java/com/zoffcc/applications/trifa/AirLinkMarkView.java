@@ -8,6 +8,8 @@ import android.graphics.RectF;
 import android.util.AttributeSet;
 import android.view.View;
 
+import androidx.annotation.ColorRes;
+
 import org.khandaq.messenger.R;
 
 /**
@@ -22,6 +24,11 @@ final class AirLinkMarkView extends View
     private final DashPathEffect dash;
     private final RectF box = new RectF();
     private AirConversationModel.LinkState state = AirConversationModel.LinkState.NONE;
+    /** The colours of a link that is up and of none; KHANDAQ (redesign v2, C07): the call screen's own. */
+    @ColorRes
+    private int liveColor = R.color.kq_live;
+    @ColorRes
+    private int noneColor = R.color.kq_ink_3;
 
     public AirLinkMarkView(final Context context)
     {
@@ -38,6 +45,23 @@ final class AirLinkMarkView extends View
         stroke.setStrokeWidth(getResources().getDimension(R.dimen.kq_stroke_mark));
         dash = new DashPathEffect(new float[]{2 * density, 3 * density}, 0);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    /** The colours of the mark, a link up and none, as token colour resources read in the palette in force. */
+    void setColors(@ColorRes final int live, @ColorRes final int none)
+    {
+        if ((live != liveColor) || (none != noneColor))
+        {
+            liveColor = live;
+            noneColor = none;
+            invalidate();
+        }
+    }
+
+    /** The colour the mark is drawn in now, for words beside it in the same colour. */
+    int color()
+    {
+        return AirUi.color(getContext(), (state != AirConversationModel.LinkState.NONE) ? liveColor : noneColor);
     }
 
     void setState(final AirConversationModel.LinkState next)
@@ -63,7 +87,7 @@ final class AirLinkMarkView extends View
         final float scale = getWidth() / 30f;
         final float midY = getHeight() / 2f;
         final boolean live = state != AirConversationModel.LinkState.NONE;
-        final int color = AirUi.color(getContext(), live ? R.color.kq_live : R.color.kq_ink_3);
+        final int color = color();
         fill.setColor(color);
         stroke.setColor(color);
         final float radius = 3 * scale;

@@ -60,8 +60,8 @@ import java.util.List;
  * - The header carries a soft shadow over the picture, and the timer is in tabular figures (R8). With no video
  *   either way the header stands in the middle with the person's tile (R9). KHANDAQ (redesign v2, C07): the tile
  *   takes min(48 % of the width, 190 dp) with corners of 28 % of its side, and the link stands bare under the words
- *   there, its chip only over video; the top bar over the header is 54 high, and what shows of it (Flip) is kept
- *   clear by your own picture as the header is.
+ *   there, its chip only over video, in call-link while it is up; the top bar over the header (the mark, the word,
+ *   Flip) is kept clear by your own picture as the header is.
  *
  * Main thread only.
  */
@@ -197,7 +197,9 @@ final class AirCallStageController
         ringSides = res.getDimensionPixelSize(R.dimen.kq_space_20);
         ringBottom = res.getDimensionPixelSize(R.dimen.kq_space_32);
         row.setRowGap(res.getDimensionPixelSize(R.dimen.kq_space_10));
-        topBar.setMinimumHeight(Math.round(AirCallStage.TOP_BAR_DP * density));
+        // C07: the link in the call's own colours, call-link while it is up.
+        final AirLinkMarkView linkMark = activity.findViewById(R.id.air_call_link_mark);
+        linkMark.setColors(R.color.kq_call_link, R.color.kq_call_ink_2);
         final boolean rtl = res.getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         tiles = new AirCallStage.Tiles(AirCallStage.defaultCorner(rtl));
 

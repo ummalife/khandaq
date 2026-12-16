@@ -1811,6 +1811,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (call_link_text != null)
         {
             call_link_text.setText(words);
+            // KHANDAQ (redesign v2, C07): the words in the colour of the mark, as the kit writes the link.
+            if (call_link_mark != null)
+            {
+                call_link_text.setTextColor(call_link_mark.color());
+            }
         }
     }
 

@@ -134,9 +134,40 @@ public class CallControlsLookTest
         assertTrue(activity.contains("show_control(R.id.air_call_camera_column, camera_toggle_button, "
                                      + "!ringing && !Callstate.audio_call);"));
         assertTrue(activity.contains("camera_toggle_button.setOnClickListener(v -> {"));
-        final String stage = read(JAVA + "AirCallStageController.java");
-        assertTrue(stage.contains("topBar.setMinimumHeight(Math.round(AirCallStage.TOP_BAR_DP * density));"));
-        assertTrue(stage.contains("if (shown(topBar))"));
+        assertTrue(read(JAVA + "AirCallStageController.java").contains("if (shown(topBar))"));
+        assertTrue(view(layout, "air_call_top_bar").contains("android:minHeight=\"@dimen/kq_size_call_top\""));
+    }
+
+    /** The mark and the word in the middle of the top bar, call-mark and call-ink, a decoration TalkBack skips. */
+    @Test
+    public void the_top_bar_carries_the_mark_and_the_word() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling.xml");
+        final String brand = layout.substring(layout.indexOf("android:id=\"@+id/air_call_brand\""),
+                                              layout.indexOf("android:id=\"@+id/air_call_camera_column\""));
+        assertTrue(brand.contains("android:importantForAccessibility=\"noHideDescendants\""));
+        assertTrue(brand.contains("android:src=\"@drawable/kq_brand_mark\""));
+        assertTrue(brand.contains("app:tint=\"?attr/kqCallMark\""));
+        assertTrue(brand.contains("android:text=\"@string/app_name\""));
+        assertTrue(brand.contains("android:textColor=\"?attr/kqCallInk\""));
+    }
+
+    /** The name and the state in the call's type and inks; the link in call-link while it is up. */
+    @Test
+    public void the_words_of_the_call_take_its_type_and_inks() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling.xml");
+        final String head = layout.substring(layout.indexOf("android:id=\"@+id/air_call_name\""),
+                                             layout.indexOf("android:id=\"@+id/air_call_link_row\""));
+        assertTrue(head.contains("@style/TextAppearance.KQ.Call.Name"));
+        assertTrue(head.contains("@style/TextAppearance.KQ.Call.State"));
+        assertTrue(head.contains("android:textColor=\"?attr/kqCallInk\""));
+        assertTrue(head.contains("android:textColor=\"?attr/kqCallInk2\""));
+        assertFalse(head.contains("kqFixedWhite"));
+        assertTrue(read(JAVA + "AirCallStageController.java")
+                           .contains("linkMark.setColors(R.color.kq_call_link, R.color.kq_call_ink_2);"));
+        assertTrue(read(JAVA + "CallingActivity.java")
+                           .contains("call_link_text.setTextColor(call_link_mark.color());"));
     }
 
     /** The person by the kit: min(48 % of the width, 190 dp), corners 28 %; the link bare in the middle. */

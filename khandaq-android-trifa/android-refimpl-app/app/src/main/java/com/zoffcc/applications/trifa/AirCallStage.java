@@ -33,8 +33,6 @@ final class AirCallStage
     static final float AVATAR_CORNER_SHARE = 0.28f;
     /** R11: in a short window the tile gives way to the room the middle leaves, and under this it stays out. */
     static final int AVATAR_MIN_DP = 64;
-    /** C07: the top bar of the call screen (the mark and the word, Flip at the end), its least height. */
-    static final int TOP_BAR_DP = 54;
     /** R7: four columns of 96 at most, so the circles do not drift apart on a tablet. */
     static final int ROW_MAX_DP = 4 * 96;
 

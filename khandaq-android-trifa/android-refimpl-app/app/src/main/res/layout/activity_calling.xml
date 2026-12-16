@@ -397,16 +397,46 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <!-- KHANDAQ (redesign v2, C07): the kit's top bar of a call, 54 high (AirCallStage.TOP_BAR_DP, set by
-             AirCallStageController); at its end Flip camera on a video call, the glyph alone: its word, the one it
-             had under the circle, on a long press, and "Flip camera" to TalkBack. The column keeps its id:
-             CallingActivity shows it by the same rule as in the row before. -->
+        <!-- KHANDAQ (redesign v2, C07): the kit's top bar of a call, 54 high: the mark and the word in the middle,
+             a decoration TalkBack does not read; at its end Flip camera on a video call, the glyph alone: its word,
+             the one it had under the circle, on a long press, and "Flip camera" to TalkBack. The column keeps its
+             id: CallingActivity shows it by the same rule as in the row before. -->
         <FrameLayout
             android:id="@+id/air_call_top_bar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:minHeight="@dimen/kq_size_call_top"
             android:paddingStart="@dimen/kq_space_10"
             android:paddingEnd="@dimen/kq_space_10">
+
+            <LinearLayout
+                android:id="@+id/air_call_brand"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_vertical"
+                android:importantForAccessibility="noHideDescendants"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/kq_size_icon"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/kq_brand_mark"
+                    app:tint="?attr/kqCallMark" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_6"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:text="@string/app_name"
+                    android:textAppearance="@style/TextAppearance.KQ.Heading"
+                    android:textColor="?attr/kqCallInk" />
+            </LinearLayout>
 
             <FrameLayout
                 android:id="@+id/air_call_camera_column"
@@ -424,7 +454,7 @@
                     android:keepScreenOn="true"
                     android:scaleType="center"
                     android:src="@drawable/air_call_ic_switch_camera"
-                    android:tint="?attr/kqFixedWhite"
+                    app:tint="?attr/kqCallInk2"
                     android:tooltipText="@string/air_call_flip" />
             </FrameLayout>
         </FrameLayout>
@@ -464,9 +494,10 @@
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
                     android:gravity="center"
+                    android:letterSpacing="-0.025"
                     android:maxLines="2"
-                    android:textAppearance="@style/TextAppearance.KQ.Display"
-                    android:textColor="?attr/kqFixedWhite" />
+                    android:textAppearance="@style/TextAppearance.KQ.Call.Name"
+                    android:textColor="?attr/kqCallInk" />
 
                 <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
                 <TextView
@@ -475,8 +506,8 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/kq_space_10"
                     android:gravity="center"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqFixedWhite" />
+                    android:textAppearance="@style/TextAppearance.KQ.Call.State"
+                    android:textColor="?attr/kqCallInk2" />
 
                 <!-- The link, its mark and its words; a chip on the dark scrim over video (R8), bare in the middle
                      of an audio call as the kit draws it (AirCallStageController.placeHeader). -->

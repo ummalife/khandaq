@@ -640,6 +640,53 @@ if not (0 <= snapshot.find("final long writesBefore = WRITES.get();") < snapshot
     failures.append("GroupPeerSnapshot.java: keep() takes the count of writes after it reads the rows; a write "
                     "between them would leave an old snapshot good - re-aim check 17")
 
+# ------------------------------------------- 18. a person's file row draws from facts read off the main thread
+#
+# 16.12.2026: the binding of the row of a person's file (ChatTransferProgressHelper.applyDirect, AirFileEntry's
+# applyDirectState) asked on the main thread, at every bind, progress payload and second of a file under way: whether
+# the file is whole (its FileDB row and its length in the store, iocipher's own database), whether it plays, its FileDB
+# size and its Filetransfer row, some twice. FileRowFacts reads them on the load's worker and on its READER; a row
+# takes them from there. Drawn from a guess, no action of the row goes before its facts say the same (whenKnown).
+
+def java_code(name: str) -> str:
+    return code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+
+
+entry = java_code("AirFileEntry.java")
+for method, start, fact in (("applyDirectState", r"static void applyDirectState\(", "FileRowFacts.of(m).complete"),
+                           ("storedSize", r"private static long storedSize\(", "FileRowFacts.of(m).storedSize"),
+                           ("transferOf", r"private static Filetransfer transferOf\(", "FileRowFacts.of(m).transfer")):
+    part = body(entry, start)
+    if fact not in part or re.search(r"selectFrom(FileDB|Filetransfer)\(|is_message_file_complete\(", part):
+        failures.append(f"AirFileEntry.java: {method} reads the file's row on the main thread again, not "
+                        f"{fact} - re-aim check 18")
+progress = java_code("ChatTransferProgressHelper.java")
+for read in ("selectFromFiletransfer(", "selectFromFileDB(", "is_message_file_complete(",
+             "isMediaFileReadyForPlayback(", "get_filetransfer_filesize_from_id("):
+    if read in progress:
+        failures.append(f"ChatTransferProgressHelper.java: {read} on the main thread again; the row's facts are "
+                        "FileRowFacts'")
+direct_calls = body(progress, r"static Callbacks directCallbacks\(")
+if direct_calls.count("FileRowFacts.whenKnown(message, drawn, () -> {") != 2:
+    failures.append("ChatTransferProgressHelper.java: Cancel or Retry of a person's file acts by a guess "
+                    "(FileRowFacts.whenKnown) - re-aim check 18")
+if "!facts.guessed && !outgoing && (snap.phase == Phase.TRANSFERRING" not in progress:
+    failures.append("ChatTransferProgressHelper.java: a retry of a file of theirs is scheduled from a guess")
+size = body(java_code("ChatFileBubbleHelper.java"), r"static long resolveMessageFileSize\(")
+if "get_filetransfer_filesize_from_id(" in size or "FileRowFacts.of(message).transferSize()" not in size:
+    failures.append("ChatFileBubbleHelper.java: resolveMessageFileSize reads the transfer's row on the main thread "
+                    "again - re-aim check 18")
+load = body(java_code("MessageListFragment.java"),
+            r"void update_all_messages_async\(final boolean from_resume_fragment,\s*final boolean "
+            r"scroll_to_end_if_at_bottom,\s*final boolean unread\)")
+if not (0 <= load.find("act.runOnUiThread(") < load.find("FileRowFacts.keep(ml);")):
+    failures.append("MessageListFragment.java: the load no longer reads the facts of its newest files, after the log "
+                    "is handed over (FileRowFacts.keep) - re-aim check 18")
+facts_code = java_code("FileRowFacts.java")
+if not re.search(r"static final ExecutorService READER\s*=\s*Executors\.newSingleThreadExecutor\(", facts_code) \
+        or "READER.execute(" not in body(facts_code, r"private static void ask\("):
+    failures.append("FileRowFacts.java: a row's facts are no longer read on READER - re-aim check 18")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -652,4 +699,4 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
       f"with no lock of sqldb, a chat's flags on its load's worker, "
       f"an edit's Save on its own thread, "
-      f"a group's members on its load's worker")
+      f"a group's members on its load's worker, a person's file row from facts read off the main thread")

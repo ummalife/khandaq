@@ -1,6 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.net.Uri;
 
 import com.zoffcc.applications.sorm.InMemoryOrma;
 import com.zoffcc.applications.sorm.Message;
@@ -501,6 +502,58 @@ public class AirForwardSendTest
         return AirForwardSend.each(AirForwardTargets.plan(chosen, facts, comment), byId, ready, FAILED, sink);
     }
 
+    // ---- a group: what follows a file waits for its line ----
+
+    /**
+     * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): in a group the first text of ours after a file's offer is
+     * the file's line, so nothing else of ours may go between the two. A forward hands the group what follows a file
+     * only once its line went (AirForwardSend.toGroupInOrder): every piece went at once before, and the offer of the
+     * next file, or a forwarded text, went between a file and its line. The group here sends as NGC does (FakeNgc).
+     */
+    @Test
+    public void in_a_group_what_follows_a_file_waits_for_its_line()
+    {
+        final AirForwardSend.Piece sea = forwardedFile("sea.jpg", "\u21AA Forwarded from Amina\nThe sea");
+        final AirForwardSend.Piece salam = new AirForwardSend.Piece(AirForwardSend.Piece.Kind.TEXT,
+                                                                    "\u21AA Forwarded from Amina\nSalam",
+                                                                    Collections.emptyList(), Collections.emptyList(),
+                                                                    Collections.emptyList());
+        final AirForwardSend.Piece hill = forwardedFile("hill.jpg", "\u21AA Forwarded from Yusuf");
+        final AirForwardSend.Piece notes = forwardedFile("notes.pdf", null);
+        final FakeNgc ngc = new FakeNgc();
+
+        AirForwardSend.toGroupInOrder(Arrays.asList(groupSend(sea), groupSend(salam), groupSend(hill),
+                                                    groupSend(notes)), ngc, Runnable::run);
+        // The first file is handed at once, and nothing after it before its line.
+        assertEquals(Collections.emptyList(), ngc.wire);
+        assertEquals(1, ngc.waiting());
+
+        ngc.offer();
+        assertEquals(Arrays.asList("file sea.jpg", "text \u21AA Forwarded from Amina|The sea",
+                                   "text \u21AA Forwarded from Amina|Salam",
+                                   "file hill.jpg", "text \u21AA Forwarded from Yusuf",
+                                   "file notes.pdf"), ngc.wire);
+    }
+
+    private static AirForwardSend.Piece forwardedFile(final String name, final String line)
+    {
+        final AirForwardSend.Piece piece = new AirForwardSend.Piece(
+                AirForwardSend.Piece.Kind.FILE, "", Collections.singletonList(new File(name)),
+                Collections.singletonList(name), Collections.singletonList(false));
+        piece.line = line;
+        return piece;
+    }
+
+    private static AirForwardSend.GroupSend groupSend(final AirForwardSend.Piece piece)
+    {
+        final List<Uri> uris = new ArrayList<>();
+        for (final File file : piece.files)
+        {
+            uris.add(Uri.fromFile(file));
+        }
+        return new AirForwardSend.GroupSend(piece, uris);
+    }
+
     private static AirForwardTargets.Chat person()
     {
         return new AirForwardTargets.Chat(AMINA, AirForwardTargets.Kind.PERSON, "Amina", false, -1, 3L, "",
@@ -537,6 +590,56 @@ public class AirForwardSendTest
             kinds.add(one.gone ? null : one.kind);
         }
         return kinds;
+    }
+
+    /**
+     * A group as NGC sends to it: a text goes at once; the offer of a file when its send comes to it, the latest file
+     * handed first, as a photo overtakes a video in flight; a file's text right at its offer, and what waits for that
+     * text then; a file with no text lets what follows go once it is handed over, as the group's queue does.
+     */
+    private static final class FakeNgc implements AirForwardSend.GroupWire
+    {
+        final List<String> wire = new ArrayList<>();
+        private final List<Runnable> offers = new ArrayList<>();
+
+        @Override
+        public void text(final String text)
+        {
+            wire.add("text " + text.replace('\n', '|'));
+        }
+
+        @Override
+        public void media(final AirForwardSend.Piece piece, final List<Uri> uris, final AirForwardSend.Going going,
+                          final Runnable released)
+        {
+            final String text = going.text;
+            offers.add(() -> {
+                wire.add("file " + piece.names.get(0));
+                if (text != null)
+                {
+                    text(text);
+                    released.run();
+                }
+            });
+            if (text == null)
+            {
+                released.run();
+            }
+        }
+
+        int waiting()
+        {
+            return offers.size();
+        }
+
+        /** The offers go, the latest file handed first, until none waits. */
+        void offer()
+        {
+            while (!offers.isEmpty())
+            {
+                offers.remove(offers.size() - 1).run();
+            }
+        }
     }
 
     /** A send path that records what each chat is handed, and fails for the chats named. */

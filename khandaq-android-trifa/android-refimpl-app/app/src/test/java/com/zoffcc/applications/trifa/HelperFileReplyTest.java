@@ -402,11 +402,12 @@ public class HelperFileReplyTest
         // The batch's body sits in the overload that also takes a media album's plan (owner task 4).
         final String enqueue = body(queue, "staticvoidenqueueGroupUris(finalContextcontext,finalList<Uri>uris,"
                                            + "finalStringgroupId,finalbooleanactivityPeer,finalStringcaption,"
-                                           + "finalMediaAlbum.Planalbum)");
+                                           + "finalMediaAlbum.Planalbum,@NullablefinalRunnablewhenCaptionWent)");
         final int taken = enqueue.indexOf("HelperFileReply.takeForGroupFile(groupId)");
         assertTrue(taken >= 0);
         assertTrue(taken < enqueue.indexOf("GROUP_STAGE_EXEC.execute("));
-        assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply,album)"));
+        assertTrue(enqueue.contains("stageGroupBatch(appContext,uris,groupId,activityPeer,key,caption,reply,album,"
+                                    + "released)"));
         assertTrue(body(queue, "privatestaticvoidstageGroupBatch(")
                 .contains("add_attachment_from_uri(appContext,uri,groupId,activityPeer,false,reply)"));
 

@@ -6,6 +6,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
+
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -101,8 +103,23 @@ public final class OutgoingAttachmentQueue
     static void enqueueGroupUris(final Context context, final List<Uri> uris, final String groupId,
                                  final boolean activityPeer, final String caption, final MediaAlbum.Plan album)
     {
+        enqueueGroupUris(context, uris, groupId, activityPeer, caption, album, null);
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): as above; {@code whenCaptionWent}, when not null, runs
+     * once, on the thread that let it go: once the caption went (its file's offer, or its watcher, sent it), or once
+     * the batch is staged when it has no caption or nothing of it could be staged. What a forward hands the group next
+     * waits for it (AirForwardSend.toGroupInOrder): the first text of ours after a file's offer is the file's line.
+     */
+    static void enqueueGroupUris(final Context context, final List<Uri> uris, final String groupId,
+                                 final boolean activityPeer, final String caption, final MediaAlbum.Plan album,
+                                 @Nullable final Runnable whenCaptionWent)
+    {
+        final Runnable released = once(whenCaptionWent);
         if (context == null || uris == null || uris.isEmpty() || groupId == null || groupId.isEmpty())
         {
+            released.run();
             return;
         }
 
@@ -116,8 +133,30 @@ public final class OutgoingAttachmentQueue
         // KHANDAQ (MED-25): the files the person chose go as files on the staging thread too (OutgoingMedia).
         final java.util.Set<String> asFiles = OutgoingMedia.asFilesNow();
         // KHANDAQ (ANR): stage off the UI thread (the heavy file copy lives inside stageGroupBatch).
-        GROUP_STAGE_EXEC.execute(() -> OutgoingMedia.sendingAsFiles(
-                asFiles, () -> stageGroupBatch(appContext, uris, groupId, activityPeer, key, caption, reply, album)));
+        GROUP_STAGE_EXEC.execute(() -> {
+            try
+            {
+                OutgoingMedia.sendingAsFiles(asFiles, () -> stageGroupBatch(appContext, uris, groupId, activityPeer,
+                                                                            key, caption, reply, album, released));
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "enqueueGroupUris:EE:" + e.getMessage());
+                released.run();
+            }
+        });
+    }
+
+    /** Runs {@code run} at most once; nothing for null. */
+    private static Runnable once(@Nullable final Runnable run)
+    {
+        final AtomicBoolean ran = new AtomicBoolean(false);
+        return () -> {
+            if ((run != null) && ran.compareAndSet(false, true))
+            {
+                run.run();
+            }
+        };
     }
 
     /**
@@ -200,7 +239,7 @@ public final class OutgoingAttachmentQueue
     private static void stageGroupBatch(final Context appContext, final List<Uri> uris,
                                         final String groupId, final boolean activityPeer, final String key,
                                         final String caption, final HelperFileReply.SendReply reply,
-                                        final MediaAlbum.Plan album)
+                                        final MediaAlbum.Plan album, final Runnable released)
     {
         final List<GroupMessageListActivity.GroupOutgoingFileHandle> handles = new ArrayList<>();
 
@@ -231,9 +270,19 @@ public final class OutgoingAttachmentQueue
             if (caption != null)
             {
                 // nothing staged — still deliver the caption text like a plain message
-                MAIN.postDelayed(() -> MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, caption),
-                        1_200L);
+                MAIN.postDelayed(() -> {
+                    try
+                    {
+                        MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, caption);
+                    }
+                    finally
+                    {
+                        released.run();
+                    }
+                }, 1_200L);
+                return;
             }
+            released.run();
             return;
         }
 
@@ -253,11 +302,17 @@ public final class OutgoingAttachmentQueue
             final GroupMessageListActivity.GroupOutgoingFileHandle last = handles.get(handles.size() - 1);
             final List<Long> rows = MediaSendPreviewHelper.writeWaitingGroupCaption(
                     last.groupId, caption, fileSentTimestamp(last.groupId, last.msgIdHash));
-            final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows);
+            final GroupCaption pending = new GroupCaption(appContext, last.groupId, last.msgIdHash, caption, rows,
+                                                          released);
             // KHANDAQ (owner task 4): an album wakes once, by item 0 (DESIGN-media-albums.md, section 5.6).
             pending.wakes = (album == null);
             groupCaptions.put(captionKey(last.groupId, last.msgIdHash), pending);
             startGroupCaptionWatcher(pending, key);
+        }
+        else
+        {
+            // KHANDAQ (16.12.2026): no text of the batch waits for an offer: what comes after it may go.
+            released.run();
         }
 
         if (handles.size() == 1)
@@ -296,16 +351,19 @@ public final class OutgoingAttachmentQueue
         final List<Long> rows;
         /** KHANDAQ (owner task 4): false for the caption of an album, whose item 0 woke the members away. */
         volatile boolean wakes = true;
+        /** KHANDAQ (16.12.2026): what waits for it to go (enqueueGroupUris), run once it went or will not. */
+        final Runnable released;
         private final AtomicBoolean sent = new AtomicBoolean(false);
 
         GroupCaption(final Context appContext, final String groupId, final String msgIdHash, final String text,
-                     final List<Long> rows)
+                     final List<Long> rows, final Runnable released)
         {
             this.appContext = appContext;
             this.groupId = groupId;
             this.msgIdHash = msgIdHash;
             this.text = text;
             this.rows = rows;
+            this.released = released;
         }
 
         boolean isSent()
@@ -313,33 +371,40 @@ public final class OutgoingAttachmentQueue
             return sent.get();
         }
 
-        /** Sends the caption on the caller's thread, unless it went already. */
+        /** Sends the caption on the caller's thread, unless it went already; then what waits for it goes on. */
         void send()
         {
             if (!sent.compareAndSet(false, true))
             {
                 return;
             }
-            groupCaptions.remove(captionKey(groupId, msgIdHash), this);
-            if (rows.isEmpty())
+            try
             {
-                // Its rows were not written with the batch: written now, as it goes.
-                MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
-                                                        fileSentTimestamp(groupId, msgIdHash));
-                return;
-            }
-            for (final long at : rows)
-            {
-                GroupCaptionHold.release(groupId, at);
-                if (!wakes)
+                groupCaptions.remove(captionKey(groupId, msgIdHash), this);
+                if (rows.isEmpty())
                 {
-                    GroupCaptionHold.takeWake(groupId, at);
+                    // Its rows were not written with the batch: written now, as it goes.
+                    MediaSendPreviewHelper.sendGroupCaption(appContext, groupId, text,
+                                                            fileSentTimestamp(groupId, msgIdHash));
+                    return;
                 }
+                for (final long at : rows)
+                {
+                    GroupCaptionHold.release(groupId, at);
+                    if (!wakes)
+                    {
+                        GroupCaptionHold.takeWake(groupId, at);
+                    }
+                }
+                // The group's waiting messages go in their order, with the caption's rows; a flush running for the
+                // group takes them in one more pass.
+                TrifaToxService.wakeup_tox_thread();
+                HelperGroup.flush_pending_group_messages(groupId);
             }
-            // The group's waiting messages go in their order, with the caption's rows; a flush running for the group
-            // takes them in one more pass.
-            TrifaToxService.wakeup_tox_thread();
-            HelperGroup.flush_pending_group_messages(groupId);
+            finally
+            {
+                released.run();
+            }
         }
     }
 

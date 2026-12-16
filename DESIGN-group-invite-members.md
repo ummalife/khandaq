@@ -91,9 +91,15 @@ the name is the contact's as the list shows it. Why `01` says nothing: the membe
 group as any join does. Such a `02` is rare (§2, "Sending"): the invite list marks a contact who is
 in the group before an invitation goes (§3), from an earlier `01` and from the group exchange.
 
+Since GRP-23 (16.12.2026) the inviter also keeps, on disk and for itself alone, when toxcore took its
+invitation of a contact to a group; the first why `01` of that contact for that group takes it, and
+may start the group exchange with a silent offer to the key (docs/DESIGN-group-member-proof.md §13).
+Leaving or deleting the group, and removing or blocking the contact, remove those records too.
+
 The packet makes no contact, no message and no change in the group; it changes only the invite list
-(§3). It does not tie the member's sheet or screen to the contact: any contact could name any key,
-and only the group exchange (§1 of the group contract) proves that a member is a contact.
+(§3), besides the offer of GRP-23, which proves the member as any other. It does not tie the member's
+sheet or screen to the contact: any contact could name any key, and only the group exchange (§1 of the
+group contract) proves that a member is a contact.
 
 ## 3. What the invite list shows
 

@@ -1929,5 +1929,339 @@
     "keptLine": false
    }
   }
- ]
+ ],
+ "grp23": {
+  "rule": "docs/DESIGN-group-member-proof.md section 13",
+  "packetId": 99,
+  "packetSize": 54,
+  "invitedKeepMs": 2592000000,
+  "packets": {
+   "valid": [
+    {
+     "name": "an offer to a contact",
+     "address": "5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF6042",
+     "nonce": "0102030405060708",
+     "hex": "66778811343501635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60420102030405060708"
+    }
+   ],
+   "invalid": [
+    {
+     "name": "53 bytes",
+     "hex": "66778811343501635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF604201020304050607"
+    },
+    {
+     "name": "55 bytes",
+     "hex": "66778811343501635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF6042010203040506070800"
+    },
+    {
+     "name": "another magic",
+     "hex": "67778811343501635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60420102030405060708"
+    },
+    {
+     "name": "version 02, where 63 is the voice note of the history for new members",
+     "hex": "66778811343502635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60420102030405060708"
+    },
+    {
+     "name": "id 60",
+     "hex": "66778811343501605A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60420102030405060708"
+    },
+    {
+     "name": "id 64",
+     "hex": "66778811343501645A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60420102030405060708"
+    },
+    {
+     "name": "an address whose checksum does not hold",
+     "hex": "66778811343501635A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5ADEADBEEF60430102030405060708"
+    },
+    {
+     "name": "empty",
+     "hex": ""
+    }
+   ]
+  },
+  "receives": [
+   {
+    "name": "from a member whose ID is no contact: dropped, no card",
+    "contact": false,
+    "linked": false,
+    "expect": {
+     "card": false,
+     "plainRequest": false,
+     "acceptNow": false,
+     "request": false,
+     "addContact": false,
+     "takeOffer": false,
+     "claim": false,
+     "acceptWaits": false,
+     "madeByExchange": false,
+     "ask": false,
+     "keepId": false,
+     "fillId": false
+    }
+   },
+   {
+    "name": "from a member linked to a key that is no contact any more: dropped, no card",
+    "contact": false,
+    "linked": true,
+    "expect": {
+     "card": false,
+     "plainRequest": false,
+     "acceptNow": false,
+     "request": false,
+     "addContact": false,
+     "takeOffer": false,
+     "claim": false,
+     "acceptWaits": false,
+     "madeByExchange": false,
+     "ask": false,
+     "keepId": false,
+     "fillId": false
+    }
+   },
+   {
+    "name": "from a member linked to that contact already: the accept at once",
+    "contact": true,
+    "linked": true,
+    "expect": {
+     "card": false,
+     "plainRequest": false,
+     "acceptNow": true,
+     "request": false,
+     "addContact": false,
+     "takeOffer": false,
+     "claim": false,
+     "acceptWaits": false,
+     "madeByExchange": false,
+     "ask": false,
+     "keepId": true,
+     "fillId": false
+    }
+   },
+   {
+    "name": "from a member whose ID is a contact: a claim, the question, the accept waits",
+    "contact": true,
+    "linked": false,
+    "expect": {
+     "card": false,
+     "plainRequest": false,
+     "acceptNow": false,
+     "request": false,
+     "addContact": false,
+     "takeOffer": false,
+     "claim": true,
+     "acceptWaits": true,
+     "madeByExchange": false,
+     "ask": true,
+     "keepId": false,
+     "fillId": false
+    }
+   }
+  ],
+  "starts": [
+   {
+    "name": "joined by our invitation of a minute ago",
+    "why": 1,
+    "invitedMsAgo": 60000,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": true,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined by our invitation of 30 days less a millisecond ago",
+    "why": 1,
+    "invitedMsAgo": 2591999999,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": true,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined by our invitation of 30 days ago",
+    "why": 1,
+    "invitedMsAgo": 2592000000,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined, with no invitation of ours",
+    "why": 1,
+    "invitedMsAgo": null,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": false
+    }
+   },
+   {
+    "name": "already in the group when our invitation of a minute ago came",
+    "why": 2,
+    "invitedMsAgo": 60000,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": false
+    }
+   },
+   {
+    "name": "already in the group, with no invitation of ours",
+    "why": 2,
+    "invitedMsAgo": null,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": false
+    }
+   },
+   {
+    "name": "joined by our invitation, the member linked already",
+    "why": 1,
+    "invitedMsAgo": 60000,
+    "linked": true,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined by our invitation, an offer of ours to the member waits or went",
+    "why": 1,
+    "invitedMsAgo": 60000,
+    "linked": false,
+    "offerWaits": true,
+    "blocked": false,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined by our invitation, the contact blocked here",
+    "why": 1,
+    "invitedMsAgo": 60000,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": true,
+    "hidden": false,
+    "expect": {
+     "offer": false,
+     "takesRecord": true
+    }
+   },
+   {
+    "name": "joined by our invitation, the member hidden in the group",
+    "why": 1,
+    "invitedMsAgo": 60000,
+    "linked": false,
+    "offerWaits": false,
+    "blocked": false,
+    "hidden": true,
+    "expect": {
+     "offer": false,
+     "takesRecord": true
+    }
+   }
+  ],
+  "forgets": [
+   {
+    "name": "we left the group",
+    "event": "groupLeft",
+    "ours": true,
+    "expect": {
+     "record": true,
+     "offer": true
+    }
+   },
+   {
+    "name": "we left another group",
+    "event": "groupLeft",
+    "ours": false,
+    "expect": {
+     "record": false,
+     "offer": false
+    }
+   },
+   {
+    "name": "we deleted the group",
+    "event": "groupDeleted",
+    "ours": true,
+    "expect": {
+     "record": true,
+     "offer": true
+    }
+   },
+   {
+    "name": "we deleted another group",
+    "event": "groupDeleted",
+    "ours": false,
+    "expect": {
+     "record": false,
+     "offer": false
+    }
+   },
+   {
+    "name": "the contact removed",
+    "event": "contactRemoved",
+    "ours": true,
+    "expect": {
+     "record": true,
+     "offer": true
+    }
+   },
+   {
+    "name": "another contact removed",
+    "event": "contactRemoved",
+    "ours": false,
+    "expect": {
+     "record": false,
+     "offer": false
+    }
+   },
+   {
+    "name": "the contact blocked",
+    "event": "contactBlocked",
+    "ours": true,
+    "expect": {
+     "record": true,
+     "offer": true
+    }
+   },
+   {
+    "name": "another contact blocked",
+    "event": "contactBlocked",
+    "ours": false,
+    "expect": {
+     "record": false,
+     "offer": false
+    }
+   }
+  ]
+ }
 }

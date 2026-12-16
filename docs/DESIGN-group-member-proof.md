@@ -199,6 +199,8 @@ takes it away without a word (decision of 15.12.2026). The `shown` cases say wha
   link.
 - DESIGN-contact-ids.md §1, "Where a contact's ID comes from", source 3: the group exchange, once its
   claim is a link or when its member is linked already; §3, case 2: a member who is linked.
+- Since GRP-23 (§13): DESIGN-group-contacts-private-mentions.md §1, the packet `63`;
+  DESIGN-group-invite-members.md §2, the record of an invitation and what a why `01` starts.
 
 ## 11. What each client adds
 
@@ -221,3 +223,75 @@ answers and what a member's record shows (§6 and §8). Each also drives its own
 of a member whose ID names a contact who says no, says yes, or says nothing, and shows nothing of the
 contact before a yes. The packets of such a member come from `tools/group-contacts/` in the hand
 passes, never from an app.
+
+## 13. A contact who joins by our invitation (GRP-23, 16.12.2026)
+
+A contact B whom we invite to a group G, and who joins it, is a new key K there (§1, §7): until one of
+the two taps Add to contacts, each shows the other as a member who is no contact. Here the inviter's
+client starts the exchange by itself. The proof is that of §3 and §4, unchanged.
+
+**The record.** When toxcore takes our invitation of B to G (one sent at once, or one that waited for B
+to come online, DESIGN-group-invite-members.md §2), the client keeps `{G, B's key} -> when` on disk, in
+place of an earlier one of that pair. It is the client's own: it never goes on the wire, no packet
+carries it and no screen shows it.
+
+**The start.** B's packet 162 of why `01` that passes the checks of DESIGN-group-invite-members.md §2
+(a group we are in, a key K that is not ours there) takes the record of `{G, B}`: the first such packet
+uses it up, whatever follows. When the record was made less than 30 days before, the client makes a
+**silent offer to a contact**, the packet `63` below, to K, unless
+
+- `{G, K}` is a link already, to B or to anyone else;
+- an offer of ours to K in G waits or went and is not answered yet (one offer per member, as in §1 of
+  the group contract);
+- B is blocked on this device, or K is a member hidden in G (DESIGN-group-mentions-hidden.md 3.3).
+
+The offer is kept and goes as the silent offer of §7 does: no toast, no "Request sent"; it goes the
+first time K is online in G, and goes away after 30 days unanswered.
+
+**The packet.** `63` has the layout of the offer `61` (DESIGN-group-contacts-private-mentions.md §1:
+54 bytes, our address and a new nonce) and says: an offer to a member whose ID is one of your
+contacts. Its test vector is in the `grp23` part of `tools/group-contacts/member_proof_vectors.json`.
+
+**Receiving `63`.** First the drops of §1 of the group contract, as for `61`: the length and the
+checksum, ourselves, a muted, hidden or blocked sender, a second offer of that member within 60
+seconds. Then, with C the key of the ID in it:
+
+- C is a contact: the rows of §3 for an offer (the accept at once when the member is linked to C
+  already; otherwise a claim whose accept waits, and the question to C);
+- C is no contact: it is dropped, silently: no request card, no claim, no notification, nothing sent.
+
+**What follows.** B's client holds a claim of A's key in G naming A, the inviter; A answers B's
+question about its own key (§5), B links it, and B's accept goes to A's key in G. That accept, with the
+nonce of A's offer and naming B, a contact of A, is the row of §3 "an accept from K, with the nonce of
+our offer to K, C is a contact otherwise": A holds a claim of K naming B and asks B, and B's yes links
+it. Both are linked, and neither tapped anything.
+
+**Why `63` and not `61`.** Packet 162 is only what B says (§1): B may name the key of someone else. A
+`61` would show whoever holds that key a request card with A's ID. A `63` reaches only a member who has
+A as a contact, and every link still comes from its own contact's yes: a member X named falsely makes
+at most a claim of A, which A confirms truly, and A a claim of X, which X confirms truly. Nobody is
+shown as someone else.
+
+**Edges.**
+
+| what happens | what the client does |
+|---|---|
+| why `02` from B | nothing; the record waits for a why `01` until its 30 days |
+| why `01` and no record of `{G, B}`, or one 30 days old or more | nothing; such a record goes |
+| a second why `01` of B for G (toxcore hands it over again, or B joins again with a new key) | nothing: the first took the record; a new key of B gets a `63` only after a new invitation of ours |
+| `{G, K}` a link already, an offer of ours to K that waits or went, B blocked, or K hidden | nothing; the record goes |
+| we leave G, or delete it | the records of G go, and our offers of this section in G, waiting or gone; the claims of G go (§3) |
+| B removed or blocked | the records of B go, and our offers of this section made for B, waiting or gone; B's claims go with B as a contact (§3) |
+| A's offer crosses one of B to A's key (Add to contacts, or B's own silent offer of §7) | each packet is a row of §3; both claims are proven, and a second accept finds its member linked already |
+| B's client is older | it drops `63` (DESIGN-group-contacts-private-mentions.md §1: a dispatcher takes only its own ids); A's offer waits its 30 days, silently |
+| A's client is older | it sends nothing: as before, each shows the other as a member who is no contact |
+
+**Each client.** Android: the record in the rows of `GroupInviteMembers` (`invited` keeps it, the
+reader of why `01` takes it); the start and the offer in `GroupContactExchange` (`offerToContact`);
+the rules in `GroupMemberProof`; `63` in `GroupContactPackets`. iOS and the desktop: where each keeps
+the rest of this contract (§11) and the keys of 162 (DESIGN-group-invite-members.md §6).
+
+**Tests.** The `grp23` vectors: the packet `63` built and read back, and bytes dropped as one; what a
+`63` does at its member (§3 for a contact, nothing for anyone else); whether a why `01` starts the offer
+and takes the record; what each event of the edges removes. Each client also drives its own exchange:
+a `63` from a member whose ID is no contact shows no card and sends nothing.

@@ -32,14 +32,20 @@ with the header of every Khandaq NGC packet:
 |-----------|-------|-------------------------------------------------------------|
 | magic     | 6     | `66 77 88 11 34 35`                                         |
 | version   | 1     | `01`                                                        |
-| pkt id    | 1     | `61` offer, `62` accept                                     |
+| pkt id    | 1     | `61` offer, `62` accept, `63` offer to a contact (GRP-23)   |
 | address   | 38    | the sender's own Tox address (`tox_self_get_address`): key 32, nospam 4, checksum 2 |
 | nonce     | 8     | random bytes of the offer; the accept repeats them          |
 
 54 bytes exactly; any other length, or an address whose checksum does not hold, is dropped.
-`61`/`62` are free in every client (history sync uses `01`–`04`, files `11`–`14`, video `21`,
-audio `31`, edit, delete, reaction and leave notice `41`–`44`, the HSK announce `50`). A client older
+`61`/`62` are free in every client (history sync uses `01` to `04`, files `11` to `14`, video `21`,
+audio `31`, edit, delete, reaction and leave notice `41` to `44`, the HSK announce `50`). A client older
 than this drops them: its dispatcher knows only its own ids.
+
+`63` (16.12.2026, docs/DESIGN-group-member-proof.md §13) is free under version `01` in every client
+too: version `01` uses besides the ids above the reply of a file `45`, and `63` under version `02` is
+the voice note of the history for new members (docs/DESIGN-history-new-members.md §4), which Android,
+iOS and the desktop each read by its version before its id. A `63` is read as an offer `61` when the
+ID in it is a contact, and is dropped otherwise, silently, with no request card.
 
 ### Who does what
 

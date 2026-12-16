@@ -722,8 +722,10 @@ second space's profile.
 - This changes the peer-to-peer push address, so it goes in stages by `PUSH_AUTH_ROLLOUT.md`:
   - **R1:** the relay serves `/route` and `wake?r=`; every client accepts the new shape from contacts (and the call
     kind of 9.4 in a preview). Nothing publishes it yet.
-  - **R2:** once the accept share of the fleet meets the rollout's bar, phones publish route ids: the main space
-    replaces its token address with one, and the second space registers push only this way.
+  - **R2:** phones publish route ids per contact (WAKE.md 2.1): a contact that says it wakes a route address
+    (packet 190/04) gets the space's route address in place of the token address; the others keep the main
+    space's token address and get nothing from the second space, which registers push only this way. Until
+    16 December 2026 R2 waited for the accept share of the fleet, which the relay cannot measure.
   - **R3:** when no contact still sends wakes to a token address (measured at the relay), the old `/toxfcm/fcm.php`
     shape is turned off.
   These are the three steps `PUSH_AUTH_ROLLOUT.md` already plans for moving from `/toxfcm/fcm.php` to `/wake`

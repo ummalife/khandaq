@@ -96,8 +96,9 @@ address carries it today (the per-contact capability of `/register`, `DESIGN-pus
   still addressed by a token, which R3 waits on ([PUSH_AUTH_ROLLOUT.md](PUSH_AUTH_ROLLOUT.md)).
 
 **Clients (R1).** Android and iOS accept a route address from a contact and wake it (`POST /wake` with `r` in the
-body). Nothing publishes a route id before R2. The desktop wakes a contact's route or token address of this relay by
-[WAKE.md](WAKE.md) (since 14 December 2026, PARITY NOT-03); having no push of its own, it receives none.
+body). Nothing publishes a route id before R2, and R2 gives one only to a contact that sends packet 190/04
+([WAKE.md](WAKE.md) 2.1). The desktop wakes a contact's route or token address of this relay by [WAKE.md](WAKE.md)
+(since 14 December 2026, PARITY NOT-03); having no push of its own, it receives none.
 
 ## Allowed push URL prefixes (client-side validation)
 

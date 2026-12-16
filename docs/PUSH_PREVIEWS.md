@@ -389,6 +389,13 @@ may.
 **Khandaq Community** follows the same rules: a contact who writes there wakes the contacts who have the
 Community's notifications on. A member who is not a contact of the writer is not woken.
 
+## Route wake ability (packet 190, subtype 0x04)
+
+`BE 04 01 <abilities>`: bit 0 says that the sender wakes a route address of the relay. Every client sends it to a
+friend that comes online, the desktop included; a phone gives a route address only to a friend that sent it. The
+contract, a client that does not know it included, is [WAKE.md](WAKE.md) 2.1 (16 December 2026; no client sends
+it yet).
+
 ## Test vectors
 
     M         000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f

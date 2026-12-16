@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s ба гурӯҳ ҳамроҳ шуд</string>
     <string name="group_sys_peer_left">%1$s аз гурӯҳ баромад (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s номашро иваз кард</string>
+    <string name="group_sys_peer_changed_photo">%1$s акси гурӯҳро иваз кард</string>
+    <string name="group_sys_peer_removed_photo">%1$s акси гурӯҳро хориҷ кард</string>
     <string name="group_sys_open_member_menu">Кушодани меню барои %1$s</string>
     <string name="group_sys_peer_number">Аъзо %1$d</string>
     <string name="group_sys_privacy_changed">Махфият иваз шуд:</string>

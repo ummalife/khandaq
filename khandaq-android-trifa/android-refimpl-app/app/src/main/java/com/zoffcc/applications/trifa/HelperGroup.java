@@ -5592,6 +5592,8 @@ public class HelperGroup
             ProfileAppearance.chatGone(group_identifier);
             // KHANDAQ (inbox #123): and the place the group was left at (DESIGN-resume-position.md section 5).
             ChatResumeStore.chatGone(MessagePins.groupKey(group_identifier));
+            // KHANDAQ (docs/GROUP-PHOTO.md rule 30): and its photo, the state and the JPEG.
+            GroupPhotos.groupGone(group_identifier);
         }
         catch (Exception e)
         {
@@ -6521,6 +6523,27 @@ public class HelperGroup
     {
         return group_member_line(GroupSystemLine.Kind.RENAMED, resolveGroupPeerKey(group_number, peer_id),
                                  resolveGroupPeerLabel(group_number, peer_id), 0);
+    }
+
+    /**
+     * KHANDAQ (docs/GROUP-PHOTO.md rule 37): "%1$s changed the group photo." or "... removed ...", for a change a
+     * founder or moderator sent to the group and this device took, or our own (peer_id below 0): a service line of
+     * this device alone, shown and hidden with the others.
+     */
+    static void add_group_photo_line(final String group_identifier, final long group_number, final long peer_id,
+                                     final boolean removed)
+    {
+        try
+        {
+            final long peer = peer_id >= 0 ? peer_id : MainActivity.tox_group_self_get_peer_id(group_number);
+            add_system_message_to_group_chat(group_identifier, group_member_line(
+                    removed ? GroupSystemLine.Kind.PHOTO_REMOVED : GroupSystemLine.Kind.PHOTO_CHANGED,
+                    resolveGroupPeerKey(group_number, peer), resolveGroupPeerLabel(group_number, peer), 0));
+        }
+        catch (Throwable e)
+        {
+            HelperGeneric.logI(TAG, "add_group_photo_line:EE:" + e.getMessage());
+        }
     }
 
     private static String resolveGroupPeerLabel(final long group_number, final long peer_id)

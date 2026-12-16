@@ -170,8 +170,10 @@ Java `byte` reads them as the same positive number.
 
 29. **What is kept,** per group, with the profile: the state (`setAt`, `size`, `hash`), and the JPEG of that state.
     Nothing else: no older photo, no sender, no count.
-    - Android: the state in the profile's database with the group (`GroupDB`), the JPEG in the profile's encrypted
-      file store (the VFS, as the photos of contacts) under the group's chat id.
+    - Android: the state in the profile's database, in a table of its own, `GroupPhoto` (`GroupPhotoBook`, step 10257
+      of the database), not in `GroupDB`: the profile backup reads `GroupDB`, and never carries the table (rule 31).
+      The JPEG in the profile's encrypted file store (the VFS, as the photos of contacts), one folder a group under its
+      chat id, the file named by the state's hash (`/datadir/groupphoto/<chat id>/<hash>.jpg`).
     - iOS: the state and the JPEG on the group's chat in the profile's Realm (`OCTChat`), as a contact's photo is kept
       on `OCTFriend.avatarData`.
     - The desktop, when it shows photos (section 10): in the profile's folder as the photos of contacts, encrypted when
@@ -202,7 +204,8 @@ Java `byte` reads them as the same positive number.
     - iOS: the in-app banner draws the tile; the system notification carries no picture for any chat today and gets
       none here.
 37. **A change in the log** (Q3, section 13): a state with bit 0 that is taken (rule 14) adds a service line to the
-    group's log: **"%1 changed the group photo."** for a photo, **"%1 removed the group photo."** for a removal, `%1`
+    group's log: **"%1 changed the group photo"** for a photo, **"%1 removed the group photo"** for a removal (no
+    full stop, as the other service lines of each client), `%1`
     the sender's name in the group as the client shows it in its other service lines (isolated as docs/NAMES.md
     section 6.2 says). It is a service line of the group like "joined", "left" and "changed their name": stored on
     this device alone, never sent, synced or served to anyone (DESIGN-history-new-members.md rule 10), shown and hidden
@@ -299,8 +302,9 @@ docs/PARITY.md gets the row with the first client commit:
 
 ## 13. Decisions (16.12.2026)
 
-Decided by the coordinator on 16.12.2026, each as proposed. Q1, Q2 and Q4 are the protocol: a change of them after the
-clients ship is a new version of the wire.
+Decided by the coordinator on 16.12.2026, each as proposed; on 17.12.2026, that Android keeps the state in a table of
+its own (rule 29). Q1, Q2 and Q4 are the protocol: a change of them after the clients ship is a new version of the
+wire.
 
 | | Question | Decided | Other way |
 |---|---|---|---|
@@ -314,6 +318,6 @@ clients ship is a new version of the wire.
 
 | | Packets and rules | The store | What the screens use |
 |---|---|---|---|
-| Android | both packet callbacks of `MainActivity` (before the mute check, as `02 66`), new `GroupPhotoRules` (the vectors) and `GroupPhotos` (state, asks, answers, joins; its waits on a scheduled executor as `NewMemberHistorySetting`) | `GroupDB` (a schema step in `MainActivity.upgrade_db_schema_do`), the VFS | a photo key per group for the tiles (`AirRepository`, as a contact's `key@updateTs`), set and remove, the listener of a change; `HelperGeneric.get_friend_notification_large_icon` for groups |
+| Android | both packet callbacks of `MainActivity` (before the mute check, as `02 66`), new `GroupPhotoRules` (the vectors) and `GroupPhotos` (state, asks, answers, joins; its waits on a scheduled executor as `NewMemberHistorySetting`) | the table `GroupPhoto` (`GroupPhotoBook`, step 10257 of `MainActivity.upgrade_db_schema_do`), the VFS | `GroupPhotos.photo` and `photoKey` for the tiles (`AirRepository`, as a contact's `key@updateTs`), `canEdit`, `set` and `remove`, `addListener` for a change; `GroupPhotos.largeIcon` in `HelperGeneric.get_friend_notification_large_icon` |
 | iOS | `OCTSubmanagerGroupsImpl` (both packet paths, `groupPeerJoinWithGroupNumber`), new `OCTGroupPhoto` (the rules, the vectors) | `OCTChat` (a Realm schema step), as `OCTFriend.avatarData` | the photo of a chat, set and remove in `OCTSubmanagerGroups`, observed through Realm; `AirTileView` takes a photo for `.group` |
 | Desktop | now: none (rule 43), a test of both paths; later: `Core::onGroupCustomPacket`, `Core::onGroupCustomPrivatePacket` | later: the profile's folder, as `Profile::saveAvatar` | later: `AirTile::paintFace`, `AirSource::groupEntry` |

@@ -284,10 +284,11 @@ public class TransitIndexTest
         }
     }
 
-    /** The step 10256 as MainActivity has it, the one statement of the last step. */
+    /** The step 10256 as MainActivity has it, its one statement (10257 adds GroupPhotoBook's table). */
     private static String createIndexStep()
     {
-        final List<String> step = AppSchemaForTest.steps().get(AppSchemaForTest.version());
+        assertTrue(AppSchemaForTest.version() >= 10256);
+        final List<String> step = AppSchemaForTest.steps().get(10256);
         assertEquals(1, step.size());
         assertTrue(step.get(0), step.get(0).contains(INDEX));
         return step.get(0);

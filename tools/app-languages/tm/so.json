@@ -2706,6 +2706,7 @@
    "one": "{1} bayt ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo",
    "other": "{1} bayt ayaa xadka dhaafay: aad bay ugu dheer tahay in la keydiyo"
   },
+  "{1} changed the group photo": "{1} ayaa beddelay sawirka kooxda",
   "{1} changed their name": "{1} ayaa magaca beddelay",
   "{1} characters left.": {
    "one": "{1} xaraf ayaa haray.",
@@ -2849,6 +2850,7 @@
    "one": "{1} gaar ah oo aan la akhrin",
    "other": "{1} gaar ah oo aan la akhrin"
   },
+  "{1} removed the group photo": "{1} ayaa ka saaray sawirka kooxda",
   "{1} renamed the group to {2}": "{1} ayaa kooxda u beddelay magaca {2}",
   "{1} set messages to auto-delete after {2}.": "{1} wuxuu dejiyay in fariimaha si toos ah loo tirtiro {2} kadib.",
   "{1} turned off auto-delete.": "{1} wuxuu damiyay tirtirka tooska ah.",

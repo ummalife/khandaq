@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s گروپ وچ شامل ہو گئے</string>
     <string name="group_sys_peer_left">%1$s گروپ چھڈ گئے (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s نے اپݨا ناں بدلیا</string>
+    <string name="group_sys_peer_changed_photo">%1$s نے گروپ دی تصویر بدلی</string>
+    <string name="group_sys_peer_removed_photo">%1$s نے گروپ دی تصویر ہٹائی</string>
     <string name="group_sys_open_member_menu">%1$s لئی مینو کھولو</string>
     <string name="group_sys_peer_number">ممبر %1$d</string>
     <string name="group_sys_privacy_changed">پرائیویسی بدلی گئی:</string>

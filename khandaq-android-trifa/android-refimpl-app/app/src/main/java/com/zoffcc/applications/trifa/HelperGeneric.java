@@ -2083,6 +2083,12 @@ public class HelperGeneric
     static Bitmap get_friend_notification_large_icon(Context context, String friend_pubkey)
     {
         final int sizePx = (int) dp2px(48);
+        // KHANDAQ (docs/GROUP-PHOTO.md rule 36): a group's notification shows its photo.
+        final Bitmap groupPhoto = GroupPhotos.largeIcon(friend_pubkey, sizePx);
+        if (groupPhoto != null)
+        {
+            return groupPhoto;
+        }
         if (friend_pubkey != null && HelperFriend.friendlist_has_avatar_for_pubkey(friend_pubkey))
         {
             final String vfsPath = get_vfs_image_filename_friend_avatar(friend_pubkey);
@@ -5345,6 +5351,7 @@ public class HelperGeneric
                 orma.deleteFromConferenceMessage().execute();
                 orma.deleteFromGroupMessage().execute();
                 ChatBadgeBook.everythingGone(); // task 19 B: and the marks of the chat list
+                GroupPhotos.everythingGone(); // GROUP-PHOTO.md: and the photos of the groups
                 ChatResumeStore.everythingGone(); // inbox #123: and the places the chats were left at
                 // PRF-02: and the pins and the played marks kept by row ids, which new rows take again
                 MessagePins.everythingGone(MessagePins.prefs(context));

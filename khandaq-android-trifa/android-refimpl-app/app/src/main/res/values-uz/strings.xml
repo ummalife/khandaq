@@ -230,6 +230,8 @@
     <string name="group_sys_peer_joined">%1$s guruhga qoʻshildi</string>
     <string name="group_sys_peer_left">%1$s guruhni tark etdi (%2$s)</string>
     <string name="group_sys_peer_renamed">%1$s ismini oʻzgartirdi</string>
+    <string name="group_sys_peer_changed_photo">%1$s guruh rasmini oʻzgartirdi</string>
+    <string name="group_sys_peer_removed_photo">%1$s guruh rasmini olib tashladi</string>
     <string name="group_sys_open_member_menu">Menyuni ochish: %1$s</string>
     <string name="group_sys_peer_number">A’zo %1$d</string>
     <string name="group_sys_privacy_changed">Maxfiylik oʻzgardi:</string>

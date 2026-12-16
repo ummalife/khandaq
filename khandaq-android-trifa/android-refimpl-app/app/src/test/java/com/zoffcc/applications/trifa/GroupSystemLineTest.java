@@ -45,6 +45,8 @@ public class GroupSystemLineTest
         TEMPLATE_NAMES.put(GroupSystemLine.Kind.NOW_MODERATOR, "group_sys_peer_now_moderator");
         TEMPLATE_NAMES.put(GroupSystemLine.Kind.NOW_MEMBER, "group_sys_peer_now_member");
         TEMPLATE_NAMES.put(GroupSystemLine.Kind.NOW_OBSERVER, "group_sys_peer_now_observer");
+        TEMPLATE_NAMES.put(GroupSystemLine.Kind.PHOTO_CHANGED, "group_sys_peer_changed_photo");
+        TEMPLATE_NAMES.put(GroupSystemLine.Kind.PHOTO_REMOVED, "group_sys_peer_removed_photo");
     }
 
     // ---- where a name stands ----

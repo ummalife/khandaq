@@ -2712,6 +2712,7 @@
    "one": "{1} bajt mbi kufi: shumë i gjatë për t’u ruajtur",
    "other": "{1} bajtë mbi kufi: shumë i gjatë për t’u ruajtur"
   },
+  "{1} changed the group photo": "{1} ndryshoi foton e grupit",
   "{1} changed their name": "{1} ndryshoi emrin",
   "{1} characters left.": {
    "one": "Mbetet {1} karakter.",
@@ -2855,6 +2856,7 @@
    "one": "{1} mesazh privat i palexuar",
    "other": "{1} mesazhe private të palexuara"
   },
+  "{1} removed the group photo": "{1} hoqi foton e grupit",
   "{1} renamed the group to {2}": "{1} e riemërtoi grupin në {2}",
   "{1} set messages to auto-delete after {2}.": "{1} aktivizoi fshirjen automatike të mesazheve: {2}.",
   "{1} turned off auto-delete.": "{1} çaktivizoi fshirjen automatike.",

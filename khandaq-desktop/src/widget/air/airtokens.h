@@ -32,6 +32,10 @@ enum class Color : int
     CallControl,
     CallControlOn,
     CallGround,
+    CallInk,
+    CallInk2,
+    CallLink,
+    CallMark,
     CallSpeaking,
     CallTile,
     ChatGround,
@@ -86,7 +90,7 @@ enum class Color : int
     TransitTray,
 };
 
-constexpr int colorCount = 69;
+constexpr int colorCount = 73;
 
 // The names of the colours in tokens.json, in the order of Color.
 constexpr const char* colorNames[colorCount] = {
@@ -107,6 +111,10 @@ constexpr const char* colorNames[colorCount] = {
     "call-control",
     "call-control-on",
     "call-ground",
+    "call-ink",
+    "call-ink-2",
+    "call-link",
+    "call-mark",
     "call-speaking",
     "call-tile",
     "chat-ground",
@@ -179,6 +187,10 @@ constexpr QRgb lightColors[colorCount] = {
     0xff293846, // call-control
     0xffeaf6fc, // call-control-on
     0xff101820, // call-ground
+    0xfff6f9fd, // call-ink
+    0xffd6e2f1, // call-ink-2
+    0xffa5ecd2, // call-link
+    0xff9cdbcc, // call-mark
     0xff99cdf7, // call-speaking
     0xff23313d, // call-tile
     0xffedf3f1, // chat-ground
@@ -251,6 +263,10 @@ constexpr QRgb darkColors[colorCount] = {
     0xff293846, // call-control
     0xffeaf6fc, // call-control-on
     0xff101820, // call-ground
+    0xfff6f9fd, // call-ink
+    0xffd6e2f1, // call-ink-2
+    0xffa5ecd2, // call-link
+    0xff9cdbcc, // call-mark
     0xff99cdf7, // call-speaking
     0xff23313d, // call-tile
     0xff151d26, // chat-ground
@@ -411,6 +427,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xffedf3f1, // chat-ground
@@ -482,6 +502,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff151d26, // chat-ground
@@ -553,6 +577,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -626,6 +654,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xfff7f1e6, // chat-ground
@@ -697,6 +729,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff221b12, // chat-ground
@@ -768,6 +804,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -841,6 +881,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xffecf4f0, // chat-ground
@@ -912,6 +956,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff0f201a, // chat-ground
@@ -983,6 +1031,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -1056,6 +1108,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xffecf2f8, // chat-ground
@@ -1127,6 +1183,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff111d2d, // chat-ground
@@ -1198,6 +1258,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -1271,6 +1335,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xfff6eff3, // chat-ground
@@ -1342,6 +1410,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff23191d, // chat-ground
@@ -1413,6 +1485,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -1486,6 +1562,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xffe6e8ec, // chat-ground
@@ -1557,6 +1637,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -1628,6 +1712,10 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff293846, // call-control
             0xffeaf6fc, // call-control-on
             0xff101820, // call-ground
+            0xfff6f9fd, // call-ink
+            0xffd6e2f1, // call-ink-2
+            0xffa5ecd2, // call-link
+            0xff9cdbcc, // call-mark
             0xff99cdf7, // call-speaking
             0xff23313d, // call-tile
             0xff000000, // chat-ground
@@ -1822,7 +1910,7 @@ struct Rule
     Color grounds[ruleGroundMax];
     double min;
 };
-constexpr int ruleCount = 57;
+constexpr int ruleCount = 61;
 constexpr Rule rules[ruleCount] = {
     {Color::Ink, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 7},
     {Color::Ink2, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
@@ -1880,6 +1968,10 @@ constexpr Rule rules[ruleCount] = {
     {Color::FixedWhite, 3, {Color::CallGround, Color::CallControl, Color::CallTile}, 4.5},
     {Color::CallGround, 1, {Color::CallControlOn}, 4.5},
     {Color::CallSpeaking, 2, {Color::CallGround, Color::CallTile}, 3},
+    {Color::CallInk, 3, {Color::CallGround, Color::CallControl, Color::CallTile}, 4.5},
+    {Color::CallInk2, 2, {Color::CallGround, Color::CallTile}, 4.5},
+    {Color::CallLink, 2, {Color::CallGround, Color::CallTile}, 4.5},
+    {Color::CallMark, 1, {Color::CallGround}, 3},
     {Color::Accent, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
 };
 
@@ -2326,6 +2418,7 @@ constexpr int bubble = 16;
 constexpr int bubbleInner = 6;
 constexpr int buttonAndroid = 24;
 constexpr int buttonIos = 14;
+constexpr int callSelf = 14;
 constexpr int callTile = 18;
 constexpr int card = 10;
 constexpr int cardPhone = 16;
@@ -2356,6 +2449,7 @@ constexpr int bubbleMeasure = 520;
 constexpr int bubbleMin = 120;
 constexpr int callButton = 60;
 constexpr int callButtonIncoming = 64;
+constexpr int callTop = 54;
 constexpr int chip = 32;
 constexpr int composeMax = 132;
 constexpr int control = 36;
@@ -2373,6 +2467,7 @@ constexpr int hourCellTall = 28;
 constexpr int hours = 168;
 constexpr int icon = 20;
 constexpr int iconBar = 22;
+constexpr int iconComposer = 22;
 constexpr int iconSmall = 16;
 constexpr int idField = 92;
 constexpr int linkMark = 30;

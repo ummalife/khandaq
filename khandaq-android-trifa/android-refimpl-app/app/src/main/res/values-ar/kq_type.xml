@@ -61,4 +61,22 @@
         <item name="fontFamily">@font/ibm_plex_sans_arabic_regular</item>
         <item name="lineHeight">@dimen/kq_line_time</item>
     </style>
+    <style name="TextAppearance.KQ.Call.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_call_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_call_name</item>
+    </style>
+    <style name="TextAppearance.KQ.Call.State" parent="">
+        <item name="android:textSize">@dimen/kq_text_call_state</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="lineHeight">@dimen/kq_line_call_state</item>
+    </style>
+    <style name="TextAppearance.KQ.Tray.Title" parent="">
+        <item name="android:textSize">@dimen/kq_text_tray_title</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_tray_title</item>
+    </style>
 </resources>

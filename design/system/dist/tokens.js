@@ -227,6 +227,26 @@ window.KQ_TOKENS = {
       "dark": "#99cdf7",
       "use": "the 2 dp ring of the person speaking on a call tile"
     },
+    "call-ink": {
+      "light": "#f6f9fd",
+      "dark": "#f6f9fd",
+      "use": "the name and the words of a call screen, on call-ground"
+    },
+    "call-ink-2": {
+      "light": "#d6e2f1",
+      "dark": "#d6e2f1",
+      "use": "the state of a call under the name, on call-ground"
+    },
+    "call-mark": {
+      "light": "#9cdbcc",
+      "dark": "#9cdbcc",
+      "use": "the Khandaq mark in the top strip of a call, on call-ground"
+    },
+    "call-link": {
+      "light": "#a5ecd2",
+      "dark": "#a5ecd2",
+      "use": "the words of a call's connection (direct, through a relay), on call-ground"
+    },
     "ink-hover": {
       "light": "#35383d",
       "dark": "#c5c8cd",
@@ -863,6 +883,38 @@ window.KQ_TOKENS = {
         "call-tile"
       ],
       "min": 3.0
+    },
+    {
+      "fg": "call-ink",
+      "on": [
+        "call-ground",
+        "call-control",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-ink-2",
+      "on": [
+        "call-ground",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-link",
+      "on": [
+        "call-ground",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-mark",
+      "on": [
+        "call-ground"
+      ],
+      "min": 3.0
     }
   ],
   "space": [
@@ -904,7 +956,8 @@ window.KQ_TOKENS = {
     "query-ios": 13,
     "query-android": 25,
     "tray": 16,
-    "hero-disc": 27
+    "hero-disc": 27,
+    "call-self": 14
   },
   "stroke": {
     "hairline": 1,
@@ -995,6 +1048,8 @@ window.KQ_TOKENS = {
     "tabs-ios": 52,
     "call-button": 60,
     "call-button-incoming": 64,
+    "call-top": 54,
+    "icon-composer": 22,
     "menu-row": 54,
     "hero-disc": 88,
     "icon-bar": 22
@@ -1189,6 +1244,36 @@ window.KQ_TOKENS = {
           12,
           15.6
         ]
+      },
+      "call-name": {
+        "use": "the name of the other side on a call screen",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          28,
+          32.48
+        ],
+        "android-style": "Call.Name"
+      },
+      "call-state": {
+        "use": "the state of a call under the name",
+        "family": "text",
+        "weight": 400,
+        "android": [
+          18,
+          24.3
+        ],
+        "android-style": "Call.State"
+      },
+      "tray-title": {
+        "use": "the header of the On its way tray over the composer",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Tray.Title"
       }
     },
     "ios-role": {
@@ -1241,6 +1326,36 @@ window.KQ_TOKENS = {
           21.44
         ],
         "ios-style": "body"
+      },
+      "call-name": {
+        "use": "the name of the other side on a call screen",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          28,
+          32.48
+        ],
+        "ios-style": "title1"
+      },
+      "call-state": {
+        "use": "the state of a call under the name",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          18,
+          24.3
+        ],
+        "ios-style": "title3"
+      },
+      "tray-title": {
+        "use": "the header of the On its way tray over the composer",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
       }
     }
   },

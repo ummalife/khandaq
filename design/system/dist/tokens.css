@@ -47,6 +47,10 @@
   --kq-call-control-on: #eaf6fc;
   --kq-call-tile: #23313d;
   --kq-call-speaking: #99cdf7;
+  --kq-call-ink: #f6f9fd;
+  --kq-call-ink-2: #d6e2f1;
+  --kq-call-mark: #9cdbcc;
+  --kq-call-link: #a5ecd2;
   --kq-ink-hover: #35383d;
   --kq-ink-pressed: #525459;
   --kq-ink-badge: #44464b;
@@ -119,6 +123,7 @@
   --kq-radius-query-android: 25px;
   --kq-radius-tray: 16px;
   --kq-radius-hero-disc: 27px;
+  --kq-radius-call-self: 14px;
   --kq-stroke-hairline: 1px;
   --kq-stroke-strong: 1.5px;
   --kq-stroke-focus: 2px;
@@ -179,6 +184,8 @@
   --kq-size-tabs-ios: 52px;
   --kq-size-call-button: 60px;
   --kq-size-call-button-incoming: 64px;
+  --kq-size-call-top: 54px;
+  --kq-size-icon-composer: 22px;
   --kq-size-menu-row: 54px;
   --kq-size-hero-disc: 88px;
   --kq-size-icon-bar: 22px;
@@ -275,6 +282,10 @@
     --kq-call-control-on: #eaf6fc;
     --kq-call-tile: #23313d;
     --kq-call-speaking: #99cdf7;
+    --kq-call-ink: #f6f9fd;
+    --kq-call-ink-2: #d6e2f1;
+    --kq-call-mark: #9cdbcc;
+    --kq-call-link: #a5ecd2;
     --kq-ink-hover: #c5c8cd;
     --kq-ink-pressed: #abafb4;
     --kq-ink-badge: #b8bbc0;
@@ -348,6 +359,10 @@
   --kq-call-control-on: #eaf6fc;
   --kq-call-tile: #23313d;
   --kq-call-speaking: #99cdf7;
+  --kq-call-ink: #f6f9fd;
+  --kq-call-ink-2: #d6e2f1;
+  --kq-call-mark: #9cdbcc;
+  --kq-call-link: #a5ecd2;
   --kq-ink-hover: #c5c8cd;
   --kq-ink-pressed: #abafb4;
   --kq-ink-badge: #b8bbc0;

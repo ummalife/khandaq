@@ -3737,6 +3737,10 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `call-control-on` | `#eaf6fc` | `#eaf6fc` | a round call control that is on; its icon is call-ground | ground for text |
 | `call-tile` | `#23313d` | `#23313d` | ground of a participant tile and of your own camera tile on a call (kit calls lock-bottom) | ground for text |
 | `call-speaking` | `#99cdf7` | `#99cdf7` | the 2 dp ring of the person speaking on a call tile | 7.88:1 on `call-tile` / 7.88:1 on `call-tile` |
+| `call-ink` | `#f6f9fd` | `#f6f9fd` | the name and the words of a call screen, on call-ground | 11.37:1 on `call-control` / 11.37:1 on `call-control` |
+| `call-ink-2` | `#d6e2f1` | `#d6e2f1` | the state of a call under the name, on call-ground | 10.14:1 on `call-tile` / 10.14:1 on `call-tile` |
+| `call-mark` | `#9cdbcc` | `#9cdbcc` | the Khandaq mark in the top strip of a call, on call-ground | 11.43:1 on `call-ground` / 11.43:1 on `call-ground` |
+| `call-link` | `#a5ecd2` | `#a5ecd2` | the words of a call's connection (direct, through a relay), on call-ground | 9.84:1 on `call-tile` / 9.84:1 on `call-tile` |
 | `ink-hover` | `#35383d` | `#c5c8cd` | primary button under the pointer | ground for text |
 | `ink-pressed` | `#525459` | `#abafb4` | primary button while pressed | ground for text |
 | `ink-badge` | `#44464b` | `#b8bbc0` | counter ground inside a pressed ink pill | ground for text |
@@ -3780,6 +3784,9 @@ Only on Android (`font.android-role`):
 | `button` | text | 600 | 16/20.8 | the label of a button |
 | `navigation` | text | 500 | 12/15.6 | the label of a bottom tab |
 | `time` | text | 400 | 12/15.6 | the time and the marks inside a bubble |
+| `call-name` | text | 600 | 28/32.48 | the name of the other side on a call screen |
+| `call-state` | text | 400 | 18/24.3 | the state of a call under the name |
+| `tray-title` | text | 600 | 14/18.9 | the header of the On its way tray over the composer |
 
 Only on iOS (`font.ios-role`):
 
@@ -3790,6 +3797,9 @@ Only on iOS (`font.ios-role`):
 | `time` | text | 400 | 12/15.6 | caption1 | the time and the marks inside a bubble |
 | `navigation` | text | 500 | 11/14.3 | caption2 | the label of a bottom tab |
 | `message` | text | 400 | 16/21.44 | body | message text and the composer |
+| `call-name` | text | 600 | 28/32.48 | title1 | the name of the other side on a call screen |
+| `call-state` | text | 400 | 18/24.3 | title3 | the state of a call under the name |
+| `tray-title` | text | 600 | 14/18.9 | subheadline | the header of the On its way tray over the composer |
 
 ### Font files
 
@@ -3949,6 +3959,7 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20
 | `query-android` | 25 |
 | `tray` | 16 |
 | `hero-disc` | 27 |
+| `call-self` | 14 |
 
 | Ratio | share |
 | --- | --- |
@@ -4033,6 +4044,8 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `tabs-ios` | 52 |
 | `call-button` | 60 |
 | `call-button-incoming` | 64 |
+| `call-top` | 54 |
+| `icon-composer` | 22 |
 | `menu-row` | 54 |
 | `hero-disc` | 88 |
 | `icon-bar` | 22 |

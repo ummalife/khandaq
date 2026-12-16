@@ -98,6 +98,14 @@ enum KQColor {
     static let callTile = dynamic(.callTile)
     /// the 2 dp ring of the person speaking on a call tile
     static let callSpeaking = dynamic(.callSpeaking)
+    /// the name and the words of a call screen, on call-ground
+    static let callInk = dynamic(.callInk)
+    /// the state of a call under the name, on call-ground
+    static let callInk2 = dynamic(.callInk2)
+    /// the Khandaq mark in the top strip of a call, on call-ground
+    static let callMark = dynamic(.callMark)
+    /// the words of a call's connection (direct, through a relay), on call-ground
+    static let callLink = dynamic(.callLink)
     /// primary button under the pointer
     static let inkHover = dynamic(.inkHover)
     /// primary button while pressed
@@ -194,6 +202,10 @@ enum KQColor {
         ("call-control-on", callControlOn),
         ("call-tile", callTile),
         ("call-speaking", callSpeaking),
+        ("call-ink", callInk),
+        ("call-ink-2", callInk2),
+        ("call-mark", callMark),
+        ("call-link", callLink),
         ("ink-hover", inkHover),
         ("ink-pressed", inkPressed),
         ("ink-badge", inkBadge),
@@ -284,6 +296,10 @@ enum KQColorRole: Int, CaseIterable {
     case callControlOn
     case callTile
     case callSpeaking
+    case callInk
+    case callInk2
+    case callMark
+    case callLink
     case inkHover
     case inkPressed
     case inkBadge
@@ -314,7 +330,7 @@ enum KQColorRole: Int, CaseIterable {
         return KQColorRole.tokens[rawValue]
     }
 
-    private static let tokens = ["bg", "surface", "raised", "sunken", "field-fill", "selected", "ink", "ink-2", "ink-3", "on-ink", "accent", "on-accent", "switch-on", "line", "line-strong", "live", "live-soft", "live-dot", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "call-ground", "call-control", "call-control-on", "call-tile", "call-speaking", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "shadow", "chat-ground"]
+    private static let tokens = ["bg", "surface", "raised", "sunken", "field-fill", "selected", "ink", "ink-2", "ink-3", "on-ink", "accent", "on-accent", "switch-on", "line", "line-strong", "live", "live-soft", "live-dot", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "call-ground", "call-control", "call-control-on", "call-tile", "call-speaking", "call-ink", "call-ink-2", "call-mark", "call-link", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "shadow", "chat-ground"]
 }
 
 /// KHANDAQ (task 16, stage 2b): the colours the screens are drawn in, a theme's light side and its dark side,
@@ -522,6 +538,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x35383DFF, // ink-hover
         0x525459FF, // ink-pressed
         0x44464BFF, // ink-badge
@@ -595,6 +615,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC5C8CDFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB8BBC0FF, // ink-badge
@@ -668,6 +692,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC5C8CDFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB8BBC0FF, // ink-badge
@@ -741,6 +769,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x393836FF, // ink-hover
         0x555452FF, // ink-pressed
         0x474644FF, // ink-badge
@@ -814,6 +846,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C4FF, // ink-hover
         0xB1AEABFF, // ink-pressed
         0xBDBAB7FF, // ink-badge
@@ -887,6 +923,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C4FF, // ink-hover
         0xB1AEABFF, // ink-pressed
         0xBDBAB7FF, // ink-badge
@@ -960,6 +1000,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x373837FF, // ink-hover
         0x535454FF, // ink-pressed
         0x454646FF, // ink-badge
@@ -1033,6 +1077,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C9C7FF, // ink-hover
         0xABB0AEFF, // ink-pressed
         0xB7BCBAFF, // ink-badge
@@ -1106,6 +1154,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C9C7FF, // ink-hover
         0xABB0AEFF, // ink-pressed
         0xB7BCBAFF, // ink-badge
@@ -1179,6 +1231,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x373839FF, // ink-hover
         0x535455FF, // ink-pressed
         0x454647FF, // ink-badge
@@ -1252,6 +1308,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C8CEFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB7BBC1FF, // ink-badge
@@ -1325,6 +1385,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C8CEFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB7BBC1FF, // ink-badge
@@ -1398,6 +1462,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x393738FF, // ink-hover
         0x555454FF, // ink-pressed
         0x474646FF, // ink-badge
@@ -1471,6 +1539,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C8FF, // ink-hover
         0xB1ADAFFF, // ink-pressed
         0xBDBABBFF, // ink-badge
@@ -1544,6 +1616,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C8FF, // ink-hover
         0xB1ADAFFF, // ink-pressed
         0xBDBABBFF, // ink-badge
@@ -1617,6 +1693,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x383838FF, // ink-hover
         0x545454FF, // ink-pressed
         0x464646FF, // ink-badge
@@ -1690,6 +1770,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC8C8C8FF, // ink-hover
         0xAEAEAEFF, // ink-pressed
         0xBBBBBBFF, // ink-badge
@@ -1763,6 +1847,10 @@ struct KQPalette: Equatable {
         0xEAF6FCFF, // call-control-on
         0x23313DFF, // call-tile
         0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC8C8C8FF, // ink-hover
         0xAEAEAEFF, // ink-pressed
         0xBBBBBBFF, // ink-badge
@@ -1886,6 +1974,10 @@ enum KQDeriveTokens {
         (.fixedWhite, [.callGround, .callControl, .callTile], 4.5),
         (.callGround, [.callControlOn], 4.5),
         (.callSpeaking, [.callGround, .callTile], 3.0),
+        (.callInk, [.callGround, .callControl, .callTile], 4.5),
+        (.callInk2, [.callGround, .callTile], 4.5),
+        (.callLink, [.callGround, .callTile], 4.5),
+        (.callMark, [.callGround], 3.0),
         (.accent, [.bg, .surface, .raised, .sunken, .fieldFill, .selected], 4.5),
     ]
 
@@ -2114,6 +2206,7 @@ enum KQRadius {
     static let queryAndroid: CGFloat = 25
     static let tray: CGFloat = 16
     static let heroDisc: CGFloat = 27
+    static let callSelf: CGFloat = 14
 }
 
 enum KQStroke {
@@ -2180,6 +2273,8 @@ enum KQSize {
     static let tabsIos: CGFloat = 52
     static let callButton: CGFloat = 60
     static let callButtonIncoming: CGFloat = 64
+    static let callTop: CGFloat = 54
+    static let iconComposer: CGFloat = 22
     static let menuRow: CGFloat = 54
     static let heroDisc: CGFloat = 88
     static let iconBar: CGFloat = 22
@@ -2231,6 +2326,9 @@ enum KQFontRole: CaseIterable {
     case time
     case navigation
     case message
+    case callName
+    case callState
+    case trayTitle
 }
 
 enum KQFont {
@@ -2256,6 +2354,9 @@ enum KQFont {
             case .time: return Spec(family: "text", weight: 400, size: 12, lineHeight: 15.6, style: .caption1)
             case .navigation: return Spec(family: "text", weight: 500, size: 11, lineHeight: 14.3, style: .caption2)
             case .message: return Spec(family: "text", weight: 400, size: 16, lineHeight: 21.44, style: .body)
+            case .callName: return Spec(family: "text", weight: 600, size: 28, lineHeight: 32.48, style: .title1)
+            case .callState: return Spec(family: "text", weight: 400, size: 18, lineHeight: 24.3, style: .title3)
+            case .trayTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
         }
     }
 

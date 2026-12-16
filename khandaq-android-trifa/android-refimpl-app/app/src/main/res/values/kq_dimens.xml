@@ -48,6 +48,7 @@
     <dimen name="kq_radius_query_android">25dp</dimen>
     <dimen name="kq_radius_tray">16dp</dimen>
     <dimen name="kq_radius_hero_disc">27dp</dimen>
+    <dimen name="kq_radius_call_self">14dp</dimen>
     <dimen name="kq_stroke_hairline">1dp</dimen>
     <dimen name="kq_stroke_strong">1.5dp</dimen>
     <dimen name="kq_stroke_focus">2dp</dimen>
@@ -108,6 +109,8 @@
     <dimen name="kq_size_tabs_ios">52dp</dimen>
     <dimen name="kq_size_call_button">60dp</dimen>
     <dimen name="kq_size_call_button_incoming">64dp</dimen>
+    <dimen name="kq_size_call_top">54dp</dimen>
+    <dimen name="kq_size_icon_composer">22dp</dimen>
     <dimen name="kq_size_menu_row">54dp</dimen>
     <dimen name="kq_size_hero_disc">88dp</dimen>
     <dimen name="kq_size_icon_bar">22dp</dimen>
@@ -133,6 +136,12 @@
     <dimen name="kq_line_navigation">15.6sp</dimen>
     <dimen name="kq_text_time">12sp</dimen>
     <dimen name="kq_line_time">15.6sp</dimen>
+    <dimen name="kq_text_call_name">28sp</dimen>
+    <dimen name="kq_line_call_name">32.48sp</dimen>
+    <dimen name="kq_text_call_state">18sp</dimen>
+    <dimen name="kq_line_call_state">24.3sp</dimen>
+    <dimen name="kq_text_tray_title">14sp</dimen>
+    <dimen name="kq_line_tray_title">18.9sp</dimen>
     <integer name="kq_dur_tap">120</integer>
     <integer name="kq_dur_state">200</integer>
     <integer name="kq_dur_layout">280</integer>

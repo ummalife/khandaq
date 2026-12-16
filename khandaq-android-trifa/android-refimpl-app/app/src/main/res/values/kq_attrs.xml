@@ -46,6 +46,10 @@
     <attr name="kqCallControlOn" format="color" />
     <attr name="kqCallTile" format="color" />
     <attr name="kqCallSpeaking" format="color" />
+    <attr name="kqCallInk" format="color" />
+    <attr name="kqCallInk2" format="color" />
+    <attr name="kqCallMark" format="color" />
+    <attr name="kqCallLink" format="color" />
     <attr name="kqInkHover" format="color" />
     <attr name="kqInkPressed" format="color" />
     <attr name="kqInkBadge" format="color" />

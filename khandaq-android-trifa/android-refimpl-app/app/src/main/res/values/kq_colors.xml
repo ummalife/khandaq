@@ -46,6 +46,10 @@
     <color name="kq_call_control_on">#EAF6FC</color>
     <color name="kq_call_tile">#23313D</color>
     <color name="kq_call_speaking">#99CDF7</color>
+    <color name="kq_call_ink">#F6F9FD</color>
+    <color name="kq_call_ink_2">#D6E2F1</color>
+    <color name="kq_call_mark">#9CDBCC</color>
+    <color name="kq_call_link">#A5ECD2</color>
     <color name="kq_ink_hover">#35383D</color>
     <color name="kq_ink_pressed">#525459</color>
     <color name="kq_ink_badge">#44464B</color>

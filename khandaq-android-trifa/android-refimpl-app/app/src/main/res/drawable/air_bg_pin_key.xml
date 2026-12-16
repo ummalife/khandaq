@@ -1,21 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (redesign stage 4, E20): a 64dp circle of the PIN keypad: sunken at rest, the strong line
-     while pressed so the touch shows in both themes, the focus ring under a keyboard. -->
+<!-- KHANDAQ (redesign stage 4, E20): a key of the PIN keypad, a pill since redesign v2 (the kit's 100 by 54):
+     sunken at rest, the strong line while pressed so the touch shows in both themes, the focus ring under a
+     keyboard. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     android:exitFadeDuration="@integer/kq_dur_tap">
     <item android:state_pressed="true">
-        <shape android:shape="oval">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_round" />
             <solid android:color="?attr/kqLineStrong" />
         </shape>
     </item>
     <item android:state_focused="true">
-        <shape android:shape="oval">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_round" />
             <solid android:color="?attr/kqSunken" />
             <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
         </shape>
     </item>
     <item>
-        <shape android:shape="oval">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_round" />
             <solid android:color="?attr/kqSunken" />
         </shape>
     </item>

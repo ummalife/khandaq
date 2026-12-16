@@ -60,6 +60,13 @@
     <dimen name="air_qr_page">268dp</dimen>
     <!-- The profile's tile over its name on the sign-in page, as the kit's. -->
     <dimen name="air_signin_portrait">88dp</dimen>
+    <!-- The PIN as the kit's: dots of 14 with a ring of 2, 16 apart; keys of 100 by 54, 10 apart. -->
+    <dimen name="air_pin_dot">14dp</dimen>
+    <dimen name="air_pin_dot_gap">16dp</dimen>
+    <dimen name="air_pin_dot_ring">2dp</dimen>
+    <dimen name="air_pin_key_width">100dp</dimen>
+    <dimen name="air_pin_key_height">54dp</dimen>
+    <dimen name="air_pin_key_gap">10dp</dimen>
     <!-- The round action on a photo (the camera that changes it) and its ring of the page ground. -->
     <dimen name="air_photo_action">36dp</dimen>
     <dimen name="air_photo_action_ring">3dp</dimen>

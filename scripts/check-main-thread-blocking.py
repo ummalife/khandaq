@@ -408,6 +408,58 @@ if "MessageListActivity.migrate_old_dates_once();" not in service:
     failures.append("TrifaToxService.java: the profile's start no longer runs the date migration; it would go back to "
                     "a chat's open, on the main thread")
 
+# ------------------------------------------- 12. the push token is read and written off the main thread
+#
+# 16.12.2026, emulator: a step back to the chat list while one write held the database's one connection was an ANR,
+# the main thread standing in MainActivity.onResume on get_g_opts of the push token (own_push_token_load), which a
+# phone with no token stored read at every resume; FCM hands its token over on the main thread at each start, and
+# apply_notification_token_auto read and wrote g_opts there. HelperRelay keeps a profile's stored token now, read once
+# off the main thread (own_push_token_stored); a token is applied, and removed, on HelperRelay.TOKEN_THREAD.
+relay = strip_comments((TRIFA / "HelperRelay.java").read_text(encoding="utf-8", errors="replace"))
+main_screen = strip_comments((TRIFA / "MainActivity.java").read_text(encoding="utf-8", errors="replace"))
+token_parts = {
+    "load": body(relay, r"static void own_push_token_load\(\)"),
+    "stored": body(relay, r"static String own_push_token_stored\(\)"),
+    "apply": body(relay, r"public static void apply_notification_token_auto\(final String token\)"),
+    "have": body(relay, r"static boolean have_own_pushurl\(\)"),
+    "remove": body(relay, r"static void remove_own_pushurl_in_db\(\)"),
+    "resume": body(main_screen, r"protected void onResume\(\)"),
+}
+G_OPTS = r"get_g_opts\(|set_g_opts\(|del_g_opts\("
+if not all(token_parts.values()):
+    failures.append("HelperRelay.java/MainActivity.java: the push token's load, apply, check or removal, or the main "
+                    "screen's resume not found - re-aim check 12")
+else:
+    for part in ("load", "have"):
+        if re.search(G_OPTS + r"|(?<![\w.])orma\.", token_parts[part]):
+            failures.append(f"HelperRelay.java: the push token's {part} reads the database itself again, on the main "
+                            "thread too: take own_push_token_stored()")
+    stored = token_parts["stored"]
+    if not (0 <= stored.find("onMainThread()") < stored.find("get_g_opts(")):
+        failures.append("HelperRelay.java: own_push_token_stored() reads g_opts before it knows it is off the main "
+                        "thread")
+    apply = token_parts["apply"]
+    asks = [i for i in (apply.find("own_push_token_load("), apply.find("get_g_opts("), apply.find("set_g_opts("))
+            if i >= 0]
+    if not asks or not (0 <= apply.find("onMainThread()") < min(asks)) or "TOKEN_THREAD.execute(" not in apply:
+        failures.append("HelperRelay.java: apply_notification_token_auto() reads or writes g_opts on the thread that "
+                        "hands the token over, the main thread for FCM: hand it to TOKEN_THREAD")
+    if "keep_own_push_token(db, normalized)" not in apply:
+        failures.append("HelperRelay.java: apply_notification_token_auto() no longer keeps the token it stores; the "
+                        "kept one would be stale")
+    if not re.search(r"TOKEN_THREAD\.execute\([\s\S]*del_g_opts\(", token_parts["remove"]):
+        failures.append("HelperRelay.java: remove_own_pushurl_in_db() deletes on the main thread (a tap on the "
+                        "profile screen): delete on TOKEN_THREAD")
+    resume = token_parts["resume"]
+    if re.search(r"NOTIFICATION_TOKEN_DB_KEY|apply_notification_token_auto\(|own_push_token_stored\(", resume):
+        failures.append("MainActivity.java: onResume() reads or applies the push token on the main thread again, "
+                        "where a long write holds the database: HelperRelay.apply_pending_tokens_later()")
+    if "HelperRelay.apply_pending_tokens_later();" not in resume:
+        failures.append("MainActivity.java: onResume() no longer applies the waiting tokens - re-aim check 12")
+if "HelperRelay.read_own_push_token();" not in service:
+    failures.append("TrifaToxService.java: the profile's start no longer reads its push token; the main screen's "
+                    "resume would wait for it")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -417,4 +469,4 @@ if failures:
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
-      f"a chat's open off the database")
+      f"a chat's open off the database, the push token in memory")

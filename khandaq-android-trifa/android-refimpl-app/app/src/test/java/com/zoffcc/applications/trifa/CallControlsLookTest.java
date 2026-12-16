@@ -217,6 +217,11 @@ public class CallControlsLookTest
         final String ground = read(RES + "drawable/air_call_tile_ground.xml");
         assertTrue(ground.contains("android:color=\"?attr/kqCallTile\""));
         assertFalse(ground.contains("kqLockBottom"));
+        // Your own picture's corners: call-self, on its box, its ground and its hairline.
+        assertTrue(stage.contains("radius = res.getDimension(R.dimen.kq_radius_call_self);"));
+        assertTrue(ground.contains("android:radius=\"@dimen/kq_radius_call_self\""));
+        assertTrue(read(RES + "drawable/air_call_tile_border.xml")
+                           .contains("android:radius=\"@dimen/kq_radius_call_self\""));
     }
 
     /** Large text: the controls of a call two to a row, the rule AirCallStage's, the row AirCallControlRow. */

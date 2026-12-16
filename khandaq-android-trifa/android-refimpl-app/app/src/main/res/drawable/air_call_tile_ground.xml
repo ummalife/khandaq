@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (calls stage, 26.11): the ground of the small picture until its first frame, with the card's round
      corners (R4); the box clips its picture to the same corners. KHANDAQ (redesign v2, C07): call-tile, the ground
-     of a tile on a call, was lock-bottom. -->
+     of a tile on a call, was lock-bottom; corners of call-self (14), were the card's 10. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <corners android:radius="@dimen/kq_radius_card" />
+    <corners android:radius="@dimen/kq_radius_call_self" />
     <solid android:color="?attr/kqCallTile" />
 </shape>

@@ -67,7 +67,7 @@ import java.util.List;
  * - KHANDAQ (redesign v2, C07): with a picture on the stage the big picture is a card, the room between the top bar
  *   and the row 10 in from the sides, its corners 18, call-tile under it; the header stands at its top start over
  *   a gradient of call-ground, the name and the state on one line, and your own picture keeps inside the card. In
- *   picture in picture the picture fills the window as before.
+ *   picture in picture the picture fills the window as before. The small picture's corners are call-self (14).
  *
  * Main thread only.
  */
@@ -228,7 +228,8 @@ final class AirCallStageController
         final Resources res = activity.getResources();
         density = res.getDisplayMetrics().density;
         gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        radius = res.getDimension(R.dimen.kq_radius_card);
+        // C07: the small picture's corners, call-self (the kit's .km-self-video, 14).
+        radius = res.getDimension(R.dimen.kq_radius_call_self);
         tileZ = res.getDimension(R.dimen.kq_space_2);
         callSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button);
         ringSide = res.getDimensionPixelSize(R.dimen.kq_size_call_button_incoming);

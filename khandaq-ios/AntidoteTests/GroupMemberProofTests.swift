@@ -9,7 +9,8 @@ import XCTest
  KHANDAQ (SEC-08, GRP-21): every case of tools/group-contacts/member_proof_vectors.json, the shared vectors of
  docs/DESIGN-group-member-proof.md, through objcTox's OCTGroupMemberProof: the subject, the packets, the answer about
  ourselves, every event of the exchange, every answer of a contact, the asking, the quiet day, the silent offers and the
- limit of answers. And the store of the exchange: a claim is no link until its contact's yes, a member kept before the
+ limit of answers; and since GRP-23 (section 13) the offer to a contact (63), what it makes its member do and whether a
+ why 01 starts it. And the store of the exchange: a claim is no link until its contact's yes, a member kept before the
  proof is a claim, a claim goes after 30 days and with its contact, a denial is kept for its day.
  */
 final class GroupMemberProofTests: XCTestCase {
@@ -82,11 +83,7 @@ final class GroupMemberProofTests: XCTestCase {
         XCTAssertEqual(all.count, 13)
         let events: [String: OCTGroupMemberProofEvent] = ["offer": .offer, "cardAccept": .cardAccept, "accept": .accept,
                                                           "request": .request]
-        let fields: [(String, OCTGroupMemberProofClaimActions)] = [
-            ("card", .card), ("plainRequest", .plainRequest), ("acceptNow", .acceptNow), ("request", .request),
-            ("addContact", .addContact), ("takeOffer", .takeOffer), ("claim", .claim), ("acceptWaits", .acceptWaits),
-            ("madeByExchange", .madeByExchange), ("ask", .ask), ("keepId", .keepId), ("fillId", .fillId),
-        ]
+        let fields = Self.claimFields
         for one in all {
             let name = one["name"] as? String ?? ""
             let event = try XCTUnwrap(events[one["event"] as? String ?? ""], name)
@@ -194,6 +191,83 @@ final class GroupMemberProofTests: XCTestCase {
         }
     }
 
+    // MARK: - A contact who joins by our invitation (GRP-23, section 13)
+
+    /// The offer to a contact (63) is built from an address and a nonce and read back; every byte string of the `grp23`
+    /// packets is dropped as one: a length of 53 and 55, another magic, version 02 (where 63 is the voice note of the
+    /// history for new members), the ids 60 and 64, an address whose checksum does not hold and nothing at all.
+    func testTheOfferToAContactIsBuiltAndReadBackAndEveryOtherDropped() throws {
+        let grp23 = try XCTUnwrap(try Self.vectors()["grp23"] as? [String: Any])
+        XCTAssertEqual(grp23["packetId"] as? Int, Int(OCTGroupContactPacketKind.offerToContact.rawValue))
+        XCTAssertEqual(grp23["packetSize"] as? Int, Int(kOCTGroupContactPacketLength))
+        XCTAssertEqual((grp23["invitedKeepMs"] as? Double).map { $0 / 1000 }, kOCTGroupMemberProofInvitationLifetime)
+        let packets = try XCTUnwrap(grp23["packets"] as? [String: Any])
+        let valid = try XCTUnwrap(packets["valid"] as? [[String: Any]])
+        XCTAssertEqual(valid.count, 1)
+        for one in valid {
+            let name = one["name"] as? String ?? ""
+            let address = one["address"] as? String ?? ""
+            let nonce = one["nonce"] as? String ?? ""
+            let bytes = Self.bytes(one["hex"] as? String ?? "")
+            let built = OCTGroupContactExchange.packet(with: .offerToContact, addressHex: address, nonceHex: nonce)
+            XCTAssertEqual(built, bytes, name)
+            XCTAssertTrue(OCTGroupContactExchange.isContactPacket(bytes), name)
+            let read = try XCTUnwrap(OCTGroupContactExchange.parsePacket(bytes), name)
+            XCTAssertEqual(read.kind, .offerToContact, name)
+            XCTAssertEqual(read.addressHex, address.uppercased(), name)
+            XCTAssertEqual(read.nonceHex, nonce.lowercased(), name)
+            XCTAssertFalse(OCTNewMemberHistory.isNewMemberHistoryPacket(bytes),
+                           "\(name): taken for the history of new members")
+        }
+        let invalid = try XCTUnwrap(packets["invalid"] as? [[String: Any]])
+        XCTAssertEqual(invalid.count, 8)
+        for one in invalid {
+            let read = OCTGroupContactExchange.parsePacket(Self.bytes(one["hex"] as? String ?? ""))
+            XCTAssertNil(read, one["name"] as? String ?? "")
+        }
+    }
+
+    /// What a 63 makes its member do: the rows of section 3 for an offer from a member whose ID is a contact, and
+    /// nothing, no card above all, from one whose ID is no contact.
+    func testAnOfferToAContactDoesWhatSection13Says() throws {
+        let grp23 = try XCTUnwrap(try Self.vectors()["grp23"] as? [String: Any])
+        let all = try XCTUnwrap(grp23["receives"] as? [[String: Any]])
+        XCTAssertEqual(all.count, 4)
+        for one in all {
+            let name = one["name"] as? String ?? ""
+            let got = OCTGroupMemberProof.actionsForOfferToContact(contact: one["contact"] as? Bool ?? false,
+                                                                   linked: one["linked"] as? Bool ?? false)
+            let expect = try XCTUnwrap(one["expect"] as? [String: Bool], name)
+            XCTAssertEqual(expect.count, Self.claimFields.count, name)
+            for (field, flag) in Self.claimFields {
+                XCTAssertEqual(got.contains(flag), expect[field], "\(name): \(field)")
+            }
+        }
+    }
+
+    /// Whether a packet 162 of the contact starts the offer to a contact and takes our record of their invitation.
+    func testAWhyOneOfAnInvitedContactStartsTheOfferAndTakesTheRecord() throws {
+        let grp23 = try XCTUnwrap(try Self.vectors()["grp23"] as? [String: Any])
+        let all = try XCTUnwrap(grp23["starts"] as? [[String: Any]])
+        XCTAssertEqual(all.count, 10)
+        for one in all {
+            let name = one["name"] as? String ?? ""
+            let ago = one["invitedMsAgo"] as? Double
+            var takes: ObjCBool = false
+            let offer = OCTGroupMemberProof.startsOfferToContact(why: UInt8(one["why"] as? Int ?? 0),
+                                                                 recorded: ago != nil,
+                                                                 invitedAgo: (ago ?? 0) / 1000,
+                                                                 linked: one["linked"] as? Bool ?? false,
+                                                                 offerWaits: one["offerWaits"] as? Bool ?? false,
+                                                                 blocked: one["blocked"] as? Bool ?? false,
+                                                                 hidden: one["hidden"] as? Bool ?? false,
+                                                                 takesRecord: &takes)
+            let expect = try XCTUnwrap(one["expect"] as? [String: Bool], name)
+            XCTAssertEqual(offer, expect["offer"], name)
+            XCTAssertEqual(takes.boolValue, expect["takesRecord"], name)
+        }
+    }
+
     // MARK: - The store of the exchange
 
     /// A claim is shown as nothing: no link, no members of the contact, no contacts of the group's members; it becomes a
@@ -265,6 +339,13 @@ final class GroupMemberProofTests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// The fields of what an event of the exchange makes the client do, as the vectors name them.
+    private static let claimFields: [(String, OCTGroupMemberProofClaimActions)] = [
+        ("card", .card), ("plainRequest", .plainRequest), ("acceptNow", .acceptNow), ("request", .request),
+        ("addContact", .addContact), ("takeOffer", .takeOffer), ("claim", .claim), ("acceptWaits", .acceptWaits),
+        ("madeByExchange", .madeByExchange), ("ask", .ask), ("keepId", .keepId), ("fillId", .fillId),
+    ]
+
     private func contactStore() throws -> OCTGroupContactStore {
         let bed = try GroupTestBed(peerName: "AZ iOS", groupName: "Proof", privacy: .public)
         beds.append(bed)
@@ -297,8 +378,9 @@ final class GroupMemberProofTests: XCTestCase {
         return data
     }
 
-    /// tools/group-contacts/member_proof_vectors.json in the checkout the tests were built from.
-    private static func vectors() throws -> [String: Any] {
+    /// tools/group-contacts/member_proof_vectors.json in the checkout the tests were built from (GroupPacketCopiesTests
+    /// drives the `grp23` events through the submanagers with it).
+    static func vectors() throws -> [String: Any] {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()      // AntidoteTests
             .deletingLastPathComponent()      // khandaq-ios

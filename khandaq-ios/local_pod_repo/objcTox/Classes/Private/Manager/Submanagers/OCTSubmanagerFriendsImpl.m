@@ -473,6 +473,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): and the claims of members to be them; a link stays,
     // shown only while the key is a contact.
     [[self groupContactStore] removeClaimsOfContact:friend.publicKey];
+    // KHANDAQ (GRP-23, section 13): and our records of their invitations to groups, and our offers to a contact made
+    // for them, waiting or gone. Block on this device removes the contact this way too.
+    [[self groupContactStore] forgetInvitationsOfContact:friend.publicKey];
 
     [[self.dataSource managerGetRealmManager] deleteObject:friend];
 

@@ -652,6 +652,249 @@ final class GroupPacketCopiesTests: XCTestCase {
                        "another member's offer with that nonce is taken for answered")
     }
 
+    // MARK: - 0x63 offer to a contact, and the exchange an invitation starts (GRP-23)
+
+    /// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): a 63 from a member whose ID is no contact, as
+    /// toxcore's callback of private packets hands it over, does nothing at all: no request card, no card of the
+    /// exchange, no claim, no question, no accept, no word to the screens. So a key a contact named falsely never
+    /// shows a stranger our ID. The same bytes as an offer 61 are the card, as before.
+    func testAnOfferToAContactFromAMemberWhoseIdIsNoContactShowsNoCardAndSendsNothing() throws {
+        let world = try copiesWorld()
+        world.tox.connected = true
+        let heard = listenForMembers(of: world)
+        let address = contactAddress(antispam: "0A0B0C0D")
+
+        try deliverPrivately(offerToContactPacket(address: address, nonce: "0123456789abcdef"), in: world)
+
+        XCTAssertTrue(requests(in: world).isEmpty, "a 63 from a member who is no contact made a request card")
+        XCTAssertNil(world.store.incomingOffer(fromContact: bilalContactKey), "a 63 left a card of the exchange")
+        XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcin|").count, 0)
+        XCTAssertTrue(try contactStore(in: world).claims(ofContact: bilalContactKey).isEmpty, "a 63 made a claim")
+        XCTAssertEqual(world.tox.contactPackets.count, 0, "a packet of the exchange went back to the member")
+        XCTAssertEqual(world.tox.friendPackets.count, 0, "a question went")
+        XCTAssertEqual(heard.chats, [], "the screens heard of the member")
+
+        try deliverPrivately(offerPacket(address: address, nonce: "fedcba9876543210"), in: world)
+        XCTAssertEqual(requests(in: world).count, 1, "the offer 61 of the same member made no card")
+    }
+
+    /// A 63 from a member whose ID is a contact is the offer of a contact (section 3): a claim whose accept waits and
+    /// the question to the contact, no card; their yes sends the accept. Once the member is linked, a 63 hears the
+    /// accept at once.
+    func testAnOfferToAContactFromAContactIsTheOfferOfAContact() throws {
+        let world = try copiesWorld()
+        world.tox.connected = true
+        try addContact(key: bilalContactKey, in: world, online: true)
+        let subject = try proofSubject(of: bilalKey, in: world)
+        let address = contactAddress(antispam: "0A0B0C0D")
+
+        try deliverPrivately(offerToContactPacket(address: address, nonce: "0123456789abcdef"), in: world)
+
+        XCTAssertEqual(acceptNonces(in: world), [], "the accept went before the contact confirmed the member")
+        let claims = try contactStore(in: world).claims(ofContact: bilalContactKey)
+        XCTAssertEqual(claims.count, 1)
+        XCTAssertEqual(claims.first?.acceptWaits, true)
+        let question = try XCTUnwrap(OCTGroupMemberProof.packet(why: .question, subject: subject))
+        XCTAssertEqual(world.tox.friendPackets.map { $0.data }, [question])
+        XCTAssertTrue(requests(in: world).isEmpty)
+
+        world.impl.contact(bilalContactKey, answeredSubject: subject, yes: true)
+        XCTAssertEqual(acceptNonces(in: world), ["0123456789abcdef"], "the contact's yes sent no accept")
+
+        try deliverPrivately(offerToContactPacket(address: address, nonce: "1111222233334444"), in: world)
+        XCTAssertEqual(acceptNonces(in: world), ["0123456789abcdef", "1111222233334444"],
+                       "a linked member's 63 heard no accept")
+    }
+
+    /// Section 13 on the inviter's side, as it runs: toxcore takes our invitation of Bilal, which is kept for this
+    /// device alone; his packet 162 of why 01 takes the record and sends his key in the group a silent offer to a
+    /// contact (63), never an offer 61; his accept naming his ID is a claim we ask him about, and his yes links him.
+    /// Nobody tapped anything. A second why 01 starts nothing.
+    func testOurInvitationOfAContactWhoJoinsStartsTheExchangeByItself() throws {
+        let world = try copiesWorld()
+        world.tox.connected = true
+        world.tox.friendKeys = [0: bilalContactKey]
+        try addContact(key: bilalContactKey, in: world, online: true)
+        let address = contactAddress(antispam: "0A0B0C0D")
+
+        try world.groups.inviteFriend(withNumber: 0, toGroupNumber: world.bed.group)
+
+        XCTAssertEqual(world.tox.invited, [0])
+        XCTAssertTrue(hasInvitation(of: bilalContactKey, in: world), "our invitation toxcore took was not kept")
+        XCTAssertEqual(offerToContactNonces(in: world), [], "an offer went before the contact told their key")
+
+        receiveInviteMember(OCTGroupInviteMemberReason.joined.rawValue, in: world)
+
+        let nonces = offerToContactNonces(in: world)
+        XCTAssertEqual(nonces.count, 1, "no offer to a contact went to the key of the contact who joined")
+        XCTAssertEqual(offerNonces(in: world), [], "an offer 61 went to a key a contact named")
+        XCTAssertFalse(hasInvitation(of: bilalContactKey, in: world), "the why 01 left the record")
+        XCTAssertFalse(world.groups.hasWaitingContactOfferToMember(withPublicKeyHex: bilalKey, in: world.bed.chat),
+                       "the silent offer showed as one that waits")
+        XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcout|").count, 0,
+                       "the offer to a contact is in a row a client of before reads, and would send as a 61")
+
+        let accept = try acceptPacket(address: address, nonce: try XCTUnwrap(nonces.first))
+        world.impl.handleGroupContactPacket(accept, groupNumber: world.bed.group, peerId: bilalPeer)
+
+        let now = Date().timeIntervalSince1970
+        XCTAssertNil(world.store.pendingOffer(toMember: bilalKey.lowercased(), inGroup: world.chatId, at: now),
+                     "his accept did not take our offer")
+        XCTAssertNil(linkAddress(in: world), "his accept linked him before he confirmed it")
+        let subject = try proofSubject(of: bilalKey, in: world)
+        let question = try XCTUnwrap(OCTGroupMemberProof.packet(why: .question, subject: subject))
+        XCTAssertTrue(world.tox.friendPackets.map { $0.data }.contains(question), "he was not asked")
+
+        world.impl.contact(bilalContactKey, answeredSubject: subject, yes: true)
+        XCTAssertEqual(linkAddress(in: world), address, "his yes did not link him")
+
+        try world.restart()
+        receiveInviteMember(OCTGroupInviteMemberReason.joined.rawValue, in: world)
+        XCTAssertEqual(offerToContactNonces(in: world).count, 1, "a second why 01 started another offer")
+    }
+
+    /// A contact request marked with the nonce of our offer to a contact (63) is an ordinary request (section 13): that
+    /// offer asked nobody to become a contact, so nobody is added without asking, and the offer stays for its accept. A
+    /// request with the nonce of an offer 61 is added without asking, as before.
+    func testARequestMarkedWithTheNonceOfAnOfferToAContactIsAnOrdinaryRequest() throws {
+        let world = try copiesWorld()
+        world.tox.connected = true
+        // Bilal is not friend 0, the number the bed's Tox gives the first contact it adds (the stranger, were he
+        // added).
+        world.tox.friendKeys = [7: bilalContactKey]
+        try addContact(key: bilalContactKey, number: 7, in: world, online: true)
+        try world.groups.inviteFriend(withNumber: 7, toGroupNumber: world.bed.group)
+        receiveInviteMember(OCTGroupInviteMemberReason.joined.rawValue, from: 7, in: world)
+        let nonce = try XCTUnwrap(offerToContactNonces(in: world).first, "no offer to a contact went")
+        let stranger = String(repeating: "77", count: 32)
+
+        world.friends.receiveFriendRequest(tox: world.tox,
+                                           message: OCTGroupContactExchange.requestMessage(withNonceHex: nonce,
+                                                                                           text: "hello"),
+                                           publicKey: stranger)
+
+        XCTAssertNil(contactRow(stranger, in: world), "a request with the nonce of a 63 added its sender unasked")
+        XCTAssertEqual(contactRequests(from: stranger, in: world).map { $0.message }, ["hello"],
+                       "the request with the nonce of a 63 asked nobody")
+        let now = Date().timeIntervalSince1970
+        XCTAssertNotNil(world.store.pendingOffer(toMember: bilalKey.lowercased(), inGroup: world.chatId, at: now),
+                        "the request took the offer to a contact")
+    }
+
+    /// Every case of the `starts` vectors through the submanager: the record of our invitation, the member linked, an
+    /// offer of ours to them, the contact blocked or the member hidden as each says, then the contact's packet 162:
+    /// whether an offer to a contact goes to their key, and whether the record goes.
+    func testEveryStartOfSection13GoesThroughTheSubmanagerAsTheVectorsSay() throws {
+        let grp23 = try XCTUnwrap(try GroupMemberProofTests.vectors()["grp23"] as? [String: Any])
+        let all = try XCTUnwrap(grp23["starts"] as? [[String: Any]])
+        XCTAssertEqual(all.count, 10)
+        ChatBadgeBook.installRules()
+        let blockedKey = ChatBadgeBook.blockedKey
+        defer {
+            ChatBadgeBook.blockedKey = blockedKey
+        }
+        let offerClass = try GroupTestBed.appClass("OCTGroupContactPendingOffer",
+                                                   as: OCTGroupContactPendingOffer.Type.self)
+        let linkClass = try GroupTestBed.appClass("OCTGroupContactLink", as: OCTGroupContactLink.Type.self)
+        let contactKey = bilalContactKey
+        let member = bilalKey.lowercased()
+        for one in all {
+            let name = one["name"] as? String ?? ""
+            let world = try copiesWorld()
+            world.tox.connected = true
+            world.tox.friendKeys = [0: contactKey]
+            try addContact(key: contactKey, in: world, online: true)
+            let now = Date().timeIntervalSince1970
+            let ago = (one["invitedMsAgo"] as? Double).map { $0 / 1000 }
+            if let ago = ago {
+                // The submanager reads its clock a moment later: a record younger than the limit is kept a little
+                // younger, so that it still is then. The limit itself is the rule's (GroupMemberProofTests).
+                let slack: TimeInterval = ago < kOCTGroupMemberProofInvitationLifetime ? 5 : 0
+                world.store.noteInvitation(ofContact: contactKey, toGroup: world.chatId, at: now - ago + slack)
+            }
+            if one["linked"] as? Bool == true {
+                world.store.saveLink(linkClass.init(contactPublicKeyHex: contactKey, contactAddressHex: nil),
+                                     forMember: member, inGroup: world.chatId)
+            }
+            if one["offerWaits"] as? Bool == true {
+                world.store.save(offerClass.init(groupChatIdHex: world.chatId, memberPublicKeyHex: member,
+                                                 memberName: "Bilal", nonceHex: "0123456789abcdef", sentAt: now))
+            }
+            let blocked = one["blocked"] as? Bool == true
+            ChatBadgeBook.blockedKey = { key in
+                return blocked && key.caseInsensitiveCompare(contactKey) == .orderedSame
+            }
+            try hide(one["hidden"] as? Bool == true ? [bilalKey] : [], in: world)
+
+            receiveInviteMember(UInt8(one["why"] as? Int ?? 0), in: world)
+
+            let expect = try XCTUnwrap(one["expect"] as? [String: Bool], name)
+            let offer = expect["offer"] ?? false
+            XCTAssertEqual(offerToContactNonces(in: world).count, offer ? 1 : 0, "\(name): an offer to a contact")
+            XCTAssertEqual(world.bed.realmManager.ngcValues(withKeyPrefix: "kqgcoutc|").count, offer ? 1 : 0,
+                           "\(name): the offer kept")
+            XCTAssertEqual(offerNonces(in: world), [], "\(name): an offer 61 went")
+            XCTAssertEqual(hasInvitation(of: contactKey, in: world), ago != nil && !(expect["takesRecord"] ?? true),
+                           "\(name): the record")
+        }
+    }
+
+    /// Every case of the `forgets` vectors through the submanagers: leaving the group with its history kept, deleting
+    /// it (the leave of Delete), removing the contact, blocking them (the block list, then Remove contact, as Block in
+    /// their conversation does) take our record of the invitation and our offer to a contact made for it; the same
+    /// event of another group or contact leaves both.
+    func testEveryEventOfSection13RemovesWhatTheVectorsSay() throws {
+        let grp23 = try XCTUnwrap(try GroupMemberProofTests.vectors()["grp23"] as? [String: Any])
+        let all = try XCTUnwrap(grp23["forgets"] as? [[String: Any]])
+        XCTAssertEqual(all.count, 8)
+        ChatBadgeBook.installRules()
+        let blockedKey = ChatBadgeBook.blockedKey
+        defer {
+            ChatBadgeBook.blockedKey = blockedKey
+        }
+        let offerClass = try GroupTestBed.appClass("OCTGroupContactPendingOffer",
+                                                   as: OCTGroupContactPendingOffer.Type.self)
+        let otherContactKey = String(repeating: "D0", count: 31) + "4D"
+        let member = bilalKey.lowercased()
+        for one in all {
+            let name = one["name"] as? String ?? ""
+            let ours = one["ours"] as? Bool ?? false
+            let world = try copiesWorld()
+            world.tox.friendKeys = [0: bilalContactKey, 1: otherContactKey]
+            try addContact(key: bilalContactKey, in: world)
+            try addContact(key: otherContactKey, number: 1, in: world)
+            let now = Date().timeIntervalSince1970
+            world.store.noteInvitation(ofContact: bilalContactKey, toGroup: world.chatId, at: now)
+            world.store.save(offerClass.init(groupChatIdHex: world.chatId, memberPublicKeyHex: member,
+                                             memberName: "Bilal", nonceHex: "0123456789abcdef", sentAt: now,
+                                             waiting: false, silent: true, invitedContactPublicKeyHex: bilalContactKey))
+            let event = one["event"] as? String ?? ""
+            switch event {
+                case "groupLeft":
+                    let chat = ours ? world.bed.chat : try otherGroup(in: world).chat
+                    try world.groups.leaveGroupKeepingHistory(in: chat)
+                case "groupDeleted":
+                    let number = ours ? world.bed.group : try otherGroup(in: world).number
+                    try world.groups.leaveGroup(withNumber: number, partMessage: nil)
+                case "contactRemoved", "contactBlocked":
+                    let key = ours ? bilalContactKey : otherContactKey
+                    ChatBadgeBook.blockedKey = { candidate in
+                        return event == "contactBlocked" && candidate.caseInsensitiveCompare(key) == .orderedSame
+                    }
+                    let contact = try XCTUnwrap(contactRow(key, in: world), name)
+                    try world.friendsAPI.remove(unsafeBitCast(contact, to: OCTFriend.self))
+                default:
+                    XCTFail("\(name): an event the test does not know")
+            }
+
+            let expect = try XCTUnwrap(one["expect"] as? [String: Bool], name)
+            XCTAssertEqual(hasInvitation(of: bilalContactKey, in: world), !(expect["record"] ?? false),
+                           "\(name): the record")
+            XCTAssertEqual(world.store.pendingOffer(toMember: member, inGroup: world.chatId, at: now) != nil,
+                           !(expect["offer"] ?? false), "\(name): the offer to a contact")
+        }
+    }
+
     // MARK: - The marks of the chat list (task 19 B, docs/DESIGN-chatlist-badges.md)
 
     /// A member's reaction to our text is a mark with its emoji; a change replaces it, the same again changes nothing, one
@@ -1048,20 +1291,26 @@ final class GroupPacketCopiesTests: XCTestCase {
 
     /// The contact requests that wait from Bilal's key.
     private func requests(in world: CopiesWorld) -> [OCTFriendRequest] {
+        return contactRequests(from: bilalContactKey, in: world)
+    }
+
+    /// The contact requests waiting here from that key.
+    private func contactRequests(from key: String, in world: CopiesWorld) -> [OCTFriendRequest] {
+        let predicate = NSPredicate(format: "publicKey ==[c] %@", key)
         guard let requestClass = NSClassFromString("OCTFriendRequest"),
-              let results = world.bed.realmManager.objects(with: requestClass,
-                                                           predicate: NSPredicate(format: "publicKey ==[c] %@", bilalContactKey)) else {
+              let results = world.bed.realmManager.objects(with: requestClass, predicate: predicate) else {
             return []
         }
         return (0..<results.count).map { unsafeBitCast(results.object(at: $0) as AnyObject, to: OCTFriendRequest.self) }
     }
 
-    private func addContact(key: String, in world: CopiesWorld, online: Bool = false) throws {
+    private func addContact(key: String, number: OCTToxFriendNumber = 0, in world: CopiesWorld,
+                            online: Bool = false) throws {
         let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
         friend.publicKey = key
         friend.nickname = "Bilal"
         friend.name = "Bilal"
-        friend.friendNumber = 0
+        friend.friendNumber = number
         if online {
             friend.connectionStatus = .UDP
             friend.isConnected = true
@@ -1123,6 +1372,58 @@ final class GroupPacketCopiesTests: XCTestCase {
             }
             return packet.nonceHex.lowercased()
         }
+    }
+
+    // 0x63 (GRP-23)
+
+    private func offerToContactPacket(address: String, nonce: String) throws -> Data {
+        return try XCTUnwrap(OCTGroupContactExchange.packet(with: .offerToContact, addressHex: address,
+                                                            nonceHex: nonce))
+    }
+
+    /// The nonces of the offers to a contact (63) that went to Bilal.
+    private func offerToContactNonces(in world: CopiesWorld) -> [String] {
+        return world.tox.contactPackets.compactMap { sent in
+            guard sent.peerId == bilalPeer, let packet = OCTGroupContactExchange.parsePacket(sent.data),
+                  packet.kind == .offerToContact else {
+                return nil
+            }
+            return packet.nonceHex.lowercased()
+        }
+    }
+
+    /// A private packet from Bilal, as toxcore's callback hands it to a start of the app (the offers of a member once a
+    /// minute are kept in memory): every handler before the exchange sees it first, the history for new members among
+    /// them.
+    private func deliverPrivately(_ packet: Data, in world: CopiesWorld) throws {
+        try world.restart()
+        world.impl.tox(world.tox, groupCustomPrivatePacketWithGroupNumber: world.bed.group, peerId: bilalPeer,
+                       data: packet)
+    }
+
+    /// Bilal's packet 162 with `why` and his key in the world's group, once OCTTox let it through, from his friend
+    /// number.
+    private func receiveInviteMember(_ why: UInt8, from friendNumber: OCTToxFriendNumber = 0, in world: CopiesWorld) {
+        world.impl.receiveInviteMember(tox: world.tox, reason: why, groupChatIdHex: world.chatId.uppercased(),
+                                       memberPublicKeyHex: bilalKey, friendNumber: friendNumber)
+    }
+
+    /// Whether the store keeps our record of an invitation of that contact to the world's group.
+    private func hasInvitation(of contactKey: String, in world: CopiesWorld) -> Bool {
+        return world.store.invitation(ofContact: contactKey, toGroup: world.chatId, invitedAt: nil)
+    }
+
+    /// A second group of the bed's Tox, with its chat: one whose events are not the world's group's.
+    private func otherGroup(in world: CopiesWorld) throws -> (number: OCTToxGroupNumber, chat: OCTChat) {
+        var error: NSError?
+        let number = world.bed.tox.groupNew(with: .private, groupName: "Hikes", peerName: "AZ iOS", error: &error)
+        if let error = error {
+            throw error
+        }
+        let chatIdHex = try world.bed.tox.groupChatIdHex(forGroupNumber: number).uppercased()
+        let made = world.bed.realmManager.getOrCreateGroupChat(withGroupNumber: number, chatIdHex: chatIdHex,
+                                                               groupName: "Hikes", privacyState: .private)
+        return (number: number, chat: try XCTUnwrap(made))
     }
 
     // 0x02
@@ -1289,6 +1590,11 @@ private final class CopiesTox: NSObject {
     /// KHANDAQ (SEC-08): the group is connected in toxcore and its members are found by key, as a test asks; else the
     /// bed's Tox answers, as before.
     var connected = false
+    /// KHANDAQ (GRP-23): contacts toxcore knows by friend number, with their keys, as a test sets them; any other
+    /// number is the bed's Tox's.
+    var friendKeys: [OCTToxFriendNumber: String] = [:]
+    /// KHANDAQ (GRP-23): the friend numbers toxcore took an invitation of, in order.
+    private(set) var invited: [OCTToxFriendNumber] = []
     private let real: OCTTox
 
     init(members: MembersTox, real: OCTTox) {
@@ -1342,6 +1648,37 @@ private final class CopiesTox: NSObject {
     /// KHANDAQ (SEC-08): Remove contact of a contact the exchange made; the bed's Tox has no such friend.
     @objc(deleteFriendWithFriendNumber:error:)
     func deleteFriend(friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> Bool {
+        return true
+    }
+
+    @objc(publicKeyFromFriendNumber:error:)
+    func publicKey(friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> String? {
+        if let key = friendKeys[friendNumber] {
+            return key
+        }
+        do {
+            return try real.publicKey(fromFriendNumber: friendNumber)
+        }
+        catch let thrown as NSError {
+            error?.pointee = thrown
+            return nil
+        }
+    }
+
+    /// KHANDAQ (GRP-23): toxcore takes the invitation of a contact a test set; any other goes to the bed's Tox.
+    @objc(groupInviteFriendWithGroupNumber:friendNumber:error:)
+    func inviteFriend(groupNumber: OCTToxGroupNumber, friendNumber: OCTToxFriendNumber, error: NSErrorPointer) -> Bool {
+        guard friendKeys[friendNumber] != nil else {
+            do {
+                try real.groupInviteFriend(withGroupNumber: groupNumber, friendNumber: friendNumber)
+                return true
+            }
+            catch let thrown as NSError {
+                error?.pointee = thrown
+                return false
+            }
+        }
+        invited.append(friendNumber)
         return true
     }
 }

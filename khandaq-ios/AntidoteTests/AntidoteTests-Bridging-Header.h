@@ -1278,6 +1278,38 @@ typedef NS_ENUM(NSInteger, OCTBootstrapFamilies) {
                                  at:(NSTimeInterval)now NS_SWIFT_NAME(deniedAgo(ofMember:inGroup:byContact:at:));
 @end
 
+// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): our record of an invitation of a contact to a group
+// and the offer to a contact (63) it starts, as objcTox keeps them (GroupPacketCopiesTests). objcTox is unchanged by
+// these declarations.
+@interface OCTGroupContactPendingOffer (OfferToContact)
+@property (nonatomic, assign, readonly) BOOL silent;
+@property (nonatomic, copy, readonly, nonnull) NSString *invitedContactPublicKeyHex;
+@property (nonatomic, assign, readonly) OCTGroupContactPacketKind kind;
+- (nonnull instancetype)initWithGroupChatIdHex:(nonnull NSString *)groupChatIdHex
+                            memberPublicKeyHex:(nonnull NSString *)memberPublicKeyHex
+                                    memberName:(nonnull NSString *)memberName
+                                      nonceHex:(nonnull NSString *)nonceHex
+                                        sentAt:(NSTimeInterval)sentAt
+                                       waiting:(BOOL)waiting
+                                        silent:(BOOL)silent
+                    invitedContactPublicKeyHex:(nullable NSString *)invitedContactPublicKeyHex;
+@end
+
+@interface OCTSubmanagerFriendsImpl (OfferToContact)
+- (void)tox:(nonnull id)tox friendRequestWithMessage:(nonnull NSString *)message publicKey:(nonnull NSString *)publicKey
+    NS_SWIFT_NAME(receiveFriendRequest(tox:message:publicKey:));
+@end
+
+@interface OCTGroupContactStore (OfferToContact)
+- (void)noteInvitationOfContact:(nonnull NSString *)contactPublicKeyHex
+                        toGroup:(nonnull NSString *)groupChatIdHex
+                             at:(NSTimeInterval)now NS_SWIFT_NAME(noteInvitation(ofContact:toGroup:at:));
+- (BOOL)invitationOfContact:(nonnull NSString *)contactPublicKeyHex
+                    toGroup:(nonnull NSString *)groupChatIdHex
+                  invitedAt:(nullable NSTimeInterval *)invitedAt
+    NS_SWIFT_NAME(invitation(ofContact:toGroup:invitedAt:));
+@end
+
 // KHANDAQ (PRF-02): the other ways the history of a group serves rows, which never serve a row a backup restored.
 @interface OCTRealmManager (RestoredRows)
 - (nonnull NSArray *)groupNewMemberHistoryRowsForGroupNumber:(uint32_t)groupNumber

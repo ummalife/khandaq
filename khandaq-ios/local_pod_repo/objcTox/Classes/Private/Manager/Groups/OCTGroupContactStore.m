@@ -41,6 +41,12 @@ static NSString *const kOCTGroupContactAnsweredPrefix = @"kqgcans|";
 // contact said no about that member.
 static NSString *const kOCTGroupContactClaimPrefix = @"kqgcclaim|";
 static NSString *const kOCTGroupContactDenialPrefix = @"kqgcdeny|";
+// KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): kqgcoutc|<group>|<member>, an offer to a contact (63)
+// in a row of its own, which a client of before never reads, so that it never goes from one as an offer 61 to a key a
+// contact may have named falsely. One offer per member all the same: writing one row of a member removes the other.
+static NSString *const kOCTGroupContactOutToContactPrefix = @"kqgcoutc|";
+// KHANDAQ (GRP-23): kqgcinv|<group>|<contact>, when toxcore took our invitation of that contact to that group.
+static NSString *const kOCTGroupContactInvitationPrefix = @"kqgcinv|";
 
 static NSString *OCTGroupContactString(NSDictionary *fields, NSString *key)
 {
@@ -69,6 +75,7 @@ static BOOL OCTGroupContactConfirmed(NSDictionary *fields)
                                 sentAt:(NSTimeInterval)sentAt
                                waiting:(BOOL)waiting
                                 silent:(BOOL)silent
+            invitedContactPublicKeyHex:(nullable NSString *)invitedContactPublicKeyHex
 {
     self = [super init];
     if (self) {
@@ -79,8 +86,34 @@ static BOOL OCTGroupContactConfirmed(NSDictionary *fields)
         _sentAt = sentAt;
         _waiting = waiting;
         _silent = silent;
+        _invitedContactPublicKeyHex = [(invitedContactPublicKeyHex ?: @"").uppercaseString copy];
     }
     return self;
+}
+
+- (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
+                    memberPublicKeyHex:(NSString *)memberPublicKeyHex
+                            memberName:(NSString *)memberName
+                              nonceHex:(NSString *)nonceHex
+                                sentAt:(NSTimeInterval)sentAt
+                               waiting:(BOOL)waiting
+                                silent:(BOOL)silent
+{
+    return [self initWithGroupChatIdHex:groupChatIdHex
+                     memberPublicKeyHex:memberPublicKeyHex
+                             memberName:memberName
+                               nonceHex:nonceHex
+                                 sentAt:sentAt
+                                waiting:waiting
+                                 silent:silent
+             invitedContactPublicKeyHex:nil];
+}
+
+- (OCTGroupContactPacketKind)kind
+{
+    return self.invitedContactPublicKeyHex.length > 0
+        ? OCTGroupContactPacketKindOfferToContact
+        : OCTGroupContactPacketKindOffer;
 }
 
 - (instancetype)initWithGroupChatIdHex:(NSString *)groupChatIdHex
@@ -256,17 +289,65 @@ static BOOL OCTGroupContactConfirmed(NSDictionary *fields)
     if (fields == nil) {
         return nil;
     }
-    OCTGroupContactPendingOffer *offer = [[OCTGroupContactPendingOffer alloc] initWithGroupChatIdHex:OCTGroupContactString(fields, @"g")
-                                                                                  memberPublicKeyHex:OCTGroupContactString(fields, @"k")
-                                                                                          memberName:OCTGroupContactString(fields, @"n")
-                                                                                            nonceHex:OCTGroupContactString(fields, @"o")
-                                                                                              sentAt:OCTGroupContactTime(fields, @"t")
-                                                                                             waiting:OCTGroupContactTime(fields, @"w") > 0
-                                                                                              silent:OCTGroupContactTime(fields, @"q") > 0];
+    OCTGroupContactPendingOffer *offer = [[OCTGroupContactPendingOffer alloc]
+            initWithGroupChatIdHex:OCTGroupContactString(fields, @"g")
+                memberPublicKeyHex:OCTGroupContactString(fields, @"k")
+                        memberName:OCTGroupContactString(fields, @"n")
+                          nonceHex:OCTGroupContactString(fields, @"o")
+                            sentAt:OCTGroupContactTime(fields, @"t")
+                           waiting:OCTGroupContactTime(fields, @"w") > 0
+                            silent:OCTGroupContactTime(fields, @"q") > 0
+        invitedContactPublicKeyHex:OCTGroupContactString(fields, @"c")];
     if (offer.groupChatIdHex.length != 64 || offer.memberPublicKeyHex.length != 64 || offer.nonceHex.length != 16) {
         return nil;
     }
     return offer;
+}
+
+/// The rows of the offers we sent: those of Add to contacts and of section 7, then those to a contact (GRP-23).
++ (NSArray<NSString *> *)pendingOfferPrefixes
+{
+    return @[kOCTGroupContactOutPrefix, kOCTGroupContactOutToContactPrefix];
+}
+
++ (NSString *)pendingOfferKeyOfOffer:(OCTGroupContactPendingOffer *)offer
+{
+    NSString *prefix = offer.kind == OCTGroupContactPacketKindOfferToContact
+        ? kOCTGroupContactOutToContactPrefix
+        : kOCTGroupContactOutPrefix;
+    return [self memberKeyWithPrefix:prefix member:offer.memberPublicKeyHex group:offer.groupChatIdHex];
+}
+
+/// The key of the row that holds our offer to that member of that group, of either kind, and its fields; nil for none.
+/// The caller holds the lock.
+- (nullable NSString *)pendingOfferKeyForMember:(NSString *)memberPublicKeyHex
+                                        inGroup:(NSString *)groupChatIdHex
+                                         fields:(NSDictionary *_Nullable *_Nullable)fields
+{
+    for (NSString *prefix in [OCTGroupContactStore pendingOfferPrefixes]) {
+        NSString *key = [OCTGroupContactStore memberKeyWithPrefix:prefix
+                                                           member:memberPublicKeyHex
+                                                            group:groupChatIdHex];
+        NSDictionary *found = [self fieldsForKey:key];
+        if (found != nil) {
+            if (fields) {
+                *fields = found;
+            }
+            return key;
+        }
+    }
+    return nil;
+}
+
+/// The rows of the offers we sent, of both kinds: of that group (its chat id and "|"), or of every group for "".
+- (NSDictionary<NSString *, NSString *> *)pendingOfferRowsWithGroupPrefix:(NSString *)groupPrefix
+{
+    NSMutableDictionary<NSString *, NSString *> *rows = [NSMutableDictionary dictionary];
+    for (NSString *prefix in [OCTGroupContactStore pendingOfferPrefixes]) {
+        NSString *rowPrefix = [prefix stringByAppendingString:groupPrefix];
+        [rows addEntriesFromDictionary:[self.realmManager ngcValuesWithKeyPrefix:rowPrefix]];
+    }
+    return rows;
 }
 
 + (BOOL)isAlive:(OCTGroupContactPendingOffer *)offer at:(NSTimeInterval)now
@@ -289,10 +370,17 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
 
 - (void)savePendingOffer:(OCTGroupContactPendingOffer *)offer
 {
-    NSString *key = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactOutPrefix
-                                                       member:offer.memberPublicKeyHex
-                                                        group:offer.groupChatIdHex];
+    NSString *key = [OCTGroupContactStore pendingOfferKeyOfOffer:offer];
     @synchronized(OCTGroupContactPendingOffersLock()) {
+        // One offer per member: the row of the other kind goes (GRP-23).
+        for (NSString *prefix in [OCTGroupContactStore pendingOfferPrefixes]) {
+            NSString *other = [OCTGroupContactStore memberKeyWithPrefix:prefix
+                                                                 member:offer.memberPublicKeyHex
+                                                                  group:offer.groupChatIdHex];
+            if (! [other isEqualToString:key]) {
+                [self.realmManager removeNgcValueForKey:other];
+            }
+        }
         [self writePendingOffer:offer forKey:key];
     }
 }
@@ -314,6 +402,9 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
     if (offer.silent) {
         fields[@"q"] = @1;
     }
+    if (offer.invitedContactPublicKeyHex.length > 0) {
+        fields[@"c"] = offer.invitedContactPublicKeyHex;
+    }
     [self write:fields forKey:key];
 }
 
@@ -324,9 +415,10 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
 {
     NSString *member = memberPublicKeyHex.lowercaseString;
     NSString *group = groupChatIdHex.lowercaseString;
-    NSString *key = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactOutPrefix member:member group:group];
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[self fieldsForKey:key]];
+        NSDictionary *fields = nil;
+        NSString *key = [self pendingOfferKeyForMember:member inGroup:group fields:&fields];
+        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:fields];
         if (offer == nil) {
             return nil;
         }
@@ -353,10 +445,14 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
         return nil;
     }
     @synchronized(OCTGroupContactPendingOffersLock()) {
+        // KHANDAQ (GRP-23, section 13): only an offer 61 asked its member to become a contact. A request marked with
+        // the nonce of an offer to a contact (63, kqgcoutc) is an ordinary request, and that offer stays for its
+        // accept.
         NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactOutPrefix];
         for (NSString *key in rows) {
             OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[OCTGroupContactStore fieldsFromValue:rows[key]]];
-            if (offer == nil || offer.waiting || ! [offer.nonceHex isEqualToString:wanted]) {
+            if (offer == nil || offer.waiting || offer.kind != OCTGroupContactPacketKindOffer
+                || ! [offer.nonceHex isEqualToString:wanted]) {
                 continue;
             }
             [self.realmManager removeNgcValueForKey:key];
@@ -369,9 +465,11 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
 - (void)removePendingOfferToMember:(NSString *)memberPublicKeyHex inGroup:(NSString *)groupChatIdHex
 {
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        [self.realmManager removeNgcValueForKey:[OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactOutPrefix
-                                                                                   member:memberPublicKeyHex
-                                                                                    group:groupChatIdHex]];
+        for (NSString *prefix in [OCTGroupContactStore pendingOfferPrefixes]) {
+            [self.realmManager removeNgcValueForKey:[OCTGroupContactStore memberKeyWithPrefix:prefix
+                                                                                       member:memberPublicKeyHex
+                                                                                        group:groupChatIdHex]];
+        }
     }
 }
 
@@ -379,9 +477,10 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
                                                        inGroup:(NSString *)groupChatIdHex
                                                             at:(NSTimeInterval)now
 {
-    NSString *key = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactOutPrefix member:memberPublicKeyHex group:groupChatIdHex];
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[self fieldsForKey:key]];
+        NSDictionary *fields = nil;
+        NSString *key = [self pendingOfferKeyForMember:memberPublicKeyHex inGroup:groupChatIdHex fields:&fields];
+        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:fields];
         if (offer != nil && ! [OCTGroupContactStore isAlive:offer at:now]) {
             [self.realmManager removeNgcValueForKey:key];
             return nil;
@@ -392,10 +491,10 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
 
 - (NSArray<OCTGroupContactPendingOffer *> *)pendingOffersInGroup:(NSString *)groupChatIdHex at:(NSTimeInterval)now
 {
-    NSString *prefix = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactOutPrefix, groupChatIdHex.lowercaseString];
+    NSString *groupPrefix = [groupChatIdHex.lowercaseString stringByAppendingString:@"|"];
     NSMutableArray<OCTGroupContactPendingOffer *> *offers = [NSMutableArray array];
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
+        NSDictionary<NSString *, NSString *> *rows = [self pendingOfferRowsWithGroupPrefix:groupPrefix];
         for (NSString *key in rows) {
             OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[OCTGroupContactStore fieldsFromValue:rows[key]]];
             if (offer == nil) {
@@ -416,32 +515,133 @@ static NSObject *OCTGroupContactPendingOffersLock(void)
                             nonceHex:(NSString *)nonceHex
                               sentAt:(NSTimeInterval)sentAt
 {
-    NSString *key = [OCTGroupContactStore memberKeyWithPrefix:kOCTGroupContactOutPrefix member:memberPublicKeyHex group:groupChatIdHex];
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[self fieldsForKey:key]];
+        NSDictionary *fields = nil;
+        NSString *key = [self pendingOfferKeyForMember:memberPublicKeyHex inGroup:groupChatIdHex fields:&fields];
+        OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:fields];
         if (offer == nil || ! offer.waiting || ! [offer.nonceHex isEqualToString:nonceHex.lowercaseString]) {
             return NO;
         }
-        [self writePendingOffer:[[OCTGroupContactPendingOffer alloc] initWithGroupChatIdHex:offer.groupChatIdHex
-                                                                         memberPublicKeyHex:offer.memberPublicKeyHex
-                                                                                 memberName:offer.memberName
-                                                                                   nonceHex:offer.nonceHex
-                                                                                     sentAt:sentAt
-                                                                                    waiting:NO
-                                                                                     silent:offer.silent]
-                         forKey:key];
+        OCTGroupContactPendingOffer *sent = [[OCTGroupContactPendingOffer alloc]
+                initWithGroupChatIdHex:offer.groupChatIdHex
+                    memberPublicKeyHex:offer.memberPublicKeyHex
+                            memberName:offer.memberName
+                              nonceHex:offer.nonceHex
+                                sentAt:sentAt
+                               waiting:NO
+                                silent:offer.silent
+            invitedContactPublicKeyHex:offer.invitedContactPublicKeyHex];
+        [self writePendingOffer:sent forKey:key];
         return YES;
     }
 }
 
 - (void)removeWaitingOffersInGroup:(NSString *)groupChatIdHex
 {
-    NSString *prefix = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactOutPrefix, groupChatIdHex.lowercaseString];
+    NSString *groupPrefix = [groupChatIdHex.lowercaseString stringByAppendingString:@"|"];
     @synchronized(OCTGroupContactPendingOffersLock()) {
-        NSDictionary<NSString *, NSString *> *rows = [self.realmManager ngcValuesWithKeyPrefix:prefix];
+        NSDictionary<NSString *, NSString *> *rows = [self pendingOfferRowsWithGroupPrefix:groupPrefix];
         for (NSString *key in rows) {
             OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:[OCTGroupContactStore fieldsFromValue:rows[key]]];
             if (offer.waiting) {
+                [self.realmManager removeNgcValueForKey:key];
+            }
+        }
+    }
+}
+
+#pragma mark - Our invitations of contacts (GRP-23)
+
++ (nullable NSString *)invitationKeyOfContact:(NSString *)contactPublicKeyHex toGroup:(NSString *)groupChatIdHex
+{
+    if (contactPublicKeyHex.length != 64 || groupChatIdHex.length != 64) {
+        return nil;
+    }
+    return [NSString stringWithFormat:@"%@%@|%@", kOCTGroupContactInvitationPrefix, groupChatIdHex.lowercaseString,
+            contactPublicKeyHex.uppercaseString];
+}
+
+- (void)noteInvitationOfContact:(NSString *)contactPublicKeyHex
+                        toGroup:(NSString *)groupChatIdHex
+                             at:(NSTimeInterval)now
+{
+    NSString *key = [OCTGroupContactStore invitationKeyOfContact:contactPublicKeyHex toGroup:groupChatIdHex];
+    if (key == nil) {
+        return;
+    }
+    @synchronized(OCTGroupContactPendingOffersLock()) {
+        // The records that can start nothing any more go; they are of this device alone, and a few at most.
+        NSDictionary<NSString *, NSString *> *rows =
+            [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactInvitationPrefix];
+        for (NSString *old in rows) {
+            const NSTimeInterval at = rows[old].doubleValue;
+            if (at <= 0 || now - at >= kOCTGroupMemberProofInvitationLifetime) {
+                [self.realmManager removeNgcValueForKey:old];
+            }
+        }
+        [self.realmManager setNgcValue:[NSString stringWithFormat:@"%.6f", now] forKey:key];
+    }
+}
+
+- (BOOL)invitationOfContact:(NSString *)contactPublicKeyHex
+                    toGroup:(NSString *)groupChatIdHex
+                  invitedAt:(nullable NSTimeInterval *)invitedAt
+{
+    NSString *key = [OCTGroupContactStore invitationKeyOfContact:contactPublicKeyHex toGroup:groupChatIdHex];
+    NSString *value = key != nil ? [self.realmManager ngcValueForKey:key] : nil;
+    if (value.length == 0) {
+        return NO;
+    }
+    if (invitedAt) {
+        *invitedAt = value.doubleValue;
+    }
+    return YES;
+}
+
+- (void)removeInvitationOfContact:(NSString *)contactPublicKeyHex toGroup:(NSString *)groupChatIdHex
+{
+    NSString *key = [OCTGroupContactStore invitationKeyOfContact:contactPublicKeyHex toGroup:groupChatIdHex];
+    if (key != nil) {
+        [self.realmManager removeNgcValueForKey:key];
+    }
+}
+
+- (void)forgetInvitationsInGroup:(NSString *)groupChatIdHex
+{
+    if (groupChatIdHex.length != 64) {
+        return;
+    }
+    NSString *group = groupChatIdHex.lowercaseString;
+    @synchronized(OCTGroupContactPendingOffersLock()) {
+        NSString *records = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactInvitationPrefix, group];
+        NSString *offers = [NSString stringWithFormat:@"%@%@|", kOCTGroupContactOutToContactPrefix, group];
+        for (NSString *prefix in @[records, offers]) {
+            for (NSString *key in [[self.realmManager ngcValuesWithKeyPrefix:prefix] allKeys]) {
+                [self.realmManager removeNgcValueForKey:key];
+            }
+        }
+    }
+}
+
+- (void)forgetInvitationsOfContact:(NSString *)contactPublicKeyHex
+{
+    if (contactPublicKeyHex.length != 64) {
+        return;
+    }
+    NSString *contact = contactPublicKeyHex.uppercaseString;
+    NSString *suffix = [@"|" stringByAppendingString:contact];
+    @synchronized(OCTGroupContactPendingOffersLock()) {
+        for (NSString *key in [[self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactInvitationPrefix] allKeys]) {
+            if ([key hasSuffix:suffix]) {
+                [self.realmManager removeNgcValueForKey:key];
+            }
+        }
+        NSDictionary<NSString *, NSString *> *rows =
+            [self.realmManager ngcValuesWithKeyPrefix:kOCTGroupContactOutToContactPrefix];
+        for (NSString *key in rows) {
+            NSDictionary *fields = [OCTGroupContactStore fieldsFromValue:rows[key]];
+            OCTGroupContactPendingOffer *offer = [OCTGroupContactStore pendingOfferFromFields:fields];
+            if (offer == nil || [offer.invitedContactPublicKeyHex isEqualToString:contact]) {
                 [self.realmManager removeNgcValueForKey:key];
             }
         }

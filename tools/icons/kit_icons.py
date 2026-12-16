@@ -4,7 +4,8 @@
 Reads monochrome SVG icons (Lucide and the kit's own marks) and writes Android VectorDrawables, or a
 normalised SVG: one path per shape with every presentation attribute spelled out, the input for an iOS
 asset catalog or a Qt resource. design/system/build.py imports this module to write the Android
-drawables; the command line is for trying a file and for the checks. Only the standard library.
+drawables and the iOS image sets; the command line is for trying a file and for the checks. Only the
+standard library.
 
 Usage:
     kit_icons.py android SVG... --out DIR [--prefix kq_ic_] [--stroke W] [--tint ?attr/kqInk] [--mirror NAME,...]
@@ -675,6 +676,34 @@ def android_drawables(path=CATALOG):
     return result
 
 
+def ios_image_sets(path=CATALOG):
+    """[{asset, icon, source, mirrored, kind, ink}] for every image set iOS ships from the set: each icon as
+    <prefix><name> (kind icon), the older names the catalog keeps (ios.keep: asset -> icon), and the brand
+    marks (kind brand). Each is a template image in black that the view's tint colours."""
+    catalog = load_catalog(path)
+    ios = catalog.get("ios", {})
+    prefix = ios.get("prefix", "kq-")
+    icons = {name: (source, mirrored) for name, source, mirrored in catalog_icons(path)}
+    result = [{"asset": prefix + name, "icon": name, "source": source, "mirrored": mirrored, "kind": "icon",
+               "ink": None} for name, (source, mirrored) in icons.items()]
+    for asset, name in ios.get("keep", {}).items():
+        if name not in icons:
+            raise IconError(f"ios: {asset} names {name}, which the set does not ship")
+        source, mirrored = icons[name]
+        result.append({"asset": asset, "icon": name, "source": source, "mirrored": mirrored, "kind": "keep",
+                       "ink": None})
+    for mark in brand_marks(path):
+        result.append({"asset": mark["ios"], "icon": mark["name"], "source": mark["source"], "mirrored": False,
+                       "kind": "brand", "ink": mark["ink"]})
+    for item in result:
+        if not re.fullmatch(r"[a-z][a-z0-9-]*", item["asset"]):
+            raise IconError(f"ios: {item['asset']} is not a valid image set name")
+    assets = [item["asset"] for item in result]
+    if len(set(assets)) != len(assets):
+        raise IconError("ios: two image sets share a name")
+    return result
+
+
 def check_kit(kit):
     """Problems between the sources here and an unpacked kit; an empty list when they agree."""
     kit = Path(kit)
@@ -830,6 +859,10 @@ def self_test():
     for mark in brand_marks():
         vector_drawable(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour=mark["colour"])
         normalised_svg(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour="#000000")
+    sets = {item["asset"]: item for item in ios_image_sets()}
+    assert sets["kq-trash"]["icon"] == "trash-2" and sets["kq-reply"]["mirrored"] and not sets["kq-x"]["mirrored"]
+    assert {item["asset"] for item in sets.values() if item["kind"] == "icon"} == {
+        "kq-" + name for name, _, _ in catalog_icons()}
     print("kit_icons self-test: ok")
 
 

@@ -219,6 +219,11 @@
   "brand": {
     "mark": {"source": "brand/mark.svg", "role": "The Khandaq mark (call and waiting screens, About)", "ink": "#066755", "android": "kq_brand_mark", "ios": "kq-brand-mark", "colour": "?attr/kqAccent"}
   },
+  "ios": {
+    "about": "iOS draws every icon as the template image set <prefix><name> of Images.xcassets/Air (design/system/build.py), mirrored in right-to-left layouts where the kit mirrors it. keep: older names of the app that stay, drawn as the named icon.",
+    "prefix": "kq-",
+    "keep": {"kq-alert": "circle-alert", "kq-check-double": "check-check", "kq-more": "ellipsis", "kq-refresh": "refresh-cw", "kq-scan": "scan-qr-code", "kq-trash": "trash-2"}
+  },
   "android": {
     "about": "Android draws every icon as res/drawable/<prefix><name> (design/system/build.py). keep: older names of the app that stay, drawn as the named icon; swap: older drawables redrawn in place, with their own tint.",
     "prefix": "kq_ic_",

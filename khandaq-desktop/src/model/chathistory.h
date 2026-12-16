@@ -315,6 +315,13 @@ public:
      */
     void setAutoDelete(Air::AutoDelete::People* people);
     /**
+     * KHANDAQ (17.12.2026, CNT-12, GRP-06): Clear history takes from the disk the files of the
+     * conversation that go with it (Air::ChatFiles::goesWithChat), by mediaRoot, where the app keeps
+     * its copies (Spaces::mediaRoot); letGo, for one right before it goes, as a group deleted has it.
+     * Not told: its files stay.
+     */
+    void setFilesGo(const QString& mediaRoot, std::function<void(const QString&)> letGo);
+    /**
      * KHANDAQ (task 31): a message of this chat as auto-delete names it: of a group under the key
      * "G:" and its id (People::groupChat), a text by its id followed by 28 zero bytes
      * (Air::AutoDelete::textAnchor); ours when author is our key here. arrivedMs: when it came.
@@ -663,6 +670,9 @@ private:
     /** KHANDAQ (task 19 B, 03.12.2026): setBadgeBook. */
     ChatBadgeBook* badgeBook = nullptr;
     Air::AutoDelete::People* autoDelete = nullptr;
+    /** KHANDAQ (17.12.2026): setFilesGo. */
+    QString filesMediaRoot;
+    std::function<void(const QString&)> fileLetGo;
     std::function<ToxPk()> badgeSelfKey;
     std::function<bool(qint64)> badgeUnseenAt;
     /** A conversation between two people, not a group. */

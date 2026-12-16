@@ -46,7 +46,8 @@ bool goesWithChat(const History::ChatFile& file, const QString& mediaRoot)
 }
 
 QStringList removeGone(History& history, const ChatId& chatId,
-                       const QVector<History::ChatFile>& files, const QString& mediaRoot)
+                       const QVector<History::ChatFile>& files, const QString& mediaRoot,
+                       const std::function<void(const QString&)>& letGo)
 {
     QStringList removed;
     if (files.isEmpty() || !history.isValid() || history.historyExists(chatId)) {
@@ -56,6 +57,9 @@ QStringList removeGone(History& history, const ChatId& chatId,
         if (removed.contains(file.filePath) || !goesWithChat(file, mediaRoot)
             || history.keepsFileElsewhere(file.filePath, chatId, file.fileId)) {
             continue;
+        }
+        if (letGo) {
+            letGo(file.filePath);
         }
         if (QFile::remove(file.filePath) || !QFileInfo::exists(file.filePath)) {
             removed.append(file.filePath);

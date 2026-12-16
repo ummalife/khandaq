@@ -49,9 +49,9 @@ public class AirEntryMetaLayout extends LinearLayout
     static final int GAP_TO_TEXT_DP = 8;
     /** Between the pieces of the meta: the edited word, the time and the mark. */
     static final int GAP_IN_META_DP = 4;
-    /** The padding of a bubble, which what stands under its picture keeps. */
+    /** The padding of a bubble, which what stands under its picture keeps (redesign v2: 12 by 9). */
     static final int UNDER_PICTURE_SIDE_DP = 12;
-    static final int UNDER_PICTURE_BOTTOM_DP = 8;
+    static final int UNDER_PICTURE_BOTTOM_DP = 9;
     /** The plate of the meta over a picture: from the picture's bottom and end edge, and its padding. */
     static final int MEDIA_PLATE_INSET_DP = 6;
     static final int MEDIA_PLATE_SIDE_DP = 6;

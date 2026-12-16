@@ -622,10 +622,11 @@ final class AirTranscript
             views.edited.setTextColor(meta);
         }
         // KHANDAQ (task 16, stage 4): the uses of the message size around the words (message-meta, forward-line,
-        // author-name), on every bind, so a list bound after a choice shows it.
-        useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        // author-name), on every bind, so a list bound after a choice shows it. Redesign v2: the meta in Android's own
+        // role `time` (12/15.6, font.android-role), no longer the caption.
+        useSize(views.time, R.dimen.kq_text_time, R.dimen.kq_line_time);
         useOwnFace(views.time, KqType.REGULAR);
-        useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        useSize(views.edited, R.dimen.kq_text_time, R.dimen.kq_line_time);
         useOwnFace(views.edited, KqType.REGULAR);
         useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);
         useOwnFace(views.forward, KqType.MEDIUM);
@@ -974,14 +975,15 @@ final class AirTranscript
         final Context context = mark.getContext();
         final int icon;
         final int tint;
+        // KHANDAQ (redesign v2): "On its way" and the faint clock are the kit's clock-3.
         switch (status)
         {
             case TRANSIT:
-                icon = R.drawable.kq_ic_clock;
+                icon = R.drawable.kq_ic_clock_3;
                 tint = transit;
                 break;
             case SENDING:
-                icon = R.drawable.kq_ic_clock;
+                icon = R.drawable.kq_ic_clock_3;
                 tint = checks;
                 break;
             case SENT:

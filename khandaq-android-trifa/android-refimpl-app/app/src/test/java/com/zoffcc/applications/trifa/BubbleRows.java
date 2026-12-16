@@ -32,7 +32,8 @@ final class BubbleRows
     /** The words of a message, and their bubble at the margin of the log. */
     static final int WORDS_WIDTH = 100;
     static final int WORDS_HEIGHT = 20;
-    static final Rect BUBBLE = new Rect(8, 0, 8 + WORDS_WIDTH + 24, WORDS_HEIGHT + 16);
+    static final Rect BUBBLE = new Rect(8, 0, 8 + WORDS_WIDTH + 2 * AirBubbleLayout.SIDE_DP,
+                                        WORDS_HEIGHT + 2 * AirBubbleLayout.VERTICAL_DP);
     /** A frame of the screen. */
     private static final Duration FRAME = Duration.ofMillis(16);
 

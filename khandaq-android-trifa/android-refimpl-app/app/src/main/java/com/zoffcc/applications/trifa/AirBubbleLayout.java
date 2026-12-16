@@ -47,8 +47,9 @@ import androidx.annotation.Nullable;
  */
 public class AirBubbleLayout extends LinearLayout
 {
+    /** The padding of a bubble (redesign v2: the tokens {@code spacing.bubble-inline} and {@code bubble-block}). */
     static final int SIDE_DP = 12;
-    static final int VERTICAL_DP = 8;
+    static final int VERTICAL_DP = 9;
     /** After the author's name; after a note, a forwarded line and a quote. */
     static final int AFTER_NAME_DP = 2;
     static final int AFTER_LINE_DP = 4;

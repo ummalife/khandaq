@@ -176,11 +176,12 @@ public class AirBubbleRowTest
     }
 
     @Test
-    public void the_widest_bubble_is_four_fifths_of_the_column_and_all_of_it_at_the_accessibility_sizes()
+    public void the_widest_bubble_is_its_share_of_the_column_and_all_of_it_at_the_accessibility_sizes()
     {
         final Row r = row(1000, 1f, false);
         layOut(r, LOG);
-        assertEquals(288, r.row.bubbleBox().width());
+        // Redesign v2 (16.12.2026): 0.94 of the column (four fifths before).
+        assertEquals(LOG * AirBubbleWidth.COLUMN_SHARE_PER_MILLE / 1000, r.row.bubbleBox().width());
         final Row large = row(1000, 1.3f, false);
         layOut(large, LOG);
         assertEquals(LOG - 2 * MARGIN, large.row.bubbleBox().width());
@@ -199,11 +200,11 @@ public class AirBubbleRowTest
         r.row.setGapAbove(8);
         layOut(r, LOG);
         assertEquals(8, r.row.bubbleBox().top);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
         r.row.setGapAbove(2);
         layOut(r, LOG);
         assertEquals(2, r.row.bubbleBox().top);
-        assertEquals(2 + 36, r.row.getHeight());
+        assertEquals(2 + 38, r.row.getHeight());
     }
 
     @Test
@@ -213,8 +214,8 @@ public class AirBubbleRowTest
         r.reactions.setVisibility(View.VISIBLE);
         r.row.setSide(AirBubbleRow.Side.START);
         layOut(r, LOG);
-        assertEquals(36, r.row.bubbleBox().bottom);
-        assertEquals(36, r.body.getTop() + r.reactions.getTop());
+        assertEquals(38, r.row.bubbleBox().bottom);
+        assertEquals(38, r.body.getTop() + r.reactions.getTop());
         assertEquals(MARGIN, r.body.getLeft() + r.reactions.getLeft());
         r.row.setSide(AirBubbleRow.Side.END);
         layOut(r, LOG);
@@ -265,10 +266,10 @@ public class AirBubbleRowTest
         r.row.setSide(AirBubbleRow.Side.START);
         r.row.setGapAbove(8);
         layOut(r, LOG);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
         r.tile.setVisibility(View.GONE);
         layOut(r, LOG);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
     }
 
     // ---- what arrives ----

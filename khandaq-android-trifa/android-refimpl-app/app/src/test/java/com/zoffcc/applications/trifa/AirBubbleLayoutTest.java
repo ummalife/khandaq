@@ -153,17 +153,17 @@ public class AirBubbleLayoutTest
     // ---- padding, gaps and width ----
 
     @Test
-    public void a_bubble_is_as_wide_as_its_content_with_12_at_its_sides_and_8_over_and_under_it()
+    public void a_bubble_is_as_wide_as_its_content_with_12_at_its_sides_and_9_over_and_under_it()
     {
         final AirBubbleLayout bubble = bubble();
         final Block words = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
         assertEquals(124, bubble.getWidth());
-        assertEquals(36, bubble.getHeight());
+        assertEquals(38, bubble.getHeight());
         assertEquals(12, words.getLeft());
-        assertEquals(8, words.getTop());
+        assertEquals(9, words.getTop());
         // What its ground fills is all of it.
-        assertEquals(new Rect(0, 0, 124, 36), bubble.groundBox());
+        assertEquals(new Rect(0, 0, 124, 38), bubble.groundBox());
     }
 
     @Test
@@ -186,12 +186,12 @@ public class AirBubbleLayoutTest
         final Block quote = add(bubble, R.id.chat_reply_quote_block, 90, 30);
         final Block words = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
-        assertEquals(8, name.getTop());
+        assertEquals(9, name.getTop());
         assertEquals(name.getBottom() + 2, note.getTop());
         assertEquals(note.getBottom() + 4, forward.getTop());
         assertEquals(forward.getBottom() + 4, quote.getTop());
         assertEquals(quote.getBottom() + 4, words.getTop());
-        assertEquals(words.getBottom() + 8, bubble.getHeight());
+        assertEquals(words.getBottom() + 9, bubble.getHeight());
         // A name is as wide as its words; the plate of a quote has the width of the bubble.
         assertEquals(80, name.getWidth());
         assertEquals(100, quote.getWidth());
@@ -295,7 +295,7 @@ public class AirBubbleLayoutTest
         final AirEntryMetaLayout frame = pictured(bubble, new View(context), 200, 150, true);
         layOut(bubble);
         assertEquals(12, name.getLeft());
-        assertEquals(8, name.getTop());
+        assertEquals(9, name.getTop());
         assertEquals(12, quote.getLeft());
         assertEquals(176, quote.getWidth());
         assertEquals(0, frame.getLeft());
@@ -319,13 +319,13 @@ public class AirBubbleLayoutTest
         assertEquals(WIDEST, map.getWidth());
         assertEquals(0, map.getTop());
         assertEquals(140, map.getHeight());
-        assertEquals(140 + 8, frame.getTop());
+        assertEquals(140 + 9, frame.getTop());
         assertEquals(12, frame.getLeft());
-        assertEquals(frame.getBottom() + 8, bubble.getHeight());
+        assertEquals(frame.getBottom() + 9, bubble.getHeight());
         // A map that is gone leaves a text.
         map.setVisibility(View.GONE);
         layOut(bubble);
-        assertEquals(8, frame.getTop());
+        assertEquals(9, frame.getTop());
         assertTrue(bubble.getWidth() < WIDEST);
     }
 
@@ -383,8 +383,8 @@ public class AirBubbleLayoutTest
         assertEquals(0, Color.alpha(drawn.getPixel(0, 0)));
         assertEquals(0, Color.alpha(drawn.getPixel(123, 0)));
         // No border and no shadow: the edge is the fill, what is outside is nothing.
-        assertEquals(FILL, drawn.getPixel(3, 56));
-        assertEquals(0, Color.alpha(drawn.getPixel(120, 56)));
+        assertEquals(FILL, drawn.getPixel(3, bubble.getHeight() - 4));
+        assertEquals(0, Color.alpha(drawn.getPixel(120, bubble.getHeight() - 4)));
     }
 
     private static Bitmap draw(final View view)
@@ -603,7 +603,7 @@ public class AirBubbleLayoutTest
         bubble.setBackgroundResource(0);
         layOut(bubble);
         assertEquals(124, bubble.getWidth());
-        assertEquals(36, bubble.getHeight());
+        assertEquals(38, bubble.getHeight());
         assertEquals(FILL, draw(bubble).getPixel(62, 4));
     }
 }

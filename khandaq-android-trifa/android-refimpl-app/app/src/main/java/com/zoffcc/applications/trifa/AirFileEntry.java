@@ -931,7 +931,7 @@ final class AirFileEntry
             // The old time style comes off: a caption in tabular figures, in the meta of the bubble (stand).
             v.time.setTextAppearance(R.style.TextAppearance_KQ_Caption);
             // KHANDAQ (task 16, stage 4): message-meta, a use of the message size.
-            AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+            AirTranscript.useSize(v.time, R.dimen.kq_text_time, R.dimen.kq_line_time);
             AirTranscript.useOwnFace(v.time, KqType.REGULAR);
             v.time.setFontFeatureSettings("tnum");
             v.time.setBackground(null);

@@ -720,8 +720,9 @@ public class HelperMessageSeenTest
         final String marks = bare(method(read(JAVA + "AirTranscript.java"),
                                          "    private static void setMarkIcon(final ImageView mark, final "
                                          + "AirConversationModel.EntryStatus status,\n"));
-        assertTrue(marks.contains(bare("case TRANSIT: icon = R.drawable.kq_ic_clock; tint = transit;")));
-        assertTrue(marks.contains(bare("case SENDING: icon = R.drawable.kq_ic_clock; tint = checks;")));
+        // Redesign v2 (16.12.2026, ICONS.md): the kit's clock-3.
+        assertTrue(marks.contains(bare("case TRANSIT: icon = R.drawable.kq_ic_clock_3; tint = transit;")));
+        assertTrue(marks.contains(bare("case SENDING: icon = R.drawable.kq_ic_clock_3; tint = checks;")));
         assertTrue(marks.contains(bare("case SENT: icon = R.drawable.kq_ic_check; tint = checks;")));
         assertTrue(marks.contains(bare("case DELIVERED: icon = R.drawable.kq_ic_check_double; tint = checks;")));
         assertTrue(marks.contains(bare("case SEEN: icon = R.drawable.kq_ic_check_double; tint = seen;")));

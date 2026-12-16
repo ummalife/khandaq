@@ -12,6 +12,13 @@ final class AirBubbleWidth
     /** The size a message has by default, which the measure of a bubble is for. */
     static final int DEFAULT_MESSAGE_SIZE_DP = 16;
 
+    /**
+     * The share of the column the widest bubble takes, in thousandths: the token {@code ratio.bubble-width} (redesign
+     * v2, 16.12.2026: 0.94; it was 0.8). Held here, as the paddings of a bubble are, so a row is measured without a
+     * resource read; AirBubbleTokensTest holds it to the generated {@code kq_ratio_bubble_width}.
+     */
+    static final int COLUMN_SHARE_PER_MILLE = 940;
+
     private AirBubbleWidth()
     {
     }
@@ -27,10 +34,10 @@ final class AirBubbleWidth
     }
 
     /**
-     * The widest bubble: the smaller of 0.8 of the column, rounded down, and {@code bubbleMeasure} (520 at the default
-     * message size, in proportion with a larger or smaller one); the tile beside it is not counted, only left its room
-     * ({@code tileRoom}) where the column is too narrow for both. At the accessibility text sizes the whole column
-     * between its margins.
+     * The widest bubble: the smaller of its share of the column ({@link #COLUMN_SHARE_PER_MILLE}), rounded down, and
+     * {@code bubbleMeasure} (520 at the default message size, in proportion with a larger or smaller one); the tile
+     * beside it is not counted, only left its room ({@code tileRoom}) where the column is too narrow for both. At the
+     * accessibility text sizes the whole column between its margins.
      */
     static int widest(final int column, final int margin, final int tileRoom, final int bubbleMeasure,
                       final float fontScale)
@@ -40,7 +47,8 @@ final class AirBubbleWidth
         {
             return room;
         }
-        return Math.min(room, Math.min(column * 4 / 5, bubbleMeasure));
+        final int share = (int) ((long) column * COLUMN_SHARE_PER_MILLE / 1000L);
+        return Math.min(room, Math.min(share, bubbleMeasure));
     }
 
     /** {@code measure}, which is for a message {@code defaultSize} tall, for one {@code size} tall. */

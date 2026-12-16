@@ -333,7 +333,7 @@ public class AirBubbleCallTest
         {
             final AirBubbleRun.Answer answer = AirBubbles.answer(rows, at, rows.key(at), AirTranscript.ours(log[at]),
                                                                  AirUnreadMark.NONE, TimeZone.getTimeZone("UTC"),
-                                                                 new AirBubbleRun.Sizes(16, 6, 2, 8));
+                                                                 new AirBubbleRun.Sizes(16, 6, 16, 2, 8));
             assertEquals(call.text, joins && at > 0, answer.joinsAbove);
             assertEquals(call.text, joins && at < log.length - 1, answer.joinsBelow);
         }

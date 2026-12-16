@@ -24,8 +24,8 @@ public class AirBubbleTokensTest
     {
         token("kq_space_8", AirEntryMetaLayout.GAP_TO_TEXT_DP);
         token("kq_space_4", AirEntryMetaLayout.GAP_IN_META_DP);
-        token("kq_space_12", AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
-        token("kq_space_8", AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP);
+        token("kq_spacing_bubble_inline", AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
+        token("kq_spacing_bubble_block", AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP);
         token("kq_space_6", AirEntryMetaLayout.MEDIA_PLATE_INSET_DP);
         token("kq_space_6", AirEntryMetaLayout.MEDIA_PLATE_SIDE_DP);
         token("kq_space_2", AirEntryMetaLayout.MEDIA_PLATE_VERTICAL_DP);
@@ -38,8 +38,9 @@ public class AirBubbleTokensTest
     @Test
     public void a_bubble_is_padded_by_the_tokens()
     {
-        token("kq_space_12", AirBubbleLayout.SIDE_DP);
-        token("kq_space_8", AirBubbleLayout.VERTICAL_DP);
+        // Redesign v2 (16.12.2026): 9 by 12 (8 by 12 before).
+        token("kq_spacing_bubble_inline", AirBubbleLayout.SIDE_DP);
+        token("kq_spacing_bubble_block", AirBubbleLayout.VERTICAL_DP);
         token("kq_space_2", AirBubbleLayout.AFTER_NAME_DP);
         token("kq_space_4", AirBubbleLayout.AFTER_LINE_DP);
         token("kq_space_10", AirBubbleLayout.LINE_SIDE_DP);
@@ -55,6 +56,12 @@ public class AirBubbleTokensTest
     {
         token("kq_radius_bubble", 16);
         token("kq_radius_bubble_inner", 6);
+        token("kq_radius_tail", 4);
+        token("kq_spacing_related", 4);
+        token("kq_spacing_between", 10);
+        assertTrue(BubbleTokens.read("src/main/res/values/kq_dimens.xml")
+                               .contains("<item name=\"kq_ratio_bubble_width\" format=\"float\" type=\"dimen\">0.94</item>"));
+        assertEquals(940, AirBubbleWidth.COLUMN_SHARE_PER_MILLE);
         token("kq_size_bubble_measure", 520);
         token("kq_size_text_measure", 760);
         token("kq_size_tile_compact", 28);
@@ -76,9 +83,19 @@ public class AirBubbleTokensTest
     {
         final String sizes = AntispamOnRequestTest.code(
                 BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirBubbles.java")).replaceAll("\\s+", "");
-        assertTrue(sizes.contains("newAirBubbleRun.Sizes(res.getDimensionPixelSize(R.dimen.kq_radius_bubble),"
-                                  + "res.getDimensionPixelSize(R.dimen.kq_radius_bubble_inner),"
-                                  + "res.getDimensionPixelSize(R.dimen.kq_space_2),"
-                                  + "res.getDimensionPixelSize(R.dimen.kq_space_8))"));
+        assertTrue(sizes.contains("finalinttail=res.getDimensionPixelSize(R.dimen.kq_radius_tail);"
+                                  + "sizes=newAirBubbleRun.Sizes(res.getDimensionPixelSize(R.dimen.kq_radius_bubble),"
+                                  + "tail,tail,res.getDimensionPixelSize(R.dimen.kq_spacing_related),"
+                                  + "res.getDimensionPixelSize(R.dimen.kq_spacing_between))"));
+    }
+
+    @Test
+    public void the_widest_bubble_takes_the_share_of_the_column_the_token_gives()
+    {
+        final java.util.regex.Matcher ratio = java.util.regex.Pattern
+                .compile("<item name=\"kq_ratio_bubble_width\" format=\"float\" type=\"dimen\">([0-9.]+)</item>")
+                .matcher(BubbleTokens.read("src/main/res/values/kq_dimens.xml"));
+        assertTrue(ratio.find());
+        assertEquals(Math.round(Float.parseFloat(ratio.group(1)) * 1000f), AirBubbleWidth.COLUMN_SHARE_PER_MILLE);
     }
 }

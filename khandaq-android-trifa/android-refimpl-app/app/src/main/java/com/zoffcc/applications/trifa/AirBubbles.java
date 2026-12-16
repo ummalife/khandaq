@@ -259,10 +259,11 @@ final class AirBubbles
         final float density = res.getDisplayMetrics().density;
         if (sizes == null || sizesDensity != density)
         {
-            sizes = new AirBubbleRun.Sizes(res.getDimensionPixelSize(R.dimen.kq_radius_bubble),
-                                           res.getDimensionPixelSize(R.dimen.kq_radius_bubble_inner),
-                                           res.getDimensionPixelSize(R.dimen.kq_space_2),
-                                           res.getDimensionPixelSize(R.dimen.kq_space_8));
+            // Redesign v2 on the phones: 16 outside, 4 at the author's bottom corner and inside a run (it was 6).
+            final int tail = res.getDimensionPixelSize(R.dimen.kq_radius_tail);
+            sizes = new AirBubbleRun.Sizes(res.getDimensionPixelSize(R.dimen.kq_radius_bubble), tail, tail,
+                                           res.getDimensionPixelSize(R.dimen.kq_spacing_related),
+                                           res.getDimensionPixelSize(R.dimen.kq_spacing_between));
             sizesDensity = density;
         }
         return sizes;

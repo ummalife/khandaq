@@ -28,13 +28,14 @@ public class MessageSizeUsesTest
     /**
      * A use, the role tokens.json gives it, and what its call names: the size, the line, the weight. The time, the
      * edited mark and the forward line are our own words (useOwnFace: Naskh first in a Sindhi interface), the names
-     * and the quote people's (useFace, Plex).
+     * and the quote people's (useFace, Plex). Since the redesign v2 Android draws the meta in its own role `time`
+     * (font.android-role, 12/15.6), the others keep the caption (the_meta_takes_the_time_role_of_android).
      */
     private static final String[][] USES = {
-            {"message-meta", "caption", "400", "useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
+            {"message-meta", "caption", "400", "useSize(views.time, R.dimen.kq_text_time, R.dimen.kq_line_time);",
              "useOwnFace(views.time, KqType.REGULAR);"},
             {"message-meta", "caption", "400",
-             "useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
+             "useSize(views.edited, R.dimen.kq_text_time, R.dimen.kq_line_time);",
              "useOwnFace(views.edited, KqType.REGULAR);"},
             {"forward-line", "label", "500", "useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);",
              "useOwnFace(views.forward, KqType.MEDIUM);"},
@@ -71,6 +72,20 @@ public class MessageSizeUsesTest
     }
 
     @Test
+    public void the_meta_takes_the_time_role_of_android() throws Exception
+    {
+        final JsonObject time = JsonParser.parseString(read(ROOT + "design/system/tokens.json")).getAsJsonObject()
+                                          .getAsJsonObject("font").getAsJsonObject("android-role")
+                                          .getAsJsonObject("time");
+        assertEquals("the time and the marks inside a bubble", time.get("use").getAsString());
+        assertEquals(400, time.get("weight").getAsInt());
+        assertEquals(12, time.getAsJsonArray("android").get(0).getAsInt());
+        final String files = read(JAVA + "AirFileEntry.java");
+        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_time, R.dimen.kq_line_time);"));
+        assertFalse(read(JAVA + "AirTranscript.java").contains("useSize(views.time, R.dimen.kq_text_caption,"));
+    }
+
+    @Test
     public void every_bind_sizes_them_and_no_fixed_line_is_left() throws Exception
     {
         final String transcript = read(JAVA + "AirTranscript.java");
@@ -86,7 +101,7 @@ public class MessageSizeUsesTest
                 "TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));"));
 
         final String files = read(JAVA + "AirFileEntry.java");
-        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);"));
+        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_time, R.dimen.kq_line_time);"));
         assertTrue(files.contains("AirTranscript.useOwnFace(v.time, KqType.REGULAR);"));
         assertTrue(files.contains("AirTranscript.useSize(v.author, R.dimen.kq_text_label, R.dimen.kq_line_label);"));
 

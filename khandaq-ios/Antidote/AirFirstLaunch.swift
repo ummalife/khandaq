@@ -365,10 +365,13 @@ final class AirLineField: UIView, UITextFieldDelegate {
 
     private var eye: AirIconButton?
 
+    /// KHANDAQ (redesign v2): the kit's field: paper with the iOS field corners, 52 high, words 14 in from its sides;
+    /// no line at rest, the action colour while typing in it, red on an error.
     init(placeholder: String, secret: Bool) {
         super.init(frame: .zero)
-        layer.cornerRadius = KQRadius.field
-        layer.borderWidth = KQStroke.hairline
+        layer.cornerRadius = KQRadius.fieldIos
+        layer.cornerCurve = .continuous
+        layer.borderWidth = KQStroke.strong
 
         field.font = KQFont.font(.body)
         field.adjustsFontForContentSizeCategory = true
@@ -376,7 +379,7 @@ final class AirLineField: UIView, UITextFieldDelegate {
         // keeps to the page's leading edge instead, as the labels around it do.
         field.textAlignment = AppLanguage.isRightToLeft ? .right : .left
         field.textColor = KQColor.ink
-        field.tintColor = KQColor.ink
+        field.tintColor = KQColor.accent
         field.attributedPlaceholder = NSAttributedString(string: placeholder,
                                                          attributes: [NSAttributedStringKey.foregroundColor: KQColor.ink3])
         field.accessibilityLabel = placeholder
@@ -396,20 +399,20 @@ final class AirLineField: UIView, UITextFieldDelegate {
             addSubview(eye)
             eye.snp.makeConstraints {
                 $0.centerY.equalToSuperview()
-                $0.trailing.equalToSuperview()
+                $0.trailing.equalToSuperview().offset(-KQSpace.x4)
             }
             self.eye = eye
         }
         field.snp.makeConstraints {
             $0.top.bottom.equalToSuperview()
-            $0.leading.equalToSuperview().offset(KQSpace.x12)
+            $0.leading.equalToSuperview().offset(KQSpace.x14)
             if let eye = eye {
                 $0.trailing.equalTo(eye.snp.leading)
             }
             else {
-                $0.trailing.equalToSuperview().offset(-KQSpace.x12)
+                $0.trailing.equalToSuperview().offset(-KQSpace.x14)
             }
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.greaterThanOrEqualTo(AirLineField.height)
         }
         applyColors()
     }
@@ -473,10 +476,13 @@ final class AirLineField: UIView, UITextFieldDelegate {
         eye?.accessibilityLabel = String(localized: shown ? "air_field_hide_password" : "air_field_show_password")
     }
 
+    /// The height of the kit's field (.id-field, min-block-size 52; no token yet).
+    static let height: CGFloat = KQSize.targetIos + KQSpace.x8
+
     private func applyColors() {
         let focused = field.isEditing
         backgroundColor = KQColor.surface
-        let line = hasError ? KQColor.danger : (focused ? KQColor.ink : KQColor.lineStrong)
+        let line = hasError ? KQColor.danger : (focused ? KQColor.accent : UIColor.clear)
         layer.borderColor = airCGColor(line)
     }
 }

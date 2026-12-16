@@ -150,4 +150,53 @@ final class AirKitRedesignTests: XCTestCase {
                              "the check trails")
         withExtendedLifetime(window) {}
     }
+
+    func testTheIdCardShowsTheKeyInGroupsOfFourLeftToRight() {
+        let card = AirIdCard(title: "Your ID", key: "7f3a91c05d2e")
+        XCTAssertEqual(card.keyLabel.text, "7F3A 91C0 5D2E")
+        XCTAssertEqual(card.keyLabel.semanticContentAttribute, .forceLeftToRight)
+        XCTAssertNotEqual(card.titleLabel.accessibilityTraits & UIAccessibilityTraitHeader, 0)
+    }
+
+    func testTheLabelOfAFieldIsReadOnce() {
+        let same = AirLabelledField(label: "Password", field: AirLineField(placeholder: "Password", secret: true))
+        XCTAssertFalse(same.label.isAccessibilityElement)
+        let other = AirLabelledField(label: "Name", field: AirLineField(placeholder: "Your name", secret: false))
+        XCTAssertTrue(other.label.isAccessibilityElement)
+    }
+
+    func testTheConfirmationCardActsOnlyOnItsVerb() throws {
+        var acted = 0
+        let card = AirConfirm.card(title: "Block Yusuf?", message: "He will not reach you.", verb: "Block",
+                                   verbIcon: "alert", icon: "alert") { acted += 1 }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        host.present(card, animated: false)
+        card.view.layoutIfNeeded()
+        XCTAssertEqual(card.view.accessibilityIdentifier, "air.confirm.card")
+        XCTAssertEqual(card.verbButton.accessibilityIdentifier, "air.confirm.verb")
+        XCTAssertEqual(resolved(card.verbButton.backgroundColor, light), resolved(KQColor.danger, light))
+        XCTAssertEqual(card.cancelButton.accessibilityIdentifier, "air.confirm.cancel")
+        XCTAssertTrue(labels(in: card.view).contains { $0.text == "Block Yusuf?" && $0.accessibilityTraits & UIAccessibilityTraitHeader != 0 })
+        let height = card.fittingHeight()
+        XCTAssertGreaterThan(height, 200)
+        XCTAssertLessThan(height, 844)
+
+        let cancelled = expectation(description: "cancel closes the sheet")
+        card.cancelButton.sendActions(for: .touchUpInside)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { cancelled.fulfill() }
+        wait(for: [cancelled], timeout: 5)
+        XCTAssertNil(host.presentedViewController)
+        XCTAssertEqual(acted, 0)
+
+        host.present(card, animated: false)
+        let done = expectation(description: "the verb acts once the sheet is closed")
+        card.verbButton.sendActions(for: .touchUpInside)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { done.fulfill() }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(acted, 1)
+        XCTAssertNil(host.presentedViewController)
+    }
 }

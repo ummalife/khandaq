@@ -709,6 +709,293 @@ enum AirConfirm {
     }
 }
 
+// MARK: - Kit pieces of the redesign v2
+
+/// KHANDAQ (redesign v2): a field with its label over it, as the kit draws the fields of its pages: the label in the
+/// heading role, then the field. VoiceOver reads the label once: it is silent when the field already says it.
+final class AirLabelledField: UIView {
+    let label = AirKit.label(.heading, color: KQColor.ink, lines: 0)
+    let field: UIView
+
+    init(label text: String, field: UIView) {
+        self.field = field
+        super.init(frame: .zero)
+        label.text = text
+        let stack = AirKit.column([label, field], spacing: KQSpace.x10)
+        addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        let fieldName = (field as? AirLineField)?.field.accessibilityLabel ?? field.accessibilityLabel
+        label.isAccessibilityElement = fieldName != text
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// KHANDAQ (redesign v2): the soft square of a hero: 88 points, corners of 27, the sunken ground, the glyph in the
+/// action colour. Silent for VoiceOver: the title next to it says it.
+final class AirHeroTile: UIView {
+    static let glyphSide: CGFloat = KQSpace.x32
+    let iconView = UIImageView()
+
+    init(icon: String, tint: UIColor = KQColor.accent) {
+        super.init(frame: .zero)
+        isAccessibilityElement = false
+        backgroundColor = KQColor.sunken
+        layer.cornerRadius = KQRadius.heroDisc
+        layer.cornerCurve = .continuous
+        iconView.image = AirIcon.image(icon)
+        iconView.tintColor = tint
+        iconView.contentMode = .scaleAspectFit
+        addSubview(iconView)
+        iconView.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(AirHeroTile.glyphSide)
+        }
+        snp.makeConstraints {
+            $0.size.equalTo(KQSize.heroDisc)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// KHANDAQ (redesign v2): the hero of a kit page or card, in the middle: a tile or a face, the title, the words
+/// under it in ink-2. The title is a header for VoiceOver.
+final class AirHeroView: UIView {
+    let titleLabel = AirKit.label(.display, color: KQColor.ink, lines: 0)
+    let messageLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+
+    /// `top`: the tile or the face (a tile of 82 for a person, as the kit's confirmation of Block), or nil.
+    init(top: UIView?, title: String?, message: String?) {
+        super.init(frame: .zero)
+        titleLabel.text = title
+        titleLabel.textAlignment = .center
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        titleLabel.isHidden = (title ?? "").isEmpty
+        messageLabel.text = message
+        messageLabel.textAlignment = .center
+        messageLabel.isHidden = (message ?? "").isEmpty
+        let stack = AirKit.column([], spacing: KQSpace.x8)
+        if let top = top {
+            let holder = UIView()
+            holder.addSubview(top)
+            top.snp.makeConstraints {
+                $0.top.bottom.centerX.equalToSuperview()
+                $0.leading.greaterThanOrEqualToSuperview()
+            }
+            stack.addArrangedSubview(holder)
+            stack.setCustomSpacing(KQSpace.x8 + KQSpace.x10, after: holder)
+        }
+        stack.addArrangedSubview(titleLabel)
+        stack.addArrangedSubview(messageLabel)
+        addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(top == nil ? KQSpace.x20 : KQSpace.x20 + KQSpace.x10)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x8)
+            $0.leading.trailing.equalToSuperview()
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}
+
+/// KHANDAQ (redesign v2): the ID card of the kit: a card with its heading and the key in mono, in groups of four,
+/// left to right whatever the language. VoiceOver reads the heading and then the groups.
+final class AirIdCard: UIView {
+    let titleLabel = AirKit.label(.heading, color: KQColor.ink, lines: 0)
+    let keyLabel = AirKit.label(.monoEntry, color: KQColor.ink, lines: 0)
+    private let head = UIStackView()
+
+    init(title: String, key: String) {
+        super.init(frame: .zero)
+        let card = AirKit.card()
+        addSubview(card)
+        card.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        titleLabel.text = title
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
+        head.axis = .horizontal
+        head.alignment = .center
+        head.spacing = KQSpace.x10
+        head.addArrangedSubview(titleLabel)
+        keyLabel.semanticContentAttribute = .forceLeftToRight
+        keyLabel.textAlignment = .left
+        keyLabel.lineBreakMode = .byWordWrapping
+        setKey(key)
+        let stack = AirKit.column([head, keyLabel], spacing: KQSpace.x10)
+        card.addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x14)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func setKey(_ key: String) {
+        keyLabel.text = AirKeyFormat.groups(key).joined(separator: " ")
+    }
+
+    /// A control at the trailing side of the heading (Copy, Share), as the kit puts a link there.
+    func setHeadAccessory(_ view: UIView) {
+        if head.arrangedSubviews.count > 1 {
+            head.arrangedSubviews.last?.removeFromSuperview()
+        }
+        head.addArrangedSubview(view)
+    }
+}
+
+/// KHANDAQ (redesign v2, COORDINATION 12): the confirmation of a weighty step as the kit draws it, a sheet from below
+/// with a card: the hero (a glyph or a face), the title, what follows, the verb (red for a removal), and Cancel as a
+/// link; a note may stand under the card. Opt-in: the other questions keep the system sheet (AirConfirm.sheet). The
+/// verb closes the sheet first and then acts; Cancel or a swipe only closes it.
+final class AirConfirmCardController: UIViewController {
+    private let hero: UIView?
+    private let titleText: String
+    private let message: String?
+    private let verb: String
+    private let verbIcon: String?
+    private let verbStyle: AirButton.Style
+    private let note: String?
+    private let perform: () -> Void
+    private let scroll = UIScrollView()
+    private let stack = AirKit.column([], spacing: KQSpace.x14)
+    private(set) var verbButton: AirButton!
+    private(set) var cancelButton: AirQuietButton!
+
+    init(hero: UIView?, title: String, message: String?, verb: String, verbIcon: String? = nil,
+         verbStyle: AirButton.Style = .dangerFill, note: String? = nil, perform: @escaping () -> Void) {
+        self.hero = hero
+        self.titleText = title
+        self.message = message
+        self.verb = verb
+        self.verbIcon = verbIcon
+        self.verbStyle = verbStyle
+        self.note = note
+        self.perform = perform
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = KQRadius.sheetPhone
+            if #available(iOS 16.0, *) {
+                sheet.detents = [.custom { [weak self] context in
+                    return min(self?.fittingHeight() ?? context.maximumDetentValue, context.maximumDetentValue)
+                }]
+            }
+            else {
+                sheet.detents = [.medium(), .large()]
+            }
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.bg
+        view.accessibilityIdentifier = "air.confirm.card"
+
+        let card = AirKit.card()
+        let inner = AirKit.column([], spacing: KQSpace.x14)
+        inner.alignment = .fill
+        inner.addArrangedSubview(AirHeroView(top: hero, title: titleText, message: message))
+        let verbButton = AirButton(style: verbStyle, title: verb, icon: verbIcon)
+        verbButton.accessibilityIdentifier = "air.confirm.verb"
+        verbButton.addTarget(self, action: #selector(verbTapped), for: .touchUpInside)
+        inner.addArrangedSubview(verbButton)
+        let cancelButton = AirQuietButton(title: String(localized: "alert_cancel"))
+        cancelButton.accessibilityIdentifier = "air.confirm.cancel"
+        cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+        let cancelRow = UIView()
+        cancelRow.addSubview(cancelButton)
+        cancelButton.snp.makeConstraints {
+            $0.centerX.equalToSuperview()
+            $0.top.bottom.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        inner.addArrangedSubview(cancelRow)
+        card.addSubview(inner)
+        inner.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x16 + KQSpace.x2)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+        }
+        stack.addArrangedSubview(card)
+        if let note = note, !note.isEmpty {
+            stack.addArrangedSubview(AirKit.note(note))
+        }
+        self.verbButton = verbButton
+        self.cancelButton = cancelButton
+
+        view.addSubview(scroll)
+        scroll.alwaysBounceVertical = false
+        scroll.snp.makeConstraints {
+            $0.edges.equalTo(view.safeAreaLayoutGuide)
+        }
+        scroll.addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x24)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.width.equalTo(scroll.frameLayoutGuide).offset(-2 * KQSpace.x16)
+        }
+    }
+
+    /// The height the sheet asks for: the card and the note with their margins (a detent leaves out the bottom of the
+    /// safe area).
+    func fittingHeight() -> CGFloat {
+        loadViewIfNeeded()
+        let width = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+        let size = stack.systemLayoutSizeFitting(CGSize(width: width - 2 * KQSpace.x16, height: UILayoutFittingCompressedSize.height),
+                                                 withHorizontalFittingPriority: .required,
+                                                 verticalFittingPriority: .fittingSizeLevel)
+        return KQSpace.x24 + ceil(size.height) + KQSpace.x16
+    }
+
+    @objc private func verbTapped() {
+        let perform = self.perform
+        dismiss(animated: true) {
+            perform()
+        }
+    }
+
+    @objc private func cancelTapped() {
+        dismiss(animated: true)
+    }
+}
+
+extension AirConfirm {
+    /// KHANDAQ (redesign v2, COORDINATION 12): the kit's confirmation card for block, reset link, remove profile and
+    /// delete from sign-in; present it with `present(_:animated:)`. `icon` puts the hero tile, `face` a person's tile
+    /// (82 points in the kit) instead.
+    static func card(title: String,
+                     message: String?,
+                     verb: String,
+                     verbIcon: String? = nil,
+                     icon: String? = nil,
+                     face: UIView? = nil,
+                     style: AirButton.Style = .dangerFill,
+                     note: String? = nil,
+                     perform: @escaping () -> Void) -> AirConfirmCardController {
+        let hero = face ?? icon.map { AirHeroTile(icon: $0) }
+        return AirConfirmCardController(hero: hero, title: title, message: message, verb: verb, verbIcon: verbIcon,
+                                        verbStyle: style, note: note, perform: perform)
+    }
+}
+
 // MARK: - Toast
 
 /// A toast (.kq-toast): ink plate, one line of what happened and at most one action, above the bottom

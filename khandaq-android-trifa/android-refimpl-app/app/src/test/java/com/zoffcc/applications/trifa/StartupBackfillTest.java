@@ -3,6 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.content.ContentValues;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.zoffcc.applications.sorm.OrmaDatabase;
+
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
@@ -13,6 +15,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
 import java.io.File;
+import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -42,19 +45,19 @@ public class StartupBackfillTest
     public final TemporaryFolder folder = new TemporaryFolder();
 
     private SQLiteDatabase db;
+    private Connection before;
     private TestDatabase fills;
 
-    /** The fills on the test's database: each statement kept, the version done in memory. */
+    /**
+     * The fills on the test's database through the app's own reads and writes (StartupBackfill.ORMA, OrmaDatabase over
+     * it): each statement kept, the version done in memory, and a table that fails when a test says so.
+     */
     private static final class TestDatabase implements StartupBackfill.Database
     {
-        final SQLiteDatabase db;
         final List<String> ran = new ArrayList<>();
         String done = null;
-
-        TestDatabase(final SQLiteDatabase db)
-        {
-            this.db = db;
-        }
+        String failsToFill = null;
+        String failsToRead = null;
 
         @Override
         public String done()
@@ -69,16 +72,16 @@ public class StartupBackfillTest
         }
 
         @Override
-        public long maxRowid(final String table)
+        public Long maxRowid(final String table)
         {
-            return AppSchemaForTest.number(db, "SELECT ifnull(max(rowid), 0) FROM " + table);
+            return table.equals(failsToRead) ? null : StartupBackfill.ORMA.maxRowid(table);
         }
 
         @Override
-        public void run(final String sql)
+        public boolean run(final String sql)
         {
             ran.add(sql);
-            db.execSQL(sql);
+            return !sql.startsWith("UPDATE " + failsToFill + " ") && StartupBackfill.ORMA.run(sql);
         }
     }
 
@@ -87,12 +90,16 @@ public class StartupBackfillTest
     {
         db = SQLiteDatabase.openOrCreateDatabase(new File(folder.getRoot(), "main.db"), null);
         AppSchemaForTest.create(db, AppSchemaForTest.version());
-        fills = new TestDatabase(db);
+        before = OrmaDatabase.sqldb;
+        OrmaDatabase.sqldb = SqliteJdbcForTest.connection(db, () -> {
+        });
+        fills = new TestDatabase();
     }
 
     @After
     public void close()
     {
+        OrmaDatabase.sqldb = before;
         db.close();
     }
 
@@ -245,6 +252,62 @@ public class StartupBackfillTest
         assertEquals(String.valueOf(version + 1), fills.done);
     }
 
+    /** As each fill was in its own try in the start: one that fails leaves the others to run, and keeps no version. */
+    @Test
+    public void a_fill_that_fails_leaves_the_others_and_keeps_no_version()
+    {
+        history();
+        final int version = AppSchemaForTest.version();
+        // The first fill of all, of a table that has rows.
+        fills.failsToFill = "ConferenceMessage";
+        assertTrue(StartupBackfill.runOnce(fills, version) > 0);
+        assertEquals(5, count("SELECT count(*) FROM ConferenceMessage WHERE was_synced IS NULL"));
+        for (final StartupBackfill.Fill fill : StartupBackfill.FILLS)
+        {
+            if (!fill.table.equals("ConferenceMessage"))
+            {
+                assertEquals(fill.column, 0,
+                             count("SELECT count(*) FROM " + fill.table + " WHERE " + fill.column + " IS NULL"));
+            }
+        }
+        assertNull(fills.done);
+
+        // The next start runs them again, and keeps the version once all ran.
+        fills.failsToFill = null;
+        assertTrue(StartupBackfill.runOnce(fills, version) > 0);
+        assertEquals(0, count("SELECT count(*) FROM ConferenceMessage WHERE was_synced IS NULL"));
+        assertEquals(String.valueOf(version), fills.done);
+    }
+
+    @Test
+    public void a_table_whose_rows_were_not_read_is_not_filled_and_keeps_no_version()
+    {
+        history();
+        fills.failsToRead = "Message";
+        StartupBackfill.runOnce(fills, AppSchemaForTest.version());
+        assertEquals(MESSAGES / 3, count("SELECT count(*) FROM Message WHERE sent_push IS NULL"));
+        assertEquals(0, count("SELECT count(*) FROM GroupMessage WHERE TRIFA_SYNC_TYPE IS NULL"));
+        assertNull(fills.done);
+    }
+
+    /** The profile's database says a table with no rows (0) apart from one it could not read (null), and a failure. */
+    @Test
+    public void the_profile_database_tells_a_failure_from_a_table_with_no_rows()
+    {
+        history();
+        assertEquals(Long.valueOf(0L), StartupBackfill.ORMA.maxRowid("GroupDB"));
+        assertEquals(Long.valueOf(MESSAGES), StartupBackfill.ORMA.maxRowid("Message"));
+        assertNull(StartupBackfill.ORMA.maxRowid("NoSuchTable"));
+        assertTrue(StartupBackfill.ORMA.run(StartupBackfill.sliceSql(StartupBackfill.FILLS.get(2), 0, 10)));
+        assertFalse(StartupBackfill.ORMA.run("UPDATE NoSuchTable SET a=0 WHERE rowid>0 AND rowid<=10"));
+
+        // A profile without one of the tables: the others are filled, the version is not kept.
+        db.execSQL("DROP TABLE ConferenceMessage");
+        StartupBackfill.runOnce(fills, AppSchemaForTest.version());
+        assertEquals(0, count("SELECT count(*) FROM Message WHERE sent_push IS NULL"));
+        assertNull(fills.done);
+    }
+
     @Test
     public void a_new_profile_runs_no_statement_and_keeps_its_version()
     {
@@ -294,7 +357,8 @@ public class StartupBackfillTest
         // In a string of SQL: an insert into Message, or a condition or a change of one of the two.
         final Pattern raw = Pattern.compile("(?i)\"[^\"\\n]*(insert\\s+into\\s+(\\\\\")?message\\b"
                                             + "|\\b(sent_push|filetransfer_kind)\\s*(=|<|>|is\\b|in\\b))");
-        final File dir = new File(new File(SERVICE).getParentFile().isDirectory() ? "src/main/java" : "app/src/main/java");
+        final File dir = new File(new File(SERVICE).getParentFile().isDirectory() ? "src/main/java"
+                                                                                   : "app/src/main/java");
         final List<String> found = new ArrayList<>();
         scan(dir, filter, raw, found);
         assertTrue(found.toString(), found.isEmpty());

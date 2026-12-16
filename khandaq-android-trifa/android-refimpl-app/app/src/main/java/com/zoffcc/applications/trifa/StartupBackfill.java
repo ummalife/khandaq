@@ -1,6 +1,10 @@
 package com.zoffcc.applications.trifa;
 
+import android.util.Log;
+
 import androidx.annotation.Nullable;
+
+import com.zoffcc.applications.sorm.OrmaDatabase;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,10 +25,12 @@ import java.util.List;
  * version of the schema that had its fills has none to make until the next version, whose steps may add some, and the
  * first start of that version makes them, as every start did. A slice is at most
  * {@link #SLICE_ROWS} rows of rowid, a lookup by the table's own key: the lock is let go after each, and a waiting main
- * thread gets it then.
+ * thread gets it then. Each fill goes on its own, as each did in the start: one that fails leaves the others to run,
+ * and the version is kept only once every one ran, so a failed one runs again at the next start.
  */
 final class StartupBackfill
 {
+    private static final String TAG = "StartupBackfill";
     /** The global option that holds the version of the schema whose fills were run. */
     static final String DONE_KEY = "NULL_BACKFILL_SCHEMA_VERSION_DONE";
     /** The rows of rowid one statement looks at, that is one hold of the database's lock. */
@@ -66,11 +72,12 @@ final class StartupBackfill
 
         void markDone(String schemaVersion);
 
-        /** The largest rowid of the table; 0 when it is empty or cannot be read. */
-        long maxRowid(String table);
+        /** The largest rowid of the table, 0 when it has no rows; null when it could not be read. */
+        @Nullable
+        Long maxRowid(String table);
 
-        /** Runs one statement, one hold of the lock. */
-        void run(String sql);
+        /** Runs one statement, one hold of the lock; false when it failed. */
+        boolean run(String sql);
     }
 
     /** The profile's database through orma. */
@@ -89,23 +96,20 @@ final class StartupBackfill
         }
 
         @Override
-        public long maxRowid(final String table)
+        public Long maxRowid(final String table)
         {
-            try
-            {
-                final String max = TrifaToxService.orma.run_query_for_single_result("SELECT max(rowid) FROM " + table);
-                return max == null ? 0L : Long.parseLong(max.trim());
-            }
-            catch (Exception e)
-            {
-                return 0L;
-            }
+            // ifnull: a table with no rows gives 0, so only a read that failed gives no row.
+            final List<Object[]> rows = OrmaDatabase.run_query_rows_with_args(
+                    "SELECT ifnull(max(rowid), 0) FROM " + table, 1);
+            return rows.size() == 1 && rows.get(0)[0] instanceof Number ? ((Number) rows.get(0)[0]).longValue()
+                                                                         : null;
         }
 
         @Override
-        public void run(final String sql)
+        public boolean run(final String sql)
         {
-            TrifaToxService.orma.run_multi_sql(sql);
+            // run_multi_sql would say nothing of a failure; this one returns -1.
+            return OrmaDatabase.run_update_with_args(sql) >= 0;
         }
     };
 
@@ -114,8 +118,8 @@ final class StartupBackfill
     }
 
     /**
-     * Runs every fill, slice by slice, unless this version of the schema had them; then keeps the version. Returns the
-     * number of statements run (0 when the version had them).
+     * Runs every fill, slice by slice, unless this version of the schema had them all; keeps the version once every
+     * fill ran. Returns the number of statements run (0 when the version had them).
      */
     static int runOnce(final Database db, final int schemaVersion)
     {
@@ -125,16 +129,36 @@ final class StartupBackfill
             return 0;
         }
         int statements = 0;
+        boolean all = true;
         for (final Fill fill : FILLS)
         {
-            final long max = db.maxRowid(fill.table);
-            for (long after = 0L; after < max; after += SLICE_ROWS)
+            try
             {
-                db.run(sliceSql(fill, after, after + SLICE_ROWS));
-                statements++;
+                final Long max = db.maxRowid(fill.table);
+                if (max == null)
+                {
+                    throw new IllegalStateException("its rows were not read");
+                }
+                for (long after = 0L; after < max; after += SLICE_ROWS)
+                {
+                    statements++;
+                    if (!db.run(sliceSql(fill, after, after + SLICE_ROWS)))
+                    {
+                        throw new IllegalStateException("the rows after rowid " + after + " were not filled");
+                    }
+                }
+            }
+            catch (RuntimeException e)
+            {
+                // This fill runs again at the next start; the next one runs now.
+                all = false;
+                Log.i(TAG, "fill:EE:" + fill.table + "." + fill.column + ":" + e.getMessage());
             }
         }
-        db.markDone(version);
+        if (all)
+        {
+            db.markDone(version);
+        }
         return statements;
     }
 

@@ -562,6 +562,18 @@ final class AirModel
             return showsPin() && unreadCount == 0 && reactionCount == 0 && mentionCount == 0;
         }
 
+        /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3, redesign v2): the online dot on the row's tile: a
+         * person (a conversation, or a contact without one) whose link is up, straight or through a relay. The reach
+         * of a row is already as known with our own node ({@link #known}), so none shows while our node is not online;
+         * never on a group, Khandaq Community, Saved Messages or a request not answered yet.
+         */
+        boolean presenceDot()
+        {
+            return (kind == EntryKind.DIRECT || kind == EntryKind.CONTACT)
+                   && (reach.kind == Reach.Kind.DIRECT || reach.kind == Reach.Kind.RELAY);
+        }
+
         SectionKind section()
         {
             return section(true);

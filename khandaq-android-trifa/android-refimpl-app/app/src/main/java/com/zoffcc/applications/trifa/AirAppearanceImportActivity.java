@@ -384,7 +384,7 @@ public final class AirAppearanceImportActivity extends AirScreenActivity impleme
             ((TextView) row.findViewById(R.id.air_row_preview)).setText(line.words);
             ((TextView) row.findViewById(R.id.air_row_time)).setText(
                     AirTranscript.timeText(themed, AirTextPreview.message(lines[i], line), line.ours));
-            for (final int id : new int[]{R.id.air_row_reach, R.id.air_row_delivery, R.id.air_row_transit,
+            for (final int id : new int[]{R.id.air_row_delivery, R.id.air_row_transit,
                                           R.id.air_row_reaction, R.id.air_row_mention, R.id.air_row_unread,
                                           R.id.air_row_pin})
             {

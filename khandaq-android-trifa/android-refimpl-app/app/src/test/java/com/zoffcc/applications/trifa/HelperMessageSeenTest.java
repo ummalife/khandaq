@@ -742,7 +742,8 @@ public class HelperMessageSeenTest
             assertEquals(layout, "?attr/kqBubbleOtherMeta", colorOf(read(RES + "layout/" + layout),
                                                                         "@+id/date_time"));
         }
-        assertEquals("?attr/kqInk3", colorOf(read(RES + "layout/air_row.xml"), "@+id/air_row_time"));
+        // Redesign v2: the kit's time of a row is ink-2, the accent while the chat has unread (AirAdapter).
+        assertEquals("?attr/kqInk2", colorOf(read(RES + "layout/air_row.xml"), "@+id/air_row_time"));
 
         // In the list of chats: its seen mark alone changes.
         final String adapter = read(JAVA + "AirAdapter.java");

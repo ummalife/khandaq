@@ -289,6 +289,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         tile.showPhoto(false);
     }
 
+    /** The ground a row of the list stands on: the surface, or the selected tint of a chosen chat (air_bg_row). */
+    static int rowGround(final Context context, final boolean chosen)
+    {
+        return AirUi.color(context, chosen ? R.color.kq_selected : R.color.kq_surface);
+    }
+
     private static void setMarginStart(final View view, final int px)
     {
         final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
@@ -376,7 +382,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             super(view);
             title = view.findViewById(R.id.air_header_title);
             count = view.findViewById(R.id.air_header_count);
-            count.configure(R.style.TextAppearance_KQ_Label, AirUi.color(view.getContext(), R.color.kq_ink_3));
+            count.configure(R.style.TextAppearance_KQ_Label, AirUi.color(view.getContext(), R.color.kq_ink_2));
         }
 
         void bind(final AirModel.Row row)
@@ -570,9 +576,6 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     {
         final AirTileView tile;
         final TextView name;
-        final View reach;
-        final View reachDot;
-        final TextView reachText;
         final TextView time;
         final ImageView delivery;
         final TextView preview;
@@ -597,9 +600,6 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             super(view);
             tile = view.findViewById(R.id.air_row_tile);
             name = view.findViewById(R.id.air_row_name);
-            reach = view.findViewById(R.id.air_row_reach);
-            reachDot = view.findViewById(R.id.air_row_reach_dot);
-            reachText = view.findViewById(R.id.air_row_reach_text);
             time = view.findViewById(R.id.air_row_time);
             delivery = view.findViewById(R.id.air_row_delivery);
             preview = view.findViewById(R.id.air_row_preview);
@@ -642,6 +642,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
         void bind(final AirModel.Entry next)
         {
+            // The dot fades only when the same chat's presence changes, never when a holder is reused for another.
+            final boolean sameChat = entry != null && entry.id.equals(next.id);
             entry = next;
             final Context context = itemView.getContext();
             final String shown = ProfileAppearance.density();
@@ -651,25 +653,17 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 showDensity(itemView, shown);
             }
             bindTile(tile, next);
+            // KHANDAQ (PRS-01, redesign v2): presence is the dot on the tile; the words of the reach left the row
+            // (docs/DESIGN-online-badge.md, decision O1) and stay in what TalkBack says of it (AirUi.rowDescription).
+            tile.setPresence(next.presenceDot(), rowGround(context, false), sameChat);
             name.setText(peopleWords(context, next.title, KqType.SEMIBOLD));
 
-            final String reachWords = AirUi.reachText(context, next.reach);
-            if (reachWords.isEmpty())
-            {
-                reach.setVisibility(View.GONE);
-            }
-            else
-            {
-                reach.setVisibility(View.VISIBLE);
-                reachText.setText(reachWords);
-                final boolean live = next.reach.isLive();
-                reachDot.setVisibility(live ? View.VISIBLE : View.GONE);
-                reachText.setTextColor(AirUi.color(context, live ? R.color.kq_live : R.color.kq_ink_3));
-            }
-
+            // The kit's "fresh" row: the time in the accent and the last message in ink while there is unread.
+            final boolean fresh = next.unreadCount > 0;
             final boolean hasTime = !next.timeText.isEmpty();
             time.setText(next.timeText);
             time.setVisibility(hasTime ? View.VISIBLE : View.GONE);
+            time.setTextColor(AirUi.color(context, fresh ? R.color.kq_accent : R.color.kq_ink_2));
 
             final boolean hasDelivery = next.lastDelivery != null;
             if (hasDelivery)
@@ -680,7 +674,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 switch (next.lastDelivery)
                 {
                     case TRANSIT:
-                        icon = R.drawable.kq_ic_clock;
+                        // The kit's "on its way" (COORDINATION icons): clock-3, as the flag of the row.
+                        icon = R.drawable.kq_ic_clock_3;
                         tint = R.color.kq_transit;
                         break;
                     case DELIVERED:
@@ -707,15 +702,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             {
                 delivery.setVisibility(View.GONE);
             }
-            final int space4 = context.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
-            final int space8 = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
-            setMarginStart(delivery, hasTime ? space8 : 0);
-            setMarginStart(preview, hasDelivery ? space4 : hasTime ? space8 : 0);
+            setMarginStart(preview, hasDelivery ? context.getResources().getDimensionPixelSize(R.dimen.kq_space_4) : 0);
 
             preview.setText(peopleWords(context, next.preview, KqType.REGULAR));
             preview.setVisibility(next.preview.isEmpty() ? View.GONE : View.VISIBLE);
-            preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT
-                                                      ? R.color.kq_ink_3 : R.color.kq_ink_2));
+            preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT ? R.color.kq_ink_3
+                                                      : fresh ? R.color.kq_ink : R.color.kq_ink_2));
 
             if (next.transitCount > 0)
             {
@@ -785,6 +777,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             setMarginStart(itemView.findViewById(R.id.air_row_lines),
                            res.getDimensionPixelSize(R.dimen.air_text_start) + aside);
             itemView.setActivated(chosen);
+            // The ring of the online dot is cut in the ground the row stands on.
+            tile.setPresence(tile.presenceShown(), rowGround(context, chosen), false);
             markable = choosable;
             marked = chosen;
         }

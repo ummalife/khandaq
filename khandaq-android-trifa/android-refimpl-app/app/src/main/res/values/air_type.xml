@@ -30,4 +30,9 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
         <item name="fontFamily">@font/ibm_plex_sans_medium</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the kit's counter, 12 semibold (font.android-role time, its weight). -->
+    <style name="TextAppearance.KQ.Air.CountStrong" parent="TextAppearance.KQ.Time">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+    </style>
 </resources>

@@ -3,6 +3,8 @@
     <!-- Where a row's text starts: 16 to the tile, the tile (kq_size_tile_phone, 48dp since the redesign v2), 12 after
          it. -->
     <dimen name="air_text_start">76dp</dimen>
+    <!-- The line under the filter tab shown, as the kit draws it (redesign v2). -->
+    <dimen name="air_tab_line">3dp</dimen>
     <!-- How far a group's second tile peeks out, to the trailing edge and up. -->
     <dimen name="air_back_tile_offset">4dp</dimen>
     <!-- The dashes of a tile that waits for an answer. -->

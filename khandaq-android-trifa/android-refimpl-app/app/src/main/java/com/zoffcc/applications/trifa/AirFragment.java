@@ -33,6 +33,7 @@ import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.Space;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -1314,16 +1315,27 @@ public class AirFragment extends Fragment
 
     // ---- pills ----
 
+    /**
+     * KHANDAQ (redesign v2, the kit's Android tabs): the filters stand across the width, the first at the page's edge
+     * and the last at the other, the room between them shared (a gap of at least 8 when they fit, the scroll when they
+     * do not, as at the largest text).
+     */
     private void setUpPills(final LayoutInflater inflater, final LinearLayout container)
     {
         container.removeAllViews();
         final Context context = container.getContext();
+        final int gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
         for (final AirModel.Filter pillFilter : AirModel.Filter.PILLS)
         {
+            if (container.getChildCount() > 0)
+            {
+                final View between = new Space(context);
+                container.addView(between, new LinearLayout.LayoutParams(gap, 1, 1f));
+            }
             final View view = inflater.inflate(R.layout.air_pill, container, false);
             final Pill pill = new Pill(view);
             pill.title.setText(pillTitle(pillFilter));
-            pill.count.configure(R.style.TextAppearance_KQ_Air_CaptionStrong, AirUi.color(context, R.color.kq_ink));
+            pill.count.configure(R.style.TextAppearance_KQ_Air_CaptionMedium, AirUi.color(context, R.color.kq_ink_2));
             AirUi.markAsToggle(view);
             view.setOnClickListener(v -> applyFilter(filter == pillFilter ? AirModel.Filter.ALL : pillFilter));
             view.setTag(pillFilter.accessibilityName);
@@ -1366,22 +1378,19 @@ public class AirFragment extends Fragment
             final boolean selected = filter == pillFilter;
             pill.root.setSelected(selected);
 
+            // The kit's counts: In transit in the colour of waiting on its soft ground; the others on the field's
+            // fill, in the colour of their words (the accent on the filter shown).
             final int badge;
             final int badgeText;
-            if (selected)
-            {
-                badge = R.color.kq_ink_badge;
-                badgeText = R.color.kq_on_ink;
-            }
-            else if (pillFilter == AirModel.Filter.TRANSIT)
+            if (pillFilter == AirModel.Filter.TRANSIT)
             {
                 badge = R.color.kq_transit_soft;
                 badgeText = R.color.kq_transit;
             }
             else
             {
-                badge = R.color.kq_sunken;
-                badgeText = R.color.kq_ink;
+                badge = R.color.kq_field_fill;
+                badgeText = selected ? R.color.kq_accent : R.color.kq_ink_2;
             }
             ViewCompat.setBackgroundTintList(pill.count, ColorStateList.valueOf(AirUi.color(context, badge)));
             pill.count.setTextColor(AirUi.color(context, badgeText));

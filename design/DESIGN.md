@@ -316,7 +316,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   `savedUnpinned`); a deleted chat drops out of them. The iPad list keeps the same order.
 - **Reach in a few words**, not a status: "online", "online, relay", "connecting", "waiting for
   reply", "5 min ago", "3 h ago", "2 d ago", "a while ago"; for a group, "4 online". The words come
-  from the link the app really has, not from the status the person set.
+  from the link the app really has, not from the status the person set. Since the redesign v2 (the
+  kit's chat row; Android 16.12.2026, iOS next) a row shows a person's presence only as the online dot
+  on the tile (docs/DESIGN-online-badge.md section 3, decision O1), and the words stay in what a screen
+  reader says of the row; the time stands at the end of the name's line, in the accent while the chat
+  has unread messages, and the unread count is on-accent on the accent.
 - **In transit** counts our own messages that have not left yet: texts not delivered to a person
   who is offline (while they are online the same texts are leaving or sent, as in the conversation),
   files queued for a person who is offline, group messages still pending. The pill shows the count in

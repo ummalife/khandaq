@@ -275,9 +275,13 @@ public class GroupAuthorTileTest
                 bare("case UNCONFIRMED: initials.setVisibility(View.GONE); icon.setVisibility(View.GONE); break;")));
         // Nor a photo, and showPhoto(false) does not bring initials back.
         assertTrue(bare(body(tile, "private boolean glyphOnly(")).contains("kind==Kind.UNCONFIRMED"));
-        // The sunken ground with its line, as every tile of a person: neither the ink of ours nor a dashed outline.
-        assertTrue(bare(body(tile, "protected void onDraw(")).contains(
-                bare("fill.setColor(AirUi.color(context, kind == Kind.ME ? R.color.kq_ink : R.color.kq_sunken));")));
+        // The sunken ground with its line (redesign v2: the faces of the kit have soft tone grounds and no border, the
+        // plain tile keeps the sunken ground and its line): neither a tone, nor the accent of ours, nor a dashed outline.
+        assertTrue(bare(body(tile, "protected void onDraw(")).contains(bare("fill.setColor(ground(context, kind, tone));")));
+        final String ground = bare(body(tile, "static int ground("));
+        assertTrue(ground.contains(bare("default: return AirUi.color(context, R.color.kq_sunken);")));
+        assertTrue(ground.indexOf("caseUNCONFIRMED") < 0);
+        assertTrue(bare(body(tile, "protected void dispatchDraw(")).contains(bare("if (pending() || kind == Kind.UNCONFIRMED)")));
         assertTrue(bare(body(code("AirTranscript.java"), "static void bindAuthorTile(")).contains(
                 bare("tile.bind(model.plain ? AirTileView.Kind.UNCONFIRMED : AirTileView.Kind.PERSON,"
                      + " model.plain ? \"\" : model.name, model.tone);")));

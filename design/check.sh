@@ -245,7 +245,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_grip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_icon_button.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_input.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pill.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell_lock.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete.xml
@@ -263,7 +262,8 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_segment_option.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_service_plate.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_sheet.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_transit_flag.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tab_count.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tab_line.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tray.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_call_bg_answer.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_call_bg_switch.xml

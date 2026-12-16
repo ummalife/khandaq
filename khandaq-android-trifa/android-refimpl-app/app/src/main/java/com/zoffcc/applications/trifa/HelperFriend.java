@@ -1128,12 +1128,14 @@ public class HelperFriend
                 // KHANDAQ (29.11.2026): and their whole ID (DESIGN-contact-ids.md §1).
                 ContactIds.forget(friend_pubkey);
                 // KHANDAQ (29.11.2026, inbox #70): and which member of our groups they are
-                // (DESIGN-group-invite-members.md).
+                // (DESIGN-group-invite-members.md), and, since GRP-23, our records of inviting them.
                 GroupInviteMembers.forgetContact(friend_pubkey);
                 // KHANDAQ (inbox #81): a member they were shows their initials again.
                 AirMemberContacts.forgetContact(friend_pubkey);
                 // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md): and the claims of members to be them.
                 GroupContactExchange.forgetClaimsOf(friend_pubkey);
+                // KHANDAQ (GRP-23, section 13 there): and our offers to a contact made for them, waiting or gone.
+                GroupContactExchange.forgetOffersFor(friend_pubkey);
                 // KHANDAQ (NOT-03, docs/WAKE.md section 2): and when their address came, whether it is dead, and
                 // their schedule of wakes.
                 WakeService.get().forget(friend_pubkey);

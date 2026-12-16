@@ -12,9 +12,12 @@ import androidx.annotation.Nullable;
  * <pre>
  *   offer   66 77 88 11 34 35 | 01 | 61 | the sender's address (38) | nonce (8)
  *   accept  66 77 88 11 34 35 | 01 | 62 | the sender's address (38) | the offer's nonce (8)
+ *   offer to a contact  66 77 88 11 34 35 | 01 | 63 | the sender's address (38) | nonce (8)
  * </pre>
  * The one who accepts also sends a Tox contact request whose message starts with the marker
  * {@code [KQ|c|<nonce>]}, so the offer is answered even when the accept packet cannot travel.
+ * KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): 63 is an offer for a member whose ID is a contact
+ * only; anyone else drops it without a card.
  * Plain values only, so the JVM tests check every byte.
  */
 final class GroupContactPackets
@@ -22,6 +25,8 @@ final class GroupContactPackets
     static final byte VERSION = 0x01;
     static final byte PKT_OFFER = 0x61;
     static final byte PKT_ACCEPT = 0x62;
+    /** KHANDAQ (GRP-23): the inviter's silent offer to a contact who joined by its invitation. */
+    static final byte PKT_OFFER_TO_CONTACT = 0x63;
 
     static final int ADDRESS_BYTES = 38;
     static final int PUBLIC_KEY_BYTES = 32;
@@ -52,9 +57,16 @@ final class GroupContactPackets
             this.nonce = nonce;
         }
 
+        /** An offer: to anyone (61) or to a contact only (63). */
         boolean isOffer()
         {
-            return kind == PKT_OFFER;
+            return kind == PKT_OFFER || kind == PKT_OFFER_TO_CONTACT;
+        }
+
+        /** KHANDAQ (GRP-23): an offer for a member whose ID is a contact only (63). */
+        boolean isToContact()
+        {
+            return kind == PKT_OFFER_TO_CONTACT;
         }
 
         /** The sender's whole Tox ID, 76 hex characters, upper case. */
@@ -76,11 +88,14 @@ final class GroupContactPackets
         }
     }
 
-    /** The packet of {@code kind} (offer or accept) for our address and the nonce; null for bad input. */
+    /**
+     * The packet of {@code kind} (an offer, an accept, an offer to a contact) for our address and the nonce; null for
+     * bad input.
+     */
     @Nullable
     static byte[] build(final byte kind, @Nullable final byte[] address, @Nullable final byte[] nonce)
     {
-        if ((kind != PKT_OFFER && kind != PKT_ACCEPT) || address == null || address.length != ADDRESS_BYTES
+        if (!isKind(kind) || address == null || address.length != ADDRESS_BYTES
             || nonce == null || nonce.length != NONCE_BYTES || !checksumMatches(address))
         {
             return null;
@@ -113,7 +128,7 @@ final class GroupContactPackets
             }
         }
         final byte kind = data[MAGIC.length + 1];
-        if (data[MAGIC.length] != VERSION || (kind != PKT_OFFER && kind != PKT_ACCEPT))
+        if (data[MAGIC.length] != VERSION || !isKind(kind))
         {
             return null;
         }
@@ -128,7 +143,7 @@ final class GroupContactPackets
         return new Packet(kind, address, nonce);
     }
 
-    /** Whether this is one of our two packets, before parsing it: the dispatcher's cheap test. */
+    /** Whether this is one of our packets, before parsing it: the dispatcher's cheap test. */
     static boolean isContactPacket(@Nullable final byte[] data, final long length)
     {
         if (data == null || length < HEADER_BYTES || data.length < HEADER_BYTES)
@@ -142,14 +157,21 @@ final class GroupContactPackets
                 return false;
             }
         }
-        return data[MAGIC.length] == VERSION
-               && (data[MAGIC.length + 1] == PKT_OFFER || data[MAGIC.length + 1] == PKT_ACCEPT);
+        return data[MAGIC.length] == VERSION && isKind(data[MAGIC.length + 1]);
     }
 
-    /** KHANDAQ (parity GRP-09): whether one of our two packets is an offer (61), not an accept (62). */
+    /**
+     * KHANDAQ (parity GRP-09): whether one of our packets is an offer (61, or 63 since GRP-23), not an accept (62).
+     */
     static boolean isOfferPacket(@Nullable final byte[] data, final long length)
     {
-        return isContactPacket(data, length) && data[MAGIC.length + 1] == PKT_OFFER;
+        return isContactPacket(data, length)
+               && (data[MAGIC.length + 1] == PKT_OFFER || data[MAGIC.length + 1] == PKT_OFFER_TO_CONTACT);
+    }
+
+    private static boolean isKind(final byte kind)
+    {
+        return kind == PKT_OFFER || kind == PKT_ACCEPT || kind == PKT_OFFER_TO_CONTACT;
     }
 
     /** toxcore's address checksum: the XOR of the key and the nospam, two bytes at a time. */

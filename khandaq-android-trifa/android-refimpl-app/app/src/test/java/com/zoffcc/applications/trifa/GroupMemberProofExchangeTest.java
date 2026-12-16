@@ -1,5 +1,9 @@
 package com.zoffcc.applications.trifa;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.InMemoryOrma;
@@ -17,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -42,7 +47,9 @@ import static org.junit.Assert.assertTrue;
  * GroupMemberProof. A member whose offer names one of our contacts is linked to nobody, hears nothing, and the contact
  * is asked; only the contact's yes links them and sends the accept; their no drops the claim, keeps a quiet day, and
  * takes away a contact the exchange made. An accept never adds a contact; a member kept before the proof is a claim;
- * our new key in a group offers itself to the members we are linked with.
+ * our new key in a group offers itself to the members we are linked with. GRP-23 (section 13): a contact who joins by
+ * our invitation gets a silent offer to a contact (63) to the key they name, which only a member whose ID is a contact
+ * takes, and our record of the invitation and that offer go with the group and with the contact.
  */
 @RunWith(GroupRelayedHistoryTest.Runner.class)
 @Config(sdk = 34, shadows = {GroupRelayedHistoryTest.Tox.class})
@@ -73,6 +80,7 @@ public class GroupMemberProofExchangeTest
     private GroupMemberProof.Native appNative;
     private Executor appWork;
     private GroupContactExchange.Scan appScan;
+    private GroupInviteMembers.Groups appInviteGroups;
     private String group;
     private ToxGroups groups;
     private ToxFriends friends;
@@ -86,6 +94,8 @@ public class GroupMemberProofExchangeTest
         appNative = GroupMemberProof.NATIVE;
         appWork = GroupMemberProof.WORK;
         appScan = GroupContactExchange.SCAN;
+        appInviteGroups = GroupInviteMembers.GROUPS;
+        GroupInviteMembers.GROUPS = new InviteGroups();
         GroupMemberProof.WORK = Runnable::run;
         GroupMemberProof.forgetRun();
 
@@ -117,6 +127,7 @@ public class GroupMemberProofExchangeTest
         GroupMemberProof.NATIVE = appNative;
         GroupMemberProof.WORK = appWork;
         GroupContactExchange.SCAN = appScan;
+        GroupInviteMembers.GROUPS = appInviteGroups;
         TrifaToxService.orma = null;
         GroupRelayedHistoryTest.Tox.reset(-1L, new byte[32]);
     }
@@ -433,9 +444,285 @@ public class GroupMemberProofExchangeTest
         assertFalse(exchange.contains("rememberMember("));
         final String onAccept = method(exchange, "private static void onAccept(final String gid, final String member,");
         assertFalse(onAccept.contains("addAsked("));
+        // GRP-23: toxcore's invitation keeps our record, the app's 162 starts the offer, removing a contact drops it.
+        final String invited = method(invite, "static void invited(@Nullable final String groupId, "
+                                              + "@Nullable final String contactKey)");
+        assertTrue(invited.contains("recordInvitation(groupId, contactKey, System.currentTimeMillis());"));
+        assertTrue(invite.contains("GroupContactExchange.offerToContactLater(groupId, memberKey, contactKey, "
+                                   + "invitedMsAgo);"));
+        assertTrue(read("HelperFriend.java").contains("GroupContactExchange.forgetOffersFor(friend_pubkey);"));
+        final String helperGroup = read("HelperGroup.java");
+        assertEquals(2, count(helperGroup, "GroupInviteMembers.invited(group_identifier, friend_public_key);"));
+        assertEquals(2, count(helperGroup, "GroupInviteMembers.forgetGroup(group_identifier);"));
+        assertEquals(2, count(helperGroup, "GroupContactExchange.groupLeft(group_identifier);"));
+    }
+
+    // ---- GRP-23: a contact who joins by our invitation (section 13) ----
+
+    /** The mutant of record: a 63 of a member whose ID is no contact must never show a card. */
+    @Test
+    public void an_offer_to_a_contact_from_a_member_whose_id_is_no_contact_shows_no_card_and_sends_nothing()
+            throws Exception
+    {
+        final String stranger = repeat("77", 32);
+        final String strangerId = stranger + "01020304" + checkOf(stranger, "01020304");
+        groups.online.add(MARYAM_KEY);
+        offerToContactComes(strangerId, NONCE);
+
+        assertNull(AirRequestStore.find(stranger));
+        assertTrue(AirRequestStore.snapshot().isEmpty());
+        assertTrue(GroupContactExchange.claimsOfContact(stranger).isEmpty());
+        assertNull(HelperFriend.lookup_friendlist_by_pubkey(stranger));
+        assertTrue(groups.sent.isEmpty());
+        assertTrue(friends.sent.isEmpty());
+        // The same member's offer to anyone (61) is the request card, as before.
+        aMinuteLater();
+        offerComes(strangerId, NEXT_NONCE);
+        assertNotNull(AirRequestStore.find(stranger));
+    }
+
+    @Test
+    public void an_offer_to_a_contact_from_a_member_whose_id_is_a_contact_is_their_offer() throws Exception
+    {
+        groups.online.add(MARYAM_KEY);
+        offerToContactComes(CAROL_ID, NONCE);
+
+        assertTrue(AirRequestStore.snapshot().isEmpty());
+        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertTrue(groups.sent.isEmpty());
+        final List<GroupContactExchange.Claim> claims = GroupContactExchange.claimsOfContact(CAROL);
+        assertEquals(1, claims.size());
+        assertTrue(claims.get(0).acceptWaits);
+        assertArrayEquals(question(), friends.sentTo(CAROL_NUMBER).get(0));
+        answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(1, groups.sent.size());
+        final GroupContactPackets.Packet accept = sentToMember(0);
+        assertNotNull(accept);
+        assertFalse(accept.isOffer());
+        assertEquals(GroupContactPackets.toHex(NONCE, 0, NONCE.length).toLowerCase(Locale.ROOT), accept.nonceHex());
+    }
+
+    @Test
+    public void a_contact_who_joins_by_our_invitation_gets_a_silent_offer_to_a_contact_and_both_end_linked()
+            throws Exception
+    {
+        assertTrue(GroupInviteMembers.recordInvitation(group, CAROL, System.currentTimeMillis() - 60_000L));
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
+
+        // Maryam, the key Carol named, is not online: the offer waits for her; nothing is said or shown.
+        assertTrue(GroupContactExchange.waitsFor(group, MARYAM_KEY, System.currentTimeMillis()));
+        assertTrue(groups.sent.isEmpty());
+        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
+        // A second why 01 of Carol makes nothing more: the first took the record.
+        final String offered = offerTo(MARYAM_KEY);
+        assertNotNull(offered);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
+        assertEquals(offered, offerTo(MARYAM_KEY));
+
+        // Once she is online it goes as an offer to a contact, with our ID.
+        groups.online.add(MARYAM_KEY);
+        assertEquals(1, GroupContactExchange.tryWaitingOffers(group, System.currentTimeMillis()));
+        final GroupContactPackets.Packet offer = sentToMember(0);
+        assertNotNull(offer);
+        assertTrue(offer.isToContact());
+        assertEquals(OWN, offer.addressHex());
+
+        // Her accept names Carol: a claim and the question to Carol, whose yes links them.
+        acceptComes(CAROL_ID, GroupContactPackets.fromHex(offer.nonceHex(), GroupContactPackets.NONCE_BYTES));
+        assertNull(GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertArrayEquals(question(), friends.sentTo(CAROL_NUMBER).get(0));
+        answer(CAROL_NUMBER, GroupMemberProof.WHY_YES);
+        assertEquals(CAROL, GroupContactExchange.contactOfMember(group, MARYAM_KEY));
+        assertNull(offerTo(MARYAM_KEY));
+    }
+
+    @Test
+    public void no_offer_to_a_contact_without_a_fresh_record_or_for_a_member_linked_blocked_hidden_or_offered()
+    {
+        final long now = System.currentTimeMillis();
+        // No record of ours.
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
+        assertNull(offerTo(MARYAM_KEY));
+        // A why 02: nothing, and the record stays.
+        GroupInviteMembers.recordInvitation(group, CAROL, now);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_ALREADY_IN, MARYAM_KEY);
+        assertNull(offerTo(MARYAM_KEY));
+        assertEquals(now, GroupInviteMembers.invitedAt(group, CAROL));
+        // A record thirty days old: taken, and nothing more.
+        GroupInviteMembers.recordInvitation(group, CAROL, now - GroupMemberProof.INVITED_KEEP_MS - 1_000L);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, MARYAM_KEY);
+        assertNull(offerTo(MARYAM_KEY));
+        assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
+
+        // A member linked already, to anyone.
+        final String bilal = key("B2");
+        assertTrue(GroupContactExchange.keepClaim(group, bilal, DAWUD, null, "Bilal", "", false, false));
+        answer(DAWUD_NUMBER, GroupMemberProof.WHY_YES, bilal);
+        GroupInviteMembers.recordInvitation(group, CAROL, now);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, bilal);
+        assertNull(offerTo(bilal));
+        assertEquals(-1L, GroupInviteMembers.invitedAt(group, CAROL));
+
+        // Carol blocked here.
+        final String c3 = key("C3");
+        assertTrue(AirBlockList.block(CAROL, now));
+        try
+        {
+            GroupInviteMembers.recordInvitation(group, CAROL, now);
+            joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, c3);
+            assertNull(offerTo(c3));
+        }
+        finally
+        {
+            AirBlockList.unblock(CAROL);
+        }
+
+        // The member hidden in the group.
+        final String e5 = key("E5");
+        final String[] hiddenList = {null};
+        GroupHiddenMembers.useStoreForTest(new GroupHiddenMembers.Store()
+        {
+            @Override
+            public String read()
+            {
+                return hiddenList[0];
+            }
+
+            @Override
+            public void write(final String value)
+            {
+                hiddenList[0] = value;
+            }
+        });
+        try
+        {
+            assertTrue(GroupHiddenMembers.setHidden(group, e5, true));
+            GroupInviteMembers.recordInvitation(group, CAROL, now);
+            joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, e5);
+            assertNull(offerTo(e5));
+        }
+        finally
+        {
+            GroupHiddenMembers.useStoreForTest(null);
+        }
+
+        // An offer of ours to the member waits: it stays as it was, an offer to anyone.
+        final String f6 = key("F6");
+        assertEquals(GroupContactExchange.Offered.WAITING, GroupContactExchange.offer(group, f6, "Faris", now));
+        final String waiting = offerTo(f6);
+        assertNotNull(waiting);
+        GroupInviteMembers.recordInvitation(group, CAROL, now);
+        joinSays(CAROL_NUMBER, GroupInviteMembers.WHY_JOINED, f6);
+        assertEquals(waiting, offerTo(f6));
+        assertFalse(HelperGeneric.get_g_opts("kq_group_contact_offer:" + waiting).contains("\"for\""));
+
+        assertTrue(groups.sent.isEmpty());
+    }
+
+    /** The "forgets" of tools/group-contacts (grp23): what leaving, deleting, removing and blocking take. */
+    @Test
+    public void our_record_and_our_offer_to_a_contact_go_with_their_group_and_their_contact() throws IOException
+    {
+        final String otherGroup = repeat("6f", 32);
+        final String json = new String(Files.readAllBytes(new File(VECTORS).toPath()), StandardCharsets.UTF_8);
+        final JsonArray all = JsonParser.parseString(json).getAsJsonObject().getAsJsonObject("grp23")
+                                        .getAsJsonArray("forgets");
+        assertEquals(8, all.size());
+        groups.online.add(MARYAM_KEY);
+        for (final JsonElement e : all)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final String name = one.get("name").getAsString();
+            final boolean ours = one.get("ours").getAsBoolean();
+            final long now = System.currentTimeMillis();
+            // Our record of inviting Carol, and our offer to a contact made for her, which went to Maryam.
+            GroupInviteMembers.recordInvitation(group, CAROL, now);
+            assertTrue(name, GroupContactExchange.offerToContact(group, MARYAM_KEY, CAROL, 60_000L, now));
+            final String nonce = offerTo(MARYAM_KEY);
+            assertNotNull(name, nonce);
+            assertTrue(name, groups.sent.size() > 0);
+            assertNotNull(name, HelperGeneric.get_g_opts("kq_group_contact_offer:" + nonce));
+
+            switch (one.get("event").getAsString())
+            {
+                case "groupLeft":
+                case "groupDeleted":
+                    // HelperGroup leaves and deletes a group with these two, at both of its places.
+                    GroupInviteMembers.forgetGroup(ours ? group : otherGroup);
+                    GroupContactExchange.groupLeft(ours ? group : otherGroup);
+                    break;
+                default:
+                    // Remove and Block both end in HelperFriend.delete_friend, which calls these two.
+                    GroupInviteMembers.forgetContact(ours ? CAROL : DAWUD);
+                    GroupContactExchange.forgetOffersFor(ours ? CAROL : DAWUD);
+                    break;
+            }
+
+            final JsonObject expect = one.getAsJsonObject("expect");
+            assertEquals(name, expect.get("record").getAsBoolean(), GroupInviteMembers.invitedAt(group, CAROL) < 0);
+            final boolean offerGone = offerTo(MARYAM_KEY) == null
+                                      && HelperGeneric.get_g_opts("kq_group_contact_offer:" + nonce) == null;
+            assertEquals(name, expect.get("offer").getAsBoolean(), offerGone);
+            // The next case starts from nothing.
+            GroupInviteMembers.forgetGroup(group);
+            GroupContactExchange.groupLeft(group);
+            assertNull(name, offerTo(MARYAM_KEY));
+        }
+    }
+
+    /** A marked request with the nonce of an offer to a contact adds nobody: that offer asked nobody to be one. */
+    @Test
+    public void a_marked_request_with_the_nonce_of_an_offer_to_a_contact_is_an_ordinary_request() throws Exception
+    {
+        groups.online.add(MARYAM_KEY);
+        assertTrue(GroupContactExchange.offerToContact(group, MARYAM_KEY, CAROL, 60_000L, System.currentTimeMillis()));
+        final GroupContactPackets.Packet offer = sentToMember(0);
+        assertNotNull(offer);
+        final String stranger = repeat("77", 32);
+        assertFalse(GroupContactExchange.onFriendRequest(stranger, GroupContactPackets.requestMessage(offer.nonceHex(),
+                                                                                                       "hello")));
+        settle();
+        assertNull(HelperFriend.lookup_friendlist_by_pubkey(stranger));
+        assertNotNull(HelperGeneric.get_g_opts("kq_group_contact_offer:" + offer.nonceHex()));
     }
 
     // ---- what a member and a contact send ----
+
+    private static final String VECTORS = "../../../tools/group-contacts/member_proof_vectors.json";
+
+    /** Maryam's offer to a contact (0x63) with this ID and nonce. */
+    private void offerToContactComes(final String id, final byte[] nonce) throws Exception
+    {
+        final byte[] address = GroupContactPackets.fromHex(id, GroupContactPackets.ADDRESS_BYTES);
+        final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER_TO_CONTACT, address, nonce);
+        assertNotNull(packet);
+        GroupContactExchange.onPacket(GroupRelayedHistoryTest.Tox.group, MARYAM, packet, packet.length);
+        settle();
+    }
+
+    /** A packet 162 of the contact with this friend number: why, and the key they name as theirs in the group. */
+    private void joinSays(final long friendNumber, final byte why, final String memberKey)
+    {
+        final byte[] packet = GroupInviteMembers.build(why, group, memberKey);
+        assertNotNull(packet);
+        assertTrue(GroupInviteMembers.onPacket(GroupInviteMembers.GROUPS, friendNumber, packet, packet.length, 0L,
+                                               System.currentTimeMillis()));
+    }
+
+    /** The nonce of our offer to the member in the group, waiting or gone; null for none. */
+    private String offerTo(final String memberKey)
+    {
+        return HelperGeneric.get_g_opts("kq_group_contact_offer_to:" + group + ":" + memberKey);
+    }
+
+    /** The i-th packet that went to a member of the group, read back; null for one that is not an offer or accept. */
+    private GroupContactPackets.Packet sentToMember(final int i)
+    {
+        final byte[] packet = groups.sent.get(i);
+        return GroupContactPackets.parse(packet, packet.length);
+    }
 
     /** Maryam's offer (0x61) with this ID and nonce, as GroupContactExchange.offer sends it. */
     private void offerComes(final String id, final byte[] nonce) throws Exception
@@ -547,6 +834,78 @@ public class GroupMemberProofExchangeTest
         public String ownKey(final long groupNum)
         {
             return groupNum == GroupRelayedHistoryTest.Tox.group ? ownKey : null;
+        }
+    }
+
+    /**
+     * toxcore and the app as packet 162 asks them (GroupInviteMembers): a join by our invitation offers itself at once,
+     * where the app hands it to the exchange's thread (GroupContactExchange.offerToContactLater).
+     */
+    private final class InviteGroups implements GroupInviteMembers.Groups
+    {
+        @Override
+        public long groupNumber(final String groupId)
+        {
+            return groups.groupNumber(groupId);
+        }
+
+        @Override
+        public String ownKey(final long groupNum)
+        {
+            return groups.ownKey(groupNum);
+        }
+
+        @Override
+        public String friendKey(final long friendNumber)
+        {
+            return friends.friendKey(friendNumber);
+        }
+
+        @Override
+        public boolean isRelay(final String friendKey)
+        {
+            return false;
+        }
+
+        @Override
+        public boolean send(final long friendNumber, final byte[] packet)
+        {
+            return true;
+        }
+
+        @Override
+        public void dropWaitingInvitation(final String contactKey, final String groupId)
+        {
+        }
+
+        @Override
+        public void sayAlreadyIn(final String contactKey)
+        {
+        }
+
+        @Override
+        public void membersChanged(final String groupId)
+        {
+        }
+
+        @Override
+        public Collection<String> listedMembers(final String groupId)
+        {
+            return Collections.emptySet();
+        }
+
+        @Override
+        public Map<String, String> exchangedMembers(final String groupId)
+        {
+            return Collections.emptyMap();
+        }
+
+        @Override
+        public void joinedByInvitation(final String groupId, final String contactKey, final String memberKey,
+                                       final long invitedMsAgo)
+        {
+            final long now = System.currentTimeMillis();
+            GroupContactExchange.offerToContact(groupId, memberKey, contactKey, invitedMsAgo, now);
         }
     }
 

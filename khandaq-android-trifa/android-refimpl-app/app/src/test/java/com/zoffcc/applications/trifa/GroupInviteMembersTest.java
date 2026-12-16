@@ -310,6 +310,89 @@ public class GroupInviteMembersTest
         assertTrue(rows.rows.toString(), rows.rows.isEmpty());
     }
 
+    // ---- our invitations (GRP-23, docs/DESIGN-group-member-proof.md section 13) ----
+
+    /** When we invite, at 1797000000000 ms since 1970. */
+    private static final long WALL = 1_797_000_000_000L;
+
+    @Test
+    public void the_first_why_01_takes_our_record_of_the_invitation_and_a_why_02_leaves_it()
+    {
+        assertTrue(GroupInviteMembers.recordInvitation(GROUP.toUpperCase(Locale.ROOT),
+                                                       CONTACT.toLowerCase(Locale.ROOT), WALL));
+        assertEquals(WALL, GroupInviteMembers.invitedAt(GROUP, CONTACT));
+
+        // why 02: the record waits for a why 01.
+        assertTrue(GroupInviteMembers.onPacket(groups, FRIEND, packet(GroupInviteMembers.WHY_ALREADY_IN, GROUP, MEMBER),
+                                               69, T0, WALL + 1_000L));
+        assertTrue(groups.joined.isEmpty());
+        assertEquals(WALL, GroupInviteMembers.invitedAt(GROUP, CONTACT));
+        // A why 01 of another contact, or of this contact for another group, is not this record.
+        assertTrue(GroupInviteMembers.onPacket(groups, OTHER_FRIEND,
+                                               packet(GroupInviteMembers.WHY_JOINED, GROUP, OTHER_MEMBER), 69, T0,
+                                               WALL + 2_000L));
+        assertTrue(GroupInviteMembers.onPacket(groups, FRIEND, packet(GroupInviteMembers.WHY_JOINED, GROUP_TWO, MEMBER),
+                                               69, T0, WALL + 2_000L));
+        assertTrue(groups.joined.isEmpty());
+
+        // why 01: taken, with how long ago we invited.
+        assertTrue(GroupInviteMembers.onPacket(groups, FRIEND, packet(GroupInviteMembers.WHY_JOINED, GROUP, MEMBER), 69,
+                                               T0, WALL + 60_000L));
+        assertEquals(Collections.singletonList(GROUP + ":" + CONTACT + ":" + MEMBER + ":60000"), groups.joined);
+        assertEquals(-1L, GroupInviteMembers.invitedAt(GROUP, CONTACT));
+        // A second why 01, a new key of theirs too: nothing more.
+        assertTrue(GroupInviteMembers.onPacket(groups, FRIEND, packet(GroupInviteMembers.WHY_JOINED, GROUP, MEMBER_TWO),
+                                               69, T0, WALL + 61_000L));
+        assertEquals(1, groups.joined.size());
+        // Nothing of the records is left behind.
+        for (final String key : rows.rows.keySet())
+        {
+            assertFalse(key, key.startsWith("kq_group_invited"));
+        }
+    }
+
+    @Test
+    public void a_record_of_any_age_is_taken_and_a_clock_set_back_reads_as_now()
+    {
+        GroupInviteMembers.recordInvitation(GROUP, CONTACT, WALL);
+        assertEquals(GroupMemberProof.INVITED_KEEP_MS,
+                     GroupInviteMembers.takeInvitation(GROUP, CONTACT, WALL + GroupMemberProof.INVITED_KEEP_MS));
+        assertEquals(-1L, GroupInviteMembers.takeInvitation(GROUP, CONTACT, WALL));
+        GroupInviteMembers.recordInvitation(GROUP, CONTACT, WALL);
+        assertEquals(0L, GroupInviteMembers.takeInvitation(GROUP, CONTACT, WALL - 5_000L));
+    }
+
+    @Test
+    public void a_record_goes_with_its_group_with_its_contact_and_once_thirty_days_old_at_the_next_one()
+    {
+        GroupInviteMembers.recordInvitation(GROUP, CONTACT, WALL);
+        GroupInviteMembers.recordInvitation(GROUP, OTHER, WALL);
+        GroupInviteMembers.recordInvitation(GROUP_TWO, CONTACT, WALL);
+
+        GroupInviteMembers.forgetGroup(GROUP);
+        assertEquals(-1L, GroupInviteMembers.invitedAt(GROUP, CONTACT));
+        assertEquals(-1L, GroupInviteMembers.invitedAt(GROUP, OTHER));
+        assertEquals(WALL, GroupInviteMembers.invitedAt(GROUP_TWO, CONTACT));
+
+        GroupInviteMembers.forgetContact(CONTACT);
+        assertEquals(-1L, GroupInviteMembers.invitedAt(GROUP_TWO, CONTACT));
+        assertTrue(rows.rows.toString(), rows.rows.isEmpty());
+
+        // A record thirty days old goes when the group's next one is written; a younger one stays.
+        GroupInviteMembers.recordInvitation(GROUP, CONTACT, WALL);
+        GroupInviteMembers.recordInvitation(GROUP, OTHER, WALL + 1L);
+        GroupInviteMembers.recordInvitation(GROUP, repeat("45", 32), WALL + GroupMemberProof.INVITED_KEEP_MS);
+        assertEquals(-1L, GroupInviteMembers.invitedAt(GROUP, CONTACT));
+        assertEquals(WALL + 1L, GroupInviteMembers.invitedAt(GROUP, OTHER));
+
+        // Nothing is kept or taken while the profile's database is closed.
+        rows.open = false;
+        final int writes = rows.writes;
+        assertFalse(GroupInviteMembers.recordInvitation(GROUP_TWO, CONTACT, WALL));
+        assertEquals(-1L, GroupInviteMembers.takeInvitation(GROUP, OTHER, WALL));
+        assertEquals(writes, rows.writes);
+    }
+
     @Test
     public void nothing_is_kept_while_the_profiles_database_is_closed()
     {
@@ -702,6 +785,16 @@ public class GroupInviteMembersTest
         public Map<String, String> exchangedMembers(final String groupId)
         {
             return GROUP.equals(groupId) ? new HashMap<>(exchanged) : new HashMap<String, String>();
+        }
+
+        /** GRP-23: "group:contact:member:ms ago" of each contact who joined by our invitation. */
+        final List<String> joined = new ArrayList<>();
+
+        @Override
+        public void joinedByInvitation(final String groupId, final String contactKey, final String memberKey,
+                                       final long invitedMsAgo)
+        {
+            joined.add(groupId + ":" + contactKey + ":" + memberKey + ":" + invitedMsAgo);
         }
     }
 }

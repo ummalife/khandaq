@@ -43,6 +43,11 @@ import androidx.annotation.Nullable;
  * (FriendSelectSingleActivity with a group) shows a contact as already in the group, read but not chosen, while the
  * kept key, or the member the group exchange (GroupContactExchange) links to the contact, is a member the client lists
  * there now. Leaving or deleting the group drops its entries, removing the contact drops theirs.
+ * <p>
+ * KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): the inviter also keeps, for itself alone, when
+ * toxcore took its invitation of a contact to a group. The first why 01 of that contact for that group takes it, and
+ * GroupContactExchange may then send the contact's key a silent offer to a contact (63), proven as any other.
+ * Leaving or deleting the group, and removing or blocking the contact, drop those records too.
  */
 final class GroupInviteMembers
 {
@@ -72,6 +77,13 @@ final class GroupInviteMembers
     private static final String ROW = "kq_group_invite_member:";
     /** The chat ids of the groups that have such a row, a JSON array: a contact removed goes from each of them. */
     private static final String GROUPS_ROW = "kq_group_invite_member_groups";
+    /**
+     * KHANDAQ (GRP-23): our invitations of a group that toxcore took, by its chat id in lower case: a JSON object,
+     * contact key -> when, in ms since 1970. Never sent anywhere.
+     */
+    private static final String INVITED_ROW = "kq_group_invited:";
+    /** The chat ids of the groups that have such a row, a JSON array. */
+    private static final String INVITED_GROUPS_ROW = "kq_group_invited_groups";
 
     /** The profile's rows. Not final only so that a unit test, which has no database, can put rows of its own here. */
     static volatile GroupMessageTombstones.Rows ROWS = HelperMessageDelete.G_OPTS_ROWS;
@@ -122,6 +134,12 @@ final class GroupInviteMembers
 
         /** The contacts the group exchange links to members of the group: member key -> contact key. */
         Map<String, String> exchangedMembers(String groupId);
+
+        /**
+         * KHANDAQ (GRP-23): the contact joined the group by our invitation of invitedMsAgo before, and named memberKey
+         * as theirs there: the group exchange may offer itself to that key (docs/DESIGN-group-member-proof.md 13).
+         */
+        void joinedByInvitation(String groupId, String contactKey, String memberKey, long invitedMsAgo);
     }
 
     // ---- the packet ----
@@ -289,10 +307,14 @@ final class GroupInviteMembers
 
     // ---- receiving: the inviter ----
 
-    /** toxcore took our invitation of this contact to the group: a why 02 from them in two minutes is said. */
+    /**
+     * toxcore took our invitation of this contact to the group: a why 02 from them in two minutes is said, and a why 01
+     * in thirty days may start the group exchange (GRP-23).
+     */
     static void invited(@Nullable final String groupId, @Nullable final String contactKey)
     {
         invited(groupId, contactKey, SystemClock.elapsedRealtime());
+        recordInvitation(groupId, contactKey, System.currentTimeMillis());
     }
 
     static void invited(@Nullable final String groupId, @Nullable final String contactKey, final long now)
@@ -336,6 +358,13 @@ final class GroupInviteMembers
     static boolean onPacket(final Groups groups, final long friendNumber, @Nullable final byte[] data,
                             final long length, final long now)
     {
+        return onPacket(groups, friendNumber, data, length, now, System.currentTimeMillis());
+    }
+
+    /** {@code now} on the steady clock of the toast's two minutes, {@code wallNow} in ms since 1970 for the record. */
+    static boolean onPacket(final Groups groups, final long friendNumber, @Nullable final byte[] data,
+                            final long length, final long now, final long wallNow)
+    {
         try
         {
             final Packet packet = accepted(groups, data, length);
@@ -350,6 +379,16 @@ final class GroupInviteMembers
             if (packet.why == WHY_ALREADY_IN && tookInvited(contact, packet.groupId, now))
             {
                 groups.sayAlreadyIn(contact);
+            }
+            // KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): the first why 01 takes our record of
+            // the invitation, which may start the group exchange with their key; a why 02 leaves it.
+            if (packet.why == WHY_JOINED)
+            {
+                final long invitedMsAgo = takeInvitation(packet.groupId, contact, wallNow);
+                if (invitedMsAgo >= 0)
+                {
+                    groups.joinedByInvitation(packet.groupId, contact, packet.memberKey, invitedMsAgo);
+                }
             }
             groups.membersChanged(packet.groupId);
             Log.i(TAG, "onPacket: why=" + packet.why);
@@ -388,11 +427,11 @@ final class GroupInviteMembers
             }
             kept.addProperty(contact, member);
             rows.put(ROW + gid, kept.toString());
-            final List<String> groups = groups(rows);
+            final List<String> groups = groups(rows, GROUPS_ROW);
             if (!groups.contains(gid))
             {
                 groups.add(gid);
-                writeGroups(rows, groups);
+                writeGroups(rows, GROUPS_ROW, groups);
             }
         }
         return true;
@@ -433,7 +472,7 @@ final class GroupInviteMembers
         return kept;
     }
 
-    /** We left the group, or it was deleted: what was kept for it goes. */
+    /** We left the group, or it was deleted: what was kept for it goes, our records of invitations to it too. */
     static void forgetGroup(@Nullable final String groupId)
     {
         final String gid = cleanGroupId(groupId);
@@ -444,16 +483,12 @@ final class GroupInviteMembers
         }
         synchronized (GroupInviteMembers.class)
         {
-            rows.remove(ROW + gid);
-            final List<String> groups = groups(rows);
-            if (groups.remove(gid))
-            {
-                writeGroups(rows, groups);
-            }
+            forgetGroupRow(rows, ROW, GROUPS_ROW, gid);
+            forgetGroupRow(rows, INVITED_ROW, INVITED_GROUPS_ROW, gid);
         }
     }
 
-    /** The contact was removed: what was kept for them goes, in every group. */
+    /** The contact was removed or blocked: what was kept for them goes, in every group, our records of them too. */
     static void forgetContact(@Nullable final String contactKey)
     {
         final String contact = ContactIds.cleanKey(contactKey);
@@ -464,30 +499,145 @@ final class GroupInviteMembers
         }
         synchronized (GroupInviteMembers.class)
         {
-            final List<String> groups = groups(rows);
-            boolean listChanged = false;
-            for (final Iterator<String> it = groups.iterator(); it.hasNext(); )
+            forgetContactRows(rows, ROW, GROUPS_ROW, contact);
+            forgetContactRows(rows, INVITED_ROW, INVITED_GROUPS_ROW, contact);
+        }
+    }
+
+    /** The row of one group goes, and the group leaves the list. The caller holds the class lock. */
+    private static void forgetGroupRow(final GroupMessageTombstones.Rows rows, final String row,
+                                       final String listRow, final String gid)
+    {
+        final List<String> groups = groups(rows, listRow);
+        if (rows.get(row + gid) != null)
+        {
+            rows.remove(row + gid);
+        }
+        if (groups.remove(gid))
+        {
+            writeGroups(rows, listRow, groups);
+        }
+    }
+
+    /** The contact's entry goes from the row of every group on the list. The caller holds the class lock. */
+    private static void forgetContactRows(final GroupMessageTombstones.Rows rows, final String row,
+                                          final String listRow, final String contact)
+    {
+        final List<String> groups = groups(rows, listRow);
+        boolean listChanged = false;
+        for (final Iterator<String> it = groups.iterator(); it.hasNext(); )
+        {
+            final String gid = it.next();
+            final JsonObject kept = object(rows.get(row + gid));
+            final boolean had = kept.remove(contact) != null;
+            if (kept.size() == 0)
             {
-                final String gid = it.next();
-                final JsonObject kept = object(rows.get(ROW + gid));
-                final boolean had = kept.remove(contact) != null;
-                if (kept.size() == 0)
-                {
-                    // Their entry was the last one of the group, or the group's row is gone: it leaves the list.
-                    rows.remove(ROW + gid);
-                    it.remove();
-                    listChanged = true;
-                }
-                else if (had)
-                {
-                    rows.put(ROW + gid, kept.toString());
-                }
+                // Their entry was the last one of the group, or the group's row is gone: it leaves the list.
+                rows.remove(row + gid);
+                it.remove();
+                listChanged = true;
             }
-            if (listChanged)
+            else if (had)
             {
-                writeGroups(rows, groups);
+                rows.put(row + gid, kept.toString());
             }
         }
+        if (listChanged)
+        {
+            writeGroups(rows, listRow, groups);
+        }
+    }
+
+    // ---- our invitations (GRP-23) ----
+
+    /**
+     * toxcore took our invitation of the contact to the group at {@code now} (ms since 1970): kept in place of an
+     * earlier one of that pair. Records of the group older than thirty days go on the way. True when it was kept.
+     */
+    static boolean recordInvitation(@Nullable final String groupId, @Nullable final String contactKey,
+                                    final long now)
+    {
+        final String gid = cleanGroupId(groupId);
+        final String contact = ContactIds.cleanKey(contactKey);
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (gid == null || contact == null || !rows.ready())
+        {
+            return false;
+        }
+        synchronized (GroupInviteMembers.class)
+        {
+            final JsonObject invited = object(rows.get(INVITED_ROW + gid));
+            for (final Iterator<Map.Entry<String, JsonElement>> it = invited.entrySet().iterator(); it.hasNext(); )
+            {
+                final long at = millis(it.next().getValue());
+                if (at <= 0 || (now >= at && now - at >= GroupMemberProof.INVITED_KEEP_MS))
+                {
+                    it.remove();
+                }
+            }
+            invited.addProperty(contact, now);
+            rows.put(INVITED_ROW + gid, invited.toString());
+            final List<String> groups = groups(rows, INVITED_GROUPS_ROW);
+            if (!groups.contains(gid))
+            {
+                groups.add(gid);
+                writeGroups(rows, INVITED_GROUPS_ROW, groups);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Takes our record of inviting the contact to the group: how long before {@code now} (ms since 1970) it was made,
+     * 0 for a time ahead of now, or -1 for none. It is gone afterwards, whatever its age.
+     */
+    static long takeInvitation(@Nullable final String groupId, @Nullable final String contactKey, final long now)
+    {
+        final String gid = cleanGroupId(groupId);
+        final String contact = ContactIds.cleanKey(contactKey);
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (gid == null || contact == null || !rows.ready())
+        {
+            return -1;
+        }
+        synchronized (GroupInviteMembers.class)
+        {
+            final JsonObject invited = object(rows.get(INVITED_ROW + gid));
+            final JsonElement value = invited.remove(contact);
+            if (value == null)
+            {
+                return -1;
+            }
+            if (invited.size() == 0)
+            {
+                forgetGroupRow(rows, INVITED_ROW, INVITED_GROUPS_ROW, gid);
+            }
+            else
+            {
+                rows.put(INVITED_ROW + gid, invited.toString());
+            }
+            final long at = millis(value);
+            return at <= 0 ? -1 : Math.max(0L, now - at);
+        }
+    }
+
+    /** When our record of inviting the contact to the group was made, ms since 1970; -1 for none. */
+    static long invitedAt(@Nullable final String groupId, @Nullable final String contactKey)
+    {
+        final String gid = cleanGroupId(groupId);
+        final String contact = ContactIds.cleanKey(contactKey);
+        final GroupMessageTombstones.Rows rows = ROWS;
+        if (gid == null || contact == null || !rows.ready())
+        {
+            return -1;
+        }
+        final JsonObject invited;
+        synchronized (GroupInviteMembers.class)
+        {
+            invited = object(rows.get(INVITED_ROW + gid));
+        }
+        final long at = millis(invited.get(contact));
+        return at <= 0 ? -1 : at;
     }
 
     // ---- the invite list ----
@@ -633,11 +783,21 @@ final class GroupInviteMembers
                ? value.getAsString() : null;
     }
 
-    /** The chat ids that have a row of kept keys. The caller holds the class lock. */
-    private static List<String> groups(final GroupMessageTombstones.Rows rows)
+    /** A number of ms since 1970 kept in a row; 0 for anything else. */
+    private static long millis(@Nullable final JsonElement value)
+    {
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() ? value.getAsLong()
+                                                                                                    : 0L;
+    }
+
+    /**
+     * The chat ids on a list row: those with a row of kept keys (GROUPS_ROW), or of our invitations
+     * (INVITED_GROUPS_ROW). The caller holds the class lock.
+     */
+    private static List<String> groups(final GroupMessageTombstones.Rows rows, final String listRow)
     {
         final List<String> groups = new ArrayList<>();
-        final String json = rows.get(GROUPS_ROW);
+        final String json = rows.get(listRow);
         if (json == null || json.isEmpty())
         {
             return groups;
@@ -663,11 +823,12 @@ final class GroupInviteMembers
         return groups;
     }
 
-    private static void writeGroups(final GroupMessageTombstones.Rows rows, final List<String> groups)
+    private static void writeGroups(final GroupMessageTombstones.Rows rows, final String listRow,
+                                    final List<String> groups)
     {
         if (groups.isEmpty())
         {
-            rows.remove(GROUPS_ROW);
+            rows.remove(listRow);
             return;
         }
         final JsonArray array = new JsonArray();
@@ -675,7 +836,7 @@ final class GroupInviteMembers
         {
             array.add(gid);
         }
-        rows.put(GROUPS_ROW, array.toString());
+        rows.put(listRow, array.toString());
     }
 
     /** toxcore and the running profile. */
@@ -776,6 +937,13 @@ final class GroupInviteMembers
         public Map<String, String> exchangedMembers(final String groupId)
         {
             return GroupContactExchange.contactsOfMembers(groupId);
+        }
+
+        @Override
+        public void joinedByInvitation(final String groupId, final String contactKey, final String memberKey,
+                                       final long invitedMsAgo)
+        {
+            GroupContactExchange.offerToContactLater(groupId, memberKey, contactKey, invitedMsAgo);
         }
     }
 }

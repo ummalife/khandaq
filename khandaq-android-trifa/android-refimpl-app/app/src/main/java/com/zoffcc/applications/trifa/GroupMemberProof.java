@@ -56,6 +56,8 @@ final class GroupMemberProof
     /** At most ANSWER_LIMIT answers to one contact in any ANSWER_WINDOW_MS. */
     static final long ANSWER_WINDOW_MS = 60L * 1000L;
     static final int ANSWER_LIMIT = 30;
+    /** GRP-23 (section 13): a record of our invitation starts the offer to a contact for this long after it went. */
+    static final long INVITED_KEEP_MS = 30L * 24L * 60L * 60L * 1000L;
 
     private static final byte[] PREFIX = "KQ member proof 1".getBytes(StandardCharsets.US_ASCII);
     private static final byte VERSION = 0x01;
@@ -205,10 +207,10 @@ final class GroupMemberProof
         return false;
     }
 
-    /** One event of the exchange (section 3). */
+    /** One event of the exchange (section 3); OFFER_TO_CONTACT is a packet 63 (GRP-23, section 13). */
     enum Event
     {
-        OFFER, CARD_ACCEPT, ACCEPT, REQUEST
+        OFFER, CARD_ACCEPT, ACCEPT, REQUEST, OFFER_TO_CONTACT
     }
 
     /** What an event makes the client do (section 3). */
@@ -238,6 +240,9 @@ final class GroupMemberProof
         final ClaimActions out = new ClaimActions();
         switch (event)
         {
+            case OFFER_TO_CONTACT:
+                // Section 13: an offer of a contact, as below; from a key that is no contact it is nothing, no card.
+                return contact ? onClaim(Event.OFFER, true, linked, false, false) : out;
             case OFFER:
                 if (!contact)
                 {
@@ -379,6 +384,34 @@ final class GroupMemberProof
         }
         final String now = selfKeyNow == null ? "" : selfKeyNow.toUpperCase(Locale.ROOT);
         return new Reoffer(!kept.isEmpty() && !kept.equalsIgnoreCase(now), now);
+    }
+
+    /** GRP-23 (section 13): what a contact's packet 162 does with our record of inviting them, and our offer. */
+    static final class ContactOffer
+    {
+        /** The silent offer to a contact (63) goes to their key in the group. */
+        final boolean offer;
+        /** Our record of the invitation is taken: used up by this packet. */
+        final boolean takesRecord;
+
+        ContactOffer(final boolean offer, final boolean takesRecord)
+        {
+            this.offer = offer;
+            this.takesRecord = takesRecord;
+        }
+    }
+
+    /**
+     * invitedMsAgo: how long before the packet our record of the invitation was made, -1 for none; linked: the member
+     * is a link already, to anyone; offerWaits: an offer of ours to the member waits or went, unanswered; blocked: the
+     * contact is blocked here; hidden: the member is hidden in the group.
+     */
+    static ContactOffer offersToContact(final byte why, final long invitedMsAgo, final boolean linked,
+                                        final boolean offerWaits, final boolean blocked, final boolean hidden)
+    {
+        final boolean takes = why == GroupInviteMembers.WHY_JOINED && invitedMsAgo >= 0;
+        final boolean goes = takes && invitedMsAgo < INVITED_KEEP_MS && !linked && !offerWaits && !blocked && !hidden;
+        return new ContactOffer(goes, takes);
     }
 
     /** At most ANSWER_LIMIT answers to one contact in any ANSWER_WINDOW_MS (section 5). */

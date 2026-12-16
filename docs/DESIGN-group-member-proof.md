@@ -285,6 +285,7 @@ shown as someone else.
 | A's offer crosses one of B to A's key (Add to contacts, or B's own silent offer of §7) | each packet is a row of §3; both claims are proven, and a second accept finds its member linked already |
 | B's client is older | it drops `63` (DESIGN-group-contacts-private-mentions.md §1: a dispatcher takes only its own ids); A's offer waits its 30 days, silently |
 | A's client is older | it sends nothing: as before, each shows the other as a member who is no contact |
+| a contact request marked with the nonce of A's `63` | an ordinary request, as one with a nonce of no offer of A's (§3): a `63` asked nobody to become a contact, so nobody is added without asking |
 
 **Each client.** Android: the record in the rows of `GroupInviteMembers` (`invited` keeps it, the
 reader of why `01` takes it); the start and the offer in `GroupContactExchange` (`offerToContact`);

@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) በጣም ትልቅ ነው፦ ፋይል እስከ %3$@ ሊሆን ይችላል።";
 
 "air_file_too_large_unnamed_format" = "ፋይሉ በጣም ትልቅ ነው፦ ፋይል እስከ %@ ሊሆን ይችላል።";
+"air_file_their_limit_format" = "የእነሱ Khandaq እስከ %@ የሚደርሱ ፋይሎችን ይቀበላል።";
 
 "air_video_not_small_enough_format" = "ቪዲዮውን ከ%@ በታች ማሳነስ አልተቻለም። አጠር ያለ ቪዲዮ ይላኩ።";
 

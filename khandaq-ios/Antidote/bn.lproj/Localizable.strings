@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) অনেক বড়: ফাইল সর্বোচ্চ %3$@ হতে পারে।";
 
 "air_file_too_large_unnamed_format" = "ফাইলটি অনেক বড়: ফাইল সর্বোচ্চ %@ হতে পারে।";
+"air_file_their_limit_format" = "অপরজনের Khandaq %@ পর্যন্ত ফাইল নেয়।";
 
 "air_video_not_small_enough_format" = "ভিডিওটি %@-এর চেয়ে ছোট করা যায়নি। আরও ছোট দৈর্ঘ্যের ভিডিও পাঠান।";
 

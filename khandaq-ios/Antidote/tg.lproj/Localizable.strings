@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) аз ҳад калон аст: ҳаҷми файл метавонад то %3$@ бошад.";
 
 "air_file_too_large_unnamed_format" = "Файл аз ҳад калон аст: ҳаҷми файл метавонад то %@ бошад.";
+"air_file_their_limit_format" = "Khandaq-и ӯ файлҳоро то %@ қабул мекунад.";
 
 "air_video_not_small_enough_format" = "Видеоро аз %@ хурдтар кардан нашуд. Видеои кӯтоҳтар фиристед.";
 

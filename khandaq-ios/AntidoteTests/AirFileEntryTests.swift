@@ -372,6 +372,18 @@ class AirFileEntryTests: XCTestCase {
                        "\u{2068}video.mp4\u{2069}（\(AirByteSize.text(412_300_000))）太大：可发送的文件最大为 \(AirByteSize.text(200_000_000))。")
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 7 and 8): an earlier Android refused a file of ours for its size:
+    /// its sender is told their Khandaq's limit, 200 MiB said as "200 MB", in the four languages.
+    func testTheirLimitSaysTheLimitOfAnEarlierAndroid() {
+        XCTAssertEqual(AirFileLimits.theirLimitText, "Their Khandaq takes files up to 200 MB.")
+        use("ru")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "Их Khandaq принимает файлы до \(AirByteSize.text(200_000_000)).")
+        use("ar")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "يقبل Khandaq لديهم ملفات حتى \(AirByteSize.text(200_000_000)).")
+        use("zh")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "对方的 Khandaq 只接收最大 \(AirByteSize.text(200_000_000)) 的文件。")
+    }
+
     /// KHANDAQ (task 14, MED-14): a file over the cap of a group is refused before the core takes it, on every way it
     /// comes (a share too): named by the name it was shared under, else its own, and weighed; one at the cap is not.
     func testAFileOverTheGroupCapIsRefusedByItsName() throws {

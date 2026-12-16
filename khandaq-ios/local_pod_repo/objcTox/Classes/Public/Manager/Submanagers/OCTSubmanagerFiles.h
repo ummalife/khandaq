@@ -9,6 +9,15 @@
 @class OCTFriend;
 @protocol OCTSubmanagerFilesProgressSubscriber;
 
+/**
+ * KHANDAQ (task 14, docs/LARGE-FILES.md section 8): a friend called off a file of ours the way an earlier Android
+ * refuses a file over its cap (OCTLargeFileRules cancelledByTheirLimit...), so its sender says "Their Khandaq takes
+ * files up to 200 MB.". Posted on the main thread, once for the file; its userInfo names the friend's public key
+ * (kOCTFileOverTheirLimitPublicKeyKey).
+ */
+FOUNDATION_EXPORT NSNotificationName const kOCTFileOverTheirLimitNotification;
+FOUNDATION_EXPORT NSString *const kOCTFileOverTheirLimitPublicKeyKey;
+
 @protocol OCTSubmanagerFiles <NSObject>
 
 /**

@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ډېر لوی دی: فایل تر %3$@ پورې کېدای شي.";
 
 "air_file_too_large_unnamed_format" = "فایل ډېر لوی دی: فایل تر %@ پورې کېدای شي.";
+"air_file_their_limit_format" = "د هغوی Khandaq تر %@ پورې فایلونه مني.";
 
 "air_video_not_small_enough_format" = "ویډیو له %@ څخه کوچنۍ نشوه. لنډه ویډیو ولېږئ.";
 

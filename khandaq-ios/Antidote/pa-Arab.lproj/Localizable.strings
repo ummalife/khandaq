@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) بہت وڈی اے: فائل %3$@ تک ہو سکدی اے۔";
 
 "air_file_too_large_unnamed_format" = "فائل بہت وڈی اے: فائل %@ تک ہو سکدی اے۔";
+"air_file_their_limit_format" = "اوہناں دا Khandaq %@ تک دیاں فائلاں لیندا اے۔";
 
 "air_video_not_small_enough_format" = "ویڈیو %@ توں چھوٹی نہیں ہو سکی۔ کوئی چھوٹی ویڈیو گھلو۔";
 

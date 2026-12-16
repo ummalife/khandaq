@@ -45,6 +45,15 @@ static NSString *const kMessageIdentifierKey = @"kMessageIdentifierKey";
 
 static const NSTimeInterval kReofferGraceInterval = 120.0;
 
+NSNotificationName const kOCTFileOverTheirLimitNotification = @"kOCTFileOverTheirLimitNotification";
+NSString *const kOCTFileOverTheirLimitPublicKeyKey = @"kOCTFileOverTheirLimitPublicKeyKey";
+
+/// The time of an offer of ours and of the friend's answer to it, in ms since 1970 (offersNotTaken).
+static int64_t OCTFilesNowMs(void)
+{
+    return (int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
 @interface OCTSubmanagerFilesImpl ()
 
 @property (strong, nonatomic, readonly) NSOperationQueue *queue;
@@ -77,6 +86,9 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
 /// KHANDAQ (task 26, 08.12.2026): those of uploadsBeingQueued the friend called off meanwhile: their operation is never
 /// queued. Under the lock of uploadsBeingQueued.
 @property (strong, nonatomic, readonly) NSMutableSet<NSString *> *uploadsCancelledWhileQueued;
+/// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): each offer of ours the friend has not taken yet, by operation id:
+/// [when it went (ms since 1970), its size]. Gone at their Resume or Cancel. Under the lock of uploadsBeingQueued.
+@property (strong, nonatomic, readonly) NSMutableDictionary<NSString *, NSArray<NSNumber *> *> *offersNotTaken;
 
 @end
 
@@ -106,6 +118,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     _notSentAgain = [NSMutableSet new];
     _uploadsBeingQueued = [NSMutableDictionary new];
     _uploadsCancelledWhileQueued = [NSMutableSet new];
+    _offersNotTaken = [NSMutableDictionary new];
     _reofferGraceInterval = kReofferGraceInterval;
 
     return self;
@@ -455,7 +468,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     // KHANDAQ (task 26, 08.12.2026): a friend who takes files by themselves (the desktop does within a few ms) asks
     // for chunks before the operation is in the queue: they wait for it (holdChunkRequests...). The id the file went
     // with is read now, before a cancel can end the file and take it along: a circle keeps its tag.
-    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber offeredSize:fileSize];
     NSString *sentFileIdHex = [self fileIdHexForFileNumber:fileNumber friendNumber:friend.friendNumber] ?: fileIdHex.uppercaseString;
 
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
@@ -835,7 +848,7 @@ static const NSTimeInterval kReofferGraceInterval = 120.0;
     }
 
     // KHANDAQ (task 26, 08.12.2026): as for a new file (sendFileAtPath).
-    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber];
+    [self holdChunkRequestsOfFileNumber:fileNumber friendNumber:friend.friendNumber offeredSize:fileSize];
     NSString *sentFileIdHex = [self fileIdHexForFileNumber:fileNumber friendNumber:friend.friendNumber];
 
     [self updateMessageFile:message withBlock:^(OCTMessageFile *messageFile) {
@@ -1044,18 +1057,30 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
       fileNumber:(OCTToxFileNumber)fileNumber
 {
     OCTFileBaseOperation *operation;
+    NSArray<NSNumber *> *offer;
+    BOOL beingQueued;
     @synchronized(self.uploadsBeingQueued) {
         operation = [self operationWithFileNumber:fileNumber friendNumber:friendNumber];
         NSString *operationId = [OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber];
-        if (! operation && self.uploadsBeingQueued[operationId]) {
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 8): a Resume takes an offer of ours, a Cancel calls it off.
+        offer = self.offersNotTaken[operationId];
+        if (control != OCTToxFileControlPause) {
+            [self.offersNotTaken removeObjectForKey:operationId];
+        }
+        beingQueued = (! operation && self.uploadsBeingQueued[operationId] != nil);
+        if (beingQueued && control == OCTToxFileControlCancel) {
             // KHANDAQ (task 26, 08.12.2026): an offer of ours whose operation is on its way to the queue: called off,
             // it is never queued, and its row says so then (queueUploadOperation:ofMessage:); a Resume or a Pause
             // comes before any chunk, which the operation sends as they are asked.
-            if (control == OCTToxFileControlCancel) {
-                [self.uploadsCancelledWhileQueued addObject:operationId];
-            }
-            return;
+            [self.uploadsCancelledWhileQueued addObject:operationId];
         }
+    }
+    if (control == OCTToxFileControlCancel) {
+        OCTToxFileSize sent = [operation isKindOfClass:[OCTFileUploadOperation class]] ? operation.bytesDone : 0;
+        [self tellIfOfferCancelledByTheirLimit:offer positionBytes:sent friendNumber:friendNumber];
+    }
+    if (beingQueued) {
+        return;
     }
 
     NSString *identifier = operation.userInfo[kMessageIdentifierKey];
@@ -2606,12 +2631,47 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
 
 /// KHANDAQ (task 26, 08.12.2026): from now until queueUploadOperation: the friend's asks for chunks of this file of
 /// ours wait (tox:fileChunkRequestForFileNumber:...), instead of finding no operation and cancelling the file.
-- (void)holdChunkRequestsOfFileNumber:(OCTToxFileNumber)fileNumber friendNumber:(OCTToxFriendNumber)friendNumber
+/// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): and the offer is noted with its time and `offeredSize` until the
+/// friend takes it or calls it off (offersNotTaken).
+- (void)holdChunkRequestsOfFileNumber:(OCTToxFileNumber)fileNumber
+                         friendNumber:(OCTToxFriendNumber)friendNumber
+                          offeredSize:(OCTToxFileSize)offeredSize
 {
     @synchronized(self.uploadsBeingQueued) {
-        self.uploadsBeingQueued[[OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber]] =
-            [NSMutableArray new];
+        NSString *operationId = [OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber];
+        self.uploadsBeingQueued[operationId] = [NSMutableArray new];
+        self.offersNotTaken[operationId] = @[@(OCTFilesNowMs()), @(offeredSize)];
     }
+}
+
+/// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): the friend called off `offer` (an entry of offersNotTaken, nil
+/// when they had taken it) with `positionBytes` of it sent: when it is an earlier Android refusing the file for its
+/// size, the app is told, on the main thread, to say so.
+- (void)tellIfOfferCancelledByTheirLimit:(NSArray<NSNumber *> *)offer
+                           positionBytes:(OCTToxFileSize)positionBytes
+                            friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    if (offer.count != 2) {
+        return;
+    }
+    if (! [OCTLargeFileRules cancelledByTheirLimitOfSize:offer[1].unsignedLongLongValue
+                                                accepted:NO
+                                           positionBytes:positionBytes
+                                             offeredAtMs:offer[0].longLongValue
+                                                   nowMs:OCTFilesNowMs()]) {
+        return;
+    }
+    NSString *publicKey = [[self.dataSource managerGetTox] publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length == 0) {
+        return;
+    }
+    OCTLogInfo(@"their Khandaq refused a file of ours of %llu bytes for its size", offer[1].unsignedLongLongValue);
+    NSNotificationCenter *center = [self.dataSource managerGetNotificationCenter];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [center postNotificationName:kOCTFileOverTheirLimitNotification
+                              object:nil
+                            userInfo:@{kOCTFileOverTheirLimitPublicKeyKey : publicKey}];
+    });
 }
 
 /// KHANDAQ (task 26, 08.12.2026): the operation of a file of ours into the queue, the asks that came before it handed
@@ -2664,6 +2724,7 @@ static BOOL OCTMessageFileHasEnded(OCTMessageFile *file)
         NSString *operationId = [OCTFileBaseOperation operationIdFromFileNumber:fileNumber friendNumber:friendNumber];
         [self.uploadsBeingQueued removeObjectForKey:operationId];
         [self.uploadsCancelledWhileQueued removeObject:operationId];
+        [self.offersNotTaken removeObjectForKey:operationId];
     }
     [[self.dataSource managerGetTox] fileSendControlForFileNumber:fileNumber
                                                      friendNumber:friendNumber

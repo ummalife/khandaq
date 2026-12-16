@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) тым үлкен: файлдың ең үлкен өлшемі %3$@.";
 
 "air_file_too_large_unnamed_format" = "Файл тым үлкен: файлдың ең үлкен өлшемі %@.";
+"air_file_their_limit_format" = "Оның Khandaq қолданбасындағы файл шегі: %@.";
 
 "air_video_not_small_enough_format" = "Бейнені %@ өлшемінен кішірейту мүмкін болмады. Қысқарақ бейне жіберіңіз.";
 

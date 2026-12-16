@@ -281,6 +281,14 @@ enum AirFileLimits {
         return capBytes
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): why a file of 200 MiB or more to a person was called off at
+    /// its offer by their earlier Android: "Their Khandaq takes files up to 200 MB.", as Android and the desktop
+    /// say it.
+    static var theirLimitText: String {
+        return String(localized: "air_file_their_limit_format",
+                      AirByteSize.text(shownBytes(Int64(kOCTLargeFileEarlierAndroidRefusesFromBytes))))
+    }
+
     /// KHANDAQ (task 14): why a file over the limit was not sent, as the other clients say it: "video.mp4
     /// (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated. `capBytes` is the cap
     /// that refused it; a size not known says the limit alone.

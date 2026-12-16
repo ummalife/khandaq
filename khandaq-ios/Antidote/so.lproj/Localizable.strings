@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faylku aad buu u weyn yahay: faylku wuxuu noqon karaa ilaa %@.";
+"air_file_their_limit_format" = "Khandaq-kiisa wuxuu qaadaa faylal ilaa %@.";
 
 "air_video_not_small_enough_format" = "Fiidiyowga lagama dhigi karin mid ka yar %@. Dir mid ka gaaban.";
 

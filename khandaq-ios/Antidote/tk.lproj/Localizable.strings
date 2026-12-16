@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) gaty uly: faýlyň iň uly ölçegi %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faýl gaty uly: faýlyň iň uly ölçegi %@.";
+"air_file_their_limit_format" = "Onuň Khandaq programmasynda faýlyň iň uly ölçegi: %@.";
 
 "air_video_not_small_enough_format" = "Wideony %@ ölçeginden kiçeldip bolmady. Has gysgasyny iberiň.";
 

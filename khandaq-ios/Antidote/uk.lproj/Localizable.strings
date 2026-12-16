@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) завеликий: розмір файлу не може перевищувати %3$@.";
 
 "air_file_too_large_unnamed_format" = "Файл завеликий: розмір файлу не може перевищувати %@.";
+"air_file_their_limit_format" = "Khandaq співрозмовника приймає файли до %@.";
 
 "air_video_not_small_enough_format" = "Не вдалося зменшити відео до %@. Надішліть коротше.";
 

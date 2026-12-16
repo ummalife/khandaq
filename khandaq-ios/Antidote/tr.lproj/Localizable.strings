@@ -2083,6 +2083,7 @@
 "air_file_too_large_format" = "%1$@ (%2$@) çok büyük: bir dosya en fazla %3$@ olabilir.";
 
 "air_file_too_large_unnamed_format" = "Dosya çok büyük: bir dosya en fazla %@ olabilir.";
+"air_file_their_limit_format" = "Kişinin Khandaq’ı en fazla %@ boyutunda dosya kabul ediyor.";
 
 "air_video_not_small_enough_format" = "Video %@ boyutunun altına küçültülemedi. Daha kısa bir video gönderin.";
 

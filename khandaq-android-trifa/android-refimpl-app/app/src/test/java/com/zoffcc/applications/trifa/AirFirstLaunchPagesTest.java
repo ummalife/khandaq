@@ -151,6 +151,50 @@ public class AirFirstLaunchPagesTest
                    kit.contains("card.setContentDescription(title + \": \" + AirConversationModel.keyLines(id, 0));"));
     }
 
+    @Test
+    public void the_sign_in_page_is_the_kits_with_log_in_under_the_field()
+    {
+        final String page = BubbleTokens.read(JAVA + "CheckPasswordActivity.java");
+        assertFalse("the bar is closed, with its title", page.contains("actionBar.setTitle(null);"));
+        assertEquals(2, count(page, "actionBar.setTitle(R.string.air_signin_go);"));
+        final int start = page.indexOf("private void keyRead(@Nullable final KeyRead read)");
+        final String read = page.substring(start, page.indexOf("\n    }\n", start));
+        final int portrait = read.indexOf("addPortrait(name);");
+        final int name = read.indexOf("column.addView(nameView, spaced(");
+        final int label = read.indexOf("column.addView(label, spaced(");
+        final int field = read.indexOf("column.addView(field, spaced(");
+        final int note = read.indexOf("column.addView(note, spaced(");
+        final int logIn = read.indexOf("bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go),"
+                                       + " mainGap(), this::signIn);");
+        final int forgot = read.indexOf("column.addView(forgotButton, spaced(");
+        assertTrue("tile, name, the labelled field, its note, Log in, Forgot the password?",
+                   portrait > 0 && name > portrait && label > name && field > label && note > field && logIn > note
+                   && forgot > logIn);
+        assertTrue(read.contains("field.pageLook(0);"));
+        assertTrue("the label names the field for TalkBack without being read twice",
+                   read.contains("label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"));
+        final int noPassword = read.indexOf("bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go),"
+                                            + " mainGap(),\n                                         () -> "
+                                            + "logInWithoutPassword(profileKey, reason));");
+        assertTrue("without a password, Log in stands over Delete and create new",
+                   noPassword > 0 && read.indexOf("addStartOverButton();") > noPassword);
+        assertFalse("the bar above the keyboard is not used here", page.contains("new AirStepKit.MainBar(this,"));
+        final String tile = page.substring(page.indexOf("private void addPortrait("));
+        assertTrue("initials only: the photo is in the profile, not open yet",
+                   tile.contains("portrait.bind(AirTileView.Kind.ME, name, 0);"));
+        assertTrue(tile.contains("if (TextUtils.isEmpty(name))\n        {\n            return;"));
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int found = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + part.length()))
+        {
+            found++;
+        }
+        return found;
+    }
+
     private static String root()
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

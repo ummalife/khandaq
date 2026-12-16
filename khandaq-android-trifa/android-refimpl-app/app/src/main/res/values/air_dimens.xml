@@ -58,6 +58,8 @@
     <dimen name="air_page_field">52dp</dimen>
     <!-- The side of the QR card on a page of its own (Your ID is ready), as the kit's. -->
     <dimen name="air_qr_page">268dp</dimen>
+    <!-- The profile's tile over its name on the sign-in page, as the kit's. -->
+    <dimen name="air_signin_portrait">88dp</dimen>
     <!-- The round action on a photo (the camera that changes it) and its ring of the page ground. -->
     <dimen name="air_photo_action">36dp</dimen>
     <dimen name="air_photo_action_ring">3dp</dimen>

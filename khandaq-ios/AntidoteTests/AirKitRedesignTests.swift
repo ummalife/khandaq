@@ -151,6 +151,25 @@ final class AirKitRedesignTests: XCTestCase {
         withExtendedLifetime(window) {}
     }
 
+    /// The catalog has the kit's glyphs by their Lucide names, and the sprite's older names still find a glyph.
+    func testTheKitsNamesAndTheOldOnesFindAGlyph() {
+        for name in ["trash-2", "scan-qr-code", "check-check", "refresh-cw", "ellipsis", "chevron-right", "bell",
+                     "palette", "ban", "id-card", "trash", "scan", "check-double", "refresh", "more", "alert"] {
+            XCTAssertNotNil(AirIcon.image(name), name)
+            XCTAssertEqual(AirIcon.image(name)?.renderingMode, .alwaysTemplate, name)
+        }
+        XCTAssertNil(AirIcon.image("no-such-glyph"))
+    }
+
+    /// A directional glyph mirrors in a right-to-left layout, also when drawn at a side of its own; one that has no
+    /// direction does not.
+    func testADirectionalGlyphMirrorsAlsoAtASideOfItsOwn() throws {
+        let chevron = try XCTUnwrap(AirIcon.image("chevron-right"))
+        XCTAssertTrue(chevron.flipsForRightToLeftLayoutDirection)
+        XCTAssertTrue(try XCTUnwrap(AirIcon.image("chevron-right", side: 22)).flipsForRightToLeftLayoutDirection)
+        XCTAssertFalse(try XCTUnwrap(AirIcon.image("bell", side: 22)).flipsForRightToLeftLayoutDirection)
+    }
+
     func testTheIdCardShowsTheKeyInGroupsOfFourLeftToRight() {
         let card = AirIdCard(title: "Your ID", key: "7f3a91c05d2e")
         XCTAssertEqual(card.keyLabel.text, "7F3A 91C0 5D2E")

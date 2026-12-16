@@ -12,21 +12,35 @@ import UIKit
 // a group) are resolved again whenever the traits change.
 
 enum AirIcon {
-    /// An icon from the design-system sprite (Images.xcassets/Air), tinted by the view that shows it.
+    /// An icon of the kit (Images.xcassets/Air, kq-<Lucide name>; the sprite's older names stay as aliases), tinted by
+    /// the view that shows it. A directional glyph (an arrow, a chevron: Flippable in the catalog) is drawn mirrored in
+    /// a right-to-left layout.
     static func image(_ name: String) -> UIImage? {
-        return UIImage(named: "kq-" + name)?.withRenderingMode(.alwaysTemplate)
+        guard let icon = UIImage(named: "kq-" + name) else {
+            return nil
+        }
+        return keepingDirection(of: icon, icon.withRenderingMode(.alwaysTemplate))
     }
 
     /// The icon drawn at a side of its own, for a button whose image view takes the size of its image. The
-    /// sprite is vector, so the glyph stays sharp at any side.
+    /// sprite is vector, so the glyph stays sharp at any side; a directional one still mirrors in a right-to-left
+    /// layout (a drawn copy loses the catalog's setting, so it is given back).
     static func image(_ name: String, side: CGFloat) -> UIImage? {
         guard let icon = image(name) else {
             return nil
         }
         let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { _ in
+        let drawn = UIGraphicsImageRenderer(size: size).image { _ in
             icon.draw(in: CGRect(origin: .zero, size: size))
         }.withRenderingMode(.alwaysTemplate)
+        return keepingDirection(of: icon, drawn)
+    }
+
+    private static func keepingDirection(of icon: UIImage, _ image: UIImage) -> UIImage {
+        guard icon.flipsForRightToLeftLayoutDirection, !image.flipsForRightToLeftLayoutDirection else {
+            return image
+        }
+        return image.imageFlippedForRightToLeftLayoutDirection()
     }
 }
 

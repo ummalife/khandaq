@@ -2760,7 +2760,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
     /// Settings (E18) in one language, theme and text size: the sections by task with the profile file
     /// off the first screen; Appearance with the theme segment, where a new theme rebuilds the interface
-    /// under a cross-fade and comes back to Appearance; the language sheet; Notifications; Privacy;
+    /// under a cross-fade and comes back to Appearance; the Language screen; Notifications; Privacy;
     /// Profile transfer with what Import asks; Network. The theme ends where it started, as the system.
     func testStageThreeSettingsWalkScreens() {
         let env = ProcessInfo.processInfo.environment
@@ -2808,10 +2808,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let language = app.buttons["settings.main.language"]
         XCTAssertTrue(language.waitForExistence(timeout: 5), "no Language in Settings")
         language.tap()
-        let keepLanguage = app.buttons.matching(NSPredicate(format: "label IN %@", Self.cancelTitles)).element(boundBy: 0)
-        XCTAssertTrue(keepLanguage.waitForExistence(timeout: 5), "the language sheet did not open")
+        XCTAssertTrue(app.buttons["settings.language.system"].waitForExistence(timeout: 5), "the Language screen did not open")
         auditShot("s-language")
-        keepLanguage.tap()
+        back.tap()
 
         // 4. Notifications: whether the text shows, and what that means.
         openSection("settings.notifications", expecting: app.switches["settings.preview"])
@@ -3596,7 +3595,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
         row.tap()
         let russian = app.buttons["Русский"]
-        XCTAssertTrue(russian.waitForExistence(timeout: 5), "the language sheet did not open")
+        XCTAssertTrue(russian.waitForExistence(timeout: 5), "the Language screen did not open")
         russian.tap()
         // Only the words are looked at from here: the launch argument -khandaq_app_language keeps the stored
         // choice English for the whole run, so the row goes on naming English while the interface is Russian.

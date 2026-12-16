@@ -130,6 +130,10 @@ extension SettingsTabCoordinator: SettingsMainControllerDelegate {
         navigationController.pushViewController(AirAppearanceController(), animated: true)
     }
 
+    func settingsMainControllerShowLanguage(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirLanguageController(), animated: true)
+    }
+
     func settingsMainControllerShowNotifications(_ controller: SettingsMainController) {
         navigationController.pushViewController(AirNotificationsController(), animated: true)
     }

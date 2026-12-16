@@ -365,22 +365,16 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")
     }
 
-    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
-    /// the sheet behind it: each language in its own words, the current one named.
-    /// KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, and named while the app follows
-    /// the phone.
-    func testSettingsHasTheLanguageWithItsSheet() throws {
+    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it. Redesign v2 (C11
+    /// `language`): the row opens Settings > Language, whose check rows are each language in its own words and read
+    /// in it; KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, chosen while the app
+    /// follows the phone. The check follows a pick that rebuilds nothing (the phone of the tests speaks English).
+    func testSettingsHasTheLanguageWithItsScreen() throws {
         try withStoredLanguage {
             UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
             let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
-            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let window = UIWindow(windowScene: scene)
-            window.rootViewController = settings
-            window.isHidden = false
-            defer {
-                settings.presentedViewController?.dismiss(animated: false, completion: nil)
-                window.isHidden = true
-            }
+            let sections = SettingsSectionsSpy()
+            settings.delegate = sections
             settings.loadViewIfNeeded()
             settings.viewWillAppear(false)
             let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
@@ -388,17 +382,28 @@ class AirSettingsTests: XCTestCase {
             let system = String(localized: "settings_language_system")
             XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
             XCTAssertEqual(row.accessibilityValue, system)
-
             row.sendActions(for: .touchUpInside)
-            let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
-            XCTAssertEqual(sheet.preferredStyle, .actionSheet)
-            XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
-            XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", system))
-            XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
-                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) }
-                               + [String(localized: "alert_cancel")])
-            XCTAssertEqual(sheet.actions.last?.style, .cancel)
-            assertTranslated(["settings_language_system"])
+            XCTAssertEqual(sections.shown, ["language"], "the row opened no Language screen")
+
+            let language = AirLanguageController()
+            language.loadViewIfNeeded()
+            XCTAssertEqual(language.title, String(localized: "settings_language_title"))
+            XCTAssertEqual(language.view.accessibilityIdentifier, "settings.language.screen")
+            XCTAssertEqual(language.choiceRows.map { $0.accessibilityLabel ?? "" },
+                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) })
+            XCTAssertEqual(language.choiceRows.map { $0.accessibilityIdentifier ?? "" },
+                           ["settings.language.system"] + AppLanguage.supportedCodes.map { "settings.language." + $0 })
+            XCTAssertEqual(language.choiceRows.dropFirst().map { $0.accessibilityLanguage ?? "" }, AppLanguage.supportedCodes)
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [language.choiceRows[0]])
+            assertTranslated(["settings_language_title", "settings_language_system"])
+
+            let english = try XCTUnwrap(language.choiceRows.first { $0.accessibilityIdentifier == "settings.language.en" })
+            english.sendActions(for: .touchUpInside)
+            XCTAssertEqual(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "en")
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [english])
+            language.choiceRows[0].sendActions(for: .touchUpInside)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [language.choiceRows[0]])
         }
     }
 
@@ -1147,6 +1152,26 @@ class CallSettingsTests: XCTestCase {
                        "the screen's defaults, not the app's")
         assertTranslated(["settings_call_on_top", "settings_call_on_top_detail"])
     }
+}
+
+/// The sections Settings asked its coordinator to open, by name.
+private final class SettingsSectionsSpy: SettingsMainControllerDelegate {
+    private(set) var shown: [String] = []
+
+    func settingsMainControllerShowAppearance(_ controller: SettingsMainController) { shown.append("appearance") }
+    func settingsMainControllerShowLanguage(_ controller: SettingsMainController) { shown.append("language") }
+    func settingsMainControllerShowNotifications(_ controller: SettingsMainController) { shown.append("notifications") }
+    func settingsMainControllerShowSounds(_ controller: SettingsMainController) { shown.append("sounds") }
+    func settingsMainControllerShowPrivacy(_ controller: SettingsMainController) { shown.append("privacy") }
+    func settingsMainControllerShowChats(_ controller: SettingsMainController) { shown.append("chats") }
+    func settingsMainControllerShowDataAndStorage(_ controller: SettingsMainController) { shown.append("data") }
+    func settingsMainControllerShowCalls(_ controller: SettingsMainController) { shown.append("calls") }
+    func settingsMainControllerShowTransfer(_ controller: SettingsMainController) { shown.append("transfer") }
+    func settingsMainControllerShowAdvancedSettings(_ controller: SettingsMainController) { shown.append("network") }
+    func settingsMainControllerShowHelp(_ controller: SettingsMainController) { shown.append("help") }
+    func settingsMainControllerShowAboutScreen(_ controller: SettingsMainController) { shown.append("about") }
+    // Not under DEBUG here: the app is built with it and the tests are not; a build without the row ignores it.
+    func settingsMainControllerShowDebug(_ controller: SettingsMainController) { shown.append("debug") }
 }
 
 private extension UIView {

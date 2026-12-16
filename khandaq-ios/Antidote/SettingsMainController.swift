@@ -6,6 +6,7 @@ import UIKit
 
 protocol SettingsMainControllerDelegate: class {
     func settingsMainControllerShowAppearance(_ controller: SettingsMainController)
+    func settingsMainControllerShowLanguage(_ controller: SettingsMainController)
     func settingsMainControllerShowNotifications(_ controller: SettingsMainController)
     func settingsMainControllerShowSounds(_ controller: SettingsMainController)
     func settingsMainControllerShowPrivacy(_ controller: SettingsMainController)
@@ -33,7 +34,8 @@ class SettingsMainController: AirScrollController {
 
     private let appearanceRow = AirSettingRow(title: String(localized: "air_settings_appearance"))
     /// KHANDAQ (ideas 1, task 19C SET-06): the language on the first screen of Settings, where it is looked for first,
-    /// with the one in effect beside it, as on every client; no section has it.
+    /// with the one in effect beside it, as on every client; no section has it. Redesign v2 (C11 `language`): it opens
+    /// Settings > Language (AirLanguageController) instead of an action sheet.
     private let languageRow = AirSettingRow(title: String(localized: "settings_language"))
 
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects?) {
@@ -52,9 +54,7 @@ class SettingsMainController: AirScrollController {
         appearanceRow.accessibilityIdentifier = "settings.appearance"
         opens(appearanceRow) { $0.settingsMainControllerShowAppearance($1) }
         languageRow.accessibilityIdentifier = "settings.main.language"
-        languageRow.onTap { [weak self] in
-            self?.chooseLanguage()
-        }
+        opens(languageRow) { $0.settingsMainControllerShowLanguage($1) }
         var tasks = [
             appearanceRow,
             languageRow,
@@ -89,12 +89,6 @@ class SettingsMainController: AirScrollController {
         appearanceRow.setValue(ThemeAppearance.isCustom ? String(localized: "settings_your_colours")
                                                         : KQPalette.name(ThemeAppearance.theme, language: AppLanguage.current))
         languageRow.setValue(AppLanguage.choiceName)
-    }
-
-    private func chooseLanguage() {
-        AirLanguageSheet.present(from: self, row: languageRow) { [weak self] in
-            self?.languageRow.setValue(AppLanguage.choiceName)
-        }
     }
 }
 

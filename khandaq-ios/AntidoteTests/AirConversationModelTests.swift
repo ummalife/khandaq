@@ -7410,7 +7410,7 @@ final class TheirMediaBeforeItsBytesTests: XCTestCase, GroupScreenTesting {
  KHANDAQ (task 25, docs/APP-LANGUAGES.md 6, "How a batch is verified"): pictures for the eyes of the languages of the app,
  only with TEST_RUNNER_KQ_LANG_SHOTS set to a folder and TEST_RUNNER_KQ_LANG_SHOTS_LANGS to languages the build offers
  ("fa,hi,ar"): a conversation of a group with a reply and a file (times and a size in view), the chat list, and Settings
- with the Language sheet open, in the light theme. A profile of the test's own; nothing is checked but that each screen
+ > Language, in the light theme. A profile of the test's own; nothing is checked but that each screen
  opened in its language.
  */
 final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
@@ -7492,18 +7492,10 @@ final class AppLanguageShotsTests: XCTestCase, GroupScreenTesting {
     }
 
     private func shootSettings(into file: URL) throws {
-        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
-        try show(settings)
-        settings.viewWillAppear(false)
-        func rows(in view: UIView) -> [AirSettingRow] {
-            return view.subviews.flatMap { [$0 as? AirSettingRow].compactMap { $0 } + rows(in: $0) }
-        }
-        let row = try XCTUnwrap(rows(in: settings.view).first { $0.accessibilityIdentifier == "settings.main.language" },
-                                "no Language row")
-        row.sendActions(for: .touchUpInside)
-        XCTAssertNotNil(settings.presentedViewController as? UIAlertController, "the Language row opened no sheet")
+        let language = AirLanguageController()
+        try show(UINavigationController(rootViewController: language))
+        XCTAssertEqual(language.choiceRows.count, AirLanguageController.choices.count, "Settings > Language has no rows")
         try shoot(into: file)
-        settings.presentedViewController?.dismiss(animated: false, completion: nil)
     }
 
     /// `controller` alone in a window of the app's scene, light, laid out in the direction of the language.

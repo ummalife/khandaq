@@ -289,38 +289,67 @@ extension AirAppearanceController: UIDocumentPickerDelegate {
     }
 }
 
-/// The language sheet of the Language row of Settings, which stands in no section (task 19C, SET-06).
-/// KHANDAQ (#248): each language is written in its own language, and the whole interface is rebuilt right
-/// after, so the change shows without restarting the app. KHANDAQ (task 19C, SET-07): "Match system" comes first,
-/// as on Android and the desktop.
-enum AirLanguageSheet {
-    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once the choice changed, before
-    /// the interface is rebuilt for a language that changed.
-    static func present(from controller: UIViewController, row: UIView, chosen: @escaping () -> Void) {
-        // The current choice is named in the message rather than ticked: a check glyph in the title
-        // is read aloud as part of the name and is one of the characters the product text avoids.
-        let sheet = UIAlertController(title: String(localized: "settings_language_title"),
-                                      message: String(localized: "settings_choice_current", AppLanguage.choiceName),
-                                      preferredStyle: .actionSheet)
-        let system = UIAlertAction(title: String(localized: "settings_language_system"), style: .default) { [weak controller] _ in
-            pick(nil, window: controller?.view.window, chosen: chosen)
+/// Settings > Language (redesign v2, C11 `language`): Match system first, then every language the app speaks, each
+/// written in its own language (#248), as check rows with the one in effect chosen. It stands where the action sheet of
+/// the Language row was (task 19C, SET-06, SET-07); the choice, what is stored and the rebuild are AirLanguageSheet's,
+/// unchanged. A language that changes rebuilds the whole session, which comes back to Settings (ActiveSessionCoordinator).
+final class AirLanguageController: AirScrollController {
+    /// The languages of `choiceRows`, in their order: nil for Match system, then AppLanguage.supportedCodes.
+    static let choices: [String?] = [nil] + AppLanguage.supportedCodes.map { Optional($0) }
+    private(set) var choiceRows: [AirChoiceRow] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "settings_language_title")
+        view.accessibilityIdentifier = "settings.language.screen"
+        choiceRows = AirLanguageController.choices.map { code in
+            guard let code = code else {
+                let row = AirChoiceRow(title: String(localized: "settings_language_system"))
+                row.accessibilityIdentifier = "settings.language.system"
+                return row
+            }
+            let row = AirChoiceRow(title: AppLanguage.nativeName(for: code))
+            row.accessibilityIdentifier = "settings.language." + code
+            // Each name is read aloud in its own language, as it is written.
+            row.accessibilityLanguage = code
+            return row
         }
-        system.accessibilityIdentifier = "settings.language.system"
-        sheet.addAction(system)
-        for code in AppLanguage.supportedCodes {
-            sheet.addAction(UIAlertAction(title: AppLanguage.nativeName(for: code), style: .default) { [weak controller] _ in
-                pick(code, window: controller?.view.window, chosen: chosen)
-            })
+        for row in choiceRows {
+            row.addTarget(self, action: #selector(choiceTapped(_:)), for: .touchUpInside)
         }
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        // An iPad needs an anchor for an action sheet.
-        if let popover = sheet.popoverPresentationController {
-            popover.sourceView = row
-            popover.sourceRect = row.bounds
-        }
-        controller.present(sheet, animated: true, completion: nil)
+        markChoice()
+        addSection(nil, rows: choiceRows)
     }
 
+    /// Whether `code` (nil: Match system) is the choice in effect.
+    static func isChosen(_ code: String?) -> Bool {
+        guard let code = code else {
+            return AppLanguage.followsSystem
+        }
+        return !AppLanguage.followsSystem && AppLanguage.current == code
+    }
+
+    private func markChoice() {
+        for (row, code) in zip(choiceRows, AirLanguageController.choices) {
+            row.isSelected = AirLanguageController.isChosen(code)
+        }
+    }
+
+    @objc private func choiceTapped(_ row: AirChoiceRow) {
+        guard let index = choiceRows.firstIndex(where: { $0 === row }) else {
+            return
+        }
+        // The check moves in `chosen`, before a language that changes rebuilds the session; a pick that changes
+        // nothing leaves it where it is.
+        AirLanguageSheet.pick(AirLanguageController.choices[index], window: view.window) { [weak self] in
+            self?.markChoice()
+        }
+    }
+}
+
+/// The choice of Settings > Language, kept apart from its screen (AirLanguageController): what is stored, and the
+/// interface rebuilt for a language that changed, so the change shows without restarting the app (#248).
+enum AirLanguageSheet {
     /// Takes `code`, or the phone's language for nil. A choice that keeps the language in effect (English picked
     /// while following an English phone, or the reverse) is stored and named, and nothing is rebuilt.
     static func pick(_ code: String?, window: UIWindow?, chosen: () -> Void) {

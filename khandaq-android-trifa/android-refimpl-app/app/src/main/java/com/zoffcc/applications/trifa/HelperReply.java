@@ -400,6 +400,13 @@ final class HelperReply
         {
             return null;
         }
+        // KHANDAQ (ANR, 16.12.2026): from the group's snapshot (GroupPeerSnapshot), read by the load of its log on its
+        // worker; the table only without one.
+        final GroupPeerSnapshot members = GroupPeerSnapshot.of(groupIdentifier);
+        if (members != null)
+        {
+            return members.keyOfTail(groupIdentifier, tail);
+        }
         String found = null;
         // The rows keep the group's id as their writer had it: either case.
         final java.util.Set<String> ids = new java.util.LinkedHashSet<>(java.util.Arrays.asList(

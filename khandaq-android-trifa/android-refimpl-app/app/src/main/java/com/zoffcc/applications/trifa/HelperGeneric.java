@@ -5357,6 +5357,7 @@ public class HelperGeneric
                 MessagePins.everythingGone(MessagePins.prefs(context));
                 CircleRows.everythingGone(context);
                 orma.deleteFromGroupPeerDB().execute(); // KHANDAQ #202: stale peer rows survived import
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): and the snapshot of them
                 orma.deleteFromConferencePeerCacheDB().execute();
                 orma.deleteFromFileDB().execute();
                 orma.deleteFromFiletransfer().execute();

@@ -537,6 +537,8 @@ public class GroupMessageListFragment extends Fragment
     @Nullable
     LogRead read_log(final boolean unread)
     {
+        // KHANDAQ (ANR, 16.12.2026): the members' names and keys the binding of the log asks, read here once.
+        GroupPeerSnapshot.keep(current_group_id);
         final Set<Long> unread_ids = (unread && !group_show_only_files) ? AirUnreadMark.unreadOfGroup(current_group_id)
                                                                          : null;
         // reset "new" flags (DB write) off the UI thread

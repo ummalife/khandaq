@@ -898,7 +898,12 @@ public class HelperGroup
     static String group_peer_name_from_records(final String group_identifier, final String group_peer_pubkey)
     {
         String default_name = "";
-        final GroupPeerDB peer_from_db = lookup_group_peer_by_pubkey(group_identifier, group_peer_pubkey);
+        // KHANDAQ (ANR, 16.12.2026): the member's row from the group's snapshot (GroupPeerSnapshot), read by the load
+        // of its log on its worker; a binding of the log asks the table only without one.
+        final GroupPeerSnapshot members = GroupPeerSnapshot.of(group_identifier);
+        final GroupPeerDB peer_from_db = (members != null) ? members.row(group_identifier, group_peer_pubkey)
+                                                           : lookup_group_peer_by_pubkey(group_identifier,
+                                                                                         group_peer_pubkey);
         if (peer_from_db != null)
         {
             final String picked = pick_non_hex_group_peer_name(peer_from_db.peer_name, group_peer_pubkey);
@@ -4535,6 +4540,7 @@ public class HelperGroup
                             tox_group_peer_pubkeyEq(existing.tox_group_peer_pubkey).
                             peer_name(resolved_name).
                             execute();
+                    GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
                 }
                 return;
             }
@@ -4568,6 +4574,7 @@ public class HelperGroup
             p.first_join_timestamp = System.currentTimeMillis();
             p.Tox_Group_Role = role;
             orma.insertIntoGroupPeerDB(p);
+            GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
         }
         catch (Exception e)
         {
@@ -4738,6 +4745,7 @@ public class HelperGroup
                         group_identifierEq(group_identifier.toLowerCase()).
                         tox_group_peer_pubkeyEq(db_peer.tox_group_peer_pubkey).
                         execute();
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
                 group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, db_peer.tox_group_peer_pubkey));
             }
         }
@@ -5303,6 +5311,7 @@ public class HelperGroup
                         group_identifierEq(group_identifier.toLowerCase()).
                         tox_group_peer_pubkeyEq(row.tox_group_peer_pubkey).
                         execute();
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
             }
         }
         group_peer_last_online_ms.remove(group_peer_seen_key(group_identifier, pubkey));
@@ -5703,6 +5712,7 @@ public class HelperGroup
                     // KHANDAQ (inbox #105): a member toxcore lists (it comes with its peer id) is seen now.
                     last_update_timestamp(peerid >= 0 ? System.currentTimeMillis() : existing.last_update_timestamp).
                     execute();
+            GroupPeerSnapshot.renamed(existing.peer_name, peer_name); // KHANDAQ (ANR, 16.12.2026): and the snapshot
         }
         catch (Exception ignored)
         {
@@ -5847,6 +5857,7 @@ public class HelperGroup
             try
             {
                 orma.insertIntoGroupPeerDB(p);
+                GroupPeerSnapshot.changed(); // KHANDAQ (ANR, 16.12.2026): the members' snapshot is old
             }
             catch (Exception insert_error)
             {

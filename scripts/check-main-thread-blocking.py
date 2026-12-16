@@ -617,6 +617,29 @@ for name, later in (("MessageListActivity.java", "HelperMessageEdit.saveDirectEd
     if later not in screen:
         failures.append(f"{name}: Save of an edit no longer goes through {later} - re-aim check 16")
 
+# ------------------------------------------- 17. a group's members are read on its load's worker
+#
+# 16.12.2026: the binding of a group's log asked the peer table (GroupPeerDB) on the main thread: up to three queries
+# for the name of an author toxcore does not list (HelperGroup.group_peer_name_from_records) and up to three LIKE
+# queries for the author of every quoted reply (HelperReply.memberKeyByTail). The load of the log reads the group's
+# members on its worker (GroupPeerSnapshot.keep in read_log); both take them from the snapshot, the table only without
+# one. Every write of a member's name or of the members ends the snapshot.
+
+group_log = code_lines((TRIFA / "GroupMessageListFragment.java").read_text(encoding="utf-8", errors="replace"))
+if "GroupPeerSnapshot.keep(current_group_id);" not in body(group_log, r"LogRead read_log\(final boolean unread\)"):
+    failures.append("GroupMessageListFragment.java: read_log no longer reads the group's members on the load's "
+                    "worker (GroupPeerSnapshot.keep)")
+for name, method, table in (("HelperGroup.java", "group_peer_name_from_records", "lookup_group_peer_by_pubkey("),
+                            ("HelperReply.java", "memberKeyByTail", "selectFromGroupPeerDB()")):
+    asks = body(code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace")), rf"static String {method}\(")
+    if not (0 <= asks.find("GroupPeerSnapshot.of(") < asks.find(table)):
+        failures.append(f"{name}: {method} asks the peer table before the group's snapshot of its members, on the "
+                        "main thread - re-aim check 17")
+snapshot = code_lines((TRIFA / "GroupPeerSnapshot.java").read_text(encoding="utf-8", errors="replace"))
+if not (0 <= snapshot.find("final long writesBefore = WRITES.get();") < snapshot.find("selectFromGroupPeerDB()")):
+    failures.append("GroupPeerSnapshot.java: keep() takes the count of writes after it reads the rows; a write "
+                    "between them would leave an old snapshot good - re-aim check 17")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -628,4 +651,5 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
       f"with no lock of sqldb, a chat's flags on its load's worker, "
-      f"an edit's Save on its own thread")
+      f"an edit's Save on its own thread, "
+      f"a group's members on its load's worker")

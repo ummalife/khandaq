@@ -340,3 +340,48 @@ Point 2 above, and a wake found on the way.
 - The saving of the idle list itself: each text held the full pace 30 s of every 40.
 - In le-2's background with both changes, after the list and the chat, the four texts were read at once, as at the
   full pace, though the loop slept at the economy pace between them. Not explained in that window.
+
+**Then a sleep of 200 ms** (the coordinator's decision, 16.12.2026), in the background and on the list:
+
+- One packet in about 205 ms (the sleep and the iteration) counts as 4.9 a second, more than 4, so toxcore sends its
+  request at once. With `Wake.MESSAGE` the next iteration comes at once too, so the receipt goes as soon as the text
+  is read.
+- It costs a fifth more wakes at rest: 5 a second in place of 4, about 0.4 ms of CPU a second by the fit above.
+- It leans on a threshold inside toxcore. If a sleep runs long under load, the receipt is as late as at 250 ms, not
+  later. `IteratePacerTest` keeps the sleep below 250 ms and its message names the reason.
+- A request to the onion takes at most 1.6 s of sleeps on a path of phones in economy mode (was 2 s), under its 4 s.
+
+**The run (le-3).** One emulator window with the strict gate, the same bench, 8 texts a phase, 36 s apart on the list
+and in the background (more than the 30 s a text holds), 15 s apart in a chat:
+
+- both commits with a temporary log of what holds the full pace (not committed): the list, a chat, the chat left
+  (Back, Home, 90 s of that log), then the app started afresh and in the background;
+- master (with `Wake.MESSAGE`, 250 ms) installed over it, started afresh, in the background.
+
+| Where | Build | Text read: median | mean | at most | Receipt: median | least | most |
+|---|---|---|---|---|---|---|---|
+| the list | 200 ms | 114 ms | 109 | 194 | 164 ms | 55 | 236 |
+| a chat | 200 ms | 22 | 21 | 42 | 56 | 53 | 999 |
+| the background | 200 ms | 78 | 93 | 195 | 114 | 58 | 230 |
+| the background | master, 250 ms | 87 | 87 | 206 | 496 | 55 | 739 |
+
+**What it shows.**
+
+- At the economy pace the receipt now goes about 50 ms after the text is read, as at the full pace: on the idle list
+  164 ms in place of 345 and 527 (le-1, le-2), in the background 114 in place of master's 496 in the same window.
+  None of the 16 texts at 200 ms had a receipt over 240 ms; at 250 ms 15 of 32 in these runs went over 500.
+- A text is read as before, at most 0.2 s later.
+- In a chat as before; one receipt of 1 s, the timer above.
+- The log of the pacer (the open point of le-2 above): after the chat the list held the full pace its 30 s, into the
+  background after Home, then the economy pace for the rest of the 90 s, nothing held. In the background each text
+  held the full pace 30 s (`Wake.MESSAGE` and the Message table's write), then the economy pace, all 8 times.
+  Nothing held the full pace longer than its 30 s.
+- So le-2's background was not held either: it woke the loop 14.8 times a second, what 30 s at the full pace and
+  10 s at the economy pace in each 40 s give. Its four quick reads stay unexplained (4 texts); started afresh in
+  le-3, the background read the texts after 3 to 195 ms, as the economy pace does.
+
+**What it does not show.**
+
+- The cost of a fifth more wakes: a text each 36 s held the full pace 30 s of every 36, and the wakes of each phase
+  (16.3 and 16.1 a second) are mostly that hold. One wake a second more at rest is the estimate above, not measured.
+- A phone, a real network, a loaded CPU whose sleeps run long.

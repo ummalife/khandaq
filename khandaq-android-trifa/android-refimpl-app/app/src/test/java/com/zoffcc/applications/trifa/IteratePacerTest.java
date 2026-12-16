@@ -7,7 +7,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (power, task 10, P1): the tox loop sleeps a quarter of a second in the background, with the screen off or
+ * KHANDAQ (power, task 10, P1): the tox loop takes the economy pace in the background, with the screen off or
  * (PWR-01) on the chat list alone, and only while nothing needs it faster; every event that does brings the old
  * cadence back at once.
  */
@@ -85,7 +85,7 @@ public class IteratePacerTest
     // ------------------------------------------------------------------ economy mode: entering
 
     @Test
-    public void in_the_background_with_nothing_to_do_it_sleeps_a_quarter_of_a_second_with_the_screen_off_and_on()
+    public void in_the_background_with_nothing_to_do_it_takes_the_economy_pace_with_the_screen_off_and_on()
     {
         final IteratePacer pacer = background();
         assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T));
@@ -100,12 +100,27 @@ public class IteratePacerTest
     @Test
     public void the_economy_sleep_leaves_room_on_an_onion_path_of_phones_in_economy_mode()
     {
-        assertEquals(250L, IteratePacer.ECO_MS);
+        assertEquals(200L, IteratePacer.ECO_MS);
         // the request passes three relays to the node it is for (ONION_PATH_LENGTH 3), the answer the same three back,
         // and we read it: every one of them may sleep (onion_client.h: ONION_PATH_FIRST_TIMEOUT 4 s)
         final long sleepsOnPath = 3L + 1L + 3L + 1L;
         final long onionPathFirstTimeoutMs = 4_000L;
         assertTrue(sleepsOnPath * IteratePacer.ECO_MS < onionPathFirstTimeoutMs);
+    }
+
+    @Test
+    public void the_economy_sleep_is_short_enough_for_toxcore_to_acknowledge_a_lone_packet_at_once()
+    {
+        // PWR-01 (inbox #87): toxcore sends the request that acknowledges what came at once only when it counts more
+        // than CRYPTO_PACKET_MIN_RATE packets a second (net_crypto.h, 4.0) over the time between two iterations
+        // (net_crypto.c, send_crypto_packets); else that request goes once a second (CRYPTO_SEND_PACKET_INTERVAL)
+        final double cryptoPacketMinRate = 4.0;
+        final double onePacketBetweenTwoIterations = 1000.0 / IteratePacer.ECO_MS;
+        assertTrue("ECO_MS must stay below 250 ms: toxcore acknowledges a packet at once only when it counts more than"
+                   + " CRYPTO_PACKET_MIN_RATE (4 packets a second) over the time between two iterations, and one"
+                   + " packet in 250 ms is 4.0; else the sender's receipt waits up to a second. ECO_MS is "
+                   + IteratePacer.ECO_MS + " ms",
+                   (IteratePacer.ECO_MS < 250L) && (onePacketBetweenTwoIterations > cryptoPacketMinRate));
     }
 
     @Test
@@ -138,7 +153,7 @@ public class IteratePacerTest
         assertEquals(IteratePacer.Mode.FULL, pacer.lastMode());
         pacer.setEnabled(true);
         assertEquals(IteratePacer.ECO_MS, pacer.sleepMs(quiet(), T));
-        assertTrue(pacer.describe().startsWith("economy_loop=on mode=ECONOMY sleep_ms=250"));
+        assertTrue(pacer.describe().startsWith("economy_loop=on mode=ECONOMY sleep_ms=200"));
         pacer.setEnabled(false);
         pacer.sleepMs(quiet(), T);
         assertTrue(pacer.describe().startsWith("economy_loop=off mode=FULL sleep_ms=50"));

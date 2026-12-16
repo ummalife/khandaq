@@ -14,14 +14,14 @@ package com.zoffcc.applications.trifa;
  * and an onion relay of others, so each Khandaq phone on an onion path adds its sleep. A request passes three relays,
  * then the node it is for, and the answer the same three back to us, who read it: 8 sleeps when all of them are
  * phones in economy mode (6 relays, the node asked and our own read). toxcore gives a new path up when it has no answer
- * in ONION_PATH_FIRST_TIMEOUT, 4 s. At 250 ms that worst case is 2 s and the average 1 s; at a second it was 8 s.
+ * in ONION_PATH_FIRST_TIMEOUT, 4 s. At 200 ms that worst case is 1.6 s and the average 0.8 s; at a second it was 8 s.
  *
  * <p>It is entered only with the app in the background, the screen off, or the chat list alone on the screen (PWR-01,
  * inbox #87: no chat open, no other screen of ours started; {@link #setOnlyTheList}), and only with no call, no file
  * data moving either way in the last {@link #HOLD_MS}, nothing of ours still being sent, and none of the events below
  * in their hold. On the list a text that comes waits one sleep at most before toxcore reads it; an open chat keeps the
  * full mode, and coming back from it to the list holds the full mode {@link #HOLD_MS}. A group that connects or mends
- * its mesh does not keep it off: its handshakes repeat every few seconds, so a quarter of a second between iterations
+ * its mesh does not keep it off: its handshakes repeat every few seconds, so a fifth of a second between iterations
  * costs it little while nobody looks; in full mode it gets its 20 ms.
  *
  * <p>It is left at once (the caller cuts the sleep short, {@link IterateSleeper}) on a push ({@link #PUSH_HOLD_MS}),
@@ -38,8 +38,15 @@ package com.zoffcc.applications.trifa;
  */
 final class IteratePacer
 {
-    /** The economy sleep, whatever the screen does: see the class comment. */
-    static final long ECO_MS = 250L;
+    /**
+     * The economy sleep, whatever the screen does: see the class comment. Below 250 ms on purpose (PWR-01, inbox
+     * #87): toxcore acknowledges a packet that came at once only when it counts more than CRYPTO_PACKET_MIN_RATE (4)
+     * packets a second, counted over the time between two iterations (net_crypto.c, send_crypto_packets). One packet
+     * in 250 ms is 4.0, which is not more than 4, and its receipt then waits for the request that goes once a second
+     * (CRYPTO_SEND_PACKET_INTERVAL); one in about 205 ms is 4.9. A sleep that runs long only brings back the receipt
+     * of 250 ms.
+     */
+    static final long ECO_MS = 200L;
     static final long HOLD_MS = 30_000L;
     static final long PUSH_HOLD_MS = 60_000L;
 

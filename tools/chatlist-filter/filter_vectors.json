@@ -1,0 +1,635 @@
+{
+ "contract": "docs/DESIGN-chatlist-online-filter.md",
+ "version": 1,
+ "pills": [
+  "all",
+  "online",
+  "transit",
+  "requests",
+  "favorites"
+ ],
+ "resting": "all",
+ "rowKinds": [
+  "person",
+  "contact",
+  "group",
+  "community",
+  "saved",
+  "request"
+ ],
+ "reaches": [
+  "direct",
+  "relay",
+  "connecting",
+  "away",
+  "pending",
+  "group",
+  "local"
+ ],
+ "ownNode": [
+  "direct",
+  "relay",
+  "connecting",
+  "restricted",
+  "offline"
+ ],
+ "emptyStates": [
+  "noOnline",
+  "presenceUnknown",
+  "noMatch"
+ ],
+ "cases": {
+  "order": [
+   {
+    "name": "the pills, from the start edge",
+    "pills": [
+     "all",
+     "online",
+     "transit",
+     "requests",
+     "favorites"
+    ]
+   },
+   {
+    "name": "a tap on Online from All shows Online",
+    "tap": {
+     "shown": "all",
+     "tapped": "online"
+    },
+    "shows": "online"
+   },
+   {
+    "name": "a tap on Online while it shows goes back to All",
+    "tap": {
+     "shown": "online",
+     "tapped": "online"
+    },
+    "shows": "all"
+   },
+   {
+    "name": "a tap on All while it shows stays on All",
+    "tap": {
+     "shown": "all",
+     "tapped": "all"
+    },
+    "shows": "all"
+   },
+   {
+    "name": "a tap on Requests from Online shows Requests",
+    "tap": {
+     "shown": "online",
+     "tapped": "requests"
+    },
+    "shows": "requests"
+   },
+   {
+    "name": "one step on from All is Online",
+    "swipe": {
+     "shown": "all",
+     "step": 1
+    },
+    "shows": "online"
+   },
+   {
+    "name": "one step on from Online is In transit",
+    "swipe": {
+     "shown": "online",
+     "step": 1
+    },
+    "shows": "transit"
+   },
+   {
+    "name": "one step on from In transit is Requests",
+    "swipe": {
+     "shown": "transit",
+     "step": 1
+    },
+    "shows": "requests"
+   },
+   {
+    "name": "one step on from Requests is Favorites",
+    "swipe": {
+     "shown": "requests",
+     "step": 1
+    },
+    "shows": "favorites"
+   },
+   {
+    "name": "nothing past Favorites",
+    "swipe": {
+     "shown": "favorites",
+     "step": 1
+    },
+    "shows": null
+   },
+   {
+    "name": "one step back from Online is All",
+    "swipe": {
+     "shown": "online",
+     "step": -1
+    },
+    "shows": "all"
+   },
+   {
+    "name": "one step back from Requests is In transit",
+    "swipe": {
+     "shown": "requests",
+     "step": -1
+    },
+    "shows": "transit"
+   },
+   {
+    "name": "nothing before All",
+    "swipe": {
+     "shown": "all",
+     "step": -1
+    },
+    "shows": null
+   },
+   {
+    "name": "the kept name online comes back as Online",
+    "kept": "online",
+    "shows": "online"
+   },
+   {
+    "name": "the kept name transit comes back as In transit",
+    "kept": "transit",
+    "shows": "transit"
+   },
+   {
+    "name": "a name no client knows comes back as All",
+    "kept": "nearby",
+    "shows": "all"
+   },
+   {
+    "name": "an empty name comes back as All",
+    "kept": "",
+    "shows": "all"
+   }
+  ],
+  "online": [
+   {
+    "name": "a person reached straight while we are online",
+    "row": {
+     "kind": "person",
+     "reach": "direct"
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a person through a relay is online too",
+    "row": {
+     "kind": "person",
+     "reach": "relay"
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a person online while our node goes through a relay",
+    "row": {
+     "kind": "person",
+     "reach": "direct"
+    },
+    "ownNode": "relay",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a contact without a conversation, online",
+    "row": {
+     "kind": "contact",
+     "reach": "direct"
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a contact without a conversation through a relay",
+    "row": {
+     "kind": "contact",
+     "reach": "relay"
+    },
+    "ownNode": "relay",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a pinned person online stands in Pinned",
+    "row": {
+     "kind": "person",
+     "reach": "direct",
+     "pinned": true
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "pinned"
+   },
+   {
+    "name": "a favourite person online, as any other",
+    "row": {
+     "kind": "person",
+     "reach": "relay",
+     "favorite": true
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a person online with messages that wait for them",
+    "row": {
+     "kind": "person",
+     "reach": "direct",
+     "transit": 2
+    },
+    "ownNode": "direct",
+    "shows": true,
+    "section": "live"
+   },
+   {
+    "name": "a person away",
+    "row": {
+     "kind": "person",
+     "reach": "away"
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a pinned person away",
+    "row": {
+     "kind": "person",
+     "reach": "away",
+     "pinned": true
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a person still being linked after our node came up",
+    "row": {
+     "kind": "person",
+     "reach": "connecting"
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a contact who has not answered our request",
+    "row": {
+     "kind": "contact",
+     "reach": "pending"
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a person whose request we sent has no link",
+    "row": {
+     "kind": "person",
+     "reach": "pending"
+    },
+    "ownNode": "relay",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a person online by the last word while our node connects",
+    "row": {
+     "kind": "person",
+     "reach": "direct"
+    },
+    "ownNode": "connecting",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a person through a relay while our network is restricted",
+    "row": {
+     "kind": "person",
+     "reach": "relay"
+    },
+    "ownNode": "restricted",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a person online by the last word while we have no network",
+    "row": {
+     "kind": "person",
+     "reach": "direct"
+    },
+    "ownNode": "offline",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a contact online by the last word while we have no network",
+    "row": {
+     "kind": "contact",
+     "reach": "relay"
+    },
+    "ownNode": "offline",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a group with members online",
+    "row": {
+     "kind": "group",
+     "reach": "group",
+     "groupOnline": 5
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a pinned group with members online",
+    "row": {
+     "kind": "group",
+     "reach": "group",
+     "groupOnline": 1,
+     "pinned": true
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a group with nobody online",
+    "row": {
+     "kind": "group",
+     "reach": "group",
+     "groupOnline": 0
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "Khandaq Community with members online",
+    "row": {
+     "kind": "community",
+     "reach": "group",
+     "groupOnline": 37,
+     "pinned": true
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "Saved Messages",
+    "row": {
+     "kind": "saved",
+     "reach": "local"
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "a pinned Saved Messages",
+    "row": {
+     "kind": "saved",
+     "reach": "local",
+     "pinned": true
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   },
+   {
+    "name": "the card of a request that came to us",
+    "row": {
+     "kind": "request",
+     "reach": "pending"
+    },
+    "ownNode": "direct",
+    "shows": false,
+    "section": null
+   }
+  ],
+  "empty": [
+   {
+    "name": "one person online: no empty state",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "away"
+     },
+     {
+      "kind": "person",
+      "reach": "direct"
+     },
+     {
+      "kind": "group",
+      "reach": "group",
+      "groupOnline": 4
+     },
+     {
+      "kind": "saved",
+      "reach": "local"
+     }
+    ],
+    "ownNode": "direct",
+    "searching": false,
+    "messageHits": 0,
+    "state": null
+   },
+   {
+    "name": "only a contact without a conversation is online: no empty state",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "away"
+     },
+     {
+      "kind": "contact",
+      "reach": "relay"
+     }
+    ],
+    "ownNode": "relay",
+    "searching": false,
+    "messageHits": 0,
+    "state": null
+   },
+   {
+    "name": "nobody online while our node is online",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "away"
+     },
+     {
+      "kind": "group",
+      "reach": "group",
+      "groupOnline": 4
+     },
+     {
+      "kind": "saved",
+      "reach": "local"
+     }
+    ],
+    "ownNode": "direct",
+    "searching": false,
+    "messageHits": 0,
+    "state": "noOnline"
+   },
+   {
+    "name": "no rows at all while our node is online",
+    "rows": [],
+    "ownNode": "relay",
+    "searching": false,
+    "messageHits": 0,
+    "state": "noOnline"
+   },
+   {
+    "name": "only a group has members online: nobody",
+    "rows": [
+     {
+      "kind": "group",
+      "reach": "group",
+      "groupOnline": 4
+     },
+     {
+      "kind": "saved",
+      "reach": "local"
+     }
+    ],
+    "ownNode": "direct",
+    "searching": false,
+    "messageHits": 0,
+    "state": "noOnline"
+   },
+   {
+    "name": "our node connects: presence not known",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "away"
+     },
+     {
+      "kind": "person",
+      "reach": "direct"
+     },
+     {
+      "kind": "group",
+      "reach": "group",
+      "groupOnline": 4
+     }
+    ],
+    "ownNode": "connecting",
+    "searching": false,
+    "messageHits": 0,
+    "state": "presenceUnknown"
+   },
+   {
+    "name": "our network is restricted: presence not known",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct"
+     }
+    ],
+    "ownNode": "restricted",
+    "searching": false,
+    "messageHits": 0,
+    "state": "presenceUnknown"
+   },
+   {
+    "name": "no network: presence not known, never nobody",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct"
+     },
+     {
+      "kind": "saved",
+      "reach": "local"
+     }
+    ],
+    "ownNode": "offline",
+    "searching": false,
+    "messageHits": 0,
+    "state": "presenceUnknown"
+   },
+   {
+    "name": "no rows at all and no network",
+    "rows": [],
+    "ownNode": "offline",
+    "searching": false,
+    "messageHits": 0,
+    "state": "presenceUnknown"
+   },
+   {
+    "name": "a search that finds a person online: no empty state",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct"
+     }
+    ],
+    "ownNode": "direct",
+    "searching": true,
+    "messageHits": 0,
+    "state": null
+   },
+   {
+    "name": "a search whose name is of nobody online, no message found",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct",
+      "nameMatches": false
+     },
+     {
+      "kind": "person",
+      "reach": "away"
+     }
+    ],
+    "ownNode": "direct",
+    "searching": true,
+    "messageHits": 0,
+    "state": "noMatch"
+   },
+   {
+    "name": "a search that finds only messages: no empty state",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct",
+      "nameMatches": false
+     }
+    ],
+    "ownNode": "direct",
+    "searching": true,
+    "messageHits": 2,
+    "state": null
+   },
+   {
+    "name": "a search without a network finds nothing: Nothing found, as with every filter",
+    "rows": [
+     {
+      "kind": "person",
+      "reach": "direct"
+     }
+    ],
+    "ownNode": "offline",
+    "searching": true,
+    "messageHits": 0,
+    "state": "noMatch"
+   }
+  ]
+ }
+}

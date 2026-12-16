@@ -36,6 +36,8 @@ python3 -I -W error "$ROOT/tools/media-box/build_media_box_vectors.py" --check
 python3 -I -W error "$ROOT/tools/chat-search/build_case_folding.py" --check
 python3 -I -W error "$ROOT/tools/chat-search/build_chat_search_vectors.py" --check
 python3 -I -W error "$ROOT/tools/chat-search/gen_case_folding_tables.py" --check
+# The Online filter of the chat list and the order of the filters (docs/DESIGN-chatlist-online-filter.md).
+python3 -I -W error "$ROOT/tools/chatlist-filter/build_filter_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"

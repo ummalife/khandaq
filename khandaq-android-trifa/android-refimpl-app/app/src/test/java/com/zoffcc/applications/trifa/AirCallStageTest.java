@@ -449,12 +449,17 @@ public class AirCallStageTest
         assertFalse(AirCallStage.ownBoxUp(true, false, false));
     }
 
+    /** C07 (redesign v2): min(48 % of the width, 190 dp), with large text min(36 %, 138). Was 112 and 128. */
     @Test
     public void theTileOfAnAudioCall()
     {
-        assertEquals(112, AirCallStage.avatarDp(393));
-        assertEquals(128, AirCallStage.avatarDp(600));
-        assertEquals(128, AirCallStage.avatarDp(800));
+        assertEquals(189, AirCallStage.avatarDp(393f, false));
+        assertEquals(173, AirCallStage.avatarDp(360f, false));
+        assertEquals(190, AirCallStage.avatarDp(600f, false));
+        assertEquals(190, AirCallStage.avatarDp(800f, false));
+        assertEquals(130, AirCallStage.avatarDp(360f, true));
+        assertEquals(138, AirCallStage.avatarDp(393f, true));
+        assertEquals(0, AirCallStage.avatarDp(0f, false));
     }
 
     @Test

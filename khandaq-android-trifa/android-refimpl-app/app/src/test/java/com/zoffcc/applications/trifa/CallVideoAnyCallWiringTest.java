@@ -127,9 +127,12 @@ public class CallVideoAnyCallWiringTest
         final String layout = read(RES + "layout/activity_calling.xml");
         final int column = at(layout, "android:id=\"@+id/air_call_camera_switch_column\"");
         assertTrue(at(layout, "android:id=\"@+id/camera_switch_button\"") > column);
-        // Microphone, Speaker, Camera, then Flip, as iOS orders its row.
+        // Microphone, Speaker, Camera, End, as iOS orders its row; C07 (redesign v2): Flip went to the top bar.
         assertTrue(at(layout, "android:id=\"@+id/air_call_speaker_column\"") < column);
-        assertTrue(column < at(layout, "android:id=\"@+id/air_call_camera_column\""));
+        final int flip = at(layout, "android:id=\"@+id/air_call_camera_column\"");
+        assertTrue(at(layout, "android:id=\"@+id/air_call_top_bar\"") < flip);
+        assertTrue(flip < at(layout, "android:id=\"@+id/air_call_head_zone\""));
+        assertTrue(flip < at(layout, "android:id=\"@+id/bottom\""));
 
         final String activity = read(JAVA + "CallingActivity.java");
         final String controls = between(activity, "private void apply_call_controls()", "\n    }\n");

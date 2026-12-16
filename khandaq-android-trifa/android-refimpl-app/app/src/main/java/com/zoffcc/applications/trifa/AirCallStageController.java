@@ -58,7 +58,10 @@ import java.util.List;
  *   where large text leaves the words no room even so, the controls of a call stand two to a row, each circle at the
  *   tap size with its words beside it (AirCallStage.controlsInTwoRows).
  * - The header carries a soft shadow over the picture, and the timer is in tabular figures (R8). With no video
- *   either way the header stands in the middle with the person's tile (R9).
+ *   either way the header stands in the middle with the person's tile (R9). KHANDAQ (redesign v2, C07): the tile
+ *   takes min(48 % of the width, 190 dp) with corners of 28 % of its side, and the link stands bare under the words
+ *   there, its chip only over video; the top bar over the header is 54 high, and what shows of it (Flip) is kept
+ *   clear by your own picture as the header is.
  *
  * Main thread only.
  */
@@ -80,9 +83,15 @@ final class AirCallStageController
     private final ViewGroup selfBox;
     private final CameraSurfacePreview camera;
     private final ViewGroup chrome;
+    /** C07: the top bar (Flip at its end on a video call). */
+    private final ViewGroup topBar;
     private final View headZone;
     private final LinearLayout head;
     private final FrameLayout avatarSlot;
+    /** C07: the link's row, a chip over video and bare in the middle. */
+    private final View linkRow;
+    @Nullable
+    private final Drawable linkChip;
     private final AirCallControlRow row;
     private final List<TextView> labels = new ArrayList<>();
     private final List<Float> labelSizes = new ArrayList<>();
@@ -164,9 +173,12 @@ final class AirCallStageController
         selfBox = activity.findViewById(R.id.video_box_self_preview_01);
         camera = activity.findViewById(R.id.camera_surfaceview);
         chrome = activity.findViewById(R.id.air_call_chrome);
+        topBar = activity.findViewById(R.id.air_call_top_bar);
         headZone = activity.findViewById(R.id.air_call_head_zone);
         head = activity.findViewById(R.id.air_call_head);
         avatarSlot = activity.findViewById(R.id.air_call_avatar_slot);
+        linkRow = activity.findViewById(R.id.air_call_link_row);
+        linkChip = linkRow.getBackground();
         row = activity.findViewById(R.id.bottom);
 
         final Resources res = activity.getResources();
@@ -185,6 +197,7 @@ final class AirCallStageController
         ringSides = res.getDimensionPixelSize(R.dimen.kq_space_20);
         ringBottom = res.getDimensionPixelSize(R.dimen.kq_space_32);
         row.setRowGap(res.getDimensionPixelSize(R.dimen.kq_space_10));
+        topBar.setMinimumHeight(Math.round(AirCallStage.TOP_BAR_DP * density));
         final boolean rtl = res.getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
         tiles = new AirCallStage.Tiles(AirCallStage.defaultCorner(rtl));
 
@@ -420,11 +433,17 @@ final class AirCallStageController
             lp.gravity = gravity;
             head.setLayoutParams(lp);
         }
+        // C07: the link bare under the words in the middle, as the kit draws it; a chip over video (R8).
+        final Drawable link = middle ? null : linkChip;
+        if (linkRow.getBackground() != link)
+        {
+            linkRow.setBackground(link);
+        }
         int side = 0;
         if (middle && (avatar != null))
         {
-            final int preferred = Math.round(AirCallStage.avatarDp(
-                    activity.getResources().getConfiguration().smallestScreenWidthDp) * density);
+            final boolean largeText = activity.getResources().getConfiguration().fontScale > 1f;
+            final int preferred = Math.round(AirCallStage.avatarDp(stage.getWidth() / density, largeText) * density);
             side = AirCallStage.avatarSide(preferred, avatarRoom(), Math.round(AirCallStage.AVATAR_MIN_DP * density));
         }
         if (side > 0)
@@ -440,6 +459,7 @@ final class AirCallStageController
             {
                 avatarSide = side;
                 avatar.setLargeInitials(side * AVATAR_INITIALS_SHARE);
+                avatar.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);
             }
         }
         setVisible(avatarSlot, side > 0);
@@ -714,6 +734,21 @@ final class AirCallStageController
     {
         clear(headerBox);
         clear(rowBox);
+        // C07: what shows of the top bar is kept clear as the header is.
+        if (shown(topBar))
+        {
+            for (int i = 0; i < topBar.getChildCount(); i++)
+            {
+                final View child = topBar.getChildAt(i);
+                if ((child.getVisibility() != View.VISIBLE) || (child.getWidth() <= 0) || (child.getHeight() <= 0))
+                {
+                    continue;
+                }
+                scratch.set(0, 0, child.getWidth(), child.getHeight());
+                stage.offsetDescendantRectToMyCoords(child, scratch);
+                union(headerBox, scratch);
+            }
+        }
         if (shown(head))
         {
             for (int i = 0; i < head.getChildCount(); i++)

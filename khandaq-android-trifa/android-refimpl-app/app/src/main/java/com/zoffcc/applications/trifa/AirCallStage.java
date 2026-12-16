@@ -21,12 +21,20 @@ final class AirCallStage
     static final float SELF_ENLARGE = 2.2f;
     /** R6: a release lands where the picture's centre would be after this long at the speed it left with. */
     static final float SNAP_PROJECTION_S = 0.15f;
-    /** R9: the person's tile of an audio call on a phone, and from a tablet's width on. */
-    static final int AVATAR_PHONE_DP = 112;
-    static final int AVATAR_LARGE_DP = 128;
-    static final int LARGE_SCREEN_DP = 600;
+    /**
+     * R9, C07 (redesign v2, the kit's .km-portrait): the person's tile of an audio call takes 48 % of the stage's
+     * width up to 190 dp; with large text 36 % up to 138, so the words keep their room.
+     */
+    static final float AVATAR_WIDTH_SHARE = 0.48f;
+    static final int AVATAR_MAX_DP = 190;
+    static final float AVATAR_LARGE_TEXT_SHARE = 0.36f;
+    static final int AVATAR_LARGE_TEXT_MAX_DP = 138;
+    /** C07: the tile's corners, 28 % of its side. */
+    static final float AVATAR_CORNER_SHARE = 0.28f;
     /** R11: in a short window the tile gives way to the room the middle leaves, and under this it stays out. */
     static final int AVATAR_MIN_DP = 64;
+    /** C07: the top bar of the call screen (the mark and the word, Flip at the end), its least height. */
+    static final int TOP_BAR_DP = 54;
     /** R7: four columns of 96 at most, so the circles do not drift apart on a tablet. */
     static final int ROW_MAX_DP = 4 * 96;
 
@@ -497,10 +505,12 @@ final class AirCallStage
         return new long[]{0, Math.max(1, callVideoBitRate)};
     }
 
-    /** R9: the tile of an audio call, dp. */
-    static int avatarDp(final int smallestScreenWidthDp)
+    /** R9, C07: the tile of an audio call, dp, of the stage's width in dp; smaller with large text. */
+    static int avatarDp(final float stageWidthDp, final boolean largeText)
     {
-        return smallestScreenWidthDp >= LARGE_SCREEN_DP ? AVATAR_LARGE_DP : AVATAR_PHONE_DP;
+        final float share = largeText ? AVATAR_LARGE_TEXT_SHARE : AVATAR_WIDTH_SHARE;
+        final int most = largeText ? AVATAR_LARGE_TEXT_MAX_DP : AVATAR_MAX_DP;
+        return Math.max(0, Math.min(most, Math.round(stageWidthDp * share)));
     }
 
     /**

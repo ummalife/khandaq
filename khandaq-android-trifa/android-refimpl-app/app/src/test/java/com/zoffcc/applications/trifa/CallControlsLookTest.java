@@ -62,7 +62,7 @@ public class CallControlsLookTest
     {
         final String layout = read(RES + "layout/activity_calling.xml");
         for (final String id : new String[]{"mute_button", "audio_speaker_button", "camera_switch_button",
-                                            "camera_toggle_button", "misc_button", "decline_button"})
+                                            "misc_button", "decline_button"})
         {
             assertTrue(id, view(layout, id).contains("android:layout_width=\"@dimen/kq_size_call_button\""));
             assertTrue(id, view(layout, id).contains("android:layout_height=\"@dimen/kq_size_call_button\""));
@@ -113,6 +113,42 @@ public class CallControlsLookTest
         assertTrue(glyph.contains("<item android:color=\"?attr/kqFixedWhite\" />"));
     }
 
+    /**
+     * The kit's top bar: 54 high, Flip at its end as a glyph alone (tap size, its word on a long press, "Flip camera"
+     * to TalkBack, the same click), hidden in picture in picture; your own picture keeps clear of it.
+     */
+    @Test
+    public void flip_stands_at_the_end_of_the_top_bar() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling.xml");
+        final String flip = view(layout, "camera_toggle_button");
+        assertTrue(flip.contains("android:layout_width=\"@dimen/kq_size_target_android\""));
+        assertTrue(flip.contains("android:contentDescription=\"@string/air_call_flip_camera\""));
+        assertTrue(flip.contains("android:tooltipText=\"@string/air_call_flip\""));
+        assertTrue(layout.contains("android:id=\"@+id/air_call_camera_column\"\n"
+                                   + "                android:layout_width=\"wrap_content\"\n"
+                                   + "                android:layout_height=\"wrap_content\"\n"
+                                   + "                android:layout_gravity=\"end|center_vertical\">"));
+        final String activity = read(JAVA + "CallingActivity.java");
+        assertTrue(activity.contains("R.id.air_call_head, R.id.air_call_top_bar"));
+        assertTrue(activity.contains("show_control(R.id.air_call_camera_column, camera_toggle_button, "
+                                     + "!ringing && !Callstate.audio_call);"));
+        assertTrue(activity.contains("camera_toggle_button.setOnClickListener(v -> {"));
+        final String stage = read(JAVA + "AirCallStageController.java");
+        assertTrue(stage.contains("topBar.setMinimumHeight(Math.round(AirCallStage.TOP_BAR_DP * density));"));
+        assertTrue(stage.contains("if (shown(topBar))"));
+    }
+
+    /** The person by the kit: min(48 % of the width, 190 dp), corners 28 %; the link bare in the middle. */
+    @Test
+    public void the_person_and_the_link_in_the_middle() throws IOException
+    {
+        final String stage = read(JAVA + "AirCallStageController.java");
+        assertTrue(stage.contains("AirCallStage.avatarDp(stage.getWidth() / density, largeText)"));
+        assertTrue(stage.contains("avatar.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);"));
+        assertTrue(stage.contains("final Drawable link = middle ? null : linkChip;"));
+    }
+
     /** Large text: the controls of a call two to a row, the rule AirCallStage's, the row AirCallControlRow. */
     @Test
     public void large_text_puts_the_controls_two_to_a_row() throws IOException
@@ -131,7 +167,8 @@ public class CallControlsLookTest
     {
         final String layout = read(RES + "layout/activity_calling.xml");
         final String row = layout.substring(layout.indexOf("android:id=\"@+id/bottom\""));
-        assertEquals(7, count(row, "@style/TextAppearance.KQ.Air.CaptionMedium"));
+        // Microphone, Speaker, Camera, With video, Answer, End (Flip went to the top bar).
+        assertEquals(6, count(row, "@style/TextAppearance.KQ.Air.CaptionMedium"));
         assertFalse(row.contains("@style/TextAppearance.KQ.Caption\""));
     }
 }

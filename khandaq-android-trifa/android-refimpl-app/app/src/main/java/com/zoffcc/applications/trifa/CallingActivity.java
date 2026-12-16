@@ -321,7 +321,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             R.id.video_speaker_aec, R.id.video_box_right_volumeslider_01,
             R.id.video_box_right_video_add_delay_slider_01,
             R.id.audio_bar_in_v, R.id.audio_bar_out_v, R.id.debug001, R.id.caller_avatar_view,
-            R.id.air_call_head
+            R.id.air_call_head, R.id.air_call_top_bar
     };
 
     @Override

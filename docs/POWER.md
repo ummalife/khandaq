@@ -430,8 +430,7 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - The list is calm when `ChatListController` (the Air screen of a phone) shows, nothing is presented over it (a
   sheet, an alert, a call: from the list, one of its parents or the window's root), no chat's screen is shown and the
   app is not in the background. Then the pace is idle, with no call and no file, as in the background. The PIN lock
-  has a window of its own, and the list under it may go idle. An iPad's list is `PrimaryIpadController`, which this
-  does not cover: an iPad in front keeps toxcore's pace.
+  has a window of its own, and the list under it may go idle. An iPad's list, `PrimaryIpadController`: step 3b.
 - Any other screen, tab, sheet, alert or call is toxcore's pace at once; a call that starts or ends sets the pace again
   at once. The list becoming calm again, from any of them, from the background or on another manager (a new profile,
   a restart of the core), holds toxcore's pace 30 s first, as on Android.
@@ -440,3 +439,11 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   changed, and every 30 s while calm, as a call or a file that ends does not say so.
 - Expected, not measured: on the calm list the loop wakes about 5 times a second in place of 20, and the list's look
   once a second. The simulator window measures it, with the receipt by LAT (section 2) and the gaps over 245 ms.
+
+**Step 3b: the iPad's list** (the coordinator's decision, 16.12.2026).
+
+- An iPad shows `PrimaryIpadController` as its list, with a column beside it (Friends at the start, a chat, Settings,
+  the profile); `ChatListController` never starts there. The list is calm the same way, and also only while no chat
+  is open beside it: a person's or a group's screen anywhere in that column's navigation, so a dossier pushed over a
+  chat leaves it open. Friends, Settings or the profile beside the list leave it calm. The same holds, the same look
+  once a second and the same 30 s before the idle pace.

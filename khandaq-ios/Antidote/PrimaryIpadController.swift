@@ -68,6 +68,9 @@ class PrimaryIpadController: UIViewController {
     fileprivate var cancelChoiceButton: UIBarButtonItem!
     fileprivate var deleteChosenButton: UIBarButtonItem!
     fileprivate var restingRightItem: UIBarButtonItem?
+    /// KHANDAQ (PWR-01, inbox #87): while the list shows, once a second, whether a sheet, an alert or a call came over
+    /// it or went, or a chat beside it, which UIKit does not tell the list (IdleIterationPolicy).
+    fileprivate var paceCheck: ForegroundTimer?
 
     /// KHANDAQ (X-1): `submanagerFriends` gives the menu of a person's row its Remove contact.
     init(theme: Theme, submanagerChats: OCTSubmanagerChats, submanagerGroups: OCTSubmanagerGroups, submanagerObjects: OCTSubmanagerObjects,
@@ -101,6 +104,23 @@ class PrimaryIpadController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         refreshGroupPeersInList()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // KHANDAQ (PWR-01, inbox #87): the idle pace while the list is calm, with no chat open beside it.
+        IdleIterationPolicy.listShown(self, true)
+        paceCheck?.invalidate()
+        paceCheck = ForegroundTimer(interval: 1) {
+            IdleIterationPolicy.screensChanged()
+        }
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        paceCheck?.invalidate()
+        paceCheck = nil
+        IdleIterationPolicy.listShown(self, false)
     }
 
     /// KHANDAQ (CNT-07 and CNT-12 on the iPad, docs/MESSAGE-MENU.md 5.1): choosing several chats, started by Select of a

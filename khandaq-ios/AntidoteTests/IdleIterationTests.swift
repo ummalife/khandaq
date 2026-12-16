@@ -161,6 +161,45 @@ final class IdleIterationTests: XCTestCase {
         XCTAssertFalse(ChatGroupController.isSubclass(of: ChatListController.self))
     }
 
+    /// An iPad (step 3b): its list tells the pace as the phone's does, and the chats on the screen count a chat open
+    /// beside it in the split view, wherever the pace is set.
+    func testTheIpadListTellsThePaceAndCountsTheChatBesideIt() throws {
+        let list = try Self.source("Antidote/PrimaryIpadController.swift")
+        let appeared = try XCTUnwrap(Self.body(of: "override func viewDidAppear(_ animated: Bool) {", in: list))
+        XCTAssertTrue(appeared.contains("IdleIterationPolicy.listShown(self, true)"))
+        XCTAssertTrue(appeared.contains("paceCheck = ForegroundTimer(interval: 1) {\n"
+                                        + "            IdleIterationPolicy.screensChanged()\n        }"))
+        let goes = try XCTUnwrap(Self.body(of: "override func viewWillDisappear(_ animated: Bool) {", in: list))
+        XCTAssertTrue(goes.contains("paceCheck = nil\n        IdleIterationPolicy.listShown(self, false)"))
+
+        let power = try Self.source("Antidote/BackgroundPower.swift")
+        XCTAssertFalse(power.contains("chatsShown: chatsShown.count"), "the pace counts the chat beside the list too")
+        XCTAssertEqual(power.components(separatedBy: "chatsShown: chatsOnScreen()").count, 3,
+                       "screensChanged and apply")
+        XCTAssertTrue(IdleIterationPolicy.chatScreens.contains { $0 == ChatPrivateController.self })
+        XCTAssertTrue(IdleIterationPolicy.chatScreens.contains { $0 == ChatGroupController.self })
+    }
+
+    /// A chat open beside an iPad's list keeps toxcore's pace, also under a screen pushed over it; Friends, Settings or
+    /// the profile beside the list leave it calm (step 3b).
+    func testAChatBesideTheIpadListIsOnTheScreen() {
+        final class Chat: UIViewController {}
+        let isChat: (UIViewController) -> Bool = { $0 is Chat }
+        let split = UISplitViewController()
+        let list = UINavigationController(rootViewController: UIViewController())
+        split.viewControllers = [list, UINavigationController(rootViewController: UIViewController())]
+        XCTAssertFalse(IdleIterationPolicy.chatBeside(split, isChat: isChat), "Friends beside the list")
+        split.viewControllers = [list, UINavigationController(rootViewController: Chat())]
+        XCTAssertTrue(IdleIterationPolicy.chatBeside(split, isChat: isChat), "a chat beside the list")
+        let deeper = UINavigationController(rootViewController: Chat())
+        deeper.pushViewController(UIViewController(), animated: false)
+        split.viewControllers = [list, deeper]
+        XCTAssertTrue(IdleIterationPolicy.chatBeside(split, isChat: isChat), "a dossier pushed over the chat")
+        split.viewControllers = [UINavigationController(rootViewController: Chat())]
+        XCTAssertFalse(IdleIterationPolicy.chatBeside(split, isChat: isChat), "the first column is the list's own")
+        XCTAssertFalse(IdleIterationPolicy.chatBeside(nil, isChat: isChat), "a phone")
+    }
+
     func testAnInactiveAppIsOnScreen() {
         XCTAssertFalse(IdleIterationPolicy.inBackground(.active))
         XCTAssertFalse(IdleIterationPolicy.inBackground(.inactive), "the notification list over the app")

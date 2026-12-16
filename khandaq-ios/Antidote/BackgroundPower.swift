@@ -44,8 +44,8 @@ enum BackgroundActivity {
 /// KHANDAQ (PWR-01, inbox #87, 16.12.2026): the idle pace also while the chat list is the only screen:
 /// ChatListController (the Air screen of a phone) shown, nothing presented over it, no chat's screen shown, the app not
 /// in the background. Any other screen, sheet, alert or call is toxcore's pace at once; the list becoming the only
-/// screen again, from any of them or from the background, holds toxcore's pace 30 s first. An iPad's list is
-/// PrimaryIpadController, which never takes the idle pace: an iPad in front keeps toxcore's pace.
+/// screen again, from any of them or from the background, holds toxcore's pace 30 s first. An iPad's list,
+/// PrimaryIpadController, is calm the same way while no chat is open beside it in the split view (step 3b).
 enum IdleIterationPolicy {
     static func allowed(inBackground: Bool, onlyTheList: Bool = false, callActive: Bool,
                         fileTransferActive: Bool) -> Bool {
@@ -82,7 +82,8 @@ enum IdleIterationPolicy {
         return state == .background
     }
 
-    /// The ChatListController shown: from its viewDidAppear to its viewWillDisappear, or until it goes. Main thread.
+    /// The chat list shown (ChatListController, or PrimaryIpadController on an iPad): from its viewDidAppear to its
+    /// viewWillDisappear, or until it goes. Main thread.
     private static weak var shownList: UIViewController?
     static var listShown: Bool {
         return shownList != nil
@@ -97,7 +98,7 @@ enum IdleIterationPolicy {
     static let reapplySeconds: TimeInterval = 30
     private static var nextApply = Date.distantPast
 
-    /// ChatListController appeared (true) or goes (false).
+    /// The chat list (ChatListController, or PrimaryIpadController on an iPad) appeared (true) or goes (false).
     static func listShown(_ list: UIViewController, _ shown: Bool) {
         if shown {
             shownList = list
@@ -106,6 +107,30 @@ enum IdleIterationPolicy {
             shownList = nil
         }
         screensChanged(force: true)
+    }
+
+    /// The screens of a chat: a person's and a group's. An iPad shows one beside its list.
+    static let chatScreens: [UIViewController.Type] = [ChatPrivateController.self, ChatGroupController.self]
+
+    static func isChatScreen(_ controller: UIViewController) -> Bool {
+        return chatScreens.contains { controller.isKind(of: $0) }
+    }
+
+    /// Whether the columns of `split` after the list's own hold a chat's screen, at any depth of their navigation: a
+    /// screen pushed over a chat (its dossier) leaves the chat open. Nil: no split view (a phone).
+    static func chatBeside(_ split: UISplitViewController?,
+                           isChat: (UIViewController) -> Bool = isChatScreen) -> Bool {
+        guard let split = split else {
+            return false
+        }
+        return split.viewControllers.dropFirst().contains { column in
+            ((column as? UINavigationController)?.viewControllers ?? [column]).contains(where: isChat)
+        }
+    }
+
+    /// The chats on the screen: those whose screen is shown, and on an iPad a chat open beside the list.
+    static func chatsOnScreen() -> Int {
+        return chatsShown.count + (chatBeside(shownList?.splitViewController) ? 1 : 0)
     }
 
     /// A chat's screen appears (true) or goes (false), as its notifications are held back (ActiveSessionCoordinator).
@@ -120,7 +145,8 @@ enum IdleIterationPolicy {
     }
 
     /// The screens changed, or the list's check came due: UIKit does not tell the list of a sheet, an alert or a call
-    /// over it, so the list looks once a second while it shows (ChatListController). Sets the pace again when the
+    /// over it, so the list looks once a second while it shows (ChatListController, PrimaryIpadController). Sets the
+    /// pace again when the
     /// list alone changed, and every reapplySeconds while it is alone; a call that starts or ends sets it again
     /// (ActiveSessionCoordinator). Main thread.
     static func screensChanged(force: Bool = false) {
@@ -128,7 +154,7 @@ enum IdleIterationPolicy {
             return
         }
         let inBackground = self.inBackground(UIApplication.shared.applicationState)
-        let only = onlyTheList(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown.count,
+        let only = onlyTheList(inBackground: inBackground, listShown: listShown, chatsShown: chatsOnScreen(),
                                presented: somethingPresented())
         guard force || only != wasOnlyTheList || appliedTo !== (manager as AnyObject)
               || (only && Date() >= nextApply) else {
@@ -155,7 +181,7 @@ enum IdleIterationPolicy {
     /// as the screens change. Main thread.
     static func apply(to manager: OCTManager, inBackground: Bool) {
         let sameManager = appliedTo === (manager as AnyObject)
-        let pace = self.pace(inBackground: inBackground, listShown: listShown, chatsShown: chatsShown.count,
+        let pace = self.pace(inBackground: inBackground, listShown: listShown, chatsShown: chatsOnScreen(),
                              presented: somethingPresented(), wasOnlyTheList: wasOnlyTheList && sameManager,
                              callActive: { BackgroundActivity.callActive(manager) },
                              fileTransferActive: { BackgroundActivity.fileTransferActive(manager) })

@@ -1220,8 +1220,12 @@ final class MediaBoxTests: XCTestCase {
     }
 
     func testEveryCaseHasItsBoxAndItsCaption() throws {
-        let cases = try XCTUnwrap(try vectors()["cases"] as? [[String: Any]])
+        let v = try vectors()
+        let cases = try XCTUnwrap(v["cases"] as? [[String: Any]])
         XCTAssertGreaterThanOrEqual(cases.count, 17)
+        // The fields iOS does not draw yet (version 2, the insets of docs/MEDIA-BOX.md section 4): left out until its
+        // stage of the redesign takes "ios" out of "pending".
+        let pending = Set(((v["pending"] as? [String: Any])?["ios"] as? [String]) ?? [])
         for one in cases {
             let name = one["name"] as? String ?? ""
             let picture = try size(one["picture"])
@@ -1235,8 +1239,10 @@ final class MediaBoxTests: XCTestCase {
             let bubble = BubbleView()
             bubble.showPicture(UIView(), size: LoadingImageView.previewBox(for: shape))
             XCTAssertEqual(bubble.layout(widest: widest).picture?.size, box, name)
-            let caption = CGFloat(try XCTUnwrap(expect["caption"] as? Int))
-            XCTAssertEqual(AirBubbleLayout.inner(widest: widest, picture: box.width), caption, name)
+            if !pending.contains("caption") {
+                let caption = CGFloat(try XCTUnwrap(expect["caption"] as? Int))
+                XCTAssertEqual(AirBubbleLayout.inner(widest: widest, picture: box.width), caption, name)
+            }
         }
     }
 }

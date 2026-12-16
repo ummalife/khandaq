@@ -6,10 +6,15 @@ reference implementation, the cases, and media_box_vectors.json, which the tests
     python3 -I build_media_box_vectors.py [--check] [FILE]     FILE: media_box_vectors.json next to this script
 
 A case is a photo or a video ("kind") as it shows, upright ("picture": its width and height in pixels; [0, 0] while its
-shape is not known), in a bubble that may be at most "widest" wide (in the units of the client: dp, pt, the desktop's
-pixels at the interface's scale). What comes: "box", the width and height of the box; "cut", the part of the picture the
-box shows, in the picture's pixels (x, y, width, height; null for a picture of no known shape): all of it between 3:4
-and 16:9, else its middle at the nearer of the two; "caption", how wide the words of a caption under it may be.
+shape is not known), with a box that may be at most "widest" wide (in the units of the client: dp, pt, the desktop's
+pixels at the interface's scale): the widest its bubble may be less the bubble's two insets. What comes: "box", the
+width and height of the box; "cut", the part of the picture the box shows, in the picture's pixels (x, y, width, height;
+null for a picture of no known shape): all of it between 3:4 and 16:9, else its middle at the nearer of the two;
+"bubble", how wide the bubble of the picture is; "caption", how wide the words of a caption under it may be.
+
+Version 2 (redesign v2, 16.12.2026): the picture stands 4 in from the edges of its bubble with corners of 12, and a
+caption 10 in from them, so a bubble is the box and 8, and a caption the box less 12 (288 under a box of 300). A client
+that does not draw it yet is in "pending" with the fields of "expect" its tests leave out until it does.
 """
 import json
 import sys
@@ -25,8 +30,21 @@ NARROWEST_SHAPE = Fraction(3, 4)
 WIDEST_SHAPE = Fraction(16, 9)
 # Section 2: a picture whose shape is not known yet takes the shape of its kind (docs/LARGE-FILES.md section 11.1).
 UNKNOWN_SHAPE = {"photo": Fraction(4, 3), "video": Fraction(16, 9)}
-# Section 4: the paddings of the bubble on each side of the words of a caption.
+# Section 4: the padding of a bubble on each side of the words of a text; version 1 put a caption under a picture
+# between these.
 PADDING = 12
+# Section 4 (version 2): the picture stands this far in from each edge of its bubble, with corners of this radius, and
+# the words of a caption under it this far in from each edge of the bubble.
+INSET = 4
+RADIUS = 12
+CAPTION_INSET = 10
+# The clients whose tests read these cases.
+CLIENTS = ("android", "ios", "desktop")
+# What each case expects.
+EXPECT_FIELDS = ("box", "cut", "bubble", "caption")
+# The fields of "expect" a client does not draw yet (version 2 before its stage of the redesign): its test leaves them
+# out, and nothing else. A client takes its name out in the commit that brings them.
+PENDING = {"ios": ["bubble", "caption"], "desktop": ["bubble", "caption"]}
 
 
 def round_half_up(value):
@@ -84,7 +102,8 @@ def case(name, width, height, widest, kind="photo"):
         "expect": {
             "box": [box_width, box_height],
             "cut": cut(width, height),
-            "caption": box_width - 2 * PADDING,
+            "bubble": box_width + 2 * INSET,
+            "caption": box_width + 2 * INSET - 2 * CAPTION_INSET,
         },
     }
 
@@ -111,16 +130,30 @@ def cases():
     ]
 
 
+def wrong_pending():
+    """What in PENDING names no client or no field of "expect"."""
+    for client, fields in PENDING.items():
+        if client not in CLIENTS:
+            yield "pending: unknown client %s" % client
+        for field in fields:
+            if field not in EXPECT_FIELDS:
+                yield "pending: %s of %s is no field of expect" % (field, client)
+
+
 def build():
     return {
         "contract": "docs/MEDIA-BOX.md",
-        "version": 1,
+        "version": 2,
         "widest": WIDEST,
         "highest": HIGHEST,
         "narrowestShape": [NARROWEST_SHAPE.numerator, NARROWEST_SHAPE.denominator],
         "unknownShape": {kind: [shape.numerator, shape.denominator] for kind, shape in UNKNOWN_SHAPE.items()},
         "widestShape": [WIDEST_SHAPE.numerator, WIDEST_SHAPE.denominator],
         "padding": PADDING,
+        "inset": INSET,
+        "radius": RADIUS,
+        "captionInset": CAPTION_INSET,
+        "pending": PENDING,
         "cases": cases(),
     }
 
@@ -129,6 +162,9 @@ def main(argv):
     check = "--check" in argv
     rest = [a for a in argv[1:] if a != "--check"]
     path = Path(rest[0]) if rest else HERE / "media_box_vectors.json"
+    wrong = list(wrong_pending())
+    if wrong:
+        sys.exit("\n".join(wrong))
     text = json.dumps(build(), ensure_ascii=False, indent=1) + "\n"
     if check:
         if not path.exists() or path.read_text(encoding="utf-8") != text:

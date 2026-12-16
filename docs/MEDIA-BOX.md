@@ -1,6 +1,7 @@
 # The box of a photo or a video alone in its bubble
 
-Version 1, 15.12.2026 (inbox #170 and #177). A photo or a video that is not part of an album stands in its bubble in one
+Version 2, 16.12.2026 (redesign v2: the picture inset in its bubble, section 4); version 1, 15.12.2026 (inbox #170 and
+#177). A photo or a video that is not part of an album stands in its bubble in one
 box, the same on Android, iOS and the desktop. Before, iOS and the desktop drew it at most 240 by 300 in its own shape,
 so a picture of a phone's screen stood 138 wide with its caption wrapped every two or three words, while Android drew it
 300 by 400 in a shape held between 3:4 and 16:9 (the owner's decision of 15.12.2026: Android's box, about four fifths of
@@ -28,8 +29,8 @@ Its units are the client's: dp on Android, points on iOS, pixels at the scale of
 2. The box is **300** wide and as high as that shape makes it, rounded half up: from 169 (16:9) to 400 (3:4). It is
    never higher than **400**, which the shapes of rule 1 never reach.
 3. A picture smaller than the box takes the box all the same: the box is by the shape, never by the pixels.
-4. A bubble that may not be 300 wide takes the box down in proportion: as wide as the bubble may be, as high as the
-   shape makes that width, rounded half up.
+4. A bubble that may not be 300 wide and its two insets (section 4) takes the box down in proportion: as wide as the
+   bubble may be less its insets, as high as the shape makes that width, rounded half up.
 
 ## 3. The picture in it
 
@@ -40,19 +41,29 @@ vectors is that part in the picture's pixels, by the shape and not by the box ro
 
 The **viewer** (MED-03) shows the whole picture, uncut, at its own shape: what the box leaves out is there.
 
-## 4. The caption under it
+## 4. The bubble around it and the caption under it
 
-A caption in the same bubble is as wide as the box, between the bubble's paddings of **12** on each side: 276 under a
-box of 300. A picture's bubble is as wide as its box.
+Version 2 (redesign v2, 16.12.2026, the kit's photo message): the picture stands **4** in from each edge of its bubble,
+its corners rounded **12**, so a picture's bubble is its box and 8: 308 around a box of 300. A caption in the same
+bubble stands **10** in from each edge of the bubble, 6 in from the edges of the picture: 288 under a box of 300, the
+box less 12. A text's bubble keeps its padding of **12** at the sides of its words.
+
+Version 1 (15.12.2026): the picture filled its bubble from edge to edge, square at the bubble's corners, and a caption
+stood between the bubble's paddings of 12: 276 under a box of 300.
 
 ## 5. The vectors
 
-`media_box_vectors.json`: `widest`, `highest`, `narrowestShape`, `widestShape`, `unknownShape` and `padding` are the
-numbers of sections 2 and 4; each case gives the kind (`kind`: photo or video), the picture (`picture`: width and height
-in pixels, upright; `[0, 0]` while its shape is not known) and how wide its bubble may be (`widest`), and expects the
-box (`box`), the part of the picture it shows (`cut`; null for a picture of no known shape) and the width of a caption
-(`caption`). A client reads all of them in its tests: its box, its cut where it cuts the picture itself, and the width
-its caption wraps at.
+`media_box_vectors.json` (`version` 2): `widest`, `highest`, `narrowestShape`, `widestShape`, `unknownShape`,
+`padding` (a text's), `inset`, `radius` and `captionInset` are the numbers of sections 2 and 4; each case gives the kind
+(`kind`: photo or video), the picture (`picture`: width and height in pixels, upright; `[0, 0]` while its shape is not
+known) and how wide its box may be (`widest`: the widest its bubble may be less the two insets), and expects the box
+(`box`), the part of the picture it shows (`cut`; null for a picture of no known shape), the width of its bubble
+(`bubble`) and the width of a caption (`caption`). A client reads all of them in its tests: its box, its cut where it
+cuts the picture itself, the width of its bubble and the width its caption wraps at.
+
+`pending`, by client, names the fields of `expect` a client does not draw yet: its test leaves them out of every case,
+and nothing else. Version 2 is pending on iOS and the desktop (`bubble`, `caption`) until their stage of the redesign;
+a client takes its name out of `pending` in the commit that brings the insets.
 
 ## 6. The clients
 
@@ -61,6 +72,9 @@ its caption wraps at.
 | Android | `MediaBox.box` in dp, set by `AirFileEntry.size`; `AirEntryMetaLayout` takes it down in a narrower bubble; the picture `CENTER_CROP`; a caption with the margins of `AirFileEntry.captionMargins`. Tests: `MediaBoxTest`. | The same box, but a video stood at 16:9 whatever its shape, an upright one cut to a strip of its middle: its shape is read from its header now (`VideoPreview.uprightSize`). |
 | iOS | `MediaBox.box` in points (`LoadingImageView.previewBox`), `MediaBox.within` in `BubbleView`; the picture aspect-filled; a caption within `AirBubbleLayout.inner`. Tests: `MediaBoxTests`. | At most 240 by 300 in the picture's own shape, so a picture of a phone's screen stood 138 wide and its caption 114; a narrower bubble cut the picture's sides. |
 | Desktop | `Air::MediaBox` in pixels at the interface's scale; `FileTransferWidget` reads the part of the picture its box shows and takes it down in a narrower bubble (`previewBox`); a caption within `ChatLine::layoutEntry`. Tests: `test_airmediabox`. | At most 240 by 300 in the picture's own shape, never larger than the picture; before its bytes as wide as a bubble's measure (520). |
+
+Version 2: Android draws the insets, the corners and the caption of section 4 (`AirFileEntry`, `AirEntryMetaLayout`;
+redesign v2); iOS and the desktop draw version 1 until their stage of the redesign (`pending`).
 
 An album keeps its own width (DESIGN-media-albums.md section 4.1): 240 points on iOS, the box's 300 dp on Android, the
 width of the conversation on the desktop.

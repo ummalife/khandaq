@@ -138,7 +138,6 @@ import static com.zoffcc.applications.trifa.HelperMessage.update_single_message;
 import static com.zoffcc.applications.trifa.HelperMsgNotification.change_msg_notification;
 import static com.zoffcc.applications.trifa.MainActivity.DEBUG_USE_LOGFRIEND;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__DB_secrect_key;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_call_quality;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__video_cam_resolution;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.GLOBAL_MIN_VIDEO_BITRATE;
@@ -4350,7 +4349,8 @@ public class HelperGeneric
                 }
                 if (MainActivity.message_list_fragment != null)
                 {
-                    MainActivity.message_list_fragment.update_all_messages(false, false, PREF__messageview_paging);
+                    // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
+                    MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
                 }
             }
             catch (Exception e)

@@ -913,48 +913,6 @@ public class GroupMessageListFragment extends Fragment
         }
     }
 
-    void update_all_messages(boolean always, boolean paging)
-    {
-        HelperGeneric.logI(TAG, "update_all_messages");
-
-        try
-        {
-            // reset "new" flags for messages -------
-            if (orma != null)
-            {
-                orma.updateGroupMessage().
-                        group_identifierEq(current_group_id.toLowerCase()).
-                        is_new(false).execute();
-            }
-            // reset "new" flags for messages -------
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-
-        try
-        {
-            if ((always) || (data_values != null))
-            {
-                // KHANDAQ: no early data_values.clear() — the list is shared with the adapter, and
-                // add_list_clear() needs the old content to detect "nothing changed" and skip the blink.
-                //
-                // One loader for every path (this one, onCreateView and the async open-chat path):
-                // the four query branches that used to live here were copies of it, and an
-                // attachment filter added to the loader alone silently did nothing here.
-                adapter.add_list_clear(load_group_messages_for_display());
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            HelperGeneric.logI(TAG, "data_values:005:EE1:" + e.getMessage());
-        }
-        // KHANDAQ (inbox #46, under a search): closing the search loads the log here (the query's listener).
-        on_log_loaded();
-    }
-
     // KHANDAQ (#22): opening a group read+sorted ALL its messages on the UI thread (onResume), which
     // froze older phones on a busy group. Run the heavy DB read + GroupMessageLayoutHelper sort off
     // the UI thread; only the adapter update touches the main thread. A generation counter drops a

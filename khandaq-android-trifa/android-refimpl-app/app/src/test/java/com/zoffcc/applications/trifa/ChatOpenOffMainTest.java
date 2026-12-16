@@ -202,6 +202,70 @@ public class ChatOpenOffMainTest
         assertTrue(orma.messages.all().get(0).is_new);
     }
 
+    /**
+     * KHANDAQ (ANR, 16.12.2026): a reload of the chat in front (its refresh, a filter, a page) clears the "new" flags
+     * with the log on the load's worker; the synchronous update_all_messages wrote them on the main thread, where a
+     * long write of another thread held it 1.6 s on an emulator.
+     */
+    @Test(timeout = 30_000L)
+    public void a_reload_of_the_chat_in_front_clears_its_flags_off_the_main_thread() throws Exception
+    {
+        line(1, false);
+        line(2, true);
+        final Thread main = Looper.getMainLooper().getThread();
+        assertSame(main, Thread.currentThread());
+
+        chat().update_all_messages_async(false, false, true);
+        assertEquals("asked on the main thread", Collections.emptyList(), orma.on(main));
+        settle();
+        assertEquals(orma.asks.toString(), Arrays.asList("select Message", "update Message", "select Message"),
+                     orma.ofMessages());
+        for (final Message m : orma.messages.all())
+        {
+            assertFalse("message " + m.id + " is still new", m.is_new);
+        }
+        assertEquals(Collections.emptyList(), orma.on(main));
+    }
+
+    @Test
+    public void no_screen_clears_the_new_flags_of_a_chat_on_the_main_thread() throws IOException
+    {
+        // The chats' logs load only on their workers: no synchronous load is left to call.
+        assertFalse(read("MessageListFragment.java").contains("void update_all_messages("));
+        assertFalse(read("GroupMessageListFragment.java").contains("void update_all_messages("));
+        for (final String name : sources())
+        {
+            if (!name.startsWith("Conference"))
+            {
+                assertFalse(name + " loads a chat's log on its own thread",
+                            code(read(name)).contains("update_all_messages("));
+            }
+        }
+        // A reload of the chat in front clears the flags with the log, on the load's worker (read_front, read_log).
+        final String[][] reloads = {{"MessageListActivity.java", "5"}, {"HelperGeneric.java", "1"},
+                                    {"MessageListHolder_paging.java", "2"}};
+        for (final String[] reload : reloads)
+        {
+            assertEquals(reload[0], Integer.parseInt(reload[1]),
+                         count(code(read(reload[0])), "message_list_fragment.update_all_messages_async(false, false, "
+                                                      + "true);"));
+        }
+        assertEquals(1, count(code(read("GroupMessageListActivity.java")),
+                              "group_message_list_fragment.update_all_messages_async(false);"));
+        // The one reset of the flags of a chat on screen is on the load's worker.
+        final String chat = code(read("MessageListFragment.java"));
+        assertEquals(1, count(bare(chat), ".is_new(false)"));
+        assertTrue(bare(method(chat, "private Set<Long> read_front()")).contains(".is_new(false)"));
+        final String group = code(read("GroupMessageListFragment.java"));
+        assertEquals(1, count(bare(group), ".is_new(false)"));
+        assertTrue(bare(method(group, "LogRead read_log(final boolean unread)")).contains(".is_new(false)"));
+        for (final String screen : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java",
+                                                "MessageListHolder_paging.java", "HelperGeneric.java"})
+        {
+            assertFalse(screen + " clears the new flags itself", bare(code(read(screen))).contains(".is_new(false)"));
+        }
+    }
+
     @Test
     public void the_screen_of_a_chat_reads_no_g_opts_when_it_opens_or_is_left() throws IOException
     {
@@ -262,6 +326,60 @@ public class ChatOpenOffMainTest
         final int end = source.indexOf("\n    }\n", start);
         assertTrue(signature, end > start);
         return source.substring(start, end);
+    }
+
+    /** The package's sources, by name. */
+    private static List<String> sources() throws IOException
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File[] files = new File(root + "src/main/java/com/zoffcc/applications/trifa").listFiles();
+            if (files != null)
+            {
+                final List<String> names = new ArrayList<>();
+                for (final File f : files)
+                {
+                    if (f.getName().endsWith(".java"))
+                    {
+                        names.add(f.getName());
+                    }
+                }
+                assertTrue(names.size() > 100);
+                return names;
+            }
+        }
+        throw new IOException("trifa");
+    }
+
+    /** The source without its comment lines; no block is cut out, as a MIME type in a string looks like one. */
+    private static String code(final String source)
+    {
+        final StringBuilder out = new StringBuilder();
+        for (final String line : source.split("\n"))
+        {
+            final String start = line.trim();
+            if (!start.startsWith("//") && !start.startsWith("/*") && !start.startsWith("*"))
+            {
+                out.append(line).append('\n');
+            }
+        }
+        return out.toString();
+    }
+
+    /** The text with no white space. */
+    private static String bare(final String text)
+    {
+        return text.replaceAll("\\s+", "");
+    }
+
+    private static int count(final String text, final String part)
+    {
+        int n = 0;
+        for (int at = text.indexOf(part); at >= 0; at = text.indexOf(part, at + 1))
+        {
+            n++;
+        }
+        return n;
     }
 
     private static String read(final String name) throws IOException

@@ -150,7 +150,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.tox_group_peer_get_publi
 import static com.zoffcc.applications.trifa.HelperMsgNotification.change_msg_notification;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__X_battery_saving_mode;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__audio_play_volume_percent;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__messageview_paging;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_bitrate;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_frame_delta_ms;
 import static com.zoffcc.applications.trifa.MainActivity.PREF__ngc_video_max_quantizer;
@@ -3868,8 +3867,9 @@ public class GroupMessageListActivity extends KqActivity
 
             if (MainActivity.group_message_list_fragment != null)
             {
-                // always=true: with data_values still null the reload would otherwise be skipped.
-                MainActivity.group_message_list_fragment.update_all_messages(true, PREF__messageview_paging);
+                // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_log), not on the
+                // main thread, where a long write of another thread holds the database.
+                MainActivity.group_message_list_fragment.update_all_messages_async(false);
             }
         }
         catch (Exception e)

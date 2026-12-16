@@ -547,6 +547,50 @@ elif not (0 <= unless.find("reader_of_this_thread() != null") < unless.find("ret
           < unless.find("lock.lock();")):
     failures.append("sorm/OrmaDatabase.java: lock_unless_on_reader() takes the lock for a read on the reader too")
 
+# ------------------------------------------- 15. a chat's "new" flags are cleared on its load's worker
+#
+# 16.12.2026: a reload of the chat in front (MessageListActivity's refresh after a message, its filters, a page of the
+# log; a group's filter) called the synchronous update_all_messages, which cleared the chat's "new" flags on the main
+# thread: a write, which a long write of another thread held 1.6 s on an emulator, reader or not. Every load is the
+# worker's now (update_all_messages_async: read_front, read_log); the synchronous loads are gone. The old Tox
+# conferences (Conference*) keep theirs.
+
+
+def code_lines(text: str) -> str:
+    """The source without its comment lines; no block is cut out, as a "*/*" type in a string looks like one."""
+    return "\n".join(l for l in text.splitlines() if not l.strip().startswith(("//", "/*", "*")))
+
+
+for name, worker, read_on_worker in (("MessageListFragment.java", "read_front", r"private Set<Long> read_front\(\)"),
+                                     ("GroupMessageListFragment.java", "read_log",
+                                      r"LogRead read_log\(final boolean unread\)")):
+    code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"void update_all_messages\(", code):
+        failures.append(f"{name}: the synchronous update_all_messages is back; a reload clears the flags on the "
+                        "main thread: update_all_messages_async")
+    resets = len(re.findall(r"\.\s*is_new\(\s*false\s*\)", code))
+    if resets != 1 or not re.search(r"\.\s*is_new\(\s*false\s*\)", body(code, read_on_worker)):
+        failures.append(f"{name}: the chat's \"new\" flags are cleared outside {worker}, "
+                        "on the load's worker - re-aim check 15")
+for src in sorted(TRIFA.glob("*.java")):
+    if src.name.startswith("Conference"):
+        continue
+    code = code_lines(src.read_text(encoding="utf-8", errors="replace"))
+    if re.search(r"\bupdate_all_messages\(", code):
+        failures.append(f"{src.name}: loads a chat's log on its caller's thread (update_all_messages); the "
+                        "worker's load is update_all_messages_async")
+chat_reload = "message_list_fragment.update_all_messages_async(false, false, true);"
+group_reload = "group_message_list_fragment.update_all_messages_async(false);"
+for name, call, n in (("MessageListActivity.java", chat_reload, 5), ("HelperGeneric.java", chat_reload, 1),
+                      ("MessageListHolder_paging.java", chat_reload, 2),
+                      ("GroupMessageListActivity.java", group_reload, 1)):
+    code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    if code.count(call) != n:
+        failures.append(f"{name}: a reload of the chat in front no longer clears its \"new\" flags on the load's "
+                        f"worker ({n} x {call}) - re-aim check 15")
+    if re.search(r"\.\s*is_new\(\s*false\s*\)", code):
+        failures.append(f"{name}: clears a chat's \"new\" flags itself, on the main thread")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -557,4 +601,4 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
-      f"with no lock of sqldb")
+      f"with no lock of sqldb, a chat's flags on its load's worker")

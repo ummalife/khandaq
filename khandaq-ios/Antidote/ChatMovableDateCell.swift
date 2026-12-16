@@ -855,13 +855,18 @@ enum MessageForwarder {
         return (goes.header.map { ForwardHeaders.headerLine($0, label: source.authorLabel, language: language) }, goes.words)
     }
 
+    /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): what hears of a photo or a video of a forward that could
+    /// not be cleaned, which did not go. KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): with the line it was
+    /// to go with (nil for none), which goes with it should it go as a file.
+    typealias Unprepared = (_ file: OCTMessageAbstract, _ line: String?) -> Void
+
     /// True when the message went: handed to the core, or kept in Saved Messages (KHANDAQ sounds, 29.11.2026).
     /// KHANDAQ (inbox #122, G4): `failed` hears, with why, of a part the core refused after it was handed over.
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): `unprepared` hears of a photo or a video that could not be
     /// cleaned, which did not go; `asFile`, the person's answer to the question that follows: it goes as it is.
     @discardableResult
     static func forward(_ message: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
-                        failed: ((String) -> Void)? = nil, unprepared: ((OCTMessageAbstract) -> Void)? = nil,
+                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
                         asFile: Bool = false) -> Bool {
         // KHANDAQ (0.2.57, SPEC-community item 6): a file of Khandaq Community that waits for Accept stays
         // where it is, in a selection too.
@@ -903,7 +908,7 @@ enum MessageForwarder {
             return true
         }
 
-        guard let prepared = preparedFile(of: message, asFile: asFile, unprepared: unprepared) else {
+        guard let prepared = preparedFile(of: message, asFile: asFile, unprepared: { unprepared?($0, nil) }) else {
             return false
         }
         let tempURL = prepared.url
@@ -983,7 +988,7 @@ enum MessageForwarder {
     /// and its caption, as the group sends what comes after a held caption first); at once elsewhere.
     @discardableResult
     static func forward(_ picture: OCTMessageAbstract, caption: OCTMessageAbstract, to chat: OCTChat, manager: OCTManager,
-                        failed: ((String) -> Void)? = nil, unprepared: ((OCTMessageAbstract) -> Void)? = nil,
+                        failed: ((String) -> Void)? = nil, unprepared: Unprepared? = nil,
                         then: (() -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
@@ -1001,7 +1006,7 @@ enum MessageForwarder {
             done()
             return false
         }
-        guard let prepared = preparedFile(of: picture, unprepared: unprepared) else {
+        guard let prepared = preparedFile(of: picture, unprepared: { unprepared?($0, nil) }) else {
             done()
             return false
         }
@@ -1101,7 +1106,7 @@ enum MessageForwarder {
     @discardableResult
     static func forwardWithLine(_ file: OCTMessageAbstract, line: OCTMessageAbstract?, caption: OCTMessageAbstract?,
                                 to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)? = nil,
-                                unprepared: ((OCTMessageAbstract) -> Void)? = nil, then: (() -> Void)? = nil) -> Bool {
+                                unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
         var thenOnce = then
         let done = {
             let next = thenOnce
@@ -1120,20 +1125,36 @@ enum MessageForwarder {
             defer { done() }
             return forward(file, to: chat, manager: manager, failed: failed, unprepared: unprepared)
         }
+        return forward(file, line: text, forwardId: forwardId, lineTag: lineTag, to: chat, manager: manager,
+                       failed: failed, unprepared: unprepared, then: done)
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the file `file` with the line `text`, under the
+    /// forward tag of `forwardId` (a circle under its new tag that says so), and the line after it under `lineTag`:
+    /// to a person as the msgV3 text of that tag, in a group as the first text of ours after the file's offer. True
+    /// when the file went; `then` runs once, on the main queue, when the line went or will not, as
+    /// `forward(_:caption:)`'s. A photo or a video that cannot be cleaned does not go: `unprepared` hears of it with
+    /// `text`; `asFile`, the person's answer to the question that follows: it goes as it is, with its line.
+    @discardableResult
+    static func forward(_ file: OCTMessageAbstract, line text: String, forwardId: [UInt8], lineTag: String,
+                        to chat: OCTChat, manager: OCTManager, failed: ((String) -> Void)?,
+                        unprepared: Unprepared?, asFile: Bool = false, then done: @escaping () -> Void) -> Bool {
         if let source = manager.objects.object(withUniqueIdentifier: file.chatUniqueIdentifier, for: .chat) as? OCTChat,
            KhandaqCommunity.fileHold(of: file, in: source) != .none {
             done()
             return false
         }
-        guard let prepared = preparedFile(of: file, unprepared: unprepared),
+        guard let prepared = preparedFile(of: file, asFile: asFile, unprepared: { unprepared?($0, text) }),
               let fileTag = prepared.circleTag.map({ ForwardLine.forwardedCircle($0, forwardId: forwardId) })
                 ?? ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.fileIndex) else {
             done()
             return false
         }
         // KHANDAQ (15.12.2026, docs/PUSH_PREVIEWS.md): a line that fits one message goes tied to its file and wakes
-        // nobody; the wake of the file says whom it names and its words (fn, fc).
-        if MediaAlbum.captionFits(text), let said = ForwardHeaders.parseLine(text), let named = said.names.first {
+        // nobody; the wake of the file says whom it names and its words (fn, fc). KHANDAQ (16.12.2026): a longer one
+        // wakes as any text, in a group too, and the wake of its file says nothing of it.
+        let wakesAsText = !MediaAlbum.captionFits(text)
+        if !wakesAsText, let said = ForwardHeaders.parseLine(text), let named = said.names.first {
             OCTPushPreview.setForwardedName(named.name, words: said.words, forIdHex: fileTag)
         }
         guard chat.isGroup else {
@@ -1179,7 +1200,7 @@ enum MessageForwarder {
         }, holdCaption: { words in
             manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(words), to: chat)
         }, releaseCaption: { identifiers in
-            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+            manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: wakesAsText)
             done()
         }, sendCaption: { words in
             sendPlainCaption(words, to: chat, manager: manager)

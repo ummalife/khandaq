@@ -179,26 +179,35 @@ extension MessageForwarder {
         present([.album(album)], from: controller)
     }
 
-    /// Forwards `album` to `chat`: as a new album, kept in Saved Messages as one too. True when anything went.
+    /// Forwards `album` to `chat`: as a new album, kept in Saved Messages as one too. True when anything went. KHANDAQ
+    /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): `then` as forwardAlbum's.
     @discardableResult
     static func forward(_ album: MediaAlbumLog.Album, to chat: OCTChat, manager: OCTManager,
-                        unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
+                        unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
         let items = forwardableItems(of: album, manager: manager)
         guard !items.isEmpty else {
+            then?()
             return false
         }
         guard chat.isSavedMessages else {
             // KHANDAQ (15.12.2026, docs/DESIGN-forward-multi.md 5.1, inbox #171): with its line, "Forwarded from" and
             // the name, its caption after it, under the tags of a new album that say so.
             let words = album.captionText.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
-            if let line = forwardedLine(of: album.anchor, lineText: album.isForwarded ? album.lineText : nil, words: words,
-                                        toSaved: false, manager: manager) {
-                return forwardAlbum(items, caption: line, isLine: true, to: chat, manager: manager, unprepared: unprepared)
+            let kept = album.isForwarded ? album.lineText : nil
+            if let line = forwardedLine(of: album.anchor, lineText: kept, words: words, toSaved: false,
+                                        manager: manager) {
+                // The header alone, over each of its files but the last should the album go as files of their own.
+                let header = forwardedLine(of: album.anchor, lineText: kept, words: nil, toSaved: false,
+                                           manager: manager)
+                return forwardAlbum(items, caption: line, isLine: true, header: header, to: chat, manager: manager,
+                                    unprepared: unprepared, then: then)
             }
-            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, unprepared: unprepared)
+            return forwardAlbum(items, caption: album.captionText, to: chat, manager: manager, unprepared: unprepared,
+                                then: then)
         }
         let steps = savedSteps(of: album, to: chat, manager: manager)
         keepInSaved(steps)
+        then?()
         return !steps.isEmpty
     }
 
@@ -291,17 +300,32 @@ extension MessageForwarder {
     /// KHANDAQ (task 27): the caption goes without the removed emoji; one with nothing left goes as none. KHANDAQ
     /// (15.12.2026, inbox #171): `isLine`, the caption is the line of a forward (its words without them already): the
     /// tags of the album say so (flags bit 1) and the wake says the words alone. A line longer than one message goes after
-    /// the album, as a caption does, the album then no forward's.
+    /// the album, as a caption does, the album then no forward's. KHANDAQ (16.12.2026,
+    /// docs/DESIGN-forward-multi.md 5.1): an album of a line that goes as files of their own (one item alone, more
+    /// than an album holds, or items not copied) sends each with a line of its own, `header` (the line when nil) over
+    /// each but the last, the line over the last, as its caption goes with its last file. `then` runs once, on the
+    /// main queue, when the line went or will not: in a group the rest of a forward waits for it, so that nothing
+    /// comes between the album and its line; at once elsewhere.
     @discardableResult
     static func forwardAlbum(_ items: [OCTMessageAbstract], caption original: String?, isLine: Bool = false,
-                             to chat: OCTChat, manager: OCTManager,
-                             unprepared: ((OCTMessageAbstract) -> Void)? = nil) -> Bool {
+                             header: String? = nil, to chat: OCTChat, manager: OCTManager,
+                             unprepared: Unprepared? = nil, then: (() -> Void)? = nil) -> Bool {
+        var thenOnce = then
+        let done = {
+            let next = thenOnce
+            thenOnce = nil
+            next?()
+        }
         let caption = isLine ? original : original.map(EmojiRules.typed).flatMap { EmojiRules.isBlank($0) ? nil : $0 }
         let files = stagedCopies(of: items)
         let videos = files.filter { $0.isVideo }.count
         let fits = caption.map { MediaAlbum.captionFits($0) } ?? false
         guard files.count == items.count,
               let shaped = MediaAlbum.plan(count: files.count, videos: videos, hasCaption: fits) else {
+            if isLine, let line = caption {
+                return forwardOneByOne(items, line: line, header: header ?? line, to: chat, manager: manager,
+                                       unprepared: unprepared, then: done)
+            }
             var handed = false
             for item in items {
                 handed = forward(item, to: chat, manager: manager, unprepared: unprepared) || handed
@@ -309,6 +333,7 @@ extension MessageForwarder {
             if handed, let caption = caption {
                 sendPlainCaption(caption, to: chat, manager: manager)
             }
+            done()
             return handed
         }
         var plan = shaped
@@ -323,7 +348,9 @@ extension MessageForwarder {
         let named = isLine && fits ? caption.flatMap(ForwardHeaders.parseLine)?.names.first?.name : nil
         OCTPushPreview.setForwardedName(named, words: nil, forIdHex: plan.shape.album)
 
+        let batchCaption = fits ? (caption ?? "") : ""
         if chat.isGroup {
+            var stagedAny = false
             let steps = GroupMediaBatch.Steps(stage: { index, _, staged, settled in
                 var settledOnce = false
                 let settle = {
@@ -344,12 +371,22 @@ extension MessageForwarder {
                                             refused = true
                                             settle()
                                         })
+                if !refused {
+                    stagedAny = true
+                }
+                else if !stagedAny {
+                    // Refused on the spot before any item went: neither the album nor its line goes, and the rest of
+                    // the forward may.
+                    DispatchQueue.main.async(execute: done)
+                }
                 staged(refused ? .stopped : .staged)
             }, holdCaption: { text in
                 manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat)
             }, releaseCaption: { identifiers in
                 manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
+                done()
             }, sendCaption: { text in
+                defer { done() }
                 if let identifiers = manager.groups.addHeldGroupCaption(withParts: groupCaptionParts(text), to: chat),
                    !identifiers.isEmpty {
                     manager.groups.releaseHeldGroupMessages(withIdentifiers: identifiers, in: chat, wakeAway: false)
@@ -357,7 +394,7 @@ extension MessageForwarder {
                 }
                 sendPlainCaption(text, to: chat, manager: manager)
             }, playSent: {})
-            GroupMediaBatch(count: files.count, caption: fits ? (caption ?? "") : "", replyHeader: nil, steps: steps).start()
+            GroupMediaBatch(count: files.count, caption: batchCaption, replyHeader: nil, steps: steps).start()
         }
         else {
             for (index, file) in files.enumerated() {
@@ -376,7 +413,47 @@ extension MessageForwarder {
             // A caption longer than an album's goes after it, as plain text.
             sendPlainCaption(caption, to: chat, manager: manager)
         }
+        // The rest of a forward goes on now, unless a group waits for the caption held above.
+        if !chat.isGroup || batchCaption.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            done()
+        }
         return true
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the items of an album forwarded that go as files of
+    /// their own, each with a line of its own tied to it: `header` over each but the last, `line` over the last. In a
+    /// group each waits for the line of the one before it, so that nothing comes between a file and its line; `then`
+    /// runs once, when the last line went or will not. True when any went that went at once (in a group, the first).
+    private static func forwardOneByOne(_ items: [OCTMessageAbstract], line: String, header: String, to chat: OCTChat,
+                                        manager: OCTManager, unprepared: Unprepared?,
+                                        then: @escaping () -> Void) -> Bool {
+        var handed = false
+        func go(_ index: Int) {
+            guard index < items.count else {
+                then()
+                return
+            }
+            let next = { go(index + 1) }
+            let went: Bool
+            if let forwardId = ForwardLine.newForwardId(),
+               let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
+                went = forward(items[index], line: index == items.count - 1 ? line : header, forwardId: forwardId,
+                               lineTag: lineTag, to: chat, manager: manager, failed: nil, unprepared: unprepared,
+                               then: chat.isGroup ? next : {})
+            }
+            else {
+                went = forward(items[index], to: chat, manager: manager, unprepared: unprepared)
+                if chat.isGroup {
+                    next()
+                }
+            }
+            handed = handed || went
+            if !chat.isGroup {
+                next()
+            }
+        }
+        go(0)
+        return handed
     }
 
     /// Copies of the items' files, each under a name of its own in a folder of its own, for sendFile(moveToUploads:).

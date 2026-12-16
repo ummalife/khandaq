@@ -4329,7 +4329,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
     /// older message, shows it. KHANDAQ (inbox #109, MSG-20): an album shows its items, their copies and its caption in
     /// its entry, at its anchor, and a quote of any of them leads there; the row after one was the next item, or
     /// another message. nil when the log leaves the message out.
-    fileprivate func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
+    func replyTargetRow(forStorageIndex storageIndex: Int) -> Int? {
         if storageIndex >= 0, storageIndex < messages.count,
            let album = albumLog.album(containing: messages[storageIndex]) {
             let anchor = messages.indexOfObject(album.anchor)
@@ -4347,7 +4347,7 @@ extension ChatPrivateController: UISearchResultsUpdating {
 
     /// KHANDAQ (inbox #109, MSG-20): the caption the log shows under `message`, a picture: its album's under any item
     /// of an album, else the text merged into its bubble (captionMessage); nil for none (ChatReplyController.captionOf).
-    fileprivate func captionShown(under message: OCTMessageAbstract) -> OCTMessageAbstract? {
+    func captionShown(under message: OCTMessageAbstract) -> OCTMessageAbstract? {
         guard !message.isInvalidated, message.messageFile != nil else {
             return nil
         }
@@ -6251,21 +6251,32 @@ extension ChatPrivateController {
         }
         let view = ResumePlaceTable.visibleRect(of: tableView)
         for path in tableView.indexPathsForVisibleRows ?? [] {
-            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row),
-                  newBelow.contains(entry.message.uniqueIdentifier),
+            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row) else {
+                continue
+            }
+            // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the row of a forwarded file shows its line, which
+            // has none of its own: seen with it. KHANDAQ (16.12.2026, DESIGN-media-albums.md 5.5): so are the items
+            // and the caption of the album a row draws.
+            let line = lineLog.line(of: entry.message)?.uniqueIdentifier
+            let album = albumLog.rowIds(shownWith: entry.message)
+            let shown = [entry.message.uniqueIdentifier, line].compactMap { $0 } + album
+            guard shown.contains(where: { newBelow.contains($0) }),
                   let rect = ResumePlaceTable.messageRect(ofRow: path.row, in: tableView) else {
                 continue
             }
             if ResumePlace.isSeen(rowTop: Double(rect.minY), rowBottom: Double(rect.maxY), viewTop: Double(view.minY),
                                   viewBottom: Double(view.maxY)) {
-                newBelow.remove(entry.message.uniqueIdentifier)
+                shown.forEach { newBelow.remove($0) }
             }
         }
     }
 
-    /// The count over the down button and what it says (section 6); none on the way back to a reply.
+    /// The count over the down button and what it says (section 6); none on the way back to a reply. KHANDAQ
+    /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file with its line counts once, and so does an album
+    /// with its caption (DESIGN-media-albums.md 5.5).
     fileprivate func showNewBelow() {
-        let count = replyReturns.isEmpty && !downButtonHidden ? newBelow.count : 0
+        let count = replyReturns.isEmpty && !downButtonHidden
+            ? lineLog.countedWithTheirFiles(albumLog.onePerAlbum(newBelow)) : 0
         newBelowBadge?.setCount(count, animated: false)
         guard replyReturns.isEmpty, let button = newMessagesView else {
             return

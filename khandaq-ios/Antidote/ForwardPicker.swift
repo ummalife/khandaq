@@ -675,8 +675,9 @@ extension MessageForwarder {
         let plan = ForwardTargets.plan(chosen, messages: facts(of: picked, manager: manager), comment: comment)
         var outcomes: [ForwardTargets.Outcome] = []
         // KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the photos and videos that could not be cleaned, with
-        // the chat each was for; once every chat had its turn, one question offers to send them as files.
-        var unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String)] = []
+        // the chat each was for; once every chat had its turn, one question offers to send them as files. KHANDAQ
+        // (16.12.2026, docs/DESIGN-forward-multi.md 5.1): with the line each was to go with.
+        var unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)] = []
         for one in plan.chats {
             guard let target = targets[one.id], let chat = resolve(target, manager: manager) else {
                 continue
@@ -696,12 +697,13 @@ extension MessageForwarder {
             // A photo or a video that could not be cleaned: asked about after the forward, or at once once the forward
             // went on later (below).
             var asksNow = false
-            let keep: (OCTMessageAbstract) -> Void = { message in
+            let keep: Unprepared = { message, line in
                 if asksNow {
-                    offerAsFiles([(message: message, chat: chat, title: title)], manager: manager, late: late)
+                    offerAsFiles([(message: message, chat: chat, title: title, line: line)], manager: manager,
+                                 late: late)
                 }
                 else {
-                    unprepared.append((message: message, chat: chat, title: title))
+                    unprepared.append((message: message, chat: chat, title: title, line: line))
                 }
             }
             // KHANDAQ (inbox #153): in a group what comes after a picture with its caption waits for that caption, which
@@ -753,11 +755,19 @@ extension MessageForwarder {
                             guard case .album(let album)? = picked.indices.contains(send.message) ? picked[send.message] : nil else {
                                 continue
                             }
-                            if forward(album, to: chat, manager: manager, unprepared: keep) {
+                            // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): an album waits for its line, its
+                            // caption, as a file does: nothing of ours comes between the album and its line.
+                            let next = index
+                            let waits = chat.isGroup && next < one.sends.count
+                            let rest: (() -> Void)? = waits ? { goOn(from: next) } : nil
+                            if forward(album, to: chat, manager: manager, unprepared: keep, then: rest) {
                                 handed = true
                             }
                             else {
                                 refusal = String(localized: "group_file_send_failed")
+                            }
+                            if waits {
+                                return
                             }
                     }
                 }
@@ -774,7 +784,7 @@ extension MessageForwarder {
 
     /// KHANDAQ (wave 10.12, docs/MEDIA-METADATA.md section 6): the question for the photos and videos of a forward that
     /// could not be cleaned, after the forward: Send forwards each as a file, as it is, to its chat, with one sound.
-    static func offerAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String)],
+    static func offerAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
                              manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) {
         var seen = Set<String>()
         var files: [URL] = []
@@ -795,17 +805,50 @@ extension MessageForwarder {
         let reason = String(localized: video ? "video_send_preparation_failed" : "error_failed_pick_media")
         DispatchQueue.main.async {
             OutgoingMedia.offerAsFiles(files, names: names, reason: reason, send: {
-                var went = false
-                for item in unprepared where !item.message.isInvalidated && !item.chat.isInvalidated {
-                    let title = item.title
-                    went = forward(item.message, to: item.chat, manager: manager, failed: { late(title, $0) },
-                                   asFile: true) || went
-                }
-                if went {
+                if sendAsFiles(unprepared, manager: manager, late: late) {
                     AlertAudioPlayer.shared.playMessageSent()
                 }
             }, cancel: {})
         }
+    }
+
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the photos and videos of a forward that could not be
+    /// cleaned, each sent as a file, as it is, to its chat, with the line it was to go with, tied to it as the line of
+    /// any file forwarded is; without one, alone. In a group each waits for the line of the one before it, so that
+    /// nothing comes between a file and its line. True when one went at once (in a group, the first that went).
+    @discardableResult
+    static func sendAsFiles(_ unprepared: [(message: OCTMessageAbstract, chat: OCTChat, title: String, line: String?)],
+                            manager: OCTManager, late: @escaping (_ title: String, _ reason: String) -> Void) -> Bool {
+        var went = false
+        func go(_ index: Int) {
+            guard index < unprepared.count else {
+                return
+            }
+            let item = unprepared[index]
+            let next = { go(index + 1) }
+            guard !item.message.isInvalidated, !item.chat.isInvalidated else {
+                next()
+                return
+            }
+            let title = item.title
+            let failed: (String) -> Void = { late(title, $0) }
+            if let line = item.line, let forwardId = ForwardLine.newForwardId(),
+               let lineTag = ForwardLine.tagHex(forwardId: forwardId, index: ForwardLine.lineIndex) {
+                let waits = item.chat.isGroup
+                went = forward(item.message, line: line, forwardId: forwardId, lineTag: lineTag, to: item.chat,
+                               manager: manager, failed: failed, unprepared: nil, asFile: true,
+                               then: waits ? next : {}) || went
+                if !waits {
+                    next()
+                }
+            }
+            else {
+                went = forward(item.message, to: item.chat, manager: manager, failed: failed, asFile: true) || went
+                next()
+            }
+        }
+        go(0)
+        return went
     }
 
     /// KHANDAQ (15.12.2026, inbox #171): the file of an entry picked, with the caption under it and the line it came

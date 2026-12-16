@@ -3205,21 +3205,32 @@ extension ChatGroupController {
         }
         let view = ResumePlaceTable.visibleRect(of: tableView)
         for path in tableView.indexPathsForVisibleRows ?? [] {
-            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row),
-                  newBelow.contains(entry.message.uniqueIdentifier),
+            guard let entry = messageEntryIfPresent(atDisplayIndex: path.row) else {
+                continue
+            }
+            // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): the row of a forwarded file shows its line, which
+            // has none of its own: seen with it. KHANDAQ (16.12.2026, DESIGN-media-albums.md 5.5): so are the items
+            // and the caption of the album a row draws.
+            let line = lineLog.line(of: entry.message)?.uniqueIdentifier
+            let album = albumLog.rowIds(shownWith: entry.message)
+            let shown = [entry.message.uniqueIdentifier, line].compactMap { $0 } + album
+            guard shown.contains(where: { newBelow.contains($0) }),
                   let rect = ResumePlaceTable.messageRect(ofRow: path.row, in: tableView) else {
                 continue
             }
             if ResumePlace.isSeen(rowTop: Double(rect.minY), rowBottom: Double(rect.maxY), viewTop: Double(view.minY),
                                   viewBottom: Double(view.maxY)) {
-                newBelow.remove(entry.message.uniqueIdentifier)
+                shown.forEach { newBelow.remove($0) }
             }
         }
     }
 
-    /// The count over the down button and what it says (section 6); none on the way back to a reply.
+    /// The count over the down button and what it says (section 6); none on the way back to a reply. KHANDAQ
+    /// (16.12.2026, docs/DESIGN-forward-multi.md 5.1): a forwarded file with its line counts once, and so does an album
+    /// with its caption (DESIGN-media-albums.md 5.5).
     fileprivate func showNewBelow(buttonShown: Bool) {
-        let count = replyReturns.isEmpty && buttonShown ? newBelow.count : 0
+        let count = replyReturns.isEmpty && buttonShown
+            ? lineLog.countedWithTheirFiles(albumLog.onePerAlbum(newBelow)) : 0
         newBelowBadge?.setCount(count, animated: false)
         guard replyReturns.isEmpty, let button = scrollDownButton else {
             return

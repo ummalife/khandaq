@@ -54,6 +54,18 @@ final class ForwardLineLog {
         return file(ofLine: message) != nil
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): how many of the messages `ids` (by unique
+    /// identifier) count, as the down button counts what came below: a line whose file is among them counts with its
+    /// file, once.
+    func countedWithTheirFiles(_ ids: Set<String>) -> Int {
+        return ids.filter { id in
+            guard let file = fileOfLine[id], !file.isInvalidated, let fileId = file.uniqueIdentifier else {
+                return true
+            }
+            return !ids.contains(fileId)
+        }.count
+    }
+
     // MARK: - Reading the rows
 
     /// The lines among `messages`, a chat's log sorted as the log is (newest first). `isGroup` reads the group's ids and
@@ -141,8 +153,10 @@ final class ForwardLineLog {
                                    aside: false)
         }
         let text = MessageReplyHelper.plainBody(for: message) ?? message.messageText?.text
-        let aside = message.groupPrivateMessage || message.groupSystemMessage
-            || message.messageText?.type == .action || PushPreviewText.isLocation(text ?? "")
+        // KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1): only a private message and a place are passed
+        // over, as the reference of tools/forwards passes them; an action is a text of its author as any other. A
+        // service line is a text of no member, never a line.
+        let aside = message.groupPrivateMessage || message.groupSystemMessage || PushPreviewText.isLocation(text ?? "")
         return ForwardLine.Row(isFile: false, author: author, ms: ms, id: idOf(message, isGroup: isGroup), text: text,
                                aside: aside)
     }

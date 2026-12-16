@@ -156,6 +156,21 @@ final class MediaAlbumLog {
         return anchorOfRow[id] != nil
     }
 
+    /// KHANDAQ (16.12.2026, section 5.5): the messages `ids` (by unique identifier) with the rows of each album among
+    /// them as one, the id of the row that draws it: what came below counts an album with its caption once.
+    func onePerAlbum(_ ids: Set<String>) -> Set<String> {
+        return Set(ids.map { anchorOfRow[$0] ?? $0 })
+    }
+
+    /// KHANDAQ (16.12.2026, section 5.5): the ids of the rows the row of `message` shows: every row of the album it
+    /// draws; none for a row that draws none.
+    func rowIds(shownWith message: OCTMessageAbstract) -> [String] {
+        guard let album = album(anchoredAt: message) else {
+            return []
+        }
+        return album.allRows.filter { !$0.isInvalidated }.compactMap { $0.uniqueIdentifier }
+    }
+
     // MARK: - Reading the rows
 
     /// The prefix every tag has in hex: "KQA", version 1.

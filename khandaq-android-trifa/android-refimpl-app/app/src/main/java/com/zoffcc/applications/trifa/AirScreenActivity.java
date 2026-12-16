@@ -2,9 +2,12 @@ package com.zoffcc.applications.trifa;
 
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
@@ -102,6 +105,21 @@ abstract class AirScreenActivity extends KqActivity
     {
         getOnBackPressedDispatcher().onBackPressed();
         return true;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): a word action at the end of the bar, as the kit's Done: in the action colour, at least
+     * 48dp high, after the title in every direction.
+     */
+    protected TextView barLink(@StringRes final int words, final Runnable onTap)
+    {
+        final TextView link = AirScreenKit.linkButton(this, getString(words), 0);
+        link.setOnClickListener(v -> onTap.run());
+        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        toolbar.addView(link, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                       ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                       Gravity.END | Gravity.CENTER_VERTICAL));
+        return link;
     }
 
     /** A toast over this screen. */

@@ -369,6 +369,18 @@ final class AirStepKit
         }
 
         /**
+         * KHANDAQ (redesign v2): the main action on the bar above the keyboard as the kit's foot draws it, the accent
+         * button with its glyph before the words (0 for none).
+         */
+        MainBar(final Activity activity, final CharSequence label, @DrawableRes final int glyph, final Runnable onTap)
+        {
+            this(AirScreenKit.accentButton(activity, label, glyph), AirScreenKit.note(activity, ""), label);
+            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
+            place(bottom, 0, onTap);
+            bottom.setVisibility(View.VISIBLE);
+        }
+
+        /**
          * KHANDAQ (redesign v2): the main action inside a page, under its fields as the kit's pages have it: the
          * accent button, and under it why it waits. It joins the page's column after what is there already.
          */
@@ -571,6 +583,44 @@ final class AirStepKit
 
     private static final int KEY_DIGITS = 64;
     private static final int ANTISPAM_DIGITS = 8;
+    /** The groups to a line on a card that holds the whole ID, as the kit's ID card. */
+    private static final int CARD_GROUPS = 8;
+
+    /**
+     * KHANDAQ (redesign v2): the whole ID on the kit's card, its title over the groups of four, eight to a line,
+     * fewer when a large font leaves no room (the columns kept), left to right in every language. TalkBack reads the
+     * title and the groups as one. Each group lands in {@code groupsOut} for {@link #assemble}.
+     */
+    static LinearLayout idCard(final Context context, final CharSequence title, final String toxId,
+                               @Nullable final List<View> groupsOut)
+    {
+        final Resources res = context.getResources();
+        final LinearLayout card = AirScreenKit.card(context, true);
+        final String id = toxId.toUpperCase(Locale.ROOT);
+        ViewCompat.setScreenReaderFocusable(card, true);
+        card.setContentDescription(title + ": " + AirConversationModel.keyLines(id, 0));
+        final TextView heading = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        heading.setText(title);
+        heading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(heading, AirScreenKit.matchWidth());
+        final IdGroups line = new IdGroups(context, CARD_GROUPS);
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        for (final String group : AirConversationModel.keyGroups(id))
+        {
+            final TextView view = AirScreenKit.text(context, R.style.TextAppearance_KQ_Mono, R.color.kq_ink);
+            view.setText(group);
+            view.setTextDirection(View.TEXT_DIRECTION_LTR);
+            line.addView(view);
+            if (groupsOut != null)
+            {
+                groupsOut.add(view);
+            }
+        }
+        final LinearLayout.LayoutParams lineParams = AirScreenKit.matchWidth();
+        lineParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        card.addView(line, lineParams);
+        return card;
+    }
 
     private static void addIdPart(final LinearLayout plate, final int title, final String digits,
                                   @Nullable final List<View> groupsOut)
@@ -615,6 +665,7 @@ final class AirStepKit
     static final class IdGroups extends ViewGroup
     {
         private static final int MOST = 4;
+        private final int most;
         private final int gap;
         private final int lineGap;
         private int perLine = MOST;
@@ -623,7 +674,14 @@ final class AirStepKit
 
         IdGroups(final Context context)
         {
+            this(context, MOST);
+        }
+
+        /** Groups up to {@code most} to a line (a power of two, so a narrower line keeps the columns). */
+        IdGroups(final Context context, final int most)
+        {
             super(context);
+            this.most = most;
             gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
             lineGap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
             setLayoutDirection(LAYOUT_DIRECTION_LTR);
@@ -646,7 +704,7 @@ final class AirStepKit
             final int horizontal = getPaddingLeft() + getPaddingRight();
             final int available = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
                                   ? Integer.MAX_VALUE : MeasureSpec.getSize(widthMeasureSpec) - horizontal;
-            perLine = MOST;
+            perLine = most;
             while (perLine > 1 && perLine * cellWidth + (perLine - 1) * gap > available)
             {
                 perLine /= 2;

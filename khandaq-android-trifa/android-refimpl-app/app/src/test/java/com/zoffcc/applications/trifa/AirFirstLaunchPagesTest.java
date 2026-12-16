@@ -118,6 +118,39 @@ public class AirFirstLaunchPagesTest
                 "ViewCompat.setAccessibilityLiveRegion(modeNote, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);"));
     }
 
+    @Test
+    public void the_id_page_is_the_kits_with_the_code_the_name_the_id_and_its_actions()
+    {
+        final String page = BubbleTokens.read(JAVA + "AirIdReadyActivity.java");
+        assertTrue("the bar says the page", page.contains("actionBar.setTitle(R.string.air_first_id_title);"));
+        assertTrue("Done at the bar's end leaves as Back does",
+                   page.contains("barLink(R.string.air_nc_done, () -> getOnBackPressedDispatcher().onBackPressed());"));
+        assertTrue(BubbleTokens.read(JAVA + "AirScreenActivity.java")
+                               .contains("Gravity.END | Gravity.CENTER_VERTICAL));"));
+        final int code = page.indexOf("column.addView(card, cardParams);");
+        final int name = page.indexOf("column.addView(name, spaced(");
+        final int body = page.indexOf("getString(R.string.air_first_id_body)");
+        final int id = page.indexOf("column.addView(idHolder, spaced(");
+        final int actions = page.indexOf("column.addView(AirScreenKit.buttonRow(this, share, copy), spaced(");
+        final int paste = page.indexOf("column.addView(paste, spaced(");
+        assertTrue("the code, whose it is, what to do, the ID, Share and Copy ID, then the invitation",
+                   code > 0 && name > code && body > name && id > body && actions > id && paste > actions);
+        assertTrue(page.contains("AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, groups)"));
+        assertTrue("both wait for the ID", page.contains("share.setEnabled(true);\n        copy.setEnabled(true);"));
+        assertTrue(page.contains("new AirStepKit.MainBar(this, getString(R.string.air_first_add_person),"
+                                 + " R.drawable.kq_ic_user_round_plus,"));
+        final String copy = page.substring(page.indexOf("private void copyId()"));
+        assertTrue("Copy ID copies what Copy ID of You copies",
+                   copy.contains("final String id = shownId == null ? null : idNow();"));
+        assertTrue(copy.contains("ClipData.newPlainText(getString(R.string.profile_label_myid), id)"));
+        final String kit = BubbleTokens.read(JAVA + "AirStepKit.java");
+        assertTrue("the ID card's groups stay left to right",
+                   kit.contains("final IdGroups line = new IdGroups(context, CARD_GROUPS);"));
+        assertTrue(kit.contains("private static final int CARD_GROUPS = 8;"));
+        assertTrue("and are read as one, with the title",
+                   kit.contains("card.setContentDescription(title + \": \" + AirConversationModel.keyLines(id, 0));"));
+    }
+
     private static String root()
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

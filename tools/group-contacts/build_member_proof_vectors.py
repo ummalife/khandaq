@@ -23,6 +23,12 @@ day). "reoffers": whether a link makes a silent offer once our own key in the gr
 "shown": what a client keeps of a member (no record, a link, a claim kept before the contract or one made since, its
 time 0 for kept) and what it shows: the member as the contact, and the line of section 8 on the member's own page.
 
+"grp23" (section 13, a contact who joins by our invitation): "packets" are the offer to a contact (63) built from an
+address and a nonce and read back, and bytes a client drops as one; "receives" is what a 63 makes its member do, as
+the "claims" say; "starts" is whether a packet 162 of the contact makes the inviter's silent offer to their key, and
+whether it takes the inviter's record of the invitation; "forgets" is whether an event removes that record and our
+offer of section 13 (the event of its own group or contact, or of another one).
+
 Standard library only.
 """
 import hashlib
@@ -45,6 +51,16 @@ DAY = 24 * HOUR
 QUIET_MS = DAY
 ANSWER_WINDOW_MS = MINUTE
 ANSWER_LIMIT = 30
+# Section 13: the group packets of the exchange (DESIGN-group-contacts-private-mentions.md section 1).
+GROUP_MAGIC = bytes.fromhex("667788113435")
+GROUP_VERSION = 0x01
+PKT_OFFER = 0x61
+PKT_ACCEPT = 0x62
+PKT_OFFER_TO_CONTACT = 0x63
+GROUP_PACKET_SIZE = 6 + 1 + 1 + 38 + 8
+WHY_JOINED = 0x01
+WHY_ALREADY_IN = 0x02
+INVITED_KEEP_MS = 30 * DAY
 
 # The test of each client that reads this file; --check finds each of them in the tree.
 TEST_FILES = {
@@ -189,6 +205,55 @@ def answered(times):
             out.append(False)
         taken = [t for t in taken if at - t < ANSWER_WINDOW_MS]
     return out
+
+
+def checksum(address36):
+    """toxcore's checksum of an address: the XOR of the key and the nospam, two bytes at a time."""
+    check = bytearray(2)
+    for i, byte in enumerate(address36):
+        check[i % 2] ^= byte
+    return bytes(check)
+
+
+def group_packet(kind, address, nonce):
+    return GROUP_MAGIC + bytes([GROUP_VERSION, kind]) + address + nonce
+
+
+def read_offer_to_contact(data):
+    """(address, nonce) of an offer to a contact (63); None for anything a client drops as one."""
+    if len(data) != GROUP_PACKET_SIZE or data[:6] != GROUP_MAGIC or data[6] != GROUP_VERSION:
+        return None
+    if data[7] != PKT_OFFER_TO_CONTACT:
+        return None
+    address = data[8:46]
+    if checksum(address[:36]) != address[36:]:
+        return None
+    return address, data[46:]
+
+
+def on_offer_to_contact(contact, linked):
+    """Section 13: an offer to a contact (63) is an offer of a contact (section 3); from a key that is no contact it is
+    dropped, silently: no card, no claim."""
+    return on_claim("offer", True, linked, False, False) if contact else dict(NOTHING)
+
+
+def starts(why, invited_ms_ago, linked, offer_waits, blocked, hidden):
+    """Section 13: whether the contact's packet 162 makes our silent offer to their key in the group, and whether it
+    takes our record of the invitation (invited_ms_ago None: no record)."""
+    takes = why == WHY_JOINED and invited_ms_ago is not None
+    goes = takes and invited_ms_ago < INVITED_KEEP_MS and not (linked or offer_waits or blocked or hidden)
+    return {"offer": goes, "takesRecord": takes}
+
+
+FORGET_EVENTS = ("groupLeft", "groupDeleted", "contactRemoved", "contactBlocked")
+
+
+def forgets(event, ours):
+    """Section 13: whether an event removes our record of the invitation of B to G and our offer of section 13 made
+    for it; ours: the event is of G (leaving or deleting it) or of B (removing or blocking them)."""
+    if event not in FORGET_EVENTS:
+        raise ValueError(event)
+    return {"record": ours, "offer": ours}
 
 
 def hash_vectors():
@@ -401,6 +466,101 @@ def answering_vectors():
     return [{"name": name, "times": times, "expect": answered(times)} for name, times in cases]
 
 
+def grp23_vectors():
+    key = bytes([0x5A]) * 32
+    address = key + bytes.fromhex("DEADBEEF")
+    address += checksum(address)
+    nonce = bytes(range(1, 9))
+    offer = group_packet(PKT_OFFER_TO_CONTACT, address, nonce)
+    assert read_offer_to_contact(offer) == (address, nonce)
+    bad_address = address[:-1] + bytes([address[-1] ^ 0x01])
+    invalid_bytes = [
+        ("53 bytes", offer[:-1]),
+        ("55 bytes", offer + b"\x00"),
+        ("another magic", b"\x67" + offer[1:]),
+        ("version 02, where 63 is the voice note of the history for new members", offer[:6] + b"\x02" + offer[7:]),
+        ("id 60", offer[:7] + b"\x60" + offer[8:]),
+        ("id 64", offer[:7] + b"\x64" + offer[8:]),
+        ("an address whose checksum does not hold", group_packet(PKT_OFFER_TO_CONTACT, bad_address, nonce)),
+        ("empty", b""),
+    ]
+    invalid = []
+    for name, data in invalid_bytes:
+        assert read_offer_to_contact(data) is None, name
+        invalid.append({"name": name, "hex": data.hex().upper()})
+    packets = {
+        "valid": [{
+            "name": "an offer to a contact",
+            "address": address.hex().upper(),
+            "nonce": nonce.hex(),
+            "hex": offer.hex().upper(),
+        }],
+        "invalid": invalid,
+    }
+    receives = [
+        {"name": name, "contact": contact, "linked": linked, "expect": on_offer_to_contact(contact, linked)}
+        for name, contact, linked in (
+            ("from a member whose ID is no contact: dropped, no card", False, False),
+            ("from a member linked to a key that is no contact any more: dropped, no card", False, True),
+            ("from a member linked to that contact already: the accept at once", True, True),
+            ("from a member whose ID is a contact: a claim, the question, the accept waits", True, False),
+        )
+    ]
+    start_cases = [
+        ("joined by our invitation of a minute ago", WHY_JOINED, MINUTE, False, False, False, False),
+        ("joined by our invitation of 30 days less a millisecond ago", WHY_JOINED, INVITED_KEEP_MS - 1,
+         False, False, False, False),
+        ("joined by our invitation of 30 days ago", WHY_JOINED, INVITED_KEEP_MS, False, False, False, False),
+        ("joined, with no invitation of ours", WHY_JOINED, None, False, False, False, False),
+        ("already in the group when our invitation of a minute ago came", WHY_ALREADY_IN, MINUTE,
+         False, False, False, False),
+        ("already in the group, with no invitation of ours", WHY_ALREADY_IN, None, False, False, False, False),
+        ("joined by our invitation, the member linked already", WHY_JOINED, MINUTE, True, False, False, False),
+        ("joined by our invitation, an offer of ours to the member waits or went", WHY_JOINED, MINUTE,
+         False, True, False, False),
+        ("joined by our invitation, the contact blocked here", WHY_JOINED, MINUTE, False, False, True, False),
+        ("joined by our invitation, the member hidden in the group", WHY_JOINED, MINUTE, False, False, False, True),
+    ]
+    start = [
+        {
+            "name": name,
+            "why": why,
+            "invitedMsAgo": ago,
+            "linked": linked,
+            "offerWaits": waits,
+            "blocked": blocked,
+            "hidden": hidden,
+            "expect": starts(why, ago, linked, waits, blocked, hidden),
+        }
+        for name, why, ago, linked, waits, blocked, hidden in start_cases
+    ]
+    forget_names = {
+        "groupLeft": ("we left the group", "we left another group"),
+        "groupDeleted": ("we deleted the group", "we deleted another group"),
+        "contactRemoved": ("the contact removed", "another contact removed"),
+        "contactBlocked": ("the contact blocked", "another contact blocked"),
+    }
+    forget = []
+    for event in FORGET_EVENTS:
+        for ours in (True, False):
+            forget.append({
+                "name": forget_names[event][0 if ours else 1],
+                "event": event,
+                "ours": ours,
+                "expect": forgets(event, ours),
+            })
+    return {
+        "rule": "docs/DESIGN-group-member-proof.md section 13",
+        "packetId": PKT_OFFER_TO_CONTACT,
+        "packetSize": GROUP_PACKET_SIZE,
+        "invitedKeepMs": INVITED_KEEP_MS,
+        "packets": packets,
+        "receives": receives,
+        "starts": start,
+        "forgets": forget,
+    }
+
+
 def build():
     return {
         "rule": "docs/DESIGN-group-member-proof.md",
@@ -419,6 +579,7 @@ def build():
         "reoffers": reoffer_vectors(),
         "answering": answering_vectors(),
         "shown": shown_vectors(),
+        "grp23": grp23_vectors(),
     }
 
 

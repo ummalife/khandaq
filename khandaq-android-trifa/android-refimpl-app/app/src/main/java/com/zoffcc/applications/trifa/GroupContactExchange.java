@@ -101,6 +101,15 @@ final class GroupContactExchange
     private static final String FIELD_ACCEPT_WAITS = "acceptWaits";
     private static final String FIELD_MADE = "made";
     private static final String FIELD_SINCE = "since";
+    /**
+     * KHANDAQ (GRP-23, docs/DESIGN-group-member-proof.md section 13): an offer that goes as an offer to a contact (63),
+     * for the contact who joined by our invitation and named this member: their key, upper case.
+     */
+    private static final String FIELD_FOR = "for";
+    /** keyLike pattern of the rows of OFFER_KEY, "_" escaped. */
+    private static final String OFFER_LIKE = "kq\\_group\\_contact\\_offer:%";
+    /** The start of the keyLike pattern of one group's rows of OFFER_TO_MEMBER_KEY: the group's id and ":%" follow. */
+    private static final String OFFER_TO_MEMBER_LIKE_OF_GROUP = "kq\\_group\\_contact\\_offer\\_to:";
 
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Map<String, Long> LAST_OFFER_FROM = new ConcurrentHashMap<>();
@@ -245,7 +254,7 @@ final class GroupContactExchange
         }
         // Kept before it goes, so that an answer coming at once finds it.
         keepOffer(gid, member, name, nonceHex, now, false);
-        if (!sendOffer(groups, groupNum, peerId, address, nonce))
+        if (!sendOffer(groups, groupNum, peerId, address, nonce, GroupContactPackets.PKT_OFFER))
         {
             dropOffer(nonceHex);
             return Offered.FAILED;
@@ -336,7 +345,7 @@ final class GroupContactExchange
             {
                 continue;
             }
-            if (sendOffer(groups, groupNum, peerId, address, nonce))
+            if (sendOffer(groups, groupNum, peerId, address, nonce, kindOf(offer)))
             {
                 sent++;
                 Log.i(TAG, "a waiting offer went: the member is online in the group");
@@ -351,7 +360,8 @@ final class GroupContactExchange
 
     /**
      * We left the group, or it was deleted: its waiting offers go with it, silently. The pending ones stay: the
-     * marked contact request of the member still answers them.
+     * marked contact request of the member still answers them. A pending offer to a contact (GRP-23) goes too: no
+     * request ever answers one.
      */
     static void groupLeft(@Nullable final String groupId)
     {
@@ -377,6 +387,19 @@ final class GroupContactExchange
             }
             rows.remove(WAITING_KEY + gid);
         }
+        for (final Map.Entry<String, String> row : SCAN.rows(OFFER_TO_MEMBER_LIKE_OF_GROUP + gid + ":%",
+                                                              OFFER_TO_MEMBER_KEY + gid + ":"))
+        {
+            synchronized (GroupContactExchange.class)
+            {
+                final String nonce = row.getValue() == null ? "" : row.getValue();
+                final JsonObject offer = parse(rows.get(OFFER_KEY + nonce));
+                if (offer != null && !string(offer, FIELD_FOR).isEmpty())
+                {
+                    dropOffer(nonce, offer);
+                }
+            }
+        }
         // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): the claims of the group go with it.
         for (final Map.Entry<String, String> row : SCAN.rows(CLAIM_LIKE, CLAIM_KEY + gid + ":"))
         {
@@ -388,9 +411,9 @@ final class GroupContactExchange
     }
 
     private static boolean sendOffer(final Groups groups, final long groupNum, final long peerId, final byte[] address,
-                                     final byte[] nonce)
+                                     final byte[] nonce, final byte kind)
     {
-        final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER, address, nonce);
+        final byte[] packet = GroupContactPackets.build(kind, address, nonce);
         final boolean sent = packet != null && groups.send(groupNum, peerId, packet);
         if (!sent)
         {
@@ -411,7 +434,9 @@ final class GroupContactExchange
         {
             return false;
         }
-        final JsonObject offer = takeSentOffer(nonce);
+        // KHANDAQ (GRP-23, section 13): an offer to a contact asked nobody to become one: a request with its nonce is
+        // an ordinary request.
+        final JsonObject offer = takeSentOfferToAnyone(nonce);
         if (offer == null)
         {
             return false;
@@ -496,8 +521,11 @@ final class GroupContactExchange
         // says it is. A member linked to that contact already has proven it; for anyone else the contact is asked
         // first, and the accept waits for their yes.
         final boolean contact = HelperFriend.lookup_friendlist_by_pubkey(publicKey) != null;
+        // KHANDAQ (GRP-23, section 13): an offer to a contact (63) is this offer when the ID is a contact here, and
+        // nothing at all otherwise.
         final GroupMemberProof.ClaimActions actions = GroupMemberProof.onClaim(
-                GroupMemberProof.Event.OFFER, contact, isLinked(gid, member, publicKey), false, false);
+                packet.isToContact() ? GroupMemberProof.Event.OFFER_TO_CONTACT : GroupMemberProof.Event.OFFER, contact,
+                isLinked(gid, member, publicKey), false, false);
         if (actions.acceptNow)
         {
             if (actions.keepId)
@@ -515,6 +543,12 @@ final class GroupContactExchange
             {
                 GroupMemberProof.askLater(publicKey);
             }
+            return;
+        }
+        if (!actions.card)
+        {
+            // An offer to a contact whose ID is no contact here: no card, no claim, nothing sent.
+            Log.i(TAG, "offer to a contact: the ID is no contact here, dropped");
             return;
         }
         // KHANDAQ (01.12.2026): toxcore may hand an offer over again later, also after a restart. One answered here,
@@ -1029,6 +1063,14 @@ final class GroupContactExchange
     private static synchronized void keepOffer(final String gid, final String member, final String name,
                                                final String nonce, final long at, final boolean waiting)
     {
+        keepOffer(gid, member, name, nonce, at, waiting, null);
+    }
+
+    /** forContact: the contact an offer to a contact (GRP-23) is made for, upper case; null for an offer to anyone. */
+    private static synchronized void keepOffer(final String gid, final String member, final String name,
+                                               final String nonce, final long at, final boolean waiting,
+                                               @Nullable final String forContact)
+    {
         final GroupMessageTombstones.Rows rows = ROWS;
         final String toMember = OFFER_TO_MEMBER_KEY + gid + ":" + member;
         final String previous = rows.get(toMember);
@@ -1046,12 +1088,31 @@ final class GroupContactExchange
         {
             offer.addProperty(FIELD_WAITING, true);
         }
+        if (forContact != null)
+        {
+            offer.addProperty(FIELD_FOR, forContact);
+        }
         rows.put(OFFER_KEY + nonce, offer.toString());
         rows.put(toMember, nonce);
         if (waiting)
         {
             listWaiting(gid, nonce);
         }
+    }
+
+    /** The packet an offer goes as: an offer to a contact (63) for one made for a contact, else an offer (61). */
+    private static byte kindOf(final JsonObject offer)
+    {
+        return string(offer, FIELD_FOR).isEmpty() ? GroupContactPackets.PKT_OFFER
+                                                  : GroupContactPackets.PKT_OFFER_TO_CONTACT;
+    }
+
+    /** An offer of ours to the member in the group waits, or went and is still in its thirty days unanswered. */
+    private static synchronized boolean hasOfferTo(final String gid, final String member, final long now)
+    {
+        final String nonce = ROWS.get(OFFER_TO_MEMBER_KEY + gid + ":" + member);
+        final JsonObject offer = nonce == null ? null : parse(ROWS.get(OFFER_KEY + nonce));
+        return offer != null && now - at(offer) <= OFFER_LIFETIME_MS;
     }
 
     /**
@@ -1085,6 +1146,18 @@ final class GroupContactExchange
         }
         dropOffer(nonce, offer);
         return offer;
+    }
+
+    /** As takeSentOffer, but an offer to a contact (GRP-23) is left where it is: null. */
+    @Nullable
+    private static synchronized JsonObject takeSentOfferToAnyone(final String nonce)
+    {
+        final JsonObject offer = parse(ROWS.get(OFFER_KEY + nonce));
+        if (offer != null && !string(offer, FIELD_FOR).isEmpty())
+        {
+            return null;
+        }
+        return takeSentOffer(nonce);
     }
 
     /** The group's waiting offer with this nonce, still in its thirty days; null for none. An older one is dropped. */
@@ -1803,6 +1876,94 @@ final class GroupContactExchange
         {
             Log.i(TAG, "ownKeyChangedLater:EE:" + e.getMessage());
         }
+    }
+
+    /**
+     * GRP-23 (section 13): the contact joined the group by our invitation of invitedMsAgo before and named memberKey as
+     * theirs there. A silent offer to a contact (63) waits for that member, and goes as soon as they are online in the
+     * group, unless the rules of GroupMemberProof.offersToContact say no. True when it was made.
+     */
+    static boolean offerToContact(@Nullable final String groupId, @Nullable final String memberKey,
+                                  @Nullable final String contactKey, final long invitedMsAgo, final long now)
+    {
+        final String gid = GroupInviteMembers.cleanGroupId(groupId);
+        final String member = ContactIds.cleanKey(memberKey);
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (gid == null || member == null || contact == null || !ROWS.ready() || GROUPS.groupNumber(gid) < 0)
+        {
+            return false;
+        }
+        final boolean blocked = AirBlockList.isBlocked(contact);
+        final boolean hidden = GroupHiddenMembers.isHidden(gid, member);
+        final String name = memberName(gid, member);
+        final byte[] nonce = new byte[GroupContactPackets.NONCE_BYTES];
+        RANDOM.nextBytes(nonce);
+        synchronized (GroupContactExchange.class)
+        {
+            final GroupMemberProof.ContactOffer rule = GroupMemberProof.offersToContact(
+                    GroupInviteMembers.WHY_JOINED, invitedMsAgo, loadLink(gid, member) != null,
+                    hasOfferTo(gid, member, now), blocked, hidden);
+            if (!rule.offer)
+            {
+                Log.i(TAG, "offer to a contact: not made (linked, an offer of ours, blocked, hidden or too late)");
+                return false;
+            }
+            keepOffer(gid, member, name, GroupContactPackets.toHex(nonce, 0, nonce.length).toLowerCase(Locale.ROOT),
+                      now, true, contact);
+        }
+        Log.i(TAG, "offer to a contact: it waits for the member who joined by our invitation");
+        tryWaitingOffers(gid, now);
+        return true;
+    }
+
+    /** GRP-23: offerToContact off the caller's thread, toxcore's callback of packet 162. */
+    static void offerToContactLater(@Nullable final String groupId, @Nullable final String memberKey,
+                                    @Nullable final String contactKey, final long invitedMsAgo)
+    {
+        try
+        {
+            WORK.execute(() -> {
+                try
+                {
+                    offerToContact(groupId, memberKey, contactKey, invitedMsAgo, System.currentTimeMillis());
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "offerToContact:EE:" + e.getMessage());
+                }
+            });
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "offerToContactLater:EE:" + e.getMessage());
+        }
+    }
+
+    /**
+     * GRP-23: the contact was removed or blocked: our offers to a contact made for them go, waiting or gone, in every
+     * group. The number that went.
+     */
+    static int forgetOffersFor(@Nullable final String contactKey)
+    {
+        final String contact = ContactIds.cleanKey(contactKey);
+        if (contact == null || !ROWS.ready())
+        {
+            return 0;
+        }
+        int dropped = 0;
+        for (final Map.Entry<String, String> row : SCAN.rows(OFFER_LIKE, OFFER_KEY))
+        {
+            synchronized (GroupContactExchange.class)
+            {
+                final JsonObject offer = parse(ROWS.get(row.getKey()));
+                if (offer != null && contact.equals(string(offer, FIELD_FOR)))
+                {
+                    dropOffer(row.getKey().substring(OFFER_KEY.length()), offer);
+                    dropped++;
+                }
+            }
+        }
+        return dropped;
     }
 
     /** A contact removed: their claims go; a link stays, shown only while the key is a contact. */

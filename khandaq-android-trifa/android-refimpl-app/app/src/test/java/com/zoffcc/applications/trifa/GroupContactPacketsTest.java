@@ -69,6 +69,37 @@ public class GroupContactPacketsTest
         }
     }
 
+    /** KHANDAQ (GRP-23): the offer to a contact (63) is an offer, built and read as the offer 61 is. */
+    @Test
+    public void an_offer_to_a_contact_is_an_offer_of_its_own_kind()
+    {
+        final byte[] packet = GroupContactPackets.build(GroupContactPackets.PKT_OFFER_TO_CONTACT, address(), NONCE);
+        assertNotNull(packet);
+        assertEquals(54, packet.length);
+        assertArrayEquals(new byte[]{0x66, 0x77, (byte) 0x88, 0x11, 0x34, 0x35, 0x01, 0x63}, Arrays.copyOf(packet, 8));
+        assertTrue(GroupContactPackets.isContactPacket(packet, packet.length));
+        assertTrue(GroupContactPackets.isOfferPacket(packet, packet.length));
+        final GroupContactPackets.Packet parsed = GroupContactPackets.parse(packet, packet.length);
+        assertNotNull(parsed);
+        assertTrue(parsed.isOffer());
+        assertTrue(parsed.isToContact());
+        assertEquals(ADDRESS, parsed.addressHex());
+        // The offer and the accept are not to a contact; an accept is no offer.
+        final GroupContactPackets.Packet offer = GroupContactPackets.parse(offer(), 54);
+        assertNotNull(offer);
+        assertFalse(offer.isToContact());
+        final byte[] accept = GroupContactPackets.build(PKT_ACCEPT, address(), NONCE);
+        assertFalse(GroupContactPackets.isOfferPacket(accept, accept.length));
+        assertFalse(GroupContactPackets.parse(accept, accept.length).isToContact());
+        // 63 under version 02 is the voice note of the history for new members: not ours.
+        final byte[] voice = packet.clone();
+        voice[6] = 0x02;
+        assertFalse(GroupContactPackets.isContactPacket(voice, voice.length));
+        assertNull(GroupContactPackets.parse(voice, voice.length));
+        // 64 is no packet of ours.
+        assertNull(GroupContactPackets.build((byte) 0x64, address(), NONCE));
+    }
+
     @Test
     public void any_other_packet_is_dropped()
     {

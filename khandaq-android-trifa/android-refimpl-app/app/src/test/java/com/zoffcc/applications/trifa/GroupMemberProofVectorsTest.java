@@ -30,7 +30,8 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (SEC-08, GRP-21): every case of tools/group-contacts/member_proof_vectors.json, the shared vectors of
  * docs/DESIGN-group-member-proof.md, through GroupMemberProof: the subject, the packets, the answer about ourselves,
  * every event of the exchange, every answer of a contact, the asking, the quiet day, the silent offers and the limit of
- * answers.
+ * answers; and its grp23 part (section 13): the offer to a contact, what it does at its member and what starts it. The
+ * "forgets" of grp23 run against the rows in GroupMemberProofExchangeTest.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -277,6 +278,90 @@ public class GroupMemberProofVectorsTest
             }
             // Another contact has a window of their own.
             assertTrue(gate.admit("B", last));
+        }
+    }
+
+    /** KHANDAQ (GRP-23, section 13): the offer to a contact (63), built, read back, and every other one dropped. */
+    @Test
+    public void grp23_the_offer_to_a_contact_is_built_and_read_and_every_other_dropped() throws IOException
+    {
+        final JsonObject g = vectors().getAsJsonObject("grp23");
+        assertEquals(g.get("packetId").getAsInt(), GroupContactPackets.PKT_OFFER_TO_CONTACT);
+        assertEquals(g.get("packetSize").getAsInt(), GroupContactPackets.LENGTH);
+        assertEquals(g.get("invitedKeepMs").getAsLong(), GroupMemberProof.INVITED_KEEP_MS);
+        final JsonArray valid = g.getAsJsonObject("packets").getAsJsonArray("valid");
+        assertEquals(1, valid.size());
+        final JsonObject one = valid.get(0).getAsJsonObject();
+        final byte[] address = hex(one.get("address").getAsString());
+        final byte[] nonce = hex(one.get("nonce").getAsString());
+        final byte[] bytes = hex(one.get("hex").getAsString());
+        assertArrayEquals(bytes, GroupContactPackets.build(GroupContactPackets.PKT_OFFER_TO_CONTACT, address, nonce));
+        final GroupContactPackets.Packet read = GroupContactPackets.parse(bytes, bytes.length);
+        assertNotNull(read);
+        assertTrue(read.isOffer());
+        assertTrue(read.isToContact());
+        assertEquals(one.get("address").getAsString(), read.addressHex());
+        assertEquals(one.get("nonce").getAsString(), read.nonceHex());
+        final JsonArray invalid = g.getAsJsonObject("packets").getAsJsonArray("invalid");
+        assertEquals(8, invalid.size());
+        for (final JsonElement e : invalid)
+        {
+            final JsonObject bad = e.getAsJsonObject();
+            final byte[] data = hex(bad.get("hex").getAsString());
+            final GroupContactPackets.Packet got = GroupContactPackets.parse(data, data.length);
+            assertNull(bad.get("name").getAsString(), got);
+        }
+    }
+
+    /** KHANDAQ (GRP-23): a 63 at its member is an offer of a contact, or nothing at all. */
+    @Test
+    public void grp23_an_offer_to_a_contact_does_what_the_table_says() throws IOException
+    {
+        final JsonArray all = vectors().getAsJsonObject("grp23").getAsJsonArray("receives");
+        assertEquals(4, all.size());
+        for (final JsonElement e : all)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final String name = one.get("name").getAsString();
+            final GroupMemberProof.ClaimActions got = GroupMemberProof.onClaim(
+                    GroupMemberProof.Event.OFFER_TO_CONTACT, one.get("contact").getAsBoolean(),
+                    one.get("linked").getAsBoolean(), false, false);
+            final JsonObject expect = one.getAsJsonObject("expect");
+            assertEquals(12, expect.size());
+            assertEquals(name, expect.get("card").getAsBoolean(), got.card);
+            assertEquals(name, expect.get("plainRequest").getAsBoolean(), got.plainRequest);
+            assertEquals(name, expect.get("acceptNow").getAsBoolean(), got.acceptNow);
+            assertEquals(name, expect.get("request").getAsBoolean(), got.request);
+            assertEquals(name, expect.get("addContact").getAsBoolean(), got.addContact);
+            assertEquals(name, expect.get("takeOffer").getAsBoolean(), got.takeOffer);
+            assertEquals(name, expect.get("claim").getAsBoolean(), got.claim);
+            assertEquals(name, expect.get("acceptWaits").getAsBoolean(), got.acceptWaits);
+            assertEquals(name, expect.get("madeByExchange").getAsBoolean(), got.madeByExchange);
+            assertEquals(name, expect.get("ask").getAsBoolean(), got.ask);
+            assertEquals(name, expect.get("keepId").getAsBoolean(), got.keepId);
+            assertEquals(name, expect.get("fillId").getAsBoolean(), got.fillId);
+        }
+    }
+
+    /** KHANDAQ (GRP-23): whether a packet 162 of the contact starts our offer and takes our record. */
+    @Test
+    public void grp23_a_why_01_after_our_invitation_starts_the_offer_as_the_table_says() throws IOException
+    {
+        final JsonArray all = vectors().getAsJsonObject("grp23").getAsJsonArray("starts");
+        assertEquals(10, all.size());
+        for (final JsonElement e : all)
+        {
+            final JsonObject one = e.getAsJsonObject();
+            final String name = one.get("name").getAsString();
+            final JsonElement ago = one.get("invitedMsAgo");
+            final GroupMemberProof.ContactOffer got = GroupMemberProof.offersToContact(
+                    (byte) one.get("why").getAsInt(), ago.isJsonNull() ? -1L : ago.getAsLong(),
+                    one.get("linked").getAsBoolean(), one.get("offerWaits").getAsBoolean(),
+                    one.get("blocked").getAsBoolean(), one.get("hidden").getAsBoolean());
+            final JsonObject expect = one.getAsJsonObject("expect");
+            assertEquals(2, expect.size());
+            assertEquals(name, expect.get("offer").getAsBoolean(), got.offer);
+            assertEquals(name, expect.get("takesRecord").getAsBoolean(), got.takesRecord);
         }
     }
 

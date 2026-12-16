@@ -544,3 +544,46 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
   the full mode on Android (`NgcGroupFileTransfer`). So does each packet of a file of ours that goes: Android counts
   only a friend's file that goes, iOS also a group's, so a file sent from a chat keeps its pace on the calm list.
 - Next for Android: a group's file that goes should hold the pace too; today only a friend's does (`MainActivity`).
+
+**Step 4: the run** (inbox #87, 16.12.2026). One simulator window for both builds, one after the other, on the stand
+of the run above with the same local patch:
+
+- Master with steps 1 to 3b (`88ae3bf8c`) and the change (`1e5e941f5`, merged as `bdd3f77fe`).
+- The contact makes a public group of her own on the walk's nodes and invites the fresh profile; the UI test takes
+  the invitation from its card. Khandaq Community stays out: the UI test's launch never joins it, and the list showed
+  that one group alone in both builds.
+- On the calm list, the same in both: quiet 30 s; 5 plain texts of hers 10 s apart; quiet 35 s; 2 mentions of us
+  30 s apart; 2 changes of her name in the group 12 s apart.
+
+| Phase | Build | Loop runs a second | Gaps over 245 ms | CPU of the app, s a minute |
+|---|---|---|---|---|
+| the list with the group, quiet | master | 5.0 | 0 | 0.71 |
+| the list with the group, quiet | the change | 5.0 | 1 (253 ms) | 0.73 |
+| 5 plain texts | master | 17.4 | 0 | 1.13 |
+| 5 plain texts | the change | 5.0 | 0 | 1.00 |
+| 35 s after them | master | 15.9 | 0 | 1.00 |
+| 35 s after them | the change | 5.0 | 0 | 0.82 |
+| 2 mentions of us | master | 16.4 | 0 | 1.05 |
+| 2 mentions of us | the change | 16.7 | 0 | 1.04 |
+| 2 changes of her name | master | 20.0 | 0 | 1.36 |
+| 2 changes of her name | the change | 18.2 | 0 | 1.05 |
+
+**What it shows.**
+
+- A plain text of a public group no longer brings the calm list back to toxcore's pace: 5 runs a second through the
+  texts and after them, where master ran 17.4 and 15.9 (30 s from each text, 20 runs a second).
+- A mention of us holds it in both builds (16.4 and 16.7), as Android's rule says.
+- The names began inside the 30 s of the second mention in both builds. In the 10 s after those 30 s master ran 20
+  times a second from the names, the change 5.
+- All 7 texts came in both builds, and the group's row read "mentions of you: 2" in both: the notifications and
+  the counts are as before.
+- One gap over 245 ms in the change, 253 ms on the quiet list before any text: the run before it took 2 ms and no
+  block of the queue held it, so it looks like the simulator's scheduling (an assumption; step 4 does not touch the
+  timer). None in master, none in the change's other 270 s.
+
+**What it does not show.**
+
+- A phone, and Khandaq Community's real traffic: how much of a real day the calm list now spends at 5 runs a second.
+- A private group and a reply to ours: their rule is the tests'. The data of a group's file (step 4b): tests only.
+- One window, each build once, one after the other; the CPU does not tell the builds apart beyond the window's
+  spread (section 6, the run above).

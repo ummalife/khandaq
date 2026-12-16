@@ -115,6 +115,10 @@
   --kq-radius-field-ios: 16px;
   --kq-radius-composer: 20px;
   --kq-radius-call-tile: 18px;
+  --kq-radius-query-ios: 13px;
+  --kq-radius-query-android: 25px;
+  --kq-radius-tray: 16px;
+  --kq-radius-hero-disc: 27px;
   --kq-stroke-hairline: 1px;
   --kq-stroke-strong: 1.5px;
   --kq-stroke-focus: 2px;
@@ -175,6 +179,9 @@
   --kq-size-tabs-ios: 52px;
   --kq-size-call-button: 60px;
   --kq-size-call-button-incoming: 64px;
+  --kq-size-menu-row: 54px;
+  --kq-size-hero-disc: 88px;
+  --kq-size-icon-bar: 22px;
   --kq-elevation-lift: 0px 8px 24px var(--kq-shadow);
   --kq-elevation-toast: 0px 10px 30px var(--kq-shadow);
   --kq-elevation-dialog: 0px 24px 60px var(--kq-shadow);

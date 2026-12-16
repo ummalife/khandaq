@@ -900,7 +900,11 @@ window.KQ_TOKENS = {
     "field-android": 18,
     "field-ios": 16,
     "composer": 20,
-    "call-tile": 18
+    "call-tile": 18,
+    "query-ios": 13,
+    "query-android": 25,
+    "tray": 16,
+    "hero-disc": 27
   },
   "stroke": {
     "hairline": 1,
@@ -990,7 +994,10 @@ window.KQ_TOKENS = {
     "tabs-android": 68,
     "tabs-ios": 52,
     "call-button": 60,
-    "call-button-incoming": 64
+    "call-button-incoming": 64,
+    "menu-row": 54,
+    "hero-disc": 88,
+    "icon-bar": 22
   },
   "font": {
     "family": {
@@ -1024,6 +1031,10 @@ window.KQ_TOKENS = {
           22,
           26.4
         ],
+        "ios": [
+          28,
+          32.2
+        ],
         "ios-style": "title2"
       },
       "heading": {
@@ -1041,6 +1052,10 @@ window.KQ_TOKENS = {
         "android": [
           16,
           20.16
+        ],
+        "ios": [
+          17,
+          21.42
         ],
         "ios-style": "headline"
       },
@@ -1060,6 +1075,10 @@ window.KQ_TOKENS = {
           16,
           21.6
         ],
+        "ios": [
+          17,
+          22.95
+        ],
         "ios-style": "body"
       },
       "label": {
@@ -1075,6 +1094,10 @@ window.KQ_TOKENS = {
           18
         ],
         "android": [
+          15,
+          20.4
+        ],
+        "ios": [
           15,
           20.4
         ],
@@ -1096,6 +1119,10 @@ window.KQ_TOKENS = {
           13,
           17.94
         ],
+        "ios": [
+          13,
+          17.94
+        ],
         "ios-style": "caption1"
       },
       "mono": {
@@ -1111,6 +1138,10 @@ window.KQ_TOKENS = {
           16
         ],
         "android": [
+          13,
+          19.5
+        ],
+        "ios": [
           13,
           19.5
         ],
@@ -1158,6 +1189,58 @@ window.KQ_TOKENS = {
           12,
           15.6
         ]
+      }
+    },
+    "ios-role": {
+      "title": {
+        "use": "the title of a bar or a page",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          20,
+          24
+        ],
+        "ios-style": "title3"
+      },
+      "button": {
+        "use": "the label of a button",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          16,
+          20.8
+        ],
+        "ios-style": "callout"
+      },
+      "time": {
+        "use": "the time and the marks inside a bubble",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          12,
+          15.6
+        ],
+        "ios-style": "caption1"
+      },
+      "navigation": {
+        "use": "the label of a bottom tab",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          11,
+          14.3
+        ],
+        "ios-style": "caption2"
+      },
+      "message": {
+        "use": "message text and the composer",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          16,
+          21.44
+        ],
+        "ios-style": "body"
       }
     }
   },

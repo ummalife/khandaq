@@ -3912,6 +3912,260 @@
     "px": 156.9527
    }
   ],
+  "row_px_ios": [
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 77
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "compact",
+    "px": 77
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "relaxed",
+    "px": 80.9409
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.25,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 87.8375
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 0.85,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 77
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.5,
+    "system": 3.12,
+    "spacing": "normal",
+    "px": 168.902
+   },
+   {
+    "row": "phone",
+    "height": 77,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.5,
+    "system": 3.12,
+    "spacing": "relaxed",
+    "px": 181.1977
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 56
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "compact",
+    "px": 56
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.0,
+    "system": 1.0,
+    "spacing": "relaxed",
+    "px": 59.9409
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.25,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 66.8375
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 0.85,
+    "system": 1.0,
+    "spacing": "normal",
+    "px": 56
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.5,
+    "system": 3.12,
+    "spacing": "normal",
+    "px": 147.902
+   },
+   {
+    "row": "phone-compact",
+    "height": 56,
+    "lines": [
+     [
+      17,
+      22.95
+     ],
+     [
+      15,
+      20.4
+     ]
+    ],
+    "factor": 1.5,
+    "system": 3.12,
+    "spacing": "relaxed",
+    "px": 160.1977
+   }
+  ],
   "heavier": [
    {
     "weight": 300,

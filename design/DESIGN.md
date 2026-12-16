@@ -3758,15 +3758,15 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 
 ### Type roles
 
-| Role | Family | Weight | Desktop px | Phone px | Android sp | iOS style | Use |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `display` | text | 600 | 22/28 | 24/30 | 22/26.4 | title2 | screen titles |
-| `heading` | text | 600 | 15/20 | 17/22 | 16/20.16 | headline | names, section heads |
-| `body` | text | 400 | 14.5/21 | 16/22 | 16/21.6 | body | message text, paragraphs |
-| `label` | text | 500 | 13.5/18 | 14/18 | 15/20.4 | subheadline | buttons, field labels, list secondary lines |
-| `caption` | text | 400 | 12/16 | 12.5/16 | 13/17.94 | caption1 | service text: time, sizes, counters, hints |
-| `mono` | mono | 500 | 12/16 | 12.5/16 | 13/19.5 | caption1 | Tox IDs and public keys only, never times or counters |
-| `mono-entry` | mono | 400 | 14/20 | 16/22 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
+| Role | Family | Weight | Desktop px | Phone px | Android sp | iOS pt | iOS style | Use |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `display` | text | 600 | 22/28 | 24/30 | 22/26.4 | 28/32.2 | title2 | screen titles |
+| `heading` | text | 600 | 15/20 | 17/22 | 16/20.16 | 17/21.42 | headline | names, section heads |
+| `body` | text | 400 | 14.5/21 | 16/22 | 16/21.6 | 17/22.95 | body | message text, paragraphs |
+| `label` | text | 500 | 13.5/18 | 14/18 | 15/20.4 | 15/20.4 | subheadline | buttons, field labels, list secondary lines |
+| `caption` | text | 400 | 12/16 | 12.5/16 | 13/17.94 | 13/17.94 | caption1 | service text: time, sizes, counters, hints |
+| `mono` | mono | 500 | 12/16 | 12.5/16 | 13/19.5 | 13/19.5 | caption1 | Tox IDs and public keys only, never times or counters |
+| `mono-entry` | mono | 400 | 14/20 | 16/22 | 16/22 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
 
 Only on Android (`font.android-role`):
 
@@ -3775,6 +3775,16 @@ Only on Android (`font.android-role`):
 | `button` | text | 600 | 16/20.8 | the label of a button |
 | `navigation` | text | 500 | 12/15.6 | the label of a bottom tab |
 | `time` | text | 400 | 12/15.6 | the time and the marks inside a bubble |
+
+Only on iOS (`font.ios-role`):
+
+| Role | Family | Weight | iOS pt | iOS style | Use |
+| --- | --- | --- | --- | --- | --- |
+| `title` | text | 600 | 20/24 | title3 | the title of a bar or a page |
+| `button` | text | 600 | 16/20.8 | callout | the label of a button |
+| `time` | text | 400 | 12/15.6 | caption1 | the time and the marks inside a bubble |
+| `navigation` | text | 500 | 11/14.3 | caption2 | the label of a bottom tab |
+| `message` | text | 400 | 16/21.44 | body | message text and the composer |
 
 ### Font files
 
@@ -3850,22 +3860,22 @@ Separation (OKLab distance; `colour` leaves lightness out):
 
 | Use | Role, weight | Scales with |
 | --- | --- | --- |
-| `message-text` | `body` 400 | message |
-| `composer` | `body` 400 | message |
+| `message-text` | `body` 400 (phone: `message` 400) | message |
+| `composer` | `body` 400 (phone: `message` 400) | message |
 | `author-name` | `label` 600 | message |
 | `quote-name` | `label` 600 | message |
 | `quote-text` | `caption` 400 | message |
 | `forward-line` | `label` 500 | message |
-| `message-meta` | `caption` 400 | message |
+| `message-meta` | `caption` 400 (phone: `time` 400) | message |
 | `large-emoji` | `emoji-phone`, `emoji-desk` | message |
 | `service-line` | `caption` 500 | interface |
-| `chat-title` | `body` 600 | interface |
+| `chat-title` | `body` 600 (phone: `heading` 600) | interface |
 | `conversation-header` | `heading` 600 | interface |
 | `list-secondary` | `label` 400 | interface |
 | `presence` | `caption` 400 | interface |
-| `screen-title` | `display` 600 | interface |
+| `screen-title` | `display` 600 (phone: `title` 600) | interface |
 | `section-head` | `heading` 600 | interface |
-| `button` | `label` 500 | interface |
+| `button` | `label` 500 (phone: `button` 600) | interface |
 | `menu-item` | `label` 500 (phone: `body` 400) | interface |
 | `settings-title` | `body` 400 | interface |
 | `settings-explanation` | `label` 400 | interface |
@@ -3930,6 +3940,10 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20
 | `field-ios` | 16 |
 | `composer` | 20 |
 | `call-tile` | 18 |
+| `query-ios` | 13 |
+| `query-android` | 25 |
+| `tray` | 16 |
+| `hero-disc` | 27 |
 
 | Ratio | share |
 | --- | --- |
@@ -4014,6 +4028,9 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `tabs-ios` | 52 |
 | `call-button` | 60 |
 | `call-button-incoming` | 64 |
+| `menu-row` | 54 |
+| `hero-disc` | 88 |
+| `icon-bar` | 22 |
 
 | Breakpoint | max-width px |
 | --- | --- |

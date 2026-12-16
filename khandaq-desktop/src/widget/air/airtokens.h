@@ -2334,12 +2334,16 @@ constexpr int control = 7;
 constexpr int field = 8;
 constexpr int fieldAndroid = 18;
 constexpr int fieldIos = 16;
+constexpr int heroDisc = 27;
+constexpr int queryAndroid = 25;
+constexpr int queryIos = 13;
 constexpr int round = 999;
 constexpr int sheet = 14;
 constexpr int sheetPhone = 24;
 constexpr int small = 4;
 constexpr int tail = 4;
 constexpr int tick = 2;
+constexpr int tray = 16;
 } // namespace Radius
 
 namespace Size {
@@ -2363,15 +2367,18 @@ constexpr int emojiPhone = 48;
 constexpr int field = 40;
 constexpr int gripHeight = 5;
 constexpr int gripWidth = 36;
+constexpr int heroDisc = 88;
 constexpr int hourCell = 12;
 constexpr int hourCellTall = 28;
 constexpr int hours = 168;
 constexpr int icon = 20;
+constexpr int iconBar = 22;
 constexpr int iconSmall = 16;
 constexpr int idField = 92;
 constexpr int linkMark = 30;
 constexpr int listColumn = 352;
 constexpr int mark = 18;
+constexpr int menuRow = 54;
 constexpr int pinCell = 52;
 constexpr int presenceDot = 12;
 constexpr int qrCompact = 160;

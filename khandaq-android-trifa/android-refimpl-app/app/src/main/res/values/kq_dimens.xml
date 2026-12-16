@@ -44,6 +44,10 @@
     <dimen name="kq_radius_field_ios">16dp</dimen>
     <dimen name="kq_radius_composer">20dp</dimen>
     <dimen name="kq_radius_call_tile">18dp</dimen>
+    <dimen name="kq_radius_query_ios">13dp</dimen>
+    <dimen name="kq_radius_query_android">25dp</dimen>
+    <dimen name="kq_radius_tray">16dp</dimen>
+    <dimen name="kq_radius_hero_disc">27dp</dimen>
     <dimen name="kq_stroke_hairline">1dp</dimen>
     <dimen name="kq_stroke_strong">1.5dp</dimen>
     <dimen name="kq_stroke_focus">2dp</dimen>
@@ -104,6 +108,9 @@
     <dimen name="kq_size_tabs_ios">52dp</dimen>
     <dimen name="kq_size_call_button">60dp</dimen>
     <dimen name="kq_size_call_button_incoming">64dp</dimen>
+    <dimen name="kq_size_menu_row">54dp</dimen>
+    <dimen name="kq_size_hero_disc">88dp</dimen>
+    <dimen name="kq_size_icon_bar">22dp</dimen>
     <item name="kq_ratio_avatar_corner" format="float" type="dimen">0.34</item>
     <item name="kq_ratio_bubble_width" format="float" type="dimen">0.94</item>
     <dimen name="kq_text_display">22sp</dimen>

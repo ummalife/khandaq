@@ -416,16 +416,16 @@ struct KQPalette: Equatable {
         ("login-background", .surface),
         ("login-gradient", .surface),
         ("login-tox-logo", .ink),
-        ("login-button-text", .onInk),
-        ("login-button-background", .ink),
+        ("login-button-text", .onAccent),
+        ("login-button-background", .accent),
         ("login-description-label", .ink2),
         ("login-form-background", .surface),
         ("login-form-text", .ink),
-        ("login-link-color", .ink),
+        ("login-link-color", .accent),
         ("translucent-background", .scrim),
         ("normal-background", .surface),
         ("normal-text", .ink),
-        ("link-text", .ink),
+        ("link-text", .accent),
         ("connecting-background", .sunken),
         ("connecting-text", .ink2),
         ("separators-and-borders", .line),
@@ -438,17 +438,17 @@ struct KQPalette: Equatable {
         ("destructive-text", .danger),
         ("chat-list-cell-message", .ink2),
         ("chat-list-cell-unread-background", .surface),
-        ("chat-input-background", .sunken),
+        ("chat-input-background", .fieldFill),
         ("chat-background", .surface),
-        ("chat-incoming-bubble", .sunken),
-        ("chat-outgoing-bubble", .selected),
-        ("chat-outgoing-unread-bubble", .selected),
-        ("chat-outgoing-sentpush-bubble", .selected),
+        ("chat-incoming-bubble", .bubbleOther),
+        ("chat-outgoing-bubble", .bubbleOwn),
+        ("chat-outgoing-unread-bubble", .bubbleOwn),
+        ("chat-outgoing-sentpush-bubble", .bubbleOwn),
         ("chat-information-text", .ink3),
-        ("tab-badge-background", .ink),
-        ("tab-badge-text", .onInk),
-        ("tab-item-active", .ink),
-        ("tab-item-inactive", .ink3),
+        ("tab-badge-background", .accent),
+        ("tab-badge-text", .onAccent),
+        ("tab-item-active", .accent),
+        ("tab-item-inactive", .ink2),
         ("tab-selection", .sunken),
         ("tab-bar-capsule", .raised),
         ("notification-background", .mediaShade),
@@ -462,8 +462,8 @@ struct KQPalette: Equatable {
         ("call-button-icon-color", .fixedWhite),
         ("call-button-selected-icon-color", .fixedBlack),
         ("call-video-preview-background", .fixedBlack),
-        ("rounded-button-text", .onInk),
-        ("rounded-positive-button-background", .ink),
+        ("rounded-button-text", .onAccent),
+        ("rounded-positive-button-background", .accent),
         ("rounded-negative-button-background", .ink2),
         ("empty-screen-placeholder-text", .ink3),
         ("file-image-background-active", .mediaShade),
@@ -472,7 +472,7 @@ struct KQPalette: Equatable {
         ("file-image-cancel-button-tint", .ink),
         ("lock-gradient-top", .lockTop),
         ("lock-gradient-bottom", .lockBottom),
-        ("chat-list-cell-arrow-unread-background", .ink),
+        ("chat-list-cell-arrow-unread-background", .accent),
     ]
 
     /// air, light.
@@ -2071,6 +2071,26 @@ enum KQSpace {
     static let x64: CGFloat = 64
 }
 
+/// The named insets of the redesign v2 (tokens.json spacing).
+enum KQSpacing {
+    static let page: CGFloat = 16
+    static let chat: CGFloat = 12
+    static let rowBlock: CGFloat = 10
+    static let rowInline: CGFloat = 14
+    static let rowGap: CGFloat = 12
+    static let bubbleBlock: CGFloat = 9
+    static let bubbleInline: CGFloat = 12
+    static let related: CGFloat = 4
+    static let between: CGFloat = 10
+    static let section: CGFloat = 16
+}
+
+/// Shares of a side or a column (tokens.json ratio): a tile's corner, a bubble's widest.
+enum KQRatio {
+    static let avatarCorner: CGFloat = 0.34
+    static let bubbleWidth: CGFloat = 0.94
+}
+
 enum KQRadius {
     static let tick: CGFloat = 2
     static let small: CGFloat = 4
@@ -2090,6 +2110,10 @@ enum KQRadius {
     static let fieldIos: CGFloat = 16
     static let composer: CGFloat = 20
     static let callTile: CGFloat = 18
+    static let queryIos: CGFloat = 13
+    static let queryAndroid: CGFloat = 25
+    static let tray: CGFloat = 16
+    static let heroDisc: CGFloat = 27
 }
 
 enum KQStroke {
@@ -2156,6 +2180,9 @@ enum KQSize {
     static let tabsIos: CGFloat = 52
     static let callButton: CGFloat = 60
     static let callButtonIncoming: CGFloat = 64
+    static let menuRow: CGFloat = 54
+    static let heroDisc: CGFloat = 88
+    static let iconBar: CGFloat = 22
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.
@@ -2199,6 +2226,11 @@ enum KQFontRole: CaseIterable {
     case caption
     case mono
     case monoEntry
+    case title
+    case button
+    case time
+    case navigation
+    case message
 }
 
 enum KQFont {
@@ -2212,13 +2244,18 @@ enum KQFont {
 
     private static func spec(_ role: KQFontRole) -> Spec {
         switch role {
-            case .display: return Spec(family: "text", weight: 600, size: 24, lineHeight: 30, style: .title2)
-            case .heading: return Spec(family: "text", weight: 600, size: 17, lineHeight: 22, style: .headline)
-            case .body: return Spec(family: "text", weight: 400, size: 16, lineHeight: 22, style: .body)
-            case .label: return Spec(family: "text", weight: 500, size: 14, lineHeight: 18, style: .subheadline)
-            case .caption: return Spec(family: "text", weight: 400, size: 12.5, lineHeight: 16, style: .caption1)
-            case .mono: return Spec(family: "mono", weight: 500, size: 12.5, lineHeight: 16, style: .caption1)
+            case .display: return Spec(family: "text", weight: 600, size: 28, lineHeight: 32.2, style: .title2)
+            case .heading: return Spec(family: "text", weight: 600, size: 17, lineHeight: 21.42, style: .headline)
+            case .body: return Spec(family: "text", weight: 400, size: 17, lineHeight: 22.95, style: .body)
+            case .label: return Spec(family: "text", weight: 500, size: 15, lineHeight: 20.4, style: .subheadline)
+            case .caption: return Spec(family: "text", weight: 400, size: 13, lineHeight: 17.94, style: .caption1)
+            case .mono: return Spec(family: "mono", weight: 500, size: 13, lineHeight: 19.5, style: .caption1)
             case .monoEntry: return Spec(family: "mono", weight: 400, size: 16, lineHeight: 22, style: .body)
+            case .title: return Spec(family: "text", weight: 600, size: 20, lineHeight: 24, style: .title3)
+            case .button: return Spec(family: "text", weight: 600, size: 16, lineHeight: 20.8, style: .callout)
+            case .time: return Spec(family: "text", weight: 400, size: 12, lineHeight: 15.6, style: .caption1)
+            case .navigation: return Spec(family: "text", weight: 500, size: 11, lineHeight: 14.3, style: .caption2)
+            case .message: return Spec(family: "text", weight: 400, size: 16, lineHeight: 21.44, style: .body)
         }
     }
 
@@ -2476,9 +2513,9 @@ enum KQTypeScaleTokens {
     static let lineRelaxed: CGFloat = 1.5
     static let heavier: [Int: Int] = [400: 500, 500: 600, 600: 600]
     /// The row phone: row-phone and its lines (body, label).
-    static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (77, [(points: 16, line: 22), (points: 14, line: 18)])
+    static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (77, [(points: 17, line: 22.95), (points: 15, line: 20.4)])
     /// The row phone-compact: row-phone-compact and its lines (body, label).
-    static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 16, line: 22), (points: 14, line: 18)])
+    static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 17, line: 22.95), (points: 15, line: 20.4)])
 }
 
 /// What a client asks for (tokens.json "use-role", design/DESIGN.md "Type uses"): a role of the phone at a
@@ -2507,21 +2544,21 @@ enum KQTypeUse: CaseIterable {
 
     var role: KQFontRole {
         switch self {
-        case .messageText: return .body
-        case .composer: return .body
+        case .messageText: return .message
+        case .composer: return .message
         case .authorName: return .label
         case .quoteName: return .label
         case .quoteText: return .caption
         case .forwardLine: return .label
-        case .messageMeta: return .caption
+        case .messageMeta: return .time
         case .serviceLine: return .caption
-        case .chatTitle: return .body
+        case .chatTitle: return .heading
         case .conversationHeader: return .heading
         case .listSecondary: return .label
         case .presence: return .caption
-        case .screenTitle: return .display
+        case .screenTitle: return .title
         case .sectionHead: return .heading
-        case .button: return .label
+        case .button: return .button
         case .menuItem: return .body
         case .settingsTitle: return .body
         case .settingsExplanation: return .label
@@ -2545,7 +2582,7 @@ enum KQTypeUse: CaseIterable {
         case .presence: return 400
         case .screenTitle: return 600
         case .sectionHead: return 600
-        case .button: return 500
+        case .button: return 600
         case .menuItem: return 400
         case .settingsTitle: return 400
         case .settingsExplanation: return 400

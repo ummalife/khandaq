@@ -1,13 +1,13 @@
 {
   "android": {
-    "colour in code": 156,
+    "colour in code": 154,
     "legacy colour resource in code": 132,
     "token read past the palette in code": 2,
-    "hex colour in layout or drawable": 128,
+    "hex colour in layout or drawable": 126,
     "legacy @color in XML": 360,
     "token @color in XML": 0,
-    "@android:color in XML": 96,
-    "text size in sp in XML": 252,
+    "@android:color in XML": 90,
+    "text size in sp in XML": 246,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
     "family in XML": 47,

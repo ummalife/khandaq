@@ -3,9 +3,8 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
+import android.content.res.Resources;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -312,7 +311,7 @@ final class MediaAlbumViewer
         date.setVisibility(View.VISIBLE);
     }
 
-    /** The album's caption at the bottom, over the photo. */
+    /** The album's caption at the bottom, over the photo, on the plate of the media. */
     private static void showCaption(final Activity activity, final String caption)
     {
         if ((caption == null) || caption.trim().isEmpty())
@@ -328,13 +327,16 @@ final class MediaAlbumViewer
         final TextView text = new TextView(activity);
         text.setId(R.id.media_album_caption);
         text.setText(caption);
-        text.setTextColor(Color.WHITE);
-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        // KHANDAQ (redesign v2, C05 viewer): the caption in the body size on the plate of the media, as the top bar.
+        text.setTextAppearance(R.style.TextAppearance_KQ_Body);
+        text.setTextColor(AirUi.color(activity, R.color.kq_fixed_white));
         text.setMaxLines(6);
         text.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        text.setBackgroundColor(0x99000000);
-        final int pad = Math.round(16 * activity.getResources().getDisplayMetrics().density);
-        text.setPadding(pad, pad / 2, pad, pad);
+        text.setBackgroundColor(AirUi.color(activity, R.color.kq_media_shade));
+        final Resources res = activity.getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        text.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
+                                res.getDimensionPixelSize(R.dimen.kq_space_8));
         final ViewGroup.LayoutParams lp;
         if (root instanceof RelativeLayout)
         {

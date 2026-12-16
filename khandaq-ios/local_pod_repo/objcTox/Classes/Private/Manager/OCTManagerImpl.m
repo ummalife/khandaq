@@ -149,6 +149,11 @@
     self.tox.idleIterationAllowed = allowed;
 }
 
+- (void)holdToxcorePace
+{
+    [self.tox holdToxcorePace];
+}
+
 #pragma mark -  OCTSubmanagerDataSource
 
 - (OCTTox *)managerGetTox

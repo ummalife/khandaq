@@ -385,3 +385,65 @@ and in the background (more than the 30 s a text holds), 15 s apart in a chat:
 - The cost of a fifth more wakes: a text each 36 s held the full pace 30 s of every 36, and the wakes of each phase
   (16.3 and 16.1 a second) are mostly that hold. One wake a second more at rest is the estimate above, not measured.
 - A phone, a real network, a loaded CPU whose sleeps run long.
+
+### iOS: the pace of the loop (PWR-01, 16.12.2026)
+
+**What the code does** (read on 16.12.2026, before any change of this section):
+
+- `tox_iterate` runs on a timer of the tox queue (`OCTTox.m`, `start`). In front its gap is toxcore's own
+  (`tox_iteration_interval`, 50 ms at rest): about 20 runs a second on any screen, the idle chat list too.
+- In the background with no call and no file it is 200 ms (`kOCTToxIdleIterationIntervalMs`, `IdleIterationPolicy`)
+  until the core reports any event, then toxcore's own until the next wake sets the pace again.
+- The background is short. The app keeps a background task 25 s after it leaves the screen; then iOS suspends it and
+  the loop stops. A push wakes it for up to 25 s, ending 3 s after the sender's message is in. Longer Background
+  Mode, off by default, pushes our own device up to 9 times 21 s apart, about 3 minutes. A background fetch, at most
+  every 47 minutes, gives 5 s.
+- So the system keeps the background cheap, and the app open and idle on the chat list runs the loop at the full
+  pace, as Android did before inbox #87.
+
+**The receipt at the idle pace.**
+
+- toxcore acknowledges a packet at once only when it counts more than 4 packets a second (`CRYPTO_PACKET_MIN_RATE`)
+  over the time between two runs. It checks that rate before it counts the new packet, so the request goes at the run
+  after the one that read the text. On iOS an event of the core sets toxcore's pace in the run that read it, so that
+  next run comes about 50 ms later.
+- The idle gap is 200 ms, and the timer may fire up to a fifth of it late (`OCTToxTimerLeewayNs`): 240 ms at most,
+  10 ms under the 250 ms at which the receipt waits for the request that goes once a second. The test that kept the
+  gap at 250 ms or less keeps it below 250 now and names both reasons, this and the onion.
+- Not measured yet: the tox queue also runs the app's synchronous blocks (`performSyncBlockOnToxQueue`), and a run
+  that waits for one comes later than its leeway. The simulator window counts the gaps over 245 ms and what held
+  them; if there are any, the leeway gets a cap.
+
+**Step 2: an event holds toxcore's pace 30 s** (the coordinator's decision, 16.12.2026).
+
+- Before, the first event of the core (any callback but the log) held toxcore's pace until the app set the pace again
+  at the next wake, and setting it forgot the event. Now each event holds it 30 s (`kOCTToxEventHoldMs`, as Android's
+  `HOLD_MS`) on a clock that counts the device's sleep, and the idle pace comes back once the last event is older;
+  setting the pace keeps the hold.
+- In the background this changes little: a wake lasts 25 s at most. What gains is Longer Background Mode, about 3
+  minutes of wakes, and the calm chat list of step 3, where no wake ends the hold.
+- Leaving the idle pace sets the timer again at once (`setTheTimerAgainNow`, as Android's `IterateSleeper.wake`): a
+  call that begins or a screen that opens waits toxcore's gap, not what is left of the idle one.
+
+**Step 3: the idle pace on the calm chat list** (inbox #87, 16.12.2026).
+
+- The list is calm when `ChatListController` (the Air screen of a phone) shows, nothing is presented over it (a
+  sheet, an alert, a call: from the list, one of its parents or the window's root), no chat's screen is shown and the
+  app is not in the background. Then the pace is idle, with no call and no file, as in the background. The PIN lock
+  has a window of its own, and the list under it may go idle. An iPad's list, `PrimaryIpadController`: step 3b.
+- Any other screen, tab, sheet, alert or call is toxcore's pace at once; a call that starts or ends sets the pace again
+  at once. The list becoming calm again, from any of them, from the background or on another manager (a new profile,
+  a restart of the core), holds toxcore's pace 30 s first, as on Android.
+- UIKit does not tell the screen under a sheet or an alert that one came or went, so the list looks once a second
+  while it shows (a timer of the main run loop, stopped in the background). It sets the pace again only when the calm
+  changed, and every 30 s while calm, as a call or a file that ends does not say so.
+- Expected, not measured: on the calm list the loop wakes about 5 times a second in place of 20, and the list's look
+  once a second. The simulator window measures it, with the receipt by LAT (section 2) and the gaps over 245 ms.
+
+**Step 3b: the iPad's list** (the coordinator's decision, 16.12.2026).
+
+- An iPad shows `PrimaryIpadController` as its list, with a column beside it (Friends at the start, a chat, Settings,
+  the profile); `ChatListController` never starts there. The list is calm the same way, and also only while no chat
+  is open beside it: a person's or a group's screen anywhere in that column's navigation, so a dossier pushed over a
+  chat leaves it open. Friends, Settings or the profile beside the list leave it calm. The same holds, the same look
+  once a second and the same 30 s before the idle pace.

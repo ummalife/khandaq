@@ -58,6 +58,9 @@ class ChatListController: UIViewController {
     /// one of our groups: "«B» in the group «G»: Send a contact request" (DESIGN-group-contacts-private-mentions.md).
     fileprivate let commandMemberRow = AirCommandIdRow(kind: .member)
     fileprivate var commandMember: AirGroupMemberMatch?
+    /// KHANDAQ (PWR-01, inbox #87): while the list shows, once a second, whether a sheet, an alert or a call came over
+    /// it or went, which UIKit does not tell the screen under it (IdleIterationPolicy).
+    fileprivate var paceCheck: ForegroundTimer?
     fileprivate lazy var commandHeader: UIView = {
         let header = UIView()
         let stack = UIStackView(arrangedSubviews: [commandGroupRow, commandMemberRow, commandIdRow])
@@ -235,11 +238,20 @@ class ChatListController: UIViewController {
         }
         // KHANDAQ (task 15): the window of a new version shows over this screen only.
         UpdateFlow.shared.mainAppeared()
+        // KHANDAQ (PWR-01, inbox #87): the idle pace while the list is the only screen.
+        IdleIterationPolicy.listShown(self, true)
+        paceCheck?.invalidate()
+        paceCheck = ForegroundTimer(interval: 1) {
+            IdleIterationPolicy.screensChanged()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         UpdateFlow.shared.mainDisappeared()
+        paceCheck?.invalidate()
+        paceCheck = nil
+        IdleIterationPolicy.listShown(self, false)
         header.commandField.textField.resignFirstResponder()
         if navigationController?.topViewController !== self {
             navigationController?.setNavigationBarHidden(false, animated: animated)

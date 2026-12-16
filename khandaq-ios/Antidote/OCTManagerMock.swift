@@ -102,6 +102,13 @@ class OCTManagerMock: NSObject, OCTManager {
     func setIdleIteration(allowed: Bool) {
         idleIterationAllowed = allowed
     }
+
+    /// How often the app held toxcore's pace (tests).
+    private(set) var toxcorePaceHolds = 0
+
+    func holdToxcorePace() {
+        toxcorePaceHolds += 1
+    }
 }
 
 private extension OCTManagerMock {

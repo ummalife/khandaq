@@ -683,6 +683,7 @@ private final class PickerManager: NSObject, OCTManager {
 
     /// KHANDAQ (task 10, power P5): the pace of tox_iterate, which these tests do not run.
     func setIdleIteration(allowed: Bool) {}
+    func holdToxcorePace() {}
 }
 
 /// The core of a person's chat: what it is handed, part by part.

@@ -112,6 +112,12 @@ NS_ASSUME_NONNULL_BEGIN
  */
 - (void)setIdleIterationAllowed:(BOOL)allowed NS_SWIFT_NAME(setIdleIteration(allowed:));
 
+/**
+ * KHANDAQ (PWR-01, 16.12.2026): holds toxcore's pace 30 s from now (OCTTox holdToxcorePace), as the chat list becomes
+ * the only screen.
+ */
+- (void)holdToxcorePace NS_SWIFT_NAME(holdToxcorePace());
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -154,11 +154,19 @@
 /**
  * KHANDAQ (task 10, power P5): YES while the app is in the background with no call and no file transfer; the app sets
  * it whenever it goes to the background, wakes there or comes to the front. While YES, tox_iterate runs every
- * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer) until the core reports its first event (any
- * callback but the log), and at toxcore's pace again from then on. Setting it, to either value, forgets that event:
- * every wake starts at the idle pace. NO (the default): always at toxcore's pace.
+ * kOCTToxIdleIterationIntervalMs (toxcore's own interval when longer), but at toxcore's pace for kOCTToxEventHoldMs
+ * after each event the core reports (any callback but the log), and setting it keeps that hold (PWR-01, 16.12.2026;
+ * before, an event held toxcore's pace until the next wake, and setting it forgot the event). Set to NO, toxcore's
+ * pace comes at once: the timer is set again then, not after what is left of the idle gap. NO (the default): always
+ * at toxcore's pace.
  */
 @property (assign, atomic) BOOL idleIterationAllowed;
+
+/**
+ * KHANDAQ (PWR-01, 16.12.2026): holds toxcore's pace kOCTToxEventHoldMs from now, as an event of the core does, and
+ * sets the timer again at once. The app does so as the chat list becomes the only screen (IdleIterationPolicy).
+ */
+- (void)holdToxcorePace;
 
 /**
  * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate now, in ms (OCTToxIterationIntervalMs). On the
@@ -802,14 +810,35 @@
 @end
 
 /// KHANDAQ (task 10, power P5): the gap between two runs of tox_iterate while idle iteration is allowed, in ms. With
-/// the timer's leeway of a fifth it is 240 ms at most: while UDP is on, a client is a node of the DHT and of others'
-/// onion paths, every node of a path adds its gap to the trip, and toxcore gives a new path 4 s
-/// (ONION_PATH_FIRST_TIMEOUT), so no pace of the loop may sleep longer than 250 ms.
+/// the timer's leeway (OCTToxTimerLeewayNs) it is 240 ms at most, below 250 ms for two reasons:
+/// - while UDP is on, a client is a node of the DHT and of others' onion paths, every node of a path adds its gap to
+///   the trip, and toxcore gives a new path 4 s (ONION_PATH_FIRST_TIMEOUT);
+/// - toxcore acknowledges a packet that came at once only when it counts more than CRYPTO_PACKET_MIN_RATE (4) packets
+///   a second, counted over the time between two runs (net_crypto.m, send_crypto_packets). One packet in 250 ms is
+///   4.0, which is not more than 4, and the sender's receipt then waits for the request that goes once a second
+///   (CRYPTO_SEND_PACKET_INTERVAL) (PWR-01, 16.12.2026).
 FOUNDATION_EXPORT const uint32_t kOCTToxIdleIterationIntervalMs;
 
 /**
- * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate, in ms. `coreIntervalMs` is toxcore's own
- * (tox_iteration_interval); it stands unless idle iteration is allowed and the core reported no event since it was
- * set, and then the gap is kOCTToxIdleIterationIntervalMs, or toxcore's own when that is longer.
+ * KHANDAQ (PWR-01, 16.12.2026): the leeway the timer of tox_iterate gives the system for a gap of `intervalNs`, in ns:
+ * a fifth of it. A run may come that much late, so with the tox queue free the gap between two runs is the interval
+ * and the leeway at most.
  */
-FOUNDATION_EXPORT uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL coreEventSeen);
+FOUNDATION_EXPORT uint64_t OCTToxTimerLeewayNs(uint64_t intervalNs);
+
+/**
+ * KHANDAQ (task 10, power P5): the gap to the next run of tox_iterate, in ms. `coreIntervalMs` is toxcore's own
+ * (tox_iteration_interval); it stands unless idle iteration is allowed and no event of the core holds it
+ * (OCTToxEventHolds), and then the gap is kOCTToxIdleIterationIntervalMs, or toxcore's own when that is longer.
+ */
+FOUNDATION_EXPORT uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL eventHolds);
+
+/// KHANDAQ (PWR-01, 16.12.2026): how long an event of the core holds toxcore's pace, in ms: 30 s, as on Android
+/// (IteratePacer.HOLD_MS). A wake in the background lasts 25 s at most, so there it changes little.
+FOUNDATION_EXPORT const uint32_t kOCTToxEventHoldMs;
+
+/**
+ * KHANDAQ (PWR-01, 16.12.2026): whether an event of the core at `eventAtNs` still holds toxcore's pace at `nowNs`,
+ * both on CLOCK_MONOTONIC, which counts the device's sleep: for kOCTToxEventHoldMs. 0 is no event yet.
+ */
+FOUNDATION_EXPORT BOOL OCTToxEventHolds(uint64_t eventAtNs, uint64_t nowNs);

@@ -181,13 +181,37 @@ NSString *OCTToxStringFromUTF8BytesLossy(const uint8_t *bytes, size_t length)
 
 const uint32_t kOCTToxIdleIterationIntervalMs = 200;
 
-uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL coreEventSeen)
+uint32_t OCTToxIterationIntervalMs(uint32_t coreIntervalMs, BOOL idleAllowed, BOOL eventHolds)
 {
-    if (! idleAllowed || coreEventSeen) {
+    if (! idleAllowed || eventHolds) {
         return coreIntervalMs;
     }
 
     return MAX(coreIntervalMs, kOCTToxIdleIterationIntervalMs);
+}
+
+uint64_t OCTToxTimerLeewayNs(uint64_t intervalNs)
+{
+    return intervalNs / 5;
+}
+
+const uint32_t kOCTToxEventHoldMs = 30000;
+
+BOOL OCTToxEventHolds(uint64_t eventAtNs, uint64_t nowNs)
+{
+    if (eventAtNs == 0) {
+        return NO;
+    }
+    if (nowNs < eventAtNs) {
+        return YES;
+    }
+    return (nowNs - eventAtNs) < (uint64_t)kOCTToxEventHoldMs * NSEC_PER_MSEC;
+}
+
+/// KHANDAQ (PWR-01): the clock of the events that hold toxcore's pace (OCTToxEventHolds), in ns.
+static uint64_t OCTToxEventClockNs(void)
+{
+    return clock_gettime_nsec_np(CLOCK_MONOTONIC);
 }
 
 /// KHANDAQ (RU wave 1): a gap this long between two runs of tox_iterate is a pause. The loop runs every 50 ms or sooner
@@ -270,9 +294,10 @@ static NSTimeInterval OCTToxCoreClock(void)
     /// KHANDAQ (13.12.2026): our own connection status as the core last reported it (connectionStatusCallback, on the
     /// tox queue inside tox_iterate). Read from any thread without the core's lock.
     atomic_int _selfConnectionStatus;
-    /// KHANDAQ (task 10, power P5): idleIterationAllowed, and whether the core reported an event since it was set.
+    /// KHANDAQ (task 10, power P5): idleIterationAllowed, and when the core last reported an event (OCTToxEventClockNs,
+    /// 0 before the first), which holds toxcore's pace kOCTToxEventHoldMs (PWR-01).
     atomic_bool _idleIterationFlag;
-    atomic_bool _coreEventFlag;
+    _Atomic uint64_t _coreEventAtNs;
 }
 
 @property (assign, nonatomic) Tox *tox;
@@ -285,6 +310,7 @@ static NSTimeInterval OCTToxCoreClock(void)
 
 - (void)noteSelfConnectionStatus:(TOX_CONNECTION)status;
 - (void)noteCoreEvent;
+- (void)noteCoreEventAtNs:(uint64_t)atNs;
 
 @end
 
@@ -2530,26 +2556,62 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
 
 - (void)setIdleIterationAllowed:(BOOL)allowed
 {
-    atomic_store(&_coreEventFlag, false);
     const bool was = atomic_exchange(&_idleIterationFlag, (bool)allowed);
 
     if (was != (bool)allowed) {
         OCTLogInfo(@"idle iteration %@", allowed ? @"allowed" : @"off");
     }
+    // KHANDAQ (PWR-01): leaving the idle pace does not wait for what is left of the idle gap.
+    if (was && ! allowed) {
+        [self setTheTimerAgainNow];
+    }
 }
 
-/// KHANDAQ (task 10, power P5): the core reported an event: tox_iterate goes at toxcore's pace until
-/// idleIterationAllowed is set again. On the tox queue, from the callbacks.
+/// KHANDAQ (task 10, power P5; PWR-01): the core reported an event: tox_iterate goes at toxcore's pace for
+/// kOCTToxEventHoldMs. On the tox queue, from the callbacks; the run they come in sets the timer at its end.
 - (void)noteCoreEvent
 {
-    atomic_store_explicit(&_coreEventFlag, true, memory_order_relaxed);
+    [self noteCoreEventAtNs:OCTToxEventClockNs()];
+}
+
+- (void)noteCoreEventAtNs:(uint64_t)atNs
+{
+    atomic_store_explicit(&_coreEventAtNs, atNs, memory_order_relaxed);
+}
+
+/// KHANDAQ (PWR-01): the pace got faster outside a run: the timer is set again on the tox queue, after what waits
+/// there, so the next run comes after toxcore's gap and not after what is left of the idle one (Android's
+/// IterateSleeper.wake).
+- (void)setTheTimerAgainNow
+{
+    dispatch_queue_t queue = self.toxQueue;
+
+    if (! queue) {
+        return;
+    }
+    __weak OCTTox *weakSelf = self;
+    dispatch_async(queue, ^{
+        OCTTox *strongSelf = weakSelf;
+
+        if (strongSelf.timer) {
+            [strongSelf updateTimerIntervalIfNeeded];
+        }
+    });
+}
+
+- (void)holdToxcorePace
+{
+    [self noteCoreEventAtNs:OCTToxEventClockNs()];
+    [self setTheTimerAgainNow];
 }
 
 - (uint32_t)iterationIntervalMs
 {
+    const uint64_t eventAtNs = atomic_load_explicit(&_coreEventAtNs, memory_order_relaxed);
+
     return OCTToxIterationIntervalMs(tox_iteration_interval(self.tox),
                                      atomic_load(&_idleIterationFlag),
-                                     atomic_load_explicit(&_coreEventFlag, memory_order_relaxed));
+                                     OCTToxEventHolds(eventAtNs, OCTToxEventClockNs()));
 }
 
 - (void)updateTimerIntervalIfNeeded
@@ -2561,7 +2623,10 @@ static const uint32_t kOCTToxGroupSavedPeerSlots = 100;
     }
 
     self.previousIterate = nextIterate;
-    dispatch_source_set_timer(self.timer, dispatch_walltime(NULL, nextIterate), nextIterate, nextIterate / 5);
+    dispatch_source_set_timer(self.timer,
+                              dispatch_walltime(NULL, nextIterate),
+                              nextIterate,
+                              OCTToxTimerLeewayNs(nextIterate));
 }
 
 - (void)setupCFunctions

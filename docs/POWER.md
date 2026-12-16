@@ -227,3 +227,61 @@ In every phase the loop's thread spent 96 to 99.5 % of the app's CPU. The packag
   - Builds are compared on one bench only.
 - The screen off and Doze were not part of this pair. They were measured on 01.12.2026 (PARITY, PWR-01).
 - One run of each build, not A B B A.
+
+### Android: where the background's CPU goes (inbox #87, a profile, 16.12.2026)
+
+The 15 ms of work a second above, taken apart by function.
+
+**The run.**
+
+- The same bench, master (`5a6c15a8e`), a debug build, one emulator window, the host quiet.
+- simpleperf of the NDK r28 on the emulator as root: `cpu-clock` at 1000 Hz with DWARF call graphs, of the app's
+  process. The chat list for 300 s, then Home for 600 s. No sample was lost.
+- Under the profiler the loop's thread spent 21.2 ms a second on the list and 17.2 in the background (22.5 and 16.3
+  without it), and woke 18.7 and 3.9 times a second, as without it.
+
+**The background**, the share of the loop thread's 17.2 ms a second:
+
+| What | Share | ms a second |
+|---|---|---|
+| toxcore, all of `tox_iterate` | 71 % | 12.2 |
+| the onion: our own announces and the answers to them | 29.5 % | 5.1 |
+| net_crypto: the request packets to friends at rest (`send_request_packet`) | 15 % | 2.6 |
+| net_crypto, the rest | 3.4 % | 0.6 |
+| the DHT: pings, get nodes, send nodes | 10.6 % | 1.8 |
+| other packets that came in | 7 % | 1.2 |
+| TCP connections and friend connections (the pings of friends) | 4.6 % | 0.8 |
+| our Java: the keepalive tick (`ConnectionHealthMonitor.tickFriendKeepalives`) | 8.4 % | 1.4 |
+| of it, each friend read from the database at each tick (`FriendList.toList`) | 7 % | 1.2 |
+| our Java at each wake: the sleep, the groups' check, `MaintenanceSchedule`, the bootstrap check | 11 % | 1.9 |
+| stacks not resolved, the garbage collector, JNI | 10 % | 1.7 |
+
+Across these rows, and counted in them already:
+
+- the crypto: about 26 %, 4.5 ms a second (curve25519 for the onion's announces 10 %, encryption 10.7 %, decryption
+  5.8 %);
+- `mlock` and `munlock` of each temporary buffer of a packet's encryption (toxcore's `crypto_malloc`, two of each
+  a packet): 13 %, 2.2 ms a second;
+- the kernel's sending of UDP: 28 %, 4.8 ms a second, about half of it the emulator's virtual Wi-Fi
+  (`mac80211_hwsim`, virtio), which a phone does not have;
+- about 14 to 15 packets a second each way, on the list as in the background.
+
+**The list** (21.2 ms a second): toxcore 13.1 ms a second, as in the background. Our loop's own Java at each wake
+5.5 ms a second, about 0.29 ms a wake. The keepalive tick 1.5 ms a second.
+
+**What is done with it** (the coordinator's decisions, 16.12.2026):
+
+1. The keepalive tick takes the friends and their links from toxcore, which keeps them in memory, and no longer
+   reads the database. Measured before and after in the PWR-01 row.
+2. The economy pace on the idle chat list, never in an open chat, after 1 and with the delay of an incoming text
+   measured. It would save the Java of the wakes, about 0.4 % of a core; toxcore's work stays.
+3. **A known price, kept:** toxcore locks the temporary buffers of its crypto in memory so that keys never go to swap
+   (zram on Android). That costs about 2 ms a second of the background on this bench, and it stays.
+4. The request packets of net_crypto at rest: later, in one design with the desktop. It is a change of toxcore for
+   every client.
+5. **The onion is probably the bench's.** An assumption, not measured on the real network:
+   - On a bench of one DHT node the phone's own connection was nearly always none (the logs of the windows p0 to w5
+     of 16.12.2026).
+   - Then the onion is not announced, and toxcore announces every 3 s (`ANNOUNCE_INTERVAL_NOT_ANNOUNCED`) in place of
+     every 15 s.
+   - On a network where the phone is announced, this row may be up to five times smaller.

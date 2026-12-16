@@ -376,9 +376,9 @@ public class AirBubbleCallTest
                                             + " : Gravity.TOP));")));
         // Its meta stands at the end edge level with the bottom, as beside a file.
         assertTrue(transcript.contains(bare("views.frame.setTextBody(!callNote);")));
-        // The plate of a file's glyph is the same one.
+        // The glyph of a file stands on a tinted plate of its own (redesign v2, C05 files).
         assertTrue(BubbleTokens.read("src/main/res/layout/chat_file_attachment_row.xml").contains(
-                "android:background=\"@drawable/air_bg_bubble_plate\""));
+                "android:background=\"@drawable/air_file_glyph_plate\""));
         final String plate = BubbleTokens.read("src/main/res/drawable/air_bg_bubble_plate.xml");
         assertTrue(plate.contains("android:radius=\"@dimen/kq_radius_control\""));
     }

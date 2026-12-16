@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 3b; #102, 01.12.2026): a file in its bubble, as AirFileRowView on iOS (design/DESIGN.md,
-    "Files, voice and calls on the phone", "Bubbles: the conversation on every client"): the file glyph on its plate,
-    the name and the size on one line; under them the 6dp bar while it moves, one line of state in words and the
-    actions in words. Under a photo or a voice note the first line is gone: the preview already says what the file is.
+    KHANDAQ (redesign, stage 3b; #102, 01.12.2026; redesign v2, C05 files): a file in its bubble, as AirFileRowView on
+    iOS (design/DESIGN.md, "Files, voice and calls on the phone", "Bubbles: the conversation on every client"): the
+    glyph of its kind in the accent on a tinted plate, the name over its kind and size; under them the 6dp bar while it
+    moves, one line of state in words and the actions as 48dp pills, the first offer filled in the accent, the others
+    quiet. Under a photo or a voice note the first line is gone: the preview already says what the file is.
     The colours are those of the bubble, which AirFileEntry puts on.
     The ids the transfer helpers look up are kept (ft_file_attachment_row, ft_file_icon, ft_file_name,
     ft_file_size, ft_file_progress, ft_file_progress_detail, ft_file_error, and the old ft_file_cancel
@@ -21,43 +22,52 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:minHeight="@dimen/kq_size_control"
-        android:orientation="horizontal">
+        android:minHeight="@dimen/kq_space_40"
+        android:orientation="horizontal"
+        android:paddingBottom="@dimen/kq_space_4">
 
         <ImageView
             android:id="@+id/ft_file_icon"
-            android:layout_width="@dimen/kq_size_control"
-            android:layout_height="@dimen/kq_size_control"
-            android:background="@drawable/air_bg_bubble_plate"
+            android:layout_width="@dimen/kq_space_40"
+            android:layout_height="@dimen/kq_space_40"
+            android:background="@drawable/air_file_glyph_plate"
             android:importantForAccessibility="no"
             android:padding="@dimen/kq_space_8"
             android:scaleType="fitCenter"
             android:src="@drawable/kq_ic_file"
-            android:tint="?attr/kqBubbleOtherInk" />
+            android:tint="?attr/kqAccent" />
 
-        <TextView
-            android:id="@+id/ft_file_name"
+        <LinearLayout
+            android:id="@+id/air_file_words"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/kq_space_10"
             android:layout_weight="1"
-            android:ellipsize="middle"
-            android:importantForAccessibility="no"
-            android:singleLine="true"
-            android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-            android:textColor="?attr/kqBubbleOtherInk" />
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/ft_file_size"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/kq_space_10"
-            android:fontFeatureSettings="tnum"
-            android:importantForAccessibility="no"
-            android:maxLines="1"
-            android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="?attr/kqBubbleOtherMeta" />
+            <TextView
+                android:id="@+id/ft_file_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="middle"
+                android:importantForAccessibility="no"
+                android:singleLine="true"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqBubbleOtherInk" />
+
+            <TextView
+                android:id="@+id/ft_file_size"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqBubbleOtherMeta"
+                android:textDirection="anyRtl" />
+        </LinearLayout>
     </LinearLayout>
 
     <ProgressBar
@@ -77,6 +87,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/kq_space_6"
+        android:drawablePadding="@dimen/kq_space_6"
+        android:gravity="center_vertical|start"
         android:fontFeatureSettings="tnum"
         android:importantForAccessibility="no"
         android:textAlignment="viewStart"
@@ -99,8 +111,11 @@
         android:id="@+id/air_file_actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
+        android:layout_marginTop="@dimen/kq_space_6"
+        android:divider="@drawable/air_file_action_gap"
+        android:gravity="center_vertical|start"
         android:orientation="horizontal"
+        android:showDividers="middle"
         android:visibility="gone">
 
         <TextView

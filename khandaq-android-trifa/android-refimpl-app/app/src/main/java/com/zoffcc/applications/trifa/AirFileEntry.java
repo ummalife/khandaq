@@ -29,6 +29,8 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.widget.ImageViewCompat;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
@@ -43,6 +45,7 @@ import org.khandaq.messenger.R;
 
 import java.io.BufferedInputStream;
 import java.io.InputStream;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -104,6 +107,8 @@ final class AirFileEntry
     private static final float PHOTO_ASPECT = 4f / 3f;
     private static final float VIDEO_ASPECT = 16f / 9f;
     private static final int BAR_MAX = 1000;
+    /** The longest extension a file's entry shows as its kind ("XLSX", "TGZ"). */
+    private static final int KIND_LABEL_MAX = 5;
     /** From this text size on, the actions stand one under the other so that each keeps its words. */
     private static final float STACKED_ACTIONS_FONT_SCALE = 1.3f;
 
@@ -1029,10 +1034,88 @@ final class AirFileEntry
         target.addView(head, overPlayer ? target.indexOfChild(player) : 0);
     }
 
-    /** The icon of that line: the microphone of a voice note alone, the camera of a video, else the file's. */
-    static int headIcon(final boolean voiceNote, final boolean video)
+    /**
+     * The icon of that line: the microphone of a voice note alone, the camera of a video, else the glyph of the file's
+     * kind by the extension of its name (redesign v2, C05 files): a text, an archive, a table, or the plain file.
+     */
+    static int headIcon(final boolean voiceNote, final boolean video, @Nullable final String fileName)
     {
-        return voiceNote ? R.drawable.kq_ic_mic : (video ? R.drawable.kq_ic_video : R.drawable.kq_ic_file);
+        if (voiceNote)
+        {
+            return R.drawable.kq_ic_mic;
+        }
+        if (video)
+        {
+            return R.drawable.kq_ic_video;
+        }
+        final String kind = kindLabel(fileName);
+        if (kind == null)
+        {
+            return R.drawable.kq_ic_file;
+        }
+        switch (kind)
+        {
+            case "PDF":
+            case "TXT":
+            case "DOC":
+            case "DOCX":
+            case "ODT":
+            case "RTF":
+            case "MD":
+                return R.drawable.kq_ic_file_text;
+            case "ZIP":
+            case "RAR":
+            case "7Z":
+            case "TAR":
+            case "GZ":
+            case "TGZ":
+            case "BZ2":
+            case "XZ":
+                return R.drawable.kq_ic_file_archive;
+            case "XLS":
+            case "XLSX":
+            case "ODS":
+            case "CSV":
+            case "TSV":
+                return R.drawable.kq_ic_file_spreadsheet;
+            default:
+                return R.drawable.kq_ic_file;
+        }
+    }
+
+    /**
+     * The kind of a file as its entry shows it before its size ("PDF", a middle dot, "840 KB"): the extension of its
+     * name in capitals, one to five Latin letters and digits after the last dot with something before it; null for any
+     * other name, which shows its size alone.
+     */
+    @Nullable
+    static String kindLabel(@Nullable final String fileName)
+    {
+        if (fileName == null)
+        {
+            return null;
+        }
+        final int dot = fileName.lastIndexOf('.');
+        final int length = fileName.length() - dot - 1;
+        if (dot < 1 || length < 1 || length > KIND_LABEL_MAX)
+        {
+            return null;
+        }
+        for (int i = dot + 1; i < fileName.length(); i++)
+        {
+            final char c = fileName.charAt(i);
+            if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')))
+            {
+                return null;
+            }
+        }
+        return fileName.substring(dot + 1).toUpperCase(Locale.ROOT);
+    }
+
+    /** The second line of a file's head: its kind and its size, or its size alone (a voice note says no kind). */
+    static String kindAndSize(@Nullable final String kind, final String size)
+    {
+        return kind == null ? size : kind + AirForward.DOT + size;
     }
 
     private static void render(final Context context, final Views v, final Entry e)
@@ -1040,7 +1123,7 @@ final class AirFileEntry
         final Resources res = context.getResources();
         final int ink = AirUi.color(context, e.fill.ink);
         final int meta = AirUi.color(context, e.fill.meta);
-        final ColorStateList plate = ColorStateList.valueOf(AirUi.color(context, e.fill.plate));
+        final int accent = AirUi.color(context, R.color.kq_accent);
         hideLegacy(v);
         // KHANDAQ (task 26): a circle is a round tile of its own (CircleTileView): no box, no player, no head, no bar
         // (its ring is the transfer's), no Save or Share under it (its menu has them, as a video's).
@@ -1112,9 +1195,8 @@ final class AirFileEntry
         placeHead(v.head, v.player, v.row, head && playable);
         if (v.icon != null)
         {
-            v.icon.setImageResource(headIcon(e.voiceNote, e.video));
-            ImageViewCompat.setImageTintList(v.icon, ColorStateList.valueOf(ink));
-            v.icon.setBackgroundTintList(plate);
+            v.icon.setImageResource(headIcon(e.voiceNote, e.video, e.fileName));
+            ImageViewCompat.setImageTintList(v.icon, ColorStateList.valueOf(accent));
         }
         if (v.name != null)
         {
@@ -1128,7 +1210,8 @@ final class AirFileEntry
         }
         if (v.size != null)
         {
-            v.size.setText(e.total > 0 ? AirByteSize.text(context, e.total) : null);
+            v.size.setText(e.total > 0 ? kindAndSize(e.voiceNote ? null : kindLabel(e.fileName),
+                                                     AirByteSize.text(context, e.total)) : null);
             v.size.setTextColor(meta);
             v.size.setVisibility(e.total > 0 ? View.VISIBLE : View.GONE);
         }
@@ -1136,8 +1219,9 @@ final class AirFileEntry
         {
             if (e.bar && e.total > 0)
             {
-                v.bar.setProgressTintList(ColorStateList.valueOf(ink));
-                v.bar.setProgressBackgroundTintList(plate);
+                v.bar.setProgressTintList(ColorStateList.valueOf(accent));
+                v.bar.setProgressBackgroundTintList(ColorStateList.valueOf(
+                        AirUi.color(context, e.fill == AirBubbleFill.OWN ? e.fill.selected : R.color.kq_line)));
                 // No animation between ticks: the bar is where the bytes are.
                 v.bar.setMax(BAR_MAX);
                 v.bar.setProgress((int) Math.min(BAR_MAX, (BAR_MAX * e.done) / e.total));
@@ -1153,6 +1237,7 @@ final class AirFileEntry
             final boolean says = !TextUtils.isEmpty(e.note);
             v.note.setText(says ? e.note : null);
             v.note.setTextColor(e.noteDanger ? AirUi.color(context, R.color.kq_danger) : meta);
+            noteGlyph(v.note, says && e.noteDanger);
             v.note.setVisibility(says ? View.VISIBLE : View.GONE);
         }
 
@@ -1160,13 +1245,13 @@ final class AirFileEntry
         {
             v.retry.setText(e.outgoing ? R.string.air_file_retry_outgoing : R.string.air_file_retry_incoming);
         }
-        // The first of the actions in ink, the rest in meta.
-        boolean offers = action(v.accept, e.accept, ink);
-        offers |= action(v.retry, e.retry, offers ? meta : ink);
-        offers |= action(v.decline, e.decline, offers ? meta : ink);
-        offers |= action(v.cancel, e.cancel, offers ? meta : ink);
-        offers |= action(v.save, e.save, offers ? meta : ink);
-        offers |= action(v.share, e.share, offers ? meta : ink);
+        // Accept (or Show) filled in the accent, every other action quiet (redesign v2, C05 files).
+        boolean offers = action(v.accept, e.accept, true);
+        offers |= action(v.retry, e.retry, false);
+        offers |= action(v.decline, e.decline, false);
+        offers |= action(v.cancel, e.cancel, false);
+        offers |= action(v.save, e.save, false);
+        offers |= action(v.share, e.share, false);
         if (v.actions != null)
         {
             v.actions.setVisibility(offers ? View.VISIBLE : View.GONE);
@@ -1484,18 +1569,57 @@ final class AirFileEntry
         }
     }
 
-    /** An action in words, in its ink: shown with its work, or hidden without one. True when shown. */
+    /**
+     * An action in words on its pill, filled in the accent ({@code primary}) or quiet: shown with its work, or hidden
+     * without one. True when shown.
+     */
     private static boolean action(@Nullable final TextView view, @Nullable final View.OnClickListener work,
-                                  final int color)
+                                  final boolean primary)
     {
         if (view == null)
         {
             return false;
         }
         view.setOnClickListener(work);
-        view.setTextColor(color);
+        final int ground = primary ? R.drawable.air_file_action_primary : R.drawable.air_file_action_quiet;
+        final Object drawn = view.getTag(R.id.air_file_actions);
+        if (!(drawn instanceof Integer) || (Integer) drawn != ground)
+        {
+            // Padding stays: the pill has none of its own.
+            view.setBackgroundResource(ground);
+            view.setTag(R.id.air_file_actions, ground);
+        }
+        view.setTextColor(AirUi.color(view.getContext(), primary ? R.color.kq_on_accent : R.color.kq_accent));
         view.setVisibility(work != null ? View.VISIBLE : View.GONE);
         return work != null;
+    }
+
+    /** The alert glyph at the start of a line of state that tells of a failure, in its colour; none on any other. */
+    private static void noteGlyph(final TextView note, final boolean danger)
+    {
+        final Drawable shown = note.getCompoundDrawablesRelative()[0];
+        if (!danger)
+        {
+            if (shown != null)
+            {
+                note.setCompoundDrawablesRelative(null, null, null, null);
+            }
+            return;
+        }
+        Drawable glyph = shown;
+        if (glyph == null)
+        {
+            final Drawable source = AppCompatResources.getDrawable(note.getContext(), R.drawable.kq_ic_circle_alert);
+            if (source == null)
+            {
+                return;
+            }
+            final int side = note.getResources().getDimensionPixelSize(R.dimen.kq_size_icon_small);
+            glyph = DrawableCompat.wrap(source.mutate());
+            glyph.setBounds(0, 0, side, side);
+            note.setCompoundDrawablesRelative(glyph, null, null, null);
+        }
+        DrawableCompat.setTint(glyph, note.getCurrentTextColor());
     }
 
     private static void hideLegacy(final Views v)

@@ -2325,7 +2325,81 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         [self recordDeletedGroupMessages:messages inChat:chat];
     }
 
-    [[self.dataSource managerGetRealmManager] removeAllMessagesInChat:chat removeChat:removeChat];
+    // KHANDAQ (16.12.2026): the files of its messages go with them, and with the group the folder its members' files
+    // came into. Nothing took them: the sweep of files (scheduleFilesCleanup) passes over the folder "group", so a
+    // group deleted, or its history cleared, left every photo, video and file of it on the device.
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    NSString *folder = removeChat ? [self groupFilesDirectoryForChat:chat createIfNeeded:NO] : nil;
+    NSPredicate *withFile = [NSPredicate predicateWithFormat:@"chatUniqueIdentifier == %@ AND messageFile != nil",
+                             chat.uniqueIdentifier];
+    NSMutableArray<NSString *> *paths = [NSMutableArray array];
+    for (OCTMessageAbstract *message in [realmManager objectsWithClass:[OCTMessageAbstract class] predicate:withFile]) {
+        [self stopGroupFileOfMessage:message inChat:chat];
+        NSString *path = [message.messageFile filePath];
+        if (path.length > 0) {
+            [paths addObject:path];
+        }
+    }
+
+    [realmManager removeAllMessagesInChat:chat removeChat:removeChat];
+
+    [self removeGroupFilesAtPaths:paths folder:folder];
+}
+
+/// KHANDAQ (16.12.2026): the files of the rows of a group that are gone, and the folder of a group that is gone with
+/// all it holds (the files of its members, and what of one still came). Only inside the app's home
+/// (removableFileAtPath:home:), and never a file a message left here holds: a row of another chat with the same file
+/// keeps it.
+- (void)removeGroupFilesAtPaths:(NSArray<NSString *> *)paths folder:(nullable NSString *)folder
+{
+    NSString *home = NSHomeDirectory();
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    const BOOL folderGoes = [OCTSubmanagerGroupsImpl removableFileAtPath:folder home:home];
+    NSString *inFolder = folderGoes ? [[folder stringByResolvingSymlinksInPath] stringByAppendingString:@"/"] : nil;
+    NSMutableArray<NSString *> *files = [paths mutableCopy];
+
+    if (folderGoes) {
+        for (NSString *relative in [fileManager enumeratorAtPath:folder]) {
+            NSString *path = [folder stringByAppendingPathComponent:relative];
+            BOOL isDirectory = NO;
+            if ([fileManager fileExistsAtPath:path isDirectory:&isDirectory] && ! isDirectory) {
+                [files addObject:path];
+            }
+        }
+    }
+
+    BOOL folderHoldsAFile = NO;
+    for (NSString *path in files) {
+        if (! [OCTSubmanagerGroupsImpl removableFileAtPath:path home:home]) {
+            continue;
+        }
+        NSString *resolved = [path stringByResolvingSymlinksInPath];
+        if ([self messageHoldsFileAtResolvedPath:resolved]) {
+            folderHoldsAFile = folderHoldsAFile || (inFolder && [resolved hasPrefix:inFolder]);
+            continue;
+        }
+        [fileManager removeItemAtPath:resolved error:nil];
+    }
+
+    if (folderGoes && ! folderHoldsAFile) {
+        [fileManager removeItemAtPath:[folder stringByResolvingSymlinksInPath] error:nil];
+    }
+}
+
+/// Whether a message left here holds the file at this path, its links resolved: found by the file's name, as the
+/// sweep of files finds it (its stored path has one of three forms), then by its whole path.
+- (BOOL)messageHoldsFileAtResolvedPath:(NSString *)resolved
+{
+    NSString *name = [resolved lastPathComponent];
+    NSPredicate *predicate = [NSPredicate predicateWithFormat:@"internalFilePath ENDSWITH %@ OR internalFilePath == %@",
+                              [@"/" stringByAppendingString:name], name];
+    for (OCTMessageFile *file in [[self.dataSource managerGetRealmManager] objectsWithClass:[OCTMessageFile class]
+                                                                                  predicate:predicate]) {
+        if ([[[file filePath] stringByResolvingSymlinksInPath] isEqualToString:resolved]) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 - (NSUInteger)removeGroupSystemMessagesInChat:(OCTChat *)chat
@@ -13360,6 +13434,24 @@ static int64_t OCTGroupWrittenNowMs(void)
     });
 }
 
+/// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a file still going stops at its end, as
+/// the desktop and Android stop it: one of ours, sent or waiting in the queue, is called off; one of a member that
+/// still comes stops coming here, as Cancel stops it. Nothing is sent to the group.
+- (void)stopGroupFileOfMessage:(OCTMessageAbstract *)message inChat:(OCTChat *)chat
+{
+    OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
+    NSString *msgIdHex = file.groupMsgIdHashHex;
+    if (msgIdHex.length > 0 && chat && ! chat.isInvalidated) {
+        [self setupFileTransferIfNeeded];
+        if ([message isOutgoing]) {
+            [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
+        }
+        else if (file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeLoading) {
+            [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:msgIdHex];
+        }
+    }
+}
+
 /// The rows of a group at their end, as a delete for this device goes there: the files the app holds for them, then
 /// the rows, with the mark that keeps them deleted against a serve (section 7).
 + (BOOL)removableFileAtPath:(NSString *)path home:(NSString *)home
@@ -13377,20 +13469,7 @@ static int64_t OCTGroupWrittenNowMs(void)
 {
     NSString *home = NSHomeDirectory();
     for (OCTMessageAbstract *message in messages) {
-        // KHANDAQ (task 31, docs/AUTO-DELETE.md section 7; the audit of MSG-34, 2h): a file still going stops at its
-        // end, as the desktop and Android stop it: one of ours, sent or waiting in the queue, is called off; one of a
-        // member that still comes stops coming here, as Cancel stops it. Nothing is sent to the group.
-        OCTMessageFile *file = message.isInvalidated ? nil : message.messageFile;
-        NSString *msgIdHex = file.groupMsgIdHashHex;
-        if (msgIdHex.length > 0 && chat && ! chat.isInvalidated) {
-            [self setupFileTransferIfNeeded];
-            if ([message isOutgoing]) {
-                [self.fileTransfer cancelSendForMsgIdHex:msgIdHex];
-            }
-            else if (file.fileType == OCTMessageFileTypeWaitingConfirmation || file.fileType == OCTMessageFileTypeLoading) {
-                [self.fileTransfer stopIncomingFileWithGroupNumber:(uint32_t)chat.groupNumber msgIdHex:msgIdHex];
-            }
-        }
+        [self stopGroupFileOfMessage:message inChat:chat];
         NSString *path = message.isInvalidated ? nil : [message.messageFile filePath];
         // KHANDAQ (16.12.2026): only a file inside the app's home (removableFileAtPath:home:).
         if ([OCTSubmanagerGroupsImpl removableFileAtPath:path home:home]) {

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">%2$d میں سے مرحلہ %1$d</string>
     <string name="air_first_name_title">ہم آپ کو کیا کہہ کر پکاریں</string>
+    <string name="air_first_new_profile">نئی پروفائل</string>
     <string name="air_first_name_body">یہ نام صرف وہ لوگ دیکھیں گے جنہیں آپ شامل کریں گے۔</string>
     <string name="air_first_name_placeholder">نام</string>
     <string name="air_first_name_first">پہلے نام لکھیں۔</string>

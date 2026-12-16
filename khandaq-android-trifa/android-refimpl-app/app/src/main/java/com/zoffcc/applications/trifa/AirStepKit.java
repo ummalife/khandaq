@@ -27,6 +27,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.core.view.ViewCompat;
@@ -53,13 +54,15 @@ final class AirStepKit
     // ---- the steps ----
 
     /**
-     * The three short bars in the header; the bars before the current one are filled, and the current one
-     * fills when its page has come in. TalkBack reads "Step 2 of 3".
+     * The short bars of the steps over a page, and beside them the words "Step 1 of 2" (redesign v2, as the kit's
+     * pages show them); the bars before the current one are filled, and the current one fills when its page has
+     * come in. TalkBack reads the words once, for the whole.
      */
     @SuppressLint("ViewConstructor")
     static final class Progress extends LinearLayout
     {
         private final View[] fills;
+        private final TextView words;
         private final int steps;
         private int shownStep = 0;
 
@@ -77,9 +80,9 @@ final class AirStepKit
             for (int i = 0; i < steps; i++)
             {
                 final android.widget.FrameLayout track = new android.widget.FrameLayout(context);
-                track.setBackground(bar(context, R.color.kq_line_strong));
+                track.setBackground(bar(context, R.color.kq_line));
                 final View fill = new View(context);
-                fill.setBackground(bar(context, R.color.kq_ink));
+                fill.setBackground(bar(context, R.color.kq_accent));
                 fill.setPivotX(0f);
                 track.addView(fill, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -91,6 +94,13 @@ final class AirStepKit
                 addView(track, params);
                 fills[i] = fill;
             }
+            words = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_CaptionMedium, R.color.kq_accent);
+            words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final LayoutParams wordsParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
+            wordsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            addView(words, wordsParams);
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_space_24));
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
 
@@ -102,7 +112,9 @@ final class AirStepKit
         {
             final boolean grow = animate && step > shownStep;
             shownStep = step;
-            setContentDescription(getContext().getString(R.string.air_first_step_format, step, steps));
+            final String said = getContext().getString(R.string.air_first_step_format, step, steps);
+            words.setText(said);
+            setContentDescription(said);
             for (int i = 0; i < steps; i++)
             {
                 final View fill = fills[i];
@@ -199,6 +211,33 @@ final class AirStepKit
             {
                 toggle = null;
             }
+        }
+
+        /**
+         * KHANDAQ (redesign v2): the field of a page as the kit draws it, a surface of the form radius at least 52dp
+         * high, an accent edge while it is typed in; a quiet glyph at its end for a field that is not a password
+         * (the pencil of a name), a picture only. The field of a sheet keeps the input frame.
+         */
+        LineField pageLook(@DrawableRes final int endGlyph)
+        {
+            final Resources res = getResources();
+            setBackgroundResource(R.drawable.air_bg_page_field);
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_page_field));
+            final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
+            edit.setPaddingRelative(side, edit.getPaddingTop(), toggle == null ? side : 0, edit.getPaddingBottom());
+            if (toggle == null && endGlyph != 0)
+            {
+                final ImageView glyph = new ImageView(getContext());
+                glyph.setImageResource(endGlyph);
+                ImageViewCompat.setImageTintList(glyph, android.content.res.ColorStateList.valueOf(
+                        AirUi.color(getContext(), R.color.kq_ink_2)));
+                glyph.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+                final LayoutParams params = new LayoutParams(size, size);
+                params.setMarginEnd(side);
+                addView(glyph, params);
+            }
+            return this;
         }
 
         String text()
@@ -323,8 +362,25 @@ final class AirStepKit
         MainBar(final Activity activity, final CharSequence label, final Runnable onTap)
         {
             this(AirScreenKit.button(activity, label, true), AirScreenKit.note(activity, ""), label);
-            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
             button.setMaxLines(2);
+            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
+            place(bottom, 0, onTap);
+            bottom.setVisibility(View.VISIBLE);
+        }
+
+        /**
+         * KHANDAQ (redesign v2): the main action inside a page, under its fields as the kit's pages have it: the
+         * accent button, and under it why it waits. It joins the page's column after what is there already.
+         */
+        MainBar(final LinearLayout page, final CharSequence label, final int topMargin, final Runnable onTap)
+        {
+            this(AirScreenKit.accentButton(page.getContext(), label, 0), AirScreenKit.note(page.getContext(), ""),
+                 label);
+            place(page, topMargin, onTap);
+        }
+
+        private void place(final LinearLayout column, final int topMargin, final Runnable onTap)
+        {
             button.setOnClickListener(v -> {
                 if (!busy)
                 {
@@ -332,11 +388,12 @@ final class AirStepKit
                 }
             });
             why.setGravity(Gravity.CENTER_HORIZONTAL);
-            bottom.addView(button, AirScreenKit.matchWidth());
+            final LinearLayout.LayoutParams buttonParams = AirScreenKit.matchWidth();
+            buttonParams.topMargin = topMargin;
+            column.addView(button, buttonParams);
             final LinearLayout.LayoutParams whyParams = AirScreenKit.matchWidth();
-            whyParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
-            bottom.addView(why, whyParams);
-            bottom.setVisibility(View.VISIBLE);
+            whyParams.topMargin = column.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
+            column.addView(why, whyParams);
             ViewCompat.setAccessibilityDelegate(button, new androidx.core.view.AccessibilityDelegateCompat()
             {
                 @Override

@@ -61,14 +61,16 @@ public class AirFirstPhotoTest
     }
 
     @Test
-    public void the_tile_stands_at_the_start_of_the_name_and_offers_the_pick_and_crop_of_you()
+    public void the_tile_stands_over_the_name_and_offers_the_pick_and_crop_of_you()
     {
         final String first = read(JAVA + "AirFirstLaunchActivity.java");
         final String page = method(first, "private View buildNamePage()");
-        final int tile = page.indexOf("nameRow.addView(photoButton,");
+        // Redesign v2: the photo over the title, centred, with the camera that changes it; the name under them.
+        final int tile = page.indexOf("page.addView(AirScreenKit.centred(photoButton,");
         assertTrue(tile > 0);
-        assertTrue(page.indexOf("nameRow.addView(nameField, nameParams);") > tile);
-        assertTrue(page.contains("page.addView(nameRow, spaced(R.dimen.kq_space_24));"));
+        assertTrue(page.indexOf("AirScreenKit.pageTitle(this, getString(R.string.air_first_name_title))") > tile);
+        assertTrue(page.indexOf("page.addView(nameField, spaced(R.dimen.kq_space_8));") > tile);
+        assertTrue(page.contains("photoButton.addView(AirScreenKit.photoAction(this, R.drawable.kq_ic_camera),"));
         assertTrue(page.contains("photoButton.setOnClickListener(v -> offerPhoto());"));
         assertTrue(page.contains("AirUi.markAsButton(photoButton);"));
         // Empty, a quiet plus; with a photo, the photo, and TalkBack hears which.

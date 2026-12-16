@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Крок %1$d з %2$d</string>
     <string name="air_first_name_title">Як до вас звертатися</string>
+    <string name="air_first_new_profile">Новий профіль</string>
     <string name="air_first_name_body">Це ім’я бачитимуть лише люди, яких ви додасте.</string>
     <string name="air_first_name_placeholder">Ім’я</string>
     <string name="air_first_name_first">Спершу введіть ім’я.</string>

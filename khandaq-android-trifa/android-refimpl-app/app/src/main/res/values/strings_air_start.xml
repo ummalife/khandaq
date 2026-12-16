@@ -3,6 +3,7 @@
     <!-- First launch, sign-in and moving a profile in (redesign stage 4, E19 and E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
     <string name="air_first_step_format">Step %1$d of %2$d</string>
     <string name="air_first_name_title">What should we call you</string>
+    <string name="air_first_new_profile">New profile</string>
     <string name="air_first_name_body">Only the people you add will see this name.</string>
     <string name="air_first_name_placeholder">Name</string>
     <string name="air_first_name_first">Type a name first.</string>

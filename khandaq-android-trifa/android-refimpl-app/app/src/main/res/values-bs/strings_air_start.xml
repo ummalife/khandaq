@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Korak %1$d od %2$d</string>
     <string name="air_first_name_title">Kako da vas zovemo</string>
+    <string name="air_first_new_profile">Novi profil</string>
     <string name="air_first_name_body">Ovo ime će vidjeti samo ljudi koje dodate.</string>
     <string name="air_first_name_placeholder">Ime</string>
     <string name="air_first_name_first">Prvo upišite ime.</string>

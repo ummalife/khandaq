@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">قەدەم %1$d / %2$d</string>
     <string name="air_first_name_title">سىزنى قانداق ئاتايلى</string>
+    <string name="air_first_new_profile">يېڭى ئارخىپ</string>
     <string name="air_first_name_body">بۇ ئىسىمنى پەقەت سىز قوشقان كىشىلەرلا كۆرىدۇ.</string>
     <string name="air_first_name_placeholder">ئىسىم</string>
     <string name="air_first_name_first">ئالدى بىلەن ئىسىم يېزىڭ.</string>

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ګام %1$d له %2$d څخه</string>
     <string name="air_first_name_title">تاسو ته په کوم نوم غږ وکړو</string>
+    <string name="air_first_new_profile">نوی پروفایل</string>
     <string name="air_first_name_body">دا نوم به یوازې هغه خلک وویني چې تاسو یې زیاتوئ.</string>
     <string name="air_first_name_placeholder">نوم</string>
     <string name="air_first_name_first">لومړی یو نوم ولیکئ.</string>

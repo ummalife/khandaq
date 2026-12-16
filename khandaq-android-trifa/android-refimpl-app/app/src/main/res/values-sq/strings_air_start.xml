@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Hapi %1$d nga %2$d</string>
     <string name="air_first_name_title">Si t’ju thërrasim</string>
+    <string name="air_first_new_profile">Profil i ri</string>
     <string name="air_first_name_body">Këtë emër do ta shohin vetëm njerëzit që shtoni.</string>
     <string name="air_first_name_placeholder">Emri</string>
     <string name="air_first_name_first">Shkruani më parë një emër.</string>

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">قدم %2$d مان %1$d</string>
     <string name="air_first_name_title">اوهان کي ڇا سڏيون</string>
+    <string name="air_first_new_profile">نئون پروفائل</string>
     <string name="air_first_name_body">هي نالو صرف اهي ماڻهو ڏسندا جن کي اوهان شامل ڪندا.</string>
     <string name="air_first_name_placeholder">نالو</string>
     <string name="air_first_name_first">پهريان نالو لکو.</string>

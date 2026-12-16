@@ -25,7 +25,6 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
@@ -47,7 +46,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
 {
     private static final String TAG = "trifa.AirIdReady";
     private static final long POLL_MS = 250;
-    private static final int STEPS = 3;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<View> groups = new ArrayList<>();
@@ -146,13 +144,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             actionBar.setDisplayHomeAsUpEnabled(false);
             actionBar.setTitle(null);
         }
-        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
-        final AirStepKit.Progress progress = new AirStepKit.Progress(this, STEPS);
-        toolbar.addView(progress, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                           ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        progress.show(STEPS - 1, false);
-        progress.show(STEPS, savedInstanceState == null);
-
         final Resources res = getResources();
         column.addView(AirStepKit.header(this, getString(R.string.air_first_id_title),
                                          getString(R.string.air_first_id_body)), AirScreenKit.matchWidth());

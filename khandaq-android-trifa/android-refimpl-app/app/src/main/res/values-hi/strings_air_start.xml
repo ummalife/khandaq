@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">%2$d में से चरण %1$d</string>
     <string name="air_first_name_title">आपको किस नाम से बुलाएँ</string>
+    <string name="air_first_new_profile">नई प्रोफ़ाइल</string>
     <string name="air_first_name_body">यह नाम सिर्फ़ वही लोग देखेंगे जिन्हें आप जोड़ेंगे।</string>
     <string name="air_first_name_placeholder">नाम</string>
     <string name="air_first_name_first">पहले नाम लिखें।</string>

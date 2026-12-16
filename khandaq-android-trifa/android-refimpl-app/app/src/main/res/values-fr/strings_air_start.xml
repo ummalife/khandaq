@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Étape %1$d sur %2$d</string>
     <string name="air_first_name_title">Comment vous appeler</string>
+    <string name="air_first_new_profile">Nouveau profil</string>
     <string name="air_first_name_body">Seules les personnes que vous ajoutez verront ce nom.</string>
     <string name="air_first_name_placeholder">Nom</string>
     <string name="air_first_name_first">Saisissez d’abord un nom.</string>

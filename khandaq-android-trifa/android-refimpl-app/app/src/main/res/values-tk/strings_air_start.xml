@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Ädim %1$d / %2$d</string>
     <string name="air_first_name_title">Size nähili ýüzlenmeli</string>
+    <string name="air_first_new_profile">Täze profil</string>
     <string name="air_first_name_body">Bu ady diňe siziň goşan adamlaryňyz görer.</string>
     <string name="air_first_name_placeholder">At</string>
     <string name="air_first_name_first">Ilki at ýazyň.</string>

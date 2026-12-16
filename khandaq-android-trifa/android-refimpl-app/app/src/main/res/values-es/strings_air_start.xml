@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Paso %1$d de %2$d</string>
     <string name="air_first_name_title">¿Cómo te llamamos?</string>
+    <string name="air_first_new_profile">Nuevo perfil</string>
     <string name="air_first_name_body">Solo las personas que añadas verán este nombre.</string>
     <string name="air_first_name_placeholder">Nombre</string>
     <string name="air_first_name_first">Primero escribe un nombre.</string>

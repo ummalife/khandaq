@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Stap %1$d van %2$d</string>
     <string name="air_first_name_title">Hoe mogen we je noemen</string>
+    <string name="air_first_new_profile">Nieuw profiel</string>
     <string name="air_first_name_body">Alleen de mensen die je toevoegt, zien deze naam.</string>
     <string name="air_first_name_placeholder">Naam</string>
     <string name="air_first_name_first">Typ eerst een naam.</string>

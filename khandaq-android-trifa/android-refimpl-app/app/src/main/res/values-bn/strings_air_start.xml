@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ধাপ %1$d/%2$d</string>
     <string name="air_first_name_title">আপনাকে কী নামে ডাকব</string>
+    <string name="air_first_new_profile">নতুন প্রোফাইল</string>
     <string name="air_first_name_body">শুধু আপনি যাঁদের যোগ করবেন, তাঁরাই এই নাম দেখবেন।</string>
     <string name="air_first_name_placeholder">নাম</string>
     <string name="air_first_name_first">আগে একটি নাম লিখুন।</string>

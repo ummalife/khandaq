@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Langkah %1$d daripada %2$d</string>
     <string name="air_first_name_title">Apakah nama panggilan anda</string>
+    <string name="air_first_new_profile">Profil baharu</string>
     <string name="air_first_name_body">Hanya orang yang anda tambah akan melihat nama ini.</string>
     <string name="air_first_name_placeholder">Nama</string>
     <string name="air_first_name_first">Taip nama dahulu.</string>

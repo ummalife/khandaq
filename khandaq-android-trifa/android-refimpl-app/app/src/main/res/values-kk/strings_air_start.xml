@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Қадам: %1$d / %2$d</string>
     <string name="air_first_name_title">Сізді қалай атаймыз</string>
+    <string name="air_first_new_profile">Жаңа профиль</string>
     <string name="air_first_name_body">Бұл атты тек сіз қосқан адамдар көреді.</string>
     <string name="air_first_name_placeholder">Аты</string>
     <string name="air_first_name_first">Алдымен атыңызды жазыңыз.</string>

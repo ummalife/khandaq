@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ステップ%1$d/%2$d</string>
     <string name="air_first_name_title">お名前を教えてください</string>
+    <string name="air_first_new_profile">新しいプロファイル</string>
     <string name="air_first_name_body">この名前は、あなたが追加した人にだけ表示されます。</string>
     <string name="air_first_name_placeholder">名前</string>
     <string name="air_first_name_first">まず名前を入力してください。</string>

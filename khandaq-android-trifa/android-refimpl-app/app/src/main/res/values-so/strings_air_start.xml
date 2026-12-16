@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Tallaabada %1$d ee %2$d</string>
     <string name="air_first_name_title">Maxaan kugu magacaabnaa</string>
+    <string name="air_first_new_profile">Profile cusub</string>
     <string name="air_first_name_body">Magacan waxaa arki doona oo keliya dadka aad ku darto.</string>
     <string name="air_first_name_placeholder">Magac</string>
     <string name="air_first_name_first">Marka hore qor magac.</string>

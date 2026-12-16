@@ -55,7 +55,7 @@ public class AirHeaderRuleTest
         final String frame = read(JAVA + "AirScreenActivity.java");
         assertTrue(frame.contains("if (!headerRule())\n        {\n            toolbar.setBackgroundColor("
                                   + "AirUi.color(this, R.color.kq_bg));"));
-        for (final String open : new String[]{"AirFirstLaunchActivity", "AirIdReadyActivity", "CheckPasswordActivity"})
+        for (final String open : new String[]{"AirIdReadyActivity", "CheckPasswordActivity"})
         {
             assertTrue(open, read(JAVA + open + ".java").contains(
                     "protected boolean headerRule()\n    {\n        return false;\n    }"));
@@ -64,7 +64,8 @@ public class AirHeaderRuleTest
         assertTrue(pin.contains("protected boolean headerRule()\n    {\n        return !isUnlockIntent();\n    }"));
         assertTrue("the lock's ground runs under the clear system bars",
                    pin.contains("findViewById(android.R.id.content).setBackgroundColor(ground);"));
-        for (final String kept : new String[]{"AirNewContactActivity", "AirNewGroupActivity", "AirNetworkActivity",
+        for (final String kept : new String[]{"AirFirstLaunchActivity", "AirNewContactActivity", "AirNewGroupActivity",
+                                              "AirNetworkActivity",
                                               "AirBlockedActivity", "AirGroupDossierActivity", "GroupInfoActivity",
                                               "GroupPeerInfoActivity", "ProfileDetailsActivity",
                                               "ChangePasswordActivity", "Aboutpage"})

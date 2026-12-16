@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Gava %1$d ji %2$d</string>
     <string name="air_first_name_title">Em ji we re çi bibêjin</string>
+    <string name="air_first_new_profile">Profîla nû</string>
     <string name="air_first_name_body">Tenê kesên ku hûn zêde dikin dê vî navî bibînin.</string>
     <string name="air_first_name_placeholder">Nav</string>
     <string name="air_first_name_first">Pêşî navekî binivîsin.</string>

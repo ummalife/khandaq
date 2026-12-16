@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Mataki %1$d cikin %2$d</string>
     <string name="air_first_name_title">Da wane suna za mu kira ku</string>
+    <string name="air_first_new_profile">Sabon bayanan martaba</string>
     <string name="air_first_name_body">Mutanen da kuka ƙara ne kaɗai za su ga wannan suna.</string>
     <string name="air_first_name_placeholder">Suna</string>
     <string name="air_first_name_first">Ku fara rubuta suna.</string>

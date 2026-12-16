@@ -310,6 +310,29 @@ final class AirScreenKit
         return tile;
     }
 
+    /**
+     * The round action on a photo (the camera that changes it), as the kit draws it: its glyph in on-accent on the
+     * action colour, ringed with the page's ground so it stands off the photo. A picture only: the photo's button
+     * says what a tap does.
+     */
+    static FrameLayout photoAction(final Context context, @DrawableRes final int glyph)
+    {
+        final Resources res = context.getResources();
+        final FrameLayout badge = new FrameLayout(context);
+        final GradientDrawable round = new GradientDrawable();
+        round.setShape(GradientDrawable.OVAL);
+        round.setColor(AirUi.color(context, R.color.kq_accent));
+        round.setStroke(res.getDimensionPixelSize(R.dimen.air_photo_action_ring), AirUi.color(context, R.color.kq_bg));
+        badge.setBackground(round);
+        final ImageView image = new ImageView(context);
+        image.setImageResource(glyph);
+        ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, R.color.kq_on_accent)));
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        badge.addView(image, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return badge;
+    }
+
     /** The hero tile in a line of its own, centred, at its size. */
     static View centred(final View view, final int width, final int height)
     {

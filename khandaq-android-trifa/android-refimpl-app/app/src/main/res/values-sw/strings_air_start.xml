@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Hatua %1$d kati ya %2$d</string>
     <string name="air_first_name_title">Tukuite jina gani</string>
+    <string name="air_first_new_profile">Wasifu mpya</string>
     <string name="air_first_name_body">Watu utakaowaongeza pekee ndio wataona jina hili.</string>
     <string name="air_first_name_placeholder">Jina</string>
     <string name="air_first_name_first">Andika jina kwanza.</string>

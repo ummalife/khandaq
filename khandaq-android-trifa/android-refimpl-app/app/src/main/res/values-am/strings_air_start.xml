@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ደረጃ %1$d ከ%2$d</string>
     <string name="air_first_name_title">በምን ስም እንጥራዎት</string>
+    <string name="air_first_new_profile">አዲስ መገለጫ</string>
     <string name="air_first_name_body">ይህን ስም የሚያዩት እርስዎ የሚያክሏቸው ሰዎች ብቻ ናቸው።</string>
     <string name="air_first_name_placeholder">ስም</string>
     <string name="air_first_name_first">መጀመሪያ ስም ይጻፉ።</string>

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Qadam: %1$d / %2$d</string>
     <string name="air_first_name_title">Sizni qanday chaqiraylik</string>
+    <string name="air_first_new_profile">Yangi profil</string>
     <string name="air_first_name_body">Bu ismni faqat siz qoʻshgan odamlar koʻradi.</string>
     <string name="air_first_name_placeholder">Ism</string>
     <string name="air_first_name_first">Avval ism kiriting.</string>

@@ -1,0 +1,827 @@
+#!/usr/bin/env python3
+"""The icon set of the design kit v2 (design/system/icons) in each client's format.
+
+Reads monochrome SVG icons (Lucide and the kit's own marks) and writes Android VectorDrawables, or a
+normalised SVG: one path per shape with every presentation attribute spelled out, the input for an iOS
+asset catalog or a Qt resource. design/system/build.py imports this module to write the Android
+drawables; the command line is for trying a file and for the checks. Only the standard library.
+
+Usage:
+    kit_icons.py android SVG... --out DIR [--prefix kq_ic_] [--stroke W] [--tint ?attr/kqInk] [--mirror NAME,...]
+    kit_icons.py svg SVG... --out DIR [--stroke W]
+    kit_icons.py check-kit KIT_DIR    the sources and catalog.json against an unpacked kit
+    kit_icons.py --self-test
+
+Kept: the viewBox (an origin other than 0,0 becomes a translated group), the stroke width, caps, joins
+and miter limit, the fill rule, fill and stroke opacity, presentation attributes inherited from <svg> and
+<g> (also from a style attribute), translate, scale and rotate transforms (as nested groups). Circles,
+ellipses, rectangles (rounded too), lines, polylines and polygons become paths; path data is re-written
+with every command and arc flag spelled out, since compact arc flags ("a1 1 0 011 1") read differently
+on older path parsers. A stroke width given on the command line scales every stroke of the icon by the
+ratio to the width of its <svg> element.
+
+Refused, as an error rather than a silently missing or wrongly coloured line: any element other than
+svg, g, path, circle, ellipse, rect, line, polyline, polygon, title and desc; matrix and skew transforms;
+dashes, masks, clips, filters, markers; and any colour but the ink (currentColor or black), because the
+clients tint these icons and a second colour would be tinted away.
+"""
+
+import argparse
+import json
+import math
+import re
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+SVG_NS = "{http://www.w3.org/2000/svg}"
+INK = "#FF000000"
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+ICONS_DIR = ROOT / "design" / "system" / "icons"
+CATALOG = ICONS_DIR / "catalog.json"
+
+# The presentation attributes a child takes from its <svg> or <g>, with the SVG defaults.
+INHERITED = {
+    "fill": "black",
+    "stroke": "none",
+    "stroke-width": "1",
+    "stroke-linecap": "butt",
+    "stroke-linejoin": "miter",
+    "stroke-miterlimit": "4",
+    "fill-rule": "nonzero",
+    "fill-opacity": "1",
+    "stroke-opacity": "1",
+}
+# Attributes with no VectorDrawable equivalent: present with any value but these, they are an error.
+UNSUPPORTED = {
+    "stroke-dasharray": {"none"},
+    "stroke-dashoffset": {"0"},
+    "clip-path": {"none"},
+    "mask": {"none"},
+    "filter": {"none"},
+    "marker-start": {"none"},
+    "marker-mid": {"none"},
+    "marker-end": {"none"},
+    "vector-effect": {"none"},
+    "paint-order": {"normal"},
+}
+SHAPES = {"path", "circle", "ellipse", "rect", "line", "polyline", "polygon"}
+IGNORED = {"title", "desc"}
+CAPS = {"butt": "butt", "round": "round", "square": "square"}
+JOINS = {"miter": "miter", "round": "round", "bevel": "bevel"}
+INK_NAMES = {"currentcolor", "black", "#000", "#000000", "#ff000000"}
+
+ARITY = {"m": 2, "z": 0, "l": 2, "h": 1, "v": 1, "c": 6, "s": 4, "q": 4, "t": 2, "a": 7}
+NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+SEPARATORS = " \t\r\n,"
+TRANSFORM = re.compile(r"\s*([a-zA-Z]+)\s*\(([^)]*)\)\s*,?")
+
+
+class IconError(Exception):
+    """An icon this converter cannot draw faithfully."""
+
+
+# ---- numbers and path data -----------------------------------------------------------------------
+
+def num(value):
+    """A number as path data and XML want it: no exponent, at most four decimals, no trailing zeros."""
+    if not math.isfinite(value):
+        raise IconError(f"not a finite number: {value}")
+    text = f"{value:.4f}".rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
+
+
+def parse_path(data):
+    """[(command, [numbers])] for SVG path data, one entry per command, implicit repeats made explicit."""
+    commands = []
+    i, size = 0, len(data)
+    command = None
+
+    def skip(position):
+        while position < size and data[position] in SEPARATORS:
+            position += 1
+        return position
+
+    i = skip(i)
+    while i < size:
+        if data[i].isalpha():
+            command = data[i]
+            if command.lower() not in ARITY:
+                raise IconError(f"unknown path command {command!r} in {data[:40]!r}")
+            i = skip(i + 1)
+            if command in "Zz":
+                commands.append((command, []))
+                continue
+        elif command is None or command in "Zz":
+            raise IconError(f"path data without a command at {i}: {data[:40]!r}")
+        arity = ARITY[command.lower()]
+        values = []
+        for index in range(arity):
+            i = skip(i)
+            if command in "Aa" and index in (3, 4):
+                if i >= size or data[i] not in "01":
+                    raise IconError(f"arc flag must be 0 or 1 at {i}: {data[:40]!r}")
+                values.append(float(data[i]))
+                i += 1
+                continue
+            match = NUMBER.match(data, i)
+            if not match:
+                raise IconError(f"expected a number at {i}: {data[:40]!r}")
+            values.append(float(match.group()))
+            i = match.end()
+        commands.append((command, values))
+        # A moveto followed by more pairs draws lines to them.
+        if command == "M":
+            command = "L"
+        elif command == "m":
+            command = "l"
+        i = skip(i)
+    if commands and commands[0][0] not in "Mm":
+        raise IconError(f"path data must start with a moveto: {data[:40]!r}")
+    # The first moveto of a path is absolute even when written "m" (its other pairs stay relative); spelled
+    # "M", the path keeps its place when it is joined to the end of another one.
+    if commands and commands[0][0] == "m":
+        commands[0] = ("M", commands[0][1])
+    return commands
+
+
+def write_path(commands):
+    return "".join(command + " ".join(num(value) for value in values) for command, values in commands)
+
+
+def normalise_path(data):
+    return write_path(parse_path(data))
+
+
+# ---- shapes -----------------------------------------------------------------------------------------
+
+def length(attributes, key, default=None):
+    value = attributes.get(key)
+    if value is None:
+        if default is None:
+            raise IconError(f"missing attribute {key}")
+        return default
+    value = value.strip()
+    if value.endswith("px"):
+        value = value[:-2]
+    try:
+        return float(value)
+    except ValueError:
+        raise IconError(f"{key}={value!r} is not a plain number") from None
+
+
+def points(text):
+    values = [float(match.group()) for match in NUMBER.finditer(text or "")]
+    if len(values) < 4 or len(values) % 2:
+        raise IconError(f"points need two or more coordinate pairs: {text!r}")
+    return list(zip(values[0::2], values[1::2]))
+
+
+def ellipse_path(cx, cy, rx, ry):
+    """Four quarter arcs from the rightmost point, clockwise on screen, as SVG draws a circle."""
+    arc = [rx, ry, 0, 0, 1]
+    return write_path([
+        ("M", [cx + rx, cy]),
+        ("A", arc + [cx, cy + ry]),
+        ("A", arc + [cx - rx, cy]),
+        ("A", arc + [cx, cy - ry]),
+        ("A", arc + [cx + rx, cy]),
+        ("Z", []),
+    ])
+
+
+def rect_path(x, y, w, h, rx, ry):
+    """The outline of a rectangle as the SVG specification draws it, rounded corners included."""
+    if rx <= 0 or ry <= 0:
+        return write_path([("M", [x, y]), ("H", [x + w]), ("V", [y + h]), ("H", [x]), ("Z", [])])
+    arc = [rx, ry, 0, 0, 1]
+    return write_path([
+        ("M", [x + rx, y]),
+        ("H", [x + w - rx]),
+        ("A", arc + [x + w, y + ry]),
+        ("V", [y + h - ry]),
+        ("A", arc + [x + w - rx, y + h]),
+        ("H", [x + rx]),
+        ("A", arc + [x, y + h - ry]),
+        ("V", [y + ry]),
+        ("A", arc + [x + rx, y]),
+        ("Z", []),
+    ])
+
+
+def shape_path(tag, attributes):
+    if tag == "path":
+        return normalise_path(attributes.get("d", ""))
+    if tag == "circle":
+        r = length(attributes, "r")
+        return ellipse_path(length(attributes, "cx", 0.0), length(attributes, "cy", 0.0), r, r)
+    if tag == "ellipse":
+        return ellipse_path(length(attributes, "cx", 0.0), length(attributes, "cy", 0.0),
+                            length(attributes, "rx"), length(attributes, "ry"))
+    if tag == "rect":
+        w, h = length(attributes, "width"), length(attributes, "height")
+        rx = attributes.get("rx")
+        ry = attributes.get("ry")
+        rx = float(rx) if rx not in (None, "auto") else None
+        ry = float(ry) if ry not in (None, "auto") else None
+        rx, ry = (rx if rx is not None else ry or 0.0), (ry if ry is not None else rx or 0.0)
+        return rect_path(length(attributes, "x", 0.0), length(attributes, "y", 0.0), w, h,
+                         min(rx, w / 2), min(ry, h / 2))
+    if tag == "line":
+        return write_path([("M", [length(attributes, "x1", 0.0), length(attributes, "y1", 0.0)]),
+                           ("L", [length(attributes, "x2", 0.0), length(attributes, "y2", 0.0)])])
+    pairs = points(attributes.get("points"))
+    commands = [("M", list(pairs[0]))] + [("L", list(pair)) for pair in pairs[1:]]
+    if tag == "polygon":
+        commands.append(("Z", []))
+    return write_path(commands)
+
+
+# ---- the icon tree ----------------------------------------------------------------------------------
+
+class Shape:
+    """One painted path: its data and its paint, in the icon's own units."""
+
+    def __init__(self, data, style):
+        self.data = data
+        self.style = style
+
+
+class Group:
+    """Children under one transform; the transform is (kind, values) or None."""
+
+    def __init__(self, transform, children):
+        self.transform = transform
+        self.children = children
+
+
+class Icon:
+    def __init__(self, name, view_box, stroke, root):
+        self.name = name
+        self.view_box = view_box
+        # The width of the <svg> element's stroke: the reference a requested width scales from.
+        self.stroke = stroke
+        self.root = root
+
+    def shapes(self):
+        stack = [self.root]
+        while stack:
+            node = stack.pop()
+            if isinstance(node, Shape):
+                yield node
+            else:
+                stack.extend(reversed(node.children))
+
+
+def local(tag):
+    return tag[len(SVG_NS):] if tag.startswith(SVG_NS) else tag
+
+
+def declared(element):
+    """The element's attributes with its style declarations over them, as CSS has it."""
+    attributes = {local(key): value for key, value in element.attrib.items()}
+    for declaration in attributes.pop("style", "").split(";"):
+        if ":" in declaration:
+            key, value = declaration.split(":", 1)
+            attributes[key.strip()] = value.strip()
+    return attributes
+
+
+def paint(value, where):
+    value = value.strip()
+    if value.lower() == "none":
+        return False
+    if value.lower() in INK_NAMES:
+        return True
+    raise IconError(f"{where}: colour {value!r}; icons are drawn in one ink (currentColor) and tinted")
+
+
+def opacity(value, where):
+    try:
+        number = float(value)
+    except ValueError:
+        raise IconError(f"{where}: opacity {value!r} is not a number") from None
+    if not 0 <= number <= 1:
+        raise IconError(f"{where}: opacity {value!r} out of 0..1")
+    return number
+
+
+def resolve_style(inherited, where):
+    style = {
+        "fill": paint(inherited["fill"], where),
+        "stroke": paint(inherited["stroke"], where),
+        "width": length(inherited, "stroke-width"),
+        "cap": CAPS.get(inherited["stroke-linecap"]),
+        "join": JOINS.get(inherited["stroke-linejoin"]),
+        "miter": length(inherited, "stroke-miterlimit"),
+        "even_odd": inherited["fill-rule"] == "evenodd",
+        "fill_alpha": opacity(inherited["fill-opacity"], where) * inherited["opacity"],
+        "stroke_alpha": opacity(inherited["stroke-opacity"], where) * inherited["opacity"],
+    }
+    if style["cap"] is None:
+        raise IconError(f"{where}: stroke-linecap {inherited['stroke-linecap']!r}")
+    if style["join"] is None:
+        raise IconError(f"{where}: stroke-linejoin {inherited['stroke-linejoin']!r}")
+    if inherited["fill-rule"] not in ("nonzero", "evenodd"):
+        raise IconError(f"{where}: fill-rule {inherited['fill-rule']!r}")
+    return style
+
+
+def parse_transform(text, where):
+    """[(kind, values)] in document order: the first is the outermost group."""
+    result = []
+    position = 0
+    text = text.strip()
+    while position < len(text):
+        match = TRANSFORM.match(text, position)
+        if not match:
+            raise IconError(f"{where}: transform {text!r}")
+        kind = match.group(1)
+        values = [float(item.group()) for item in NUMBER.finditer(match.group(2))]
+        if kind == "translate" and len(values) in (1, 2):
+            result.append(("translate", values + [0.0] * (2 - len(values))))
+        elif kind == "scale" and len(values) in (1, 2):
+            result.append(("scale", values if len(values) == 2 else values * 2))
+        elif kind == "rotate" and len(values) in (1, 3):
+            result.append(("rotate", values if len(values) == 3 else values + [0.0, 0.0]))
+        else:
+            raise IconError(f"{where}: transform {kind}({match.group(2)}) has no VectorDrawable group")
+        position = match.end()
+    return result
+
+
+def build(element, inherited, where):
+    """The element as a Shape or a Group, or None for a title or a description."""
+    tag = local(element.tag)
+    if tag in IGNORED:
+        return None
+    if tag not in SHAPES and tag != "g":
+        raise IconError(f"{where}: <{tag}> cannot be drawn by a VectorDrawable")
+    attributes = declared(element)
+    for key, allowed in UNSUPPORTED.items():
+        if key in attributes and attributes[key].strip() not in allowed:
+            raise IconError(f"{where}: {key}={attributes[key]!r} has no VectorDrawable equivalent")
+    mine = dict(inherited)
+    for key in INHERITED:
+        if key in attributes:
+            mine[key] = attributes[key]
+    mine["opacity"] = inherited["opacity"] * opacity(attributes.get("opacity", "1"), where)
+    if tag == "g":
+        node = Group(None, [child for child in (build(item, mine, where) for item in element) if child])
+    else:
+        node = Shape(shape_path(tag, attributes), resolve_style(mine, f"{where} <{tag}>"))
+    transforms = parse_transform(attributes.get("transform", ""), where)
+    for transform in reversed(transforms):
+        node = Group(transform, [node])
+    return node
+
+
+def load_svg(path, name=None):
+    path = Path(path)
+    name = name or path.stem
+    try:
+        root = ET.parse(path).getroot()
+    except ET.ParseError as error:
+        raise IconError(f"{path.name}: {error}") from None
+    if local(root.tag) != "svg":
+        raise IconError(f"{path.name}: the root is <{local(root.tag)}>, not <svg>")
+    attributes = declared(root)
+    box = [float(item.group()) for item in NUMBER.finditer(attributes.get("viewBox", ""))]
+    if len(box) != 4:
+        box = [0.0, 0.0, length(attributes, "width"), length(attributes, "height")]
+    if box[2] <= 0 or box[3] <= 0:
+        raise IconError(f"{path.name}: viewBox {box}")
+    for key, allowed in UNSUPPORTED.items():
+        if key in attributes and attributes[key].strip() not in allowed:
+            raise IconError(f"{path.name}: {key}={attributes[key]!r} has no VectorDrawable equivalent")
+    inherited = dict(INHERITED)
+    for key in INHERITED:
+        if key in attributes:
+            inherited[key] = attributes[key]
+    inherited["opacity"] = opacity(attributes.get("opacity", "1"), path.name)
+    children = [child for child in (build(item, inherited, path.name) for item in root) if child]
+    if not children:
+        raise IconError(f"{path.name}: nothing to draw")
+    transforms = parse_transform(attributes.get("transform", ""), path.name)
+    tree = Group(None, children)
+    for transform in reversed(transforms):
+        tree = Group(transform, [tree])
+    icon = Icon(name, box, length(inherited, "stroke-width"), tree)
+    if not any(shape.style["fill"] or shape.style["stroke"] for shape in icon.shapes()):
+        raise IconError(f"{path.name}: every shape is unpainted")
+    return icon
+
+
+# ---- Android VectorDrawable -------------------------------------------------------------------------
+
+def comment_lines(comment, indent=""):
+    if not comment:
+        return []
+    if "--" in comment:
+        raise IconError("an XML comment cannot contain '--'")
+    return [f"{indent}<!-- {line} -->" if line else "" for line in comment.split("\n")]
+
+
+def path_runs(children):
+    """Adjacent unfilled shapes with the same stroke merge into one path; filled ones stay alone, so a
+    fill rule never meets another shape's outline."""
+    runs = []
+    for child in children:
+        if isinstance(child, Shape) and runs and isinstance(runs[-1], Shape) \
+                and not child.style["fill"] and not runs[-1].style["fill"] and child.style == runs[-1].style:
+            runs[-1] = Shape(runs[-1].data + child.data, child.style)
+        else:
+            runs.append(child)
+    return runs
+
+
+def vector_path(shape, scale, indent):
+    style = shape.style
+    lines = [f"{indent}<path", f'{indent}    android:pathData="{shape.data}"']
+    if style["fill"]:
+        lines.append(f'{indent}    android:fillColor="{INK}"')
+        if style["even_odd"]:
+            lines.append(f'{indent}    android:fillType="evenOdd"')
+        if style["fill_alpha"] < 1:
+            lines.append(f'{indent}    android:fillAlpha="{num(style["fill_alpha"])}"')
+    if style["stroke"] and style["width"] > 0:
+        lines.append(f'{indent}    android:strokeColor="{INK}"')
+        lines.append(f'{indent}    android:strokeWidth="{num(style["width"] * scale)}"')
+        if style["stroke_alpha"] < 1:
+            lines.append(f'{indent}    android:strokeAlpha="{num(style["stroke_alpha"])}"')
+        lines.append(f'{indent}    android:strokeLineCap="{style["cap"]}"')
+        lines.append(f'{indent}    android:strokeLineJoin="{style["join"]}"')
+        if style["join"] == "miter" and style["miter"] != 4:
+            lines.append(f'{indent}    android:strokeMiterLimit="{num(style["miter"])}"')
+    lines[-1] += " />"
+    return lines
+
+
+def group_attributes(transform):
+    kind, values = transform
+    if kind == "translate":
+        return [f'android:translateX="{num(values[0])}"', f'android:translateY="{num(values[1])}"']
+    if kind == "scale":
+        return [f'android:scaleX="{num(values[0])}"', f'android:scaleY="{num(values[1])}"']
+    return [f'android:rotation="{num(values[0])}"', f'android:pivotX="{num(values[1])}"',
+            f'android:pivotY="{num(values[2])}"']
+
+
+def vector_nodes(group, scale, indent):
+    lines = []
+    for child in path_runs(group.children):
+        if isinstance(child, Shape):
+            if child.style["fill"] or (child.style["stroke"] and child.style["width"] > 0):
+                lines += vector_path(child, scale, indent)
+            continue
+        inner = vector_nodes(child, scale, indent + "    ")
+        if child.transform is None:
+            lines += [line[4:] if line.startswith(indent + "    ") else line for line in inner]
+            continue
+        attributes = group_attributes(child.transform)
+        lines.append(f"{indent}<group " + f"\n{indent}    ".join(attributes) + ">")
+        lines += inner
+        lines.append(f"{indent}</group>")
+    return lines
+
+
+def stroke_scale(icon, stroke):
+    if stroke is None:
+        return 1.0
+    if stroke <= 0 or icon.stroke <= 0:
+        raise IconError(f"{icon.name}: cannot scale a stroke of {icon.stroke} to {stroke}")
+    return stroke / icon.stroke
+
+
+def vector_drawable(icon, stroke=None, tint=None, mirrored=False, comment=None, size_dp=None):
+    """The icon as an Android VectorDrawable: drawn in black, tinted by `tint` (a colour, ?attr or
+    @color) unless the view tints it, mirrored in right-to-left layouts when `mirrored`."""
+    if tint is not None and not re.fullmatch(r"\?attr/[A-Za-z0-9_]+|@(android:)?color/[A-Za-z0-9_]+|#[0-9A-Fa-f]{6,8}",
+                                             tint):
+        raise IconError(f"tint {tint!r}: give ?attr/name, @color/name or #AARRGGBB")
+    min_x, min_y, width, height = icon.view_box
+    if size_dp is None:
+        size_w, size_h = width, height
+    else:
+        size_w = size_h = size_dp
+        if width != height:
+            size_h = size_dp * height / width
+    head = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        *comment_lines(comment),
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"',
+        f'    android:width="{num(size_w)}dp"',
+        f'    android:height="{num(size_h)}dp"',
+        f'    android:viewportWidth="{num(width)}"',
+        f'    android:viewportHeight="{num(height)}"',
+    ]
+    if tint is not None:
+        head.append(f'    android:tint="{tint}"')
+    if mirrored:
+        head.append('    android:autoMirrored="true"')
+    head[-1] += ">"
+    scale = stroke_scale(icon, stroke)
+    body_root = icon.root
+    if min_x or min_y:
+        body_root = Group(("translate", [-min_x, -min_y]), [icon.root])
+        body_root = Group(None, [body_root])
+    body = vector_nodes(body_root, scale, "    ")
+    return "\n".join(head + body + ["</vector>", ""])
+
+
+# ---- normalised SVG ---------------------------------------------------------------------------------
+
+def svg_transform(transform):
+    kind, values = transform
+    return f"{kind}({' '.join(num(value) for value in values)})"
+
+
+def svg_nodes(group, scale, colour, indent):
+    lines = []
+    for child in path_runs(group.children):
+        if isinstance(child, Group):
+            inner = svg_nodes(child, scale, colour, indent + "  ")
+            if child.transform is None:
+                lines += [line[2:] if line.startswith(indent + "  ") else line for line in inner]
+            else:
+                lines += [f'{indent}<g transform="{svg_transform(child.transform)}">', *inner, f"{indent}</g>"]
+            continue
+        style = child.style
+        attributes = [f'd="{child.data}"', f'fill="{colour if style["fill"] else "none"}"']
+        if style["fill"] and style["even_odd"]:
+            attributes.append('fill-rule="evenodd"')
+        if style["fill"] and style["fill_alpha"] < 1:
+            attributes.append(f'fill-opacity="{num(style["fill_alpha"])}"')
+        if style["stroke"] and style["width"] > 0:
+            attributes += [f'stroke="{colour}"', f'stroke-width="{num(style["width"] * scale)}"',
+                           f'stroke-linecap="{style["cap"]}"', f'stroke-linejoin="{style["join"]}"']
+            if style["join"] == "miter" and style["miter"] != 4:
+                attributes.append(f'stroke-miterlimit="{num(style["miter"])}"')
+            if style["stroke_alpha"] < 1:
+                attributes.append(f'stroke-opacity="{num(style["stroke_alpha"])}"')
+        else:
+            attributes.append('stroke="none"')
+        lines.append(f"{indent}<path {' '.join(attributes)}/>")
+    return lines
+
+
+def normalised_svg(icon, stroke=None, colour="currentColor", comment=None, size=None):
+    """The icon with every shape a path and every attribute spelled out on it."""
+    min_x, min_y, width, height = icon.view_box
+    size_w = size or width
+    size_h = size_w * height / width
+    head = [*comment_lines(comment),
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{num(size_w)}" height="{num(size_h)}" '
+            f'viewBox="{num(min_x)} {num(min_y)} {num(width)} {num(height)}">']
+    body = svg_nodes(Group(None, [icon.root]), stroke_scale(icon, stroke), colour, "  ")
+    return "\n".join(head + body + ["</svg>", ""])
+
+
+# ---- the catalog of the kit -------------------------------------------------------------------------
+
+def load_catalog(path=CATALOG):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def catalog_icons(path=CATALOG):
+    """[(name, svg path, mirrored)] of every icon the clients ship: the Lucide set and the kit's own
+    marks marked for release, in the catalog's order."""
+    catalog = load_catalog(path)
+    folder = Path(path).parent
+    result = []
+    for name, spec in catalog["icons"].items():
+        result.append((name, folder / "lucide" / f"{name}.svg", bool(spec.get("mirror"))))
+    for name, spec in catalog["extensions"].items():
+        if spec.get("release"):
+            result.append((name, folder / "extensions" / f"{name}.svg", bool(spec.get("mirror"))))
+    names = [name for name, _, _ in result]
+    if len(set(names)) != len(names):
+        raise IconError("catalog.json names an icon twice")
+    for name, source, _ in result:
+        if not source.is_file():
+            raise IconError(f"catalog.json names {name}, but {source} is missing")
+    return result
+
+
+def android_name(prefix, name):
+    resource = prefix + name.replace("-", "_")
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", resource):
+        raise IconError(f"{name}: {resource} is not a valid Android resource name")
+    return resource
+
+
+def android_drawables(path=CATALOG):
+    """[{resource, icon, source, mirrored, tint}] for every drawable Android ships from the set: each icon as
+    <prefix><name>, then the older names the catalog keeps (android.keep: resource -> icon) and the older
+    drawables it redraws in place with their own tint (android.swap: resource -> {icon, tint})."""
+    catalog = load_catalog(path)
+    android = catalog.get("android", {})
+    prefix = android.get("prefix", "kq_ic_")
+    tint = android.get("tint", "?attr/kqInk")
+    icons = {name: (source, mirrored) for name, source, mirrored in catalog_icons(path)}
+    result = []
+    for name, (source, mirrored) in icons.items():
+        result.append({"resource": android_name(prefix, name), "icon": name, "source": source,
+                       "mirrored": mirrored, "tint": tint})
+    for resource, name in android.get("keep", {}).items():
+        result.append({"resource": resource, "icon": name, "source": None, "mirrored": None, "tint": tint})
+    for resource, spec in android.get("swap", {}).items():
+        result.append({"resource": resource, "icon": spec["icon"], "source": None, "mirrored": None,
+                       "tint": spec.get("tint", tint)})
+    for item in result:
+        if item["source"] is None:
+            if item["icon"] not in icons:
+                raise IconError(f"android: {item['resource']} names {item['icon']}, which the set does not ship")
+            item["source"], item["mirrored"] = icons[item["icon"]]
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", item["resource"]):
+            raise IconError(f"android: {item['resource']} is not a valid resource name")
+    resources = [item["resource"] for item in result]
+    if len(set(resources)) != len(resources):
+        raise IconError("android: two drawables share a resource name")
+    return result
+
+
+def check_kit(kit):
+    """Problems between the sources here and an unpacked kit; an empty list when they agree."""
+    kit = Path(kit)
+    problems = []
+    catalog = load_catalog()
+    pairs = [(ICONS_DIR / "lucide", kit / "Handoff" / "Mobile" / "icons"),
+             (ICONS_DIR / "extensions", kit / "assets" / "extensions")]
+    for ours, theirs in pairs:
+        mine = {path.name for path in ours.glob("*.svg")}
+        their = {path.name for path in theirs.glob("*.svg")}
+        for name in sorted(mine ^ their):
+            problems.append(f"{name}: in {'ours' if name in mine else 'the kit'} only ({ours.name})")
+        for name in sorted(mine & their):
+            # The kit wrote its own marks with CRLF; they are kept with LF, as every text file here.
+            mine_bytes, their_bytes = ((folder / name).read_bytes().replace(b"\r\n", b"\n") for folder in (ours, theirs))
+            if mine_bytes != their_bytes:
+                problems.append(f"{ours.name}/{name}: differs from the kit")
+    lucide = {path.stem for path in (ICONS_DIR / "lucide").glob("*.svg")}
+    if set(catalog["icons"]) != lucide:
+        problems.append(f"catalog.json icons differ from lucide/: {sorted(set(catalog['icons']) ^ lucide)}")
+    extensions = {path.stem for path in (ICONS_DIR / "extensions").glob("*.svg")}
+    if set(catalog["extensions"]) != extensions:
+        problems.append(f"catalog.json extensions differ from extensions/: "
+                        f"{sorted(set(catalog['extensions']) ^ extensions)}")
+    tokens_path = kit / "Handoff" / "Mobile" / "Khandaq.tokens.json"
+    tokens = json.loads(tokens_path.read_text(encoding="utf-8"))
+    icons = tokens["icons"]
+    mirrored = {name for name, spec in catalog["icons"].items() if spec.get("mirror")}
+    if mirrored != set(icons["mirrorRTL"]):
+        problems.append(f"mirror flags differ from the kit's mirrorRTL: {sorted(mirrored ^ set(icons['mirrorRTL']))}")
+    if catalog["source"]["version"] != icons["version"] or catalog["stroke"] != icons["strokeWidth"]:
+        problems.append("the Lucide version or the stroke differs from the kit's tokens")
+    if catalog["actions"] != icons["actions"]:
+        problems.append("actions differ from the kit's icons.actions")
+    semantic = {key: value["icon"] for key, value in tokens["semantic"].items()}
+    if catalog["semantic"] != semantic:
+        problems.append("semantic differs from the kit's semantic icons")
+    return problems
+
+
+# ---- self-test --------------------------------------------------------------------------------------
+
+def self_test():
+    import tempfile
+
+    def svg(body, root='viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
+                       'stroke-linecap="round" stroke-linejoin="round"'):
+        folder = Path(tempfile.mkdtemp(prefix="kit-icons-"))
+        path = folder / "t.svg"
+        path.write_text(f'<!-- note --><svg xmlns="http://www.w3.org/2000/svg" {root}>{body}</svg>',
+                        encoding="utf-8")
+        return load_svg(path)
+
+    def fails(body, text, **extra):
+        try:
+            svg(body, **extra) if extra else svg(body)
+        except IconError as error:
+            assert text in str(error), (text, str(error))
+            return
+        raise AssertionError(f"accepted: {body}")
+
+    # Path data: compact arc flags, implicit lines after a moveto, exponents, separators.
+    assert normalise_path("M1 1a1 1 0 011 1") == "M1 1a1 1 0 0 1 1 1", normalise_path("M1 1a1 1 0 011 1")
+    assert normalise_path("m1,2 3,4 5,6z") == "M1 2l3 4l5 6z"
+    assert normalise_path("M1 1z m2 2 1 1") == "M1 1zm2 2l1 1"
+    assert normalise_path("M.5-.5h1e1v-2.25") == "M0.5 -0.5h10v-2.25"
+    assert normalise_path("M10.03 15.76a3 3 0 0 0-1.8-1.8") == "M10.03 15.76a3 3 0 0 0 -1.8 -1.8"
+    for bad in ("L1 1", "M1", "M1 1a1 1 0 2 1 1 1", "M1 1x2", "M1 1z3"):
+        try:
+            parse_path(bad)
+        except IconError:
+            continue
+        raise AssertionError(f"accepted path {bad!r}")
+
+    # Shapes become paths; one stroke style merges into one path.
+    icon = svg('<circle cx="12" cy="12" r="10"/><line x1="2" y1="3" x2="4" y2="5"/>'
+               '<rect x="3" y="4" width="10" height="6" rx="2"/><polyline points="1 1 2 2 3 1"/>')
+    drawable = vector_drawable(icon, stroke=1.5, tint="?attr/kqInk", mirrored=True, comment="Made here.")
+    assert drawable.count("<path") == 1, drawable
+    assert "M22 12A10 10 0 0 1 12 22A10 10 0 0 1 2 12A10 10 0 0 1 12 2A10 10 0 0 1 22 12Z" in drawable
+    assert "M2 3L4 5" in drawable and "M5 4H11A2 2 0 0 1 13 6V8A2 2 0 0 1 11 10H5" in drawable
+    assert "M1 1L2 2L3 1" in drawable
+    assert 'android:strokeWidth="1.5"' in drawable and 'android:strokeLineCap="round"' in drawable
+    assert 'android:tint="?attr/kqInk"' in drawable and 'android:autoMirrored="true"' in drawable
+    assert "<!-- Made here. -->" in drawable and "fillColor" not in drawable
+    assert drawable.endswith("</vector>\n")
+
+    # A filled dot keeps its own path and its fill, with the stroke it inherits.
+    icon = svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')
+    assert 'android:pathData="M18 6L6 18M6 6l12 12"' in vector_drawable(icon), "a joined path keeps its place"
+    icon = svg('<path d="M1 1h2"/><circle cx="4" cy="4" r="1" fill="currentColor"/><path d="M5 5h1"/>')
+    drawable = vector_drawable(icon)
+    assert drawable.count("<path") == 3 and drawable.count(f'android:fillColor="{INK}"') == 1, drawable
+    assert 'android:strokeWidth="2"' in drawable
+
+    # Fill rule, opacity, miter limit, style attribute, groups with transforms, a viewBox origin.
+    icon = svg('<g style="fill:currentColor;stroke:none" transform="translate(1 2) rotate(45 12 12)">'
+               '<path fill-rule="evenodd" opacity="0.5" d="M0 0h4v4z"/></g>',
+               root='viewBox="-2 -3 24 24" stroke="black" stroke-linejoin="miter" stroke-miterlimit="2"')
+    drawable = vector_drawable(icon)
+    assert 'android:fillType="evenOdd"' in drawable and 'android:fillAlpha="0.5"' in drawable, drawable
+    assert "strokeColor" not in drawable
+    assert 'android:translateX="2"' in drawable and 'android:translateY="3"' in drawable
+    assert 'android:translateX="1"' in drawable and 'android:rotation="45"' in drawable
+    assert drawable.index('android:translateX="1"') < drawable.index('android:rotation="45"')
+    normalised = normalised_svg(icon)
+    assert 'transform="translate(1 2)"' in normalised and 'fill-rule="evenodd"' in normalised, normalised
+    assert 'viewBox="-2 -3 24 24"' in normalised
+
+    # Refusals.
+    fails('<text x="1" y="1">a</text>', "<text>")
+    fails('<path d="M1 1h1" stroke="#ff0000"/>', "colour")
+    fails('<path d="M1 1h1" transform="matrix(1 0 0 1 0 0)"/>', "matrix")
+    fails('<path d="M1 1h1" stroke-dasharray="2 2"/>', "stroke-dasharray")
+    fails('<path d="M1 1h1"/>', "every shape is unpainted", root='viewBox="0 0 24 24" fill="none"')
+    try:
+        vector_drawable(svg('<path d="M1 1h1"/>'), tint="red")
+    except IconError:
+        pass
+    else:
+        raise AssertionError("accepted a bad tint")
+    assert android_name("kq_ic_", "grid-3x3") == "kq_ic_grid_3x3"
+
+    # The real sources: every icon of the catalog converts.
+    for name, source, mirrored in catalog_icons():
+        vector_drawable(load_svg(source, name), stroke=1.7, tint="?attr/kqInk", mirrored=mirrored)
+        normalised_svg(load_svg(source, name))
+    print("kit_icons self-test: ok")
+
+
+# ---- command line -----------------------------------------------------------------------------------
+
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv == ["--self-test"]:
+        self_test()
+        return 0
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    android = commands.add_parser("android", help="write VectorDrawables")
+    android.add_argument("sources", nargs="+", type=Path)
+    android.add_argument("--out", required=True, type=Path)
+    android.add_argument("--prefix", default="kq_ic_")
+    android.add_argument("--stroke", type=float)
+    android.add_argument("--tint")
+    android.add_argument("--mirror", default="", help="comma-separated icon names drawn mirrored in RTL")
+    plain = commands.add_parser("svg", help="write normalised SVG")
+    plain.add_argument("sources", nargs="+", type=Path)
+    plain.add_argument("--out", required=True, type=Path)
+    plain.add_argument("--stroke", type=float)
+    kit = commands.add_parser("check-kit", help="compare the sources and the catalog with an unpacked kit")
+    kit.add_argument("kit", type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "check-kit":
+            problems = check_kit(args.kit)
+            for problem in problems:
+                print(problem, file=sys.stderr)
+            print(f"kit icons: {'ok' if not problems else str(len(problems)) + ' problem(s)'}")
+            return 1 if problems else 0
+        args.out.mkdir(parents=True, exist_ok=True)
+        mirrored = {name.strip() for name in getattr(args, "mirror", "").split(",") if name.strip()}
+        for source in args.sources:
+            icon = load_svg(source)
+            if args.command == "android":
+                target = args.out / f"{android_name(args.prefix, icon.name)}.xml"
+                text = vector_drawable(icon, stroke=args.stroke, tint=args.tint, mirrored=icon.name in mirrored,
+                                       comment=f"Converted from {source.name} by tools/icons/kit_icons.py.")
+            else:
+                target = args.out / f"{icon.name}.svg"
+                text = normalised_svg(icon, stroke=args.stroke)
+            target.write_text(text, encoding="utf-8", newline="\n")
+            print(target)
+    except IconError as error:
+        print(f"kit_icons: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

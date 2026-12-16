@@ -129,8 +129,10 @@ final class MessageDeliveryWatchdog
         try
         {
             final long deadline = System.currentTimeMillis() - DELIVERY_TIMEOUT_MS;
+            // KHANDAQ (ANR, 16.12.2026): every tick (5 s) while our node is online, so by index_transit_on_Message
+            // (schema 10256), not by the index of TRIFA_MESSAGE_TYPE, which holds nearly every row of Message.
             final List<Message> stale = orma.selectFromMessage().
-                    directionEq(1).
+                    directionInTransitEq(1).
                     TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                     readEq(false).
                     message_idGt(-1L).

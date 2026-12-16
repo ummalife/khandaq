@@ -1937,8 +1937,10 @@ public class TrifaToxService extends Service
         {
             final Map<String, Boolean> online = new java.util.HashMap<>();
             final List<OutboxPollGate.TextRow> texts = new ArrayList<>();
+            // KHANDAQ (ANR, 16.12.2026): our texts without a receipt, by index_transit_on_Message (schema 10256), not
+            // by the index of TRIFA_MESSAGE_TYPE, which holds nearly every row of Message.
             for (final com.zoffcc.applications.sorm.Message m : orma.selectFromMessage().
-                    directionEq(1).
+                    directionInTransitEq(1).
                     TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                     readEq(false).
                     toList())

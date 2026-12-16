@@ -662,8 +662,10 @@ final class WakeService
     static Map<String, Long> newestWaitingTexts()
     {
         final Map<String, Long> newest = new HashMap<>();
+        // KHANDAQ (ANR, 16.12.2026): by index_transit_on_Message (schema 10256), not by the index of
+        // TRIFA_MESSAGE_TYPE, which holds nearly every row of Message.
         final List<Message> rows = orma.selectFromMessage().
-                directionEq(1).
+                directionInTransitEq(1).
                 TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).
                 readEq(false).
                 toList();

@@ -182,8 +182,9 @@ public class PowerWiringTest
         final String service = code("trifa/TrifaToxService.java");
         final String check = bare(body(service, "private static void check_outbox()"));
         assertTrue(check.indexOf("finallongbefore=outbox_sequence();") < check.indexOf("orma.selectFromMessage()"));
-        assertTrue(check.contains("orma.selectFromMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
-                                  + ".value).readEq(false).toList()"));
+        // direction + 0 = 1 is direction = 1, read by index_transit_on_Message (TransitIndexTest)
+        assertTrue(check.contains("orma.selectFromMessage().directionInTransitEq(1).TRIFA_MESSAGE_TYPEEq("
+                                  + "TRIFA_MSG_TYPE_TEXT.value).readEq(false).toList()"));
         assertTrue(check.contains("OutboxPollGate.judge(now,texts,files,HelperGroup.outbox_group_work_pending());"));
         assertTrue(check.contains("outbox_gate.checked(now,before,outbox_sequence(),verdict);"));
         assertTrue(check.contains("outbox_gate.checkFailed();"));
@@ -209,8 +210,8 @@ public class PowerWiringTest
             }
         }
         final String watchdog = bare(code("trifa/MessageDeliveryWatchdog.java"));
-        assertTrue(watchdog.contains("orma.selectFromMessage().directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT"
-                                     + ".value).readEq(false)."));
+        assertTrue(watchdog.contains("orma.selectFromMessage().directionInTransitEq(1).TRIFA_MESSAGE_TYPEEq("
+                                     + "TRIFA_MSG_TYPE_TEXT.value).readEq(false)."));
     }
 
     @Test

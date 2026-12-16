@@ -200,6 +200,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTIO
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_AVATAR;
+import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_ID_LENGTH;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_HASH_LENGTH;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MAX_FILETRANSFER_SIZE_MSGV2;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_MESSAGE_TYPE.TOX_MESSAGE_TYPE_HIGH_LEVEL_ACK;
@@ -951,23 +952,19 @@ public class HelperGeneric
                                     //Log.i(TAG, "send_avatar_to_friend:filenum=" + filenum + " fname=" +
                                     //           avatar_filename_for_remote);
                                     // save FT to db ---------------
-                                    Filetransfer ft_avatar_outgoing = new Filetransfer();
-                                    ft_avatar_outgoing.tox_public_key_string = HelperFriend.tox_friend_get_public_key__wrapper(
-                                            friend_number_);
-                                    ft_avatar_outgoing.path_name = VFS_PREFIX + VFS_TMP_FILE_DIR + "/" + "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b852";
-                                    ft_avatar_outgoing.file_name = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b851";
-                                    ft_avatar_outgoing.direction = TRIFA_FT_DIRECTION_OUTGOING.value;
-                                    ft_avatar_outgoing.file_number = filenum;
-                                    ft_avatar_outgoing.kind = TOX_FILE_KIND_AVATAR.value;
-                                    ft_avatar_outgoing.filesize = avatar_bytes.capacity();
-                                    long rowid = HelperFiletransfer.insert_into_filetransfer_db(ft_avatar_outgoing);
-                                    ft_avatar_outgoing.id = rowid;
+                                    record_outgoing_avatar_transfer(friend_number_, filenum, avatar_bytes.capacity());
                                 }
                                 else
                                 {
                                     // Log.i(TAG, "send_avatar_to_friend:tox_hash res=" + res);
                                 }
                             }
+                        }
+                        else
+                        {
+                            // KHANDAQ (16.12.2026): no avatar of ours, never set or removed: we say so, as a new one
+                            // is said, at once to the friends online and to each friend who comes online.
+                            send_no_avatar_to_friend(friend_number_);
                         }
                     }
                     else
@@ -983,6 +980,48 @@ public class HelperGeneric
             }
         };
         new_thread.start();
+    }
+
+    /** KHANDAQ (16.12.2026): toxcore's tox_file_send of MainActivity, which a unit test stands in for. */
+    interface AvatarOffer
+    {
+        long send(long friend_number, long kind, long file_size, ByteBuffer file_id, String file_name,
+                  long filename_length);
+    }
+
+    static AvatarOffer avatar_offer = MainActivity::tox_file_send;
+
+    /**
+     * KHANDAQ (16.12.2026): "no avatar" to a friend: an avatar of size 0 (tox.h, TOX_FILE_KIND_AVATAR), which every
+     * client takes as no avatar and cancels (Android del_friend_avatar, iOS avatarData nil, the desktop
+     * friendAvatarRemoved); iOS and the desktop say it so at every connection. Android said nothing, so a removed
+     * avatar stayed with every friend. Its transfer is kept as one of a picture is, so that the cancel, or a chunk of
+     * length 0, ends this transfer and no older row of the same file number.
+     */
+    static void send_no_avatar_to_friend(final long friend_number_)
+    {
+        final long filenum = avatar_offer.send(friend_number_, TOX_FILE_KIND_AVATAR.value, 0,
+                                               ByteBuffer.allocateDirect(TOX_FILE_ID_LENGTH), "", 0);
+        if (filenum < 0)
+        {
+            Log.i(TAG, "send_no_avatar_to_friend: error " + filenum);
+            return;
+        }
+        record_outgoing_avatar_transfer(friend_number_, filenum, 0);
+    }
+
+    /** The row of an avatar of ours under way to a friend, which its control and chunk callbacks find. */
+    private static void record_outgoing_avatar_transfer(final long friend_number_, final long filenum, final long size)
+    {
+        Filetransfer ft_avatar_outgoing = new Filetransfer();
+        ft_avatar_outgoing.tox_public_key_string = HelperFriend.tox_friend_get_public_key__wrapper(friend_number_);
+        ft_avatar_outgoing.path_name = VFS_PREFIX + VFS_TMP_FILE_DIR + "/" + "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b852";
+        ft_avatar_outgoing.file_name = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b851";
+        ft_avatar_outgoing.direction = TRIFA_FT_DIRECTION_OUTGOING.value;
+        ft_avatar_outgoing.file_number = filenum;
+        ft_avatar_outgoing.kind = TOX_FILE_KIND_AVATAR.value;
+        ft_avatar_outgoing.filesize = size;
+        ft_avatar_outgoing.id = HelperFiletransfer.insert_into_filetransfer_db(ft_avatar_outgoing);
     }
 
     public static boolean need_rotate_image_to_exif(Bitmap bitmap, String filename_with_path)

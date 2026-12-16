@@ -594,6 +594,9 @@ public class ProfileContentFragment extends Fragment
         {
             del_g_opts("VFS_OWN_AVATAR_FNAME");
             del_g_opts("VFS_OWN_AVATAR_FILE_EXTENSION");
+            // KHANDAQ (16.12.2026): the friends online hear it now, as of a new avatar; the others when they come
+            // online (HelperGeneric.send_no_avatar_to_friend).
+            send_avatar_to_all_friends();
         }
         catch (Exception ignored)
         {

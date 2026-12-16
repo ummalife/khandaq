@@ -1132,6 +1132,22 @@ public class OrmaDatabase
         return sqldb.prepareStatement(sql);
     }
 
+    /**
+     * Takes {@code lock}, one of orma_global_readwritelock's that a read of sqldb takes (Filetransfer's), unless this
+     * read is on the reader: a connection of its own, which no raw statement of sqldb holds up. True: taken.
+     * KHANDAQ (ANR, 16.12.2026): on an emulator, Filetransfer.toList of the main thread (MainActivity's resume of
+     * stalled transfers) stood 3.9 s on the lock while one raw statement wrote.
+     */
+    static boolean lock_unless_on_reader(final Lock lock)
+    {
+        if (reader_of_this_thread() != null)
+        {
+            return false;
+        }
+        lock.lock();
+        return true;
+    }
+
     private static void close_left_reads()
     {
         for (final Statement statement : reader_reads)

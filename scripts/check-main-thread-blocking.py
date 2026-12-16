@@ -518,6 +518,35 @@ if "OrmaDatabase.close_reader();" not in strip_comments(
         (TRIFA / "DbRekeyHelper.java").read_text(encoding="utf-8", errors="replace")):
     failures.append("DbRekeyHelper.java: a rekey no longer closes the reader before it replaces the database file")
 
+# ------------------------------------------- 14. a read on the reader takes no lock of sqldb
+#
+# 16.12.2026: Filetransfer's toList() and count() also take orma_global_readwritelock's read lock, which a raw
+# statement of another thread (run_multi_sql) holds while it writes. On an emulator MainActivity's resume of stalled
+# transfers stood 3.9 s on it in the main thread, the reader beside it free. That lock guards sqldb; a read on the
+# reader takes it through lock_unless_on_reader, which leaves it alone.
+for table in sorted(SORM.glob("*.java")):
+    if table.name == "OrmaDatabase.java":
+        continue
+    code = strip_comments(table.read_text(encoding="utf-8", errors="replace"))
+    for part, pattern in (("toList()", r"public List<\w+> toList\(\)"), ("count()", r"public int count\(\)")):
+        read = body(code, pattern)
+        if re.search(r"orma_global_(sqltolist_lock|sqlcount_lock|readLock)\.lock\(\)", read):
+            failures.append(f"sorm/{table.name}: {part} takes sqldb's read lock for a read on the reader too, where "
+                            "a raw statement of another thread holds the main thread: lock_unless_on_reader(...)")
+transfer = strip_comments((SORM / "Filetransfer.java").read_text(encoding="utf-8", errors="replace"))
+for part, pattern, lock in (("toList()", r"public List<Filetransfer> toList\(\)", "orma_global_sqltolist_lock"),
+                            ("count()", r"public int count\(\)", "orma_global_sqlcount_lock")):
+    read = body(transfer, pattern)
+    if f"lock_unless_on_reader({lock})" not in read or "if (locked)" not in read:
+        failures.append(f"sorm/Filetransfer.java: {part} no longer takes {lock} through lock_unless_on_reader, "
+                        "or unlocks one it did not take - re-aim check 14")
+unless = body(orma_db, r"static boolean lock_unless_on_reader\(final Lock lock\)")
+if not unless:
+    failures.append("sorm/OrmaDatabase.java: lock_unless_on_reader not found - re-aim check 14")
+elif not (0 <= unless.find("reader_of_this_thread() != null") < unless.find("return false;")
+          < unless.find("lock.lock();")):
+    failures.append("sorm/OrmaDatabase.java: lock_unless_on_reader() takes the lock for a read on the reader too")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -527,4 +556,5 @@ if failures:
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
       f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory, "
-      f"a chat's open off the database, the push token in memory, the main thread's reads on the reader")
+      f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
+      f"with no lock of sqldb")

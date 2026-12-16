@@ -223,6 +223,9 @@ public class AirTranscriptCompactTest
         assertTrue(glyph.contains("android:drawable=\"@drawable/kq_ic_play_filled\""));
         final String file = bare(code(JAVA + "AirFileEntry.java"));
         assertTrue(file.contains(bare("v.frame.setTailText(v.caption);")));
+        // Redesign v2: a file with nothing else names its size line for the meta to end.
+        assertTrue(file.contains(bare("v.frame.setMetaAnchor(!pictured && !visible(v.player) && !visible(v.caption)"
+                                      + " && visible(v.row) ? v.size : null);")));
         assertTrue(file.contains(bare("frame = root.findViewById(R.id.air_file_frame);")));
         // A picture with neither a caption nor a state under it has the meta over it, on the plate of the media.
         assertTrue(file.contains(bare("final boolean pictured = album || visible(v.preview);")));

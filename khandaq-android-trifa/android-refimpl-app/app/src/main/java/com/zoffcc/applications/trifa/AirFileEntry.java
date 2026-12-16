@@ -1358,6 +1358,10 @@ final class AirFileEntry
             }
             v.frame.setPlace(over ? AirEntryMetaLayout.Place.OVER : AirEntryMetaLayout.Place.BY_BODY, false);
             v.frame.setPlateColor(over ? AirUi.color(context, R.color.kq_media_shade) : Color.TRANSPARENT);
+            // Redesign v2, C05 files: the meta of a file ends the line of its kind and size, as the kit's file does,
+            // where that line leaves it room; a picture, a voice note and a caption keep their own places.
+            v.frame.setMetaAnchor(!pictured && !visible(v.player) && !visible(v.caption) && visible(v.row)
+                                  ? v.size : null);
         }
         if (v.length != null)
         {

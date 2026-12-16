@@ -2300,7 +2300,9 @@ def main():
     stale = []
     for path, content in files.items():
         binary = isinstance(content, bytes)
-        current = (path.read_bytes() if binary else path.read_text(encoding="utf-8")) if path.exists() else None
+        # Text is compared and written byte for byte with LF: on Windows, text mode wrote CRLF, and reading it back
+        # with universal newlines hid that from --check.
+        current = (path.read_bytes() if binary else path.read_bytes().decode("utf-8")) if path.exists() else None
         if current == content:
             continue
         if args.check:
@@ -2310,7 +2312,7 @@ def main():
         if binary:
             path.write_bytes(content)
         else:
-            path.write_text(content, encoding="utf-8")
+            path.write_bytes(content.encode("utf-8"))
         print(f"wrote {path.relative_to(ROOT)}", flush=True)
         if path == SITE_TOKENS:
             # A new tokens.css needs a new ?v= stamp in every page that links it, or CI and

@@ -103,36 +103,43 @@ longer wake us.
   a phone at level Off or without a token.
 - P3. What a phone keeps: per friend and per space, whether the friend's last 190/04 read had bit 0 (`wakesRoute`),
   with the space's own settings as the address of section 2 is; gone with the friend (removed or blocked), never in a
-  backup nor in a log. A friend that never sent one counts as not. A friend who comes online without sending one keeps
-  what was kept: a packet lost on the way must not take the route address away. The desktop keeps nothing, as it
-  gives no address.
+  backup nor in a log. A friend that never sent one counts as not. It is confirmed at every connection: when the
+  friend comes online and no 190/04 with bit 0 comes within 10 s (P5), `wakesRoute` is cleared and the friend gets
+  the token address as one without it. A friend gone back to a build without 190/04 sends none, and a flag kept for
+  ever would leave it with an address it cannot wake. A 190/04 with bit 0 clear clears it at once. The desktop keeps
+  nothing, as it gives no address.
 - P4. Which address packet 181 carries to friend F:
 
   | The space | F's `wakesRoute` | The address |
   |---|---|---|
   | either, at level Off | either | none (5.8; DESIGN-spaces.md 10) |
   | main | set, a route id held | the route address `https://push.khandaq.org/wake?r=<route id>`, `cap` as today |
-  | main | set, no route id held yet | after 60 s of asking for one in vain, the token address until one is held |
+  | main | set, no route id held, the relay knows no routes | the token address, until a route id is held |
+  | main | set, no route id held yet | nothing new: F keeps the address it has |
   | main | not set | the token address, as today |
   | second | set, a route id held | the route address |
   | second | otherwise | none |
 
-  No route id is held while the relay is out of reach or the challenge for it has not come.
+  The relay knows no routes when it answers `/register/challenge` or `/route` with 404 or 501 (a relay without R1).
+  No answer, a 5xx or a challenge that has not come is no such answer: the phone asks again (P6) and gives no token
+  address meanwhile, as a token address handed out on every failure of the network would give the token away.
 - P5. When packet 181 goes: as today (F comes online, the token changes, F's capability is registered), and also to F
   at once when F's `wakesRoute` turns set, and to every online friend with `wakesRoute` when the space gets a route id
-  or a new one. When F comes online without `wakesRoute`, 181 waits up to 10 s for F's 190/04, so a contact on a build
-  that sends it is never handed the token address first; after 10 s with none, the token address goes. When the
-  token changes, the route id held is dropped (the relay's route names the old token) and a new one is asked for; a
-  friend with `wakesRoute` keeps the address it has until the new route address or the 60 s of P4.
+  or a new one. When F comes online with `wakesRoute`, the route address goes at once; without it, 181 waits up to
+  10 s for F's 190/04, so a contact on a build that sends it is never handed the token address first. Either way,
+  10 s after F came online with no 190/04 with bit 0, the token address goes (P3). When the token changes, the route
+  id held is dropped (the relay's route names the old token) and a new one is asked for; a friend with `wakesRoute`
+  keeps the address it has until the new route address comes, or the relay says it knows no routes (P4).
 - P6. The route id of a space (PUSH_RELAY.md "Route ids"): asked for when the space has a token, its level is not Off
   and it holds none or its token changed (a challenge for the token, then `POST /route` with the space's route
-  capability); refreshed (`POST /route` with `r`) at a start when it was made or refreshed more than 30 days before, so
-  the relay's 180 days never run out, and asked for anew when a refresh is answered 404; revoked
-  (`POST /route/revoke`) when the level turns Off, as the token is deleted (SEC-05). The route capability is 32 random
-  bytes in base64url, made once per space, kept with the space's settings, given to nobody, never in a backup nor in a
-  log; no route id is logged either. While the main space is at Off the device holds no token (SEC-05), so the
-  second space holds no route id either and gets no push; from R3, when no contact can wake a token address any
-  more, Off revokes only the main space's route and keeps the token.
+  capability); refreshed (`POST /route` with `r`) at a start when it was made or refreshed more than 30 days before,
+  so the relay's 180 days never run out, and asked for anew when a refresh is answered 404; a request with no answer
+  or a 5xx is asked again 1 min later, doubling to 2 h, as W7 holds an address; revoked (`POST /route/revoke`) when
+  the level turns Off, as the token is deleted (SEC-05). The route capability is 32 random bytes in base64url, made
+  once per space, kept with the space's settings, given to nobody, never in a backup nor in a log; no route id is
+  logged either. While the main space is at Off the device holds no token (SEC-05), so the second space holds no route
+  id either and gets no push; from R3, when no contact can wake a token address any more, Off revokes only the main
+  space's route and keeps the token.
 - P7. What an older client does:
   - A contact whose build does not send 190/04 (the builds of R1 included) keeps the main space's token address and
     wakes us as before; it gets no address of the second space, as before R2.
@@ -141,8 +148,8 @@ longer wake us.
     subtype, and a client without packet 190 ignores the packet. So it goes to every friend, as 190/01 does.
   - A phone whose build does not read 190/04 gives every contact the token address, as today.
   - A contact that sent 190/04 and then goes back to a build without it (an older APK or IPA installed by hand; the
-    stores do not go back) keeps the route address. A build since R1 (PUSH-COMPATIBILITY.md) wakes it; an older one
-    cannot. Accepted: only a downgrade by hand to a build from before R1 (8 December 2026) loses the wake.
+    stores do not go back) sends none at its next connection, so 10 s later it gets the token address again (P3)
+    and wakes us as before.
 - P8. What stays:
   - A contact that held the token address keeps knowing the token until it changes (Off, a new install); a route
     address given later does not take that back. R3 does, at the relay.

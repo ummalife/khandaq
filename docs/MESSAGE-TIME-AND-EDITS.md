@@ -194,6 +194,9 @@ before.
    said goes on with it, as a group's file's does (docs/LARGE-FILES.md section 12).
 7. **Older clients** drop `02 69` and date the text by when it came, as before; a newer device dates a text of an older
    author that waited by when it came (2.4, 3).
+8. **A backup** of the profile carries the moment a member's text was written on its line (`written`,
+   docs/PROFILE-BACKUP.md section 4.7, since 16.12.2026), and a restore dates the text by it, where it came, as a
+   group's file keeps its `sentAt`.
 
 The `written` cases of `tools/message-time-edit/time_edit_vectors.json` hold the packet (`packet`: `anchorId`, an
 8-digit hex, and `writtenMs` give `hex`, which a reader reads back), the packets a reader drops (`drops`: `hex`, `why`),

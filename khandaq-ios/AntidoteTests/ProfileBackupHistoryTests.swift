@@ -127,4 +127,53 @@ final class ProfileBackupHistoryTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(ProfileBackupExport.row(of: message, chat: chat, kind: .group, friend: nil,
                                                            manager: manager)).sentAtMs, "a file of ours")
     }
+
+    /// KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member goes into the backup with when it came (t) and
+    /// when its author's 02 69 said it was written (written, its tssent), and comes back dated by that time and standing
+    /// where it came. A text that said no time, and a text of ours, keep none.
+    func testATextOfAMemberKeepsWhenItWasWrittenAndItsPlace() throws {
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.isGroup = true
+        let text = try GroupTestBed.appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+        text.text = "Salam"
+        text.isDelivered = true
+        text.groupSenderPubkey = String(repeating: "B2", count: 32)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.groupSenderPeerId = 7
+        message.dateInterval = 1_765_505_400
+        message.sortTimestamp = 1_765_505_400
+        message.tssent = 1_765_503_900
+        message.messageText = text
+        let manager = OCTManagerMock()
+        let row = try XCTUnwrap(ProfileBackupExport.row(of: message, chat: chat, kind: .group, friend: nil, manager: manager))
+        XCTAssertEqual(row.timeMs, 1_765_505_400_000)
+        XCTAssertEqual(row.writtenMs, 1_765_503_900_000)
+        XCTAssertNil(row.sentAtMs)
+        let line = ProfileBackup.line(of: row, chat: .group)
+        XCTAssertEqual(line["written"], ProfileBackup.integer(1_765_503_900_000))
+        XCTAssertNil(line["sentAt"])
+
+        let back = try XCTUnwrap(ProfileBackup.row(of: line))
+        let made = ProfileBackupRestore.messageObject(of: back, chat: chat, kind: .group, friend: nil, keyOfHash: { _ in nil })
+        XCTAssertEqual(made.dateInterval, 1_765_505_400, accuracy: 0.001)
+        XCTAssertEqual(made.sortTimestamp, 1_765_505_400, accuracy: 0.001)
+        XCTAssertEqual(made.tssent, 1_765_503_900, accuracy: 0.001)
+        XCTAssertEqual(made.shownDate().timeIntervalSince1970, 1_765_503_900, accuracy: 0.001)
+
+        // A line of before has none: it comes back dated by when it came.
+        var old = line
+        old["written"] = nil
+        let before = ProfileBackupRestore.messageObject(of: try XCTUnwrap(ProfileBackup.row(of: old)), chat: chat, kind: .group,
+                                                        friend: nil, keyOfHash: { _ in nil })
+        XCTAssertEqual(before.tssent, 0)
+        XCTAssertEqual(before.shownDate().timeIntervalSince1970, 1_765_505_400, accuracy: 0.001)
+
+        message.tssent = 0
+        XCTAssertNil(try XCTUnwrap(ProfileBackupExport.row(of: message, chat: chat, kind: .group, friend: nil,
+                                                           manager: manager)).writtenMs, "a text that said no time")
+        message.tssent = 1_765_503_900
+        message.groupSenderPeerId = 0
+        XCTAssertNil(try XCTUnwrap(ProfileBackupExport.row(of: message, chat: chat, kind: .group, friend: nil,
+                                                           manager: manager)).writtenMs, "a text of ours")
+    }
 }

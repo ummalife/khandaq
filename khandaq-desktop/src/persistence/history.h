@@ -428,7 +428,8 @@ public:
     static QVector<RawDatabase::Query> restoredTextQueries(const ChatId& chatId, const QString& message,
                                                            const ToxPk& sender, const QDateTime& time,
                                                            const QString& dispName,
-                                                           const QByteArray& msgV3Id, bool failed);
+                                                           const QByteArray& msgV3Id, bool failed,
+                                                           const QDateTime& sentAt = QDateTime());
     /**
      * A file in its end state: state FINISHED with its path and hash, or CANCELED (not here).
      * sentAt: KHANDAQ (GRP-24), of a file of a member of a group, when it said it was sent (the

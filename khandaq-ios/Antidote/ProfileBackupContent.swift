@@ -428,6 +428,11 @@ extension ProfileBackup {
         if group, !ours, kind == .file, case .number(let t, _)? = root["t"], json.integer(root["sentAt"], 1, Int64(t)) {
             made["sentAt"] = root["sentAt"]
         }
+        // KHANDAQ (MSG-35, 4.7): when a text of a member was written (its author's 02 69), from 1 up to its t; left out
+        // else.
+        if group, !ours, kind == .text, case .number(let t, _)? = root["t"], json.integer(root["written"], 1, Int64(t)) {
+            made["written"] = root["written"]
+        }
         return made
     }
 

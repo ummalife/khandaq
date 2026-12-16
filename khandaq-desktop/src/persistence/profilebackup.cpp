@@ -624,6 +624,12 @@ bool readMessage(const QByteArray& line, ChatKind chat, QJsonObject* out, bool* 
     if (group && !ours && kind == Is::File && json.integer(sentAt, 1, json.integerOf(t))) {
         made.insert(QStringLiteral("sentAt"), json.value(sentAt));
     }
+    // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): when a text of a member of a group said it was
+    // written (its author's 02 69), kept when it reads (1 to t), else left out.
+    const int written = json.member(root, "written");
+    if (group && !ours && kind == Is::Text && json.integer(written, 1, json.integerOf(t))) {
+        made.insert(QStringLiteral("written"), json.value(written));
+    }
     *out = made;
     return true;
 }

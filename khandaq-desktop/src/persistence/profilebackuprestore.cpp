@@ -456,8 +456,14 @@ public:
                 // As a text whose author nothing proved is kept (ChatHistory::onMessageSynced).
                 msgV3Id = Air::unconfirmedAuthorStamp(gid);
             }
+            // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member of a group dated by when
+            // it was written (text_messages.sent_at), standing at t; one without written by t.
+            const QJsonValue written = message.value(QStringLiteral("written"));
+            const QDateTime writtenTime = !ours && written.isDouble()
+                                              ? QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(written.toDouble()))
+                                              : QDateTime();
             queue(History::restoredTextQueries(*chat.id, text, sender, time, dispName, msgV3Id,
-                                               state == QLatin1String("unsent")));
+                                               state == QLatin1String("unsent"), writtenTime));
             entryKey = Air::textEntryKey(chatKey, authorKey, t);
             Air::EntryMarks marks = marksOf(message);
             if (message.contains(QStringLiteral("edited"))) {

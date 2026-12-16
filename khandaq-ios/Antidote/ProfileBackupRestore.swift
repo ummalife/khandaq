@@ -873,6 +873,11 @@ enum ProfileBackupRestore {
         if kind == .group, !ours, case .file = row.content, let sentAt = row.sentAtMs {
             made.tssent = Double(sentAt) / 1000
         }
+        // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member says when it was written, and stands where it
+        // came (t).
+        if kind == .group, !ours, case .text = row.content, let written = row.writtenMs {
+            made.tssent = Double(written) / 1000
+        }
         if kind == .group, let peer = row.privatePeer {
             made.groupPrivateMessage = true
             made.groupPrivatePeerPubkey = peer.lowercased()

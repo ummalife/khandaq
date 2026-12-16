@@ -609,6 +609,11 @@ def read_message(line: bytes, chat: str) -> Optional[dict]:
     # sent, which it is dated by while it stands at t, when it came; kept when it reads (1 to t), else left out.
     if chat == "group" and not ours and kind == "file" and _integer(obj.get("sentAt"), 1, obj["t"]):
         out["sentAt"] = obj["sentAt"]
+    # Since 16.12.2026 (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the time a group's text of another member
+    # said it was written (its author's 02 69), which it is dated by while it stands at t, when it came; kept when it
+    # reads (1 to t), else left out.
+    if chat == "group" and not ours and kind == "text" and _integer(obj.get("written"), 1, obj["t"]):
+        out["written"] = obj["written"]
     return out
 
 

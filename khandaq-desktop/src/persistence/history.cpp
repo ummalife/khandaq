@@ -754,10 +754,11 @@ QByteArray History::unconfirmedFileRecord()
 QVector<RawDatabase::Query> History::restoredTextQueries(const ChatId& chatId, const QString& message,
                                                          const ToxPk& sender, const QDateTime& time,
                                                          const QString& dispName,
-                                                         const QByteArray& msgV3Id, bool failed)
+                                                         const QByteArray& msgV3Id, bool failed,
+                                                         const QDateTime& sentAt)
 {
     QVector<RawDatabase::Query> queries = generateNewTextMessageQueries(
-        chatId, message, sender, time, true, ExtensionSet(), dispName, {}, msgV3Id, FirstHandMark());
+        chatId, message, sender, time, true, ExtensionSet(), dispName, {}, msgV3Id, FirstHandMark(), sentAt);
     if (failed) {
         // As markAsBroken: the row's id is the one just put in.
         queries += RawDatabase::Query(QStringLiteral("INSERT INTO broken_messages (id, reason) "

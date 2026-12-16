@@ -363,6 +363,7 @@ private slots:
     void autoDeleteComesBackAndWhatEndedDoesNot();
     void gotItOnTheCommunityCardGoesWithTheBackup();
     void theTimeAFileOfAMemberSaidGoesWithTheBackup();
+    void theTimeATextOfAMemberWasWrittenGoesWithTheBackup();
 };
 
 void TestProfileBackupExport::aBackupHoldsTheProfileAndEachFileOnce()
@@ -711,6 +712,80 @@ void TestProfileBackupExport::theTimeAFileOfAMemberSaidGoesWithTheBackup()
     const QPair<qint64, QVariant> old = rowOf("old.pdf");
     QCOMPARE(old.first, t0 + 4600);
     QVERIFY(old.second.isNull());
+}
+
+/**
+ * KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): the line of a text of a member of a group carries written, when its
+ * author's 02 69 said it was written, before t, when it came; a restore writes it into text_messages.sent_at, the text
+ * standing at t, so the history dates it by it as the live text was. A line without it comes back without one, by t.
+ */
+void TestProfileBackupExport::theTimeATextOfAMemberWasWrittenGoesWithTheBackup()
+{
+    // What the history of a text gives its line.
+    const QDateTime written = QDateTime::fromMSecsSinceEpoch(t0 + 4700 - 1500000);
+    QJsonObject line;
+    putTextWritten(line, written, t0 + 4700);
+    QCOMPARE(line.value(QStringLiteral("written")).toDouble(), double(t0 + 4700 - 1500000));
+    line = QJsonObject();
+    putTextWritten(line, written, t0 + 4700 - 1500000);
+    QVERIFY(!line.contains(QStringLiteral("written")));
+    putTextWritten(line, QDateTime(), t0 + 4700);
+    QVERIFY(!line.contains(QStringLiteral("written")));
+    putTextWritten(line, QDateTime::fromMSecsSinceEpoch(0), t0 + 4700);
+    QVERIFY(!line.contains(QStringLiteral("written")));
+
+    Fixture fixture;
+    fixture.snapshot.chats[1].lines.append(QJsonObject{{QStringLiteral("t"), double(t0 + 4700)},
+                                                       {QStringLiteral("from"), person("member")},
+                                                       {QStringLiteral("name"), QStringLiteral("Hafsa")},
+                                                       {QStringLiteral("text"), QStringLiteral("Written on the road")},
+                                                       {QStringLiteral("gid"), QStringLiteral("0A1B2C3E")},
+                                                       {QStringLiteral("written"), double(t0 + 4700 - 1500000)}});
+    QBuffer out;
+    QVERIFY(!fixture.write(&out, Choice()).refusal.refused());
+    Collected collected;
+    QVERIFY(!readBack(out.data(), &collected).refused());
+    int carried = 0;
+    for (const QJsonObject& message : collected.messages) {
+        if (message.contains(QStringLiteral("written"))) {
+            ++carried;
+            QCOMPARE(message.value(QStringLiteral("written")).toDouble(), double(t0 + 4700 - 1500000));
+        }
+    }
+    QCOMPARE(carried, 1);
+
+    QTemporaryDir computer;
+    const QString backup = computer.path() + QStringLiteral("/backup.kbk");
+    writeBytes(backup, out.data());
+    Place place;
+    place.profilesDir = computer.path() + QStringLiteral("/profiles/");
+    place.photosRoot = computer.path() + QStringLiteral("/wallpapers");
+    place.filesFolder = computer.path() + QStringLiteral("/Downloads");
+    place.screenLongest = 1920;
+    QDir().mkpath(place.profilesDir);
+    Request request;
+    request.path = backup;
+    request.backupPassword = password;
+    request.profileName = QStringLiteral("Amina");
+    const Outcome outcome = ProfileBackup::restore(place, request, nullptr);
+    QVERIFY2(!outcome.refusal.refused(), qPrintable(outcome.refusal.code + QLatin1Char(' ') + outcome.refusal.detail));
+    RawDatabase db(place.profilesDir + QStringLiteral("Amina.db"), QString(), QByteArray());
+    const auto rowOf = [&db](const char* words) {
+        QPair<qint64, QVariant> found{-1, QVariant()};
+        db.execNow(RawDatabase::Query(QStringLiteral("SELECT history.timestamp, text_messages.sent_at FROM history "
+                                                     "JOIN text_messages ON text_messages.id = history.id "
+                                                     "WHERE text_messages.message = ?;"),
+                                      {QByteArray(words)}, [&found](const QVector<QVariant>& row) {
+                                          found = qMakePair(row[0].toLongLong(), row[1]);
+                                      }));
+        return found;
+    };
+    const QPair<qint64, QVariant> dated = rowOf("Written on the road");
+    QCOMPARE(dated.first, t0 + 4700);
+    QCOMPARE(dated.second.toLongLong(), t0 + 4700 - 1500000);
+    const QPair<qint64, QVariant> live = rowOf("Today: Surah Al-Kahf");
+    QCOMPARE(live.first, t0 + 4000);
+    QVERIFY(live.second.isNull());
 }
 
 /**

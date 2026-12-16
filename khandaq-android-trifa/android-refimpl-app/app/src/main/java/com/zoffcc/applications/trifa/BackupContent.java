@@ -869,6 +869,12 @@ final class BackupContent
         {
             out.put("sentAt", obj.get("sentAt"));
         }
+        // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): when a text of a member of a group said it was written (its
+        // author's 02 69), kept when it reads (1 to t), else left out.
+        if (group && !ours && text && integer(obj.get("written"), 1, ((Number) obj.get("t")).longValue()))
+        {
+            out.put("written", obj.get("written"));
+        }
         return out;
     }
 

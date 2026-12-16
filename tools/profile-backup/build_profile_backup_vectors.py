@@ -414,6 +414,38 @@ def file_sent_lines() -> list:
     return out
 
 
+def text_written_lines() -> list:
+    """Message lines with the time a group's text of another member said it was written (MSG-35, written) and what a
+    reader keeps: a time of 1 to the line's t is kept; any other value, and the key on any other line, is left out and
+    the line read without it."""
+    came = T0 + 95 * 60_000
+    theirs = {"t": came, "from": MEMBER, "name": "Bilal", "text": "Salam", "gid": "0A0B0C0D"}
+    cases = [
+        ("group", "a member's text written 25 minutes before it came", dict(theirs, written=came - 25 * 60_000)),
+        ("group", "written the moment it came", dict(theirs, written=came)),
+        ("group", "with sentAt beside it: sentAt left out, written kept",
+         dict(theirs, written=came - 60_000, sentAt=came - 60_000)),
+        ("group", "a millisecond after it came: left out", dict(theirs, written=came + 1)),
+        ("group", "0: left out", dict(theirs, written=0)),
+        ("group", "as a string: left out", dict(theirs, written=str(came - 60_000))),
+        ("group", "as a fraction: left out", dict(theirs, written=came - 0.5)),
+        ("group", "on a text of ours: left out",
+         {"t": came, "from": "me", "text": "Salam", "state": "sent", "gid": "0A0B0C0E", "written": came - 60_000}),
+        ("group", "on a member's file: left out",
+         {"t": came, "from": MEMBER, "name": "Bilal", "file": {"name": "voice.opus", "size": 6, "id": GROUP_FILE_ID},
+          "written": came - 60_000}),
+        ("person", "on a text of a person: left out",
+         {"t": came, "from": BILAL, "text": "Salam", "written": came - 60_000}),
+        ("saved", "in Saved Messages: left out", {"t": came, "from": "me", "text": "Salam", "written": came - 60_000}),
+    ]
+    out = []
+    for chat, case, obj in cases:
+        line = ref.dump(obj)
+        out.append({"case": case, "section": "message", "chat": chat, "line": line.decode("utf-8"),
+                    "reads": ref.read_message(line, chat)})
+    return out
+
+
 def auto_delete_backup(x: bytes) -> dict:
     """A whole backup with every key of auto-delete, what a restore reads from it, and what a restore at AD_NOW
     writes: no message whose end is past (counted), the others with their end."""
@@ -725,6 +757,7 @@ def build(slow: bool) -> dict:
         "autoDelete": {"lines": auto_delete_lines(), "backup": auto_delete_backup(x)},
         "communityHint": {"lines": community_hint_lines()},
         "fileSent": {"lines": file_sent_lines()},
+        "textWritten": {"lines": text_written_lines()},
     }
 
 
@@ -772,10 +805,11 @@ def main(argv: list) -> int:
     sodium = sodium_checks(vectors)
     target = Path(files[0])
     summary = ("%d kdf, %d chunk, %d backup, %d refusal, %d multi-chunk, %d v1, %d auto-delete line, %d community "
-               "hint line, %d file sent line cases; %d checked against libsodium") % (
+               "hint line, %d file sent line, %d text written line cases; %d checked against libsodium") % (
         len(vectors["kdf"]), len(vectors["chunks"]), len(vectors["backups"]), len(vectors["refusals"]),
         len(vectors["multiChunk"]), len(vectors["v1"]["cases"]), len(vectors["autoDelete"]["lines"]),
-        len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]), sodium)
+        len(vectors["communityHint"]["lines"]), len(vectors["fileSent"]["lines"]),
+        len(vectors["textWritten"]["lines"]), sodium)
     if check:
         if not target.exists() or target.read_text(encoding="utf-8") != text:
             print("%s is not what the reference makes: run without --check" % target.name)

@@ -721,6 +721,12 @@ final class AndroidBackupImport implements ProfileRestore.Builder, BackupContent
         m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_TYPE_TEXT.value;
         m.text = (String) line.get("text");
         m.message_id_tox = line.containsKey("gid") ? ((String) line.get("gid")).toLowerCase(Locale.ROOT) : "";
+        // KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a member's text dated by when it was written, standing at t,
+        // when it came; one without written (a backup made before, or of a text that did not wait) by t.
+        if (!ours && line.containsKey("written"))
+        {
+            m.written_timestamp = BackupContent.whole(line.get("written"));
+        }
         final long id = orma.insertIntoGroupMessage(m);
         endOf(line, AutoDeleteBook.groupChat(chatId), id);
         pinned(line, id, MessagePins.groupKey(chatId));

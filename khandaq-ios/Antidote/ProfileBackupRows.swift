@@ -45,6 +45,9 @@ struct ProfileBackupRow: Equatable {
     /// KHANDAQ (GRP-24, docs/PROFILE-BACKUP.md 4.7): a file of a member of a group, when it said it was sent, Unix ms,
     /// from 1 up to timeMs; nil for none.
     var sentAtMs: Int64?
+    /// KHANDAQ (MSG-35, docs/PROFILE-BACKUP.md 4.7): a text of a member of a group, when its author's 02 69 said it was
+    /// written, Unix ms, from 1 up to timeMs; nil for none.
+    var writtenMs: Int64?
 
     init(content: Content, timeMs: Int64, ours: Bool, author: String? = nil) {
         self.content = content
@@ -131,6 +134,9 @@ extension ProfileBackup {
         if group, !row.ours, case .file = row.content, let sentAt = row.sentAtMs, sentAt >= 1, sentAt <= row.timeMs {
             line["sentAt"] = integer(sentAt)
         }
+        if group, !row.ours, case .text = row.content, let written = row.writtenMs, written >= 1, written < row.timeMs {
+            line["written"] = integer(written)
+        }
         return line
     }
 
@@ -163,6 +169,7 @@ extension ProfileBackup {
         row.pinned = line["pinned"] == .bool(true)
         row.expiresMs = autoDeleteExpires(from: line["expires"])
         row.sentAtMs = numberOf(line["sentAt"]).map { Int64($0) }
+        row.writtenMs = numberOf(line["written"]).map { Int64($0) }
         if case .array(let items)? = line["reactions"] {
             row.reactions = items.compactMap { item in
                 guard let object = item.object, let emoji = object["e"]?.string, case .array(let by)? = object["by"] else {

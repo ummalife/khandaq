@@ -96,6 +96,18 @@ public class AirPageKitTest
                    glyph.contains("getLayoutDirection() == LAYOUT_DIRECTION_RTL"));
     }
 
+    @Test
+    public void a_chosen_chat_is_marked_in_the_action_colour()
+    {
+        final String ui = BubbleTokens.read(JAVA + "AirUi.java");
+        final int start = ui.indexOf("static void drawRoundCheck(");
+        final String method = ui.substring(start, ui.indexOf("\n    }\n", start));
+        assertTrue(method.contains("round.setColor(color(context, R.color.kq_accent));"));
+        assertTrue(method.contains("ColorStateList.valueOf(color(context, R.color.kq_on_accent))"));
+        assertFalse("no ink fill is left", method.contains("R.color.kq_ink)") || method.contains("kq_on_ink"));
+        assertTrue("the ring while not chosen stays", method.contains("R.color.kq_line_strong"));
+    }
+
     private static int dp(final String dimens, final String name)
     {
         final Matcher matcher = Pattern.compile("<dimen name=\"" + name + "\">(\\d+)dp</dimen>").matcher(dimens);

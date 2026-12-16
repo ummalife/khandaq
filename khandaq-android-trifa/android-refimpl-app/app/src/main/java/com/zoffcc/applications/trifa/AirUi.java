@@ -568,7 +568,7 @@ final class AirUi
 
     /**
      * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list): a ring while not
-     * chosen; filled with the ink, with a check of the ink's own colour.
+     * chosen; filled with the action colour, with a check in on-accent (redesign v2, as the kit marks a choice).
      */
     static void drawRoundCheck(final Context context, final ImageView check, final boolean marked)
     {
@@ -576,9 +576,9 @@ final class AirUi
         round.setShape(GradientDrawable.OVAL);
         if (marked)
         {
-            round.setColor(color(context, R.color.kq_ink));
+            round.setColor(color(context, R.color.kq_accent));
             check.setImageResource(R.drawable.kq_ic_check);
-            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_ink)));
+            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_accent)));
         }
         else
         {

@@ -971,54 +971,25 @@ final class ChatBubbleUiHelper
 
         final int size = (int) context.getResources().getDimension(R.dimen.tg_chat_avatar_size);
         final ViewGroup.LayoutParams params = avatar.getLayoutParams();
-        if (params != null && params.width > 0 && params.height > 0)
-        {
-            fill_peer_avatar(context, peerPubkey, peerName, avatar, Math.min(params.width, params.height), 16, false,
-                             true);
-        }
-        else
-        {
-            fill_peer_avatar(context, peerPubkey, peerName, avatar, size, 16, false, true);
-        }
+        final int tileSize = params != null && params.width > 0 && params.height > 0
+                             ? Math.min(params.width, params.height) : size;
+        fill_peer_avatar(context, peerPubkey, peerName, avatar, tileSize, 16, false, true);
 
         if (!VFS_ENCRYPT)
         {
             return;
         }
 
-        try
-        {
-            final String fname = HelperGeneric.get_vfs_image_filename_own_avatar();
-            if (fname == null)
-            {
-                return;
-            }
-
-            final info.guardianproject.iocipher.File avatarFile = new info.guardianproject.iocipher.File(fname);
-            if (avatarFile.length() <= 0)
-            {
-                return;
-            }
-
-            GlideApp.with(context).clear(avatar);
-            final RequestOptions glideOptions = new RequestOptions().fitCenter();
-            // KHANDAQ: own avatar path is constant — key the cache on length+mtime so replacing the
-            // photo actually updates (otherwise the RESOURCE disk cache keeps serving the old image).
-            final String sig = fname + "_" + avatarFile.length() + "_" + avatarFile.lastModified();
-            GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-                    .signature(new com.bumptech.glide.signature.StringSignatureZ(sig)).skipMemoryCache(false)
-                    .apply(glideOptions).into(avatar);
-        }
-        catch (Exception ignored)
-        {
-        }
+        // KHANDAQ (ANR, 16.12.2026): your photo's name (g_opts), its size and its time are read off the main thread
+        // (PeerPhotos), not here at every bind of every bubble of ours.
+        show_photo_of(avatar, PeerPhotos.Kind.OWN, "", false,
+                      () -> set_peer_placeholder(avatar, context, peerPubkey, peerName, tileSize, 16, true));
     }
 
     // KHANDAQ (perf): fill_peer_avatar ran a selectFromFriendList query + an encrypted-VFS file .length()
-    // stat on the UI thread on EVERY row bind during scroll. Memoize the resolved avatar metadata per
-    // pubkey for a short window so a scroll burst does the DB+VFS work once per peer instead of once per
-    // bind. Kept fully synchronous (no background thread) so there is no view-recycling race; Glide's own
-    // memory cache makes the repeated load cheap. Self-heals within the TTL when an avatar changes.
+    // stat on the UI thread on EVERY row bind during scroll. KHANDAQ (ANR, 16.12.2026): that lookup runs off the
+    // main thread now, once in 3 s per person at most (PeerPhotos); the photo of a friend row Air read already is
+    // resolved here (peer_avatar_meta).
     static final class AvatarMeta
     {
         final boolean loadable;
@@ -1042,52 +1013,6 @@ final class ChatBubbleUiHelper
     }
 
     private static final AvatarMeta AVATAR_META_NONE = new AvatarMeta(false, null, null, 0L);
-    private static final long AVATAR_META_CACHE_TTL_MS = 3000L;
-    private static final java.util.concurrent.ConcurrentHashMap<String, AvatarMeta> avatar_meta_cache =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.concurrent.ConcurrentHashMap<String, Long> avatar_meta_cache_ts =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static AvatarMeta resolve_avatar_meta(final String peerPubkey)
-    {
-        final Long ts = avatar_meta_cache_ts.get(peerPubkey);
-        if (ts != null && (System.currentTimeMillis() - ts) < AVATAR_META_CACHE_TTL_MS)
-        {
-            final AvatarMeta cached = avatar_meta_cache.get(peerPubkey);
-            if (cached != null)
-            {
-                return cached;
-            }
-        }
-        AvatarMeta v = AVATAR_META_NONE;
-        try
-        {
-            final java.util.List<FriendList> friends =
-                    orma.selectFromFriendList().tox_public_key_stringEq(peerPubkey).toList();
-            if (!friends.isEmpty())
-            {
-                final FriendList friend = friends.get(0);
-                if (shouldLoadVfsAvatar(friend))
-                {
-                    final info.guardianproject.iocipher.File avatarFile =
-                            new info.guardianproject.iocipher.File(
-                                    friend.avatar_pathname + "/" + friend.avatar_filename);
-                    if (avatarFile.length() > 0)
-                    {
-                        v = new AvatarMeta(true, friend.avatar_pathname, friend.avatar_filename,
-                                friend.avatar_update_timestamp);
-                    }
-                }
-            }
-        }
-        catch (Exception ignored)
-        {
-        }
-        avatar_meta_cache.put(peerPubkey, v);
-        avatar_meta_cache_ts.put(peerPubkey, System.currentTimeMillis());
-        return v;
-    }
-
     /**
      * Air: the photo of a friend row that was already read from the database. Stats the encrypted file,
      * so call it off the main thread; the result goes to {@link #load_peer_photo} on the main thread.
@@ -1192,32 +1117,20 @@ final class ChatBubbleUiHelper
         as_tile(avatar, sizePx);
         GlideApp.with(context).clear(avatar);
         set_peer_placeholder(avatar, context, peerPubkey, peerName, sizePx, fontSp, own);
+        // KHANDAQ (ANR, 16.12.2026): a photo still on its way for the row this view showed before is not this row's.
+        PeerPhotos.forget(avatar);
 
-        if (!VFS_ENCRYPT || peerPubkey == null || peerPubkey.compareTo("-1") == 0)
+        // Your own tile: fill_own_avatar_icon looks your photo up (PeerPhotos.Kind.OWN), no friend row has your key.
+        if (own || !VFS_ENCRYPT || peerPubkey == null || peerPubkey.compareTo("-1") == 0)
         {
             return;
         }
 
-        try
-        {
-            final AvatarMeta meta = resolve_avatar_meta(peerPubkey);
-            if (!meta.loadable)
-            {
-                return;
-            }
-
-            final info.guardianproject.iocipher.File avatarFile =
-                    new info.guardianproject.iocipher.File(meta.path + "/" + meta.filename);
-
-            final RequestOptions glideOptions = new RequestOptions().fitCenter();
-            GlideApp.with(context).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
-                    new com.bumptech.glide.signature.StringSignatureZ(
-                            "_avatar_" + meta.path + "/" + meta.filename + "_" +
-                                    meta.updateTs)).skipMemoryCache(false).apply(glideOptions).into(avatar);
-        }
-        catch (Exception ignored)
-        {
-        }
+        // KHANDAQ (ANR, 16.12.2026; the friend and group lists, the chat's header, a profile, a group's bubbles): the
+        // friend row and the size of the photo's file are read off the main thread (PeerPhotos), once in 3 s per
+        // person at most, as resolve_avatar_meta kept them on the main thread before, at every bind of a scroll.
+        show_photo_of(avatar, PeerPhotos.Kind.PEER, peerPubkey, false,
+                      () -> set_peer_placeholder(avatar, context, peerPubkey, peerName, sizePx, fontSp, false));
     }
 
     private static void set_peer_placeholder(final CircleImageView avatar, final Context context,
@@ -1297,7 +1210,7 @@ final class ChatBubbleUiHelper
         icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf));
         icon.invalidate();
         // KHANDAQ (ANR, 16.12.2026): a photo still on its way for the row this icon showed before is not this row's.
-        DrawerPhotos.forget(icon);
+        PeerPhotos.forget(icon);
 
         if (!VFS_ENCRYPT || avatarLookupPubkey == null || avatarLookupPubkey.compareTo("-1") == 0)
         {
@@ -1325,23 +1238,36 @@ final class ChatBubbleUiHelper
 
         // KHANDAQ (ANR, 16.12.2026, Play "Input dispatching timed out" in ConferenceCustomDrawerPeerItem.bindView): the
         // friend row (your own photo's name in g_opts) and the size of the photo's file in the encrypted store are
-        // read off the main thread (DrawerPhotos), not here at every layout of the drawer. The photo found for this
-        // row before goes over the tile at once (Glide's memory has it); the lookup changes it only when it changed.
-        final DrawerPhotos.Photo known = DrawerPhotos.known(avatarLookupPubkey, isSelf);
+        // read off the main thread (PeerPhotos), not here at every layout of the drawer.
+        show_photo_of(icon, isSelf ? PeerPhotos.Kind.DRAWER_OWN : PeerPhotos.Kind.DRAWER, avatarLookupPubkey, true,
+                      () -> icon.setImageDrawable(
+                              placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf)));
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the photo of a view's row, looked up off the main thread (PeerPhotos). The photo
+     * found for this row before goes over the tile at once (Glide's memory has it, so nothing blinks at a rebind);
+     * the lookup's answer goes over the row when it is another photo, or when there is none any more ({@code tile}
+     * puts the tile back). Main thread.
+     */
+    private static void show_photo_of(final ImageView view, final PeerPhotos.Kind kind, final String key,
+                                      final boolean crop, final Runnable tile)
+    {
+        final PeerPhotos.Photo known = PeerPhotos.known(kind, key);
         if (known != null)
         {
-            show_drawer_photo(icon, known);
+            show_peer_photo(view, known, crop);
         }
-        DrawerPhotos.send(icon, avatarLookupPubkey, isSelf, known, photo -> {
+        PeerPhotos.send(view, kind, key, known, photo -> {
             if (photo != null)
             {
-                show_drawer_photo(icon, photo);
+                show_peer_photo(view, photo, crop);
                 return;
             }
             try
             {
-                GlideApp.with(context).clear(icon);
-                icon.setImageDrawable(placeholder_drawable(context, peerPubkey, peerName, size, fontPx, isSelf));
+                GlideApp.with(view.getContext()).clear(view);
+                tile.run();
             }
             catch (Exception ignored)
             {
@@ -1350,22 +1276,26 @@ final class ChatBubbleUiHelper
         });
     }
 
-    /** A photo DrawerPhotos found for a row of the members' drawer, over its tile, as the row loaded it before. */
-    private static void show_drawer_photo(final ImageView icon, final DrawerPhotos.Photo photo)
+    /**
+     * A photo PeerPhotos found for a row, over its tile, as the row loaded it before: cropped to the tile (the
+     * drawer's) or fitted in it (the lists', the headers' and the bubbles').
+     */
+    private static void show_peer_photo(final ImageView view, final PeerPhotos.Photo photo, final boolean crop)
     {
         try
         {
-            final RequestOptions glideOptions = new RequestOptions().centerCrop();
+            final RequestOptions glideOptions = crop ? new RequestOptions().centerCrop()
+                                                     : new RequestOptions().fitCenter();
             final info.guardianproject.iocipher.File avatarFile = new info.guardianproject.iocipher.File(photo.path);
             if (photo.signature == null)
             {
-                GlideApp.with(icon.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE)
-                        .skipMemoryCache(false).apply(glideOptions).into(icon);
+                GlideApp.with(view.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE)
+                        .skipMemoryCache(false).apply(glideOptions).into(view);
                 return;
             }
-            GlideApp.with(icon.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
+            GlideApp.with(view.getContext()).load(avatarFile).diskCacheStrategy(DiskCacheStrategy.RESOURCE).signature(
                     new com.bumptech.glide.signature.StringSignatureZ(photo.signature)).skipMemoryCache(false).apply(
-                    glideOptions).into(icon);
+                    glideOptions).into(view);
         }
         catch (Exception ignored)
         {

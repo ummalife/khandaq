@@ -6,8 +6,8 @@ import XCTest
 @testable import Antidote
 
 /// KHANDAQ (task 16, stage 4): the rows of the chat list, Regular or Compact (the profile's `density`, design/DESIGN.md),
-/// and how a row grows with its two lines, never clipping them (tools/appearance/theme_vectors.json "type" row_px, from
-/// derive.TypeScale.row_px).
+/// and how a row grows with its two lines, never clipping them (tools/appearance/theme_vectors.json "type" row_px_ios, at
+/// the iOS lines of the redesign v2, from derive.TypeScale.row_px).
 final class AirRowDensityTests: CellSnapshotTest {
     private let entry = AirEntry(id: "p1", kind: .direct, title: "Amina Rashidova", reach: .direct,
                                  preview: "See you at the gate after the prayer", previewStyle: .message,
@@ -22,7 +22,7 @@ final class AirRowDensityTests: CellSnapshotTest {
     func testTheRowsOfTheListGrowAsTheVectorsSay() throws {
         let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
         let type = try XCTUnwrap(vectors["type"] as? [String: Any])
-        let rows = try XCTUnwrap(type["row_px"] as? [[String: Any]])
+        let rows = try XCTUnwrap(type["row_px_ios"] as? [[String: Any]])
         XCTAssertFalse(rows.isEmpty)
         let tokens: [String: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)])] = [
             "phone": KQTypeScaleTokens.rowPhone, "phone-compact": KQTypeScaleTokens.rowPhoneCompact,
@@ -43,8 +43,8 @@ final class AirRowDensityTests: CellSnapshotTest {
         // The largest step: iOS 26 draws the body 2.81 times (45 points), above the cap of twice the default, and the
         // rows grow with the lines as the system draws them, at Normal.
         let largest = UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge)
-        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 16, compatibleWith: largest) / 16
-        let grown = (22 + 18) * (body - 1)
+        let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: largest) / 17
+        let grown = (22.95 + 20.4) * (body - 1)
         XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: largest), 56 + grown, accuracy: 0.01)
         XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: largest), 77 + grown, accuracy: 0.01)
         XCTAssertGreaterThan(AirRowCell.minimumHeight(.regular, traits: largest), 108, "never cut below the system's own size")

@@ -113,8 +113,14 @@ Rules on top of the generated palette below:
 - **Android sizes (redesign v2).** Android draws the kit's own sizes in sp: a role's `android` pair
   where it has one (a screen title 22, a name 16, body 16, a list's second line 15, a caption 13, an ID
   13), and three roles only Android has (`font.android-role`): `button` 16 at 600, `navigation` 12 at 500
-  for the labels of the bottom tabs, `time` 12 for the time and the marks inside a bubble. iOS and the
-  desktop keep their `phone` and `desk` pairs until their stage of the redesign.
+  for the labels of the bottom tabs, `time` 12 for the time and the marks inside a bubble.
+- **iOS sizes (redesign v2).** iOS draws the kit's own sizes in points: a role's `ios` pair (a large
+  title 28, a name 17, body 17, a list's second line 15, a caption 13, an ID 13) and five roles of its
+  own (`font.ios-role`): `title` 20 at 600 for a bar or a page, `button` 16 at 600, `time` 12,
+  `navigation` 11 at 500 for the tabs, `message` 16 for message text and the composer. The uses of
+  iOS (`use-role`, their `phone` variant) take them: a chat's title the heading, message text and the
+  composer `message`, its time `time`, a screen's title `title`, a button `button`. The desktop keeps
+  its `desk` pairs until its stage of the redesign.
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle. The words of
   a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row, the

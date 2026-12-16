@@ -134,7 +134,8 @@ PIXEL_SIZES = [12, 13, 14, 15, 16, 17, 18, 20, 24, 32, 40]
 
 def row_vectors(model, scale, pair="phone"):
     """Each row of "rows" in tokens.json at the inputs of ROW_PX: its height and its lines from the tokens, the phone
-    pair of a role (iOS), or for Android its android pair where it has one (the redesign v2, 16.12.2026)."""
+    pair of a role (the shared rows), or a platform's own pair where the role has one: android, ios (the redesign v2,
+    16.12.2026)."""
     tokens = model.tokens
     out = []
     for name, row in tokens["type-scale"]["rows"].items():
@@ -162,6 +163,7 @@ def type_vectors(model):
                      "line": scale.line_px(line, d, px, spacing)} for line, d, px, spacing in LINE_PX],
         "row_px": row_vectors(model, scale),
         "row_px_android": row_vectors(model, scale, "android"),
+        "row_px_ios": row_vectors(model, scale, "ios"),
         "heavier": [{"weight": w, "heavier": scale.heavier(w)} for w in WEIGHTS],
         "android_steps": [{"sp": int(sp), "factor": scale.from_android_step(sp)}
                           for sp in model.tokens["type-scale"]["android-steps"]],

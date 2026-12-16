@@ -256,6 +256,7 @@ def validate(tokens):
         if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
             raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
     validate_android_type(tokens)
+    validate_ios_type(tokens)
     for group in ("spacing", "ratio"):
         for name, value in tokens[group].items():
             if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", name) or isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -275,6 +276,38 @@ def android_roles(tokens):
     for role, spec in tokens["font"]["android-role"].items():
         roles[role] = (spec, *spec["android"])
     return roles
+
+
+def ios_type_roles(tokens):
+    """{role: (spec, size, line)}: every type role iOS draws, in points. A shared role takes its ios pair when it has one
+    (the redesign v2 kit gives iOS its own sizes, 16.12.2026), else its phone pair; font.ios-role adds the roles only
+    iOS has as roles of its own (a bar's title, a button's label, the time inside a bubble, a tab's label, message
+    text)."""
+    roles = {}
+    for role, spec in tokens["font"]["role"].items():
+        roles[role] = (spec, *spec.get("ios", spec["phone"]))
+    for role, spec in tokens["font"]["ios-role"].items():
+        roles[role] = (spec, *spec["ios"])
+    return roles
+
+
+def validate_ios_type(tokens):
+    font = tokens["font"]
+    weights = {weight for (family, weight) in font_faces(tokens) if family == "text"}
+    for role, spec in font["ios-role"].items():
+        if role in font["role"]:
+            raise TokenError(f"font ios-role {role} is also a shared role")
+        if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
+            raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
+        if {"ios", "ios-style"} - set(spec) or set(spec) - {"use", "family", "weight", "ios", "ios-style"}:
+            raise TokenError(f"font ios-role {role} has use, family, weight, ios and ios-style only")
+        if spec["family"] not in font["family"]:
+            raise TokenError(f"font ios-role {role} names an unknown family {spec['family']}")
+        if spec["family"] == "text" and spec["weight"] not in weights:
+            raise TokenError(f"font ios-role {role} asks for weight {spec['weight']}, and design/system/fonts has no such file")
+    for role, (spec, size, line) in ios_type_roles(tokens).items():
+        if not (isinstance(size, (int, float)) and isinstance(line, (int, float)) and 0 < size <= line):
+            raise TokenError(f"font role {role}: its iOS size and line must be numbers, the line at least the size")
 
 
 def validate_android_type(tokens):
@@ -372,8 +405,9 @@ def validate_appearance(tokens):
             continue
         if spec.get("scales") not in USE_SCALES:
             raise TokenError(f"use {use}: scales is message or interface")
-        for variant in (spec, spec.get("phone", {})):
-            if "role" in variant and variant["role"] not in tokens["font"]["role"]:
+        for variant, known in ((spec, tokens["font"]["role"]),
+                               (spec.get("phone", {}), {**tokens["font"]["role"], **tokens["font"]["ios-role"]})):
+            if "role" in variant and variant["role"] not in known:
                 raise TokenError(f"use {use} names an unknown role {variant['role']}")
             if "weight" in variant and variant["weight"] not in weights:
                 raise TokenError(f"use {use} asks for weight {variant['weight']}, and design/system/fonts has no such file")
@@ -1077,6 +1111,10 @@ def ios_swift(tokens, faces, legacy_roles):
         "enum KQSpace {",
     ]
     out += [f"    static let x{value}: CGFloat = {value}" for value in tokens["space"]]
+    out += ["}", "", "/// The named insets of the redesign v2 (tokens.json spacing).", "enum KQSpacing {"]
+    out += [f"    static let {camel(name)}: CGFloat = {number(value)}" for name, value in tokens["spacing"].items()]
+    out += ["}", "", "/// Shares of a side or a column (tokens.json ratio): a tile's corner, a bubble's widest.", "enum KQRatio {"]
+    out += [f"    static let {camel(name)}: CGFloat = {number(value)}" for name, value in tokens["ratio"].items()]
     out += ["}", "", "enum KQRadius {"]
     out += [f"    static let {camel(name)}: CGFloat = {value}" for name, value in tokens["radius"].items()]
     out += ["}", "", "enum KQStroke {"]
@@ -1100,8 +1138,8 @@ def ios_swift(tokens, faces, legacy_roles):
         "",
         "enum KQFontRole: CaseIterable {",
     ]
-    roles = tokens["font"]["role"]
-    out += [f"    case {camel(role)}" for role in roles]
+    ios_roles = ios_type_roles(tokens)
+    out += [f"    case {camel(role)}" for role in ios_roles]
     out += [
         "}",
         "",
@@ -1117,8 +1155,7 @@ def ios_swift(tokens, faces, legacy_roles):
         "    private static func spec(_ role: KQFontRole) -> Spec {",
         "        switch role {",
     ]
-    for role, spec in roles.items():
-        size, line = spec["phone"]
+    for role, (spec, size, line) in ios_roles.items():
         out.append(f'            case .{camel(role)}: return Spec(family: "{spec["family"]}", weight: {spec["weight"]}, size: {number(size)}, lineHeight: {number(line)}, style: .{spec["ios-style"]})')
     out += [
         "        }",
@@ -1378,10 +1415,12 @@ def ios_swift(tokens, faces, legacy_roles):
         out.append(f"    static let line{name.capitalize()}: CGFloat = {number(scale['line-spacing'][name])}")
     out.append("    static let heavier: [Int: Int] = ["
                + ", ".join(f"{source}: {target}" for source, target in scale["heavier"].items()) + "]")
-    # The rows of the chat list on the phones (type-scale.rows): the token and each line's role, its points and line.
+    # The rows of the chat list on the phones (type-scale.rows): the token and each line's role, its points and line on
+    # iOS's own scale (ios_type_roles).
+    ios_roles = ios_type_roles(tokens)
     for name, row in scale["rows"].items():
-        lines = ", ".join(f"(points: {number(tokens['font']['role'][role]['phone'][0])}, "
-                          f"line: {number(tokens['font']['role'][role]['phone'][1])})" for role in row["lines"])
+        lines = ", ".join(f"(points: {number(ios_roles[role][1])}, line: {number(ios_roles[role][2])})"
+                          for role in row["lines"])
         swift = "row" + "".join(part.capitalize() for part in name.split("-"))
         out.append(f"    /// The row {name}: {row['height']} and its lines ({', '.join(row['lines'])}).")
         out.append(f"    static let {swift}: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = "
@@ -1499,14 +1538,20 @@ def design_tables(tokens, faces, optional):
                  [(f"`{name}`", f"`{spec['light']}`", f"`{spec['dark']}`", spec.get("use", ""), contrast_note(name)) for name, spec in colors.items()])
     out += ["", "### Type roles", ""]
     android = android_roles(tokens)
-    out += table(["Role", "Family", "Weight", "Desktop px", "Phone px", "Android sp", "iOS style", "Use"],
+    ios = ios_type_roles(tokens)
+    out += table(["Role", "Family", "Weight", "Desktop px", "Phone px", "Android sp", "iOS pt", "iOS style", "Use"],
                  [(f"`{role}`", spec["family"], spec["weight"], "/".join(number(v) for v in spec["desk"]),
                    "/".join(number(v) for v in spec["phone"]), "/".join(number(v) for v in android[role][1:]),
-                   spec["ios-style"], spec["use"]) for role, spec in tokens["font"]["role"].items()])
+                   "/".join(number(v) for v in ios[role][1:]), spec["ios-style"], spec["use"])
+                  for role, spec in tokens["font"]["role"].items()])
     out += ["", "Only on Android (`font.android-role`):", ""]
     out += table(["Role", "Family", "Weight", "Android sp", "Use"],
                  [(f"`{role}`", spec["family"], spec["weight"], "/".join(number(v) for v in spec["android"]), spec["use"])
                   for role, spec in tokens["font"]["android-role"].items()])
+    out += ["", "Only on iOS (`font.ios-role`):", ""]
+    out += table(["Role", "Family", "Weight", "iOS pt", "iOS style", "Use"],
+                 [(f"`{role}`", spec["family"], spec["weight"], "/".join(number(v) for v in spec["ios"]),
+                   spec["ios-style"], spec["use"]) for role, spec in tokens["font"]["ios-role"].items()])
     out += ["", "### Font files", "",
             "Each client bundles these files from `design/system/fonts` (SIL Open Font License) and loads a face by its PostScript name, read from the file.", ""]
     out += table(["File", "PostScript name", "Family", "Weight"],

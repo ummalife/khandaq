@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Layout;
 import android.text.TextUtils;
@@ -149,6 +150,15 @@ final class AirTabBar extends ViewGroup
                 item.markOffer(offer);
             }
         }
+    }
+
+    /**
+     * Whether the dot of an offer stands after a tab's label: at 200 % (the kit's .huge) the icons are hidden, so the
+     * dot leaves the pill for the label, as a count stands after a filter's name.
+     */
+    static boolean dotByLabel(final boolean offered, final boolean huge)
+    {
+        return offered && huge;
     }
 
     void setListener(@Nullable final Listener listener)
@@ -334,6 +344,10 @@ final class AirTabBar extends ViewGroup
         final TextView label;
         private final GradientDrawable pillGround = new GradientDrawable();
         private boolean current;
+        private boolean huge;
+        private boolean offered;
+        @Nullable
+        private GradientDrawable labelDot;
 
         Item(@NonNull final Context context, @NonNull final AirTabs.Tab tab)
         {
@@ -401,12 +415,36 @@ final class AirTabBar extends ViewGroup
             // The pill is a picture TalkBack leaves out; the tab says the offer.
             pill.setContentDescription(null);
             setContentDescription(offer == null ? null : label.getText() + ". " + offer);
+            offered = offer != null;
+            showLabelDot();
+        }
+
+        /** The dot after the label while the icons are hidden; none otherwise. */
+        private void showLabelDot()
+        {
+            label.setCompoundDrawablesRelative(null, null, dotByLabel(offered, huge) ? labelDot() : null, null);
+        }
+
+        private Drawable labelDot()
+        {
+            if (labelDot == null)
+            {
+                final Resources res = getResources();
+                final int side = res.getDimensionPixelSize(R.dimen.kq_size_dot);
+                labelDot = new GradientDrawable();
+                labelDot.setShape(GradientDrawable.OVAL);
+                labelDot.setColor(AirUi.color(getContext(), R.color.kq_ink));
+                labelDot.setBounds(0, 0, side, side);
+                label.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_6));
+            }
+            return labelDot;
         }
 
         /** Its look while on screen or not, in the bar's size. */
         void show(final boolean current, final boolean huge)
         {
             this.current = current;
+            this.huge = huge;
             setSelected(current);
             final Context context = getContext();
             final int ink = AirUi.color(context, current ? R.color.kq_accent : R.color.kq_ink_2);
@@ -440,6 +478,7 @@ final class AirTabBar extends ViewGroup
                 setGravity(Gravity.CENTER_HORIZONTAL);
                 setBackground(null);
             }
+            showLabelDot();
         }
     }
 }

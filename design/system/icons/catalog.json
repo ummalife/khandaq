@@ -216,6 +216,9 @@
     "pending": "clock-3",
     "failed": "circle-alert"
   },
+  "brand": {
+    "mark": {"source": "brand/mark.svg", "role": "The Khandaq mark (call and waiting screens, About)", "ink": "#066755", "android": "kq_brand_mark", "ios": "kq-brand-mark", "colour": "?attr/kqAccent"}
+  },
   "android": {
     "about": "Android draws every icon as res/drawable/<prefix><name> (design/system/build.py). keep: older names of the app that stay, drawn as the named icon; swap: older drawables redrawn in place, with their own tint.",
     "prefix": "kq_ic_",

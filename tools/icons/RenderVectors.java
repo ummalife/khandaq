@@ -58,9 +58,11 @@ public class RenderVectors
         for (int i = 0; i < items.size(); i++)
         {
             final String name = items.get(i)[0];
-            // The tint is a theme attribute or a resource the renderer cannot resolve; the paths are drawn in black.
+            // The tint, or a colour given as a theme attribute (the brand mark), is a resource the renderer cannot
+            // resolve; the paths are drawn in black.
             final String xml = Files.readString(Path.of(items.get(i)[1]), StandardCharsets.UTF_8)
-                    .replaceAll("android:tint=\"[^\"]*\"", "");
+                    .replaceAll("android:tint=\"[^\"]*\"", "")
+                    .replaceAll("android:(fill|stroke)Color=\"\\?attr/[^\"]*\"", "android:$1Color=\"#FF000000\"");
             final StringBuilder errors = new StringBuilder();
             final BufferedImage image = VdPreview.getPreviewFromVectorXml(VdPreview.TargetSize.createFromMaxDimension(size), xml, errors);
             final int x = (i % columns) * size;

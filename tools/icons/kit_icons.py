@@ -22,8 +22,9 @@ ratio to the width of its <svg> element.
 
 Refused, as an error rather than a silently missing or wrongly coloured line: any element other than
 svg, g, path, circle, ellipse, rect, line, polyline, polygon, title and desc; matrix and skew transforms;
-dashes, masks, clips, filters, markers; and any colour but the ink (currentColor or black), because the
-clients tint these icons and a second colour would be tinted away.
+dashes, masks, clips, filters, markers; and any colour but the ink (currentColor or black, or the one
+colour catalog.json declares as a source's ink, as the kit's mark has its own green), because the clients
+tint these icons and a second colour would be tinted away.
 """
 
 import argparse
@@ -288,11 +289,11 @@ def declared(element):
     return attributes
 
 
-def paint(value, where):
+def paint(value, where, inks=frozenset()):
     value = value.strip()
     if value.lower() == "none":
         return False
-    if value.lower() in INK_NAMES:
+    if value.lower() in INK_NAMES or value.lower() in inks:
         return True
     raise IconError(f"{where}: colour {value!r}; icons are drawn in one ink (currentColor) and tinted")
 
@@ -307,10 +308,10 @@ def opacity(value, where):
     return number
 
 
-def resolve_style(inherited, where):
+def resolve_style(inherited, where, inks=frozenset()):
     style = {
-        "fill": paint(inherited["fill"], where),
-        "stroke": paint(inherited["stroke"], where),
+        "fill": paint(inherited["fill"], where, inks),
+        "stroke": paint(inherited["stroke"], where, inks),
         "width": length(inherited, "stroke-width"),
         "cap": CAPS.get(inherited["stroke-linecap"]),
         "join": JOINS.get(inherited["stroke-linejoin"]),
@@ -351,7 +352,7 @@ def parse_transform(text, where):
     return result
 
 
-def build(element, inherited, where):
+def build(element, inherited, where, inks=frozenset()):
     """The element as a Shape or a Group, or None for a title or a description."""
     tag = local(element.tag)
     if tag in IGNORED:
@@ -368,18 +369,20 @@ def build(element, inherited, where):
             mine[key] = attributes[key]
     mine["opacity"] = inherited["opacity"] * opacity(attributes.get("opacity", "1"), where)
     if tag == "g":
-        node = Group(None, [child for child in (build(item, mine, where) for item in element) if child])
+        node = Group(None, [child for child in (build(item, mine, where, inks) for item in element) if child])
     else:
-        node = Shape(shape_path(tag, attributes), resolve_style(mine, f"{where} <{tag}>"))
+        node = Shape(shape_path(tag, attributes), resolve_style(mine, f"{where} <{tag}>", inks))
     transforms = parse_transform(attributes.get("transform", ""), where)
     for transform in reversed(transforms):
         node = Group(transform, [node])
     return node
 
 
-def load_svg(path, name=None):
+def load_svg(path, name=None, ink=None):
+    """The icon of an SVG file; `ink` is a colour drawn as the ink besides currentColor and black."""
     path = Path(path)
     name = name or path.stem
+    inks = frozenset([ink.strip().lower()]) if ink else frozenset()
     try:
         root = ET.parse(path).getroot()
     except ET.ParseError as error:
@@ -400,7 +403,7 @@ def load_svg(path, name=None):
         if key in attributes:
             inherited[key] = attributes[key]
     inherited["opacity"] = opacity(attributes.get("opacity", "1"), path.name)
-    children = [child for child in (build(item, inherited, path.name) for item in root) if child]
+    children = [child for child in (build(item, inherited, path.name, inks) for item in root) if child]
     if not children:
         raise IconError(f"{path.name}: nothing to draw")
     transforms = parse_transform(attributes.get("transform", ""), path.name)
@@ -436,17 +439,17 @@ def path_runs(children):
     return runs
 
 
-def vector_path(shape, scale, indent):
+def vector_path(shape, scale, indent, colour=INK):
     style = shape.style
     lines = [f"{indent}<path", f'{indent}    android:pathData="{shape.data}"']
     if style["fill"]:
-        lines.append(f'{indent}    android:fillColor="{INK}"')
+        lines.append(f'{indent}    android:fillColor="{colour}"')
         if style["even_odd"]:
             lines.append(f'{indent}    android:fillType="evenOdd"')
         if style["fill_alpha"] < 1:
             lines.append(f'{indent}    android:fillAlpha="{num(style["fill_alpha"])}"')
     if style["stroke"] and style["width"] > 0:
-        lines.append(f'{indent}    android:strokeColor="{INK}"')
+        lines.append(f'{indent}    android:strokeColor="{colour}"')
         lines.append(f'{indent}    android:strokeWidth="{num(style["width"] * scale)}"')
         if style["stroke_alpha"] < 1:
             lines.append(f'{indent}    android:strokeAlpha="{num(style["stroke_alpha"])}"')
@@ -468,14 +471,14 @@ def group_attributes(transform):
             f'android:pivotY="{num(values[2])}"']
 
 
-def vector_nodes(group, scale, indent):
+def vector_nodes(group, scale, indent, colour=INK):
     lines = []
     for child in path_runs(group.children):
         if isinstance(child, Shape):
             if child.style["fill"] or (child.style["stroke"] and child.style["width"] > 0):
-                lines += vector_path(child, scale, indent)
+                lines += vector_path(child, scale, indent, colour)
             continue
-        inner = vector_nodes(child, scale, indent + "    ")
+        inner = vector_nodes(child, scale, indent + "    ", colour)
         if child.transform is None:
             lines += [line[4:] if line.startswith(indent + "    ") else line for line in inner]
             continue
@@ -494,12 +497,17 @@ def stroke_scale(icon, stroke):
     return stroke / icon.stroke
 
 
-def vector_drawable(icon, stroke=None, tint=None, mirrored=False, comment=None, size_dp=None):
-    """The icon as an Android VectorDrawable: drawn in black, tinted by `tint` (a colour, ?attr or
-    @color) unless the view tints it, mirrored in right-to-left layouts when `mirrored`."""
-    if tint is not None and not re.fullmatch(r"\?attr/[A-Za-z0-9_]+|@(android:)?color/[A-Za-z0-9_]+|#[0-9A-Fa-f]{6,8}",
-                                             tint):
+COLOUR_VALUE = re.compile(r"\?attr/[A-Za-z0-9_]+|@(android:)?color/[A-Za-z0-9_]+|#[0-9A-Fa-f]{6,8}")
+
+
+def vector_drawable(icon, stroke=None, tint=None, mirrored=False, comment=None, size_dp=None, colour=None):
+    """The icon as an Android VectorDrawable: drawn in black, or in `colour` (a theme attribute, so no colour
+    literal is written), tinted by `tint` (a colour, ?attr or @color) unless the view tints it, mirrored in
+    right-to-left layouts when `mirrored`."""
+    if tint is not None and not COLOUR_VALUE.fullmatch(tint):
         raise IconError(f"tint {tint!r}: give ?attr/name, @color/name or #AARRGGBB")
+    if colour is not None and not COLOUR_VALUE.fullmatch(colour):
+        raise IconError(f"colour {colour!r}: give ?attr/name, @color/name or #AARRGGBB")
     min_x, min_y, width, height = icon.view_box
     if size_dp is None:
         size_w, size_h = width, height
@@ -526,7 +534,7 @@ def vector_drawable(icon, stroke=None, tint=None, mirrored=False, comment=None, 
     if min_x or min_y:
         body_root = Group(("translate", [-min_x, -min_y]), [icon.root])
         body_root = Group(None, [body_root])
-    body = vector_nodes(body_root, scale, "    ")
+    body = vector_nodes(body_root, scale, "    ", colour or INK)
     return "\n".join(head + body + ["</vector>", ""])
 
 
@@ -612,10 +620,26 @@ def android_name(prefix, name):
     return resource
 
 
+def brand_marks(path=CATALOG):
+    """[{name, source, ink, android, ios, colour}] of the kit's brand marks (catalog.json brand): drawn whole,
+    in one colour, at their own size."""
+    catalog = load_catalog(path)
+    folder = Path(path).parent
+    result = []
+    for name, spec in catalog.get("brand", {}).items():
+        source = folder / spec["source"]
+        if not source.is_file():
+            raise IconError(f"catalog.json brand names {name}, but {source} is missing")
+        result.append({"name": name, "source": source, "ink": spec.get("ink"), "android": spec["android"],
+                       "ios": spec["ios"], "colour": spec.get("colour")})
+    return result
+
+
 def android_drawables(path=CATALOG):
-    """[{resource, icon, source, mirrored, tint}] for every drawable Android ships from the set: each icon as
-    <prefix><name>, then the older names the catalog keeps (android.keep: resource -> icon) and the older
-    drawables it redraws in place with their own tint (android.swap: resource -> {icon, tint})."""
+    """[{resource, icon, source, mirrored, tint, kind, ink, colour}] for every drawable Android ships from the
+    set: each icon as <prefix><name> (kind icon), the older names the catalog keeps (android.keep: resource
+    -> icon), the older drawables it redraws in place with their own tint (android.swap: resource -> {icon,
+    tint}), and the brand marks (brand: drawn in their colour attribute, untinted)."""
     catalog = load_catalog(path)
     android = catalog.get("android", {})
     prefix = android.get("prefix", "kq_ic_")
@@ -624,12 +648,20 @@ def android_drawables(path=CATALOG):
     result = []
     for name, (source, mirrored) in icons.items():
         result.append({"resource": android_name(prefix, name), "icon": name, "source": source,
-                       "mirrored": mirrored, "tint": tint})
+                       "mirrored": mirrored, "tint": tint, "kind": "icon"})
     for resource, name in android.get("keep", {}).items():
-        result.append({"resource": resource, "icon": name, "source": None, "mirrored": None, "tint": tint})
+        result.append({"resource": resource, "icon": name, "source": None, "mirrored": None, "tint": tint,
+                       "kind": "keep"})
     for resource, spec in android.get("swap", {}).items():
         result.append({"resource": resource, "icon": spec["icon"], "source": None, "mirrored": None,
-                       "tint": spec.get("tint", tint)})
+                       "tint": spec.get("tint", tint), "kind": "swap"})
+    for mark in brand_marks(path):
+        result.append({"resource": mark["android"], "icon": mark["name"], "source": mark["source"],
+                       "mirrored": False, "tint": None, "kind": "brand", "ink": mark["ink"],
+                       "colour": mark["colour"]})
+    for item in result:
+        item.setdefault("ink", None)
+        item.setdefault("colour", None)
     for item in result:
         if item["source"] is None:
             if item["icon"] not in icons:
@@ -649,7 +681,8 @@ def check_kit(kit):
     problems = []
     catalog = load_catalog()
     pairs = [(ICONS_DIR / "lucide", kit / "Handoff" / "Mobile" / "icons"),
-             (ICONS_DIR / "extensions", kit / "assets" / "extensions")]
+             (ICONS_DIR / "extensions", kit / "assets" / "extensions"),
+             (ICONS_DIR / "brand", kit / "assets" / "brand")]
     for ours, theirs in pairs:
         mine = {path.name for path in ours.glob("*.svg")}
         their = {path.name for path in theirs.glob("*.svg")}
@@ -667,6 +700,10 @@ def check_kit(kit):
     if set(catalog["extensions"]) != extensions:
         problems.append(f"catalog.json extensions differ from extensions/: "
                         f"{sorted(set(catalog['extensions']) ^ extensions)}")
+    brand = {f"brand/{path.name}" for path in (ICONS_DIR / "brand").glob("*.svg")}
+    named = {spec["source"] for spec in catalog.get("brand", {}).values()}
+    if named != brand:
+        problems.append(f"catalog.json brand differs from brand/: {sorted(named ^ brand)}")
     tokens_path = kit / "Handoff" / "Mobile" / "Khandaq.tokens.json"
     tokens = json.loads(tokens_path.read_text(encoding="utf-8"))
     icons = tokens["icons"]
@@ -766,10 +803,33 @@ def self_test():
         raise AssertionError("accepted a bad tint")
     assert android_name("kq_ic_", "grid-3x3") == "kq_ic_grid_3x3"
 
-    # The real sources: every icon of the catalog converts.
+    # A source's declared ink is the ink; any other colour is still refused; a colour attribute is written as given.
+    folder = Path(tempfile.mkdtemp(prefix="kit-icons-"))
+    (folder / "m.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 46" fill="#066755">'
+                                  '<path d="M1 1h4v4z"/><circle cx="9" cy="9" r="2"/></svg>', encoding="utf-8")
+    mark = vector_drawable(load_svg(folder / "m.svg", ink="#066755"), colour="?attr/kqAccent")
+    assert mark.count('android:fillColor="?attr/kqAccent"') == 2 and "#" not in mark.split("<vector", 1)[1], mark
+    assert 'android:width="40dp"' in mark and 'android:height="46dp"' in mark and "android:tint" not in mark
+    try:
+        load_svg(folder / "m.svg")
+    except IconError as error:
+        assert "colour" in str(error)
+    else:
+        raise AssertionError("accepted an undeclared colour")
+    try:
+        vector_drawable(load_svg(folder / "m.svg", ink="#066755"), colour="green")
+    except IconError:
+        pass
+    else:
+        raise AssertionError("accepted a bad colour")
+
+    # The real sources: every icon of the catalog and every brand mark converts.
     for name, source, mirrored in catalog_icons():
         vector_drawable(load_svg(source, name), stroke=1.7, tint="?attr/kqInk", mirrored=mirrored)
         normalised_svg(load_svg(source, name))
+    for mark in brand_marks():
+        vector_drawable(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour=mark["colour"])
+        normalised_svg(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour="#000000")
     print("kit_icons self-test: ok")
 
 

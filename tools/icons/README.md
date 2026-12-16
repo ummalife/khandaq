@@ -59,6 +59,10 @@ each icon, the kit's semantic and action icons, the Android names).
   right-to-left layouts. `catalog.json` `android.keep` names the older `kq_ic_*` names of the app that
   stay, drawn as a kit icon (`kq_ic_trash` is `trash-2`); `android.swap` the older drawables redrawn in
   place with their own tint (`ic_arrow_back` is `arrow-left`). New code takes `kq_ic_<kit name>`.
+- The kit's brand mark (`brand/mark.svg`, `catalog.json` `brand`) is generated whole at its own size:
+  Android `kq_brand_mark`, filled with `?attr/kqAccent` (no colour literal; a view's tint still
+  overrides it), and iOS `kq-brand-mark`, a template image set in black coloured by the view's tint.
+  `catalog.json` names the one colour the kit drew it in (`ink`), which the converter reads as the ink.
 - `verify_render.py --out DIR` draws each drawable with Android Studio's renderer (`RenderVectors.java`,
   from the Gradle cache) next to its source SVG drawn by Edge, and fails when they differ. It is a
   developer's check (Edge, a JDK, the Gradle cache), not part of `design/check.sh`.

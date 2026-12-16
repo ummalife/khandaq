@@ -68,6 +68,9 @@ def svg_sheet(items, size, columns, stroke, target, work):
     cells = []
     for item in items:
         text = item["source"].read_text(encoding="utf-8")
+        if item.get("ink"):
+            # A source drawn in its own colour (the brand mark) is compared in black, as the drawable is drawn here.
+            text = text.replace(f'"{item["ink"]}"', '"#000000"')
         cells.append(f'<div class="c" title="{html.escape(item["resource"])}">{text}</div>')
     page = work / "svgs.html"
     page.write_text(

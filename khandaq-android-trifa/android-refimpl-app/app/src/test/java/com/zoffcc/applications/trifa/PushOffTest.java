@@ -366,8 +366,10 @@ public class PushOffTest
 
         final String messenger = "src/main/java/org/khandaq/messenger/";
         final String helper = flat(read(messenger + "KhandaqPushHelper.java"));
-        assertTrue(helper.indexOf("if (!com.zoffcc.applications.trifa.PushOff.firebaseReady()) { return; }")
-                   < helper.indexOf("FirebaseMessaging.getInstance().getToken()"));
+        final String atOff = "if (!com.zoffcc.applications.trifa.PushOff.firebaseReady()) { return; }";
+        final int gate = helper.indexOf(atOff);
+        assertTrue("no token is asked for at Off", gate > 0);
+        assertTrue(gate < helper.indexOf("FirebaseMessaging.getInstance().getToken()"));
         final String service = flat(read(messenger + "KhandaqFirebaseMessagingService.java"));
         assertTrue(service.contains("public void handleIntent(@NonNull Intent intent) { if "
                                     + "(com.zoffcc.applications.trifa.PushOff.dropsWake(this, intent)) {"));

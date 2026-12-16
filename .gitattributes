@@ -110,3 +110,22 @@ Dockerfile.*    text eol=lf
 *.jks           binary
 *.p12           binary
 *.pfx           binary
+
+# --- Generated and hand-edited text the tools write: LF in the repo ------------------------
+# KHANDAQ (16.12.2026): the redesign is built on the Windows node, where Python's text mode
+# writes CRLF (tm.py, the vector builders, the generators). Their outputs are all LF in the
+# index; these lines make git store them as LF whatever a tool wrote. No blob of these types
+# is CRLF today (git ls-files --eol), so nothing is renormalized.
+*.json          text eol=lf
+*.xml           text eol=lf
+*.strings       text eol=lf
+*.md            text eol=lf
+*.java          text eol=lf
+*.kt            text eol=lf
+*.swift         text eol=lf
+*.svg           text eol=lf
+*.csv           text eol=lf
+*.html          text eol=lf
+*.css           text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf

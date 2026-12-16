@@ -1259,6 +1259,19 @@ extension ChatPrivateController {
         return model
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): Accept, Download again or a voice note's play on a file of
+    /// theirs: it is taken only with room for it here; without, it waits and says the room it needs.
+    fileprivate func acceptIncomingFile(_ message: OCTMessageAbstract) {
+        if let file = message.messageFile,
+           let words = AirFileLimits.noRoomText(name: file.fileName, sizeBytes: file.fileSize) {
+            AirToast.show(words, in: view, above: chatInputView)
+            return
+        }
+        submanagerFiles.acceptFileTransfer(message) { (error: Error) -> Void in
+            handleErrorWithType(.acceptIncomingFile, error: error as NSError)
+        }
+    }
+
     /// One cell of a grid: the item's file as its own entry would show it.
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.4): the viewer's Send again: the row of ours by its id, sent alone again
     /// under its id as its cell sends it, while it is still one that failed (its cell may have sent it meanwhile).
@@ -3853,15 +3866,11 @@ private extension ChatPrivateController {
 
         if !message.isOutgoing() {
             model.startLoadingHandle = { [weak self] in
-                self?.submanagerFiles.acceptFileTransfer(message) { (error: Error) -> Void in
-                    handleErrorWithType(.acceptIncomingFile, error: error as NSError)
-                }
+                self?.acceptIncomingFile(message)
             }
 
             model.retryHandle = { [weak self] in
-                self?.submanagerFiles.acceptFileTransfer(message) { (error: Error) -> Void in
-                    handleErrorWithType(.acceptIncomingFile, error: error as NSError)
-                }
+                self?.acceptIncomingFile(message)
             }
         }
         else {
@@ -3929,9 +3938,7 @@ private extension ChatPrivateController {
                 // fetched at all. Tapping play on a not-yet-downloaded note starts the transfer.
                 if !message.isOutgoing(),
                    (file?.fileType == .waitingConfirmation || file?.fileType == .paused) {
-                    self?.submanagerFiles.acceptFileTransfer(message) { (error: Error) -> Void in
-                        handleErrorWithType(.acceptIncomingFile, error: error as NSError)
-                    }
+                    self?.acceptIncomingFile(message)
                 }
             }
             // KHANDAQ (Android parity): scrub the waveform

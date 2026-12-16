@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "ファイルが大きすぎます。送れるファイルは%@までです。";
 "air_file_their_limit_format" = "相手のKhandaqが受け取れるファイルは%@までです。";
+"air_file_no_space_format" = "空き容量が足りません：%1$@には%2$@が必要ですが、空きは%3$@です。";
 
 "air_video_not_small_enough_format" = "動画を%@より小さくできませんでした。もっと短い動画を送ってください。";
 

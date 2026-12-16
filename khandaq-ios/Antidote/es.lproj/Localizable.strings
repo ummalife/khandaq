@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "El archivo es demasiado grande: un archivo puede tener hasta %@.";
 "air_file_their_limit_format" = "El Khandaq de esa persona admite archivos de hasta %@.";
+"air_file_no_space_format" = "No hay espacio suficiente: %1$@ necesita %2$@ y hay %3$@ libres.";
 
 "air_video_not_small_enough_format" = "No se ha podido reducir el video por debajo de %@. Envía uno más corto.";
 

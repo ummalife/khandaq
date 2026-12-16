@@ -2090,6 +2090,13 @@ extension ChatGroupController {
     static func memberFileFetch(_ message: OCTMessageAbstract, groups: OCTSubmanagerGroups,
                                 community: Bool = false) -> () -> Void {
         return { [weak groups] in
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): only with room for it here; without, it waits and says
+            // the room it needs.
+            if let file = message.messageFile,
+               let words = AirFileLimits.noRoomText(name: file.fileName, sizeBytes: file.fileSize) {
+                AirFileLimits.sayOverTheScreen(words)
+                return
+            }
             if community {
                 KhandaqCommunity.markAsked(message)
             }

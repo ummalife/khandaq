@@ -289,6 +289,38 @@ enum AirFileLimits {
                       AirByteSize.text(shownBytes(Int64(kOCTLargeFileEarlierAndroidRefusesFromBytes))))
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the free bytes of the volume the app keeps its files on, as
+    /// the system counts them for what the person asked for; nil when it does not say. The tests set their own.
+    static var freeBytes: () -> Int64? = {
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 2 and 7): why a file of `sizeBytes` is not accepted, copied or
+    /// made smaller now: "Not enough space: video.mp4 needs 2.25 GB, 1.1 GB free.", the name isolated. Nil while there
+    /// is room for it (its size and max(5 %, 100 MB), LargeFileRules.hasRoom) or the room is not known.
+    static func noRoomText(name: String?, sizeBytes: Int64, freeBytes: Int64? = AirFileLimits.freeBytes()) -> String? {
+        guard let free = freeBytes, !LargeFileRules.hasRoom(sizeBytes, freeBytes: free) else {
+            return nil
+        }
+        return String(localized: "air_file_no_space_format", NameDisplay.isolate(NameDisplay.fileName(name)),
+                      AirByteSize.text(LargeFileRules.freeSpaceNeeded(sizeBytes)), AirByteSize.text(max(0, free)))
+    }
+
+    /// Says `words` in a toast over the screen in front: a file that waits for room, a copy refused for want of it.
+    static func sayOverTheScreen(_ words: String) {
+        DispatchQueue.main.async {
+            let windows = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+            guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else {
+                return
+            }
+            AirToast.show(words, in: window)
+        }
+    }
+
     /// KHANDAQ (task 14): why a file over the limit was not sent, as the other clients say it: "video.mp4
     /// (412.3 MB) is too large: a file can be up to 200 MB.", the name isolated. `capBytes` is the cap
     /// that refused it; a size not known says the limit alone.

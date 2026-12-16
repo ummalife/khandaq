@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "Pel pir mezin e: pelek dikare heta %@ be.";
 "air_file_their_limit_format" = "Sepana Khandaq a wan pelan heta %@ digire.";
+"air_file_no_space_format" = "Cih têr nake: %1$@ %2$@ dixwaze, %3$@ vala ye.";
 
 "air_video_not_small_enough_format" = "Vîdyo ji %@ biçûktir nehat kirin. Yeke kurttir bişînin.";
 

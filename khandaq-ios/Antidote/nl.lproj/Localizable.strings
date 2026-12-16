@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "Het bestand is te groot: een bestand mag maximaal %@ zijn.";
 "air_file_their_limit_format" = "De Khandaq van de ander neemt bestanden tot %@.";
+"air_file_no_space_format" = "Niet genoeg ruimte: %1$@ heeft %2$@ nodig, %3$@ vrij.";
 
 "air_video_not_small_enough_format" = "De video kon niet kleiner worden gemaakt dan %@. Verstuur een kortere.";
 

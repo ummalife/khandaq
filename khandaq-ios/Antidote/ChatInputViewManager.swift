@@ -954,6 +954,19 @@ fileprivate extension ChatInputViewManager {
                                      fileIdHex: id)
             }
         }
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a copy without room for it is refused at once, with the
+        // room it needs; nothing of a send whose every file is refused is kept.
+        let roomy = SavedMessagesQueue.withRoom(steps)
+        if !roomy.refused.isEmpty {
+            if let view = presentingViewController?.view {
+                _ = AirToast.show(roomy.refused.joined(separator: "\n"), in: view)
+            }
+            if roomy.kept.isEmpty {
+                whenDone?()
+                return
+            }
+        }
+        steps = roomy.kept
         let words = caption.trimmingCharacters(in: .whitespacesAndNewlines)
         if !words.isEmpty {
             steps.append(.text {

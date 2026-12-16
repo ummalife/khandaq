@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "Файл аз ҳад калон аст: ҳаҷми файл метавонад то %@ бошад.";
 "air_file_their_limit_format" = "Khandaq-и ӯ файлҳоро то %@ қабул мекунад.";
+"air_file_no_space_format" = "Ҷой кифоя нест: %1$@ %2$@ талаб мекунад, %3$@ холӣ аст.";
 
 "air_video_not_small_enough_format" = "Видеоро аз %@ хурдтар кардан нашуд. Видеои кӯтоҳтар фиристед.";
 

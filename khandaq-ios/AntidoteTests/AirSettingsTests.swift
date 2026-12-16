@@ -711,6 +711,49 @@ class AirSettingsTests: XCTestCase {
         withExtendedLifetime(automation) {}
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file of a person or of a member that would come by itself
+    /// needs the room of any other (its size and max(5 %, 100 MB)); without, it waits for a tap.
+    func testAFileThatWouldComeByItselfWaitsWithoutRoomForIt() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("auto-room-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        let keptFree = AirFileLimits.freeBytes
+        defer {
+            AirFileLimits.freeBytes = keptFree
+            try? FileManager.default.removeItem(at: directory)
+        }
+        let realmManagerClass = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let database = directory.appendingPathComponent("profile.realm")
+        let realmManager = try XCTUnwrap(realmManagerClass.init(databaseFileURL: database, encryptionKey: nil))
+        let files = OCTSubmanagerFilesMock()
+        let groups = OCTSubmanagerGroupsMock()
+        let automation = AutomationCoordinator(submanagerObjects: OCTSubmanagerObjectsMock(realm: realmManager.realm),
+                                               submanagerFiles: files, submanagerGroups: groups)
+        let policy = try XCTUnwrap(files.reofferAutoAcceptPolicy)
+        let groupComes = try XCTUnwrap(groups.groupFileComesByItself)
+        let messageClass = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self)
+        let fileClass = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self)
+        let file = fileClass.init()
+        file.fileName = "trip.mov"
+        file.fileSize = 1_000_000
+        let message = messageClass.init()
+        message.messageFile = file
+        let chat = try appClass("OCTChat", as: OCTChat.Type.self).init()
+        let need = LargeFileRules.freeSpaceNeeded(1_000_000)
+
+        withStoredDownloads(attachments: "Always", applied: true) {
+            AirFileLimits.freeBytes = { need }
+            XCTAssertTrue(policy(message))
+            XCTAssertTrue(groupComes(chat, "trip.mov", 1_000_000))
+            AirFileLimits.freeBytes = { need - 1 }
+            XCTAssertFalse(policy(message), "a person's file waits for a tap")
+            XCTAssertFalse(groupComes(chat, "trip.mov", 1_000_000), "a member's file waits for a tap")
+            AirFileLimits.freeBytes = { nil }
+            XCTAssertTrue(policy(message), "a room not known lets it come")
+        }
+        withExtendedLifetime(automation) {}
+    }
+
     /// Runs `body` over the stored download choice and the 0.2.57 marker as given (nil: nothing stored), then
     /// puts back what was stored.
     /// KHANDAQ (task 19C, NET-06): Restore default network settings with UDP on, the default, changes nothing and

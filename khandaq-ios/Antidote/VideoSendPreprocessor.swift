@@ -19,8 +19,8 @@ enum VideoSendError: LocalizedError, Equatable {
     /// KHANDAQ (task 14): the library gave no file for what was chosen (most often one still in iCloud
     /// that did not download); the names of the ones not taken. It said "Couldn't take the file", or nothing.
     case notTaken(names: [String])
-    /// KHANDAQ (task 14): no room on the device for the copy of a chosen video.
-    case noRoom(name: String?)
+    /// KHANDAQ (task 14): no room on the device for the copy of a chosen video, of `bytes` when known.
+    case noRoom(name: String?, bytes: Int64? = nil)
     case preparationFailed
     case busy
     case durationTooLong
@@ -43,7 +43,11 @@ enum VideoSendError: LocalizedError, Equatable {
                 return String(localized: "error_failed_pick_media")
             }
             return String(localized: "air_media_not_taken_format", shown.map { NameDisplay.isolate($0) }.joined(separator: ", "))
-        case .noRoom(let name):
+        case .noRoom(let name, let bytes):
+            // KHANDAQ (task 14, docs/LARGE-FILES.md section 7): the room it needs, when its size is known.
+            if let bytes = bytes, let words = AirFileLimits.noRoomText(name: name, sizeBytes: bytes) {
+                return words
+            }
             let shown = NameDisplay.fileName(name)
             return String(localized: "air_media_no_room_format", shown.isEmpty ? "" : NameDisplay.isolate(shown))
         case .preparationFailed:
@@ -249,9 +253,17 @@ final class VideoSendPreprocessor {
     /// KHANDAQ (task 14): a picked video over `maxInputBytes`, known before the preview and so before Send
     /// and its sound; nil when it is not over. Its length is weighed when it is prepared, as Saved Messages
     /// keeps a video of any length.
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): and one without room here for its copy, which is made smaller
+    /// from that copy, to at most its size.
     func refusal(forPickedVideoAt url: URL, name: String?) -> VideoSendError? {
-        if let bytes = fileByteCount(at: url), bytes > Self.maxInputBytes {
+        guard let bytes = fileByteCount(at: url) else {
+            return nil
+        }
+        if bytes > Self.maxInputBytes {
             return .fileTooLarge(name: name ?? url.lastPathComponent, bytes: bytes)
+        }
+        if AirFileLimits.noRoomText(name: name, sizeBytes: bytes) != nil {
+            return .noRoom(name: name ?? url.lastPathComponent, bytes: bytes)
         }
         return nil
     }

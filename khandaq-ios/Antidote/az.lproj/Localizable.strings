@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "Fayl çox böyükdür: fayl ən çox %@ ola bilər.";
 "air_file_their_limit_format" = "Onun Khandaq-ı ən çox %@ həcmində fayl qəbul edir.";
+"air_file_no_space_format" = "Yer kifayət etmir: %1$@ üçün %2$@ lazımdır, boş yer: %3$@.";
 
 "air_video_not_small_enough_format" = "Videonu %@ həcmindən kiçik etmək alınmadı. Daha qısa video göndərin.";
 

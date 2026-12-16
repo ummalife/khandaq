@@ -1908,6 +1908,14 @@ private extension ActiveSessionCoordinator {
                     // or video (section 7) go as they are.
                     if !chat.isSavedMessages, item.relativePath != nil,
                        let isVideo = OutgoingMedia.sharedMediaIsVideo(fileName: item.fileName ?? filePath) {
+                        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): its clean copy needs room for it first;
+                        // without, it is refused at once with the room it needs.
+                        let sharedName = item.fileName ?? (filePath as NSString).lastPathComponent
+                        if let size = AirFileLimits.byteCount(atPath: filePath),
+                           let words = AirFileLimits.noRoomText(name: sharedName, sizeBytes: size) {
+                            refusals.append(words)
+                            continue
+                        }
                         let prepared = OutgoingMedia.cleanCopy(of: .file(filePath), isVideo: isVideo)
                         if case .ready(let clean) = prepared {
                             filePath = clean.path

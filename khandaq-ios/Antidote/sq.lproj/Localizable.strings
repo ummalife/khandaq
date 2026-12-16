@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "Skedari është shumë i madh: një skedar mund të jetë deri në %@.";
 "air_file_their_limit_format" = "Khandaq i personit pranon skedarë deri në %@.";
+"air_file_no_space_format" = "Nuk ka hapësirë të mjaftueshme: %1$@ kërkon %2$@, të lira janë %3$@.";
 
 "air_video_not_small_enough_format" = "Videoja nuk mund të zvogëlohej nën %@. Dërgoni një më të shkurtër.";
 

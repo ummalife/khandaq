@@ -2084,6 +2084,7 @@
 
 "air_file_too_large_unnamed_format" = "ፋይሉ በጣም ትልቅ ነው፦ ፋይል እስከ %@ ሊሆን ይችላል።";
 "air_file_their_limit_format" = "የእነሱ Khandaq እስከ %@ የሚደርሱ ፋይሎችን ይቀበላል።";
+"air_file_no_space_format" = "በቂ ቦታ የለም፦ %1$@ %2$@ ያስፈልገዋል፣ %3$@ ነፃ ነው።";
 
 "air_video_not_small_enough_format" = "ቪዲዮውን ከ%@ በታች ማሳነስ አልተቻለም። አጠር ያለ ቪዲዮ ይላኩ።";
 

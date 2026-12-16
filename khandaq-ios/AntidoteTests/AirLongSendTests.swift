@@ -68,12 +68,16 @@ final class AirLongSendTests: XCTestCase {
         // A file a personal chat does not take.
         plan = LargeFileRules.longSendPlan(sizes: [600 * megabyte], groupCapBytes: cap, personCapBytes: 550 * megabyte)
         XCTAssertFalse(plan.fitsPersonal)
-        // While v2 sending is off a group takes 200 MiB: a file over it is refused and asks nothing.
-        XCTAssertFalse(LargeFileRules.groupV2Send)
-        XCTAssertEqual(LargeFileRules.groupSendCapBytes(), LargeFileRules.v1GroupCapBytes)
-        XCTAssertEqual(LargeFileRules.groupSendCapBytes(v2Send: true), cap)
+        // MED-16: v2 sending is on, so a group takes the one cap and a file of 600 MB asks first; with it off (the
+        // desktop until its next release) a group took 200 MiB, and a file over it was refused and asked nothing.
+        XCTAssertTrue(LargeFileRules.groupV2Send)
+        XCTAssertEqual(LargeFileRules.groupSendCapBytes(), cap)
+        XCTAssertEqual(LargeFileRules.groupSendCapBytes(v2Send: false), LargeFileRules.v1GroupCapBytes)
+        XCTAssertTrue(LargeFileRules.longSendPlan(sizes: [600 * megabyte],
+                                                  groupCapBytes: LargeFileRules.groupSendCapBytes())
+            .asks(members: 100, relayed: true))
         XCTAssertFalse(LargeFileRules.longSendPlan(sizes: [600 * megabyte],
-                                                   groupCapBytes: LargeFileRules.groupSendCapBytes())
+                                                   groupCapBytes: LargeFileRules.groupSendCapBytes(v2Send: false))
             .asks(members: 100, relayed: true))
     }
 
@@ -144,9 +148,10 @@ final class AirLongSendTests: XCTestCase {
         XCTAssertEqual(many.marked.map { $0.id }, ["a", "b"])
     }
 
-    /// A file picked with File in a group: one over the group's cap leaves on Send at once (and is refused there); one
-    /// the group takes is weighed by the time it takes to its members (task 24, D2): 10 MB to 3 members leaves on Send,
-    /// 300 MB to 3 asks with its name, size and time, and to one member goes on Send again.
+    /// A file picked with File in a group: the composer takes the cap of v2 sending, 2 GiB (MED-16); with the v1 cap,
+    /// 200 MiB, one over it leaves on Send at once (and is refused there); one the group takes is weighed by the time
+    /// it takes to its members (task 24, D2): 10 MB to 3 members leaves on Send, 300 MB to 3 asks with its name, size
+    /// and time, and to one member goes on Send again.
     func testAFilePickedInAGroupAsksByTheTimeItTakes() throws {
         let (screen, presenter, groups) = try groupComposer()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("long-send-\(UUID().uuidString)")
@@ -159,6 +164,8 @@ final class AirLongSendTests: XCTestCase {
         screen.longSendAsked = { asked.append($0) }
         let picker = UIDocumentPickerViewController(documentTypes: ["public.item"], in: .import)
 
+        XCTAssertEqual(screen.groupSendCapBytes, LargeFileRules.capBytes, "v2 sending on: a group takes 2 GiB")
+        screen.groupSendCapBytes = LargeFileRules.groupSendCapBytes(v2Send: false)
         screen.documentPicker(picker, didPickDocumentsAt: [large])
         XCTAssertEqual((presenter.presentedViewController as? UIAlertController)?.title, "lecture.mp4", "the question of the file")
         dismissShown(presenter)

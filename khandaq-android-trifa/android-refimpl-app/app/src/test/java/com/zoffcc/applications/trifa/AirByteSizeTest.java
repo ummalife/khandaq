@@ -57,9 +57,11 @@ public class AirByteSizeTest
     }
 
     @Test
-    public void the_group_limit_reads_200_megabytes()
+    public void the_group_limit_reads_2_gigabytes()
     {
-        assertAmount(AirByteSize.GROUP_LIMIT_BYTES, MB, "200");
+        // MED-16: v2 sending on, a group takes the one cap of 2 GiB; the v1 cap of 200 MiB read "200" MB.
+        assertAmount(AirByteSize.GROUP_LIMIT_BYTES, GB, "2");
+        assertAmount(OutgoingFileLimit.shownBytes(LargeFileRules.V1_GROUP_CAP_BYTES), MB, "200");
     }
 
     @Test

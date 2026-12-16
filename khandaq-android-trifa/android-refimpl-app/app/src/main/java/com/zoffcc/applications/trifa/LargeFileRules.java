@@ -27,11 +27,12 @@ final class LargeFileRules
     /** TOX_MAX_NGC_FILE_AND_HEADER_SIZE 37000, less the header of a chunk (48). */
     static final int CHUNK_PAYLOAD = 36_952;
     /**
-     * Whether this build sends a group file over 200 MiB, as the v2 offer. Off until the desktop and iOS take v2:
-     * section 3 has v2 go and come in one release. A build takes v2 either way. A constant of the build, not a setting;
-     * the last commit of the series turns it on.
+     * Whether this build sends a group file over 200 MiB, as the v2 offer. On since 0.2.112 (MED-16, section 8): every
+     * client takes v2 since release 0.2.102, and an older one shows the notice that comes with it. A build takes v2
+     * either way. A constant of the build, not a setting; the desktop's (Air::LargeFiles::groupV2Send) stays off until
+     * its own next release.
      */
-    static final boolean GROUP_V2_SEND = false;
+    static final boolean GROUP_V2_SEND = true;
     /** The largest group file this build sends (groupSendCap): a constant, so TRIFAGlobals can copy it. */
     static final long GROUP_SEND_CAP_BYTES = GROUP_V2_SEND ? CAP_BYTES : V1_GROUP_CAP_BYTES;
     static final long NOTICE_HOLD_MS = 10_000L;

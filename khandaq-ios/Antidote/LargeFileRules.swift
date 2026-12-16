@@ -283,10 +283,11 @@ enum LargeFileRules {
         }
     }
 
-    /// KHANDAQ (task 14, part 2, section 3): whether this device sends a group file over 200 MiB, as v2. Off until every
-    /// client takes v2: turning it on is a commit of its own (Android LargeFileRules.GROUP_V2_SEND, the desktop's
-    /// Air::LargeFiles::groupV2Send).
-    static let groupV2Send = false
+    /// KHANDAQ (task 14, part 2, section 3): whether this device sends a group file over 200 MiB, as v2. On since
+    /// 1.4.42 (MED-16, section 8): every client takes v2 since release 0.2.102, and an older one shows the notice that
+    /// comes with it. Android LargeFileRules.GROUP_V2_SEND is on too; the desktop's Air::LargeFiles::groupV2Send stays
+    /// off until its own next release.
+    static let groupV2Send = true
 
     /// The cap of a group file this device sends: the one cap while v2 sending is on, the cap of v1 while it is off.
     static func groupSendCapBytes(v2Send: Bool = groupV2Send) -> Int64 {

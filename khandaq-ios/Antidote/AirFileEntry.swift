@@ -262,7 +262,7 @@ enum AirFileLimits {
     /// a larger one is refused here before it is moved or sent.
     static let groupCapBytes: Int64 = LargeFileRules.groupSendCapBytes()
 
-    /// The group cap in the words, in MB: 200.
+    /// The group cap in the words, in MB: 2000 ("2 GB") with v2 sending on, 200 with it off.
     static let groupMaxMegabytes: Int64 = shownBytes(groupCapBytes) / 1_000_000
 
     /// KHANDAQ (task 14): a cap as the words say it, as Android (OutgoingFileLimit.shownBytes) and the

@@ -28,15 +28,17 @@ public class OutgoingFileLimitTest
     private static final long GIB = 1024L * MIB;
 
     @Test
-    public void a_person_takes_up_to_2_gib_and_a_group_up_to_200_mib()
+    public void a_person_and_a_group_take_up_to_2_gib()
     {
-        // docs/LARGE-FILES.md section 2: one cap of 2 GiB; a group file goes in v1 packets, up to 200 MiB.
+        // docs/LARGE-FILES.md section 2: one cap of 2 GiB; a group file over 200 MiB goes as v2 (MED-16, 0.2.112).
         assertEquals(2L * GIB, TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
         assertEquals(LargeFileRules.CAP_BYTES, TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES);
         assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, OutgoingFileLimit.capBytes(false));
         assertEquals(TRIFAGlobals.KHANDAQ_MAX_FILE_TRANSFER_BYTES, TRIFAGlobals.MAX_ALLOWED_INCOMING_FILESIZE_BYTES);
-        assertEquals(200L * MIB, OutgoingFileLimit.capBytes(true));
-        assertEquals(LargeFileRules.V1_GROUP_CAP_BYTES, OutgoingFileLimit.capBytes(true));
+        assertEquals(2L * GIB, OutgoingFileLimit.capBytes(true));
+        assertEquals(LargeFileRules.CAP_BYTES, OutgoingFileLimit.capBytes(true));
+        // Up to the v1 cap it still goes as v1, which every member takes.
+        assertEquals(200L * MIB, LargeFileRules.V1_GROUP_CAP_BYTES);
     }
 
     @Test
@@ -47,9 +49,9 @@ public class OutgoingFileLimitTest
             final long cap = OutgoingFileLimit.capBytes(group);
             assertFalse(OutgoingFileLimit.tooLarge(cap, group));
             assertTrue(OutgoingFileLimit.tooLarge(cap + 1L, group));
-            // The videos of the report: 300 and 500 MB, too large for a group only.
-            assertEquals(group, OutgoingFileLimit.tooLarge(300L * 1_000_000L, group));
-            assertEquals(group, OutgoingFileLimit.tooLarge(500L * 1_000_000L, group));
+            // The videos of the report: 300 and 500 MB, too large for a group until v2 sending (MED-16).
+            assertFalse(OutgoingFileLimit.tooLarge(300L * 1_000_000L, group));
+            assertFalse(OutgoingFileLimit.tooLarge(500L * 1_000_000L, group));
             assertFalse(OutgoingFileLimit.tooLarge(0L, group));
             assertFalse(OutgoingFileLimit.tooLarge(-1L, group));
         }
@@ -70,7 +72,7 @@ public class OutgoingFileLimitTest
         }
         // The hint of a group says the same limit as its refusal.
         assertEquals(OutgoingFileLimit.shownBytes(OutgoingFileLimit.capBytes(true)), AirByteSize.GROUP_LIMIT_BYTES);
-        assertEquals(200_000_000L, AirByteSize.GROUP_LIMIT_BYTES);
+        assertEquals(2_000_000_000L, AirByteSize.GROUP_LIMIT_BYTES);
     }
 
     @Test

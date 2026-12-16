@@ -40,6 +40,8 @@ private class ActiveCall {
     fileprivate var ended = false
     /// The app rang the call in a session of its own (configureAudioSessionForRinging).
     fileprivate var ringHeldSession = false
+    /// KHANDAQ (CALL-04): our call as CallKit carries it; nil for theirs, and where ours do not go through CallKit.
+    fileprivate var ourCallKit: OurCallKitCall?
 
     init(call: OCTCall, navigation: UINavigationController) {
         self.call = call
@@ -164,13 +166,22 @@ class CallCoordinator: NSObject {
         do {
             let call = try submanagerCalls.call(to: chat, enableAudio: true, enableVideo: enableVideo)
             callStarted?(chat)
-            // KHANDAQ (sounds, 29.11.2026): the ringback plays in the session the call goes on in, to the
-            // earpiece or the speaker as the call will, and keeps playing in the background (docs/SOUNDS.md,
-            // rules 5 and 6). It used to play in the app's default session, only in front.
-            configureAudioSessionForAnswer(enableVideo: enableVideo)
+            // KHANDAQ (CALL-04, docs/CALL-ON-TOP.md 8.1): CallKit carries our call as it carries theirs, and the
+            // ringback plays in the session CallKit activates for it (OurCallKitCall).
+            let ourCallKit = OurCallKitCall.carriesOurCalls
+                ? OurCallKitCall(callManager: AppDelegate.shared.callManager,
+                                 providerDelegate: AppDelegate.shared.providerDelegate)
+                : nil
+            if ourCallKit == nil {
+                // KHANDAQ (sounds, 29.11.2026): the ringback plays in the session the call goes on in, to the
+                // earpiece or the speaker as the call will, and keeps playing in the background (docs/SOUNDS.md,
+                // rules 5 and 6). It used to play in the app's default session, only in front.
+                configureAudioSessionForAnswer(enableVideo: enableVideo)
+            }
             var nickname = String(localized: "contact_deleted")
+            let friend = chat.friends.lastObject() as? OCTFriend
 
-            if let friend = chat.friends.lastObject() as? OCTFriend {
+            if let friend = friend {
                 nickname = friend.displayName
             }
 
@@ -183,7 +194,19 @@ class CallCoordinator: NSObject {
             // CALL:
             print("cc:controler:callToChat:02")
 
-            startActiveCallWithCall(call, controller: controller)
+            startActiveCallWithCall(call, controller: controller, ourCallKit: ourCallKit)
+            let secondSpaceLevel = OpenSpace.current != nil ? UserDefaultsManager().notificationLevel : nil
+            let shownName = SpaceCalls.calleeShown(name: nickname, secondSpaceLevel: secondSpaceLevel)
+            ourCallKit?.start(calleeKey: friend?.publicKey, name: shownName, video: enableVideo,
+                              inRecents: OpenSpace.current == nil) { [weak self, weak ourCallKit] in
+                // The call goes on without CallKit, or CallKit activated no session: the ringback plays in a session
+                // of the app, as before.
+                guard let self = self, let ourCallKit = ourCallKit, self.activeCall?.ourCallKit === ourCallKit else {
+                    return
+                }
+                self.configureAudioSessionForAnswer(enableVideo: enableVideo)
+                self.updateCallTones()
+            }
         }
         catch let error as NSError {
             handleErrorWithType(.callToChat, error: error)
@@ -284,6 +307,11 @@ extension CallCoordinator: CallIncomingControllerDelegate {
 extension CallCoordinator: CallActiveControllerDelegate {
     func callActiveController(_ controller: CallActiveController, mute: Bool) {
         submanagerCalls.enableMicrophone = !mute
+        // KHANDAQ (CALL-04): the system's call bar shows the microphone of a call CallKit has, ours or theirs.
+        activeCall?.ourCallKit?.microphone(muted: mute)
+        if let uuid = incomingCallKitUUID, AppDelegate.shared.callManager.callWithUUID(uuid: uuid) != nil {
+            AppDelegate.shared.callManager.setMuted(uuid: uuid, muted: mute)
+        }
     }
 
     func callActiveController(_ controller: CallActiveController, speaker: Bool) {
@@ -405,7 +433,8 @@ extension CallCoordinator {
         return preferredAnswerVideo
     }
 
-    func startActiveCallWithCall(_ call: OCTCall, controller: CallBaseController) {
+    /// `ourCallKit`: our call as CallKit carries it (CALL-04).
+    func startActiveCallWithCall(_ call: OCTCall, controller: CallBaseController, ourCallKit: OurCallKitCall? = nil) {
         guard activeCall == nil else {
             assert(false, "This method should be called only if there is no active call")
             return
@@ -424,6 +453,7 @@ extension CallCoordinator {
         navigation.modalPresentationCapturesStatusBarAppearance = true
 
         activeCall = ActiveCall(call: call, navigation: navigation)
+        activeCall!.ourCallKit = ourCallKit
 
         let predicate = NSPredicate(format: "uniqueIdentifier == %@", call.uniqueIdentifier)
         let results = submanagerObjects.calls(predicate: predicate)
@@ -808,14 +838,18 @@ extension CallCoordinator {
                     phase = .connected
             }
         }
+        // KHANDAQ (CALL-04): CallKit is told where our call is.
+        activeCall.ourCallKit?.progress(phase)
         let tones = CallTonePolicy.tones(for: phase, hasConnected: activeCall.hasConnected,
                                          isOutgoing: activeCall.isOutgoing, appRings: activeCall.appRings,
                                          anotherCallActive: isAnotherCallActive)
         for loop in [KhandaqSound.callIncoming, .callWaiting, .callOutgoing] where loop != tones.loop {
             audioPlayer.stopSound(loop)
         }
-        if let loop = tones.loop, !audioPlayer.isPlayingSound(loop) {
-            // The ringback plays in the session the call started in (startCallToChat), the ring in its own.
+        if let loop = tones.loop, !audioPlayer.isPlayingSound(loop),
+           CallTonePolicy.mayStart(loop, ringbackWaits: activeCall.ourCallKit?.ringbackWaits ?? false) {
+            // The ringback plays in the session the call started in (startCallToChat), or in the one CallKit
+            // activates for it (callKitActivatedSessionForOurCall); the ring in its own.
             if loop != .callOutgoing {
                 configureAudioSessionForRinging(waiting: loop == .callWaiting)
                 activeCall.ringHeldSession = true
@@ -838,6 +872,34 @@ extension CallCoordinator {
     /// Another call, of the phone, is on: not ours, which CallKit has while it rings.
     var isAnotherCallActive: Bool {
         return callObserver.calls.contains { !$0.hasEnded && $0.uuid != incomingCallKitUUID }
+    }
+}
+
+// KHANDAQ (CALL-04): what CallKit's actions and the audio session it activates do to the call (ProviderDelegate).
+extension CallCoordinator: CallKitSessionCalls {
+    func callKitActivatedSession(forAnswerWithVideo video: Bool) {
+        // CallKit already activated the session: objcTox does not set it up again.
+        submanagerCalls.callKitAudioSessionIsActive = true
+        performAnswerCall(enableVideo: consumePreferredAnswerVideo() ?? video)
+    }
+
+    func callKitActivatedSessionForOurCall() {
+        guard let ourCallKit = activeCall?.ourCallKit else {
+            return
+        }
+        // The sound of the call starts in this session, which objcTox does not set up again, and the ringback now.
+        submanagerCalls.callKitAudioSessionIsActive = true
+        ourCallKit.sessionActivated()
+        updateCallTones()
+    }
+
+    func callKitEnded() {
+        declineCall(callWasRemoved: false)
+    }
+
+    func callKitMuted(_ muted: Bool) {
+        submanagerCalls.enableMicrophone = !muted
+        (activeCall?.navigation.topViewController as? CallActiveController)?.mute = muted
     }
 }
 

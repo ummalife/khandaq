@@ -70,20 +70,6 @@ class Call {
         self.hasVideo = hasVideo
     }
 
-    func start(completion: ((_ success: Bool) -> Void)?) {
-        completion?(true)
-
-        DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 3) {
-            self.state = .connecting
-            self.connectedState = .pending
-
-            DispatchQueue.main.asyncAfter(wallDeadline: DispatchWallTime.now() + 1.5) {
-                self.state = .active
-                self.connectedState = .complete
-            }
-        }
-    }
-
     func answer() {
         state = .active
     }

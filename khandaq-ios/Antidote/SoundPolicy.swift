@@ -436,4 +436,10 @@ enum CallTonePolicy {
                 return false
         }
     }
+
+    /// KHANDAQ (CALL-04): whether `loop` may start now. The ringback of our call that CallKit carries waits for the
+    /// session CallKit activates for it, the call's session (rule 6; OurCallKitCall.ringbackWaits).
+    static func mayStart(_ loop: KhandaqSound, ringbackWaits: Bool) -> Bool {
+        return loop != .callOutgoing || !ringbackWaits
+    }
 }

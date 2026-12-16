@@ -108,4 +108,17 @@ enum SpaceCalls {
         }
         return shown.title == .khandaq ? String(localized: "air_call_incoming") : name
     }
+
+    /// KHANDAQ (CALL-04): what CallKit shows of the person our call goes to: their name, but in the open second space
+    /// (`secondSpaceLevel` its level, nil in the main space) only where the level shows a caller's name, else the
+    /// app's name, as its call bar and the lock screen show it.
+    static func calleeShown(name: String, secondSpaceLevel level: NotifyLevel?) -> String {
+        guard let level = level else {
+            return name
+        }
+        guard let shown = level.shown(.call, secondSpace: true), shown.title != .khandaq else {
+            return "Khandaq"
+        }
+        return name
+    }
 }

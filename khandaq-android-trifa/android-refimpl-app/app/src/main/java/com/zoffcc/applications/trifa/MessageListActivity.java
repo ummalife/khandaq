@@ -56,7 +56,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.FriendList;
@@ -498,7 +497,7 @@ public class MessageListActivity extends KqActivity
         watchHeaderFit();
         ml_attach_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         voiceRecordingUiHelper = ChatVoiceRecordingUiHelper.bind(findViewById(R.id.emoji_bar),
                 new ChatVoiceRecordingUiHelper.RecordingActionListener()
                 {
@@ -578,10 +577,8 @@ public class MessageListActivity extends KqActivity
 
         setUpEmojiPopup();
 
-        final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                color(AirUi.color(this, R.color.kq_ink_2)).
-                sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+        // KHANDAQ (redesign v2, C04): the kit's smile inside the field, in the button's tint.
+        final Drawable d1 = AirChatPanel.emojiGlyph(this, false);
 
         insert_emoji.setImageDrawable(d1);
         // insert_emoji.setImageResource(R.drawable.emoji_ios_category_people);
@@ -595,12 +592,11 @@ public class MessageListActivity extends KqActivity
             }
         });
 
-        // KHANDAQ (18.08): one design across platforms — iOS opens the attachment menu from a "+" on the
-        // LEFT of the input bar (Figma), so Android uses the same glyph in the same slot. The emoji
-        // button moved to the right of the field; nothing was removed.
-        // KHANDAQ (redesign, stage 2): the design system's plus, tinted by the button; the send button is the
-        // ink plate with an arrow, as tall as the field, and the microphone is the design system's.
-        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_plus);
+        // KHANDAQ (18.08): one design across platforms: the attachment menu opens from the button at the start
+        // of the input bar, on iOS as here; nothing was removed.
+        // KHANDAQ (redesign v2, C04): the kit's paperclip, tinted by the button; the send button is the arrow on the
+        // round plate of the action colour (AirChatPanel.MIC_SEND_PLATE), and the microphone is the design system's.
+        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_paperclip);
         final Drawable send_message_icon = AirChatPanel.sendIcon(this);
         final Drawable mic_icon = AirChatPanel.micIcon(this);
 
@@ -1198,7 +1194,7 @@ public class MessageListActivity extends KqActivity
         CirclePlayback.stopAll();
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         set_recording_pop_visibilty_s(false);
         ml_is_recording = false;
         ml_is_rec_ok = false;
@@ -1265,7 +1261,7 @@ public class MessageListActivity extends KqActivity
     {
         super.onStop();
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         ml_is_recording = false;
         ml_is_rec_ok = false;
     }
@@ -1683,10 +1679,7 @@ public class MessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupShown()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                        icon(FontAwesome.Icon.faw_keyboard).
-                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
-                        sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(MessageListActivity.this, true);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.about_icon_email);
@@ -1703,10 +1696,7 @@ public class MessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupDismiss()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                        icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
-                        sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(MessageListActivity.this, false);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.emoji_ios_category_people);

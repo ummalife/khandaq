@@ -844,6 +844,13 @@ what differs from iOS, or is particular to Android, is listed here.
 - **Composer:** the field and the plates beside it are `size-field` (40 dp) tall; each button is a
   `size-target-android` (48 dp) touch target around its plate. The send button is the ink plate and
   replaces the microphone while there is text. The voice bar no longer blinks.
+  Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it, 10 in from
+  the sides and the top and 2 over the hint; the paperclip, the write field 48 high at `composer` 20 on
+  `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
+  open) and the action colour round it while it has the focus, and the microphone or the send arrow in
+  `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
+  too), 4 apart. Every button is its 48 dp target and presses round. The glyphs stay 24 until the
+  tokens have the kit's 22.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole

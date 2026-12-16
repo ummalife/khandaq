@@ -387,16 +387,19 @@
 
             <include layout="@layout/chat_reply_preview_bar" />
 
-            <!-- The buttons are 48dp touch targets whose plates (air_bg_composer_button, the send plate) are
-                 as tall as the 40dp field; the field's 4dp margins line it up with those plates. -->
+            <!-- KHANDAQ (redesign v2, C04): the kit's composer, 10 in from the sides and the top, 2 over the hint:
+                 the paperclip, the write field 48 high (radius 20 on field-fill) with the emoji button inside at its
+                 end, and the microphone or send on the round plate of the action colour, 4 apart. Every button is
+                 its 48dp target, round. -->
             <FrameLayout
                 android:id="@+id/emoji_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/air_bg_composer"
-                android:paddingStart="@dimen/kq_space_4"
-                android:paddingTop="@dimen/kq_space_4"
-                android:paddingEnd="@dimen/kq_space_4">
+                android:paddingStart="@dimen/kq_space_10"
+                android:paddingTop="@dimen/kq_space_10"
+                android:paddingEnd="@dimen/kq_space_10"
+                android:paddingBottom="@dimen/kq_space_2">
 
                 <!-- KHANDAQ (inbox #20, 27.11): not baseline-aligned. None of the row's views has a baseline, and
                      to look for one the row measured the input field a second time at the width its text wants:
@@ -413,29 +416,31 @@
                         android:id="@+id/ml_button_01"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
+                        android:layout_marginEnd="@dimen/kq_space_4"
                         android:background="@drawable/air_bg_composer_button"
                         android:clickable="true"
                         android:contentDescription="@string/air_compose_attach"
                         android:scaleType="center"
-                        android:src="@drawable/kq_ic_plus"
+                        android:src="@drawable/kq_ic_paperclip"
                         app:tint="@color/air_icon_button_tint" />
 
-                    <FrameLayout
+                    <LinearLayout
                         android:id="@+id/air_compose_field"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/kq_space_4"
-                        android:layout_marginBottom="@dimen/kq_space_4"
                         android:layout_weight="1"
                         android:addStatesFromChildren="true"
-                        android:background="@drawable/air_bg_field"
-                        android:minHeight="@dimen/kq_size_field">
+                        android:background="@drawable/air_bg_composer_field"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/kq_size_target_android"
+                        android:orientation="horizontal">
 
                         <com.vanniktech.emoji.EmojiEditText
                             android:id="@+id/ml_new_message"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
+                            android:layout_weight="1"
                             android:background="@android:color/transparent"
                             android:backgroundTint="@null"
                             android:cursorVisible="true"
@@ -445,38 +450,39 @@
                             android:includeFontPadding="false"
                             android:inputType="textCapSentences|textMultiLine"
                             android:maxLines="5"
-                            android:minHeight="@dimen/kq_size_field"
+                            android:minHeight="@dimen/kq_size_target_android"
                             android:paddingStart="@dimen/kq_space_12"
-                            android:paddingTop="@dimen/kq_space_8"
-                            android:paddingEnd="@dimen/kq_space_12"
-                            android:paddingBottom="@dimen/kq_space_8"
+                            android:paddingTop="@dimen/kq_space_12"
+                            android:paddingEnd="0dp"
+                            android:paddingBottom="@dimen/kq_space_12"
                             android:singleLine="false"
                             android:text=""
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Body"
                             android:textColor="?attr/kqInk"
                             android:textColorHint="?attr/kqInk3" />
-                    </FrameLayout>
 
-                    <ImageButton
-                        android:id="@+id/insert_emoji"
-                        android:layout_width="@dimen/kq_size_target_android"
-                        android:layout_height="@dimen/kq_size_target_android"
-                        android:background="@drawable/air_bg_composer_button"
-                        android:scaleType="center"
-                        app:srcCompat="@drawable/i_emoji_google_category_people"
-                        app:tint="@color/air_icon_button_tint"
-                        tools:ignore="ContentDescription" />
+                        <ImageButton
+                            android:id="@+id/insert_emoji"
+                            android:layout_width="@dimen/kq_size_target_android"
+                            android:layout_height="@dimen/kq_size_target_android"
+                            android:background="@drawable/air_bg_composer_button"
+                            android:scaleType="center"
+                            app:srcCompat="@drawable/kq_ic_smile"
+                            app:tint="@color/air_icon_button_tint"
+                            tools:ignore="ContentDescription" />
+                    </LinearLayout>
 
                     <ImageButton
                         android:id="@+id/ml_button_recaudio"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
-                        android:background="@drawable/air_bg_composer_button"
+                        android:layout_marginStart="@dimen/kq_space_4"
+                        android:background="@drawable/air_bg_accent_round"
                         android:contentDescription="@string/circle_record_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="?attr/kqInk2" />
+                        app:tint="?attr/kqOnAccent" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />

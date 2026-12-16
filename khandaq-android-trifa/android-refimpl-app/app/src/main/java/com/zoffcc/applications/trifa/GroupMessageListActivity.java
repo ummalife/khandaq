@@ -73,7 +73,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.google.speech.levelmeter.BarLevelDrawable;
-import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
 import com.mikepenz.iconics.IconicsDrawable;
 import com.mikepenz.materialdrawer.AccountHeader;
@@ -1204,9 +1203,8 @@ public class GroupMessageListActivity extends KqActivity
         setUpEmojiPopup();
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        final Drawable d1 = new IconicsDrawable(getBaseContext()).icon(
-                GoogleMaterial.Icon.gmd_sentiment_satisfied).color(AirUi.color(this, R.color.kq_ink_2)).sizeDp(
-                ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+        // KHANDAQ (redesign v2, C04): the kit's smile inside the field, in the button's tint.
+        final Drawable d1 = AirChatPanel.emojiGlyph(this, false);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         insert_emoji.setImageDrawable(d1);
@@ -1222,12 +1220,11 @@ public class GroupMessageListActivity extends KqActivity
         });
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        // KHANDAQ (18.08): one design across platforms — iOS opens the attachment menu from a "+" on the
-        // LEFT of the input bar (Figma), so Android uses the same glyph in the same slot. The emoji
-        // button moved to the right of the field; nothing was removed.
-        // KHANDAQ (redesign, E13): the design system's plus, tinted by the button; the send button is the ink
-        // plate with an arrow, as tall as the field, and the microphone is the design system's.
-        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_plus);
+        // KHANDAQ (18.08): one design across platforms: the attachment menu opens from the button at the start
+        // of the input bar, on iOS as here; nothing was removed.
+        // KHANDAQ (redesign v2, C04): the kit's paperclip, tinted by the button; the send button is the arrow on the
+        // round plate of the action colour (AirChatPanel.MIC_SEND_PLATE), and the microphone is the design system's.
+        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_paperclip);
         final Drawable send_message_icon = AirChatPanel.sendIcon(this);
         final Drawable mic_icon = AirChatPanel.micIcon(this);
 
@@ -2339,9 +2336,7 @@ public class GroupMessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupShown()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).icon(FontAwesome.Icon.faw_keyboard).color(
-                        AirUi.color(GroupMessageListActivity.this, R.color.kq_ink_2)).sizeDp(
-                        ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(GroupMessageListActivity.this, true);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.about_icon_email);
@@ -2358,10 +2353,7 @@ public class GroupMessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupDismiss()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).icon(
-                        GoogleMaterial.Icon.gmd_sentiment_satisfied).color(
-                        AirUi.color(GroupMessageListActivity.this, R.color.kq_ink_2)).sizeDp(
-                        ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(GroupMessageListActivity.this, false);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.emoji_ios_category_people);

@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A button beside the composer's field: a 48dp touch target that presses as a plate the height of the
-     40dp field, so the plates and the field line up. -->
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/air_bg_icon_button"
-    android:inset="@dimen/kq_space_4" />
+<!-- A round button of the composer (the paperclip, the emoji inside the field, the steps of a search): its 48dp
+     target is the plate, round as the kit's, nothing at rest, a selected plate while pressed, the focus ring under a
+     keyboard. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="@integer/kq_dur_tap">
+    <item android:state_pressed="true">
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqSelected" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
+        </shape>
+    </item>
+    <item>
+        <color android:color="@android:color/transparent" />
+    </item>
+</selector>

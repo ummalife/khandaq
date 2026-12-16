@@ -14,8 +14,6 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -28,7 +26,6 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -494,7 +491,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
         final View replyBar = activity.findViewById(R.id.chat_reply_preview_bar);
         if (replyBar != null)
         {
@@ -2498,19 +2495,20 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * The send button: the ink plate with the arrow, as tall as the field. The arrow keeps its own size,
-     * the size of the microphone it replaces, and sits in the middle of the plate.
+     * KHANDAQ (redesign v2, C04): the plate of the button that records or sends, the round 48 of the action colour
+     * (kit `accent`), in the layouts and wherever the conversation puts the button back.
+     */
+    static final int MIC_SEND_PLATE = R.drawable.air_bg_accent_round;
+
+    /**
+     * The send button's arrow, in the colour on the action plate (MIC_SEND_PLATE) it stands on, the size of the
+     * microphone it replaces, in the middle of the button.
      */
     static Drawable sendIcon(final Context context)
     {
-        final int side = context.getResources().getDimensionPixelSize(R.dimen.kq_size_field);
-        final GradientDrawable plate = inkPlate(context);
-        plate.setSize(side, side);
         final Drawable arrow = Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.kq_ic_arrow_up))
                                       .mutate();
-        final LayerDrawable layers = new LayerDrawable(new Drawable[]{plate, arrow});
-        layers.setLayerSize(1, Math.min(side, arrow.getIntrinsicWidth()), Math.min(side, arrow.getIntrinsicHeight()));
-        layers.setLayerGravity(1, Gravity.CENTER);
+        final LayerDrawable layers = new LayerDrawable(new Drawable[]{arrow});
         // KHANDAQ (0.2.60): the arrow drew in its own black, a black square on the ink plate. In send mode
         // ChatInputBarHelper clears the button's image tint (setImageTintList(null)); the ImageView mutates the
         // drawable and hands the cleared tint to every layer, so a tint on the arrow went. A colour filter outlives
@@ -2518,7 +2516,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // constant states, and a colour filter is not part of one. Mutated here first, the layers stay the ones the
         // filter is set on (AirSendIconTest).
         layers.mutate();
-        layers.getDrawable(1).setColorFilter(new PorterDuffColorFilter(AirUi.color(context, R.color.kq_on_ink),
+        layers.getDrawable(0).setColorFilter(new PorterDuffColorFilter(AirUi.color(context, R.color.kq_on_accent),
                                                                        PorterDuff.Mode.SRC_IN));
         return layers;
     }
@@ -2529,13 +2527,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.kq_ic_mic)).mutate();
     }
 
-    private static GradientDrawable inkPlate(final Context context)
+    /**
+     * KHANDAQ (redesign v2, C04): the glyph of the emoji button inside the field, the kit's smile, or the keyboard
+     * while the emoji panel stands in the keyboard's place; its colour comes from the button's tint.
+     */
+    static Drawable emojiGlyph(final Context context, final boolean panelOpen)
     {
-        final GradientDrawable plate = new GradientDrawable();
-        plate.setShape(GradientDrawable.RECTANGLE);
-        plate.setColor(AirUi.color(context, R.color.kq_ink));
-        plate.setCornerRadius(context.getResources().getDimension(R.dimen.kq_radius_control));
-        return plate;
+        return Objects.requireNonNull(ContextCompat.getDrawable(
+                context, panelOpen ? R.drawable.kq_ic_keyboard : R.drawable.kq_ic_smile)).mutate();
     }
 
     // ---- the look of the parts the activity binds ----
@@ -2605,7 +2604,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();
             ((com.vanniktech.emoji.EmojiEditText) field).setEmojiSize(Math.round(metrics.descent - metrics.ascent));
         }
-        micSend.setBackgroundResource(R.drawable.air_bg_composer_button);
+        micSend.setBackgroundResource(MIC_SEND_PLATE);
         final View emoji = activity.findViewById(R.id.insert_emoji);
         if (emoji != null)
         {
@@ -2653,7 +2652,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    /** The recording bar: a still red dot, the time in ink, "Cancel" in the second ink, the ink plate. */
+    /**
+     * The recording bar: a still red dot, the time in ink, "Cancel" in the second ink, the microphone on the action
+     * plate as the composer's.
+     */
     static void styleVoiceBar(final Activity activity, final ChatVoiceRecordingUiHelper helper)
     {
         if (helper != null)
@@ -2699,15 +2701,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final ImageButton send = activity.findViewById(R.id.voice_recording_send);
         if (send != null)
         {
-            // A 48dp touch target around the plate the height of the field, as the send button.
+            // The round 48 of the action colour over the button it stands for (MIC_SEND_PLATE), as the composer's.
             final Resources res = activity.getResources();
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
-            final int inset = Math.max(0, (target - res.getDimensionPixelSize(R.dimen.kq_size_field)) / 2);
-            send.setBackground(new InsetDrawable(inkPlate(activity), inset));
+            send.setBackgroundResource(MIC_SEND_PLATE);
             send.setImageResource(R.drawable.kq_ic_mic);
             send.setScaleType(ImageView.ScaleType.CENTER);
             send.setPadding(0, 0, 0, 0);
-            ImageViewCompat.setImageTintList(send, ColorStateList.valueOf(AirUi.color(activity, R.color.kq_on_ink)));
+            ImageViewCompat.setImageTintList(send, AirGlyphButton.words(activity, R.color.kq_on_accent));
             final ViewGroup.LayoutParams params = send.getLayoutParams();
             params.width = target;
             params.height = target;

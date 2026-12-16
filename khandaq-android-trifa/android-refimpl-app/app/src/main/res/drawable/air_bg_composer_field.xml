@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2): the composer's field, the kit's write field: field-fill (kit subtle) with the radius
+     `composer` (20), and the action colour round it while it or the emoji button inside it has the focus. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqFieldFill" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqAccent" />
+            <corners android:radius="@dimen/kq_radius_composer" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqFieldFill" />
+            <corners android:radius="@dimen/kq_radius_composer" />
+        </shape>
+    </item>
+</selector>

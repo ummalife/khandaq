@@ -122,6 +122,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     static final Object UNSENT_LOCK = new Object();
 
     private static final long READ_DEBOUNCE_MS = 150L;
+    /**
+     * KHANDAQ (ANR, 16.12.2026): how long the main thread waits for a chat's first look before the first frame
+     * (FirstRead). A database that answers reads it in a few milliseconds.
+     */
+    static final long FIRST_LOOK_WAIT_MS = 100L;
     /** The words that age with the clock ("offline for 25 minutes"). */
     private static final long TICK_MS = 30_000L;
     /** The tray's list stops growing at this share of the screen and scrolls, as on iOS. */
@@ -550,16 +555,43 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         root.getViewTreeObserver().addOnGlobalLayoutListener(layoutListener);
         describeSendButton();
 
-        // The first look is read here, before the transcript's first page and the first frame, so the line
-        // under the name, the tray and the line under the field do not pop in a moment later.
-        Snapshot first = null;
-        try
+        // The first look is read before the transcript's first page and the first frame, so the line under the
+        // name, the tray and the line under the field do not pop in a moment later. KHANDAQ (ANR, 16.12.2026; Play:
+        // "Input dispatching timed out" at a chat's open): it is read on the worker, and the main thread waits for it
+        // FIRST_LOOK_WAIT_MS at most: a look read later (the database's lock held by a long write) comes when it is.
+        final FirstRead<Snapshot> look = readFirstLook(activity, publicKey, saved);
+        if (look.awaitInTime(FIRST_LOOK_WAIT_MS, MAIN::post, this::showFirstLook))
         {
-            first = read(activity, publicKey, saved);
+            showFirstLook(look.value());
         }
-        catch (Throwable e)
+        else
         {
-            Log.i(TAG, "start:read:EE:" + e.getMessage());
+            bindHeaderOnly();
+        }
+    }
+
+    /** The first look, read on the worker; null when the read failed. */
+    static FirstRead<Snapshot> readFirstLook(final Context context, final String key, final boolean saved)
+    {
+        return FirstRead.start(worker()::post, () -> {
+            try
+            {
+                return read(context, key, saved);
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "start:read:EE:" + e.getMessage());
+                return null;
+            }
+        });
+    }
+
+    /** The first look, read in time or after; none read (a half-read database), the usual read follows. */
+    private void showFirstLook(@Nullable final Snapshot first)
+    {
+        if (destroyed)
+        {
+            return;
         }
         if (first != null)
         {
@@ -809,12 +841,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             if (!saved)
             {
                 // KHANDAQ (29.11.2026): the IDs the group exchange kept before contacts' own IDs were: once per run,
-                // here and not in the first read, which runs on the main thread.
+                // here and not in the first read, which the main thread waits for.
                 GroupContactExchange.adoptExchangedIds();
             }
             final Snapshot look = read(activity, publicKey, saved);
             // KHANDAQ (inbox #81): where they are online while not linked to us, here and not in the first read,
-            // which runs on the main thread.
+            // which the main thread waits for.
             next = saved || !look.exists ? look : look.seenIn(readGroupSeen(activity, publicKey, look.reach));
         }
         catch (Throwable e)

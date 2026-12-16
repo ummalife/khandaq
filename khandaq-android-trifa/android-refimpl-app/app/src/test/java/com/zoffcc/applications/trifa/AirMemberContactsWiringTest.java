@@ -68,7 +68,7 @@ public class AirMemberContactsWiringTest
     public void the_conversation_reads_the_group_it_names_off_the_main_thread() throws Exception
     {
         final String panel = code("AirChatPanel.java");
-        // The first read runs on the main thread: it names no group.
+        // The first read, which the main thread waits for (FirstRead), names no group.
         assertFalse(bare(body(panel, "private static Snapshot read(final Context context")).contains("readGroupSeen("));
         assertTrue(bare(body(panel, "private void readOnWorker()")).contains(
                 "next=saved||!look.exists?look:look.seenIn(readGroupSeen(activity,publicKey,look.reach));"));

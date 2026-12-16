@@ -492,8 +492,10 @@ public class InMemoryOrma extends OrmaDatabase
      */
     public static final class Rows<T>
     {
-        private static final Pattern COMPARE =
-                Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
+        // KHANDAQ (ANR, 16.12.2026): "direction + 0" and "+state", sorm's terms of the queries in transit
+        // (Message.directionInTransitEq), compare as the column itself.
+        private static final Pattern COMPARE = Pattern.compile(
+                "^\\+?\"?([A-Za-z0-9_]+)\"?(?:\\s*\\+\\s*0)?\\s*(<>|<=|>=|=|<|>)\\s*\\?(\\d+)$");
         private static final Pattern NULL_TEST = Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+IS\\s+(NOT\\s+)?NULL$");
         private static final Pattern LIKE =
                 Pattern.compile("^\"?([A-Za-z0-9_]+)\"?\\s+(NOT\\s+)?LIKE\\s+\\?(\\d+)\\s+ESCAPE\\s+'\\\\'$");

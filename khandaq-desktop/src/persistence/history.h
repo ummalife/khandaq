@@ -507,6 +507,23 @@ public:
      * the last of them.
      */
     bool keepsFileElsewhere(const QString& filePath, const ChatId& chatId, const QByteArray& fileId);
+    /** KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): a file of a chat (chatFiles). */
+    struct ChatFile
+    {
+        QByteArray fileId;
+        ToxFile::FileDirection direction = ToxFile::RECEIVING;
+        /** Where it is on this device; empty while it has no place yet. */
+        QString filePath;
+        /** What it was when it came whole or went (ToxFile::Stamp); -1 for what its row does not keep. */
+        ToxFile::Stamp stamp;
+        /** The person chose where it goes (ToxFile::placeChosen): it is theirs. */
+        bool placeChosen = false;
+    };
+    /**
+     * KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): every file of chatId, erased for
+     * its sender or not: what stops and what goes from the disk with the chat (Air::ChatFiles).
+     */
+    QVector<ChatFile> chatFiles(const ChatId& chatId);
     /**
      * KHANDAQ (LARGE-FILES section 5, 13.12.2026): the files we sent chatId, a group, that a run
      * before this one did not send whole and nobody cancelled (setGroupFileState, PAUSED), oldest

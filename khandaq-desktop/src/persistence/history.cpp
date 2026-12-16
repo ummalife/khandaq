@@ -1782,6 +1782,33 @@ bool History::keepsFileElsewhere(const QString& filePath, const ChatId& chatId,
     return found;
 }
 
+QVector<History::ChatFile> History::chatFiles(const ChatId& chatId)
+{
+    QVector<ChatFile> files;
+    if (historyAccessBlocked()) {
+        return files;
+    }
+    QVector<QByteArray> boundParams;
+    QString queryString =
+        QStringLiteral("SELECT file_transfers.file_restart_id, file_transfers.direction, "
+                       "file_transfers.file_path, file_transfers.file_hash FROM file_transfers "
+                       "JOIN history ON history.id = file_transfers.id WHERE history.chat_id = ");
+    addChatIdSubQuery(queryString, boundParams, chatId);
+    queryString += QStringLiteral(";");
+    db->execNow({queryString, boundParams, [&files](const QVector<QVariant>& row) {
+                     ChatFile file;
+                     file.fileId = row[0].toByteArray();
+                     file.direction = static_cast<ToxFile::FileDirection>(row[1].toInt());
+                     file.filePath = QString::fromUtf8(row[2].toByteArray().replace('\0', ""));
+                     const QByteArray record = row[3].toByteArray();
+                     file.stamp = stampOfRecord(record);
+                     file.placeChosen = record.size() == stampRecordSize
+                                        && record.startsWith(placeChosenStampMark);
+                     files.append(file);
+                 }});
+    return files;
+}
+
 bool History::hasReceivedFile(const ChatId& chatId, const ToxPk& author, const QByteArray& fileId)
 {
     if (historyAccessBlocked() || author.isEmpty() || fileId.isEmpty()) {

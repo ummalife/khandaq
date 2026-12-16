@@ -495,6 +495,7 @@ private slots:
     void theSearchStepsALateFileOfAMemberWhereItCame();
     void aSearchOfTwentyThousandLooksOffTheMainThread();
     void aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestart();
+    void aFileOfAPersonKeepsWhatItWasWhenItCameWhole();
 
 private:
     /** The conversation of the group as a start of the app makes it, on the same database. */
@@ -4274,6 +4275,53 @@ void TestChatHistory::aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestar
     QVERIFY(reopened.findFileEntry(placedId, ToxFile::RECEIVING, &shown));
     QCOMPARE(shown.status, ToxFile::BROKEN);
     QVERIFY(!shown.placeChosen);
+}
+
+/**
+ * KHANDAQ (16.12.2026): a file of a person that came whole keeps what it was then, with whether
+ * they chose its place, which Remove of the contact with its history goes by
+ * (Air::ChatFiles::goesWithChat).
+ */
+void TestChatHistory::aFileOfAPersonKeepsWhatItWasWhenItCameWhole()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    Friend person(0, maryam);
+    WaitingDispatcher waiting;
+    ChatHistory personHistory(person, history.get(), idHandler, *settings, waiting, friendList,
+                              groupList, &entryStore);
+    const QByteArray chosenId(32, 'c');
+    const QByteArray placedId(32, 'a');
+    for (const QByteArray& id : {chosenId, placedId}) {
+        const bool chosen = id == chosenId;
+        const QString name = chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3");
+        {
+            QFile out(dir.filePath(name));
+            QVERIFY(out.open(QIODevice::WriteOnly));
+            QCOMPARE(out.write(QByteArray(1234, 'k')), qint64{1234});
+        }
+        ToxFile offer = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
+        offer.setFilePath(dir.filePath(name));
+        personHistory.onFileUpdated(maryam, offer);
+        offer.placeChosen = chosen;
+        offer.status = ToxFile::TRANSMITTING;
+        personHistory.onFileUpdated(maryam, offer);
+        offer.status = ToxFile::FINISHED;
+        personHistory.onFileUpdated(maryam, offer);
+    }
+    history->sync();
+    QCoreApplication::processEvents();
+
+    const QVector<History::ChatFile> files = history->chatFiles(maryam);
+    QCOMPARE(files.size(), 2);
+    for (const History::ChatFile& kept : files) {
+        const bool chosen = kept.fileId == chosenId;
+        QCOMPARE(kept.filePath,
+                 dir.filePath(chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3")));
+        QVERIFY(kept.stamp == Air::fileStampAt(kept.filePath));
+        QCOMPARE(kept.stamp.bytes, qint64{1234});
+        QCOMPARE(kept.placeChosen, chosen);
+    }
 }
 
 int main(int argc, char* argv[])

@@ -111,6 +111,7 @@
 #include "src/model/group.h"
 #include "src/model/owngroupledger.h"
 #include "src/model/air/airautoaway.h"
+#include "src/model/air/airchatfiles.h"
 #include "src/model/air/aircommunity.h"
 #include "src/model/air/airmessagemenu.h"
 #include "src/model/air/airshare.h"
@@ -4626,16 +4627,40 @@ void Widget::settleFriendActivity(const ToxPk& friendPk, const QDateTime& goneTi
 void Widget::removeFriend(Friend* f, bool fake)
 {
     assert(f);
-    if (!fake) {
-        RemoveChatDialog ask(this, *f);
-        ask.exec();
-
-        if (!ask.accepted()) {
-            return;
-        }
-        forgetFriend(*f, ask.removeHistory());
+    if (fake) {
+        dropFriend(f, true);
+        return;
     }
-    dropFriend(f, fake);
+    RemoveChatDialog ask(this, *f);
+    ask.exec();
+
+    if (!ask.accepted()) {
+        return;
+    }
+    forgetAndDropFriend(f, ask.removeHistory());
+}
+
+/**
+ * @brief Remove, once confirmed: what this device keeps of the contact (forgetFriend), the contact
+ * (dropFriend), then the files of the conversation when its history went with it.
+ * KHANDAQ (16.12.2026): those go by the rule of a group deleted (docs/GROUP-SETTINGS.md section 8,
+ * rule 5; Air::ChatFiles::removeGone), read while their rows are there, once their transfers closed
+ * with the contact and nothing of the chat shows or plays them.
+ */
+void Widget::forgetAndDropFriend(Friend* f, bool removeHistory)
+{
+    History* const history = profile.getHistory();
+    const ToxPk gone = f->getPublicKey();
+    QVector<History::ChatFile> files;
+    if (removeHistory && history) {
+        files = history->chatFiles(gone);
+    }
+    forgetFriend(*f, removeHistory);
+    dropFriend(f, false);
+    if (history) {
+        Air::ChatFiles::removeGone(*history, gone, files,
+                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+    }
 }
 
 /**
@@ -4700,8 +4725,7 @@ void Widget::removeConfirmedFriend(const ToxPk& friendPk)
     if (!f) {
         return;
     }
-    forgetFriend(*f, true);
-    dropFriend(f, false);
+    forgetAndDropFriend(f, true);
 }
 
 void Widget::dropFriend(Friend* f, bool fake)
@@ -7180,11 +7204,31 @@ void Widget::deleteGroup(const GroupId& groupId)
     if (!g) {
         return;
     }
-    if (History* const history = profile.getHistory()) {
+    // KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): its files go from this device
+    // with it, read while their rows are here.
+    QVector<History::ChatFile> files;
+    History* const history = profile.getHistory();
+    if (history) {
+        files = history->chatFiles(groupId);
         history->removeChatHistory(groupId);
+    }
+    // Those under way stop first, while the group has its number: what comes of one goes with its
+    // scratch file, and one of ours never goes on.
+    if (!g->isLeft()) {
+        core->dropGroupFileArrivals(static_cast<int>(g->getId()));
+        for (const History::ChatFile& file : qAsConst(files)) {
+            if (file.direction == ToxFile::SENDING) {
+                core->cancelGroupFileSend(file.fileId);
+            }
+        }
     }
     // Left first while we are in it (discardGroup).
     discardGroup(g, false, true);
+    // Then its files, once nothing of its chat shows or plays them.
+    if (history) {
+        Air::ChatFiles::removeGone(*history, groupId, files,
+                                   Spaces::mediaRoot(settings.getPaths().getAppDataDirPath()));
+    }
 }
 
 void Widget::keepLeftGroup(Group* g)

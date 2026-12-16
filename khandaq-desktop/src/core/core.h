@@ -708,6 +708,12 @@ public slots:
      */
     void dropGroupFileArrival(int groupnumber, const QByteArray& fileId);
     /**
+     * KHANDAQ (16.12.2026, docs/GROUP-SETTINGS.md section 8, rule 5): the group with that number
+     * goes from this device: every file still coming to it goes with its scratch file now, and no
+     * chunk of it is asked for. No id is marked seen: the group is not there to send one again.
+     */
+    void dropGroupFileArrivals(int groupnumber);
+    /**
      * KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 2): the choice of Download
      * attachments, which a file of a member of a group follows as a person's does
      * (Air::LargeFiles::computerAutoDownload): one it does not take by itself makes no assembly at

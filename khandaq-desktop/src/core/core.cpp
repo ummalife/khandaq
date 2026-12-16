@@ -7088,6 +7088,23 @@ void Core::dropGroupFileArrival(int groupnumber, const QByteArray& fileId)
     ngcFileMsgIdSeen(static_cast<uint32_t>(groupnumber), fileId);
 }
 
+void Core::dropGroupFileArrivals(int groupnumber)
+{
+    QMutexLocker ml{&coreLoopLock};
+    // begin() would detach an empty hash, which is the process's (ngcForgetFiles).
+    if (groupnumber < 0 || ngcIncomingAssemblies.isEmpty()) {
+        return;
+    }
+    for (auto it = ngcIncomingAssemblies.begin(); it != ngcIncomingAssemblies.end();) {
+        if (it.value().groupId == static_cast<uint32_t>(groupnumber)) {
+            QFile::remove(it.value().outPath);
+            it = ngcIncomingAssemblies.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
 void Core::setGroupFileRule(Air::AttachmentMode mode, qint64 limitBytes)
 {
     QMutexLocker ml{&coreLoopLock};

@@ -473,6 +473,13 @@ void ChatHistory::onFileUpdated(const ToxPk& sender, const ToxFile& file)
             if (isSuccess && !friendChat && !file.filePath.isEmpty()) {
                 kept = History::stampRecord(Air::fileStampAt(file.filePath));
             }
+            // KHANDAQ (16.12.2026): a file of a person that came whole keeps so what it was then, with
+            // whether they chose its place: Remove of the contact with its history takes it only
+            // while it is still so (Air::ChatFiles::goesWithChat).
+            if (isSuccess && friendChat && file.direction == ToxFile::RECEIVING
+                && !file.filePath.isEmpty()) {
+                kept = History::stampRecord(Air::fileStampAt(file.filePath), file.placeChosen);
+            }
             // KHANDAQ (05.12.2026, K-01): a file another member relayed keeps that mark there.
             if (unconfirmedFile(file)) {
                 kept = History::unconfirmedFileRecord();

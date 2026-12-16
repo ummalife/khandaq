@@ -4,10 +4,11 @@
 The SVGs are drawn by Edge (headless), from the source files as they are, with the stroke the drawables
 use; the drawables by Android Studio's own VectorDrawable renderer (VdPreview of sdk-common, from the
 Gradle cache), in tools/icons/RenderVectors.java. Both go into the same grid; each cell is compared as
-the share of ink that differs. A developer's check, not a gate of design/check.sh: it needs Edge, a JDK
+the share of ink that differs, and by the amount of ink, which catches a line of another width (1.8
+against 1.7 is about 5 per cent more ink; drawings of the same width stay within 1). A developer's check, not a gate of design/check.sh: it needs Edge, a JDK
 and a Gradle cache with the Android Gradle plugin.
 
-Usage: verify_render.py --out DIR [--size 192] [--limit 0.15] [--stroke W] [--drawables DIR]
+Usage: verify_render.py --out DIR [--size 192] [--limit 0.15] [--ink 0.03] [--stroke W] [--drawables DIR]
 """
 
 import argparse
@@ -93,6 +94,8 @@ def main():
     parser.add_argument("--size", type=int, default=192)
     parser.add_argument("--columns", type=int, default=16)
     parser.add_argument("--limit", type=float, default=0.15, help="the largest share of differing ink allowed")
+    parser.add_argument("--ink", type=float, default=0.03,
+                        help="the largest difference of the amount of ink allowed (a share of the SVG's)")
     parser.add_argument("--stroke", type=float, help="the stroke of the drawables (default: stroke.icon of tokens.json)")
     parser.add_argument("--drawables", type=Path, default=DRAWABLES, help="the folder of the drawables")
     args = parser.parse_args()
@@ -118,10 +121,11 @@ def main():
     lines = {}
     failures = []
     for line in result.stdout.splitlines():
-        name, value = line.split("\t")[:2]
+        fields = line.split("\t")
+        name, value = fields[:2]
         scores[name] = value
         lines[name] = line
-        if value == "ERROR" or float(value) > args.limit:
+        if value == "ERROR" or float(value) > args.limit or abs(float(fields[2]) - 1) > args.ink:
             failures.append(line)
     report = args.out / "scores.tsv"
     report.write_text("resource\tdiffering ink\tink of the vector / ink of the SVG\n"

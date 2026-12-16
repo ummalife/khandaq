@@ -3,7 +3,7 @@
 Version 1, 16.12.2026, written against master `1a564ce22` (#1746) for the owner's task of 16.12.2026: a group gets a
 photo, where today it shows its initials. It covers who sets and removes it, the picture, how it reaches the members
 online and those who come later, the packets, what older clients do, what a device keeps and shows, and the limits
-against abuse. No client does it yet.
+against abuse. Its open questions were decided the same day (section 13). No client does it yet.
 
 | File | What |
 |---|---|
@@ -201,9 +201,15 @@ Java `byte` reads them as the same positive number.
       `HelperGeneric.get_friend_notification_large_icon`).
     - iOS: the in-app banner draws the tile; the system notification carries no picture for any chat today and gets
       none here.
-37. **A change in the log** (open question Q3, section 13): a state with bit 0 that is taken (rule 14) from a sender
-    whose name the client knows adds a service line to the group's log, local, never sent or served:
-    "«X» changed the group photo." or "«X» removed the group photo.". A state that catches a member up adds nothing.
+37. **A change in the log** (Q3, section 13): a state with bit 0 that is taken (rule 14) adds a service line to the
+    group's log: **"%1 changed the group photo."** for a photo, **"%1 removed the group photo."** for a removal, `%1`
+    the sender's name in the group as the client shows it in its other service lines (isolated as docs/NAMES.md
+    section 6.2 says). It is a service line of the group like "joined", "left" and "changed their name": stored on
+    this device alone, never sent, synced or served to anyone (DESIGN-history-new-members.md rule 10), shown and hidden
+    with the others by the setting of service messages (SET-04) and removed with them. A state that catches a member
+    up (no bit 0, or bit 0 on a state older than one held) adds nothing; a state of our own change adds the line on
+    the setter's device too, with our own name. The two strings are new in every client and every language the client
+    offers (docs/APP-LANGUAGES.md section 3).
 38. **Accessibility:** the tile keeps the group's name as its description; the viewer says "Photo of «G»".
 39. **Not shown:** an invitation, a request to join, a link or a QR code of a group shows no photo (whoever holds them
     is no member yet); a member's own tile is theirs, not the group's.
@@ -291,9 +297,12 @@ docs/PARITY.md gets the row with the first client commit:
 |---|---|---|---|---|---|---|
 | GRP-25 | The photo of a group: set, changed and removed by its founder and moderators, shown in place of its initials to every member, those who join later included (GROUP-PHOTO.md) | no | no | no | no | no |
 
-## 13. Open questions
+## 13. Decisions (16.12.2026)
 
-| | Question | Proposed | Other way |
+Decided by the coordinator on 16.12.2026, each as proposed. Q1, Q2 and Q4 are the protocol: a change of them after the
+clients ship is a new version of the wire.
+
+| | Question | Decided | Other way |
 |---|---|---|---|
 | Q1 | Who sets the photo | founder and moderators, always (rule 1) | whoever may change the topic: every user too while the topic lock is off, as Telegram's "change group info" |
 | Q2 | The size | 512 px and 36,701 bytes in one packet (section 11) | 1,024 px up to about 150 KB in chunks: sharper in the viewer, with the chunk machinery of group files |

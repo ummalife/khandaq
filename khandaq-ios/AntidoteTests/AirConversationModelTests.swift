@@ -5033,8 +5033,10 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
     }
 
     /// The screen tells the table on the next turn of the loop itself, before anything else may. Here the log shows fewer
-    /// rows than the table holds with no change of its messages, so no notification comes: fewer loaded, then a search.
-    /// Nothing in the app makes it so without a reload; the test does, to see that reload alone, on a log at rest.
+    /// rows than the table holds with no change of its messages, so no notification comes: fewer loaded, twice. Nothing
+    /// in the app makes it so without a reload; the test does, to see that reload alone, on a log at rest. A search in
+    /// between leaves the rows as they are: since MSG-13 (inbox #114, docs/CHAT-SEARCH.md section 3) it keeps the
+    /// conversation whole and steps over its matches, where it once left out the rows without them.
     func testATableThatAskedForARowItsLogDoesNotHaveIsToldOnTheNextTurn() throws {
         let (chat, realmManager) = try group()
         try fill(chat, realmManager)
@@ -5048,12 +5050,14 @@ final class ChatRowGoneTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more on its own")
 
         screen.messageSearchQuery = "Text 1"
-        let matches = screen.displayableRowCount()
-        XCTAssertGreaterThan(matches, 0)
-        XCTAssertLessThan(matches, 15)
-        XCTAssertEqual(try rowsOnceTold(afterAskingFor: 15, of: screen), matches,
-                       "the table was not told of the search")
+        XCTAssertEqual(screen.displayableRowCount(), screen.visibleMessages, "the search left rows out")
+        settle(for: 0.05)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 20, "the table lost rows to the search")
         XCTAssertEqual(screen.visibleMessages, 20, "the log loaded more on its own during the search")
+
+        screen.visibleMessages = 12
+        XCTAssertEqual(try rowsOnceTold(afterAskingFor: 15, of: screen), 12, "the table was not told during the search")
+        XCTAssertEqual(screen.visibleMessages, 12, "the log loaded more on its own during the search")
     }
 
     // MARK: - TF 143033: an action on a row takes the message the row was drawn with

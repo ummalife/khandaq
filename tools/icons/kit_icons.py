@@ -417,6 +417,30 @@ def load_svg(path, name=None, ink=None):
     return icon
 
 
+def filled(icon, name=None):
+    """The icon with every painted shape also filled in the ink, as a page draws it under `svg{fill:currentColor}`:
+    a stroked outline becomes a solid shape whose corners keep the round joins of its line."""
+    def fill(node):
+        if isinstance(node, Shape):
+            if not (node.style["fill"] or node.style["stroke"]):
+                return node
+            style = dict(node.style)
+            if not style["fill"]:
+                style["fill"] = True
+                style["fill_alpha"] = style["stroke_alpha"] if style["stroke"] else 1.0
+            return Shape(node.data, style)
+        return Group(node.transform, [fill(child) for child in node.children])
+
+    return Icon(name or icon.name, icon.view_box, icon.stroke, fill(icon.root))
+
+
+def load_item(item):
+    """The icon of an item of android_drawables or ios_image_sets: its source, with its ink, filled for a
+    filled variant."""
+    icon = load_svg(item["source"], item["icon"], ink=item.get("ink"))
+    return filled(icon) if item.get("fill") else icon
+
+
 # ---- Android VectorDrawable -------------------------------------------------------------------------
 
 def comment_lines(comment, indent=""):
@@ -621,6 +645,24 @@ def android_name(prefix, name):
     return resource
 
 
+def variants(path=CATALOG):
+    """[{name, icon, source, mirrored, fill}] of the variants catalog.json draws from an icon of the set (variants:
+    name -> {icon, fill}): play-filled is play filled in its ink, as the kit's video length plate draws it."""
+    catalog = load_catalog(path)
+    icons = {name: (source, mirrored) for name, source, mirrored in catalog_icons(path)}
+    result = []
+    for name, spec in catalog.get("variants", {}).items():
+        if spec.get("icon") not in icons:
+            raise IconError(f"variants: {name} names {spec.get('icon')}, which the set does not ship")
+        if name in icons:
+            raise IconError(f"variants: {name} is already an icon of the set")
+        if spec.get("fill") is not True:
+            raise IconError(f"variants: {name} draws nothing of its own (fill: true is the one variant there is)")
+        source, mirrored = icons[spec["icon"]]
+        result.append({"name": name, "icon": spec["icon"], "source": source, "mirrored": mirrored, "fill": True})
+    return result
+
+
 def brand_marks(path=CATALOG):
     """[{name, source, ink, android, ios, colour}] of the kit's brand marks (catalog.json brand): drawn whole,
     in one colour, at their own size."""
@@ -650,6 +692,10 @@ def android_drawables(path=CATALOG):
     for name, (source, mirrored) in icons.items():
         result.append({"resource": android_name(prefix, name), "icon": name, "source": source,
                        "mirrored": mirrored, "tint": tint, "kind": "icon"})
+    for variant in variants(path):
+        result.append({"resource": android_name(prefix, variant["name"]), "icon": variant["icon"],
+                       "source": variant["source"], "mirrored": variant["mirrored"], "tint": tint, "kind": "variant",
+                       "fill": True})
     for resource, name in android.get("keep", {}).items():
         result.append({"resource": resource, "icon": name, "source": None, "mirrored": None, "tint": tint,
                        "kind": "keep"})
@@ -663,6 +709,7 @@ def android_drawables(path=CATALOG):
     for item in result:
         item.setdefault("ink", None)
         item.setdefault("colour", None)
+        item.setdefault("fill", False)
     for item in result:
         if item["source"] is None:
             if item["icon"] not in icons:
@@ -685,16 +732,19 @@ def ios_image_sets(path=CATALOG):
     prefix = ios.get("prefix", "kq-")
     icons = {name: (source, mirrored) for name, source, mirrored in catalog_icons(path)}
     result = [{"asset": prefix + name, "icon": name, "source": source, "mirrored": mirrored, "kind": "icon",
-               "ink": None} for name, (source, mirrored) in icons.items()]
+               "ink": None, "fill": False} for name, (source, mirrored) in icons.items()]
+    for variant in variants(path):
+        result.append({"asset": prefix + variant["name"], "icon": variant["icon"], "source": variant["source"],
+                       "mirrored": variant["mirrored"], "kind": "variant", "ink": None, "fill": True})
     for asset, name in ios.get("keep", {}).items():
         if name not in icons:
             raise IconError(f"ios: {asset} names {name}, which the set does not ship")
         source, mirrored = icons[name]
         result.append({"asset": asset, "icon": name, "source": source, "mirrored": mirrored, "kind": "keep",
-                       "ink": None})
+                       "ink": None, "fill": False})
     for mark in brand_marks(path):
         result.append({"asset": mark["ios"], "icon": mark["name"], "source": mark["source"], "mirrored": False,
-                       "kind": "brand", "ink": mark["ink"]})
+                       "kind": "brand", "ink": mark["ink"], "fill": False})
     for item in result:
         if not re.fullmatch(r"[a-z][a-z0-9-]*", item["asset"]):
             raise IconError(f"ios: {item['asset']} is not a valid image set name")
@@ -859,7 +909,19 @@ def self_test():
     for mark in brand_marks():
         vector_drawable(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour=mark["colour"])
         normalised_svg(load_svg(mark["source"], mark["name"], ink=mark["ink"]), colour="#000000")
+    # A filled variant: the outline filled and still stroked with its round joins, in one path.
+    play = filled(svg('<path d="M5 5l14 7l-14 7z"/>'))
+    drawable = vector_drawable(play, stroke=1.8, tint="?attr/kqInk")
+    assert drawable.count("<path") == 1 and f'android:fillColor="{INK}"' in drawable \
+        and 'android:strokeWidth="1.8"' in drawable and 'android:strokeLineJoin="round"' in drawable, drawable
+    plain = normalised_svg(play, colour="#000000")
+    assert 'fill="#000000"' in plain and 'stroke="#000000"' in plain and 'fill="none"' not in plain, plain
+    items = {item["resource"]: item for item in android_drawables()}
+    assert items["kq_ic_play_filled"]["fill"] and items["kq_ic_play_filled"]["icon"] == "play"
+    assert not items["kq_ic_play"]["fill"]
+    vector_drawable(load_item(items["kq_ic_play_filled"]), stroke=1.8)
     sets = {item["asset"]: item for item in ios_image_sets()}
+    assert sets["kq-play-filled"]["fill"] and not sets["kq-play"]["fill"]
     assert sets["kq-trash"]["icon"] == "trash-2" and sets["kq-reply"]["mirrored"] and not sets["kq-x"]["mirrored"]
     assert {item["asset"] for item in sets.values() if item["kind"] == "icon"} == {
         "kq-" + name for name, _, _ in catalog_icons()}

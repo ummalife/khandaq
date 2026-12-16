@@ -71,13 +71,16 @@ def svg_sheet(items, size, columns, stroke, target, work):
         if item.get("ink"):
             # A source drawn in its own colour (the brand mark) is compared in black, as the drawable is drawn here.
             text = text.replace(f'"{item["ink"]}"', '"#000000"')
-        cells.append(f'<div class="c" title="{html.escape(item["resource"])}">{text}</div>')
+        # A filled variant is drawn as the kit's page draws it: its source under svg{fill:currentColor}.
+        kind = "c f" if item.get("fill") else "c"
+        cells.append(f'<div class="{kind}" title="{html.escape(item["resource"])}">{text}</div>')
     page = work / "svgs.html"
     page.write_text(
         "<!doctype html><html><head><meta charset='utf-8'><style>"
         "html,body{margin:0;padding:0;background:#fff;color:#000}"
         f".g{{display:grid;grid-template-columns:repeat({columns},{size}px);grid-auto-rows:{size}px}}"
         f".c svg{{display:block;width:{size}px;height:{size}px}}"
+        ".f svg{fill:currentColor}"
         + (f"svg{{stroke-width:{stroke}px}}" if stroke else "")
         + "</style></head><body><div class='g'>" + "".join(cells) + "</div></body></html>",
         encoding="utf-8")

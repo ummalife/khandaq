@@ -222,6 +222,34 @@ for path in sorted(TRIFA.glob("*.java")):
 if spins == 0:
     failures.append("nothing waits on audio_engine_starting any more — re-aim or drop this check")
 
+# ------------------------------------------- 7. a chat's first look is read on the worker, waited for a moment
+#
+# Play, 16.12.2026: "Input dispatching timed out" at a chat's open. AirChatPanel.start() read the first look (the
+# person, the avatar's file, the tray's queries) on the main thread, before the first frame, and the database's one
+# connection behind a fair lock made that read wait for any long write. It is read on the worker now, through
+# FirstRead, and the main thread waits for it FIRST_LOOK_WAIT_MS at most: a direct call of read( in start() is back
+# on the main thread.
+panel = strip_comments((TRIFA / "AirChatPanel.java").read_text(encoding="utf-8", errors="replace"))
+start = body(panel, r"\n    void start\(\)")
+first_look = body(panel, r"static FirstRead<Snapshot> readFirstLook\(")
+if not start or not first_look:
+    failures.append("AirChatPanel.java: start() or readFirstLook() not found - re-aim check 7")
+else:
+    if re.search(r"(?<![\w.])read\(", start):
+        failures.append(
+            "AirChatPanel.java: start() reads the first look on the main thread again. The read asks the "
+            "database, whose lock a long write may hold for seconds: read it with readFirstLook (FirstRead, on the "
+            "worker) and wait for it with awaitInTime(FIRST_LOOK_WAIT_MS, ...).")
+    if "readFirstLook(" not in start or "awaitInTime(FIRST_LOOK_WAIT_MS," not in start:
+        failures.append("AirChatPanel.java: start() no longer reads its first look through FirstRead - "
+                        "re-aim check 7")
+    if "FirstRead.start(worker()::post," not in first_look:
+        failures.append("AirChatPanel.java: readFirstLook() no longer reads on the worker")
+    wait = re.search(r"FIRST_LOOK_WAIT_MS\s*=\s*(\d+)L?;", panel)
+    if not wait or int(wait.group(1)) > 200:
+        failures.append("AirChatPanel.java: FIRST_LOOK_WAIT_MS is gone or above 200 ms; the main thread waits "
+                        "that long for a database that does not answer")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -229,4 +257,5 @@ if failures:
     sys.exit(1)
 
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
-      f"bounded, mention walk guarded, push registration off the database tick")
+      f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
+      f"worker")

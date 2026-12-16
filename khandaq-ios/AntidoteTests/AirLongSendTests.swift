@@ -148,9 +148,10 @@ final class AirLongSendTests: XCTestCase {
         XCTAssertEqual(many.marked.map { $0.id }, ["a", "b"])
     }
 
-    /// A file picked with File in a group: one over the group's cap leaves on Send at once (and is refused there); one
-    /// the group takes is weighed by the time it takes to its members (task 24, D2): 10 MB to 3 members leaves on Send,
-    /// 300 MB to 3 asks with its name, size and time, and to one member goes on Send again.
+    /// A file picked with File in a group: the composer takes the cap of v2 sending, 2 GiB (MED-16); with the v1 cap,
+    /// 200 MiB, one over it leaves on Send at once (and is refused there); one the group takes is weighed by the time
+    /// it takes to its members (task 24, D2): 10 MB to 3 members leaves on Send, 300 MB to 3 asks with its name, size
+    /// and time, and to one member goes on Send again.
     func testAFilePickedInAGroupAsksByTheTimeItTakes() throws {
         let (screen, presenter, groups) = try groupComposer()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("long-send-\(UUID().uuidString)")
@@ -163,6 +164,8 @@ final class AirLongSendTests: XCTestCase {
         screen.longSendAsked = { asked.append($0) }
         let picker = UIDocumentPickerViewController(documentTypes: ["public.item"], in: .import)
 
+        XCTAssertEqual(screen.groupSendCapBytes, LargeFileRules.capBytes, "v2 sending on: a group takes 2 GiB")
+        screen.groupSendCapBytes = LargeFileRules.groupSendCapBytes(v2Send: false)
         screen.documentPicker(picker, didPickDocumentsAt: [large])
         XCTAssertEqual((presenter.presentedViewController as? UIAlertController)?.title, "lecture.mp4", "the question of the file")
         dismissShown(presenter)

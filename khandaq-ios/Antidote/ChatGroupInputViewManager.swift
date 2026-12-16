@@ -54,8 +54,8 @@ class ChatGroupInputViewManager: NSObject {
     /// KHANDAQ (28.11.2026): while a message of yours is edited in the field, the send button saves it and the draft
     /// of the group stays the one the field held before (ChatMessageEditor).
     weak var messageEditor: ChatMessageEditor?
-    /// KHANDAQ (task 14, part 2): the cap of a group file this device sends (LargeFileRules.groupSendCapBytes): 200 MiB
-    /// while v2 sending is off, so nothing asks before a long send yet. A test gives the one cap to reach the question.
+    /// KHANDAQ (task 14, part 2): the cap of a group file this device sends (LargeFileRules.groupSendCapBytes): 2 GiB
+    /// with v2 sending on (MED-16), 200 MiB with it off. A test sets either cap to reach its path.
     var groupSendCapBytes = LargeFileRules.groupSendCapBytes()
     /// KHANDAQ (task 14, part 2): told the question before a long send as it comes up, for a test.
     var longSendAsked: ((AirLongSend.Question) -> Void)?

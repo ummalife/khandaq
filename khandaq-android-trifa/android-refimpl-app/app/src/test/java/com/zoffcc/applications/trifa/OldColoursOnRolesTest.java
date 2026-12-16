@@ -82,8 +82,8 @@ public class OldColoursOnRolesTest
 
     /**
      * Every colour of the tokens asked for in code goes through the palette in force; the two left read the resource on
-     * purpose: the crop's controls take the light side of live whatever the theme (CropBarInkTest), and a call waiting
-     * stands on the lock's ground, as the calls do by the contract.
+     * purpose: the crop's controls take the dark side of switch-on whatever the theme (CropBarInkTest; the light side of
+     * live before the redesign v2), and a call waiting stands on the lock's ground, as the calls do by the contract.
      */
     @Test
     public void no_token_is_read_past_the_palette_in_code() throws IOException
@@ -125,7 +125,7 @@ public class OldColoursOnRolesTest
         expected.put("CallingWaitingActivity.java", 1);
         assertEquals(expected, found);
         assertTrue(method("AirUi.java", "static int cropActiveControls(")
-                           .contains("ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live)"));
+                           .contains("ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on)"));
         assertTrue(read(JAVA + "CallingWaitingActivity.java")
                            .contains("ContextCompat.getColor(this, R.color.kq_lock_top)"));
     }

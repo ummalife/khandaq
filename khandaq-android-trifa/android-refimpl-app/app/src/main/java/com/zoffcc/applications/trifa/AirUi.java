@@ -76,15 +76,17 @@ final class AirUi
      * KHANDAQ (09.12.2026): the colour of the active controls of a photo crop (uCrop's Options, both crops). uCrop puts
      * the one colour on its dark tab bar (the selected tab's icon, on #20242F) and on its white rows (the selected
      * ratio, the wheels' middle line and their numbers, on #FFFFFF), and neither ground follows the app's theme. So it is
-     * the light side of the token live, whatever the theme and the palette: 3.11:1 on the bar, 4.98:1 on white; its dark
-     * side would be 2.01:1 on white, colorPrimary was 1.27:1 on the bar. CropBarInkTest holds it.
+     * the dark side of the token switch-on, whatever the theme and the palette: the action colour of the redesign v2
+     * (16.12.2026) at the lightness where a white knob keeps 4.5:1 and a dark ground 3:1, 3.18:1 on the bar and 4.86:1 on
+     * white. The light side of live held it before (3.11:1 and 4.98:1); its green of the kit is 2.66:1 on the bar.
+     * CropBarInkTest holds it.
      */
     @ColorInt
     static int cropActiveControls(final Context context)
     {
-        final Configuration light = new Configuration(context.getResources().getConfiguration());
-        light.uiMode = (light.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
-        return ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live);
+        final Configuration dark = new Configuration(context.getResources().getConfiguration());
+        dark.uiMode = (dark.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+        return ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on);
     }
 
     /** The system "remove animations" setting (developer options or accessibility). */

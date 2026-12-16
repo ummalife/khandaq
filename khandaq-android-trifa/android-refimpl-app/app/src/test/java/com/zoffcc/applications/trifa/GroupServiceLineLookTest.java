@@ -86,8 +86,9 @@ public class GroupServiceLineLookTest
         assertTrue(rows.contains(bare("GroupMessageLayoutHelper.isRenderableMessage(")));
         assertEquals("2dp", dimen("values/kq_dimens.xml", "kq_space_2"));
         assertEquals("8dp", dimen("values/kq_dimens.xml", "kq_space_8"));
-        assertEquals("12.5sp", dimen("values/kq_dimens.xml", "kq_text_caption"));
-        assertEquals("16sp", dimen("values/kq_dimens.xml", "kq_line_caption"));
+        // The caption of Android since the redesign v2 (16.12.2026): the kit's 13sp at 1.38 (12.5/16 before).
+        assertEquals("13sp", dimen("values/kq_dimens.xml", "kq_text_caption"));
+        assertEquals("17.94sp", dimen("values/kq_dimens.xml", "kq_line_caption"));
         // No padding of its own holds a row apart any more.
         assertFalse(read(RES + "layout/air_entry_text.xml").contains("air_entry_inset"));
     }

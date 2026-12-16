@@ -95,8 +95,10 @@ public class CropBarInkTest
     }
 
     /**
-     * The active controls: the light side of live, read whatever the theme, which stands on uCrop's tab bar and on its
-     * white rows. A change of live in values/ fails here first: its contrast on both grounds is to be measured again.
+     * The active controls: the dark side of switch-on, read whatever the theme, which stands on uCrop's tab bar and on
+     * its white rows. A change of switch-on in values-night/ fails here first: its contrast on both grounds is to be
+     * measured again. Since the redesign v2 (16.12.2026) the light side of live, which held them before, is the kit's
+     * green and falls short on the bar.
      */
     @Test
     public void the_active_controls_stand_on_the_bar_and_on_white() throws IOException
@@ -105,15 +107,16 @@ public class CropBarInkTest
         final int from = ui.indexOf("static int cropActiveControls(final Context context)");
         assertTrue(from > 0);
         final String body = ui.substring(from, ui.indexOf("\n    }\n", from));
-        assertTrue(body, body.contains("Configuration.UI_MODE_NIGHT_NO"));
-        assertTrue(body, body.contains("ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live)"));
-        final int live = colour("values", "kq_live");
-        assertEquals("live (light) changed: measure it again on #20242F and #FFFFFF", 0x11804B, live);
-        final double onBar = contrast(live, TAB_BAR);
-        final double onWhite = contrast(live, WHITE_ROW);
+        assertTrue(body, body.contains("Configuration.UI_MODE_NIGHT_YES"));
+        assertTrue(body, body.contains("ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on)"));
+        final int ink = colour("values-night", "kq_switch_on");
+        assertEquals("switch-on (dark) changed: measure it again on #20242F and #FFFFFF", 0x42769E, ink);
+        final double onBar = contrast(ink, TAB_BAR);
+        final double onWhite = contrast(ink, WHITE_ROW);
         assertTrue("on the tab bar " + onBar, onBar >= 3.0);
         assertTrue("on white " + onWhite, onWhite >= 4.5);
-        // What it replaced, and live's dark side, fail one ground each.
+        // What it replaced, live's light side, and what came before it, fail on the bar; live's dark side on white.
+        assertTrue(contrast(colour("values", "kq_live"), TAB_BAR) < 3.0);
         assertTrue(contrast(colour("values", "khandaq_primary"), TAB_BAR) < 3.0);
         assertTrue(contrast(colour("values-night", "kq_live"), WHITE_ROW) < 4.5);
     }

@@ -266,9 +266,9 @@ public class YourColoursTest
         assertNull("nothing more to work out", colours.job());
         final AirColours.Line fixable = colours.lines().get(0);
         assertTrue(fixable.canFix());
-        assertEquals("#a6a6a6", KqDerive.hex(fixable.light.fix));
+        assertEquals("#ababab", KqDerive.hex(fixable.light.fix));
         colours.fix(fixable);
-        assertEquals("#a6a6a6", colours.light().get(KqDerive.SEED_OWN));
+        assertEquals("#ababab", colours.light().get(KqDerive.SEED_OWN));
         assertFalse(colours.applyWaits());
         assertTrue(colours.lines().isEmpty());
         assertTrue(colours.apply());
@@ -334,7 +334,7 @@ public class YourColoursTest
         final AirColours.Line both = colours.lines().get(0);
         assertTrue(both.both());
         colours.fix(both);
-        assertEquals("#1072da", colours.light().get(KqDerive.SEED_ACCENT));
+        assertEquals("#0272d9", colours.light().get(KqDerive.SEED_ACCENT));
         assertEquals("#0078c8", colours.dark().get(KqDerive.SEED_ACCENT));
     }
 

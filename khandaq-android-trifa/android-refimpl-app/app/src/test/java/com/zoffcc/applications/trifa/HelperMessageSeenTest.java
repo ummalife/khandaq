@@ -754,9 +754,10 @@ public class HelperMessageSeenTest
         // stage 2b, part 2), no colour of its own.
         assertFalse(BubbleTokens.values("values/tg_chat_bubbles.xml").containsKey("msg_status_read"));
         assertTrue(read(RES + "drawable/msg_status_check_two_read.xml").contains("?attr/kqMarkSeen"));
-        // The hex all three clients match: #017D65 light, #10B98F dark; the brand teal stays the brand's.
-        assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#017D65</color>"));
-        assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#10B98F</color>"));
+        // The hex all three clients match: #006C69 light, #79ECE0 dark, the kit v2's (16.12.2026; #017D65 and #10B98F
+        // before); the brand teal stays the brand's.
+        assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#006C69</color>"));
+        assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#79ECE0</color>"));
         assertTrue(read(RES + "values/colors.xml").contains("<color name=\"khandaq_teal\">#029B7D</color>"));
         assertTrue(read(RES + "values-night/colors.xml").contains("<color name=\"khandaq_teal\">#10B98F</color>"));
     }

@@ -134,7 +134,7 @@ public class WallpaperTileNamesTest
                 }
                 final TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
                 paint.setTypeface(face);
-                paint.setTextSize(BubbleTokens.dimension("kq_text_label"));
+                paint.setTextSize(BubbleTokens.dimension("kq_text_caption"));
                 measured++;
                 if (!AirYouScreen.labelFits(name, paint, width, 1))
                 {

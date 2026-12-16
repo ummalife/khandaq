@@ -46,15 +46,15 @@ final class AirRowDensityTests: CellSnapshotTest {
         let body = UIFontMetrics(forTextStyle: .body).scaledValue(for: 16, compatibleWith: largest) / 16
         let grown = (22 + 18) * (body - 1)
         XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: largest), 56 + grown, accuracy: 0.01)
-        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: largest), 68 + grown, accuracy: 0.01)
+        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: largest), 77 + grown, accuracy: 0.01)
         XCTAssertGreaterThan(AirRowCell.minimumHeight(.regular, traits: largest), 108, "never cut below the system's own size")
         let usual = UITraitCollection(preferredContentSizeCategory: .large)
         XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: usual), 56)
-        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: usual), 68)
+        XCTAssertEqual(AirRowCell.minimumHeight(.regular, traits: usual), 77)
     }
 
     func testARowIsAsHighAsItsDensitySaysAtTheUsualTextSize() {
-        for (density, height) in [(ChatListDensity.regular, CGFloat(68)), (.compact, 56)] {
+        for (density, height) in [(ChatListDensity.regular, CGFloat(77)), (.compact, 56)] {
             let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
             cell.show(density: density)
             cell.configure(with: entry, photo: nil)

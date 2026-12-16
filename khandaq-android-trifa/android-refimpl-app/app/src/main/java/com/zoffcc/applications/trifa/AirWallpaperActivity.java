@@ -655,8 +655,10 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
                                                               res.getDimensionPixelSize(
                                                                       R.dimen.kq_size_theme_card_height)));
         tile.addView(frame, AirScreenKit.matchWidth());
-        final TextView label = AirScreenKit.text(this, marked ? R.style.TextAppearance_KQ_Air_LabelStrong
-                                                              : R.style.TextAppearance_KQ_Label,
+        // Redesign v2 (16.12.2026): the name under a tile is a caption, as in the kit; the label grew to the 15sp of a
+        // list's second line on Android, and a long name of one word (Radial in Russian) no longer stood whole in it.
+        final TextView label = AirScreenKit.text(this, marked ? R.style.TextAppearance_KQ_Air_CaptionStrong
+                                                              : R.style.TextAppearance_KQ_Caption,
                                                  marked ? R.color.kq_ink : R.color.kq_ink_2);
         label.setText(name);
         // KHANDAQ (follow-ups 09.12; design/DESIGN.md "Chat backgrounds"): a second line where one is not enough

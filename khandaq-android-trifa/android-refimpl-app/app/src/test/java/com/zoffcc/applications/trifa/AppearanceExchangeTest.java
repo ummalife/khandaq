@@ -452,7 +452,7 @@ public class AppearanceExchangeTest
         final Map<String, Object> fixed = KqExchange.withCustom(read.look, colours.base, colours.light(),
                                                                 colours.dark());
         assertNotNull(ProfileAppearance.applyLook(fixed, null, null, null));
-        assertEquals("#a6a6a6", ProfileAppearance.openColours().light.get(KqDerive.SEED_OWN));
+        assertEquals("#ababab", ProfileAppearance.openColours().light.get(KqDerive.SEED_OWN));
         // An authored theme has no warnings.
         final Map<String, Object> authored = new LinkedHashMap<>(read.look);
         authored.put("theme", "ink");

@@ -327,6 +327,42 @@ final class ResumePlaceChatTests: XCTestCase {
         XCTAssertEqual(button.alpha, 1)
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, Unread): a forwarded file that comes below with its line
+    /// counts once on the button, 1:1 and in a group, as the count of unread messages counts it; its line, which the
+    /// row of the file shows, is seen with that row, before the text after them is. They counted as two, and the line
+    /// stayed counted until the end.
+    func testTheButtonDownCountsAForwardedFileWithItsLineOnce() throws {
+        for kind in [Kind.person, Kind.group] {
+            let world = try self.world(kind, lines: 200)
+            let screen = try show(world)
+            scroll(screen, by: 3_000)
+            let button = try XCTUnwrap(jumpButton(of: screen), "\(kind)")
+            try addForwardedFile(from: world, then: ["Salam", "Did you see it?", "Tomorrow?", "At nine", "Fine"])
+            let six = String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(6))
+            let five = String(localized: "air_chat_jump_latest_new", AirCountBadge.countText(5))
+            XCTAssertEqual(button.accessibilityLabel, six, "\(kind): \(describe(screen))")
+            let salam: String = try value("uniqueIdentifier", in: world,
+                                          where: NSPredicate(format: "messageText.text == %@", "Salam"))
+            // Down a little at a time, as a slow drag: the first count less is the file's, the text after it unseen.
+            let table = try XCTUnwrap(log(of: screen))
+            var first: (label: String?, salamSeen: Bool)?
+            for _ in 0..<600 where first == nil {
+                let lowest = -table.adjustedContentInset.top
+                guard table.contentOffset.y > lowest + 0.5 else {
+                    break
+                }
+                table.setContentOffset(CGPoint(x: 0, y: max(lowest, table.contentOffset.y - 15)), animated: false)
+                table.layoutIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+                if button.accessibilityLabel != six {
+                    first = (button.accessibilityLabel, isSeen(salam, in: screen))
+                }
+            }
+            XCTAssertEqual(first?.label, five, "\(kind): \(describe(screen))")
+            XCTAssertEqual(first?.salamSeen, false, "\(kind): the line counted after its file was seen")
+        }
+    }
+
     /// Section 3: a message sent from above the end puts the log at its end, 1:1 and a group; the button goes.
     func testAMessageSentFromAboveTheEndPutsTheLogAtItsEnd() throws {
         for kind in [Kind.person, .group] {
@@ -422,6 +458,36 @@ final class ResumePlaceChatTests: XCTestCase {
             }
         }
         return ids
+    }
+
+    /// KHANDAQ (16.12.2026): whether the row of the message `id` stands seen now, at least half in view, as the count
+    /// over the down button reads it.
+    private func isSeen(_ id: String, in screen: UIViewController) -> Bool {
+        guard let table = log(of: screen) else {
+            return false
+        }
+        let view = ResumePlaceTable.visibleRect(of: table)
+        for path in table.indexPathsForVisibleRows ?? [] {
+            let message = (screen as? ChatPrivateController)?.messageEntryIfPresent(atDisplayIndex: path.row)?.message
+                ?? (screen as? ChatGroupController)?.messageEntryIfPresent(atDisplayIndex: path.row)?.message
+            guard message?.uniqueIdentifier == id,
+                  let rect = ResumePlaceTable.messageRect(ofRow: path.row, in: table) else {
+                continue
+            }
+            return ResumePlace.isSeen(rowTop: Double(rect.minY), rowBottom: Double(rect.maxY),
+                                      viewTop: Double(view.minY), viewBottom: Double(view.maxY))
+        }
+        return false
+    }
+
+    /// KHANDAQ (16.12.2026): the down button of the screen, while it says nothing came below.
+    private func jumpButton(of screen: UIViewController) -> UIView? {
+        if screen is ChatPrivateController {
+            return Self.find(AirJumpButton.self, in: screen.view)
+        }
+        return Self.find(UIButton.self, in: screen.view) {
+            $0.accessibilityLabel == String(localized: "air_chat_jump_latest")
+        }
     }
 
     /// The person scrolls the log up by `points` (the log is flipped: up is a larger offset), as a drag that ends.
@@ -537,6 +603,47 @@ final class ResumePlaceChatTests: XCTestCase {
             let message = try text(one, at: date, in: world.chat, from: ours ? nil : world.person, kind: world.kind,
                                    ours: ours)
             world.realm.add(message)
+        }
+        try world.realm.commitWriteTransaction()
+        settle(for: 0.8)
+    }
+
+    /// KHANDAQ (16.12.2026): a file of the person or a member, forwarded, that comes now with its line (to a person
+    /// under the tag of its line, in a group the next text, a second after it), then `words`, a second apart; the main
+    /// loop runs until the log has heard them.
+    private func addForwardedFile(from world: World, then words: [String]) throws {
+        let forward = try XCTUnwrap(ForwardLine.newForwardId())
+        world.realm.beginWriteTransaction()
+        world.chat.lastReadDateInterval = start + 20_000_000
+        arrived += 1
+        let date = start + 1_000_000 + TimeInterval(arrived) * 60
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = "sea.pdf"
+        file.fileType = .ready
+        let tag = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.fileIndex)
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = world.chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.senderUniqueIdentifier = world.person?.uniqueIdentifier
+        if world.kind == .group {
+            file.groupMsgIdHashHex = tag
+            message.groupSenderPeerId = 7
+        }
+        else {
+            file.fileIdHex = tag
+        }
+        message.messageFile = file
+        world.realm.add(message)
+        let line = try text(ForwardHeaders.mark + "Forwarded from Bilal\nThe sea", at: date + 1, in: world.chat,
+                            from: world.person, kind: world.kind)
+        if world.kind == .person {
+            line.messageText?.msgv3HashHex = ForwardLine.tagHex(forwardId: forward, index: ForwardLine.lineIndex)
+        }
+        world.realm.add(line)
+        for (index, one) in words.enumerated() {
+            world.realm.add(try text(one, at: date + 2 + TimeInterval(index), in: world.chat, from: world.person,
+                                     kind: world.kind))
         }
         try world.realm.commitWriteTransaction()
         settle(for: 0.8)

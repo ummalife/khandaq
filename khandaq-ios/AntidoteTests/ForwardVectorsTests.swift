@@ -1048,6 +1048,16 @@ final class ForwardVectorsTests: XCTestCase {
         chat.lastReadDateInterval = start + 30
         try realm.commitWriteTransaction()
         XCTAssertEqual(ChatListContent.unreadCount(for: chat, submanagerGroups: groups, submanagerObjects: objects), 0)
+
+        // KHANDAQ (16.12.2026): and the count over the down button of the chat, of what came below, the same.
+        let newestFirst = objects.messages().sortedResultsUsingProperty("dateInterval", ascending: false)
+        let log = ForwardLineLog.build(messages: newestFirst, isGroup: false, withheld: { _ in false })
+        let ids = [photo, line, plain].compactMap { $0.uniqueIdentifier }
+        XCTAssertEqual(ids.count, 3)
+        XCTAssertEqual(log.countedWithTheirFiles(Set(ids)), 2, "the photo with its line and the text")
+        XCTAssertEqual(log.countedWithTheirFiles(Set(ids.suffix(2))), 2, "the line, its photo seen, and the text")
+        XCTAssertEqual(log.countedWithTheirFiles(Set(ids.prefix(2))), 1, "the photo with its line")
+        XCTAssertEqual(ForwardLineLog.empty.countedWithTheirFiles(Set(ids)), 3)
     }
 
     /// The rows of a case of the files, their numbers and their kinds.

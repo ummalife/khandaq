@@ -433,6 +433,17 @@ public class PowerWiringTest
         assertTrue(group.indexOf(hold) > group.indexOf("on_group_message_received_from_peer(group_id,group_number,"
                                                        + "peer_pubkey);"));
         assertEquals(1, count(code("trifa/HelperGroup.java"), "PowerSignals.wake("));
+
+        // an incoming text from a friend, by either callback: full mode from the tick that reads it (PWR-01)
+        final String main = code("trifa/MainActivity.java");
+        for (final String callback : new String[]{"static void android_tox_callback_friend_message_cb_method(",
+                                                  "static void android_tox_callback_friend_message_v2_cb_method("})
+        {
+            assertTrue(callback, bare(body(main, callback)).contains(
+                    "global_last_activity_for_battery_savings_ts=System.currentTimeMillis();"
+                    + "PowerSignals.wake(IteratePacer.Wake.MESSAGE);"));
+        }
+        assertEquals(2, count(main, "PowerSignals.wake(IteratePacer.Wake.MESSAGE);"));
     }
 
     // ------------------------------------------------------------------ helpers

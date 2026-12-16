@@ -249,8 +249,6 @@ import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_SYNC_DOUBLE_INT
 import static com.zoffcc.applications.trifa.TRIFAGlobals.NGC_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.NORMAL_GLOBAL_AUDIO_BITRATE;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_EDIT_ACTION.NOTIFICATION_EDIT_ACTION_ADD;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_TOKEN_DB_KEY;
-import static com.zoffcc.applications.trifa.TRIFAGlobals.NOTIFICATION_TOKEN_DB_KEY_NEED_ACK;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_HOST;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.ORBOT_PROXY_PORT;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.PREF__DB_secrect_key__user_hash;
@@ -4496,20 +4494,9 @@ public class MainActivity extends KqActivity
         // KHANDAQ (0.2.56): the app is open, so the notification of a wake has done its work.
         WakePush.cancelWaiting(this);
 
-        // Pending FCM token from legacy NEED_ACK row (auto-apply, no dialog)
-        try
-        {
-            // KHANDAQ (0.2.56): and one that came before the database was open (kept again while it is not).
-            HelperRelay.apply_notification_token_waiting_for_db();
-            if (get_g_opts(NOTIFICATION_TOKEN_DB_KEY_NEED_ACK) != null)
-            {
-                HelperRelay.apply_notification_token_auto(get_g_opts(NOTIFICATION_TOKEN_DB_KEY_NEED_ACK));
-            }
-        }
-        catch (Exception ee2)
-        {
-            HelperGeneric.logI(TAG, "NOTIFICATION_TOKEN_DB_KEY_NEED_ACK:EE03:" + ee2.getMessage());
-        }
+        // Pending FCM token from legacy NEED_ACK row (auto-apply, no dialog), and one that came before the database
+        // was open. KHANDAQ (ANR, 16.12.2026): on the token's thread, not here.
+        HelperRelay.apply_pending_tokens_later();
     }
 
     @Override

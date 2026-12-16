@@ -1043,6 +1043,8 @@ public class TrifaToxService extends Service
                 ChatDraftHelper.read_all_later();
                 // KHANDAQ (ANR, 16.12.2026): the dates of old messages, once, here and not at each open of a chat.
                 MessageListActivity.migrate_old_dates_once();
+                // KHANDAQ (ANR, 16.12.2026): and its stored push token, so that no screen has to read it.
+                HelperRelay.read_own_push_token();
                 // KHANDAQ (ANR, 16.12.2026): and the photos found for its rows (PeerPhotos).
                 PeerPhotos.forgetAll();
                 // KHANDAQ (inbox #81): and the contacts behind the members of its groups, with their photos.

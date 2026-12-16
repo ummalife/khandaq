@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.view.View;
+import android.widget.LinearLayout;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -124,5 +126,72 @@ public class AudioFileIsAFileTest
                                                + " @Nullable final View itemRoot,"));
         assertTrue(direct.contains("e.name=directName(context,m,e.voice&&!e.voiceNote);"));
         assertTrue(bare(entry).contains("e.name=groupName(context,m,e.voice&&!e.voiceNote);"));
+        assertTrue(render.contains("placeHead(v.head,v.player,v.row,head&&playable);"));
+    }
+
+    /**
+     * Seen by hand (16.12.2026, an mp3 from the desktop): no Save and no Share under it. The person's row set them only
+     * for a file that is no audio, and offerCopy found nothing; now every finished file of theirs has them.
+     */
+    @Test
+    public void a_persons_finished_audio_file_has_save_and_share()
+    {
+        final String holder = read(JAVA + "MessageListHolder_file_incoming_state_cancel.java");
+        final String bind = bare(body(holder, "public void bindMessageList(Message m)"));
+        assertEquals(1, bind.split("AirFileEntry\\.setCopyActions\\(itemView,copyActions\\(message2,"
+                                   + "export_filename_with_path\\)\\);", -1).length - 1);
+        assertFalse("not for a file that is no audio alone",
+                    bare(body(holder, "if (!is_audio)")).contains("setCopyActions"));
+        // Right after the block of a file that is no audio, in the block of every finished file, under no condition.
+        assertTrue(bind.contains("ft_preview_image.setVisibility(View.VISIBLE);}"
+                                 + "AirFileEntry.setCopyActions(itemView,"
+                                 + "copyActions(message2,export_filename_with_path));}"));
+        assertTrue(bind.startsWith("{AirFileEntry.setCopyActions(itemView,null);"));
+        final String copy = bare(body(holder, "private AirFileEntry.CopyActions copyActions(final Message message2,"));
+        assertTrue(copy.contains("ask_export(anchor,message2);"));
+        assertTrue(copy.contains("returnexported!=null;"));
+        assertTrue(copy.contains("try_to_share_file(message2,exported,anchor.getContext());"));
+    }
+
+    /** The first line of an audio file over its player, and back in its row for the next file of the recycled row. */
+    @Test
+    public void the_first_line_stands_over_the_player_of_an_audio_file_and_goes_back()
+    {
+        final Context c = ApplicationProvider.getApplicationContext();
+        final LinearLayout container = new LinearLayout(c);
+        final View player = new View(c);
+        final View preview = new View(c);
+        final LinearLayout row = new LinearLayout(c);
+        final View head = new View(c);
+        final View bar = new View(c);
+        container.addView(player);
+        container.addView(preview);
+        container.addView(row);
+        row.addView(head);
+        row.addView(bar);
+
+        AirFileEntry.placeHead(head, player, row, true);
+        assertEquals(container, head.getParent());
+        assertEquals(0, container.indexOfChild(head));
+        assertEquals(1, container.indexOfChild(player));
+        assertEquals(1, row.getChildCount());
+        AirFileEntry.placeHead(head, player, row, true);
+        assertEquals(4, container.getChildCount());
+        assertEquals(0, container.indexOfChild(head));
+
+        AirFileEntry.placeHead(head, player, row, false);
+        assertEquals(row, head.getParent());
+        assertEquals(0, row.indexOfChild(head));
+        assertEquals(1, row.indexOfChild(bar));
+        assertEquals(3, container.getChildCount());
+        AirFileEntry.placeHead(head, player, row, false);
+        assertEquals(2, row.getChildCount());
+
+        // Views not as the layouts hold them: nothing moves.
+        AirFileEntry.placeHead(head, new View(c), row, true);
+        assertEquals(row, head.getParent());
+        AirFileEntry.placeHead(null, player, row, true);
+        AirFileEntry.placeHead(head, player, null, true);
+        assertEquals(row, head.getParent());
     }
 }

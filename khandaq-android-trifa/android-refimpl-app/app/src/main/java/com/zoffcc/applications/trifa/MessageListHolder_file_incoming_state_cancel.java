@@ -467,30 +467,14 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
                 }
             });
 
-                AirFileEntry.setCopyActions(itemView, new AirFileEntry.CopyActions()
-                {
-                    @Override
-                    public void save(final View anchor)
-                    {
-                        ask_export(anchor, message2);
-                    }
-
-                    @Override
-                    public boolean canShare()
-                    {
-                        return export_filename_with_path != null;
-                    }
-
-                    @Override
-                    public void share(final View anchor)
-                    {
-                        try_to_share_file(message2, export_filename_with_path, anchor.getContext());
-                    }
-                });
-
                 ft_preview_container.setVisibility(View.VISIBLE);
                 ft_preview_image.setVisibility(View.VISIBLE);
             }
+
+            // KHANDAQ (MED-06, 16.12.2026, seen by hand): Save and Share of the entry for every finished file of
+            // theirs, an audio file too (AirFileEntry.offerCopy; a voice note alone takes neither). Set only for a
+            // file that is no audio, an mp3 from the desktop had neither.
+            AirFileEntry.setCopyActions(itemView, copyActions(message2, export_filename_with_path));
         }
 
         HelperGeneric.fill_friend_avatar_icon(m, context, img_avatar);
@@ -500,6 +484,31 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
         {
             finishDirectVoiceChrome();
         }
+    }
+
+    /** Save and Share of the entry of a finished file of theirs, {@code exported} its copy outside the app, if any. */
+    private AirFileEntry.CopyActions copyActions(final Message message2, final String exported)
+    {
+        return new AirFileEntry.CopyActions()
+        {
+            @Override
+            public void save(final View anchor)
+            {
+                ask_export(anchor, message2);
+            }
+
+            @Override
+            public boolean canShare()
+            {
+                return exported != null;
+            }
+
+            @Override
+            public void share(final View anchor)
+            {
+                try_to_share_file(message2, exported, anchor.getContext());
+            }
+        };
     }
 
     /**

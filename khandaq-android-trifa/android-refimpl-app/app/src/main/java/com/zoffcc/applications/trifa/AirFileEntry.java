@@ -964,6 +964,33 @@ final class AirFileEntry
         return !pictured && !circle && !(playable && voiceNote);
     }
 
+    /**
+     * KHANDAQ (MED-06, 16.12.2026, seen by hand): where the first line stands. Over the player of an audio file that is
+     * no voice note ({@code overPlayer}), as iOS and the desktop show it, its name before its sound; first in its own
+     * row (the bar, the state and the actions under it) for any other file. A row is recycled from one file to another,
+     * so the line goes back into its row when the next file is no such audio file. Nothing moves when the views are not
+     * as the file layouts hold them (the player and the row in one container).
+     */
+    static void placeHead(@Nullable final View head, @Nullable final View player, @Nullable final View row,
+                          final boolean overPlayer)
+    {
+        if (head == null || player == null || !(row instanceof ViewGroup) || !(player.getParent() instanceof ViewGroup))
+        {
+            return;
+        }
+        final ViewGroup target = overPlayer ? (ViewGroup) player.getParent() : (ViewGroup) row;
+        final ViewGroup now = (head.getParent() instanceof ViewGroup) ? (ViewGroup) head.getParent() : null;
+        if (now == target && target.indexOfChild(head) == (overPlayer ? target.indexOfChild(player) - 1 : 0))
+        {
+            return;
+        }
+        if (now != null)
+        {
+            now.removeView(head);
+        }
+        target.addView(head, overPlayer ? target.indexOfChild(player) : 0);
+    }
+
     /** The icon of that line: the microphone of a voice note alone, the camera of a video, else the file's. */
     static int headIcon(final boolean voiceNote, final boolean video)
     {
@@ -1044,6 +1071,7 @@ final class AirFileEntry
         {
             v.head.setVisibility(head ? View.VISIBLE : View.GONE);
         }
+        placeHead(v.head, v.player, v.row, head && playable);
         if (v.icon != null)
         {
             v.icon.setImageResource(headIcon(e.voiceNote, e.video));

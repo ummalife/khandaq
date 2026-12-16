@@ -44167,6 +44167,10 @@ typedef struct Crypto_Connection {
     uint64_t last_request_packet_sent;
     uint64_t direct_send_attempt_time;
 
+    /* KHANDAQ (PWR-01, prompt ack): the start of the receive buffer our last request packet carried, which is what
+     * the peer knows we have. A lossless packet that moves the start is acknowledged in the pass that takes it. */
+    uint32_t khandaq_acked_start;
+
     uint32_t packet_counter;
     double packet_recv_rate;
     uint64_t packet_counter_set;
@@ -45353,7 +45357,7 @@ static int handle_data_packet(const Net_Crypto *c, int crypt_connection_id, uint
 non_null()
 static int send_request_packet(Net_Crypto *c, int crypt_connection_id)
 {
-    const Crypto_Connection *conn = get_crypto_connection(c, crypt_connection_id);
+    Crypto_Connection *conn = get_crypto_connection(c, crypt_connection_id);
 
     if (conn == nullptr) {
         return -1;
@@ -45366,8 +45370,16 @@ static int send_request_packet(Net_Crypto *c, int crypt_connection_id)
         return -1;
     }
 
-    return send_data_packet_helper(c, crypt_connection_id, conn->recv_array.buffer_start, conn->send_array.buffer_end, data,
-                                   len);
+    // KHANDAQ (PWR-01, prompt ack): the start this request acknowledges.
+    const uint32_t acked_start = conn->recv_array.buffer_start;
+    const int ret = send_data_packet_helper(c, crypt_connection_id, acked_start, conn->send_array.buffer_end,
+                                            data, len);
+
+    if (ret == 0) {
+        conn->khandaq_acked_start = acked_start;
+    }
+
+    return ret;
 }
 
 /** @brief Send up to max num previously requested data packets.
@@ -46810,6 +46822,20 @@ static void send_crypto_packets(Net_Crypto *c)
 
         if ((conn->status == CRYPTO_CONN_NOT_CONFIRMED || conn->status == CRYPTO_CONN_ESTABLISHED)
                 && (CRYPTO_SEND_PACKET_INTERVAL + conn->last_request_packet_sent) < temp_time) {
+            if (send_request_packet(c, i) == 0) {
+                conn->last_request_packet_sent = temp_time;
+            }
+        }
+
+        /* KHANDAQ (PWR-01, prompt ack): a lossless packet that moved the start of the receive buffer is acknowledged
+         * at this pass. Below CRYPTO_PACKET_MIN_RATE nothing else did it: the rate below is counted after its test,
+         * so a lone packet raises it only for the next pass, which sends a request only when the last one went more
+         * than 12.5 * (rate + 1) ms before (244 ms at a pass every 54 ms). Otherwise the packet waited for the
+         * request of every CRYPTO_SEND_PACKET_INTERVAL above, and the receipt of its sender as long. It goes at most
+         * once a pass, as a request sent earlier in the pass carried the start already; a faster flow keeps the
+         * pace of the rate below. */
+        if (conn->status == CRYPTO_CONN_ESTABLISHED && conn->packet_recv_rate <= CRYPTO_PACKET_MIN_RATE
+                && conn->recv_array.buffer_start != conn->khandaq_acked_start) {
             if (send_request_packet(c, i) == 0) {
                 conn->last_request_packet_sent = temp_time;
             }

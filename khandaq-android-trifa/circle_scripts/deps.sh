@@ -615,6 +615,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invi
 # is taken; and a saved peer that came back without an address keeps the one we had. Nothing new goes on the wire. The
 # desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (PWR-01, prompt ack): net_crypto acknowledges a lossless packet that comes at a slow pace in the pass that
+# takes it, not with the request of every second: a text no longer waits up to 1 s for its acknowledgement, and its
+# sender for the receipt. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1284,6 +1289,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invi
 # is taken; and a saved peer that came back without an address keeps the one we had. Nothing new goes on the wire. The
 # desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (PWR-01, prompt ack): net_crypto acknowledges a lossless packet that comes at a slow pace in the pass that
+# takes it, not with the request of every second: a text no longer waits up to 1 s for its acknowledgement, and its
+# sender for the receipt. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -1954,6 +1964,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invi
 # is taken; and a saved peer that came back without an address keeps the one we had. Nothing new goes on the wire. The
 # desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (PWR-01, prompt ack): net_crypto acknowledges a lossless packet that comes at a slow pace in the pass that
+# takes it, not with the request of every second: a text no longer waits up to 1 s for its acknowledgement, and its
+# sender for the receipt. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------
@@ -2470,6 +2485,11 @@ cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_deferred_invi
 # is taken; and a saved peer that came back without an address keeps the one we had. Nothing new goes on the wire. The
 # desktop and iOS copies of toxcore carry the same change. Fail-fast, like the patches above.
 cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_gc_oob_handshake.py toxcore || exit 1 ; cd "$_s_"
+# KHANDAQ (PWR-01, prompt ack): net_crypto acknowledges a lossless packet that comes at a slow pace in the pass that
+# takes it, not with the request of every second: a text no longer waits up to 1 s for its acknowledgement, and its
+# sender for the receipt. Nothing changes on the wire. The desktop and iOS copies of toxcore carry the same change.
+# Fail-fast, like the patches above.
+cd "$_s_"/c-toxcore && python3 /root/work/patches/apply_khandaq_net_crypto_ack.py toxcore || exit 1 ; cd "$_s_"
 cd "$_s_"/c-toxcore && if [ -n "$KHQ201_INSTRUMENT" ]; then python3 /root/work/patches/apply_khandaq_201_instrument.py toxcore/group_connection.c || exit 1; fi ; cd "$_s_"
 
 # ------ set c-toxcore git commit hash ------

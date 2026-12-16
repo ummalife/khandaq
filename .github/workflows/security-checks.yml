@@ -615,6 +615,15 @@ jobs:
           set -euo pipefail
           python3 scripts/check-gc-oob-handshake.py
           python3 scripts/check-gc-oob-handshake.py --self-test
+      # KHANDAQ (PWR-01, prompt ack): at a slow pace net_crypto acknowledged a text only with its request of every
+      # second, so a text waited up to 1 s for its receipt. Every copy of toxcore (and the Android build) must
+      # acknowledge a lossless packet at a slow pace in the pass that takes it; each check must catch the mutant made
+      # for it.
+      - name: Every toxcore copy must acknowledge a text at a slow pace at once
+        run: |
+          set -euo pipefail
+          python3 scripts/check-net-crypto-rest.py
+          python3 scripts/check-net-crypto-rest.py --self-test
       # KHANDAQ (feature parity, 01.12.2026): the matrix of features must say for every platform what it has, and why
       # or what comes next where something is missing.
       - name: The feature matrix must be whole

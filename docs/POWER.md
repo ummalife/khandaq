@@ -589,3 +589,60 @@ of the run above with the same local patch:
 - A private group and a reply to ours: their rule is the tests'. The data of a group's file (step 4b): tests only.
 - One window, each build once, one after the other; the CPU does not tell the builds apart beyond the window's
   spread (section 6, the run above).
+
+### toxcore: a text acknowledged in the pass that takes it (PWR-01, prompt ack, every client, 16.12.2026)
+
+The receipts of about 1 s at the full pace above.
+
+**Why.** The receiver acknowledges with a request packet (`net_crypto.c`, `send_crypto_packets`):
+
+- below 4 packets a second (`CRYPTO_PACKET_MIN_RATE`) only with the request of every second
+  (`CRYPTO_SEND_PACKET_INTERVAL`);
+- a lone text raises the rate only for the next pass, as the rate is counted after its test, and that pass sends a
+  request only when the last one went more than about 250 ms before, at a pass of 50 ms;
+- so a text that came within that time after a request waited for the next one, up to 1 s. At a pass of 200 ms one
+  packet counts 5 a second, and the next pass sent the request, as above.
+
+**What changed.** A request goes in the pass that takes a lossless packet that moved the start of the receive buffer,
+while the pace is slow; at most one a pass. Nothing changes on the wire. The same text in the desktop's toxcore (and
+both amalgamations), iOS's (`net_crypto.m`) and Android's (`patches/apply_khandaq_net_crypto_ack.py`);
+`scripts/check-net-crypto-rest.py` holds them together, `auto_tests/khandaq_net_crypto_rest_test.c` runs it.
+
+**Who sees it**, by the code:
+
+- Android and iOS show a text to a friend with msgV3 delivered when the msgV3 ack comes (`MainActivity.java` and
+  `OCTSubmanagerChatsImpl.m` ignore toxcore's receipt for such a friend). The receiver sends that ack as soon as it
+  reads the text, and like every data packet it carries toxcore's acknowledgement: their tick did not wait for the
+  timer.
+- The desktop shows its own texts delivered by toxcore's receipt (`Core::onReadReceiptCallback`) and does not read the
+  msgV3 ack. A phone answers its text with that ack as soon as it reads it, which acknowledges it too.
+- So the timer held a receipt only where the receiver answers nothing: a client without msgV3, a text without an id,
+  and the other lossless packets (typing, a file's control, a name). It also held the acknowledgement of the msgV3 ack
+  itself, so the receiver kept that ack in its send array up to 1 s.
+
+**The run (bench a), the Mac, 16.12.2026).** toxcore of the desktop's tree built as before and with the change, a pair
+of processes on loopback for each line through a hub of four DHT nodes (LAN discovery off). The receiver answers
+nothing, so a text is acknowledged by a request alone; 200 texts 3 s apart; the receipt from the send to toxcore's
+receipt at the sender.
+
+| Pass | Build | Receipt: median | 95 % | at most | over 0.5 s |
+|---|---|---|---|---|---|
+| 50 ms | before | 58 ms | 985 | 1062 | 18 of 200 |
+| 50 ms | the prompt ack | 57 | 67 | 115 | 0 |
+| 200 ms | before | 208 | 214 | 415 | 0 |
+| 200 ms | the prompt ack | 207 | 213 | 417 | 0 |
+
+**What it shows.** At the full pace the tail of about 1 s is gone; at the economy pace (200 ms) nothing changes, as
+said above. On iOS the receipt no longer needs the idle gap under 250 ms ("iOS: the pace of the loop" above); the
+onion's reason for that limit stays. **A known price:** at rest at a pass of 200 ms the prompt ack and the request
+the rate sends at the next pass both go for each ping of a friend: 73.2 small datagrams a minute to a friend in place
+of 66.7 (10 minutes).
+
+**Under loss.** The receiver answers each text at once, as the msgV3 ack does; 30 % of the crypto datagrams lost each
+way. On the bench, 4 runs of 300 texts, 1200 a build: the receipt over 1 s for 33.5 % of texts before (86 to 112 a
+run), 35.6 % with the prompt ack (103 to 113); the answer over 1 s for 53.9 % and 51.3 %. Two toxes on fake clocks in
+one process, 3 runs of 1000 texts at a pass of 200 ms: the receipt after 6.4 passes on average before, 5.8 with the
+prompt ack; the answer after 8.1 and 7.8. No change of the link in any run. So no worse under loss, as far as these
+runs tell.
+
+**What it does not show.** A phone, a real network; a file's pace (above 4 packets a second nothing changes).

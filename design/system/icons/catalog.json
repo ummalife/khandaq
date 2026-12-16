@@ -206,7 +206,7 @@
   "extensions": {
     "bluetooth": {"group": "calls", "role": "Bluetooth audio", "release": true},
     "headphones": {"group": "calls", "role": "Headset", "release": true},
-    "minimize": {"group": "calls", "role": "Minimize the call", "release": false, "note": "No client has a control for it yet: the call screens of Android enter picture in picture when the user leaves them, without a button."}
+    "minimize": {"group": "calls", "role": "Minimize the call", "release": true}
   },
   "semantic": {
     "online": "circle",
@@ -215,6 +215,13 @@
     "read": "check-check",
     "pending": "clock-3",
     "failed": "circle-alert"
+  },
+  "android": {
+    "about": "Android draws every icon as res/drawable/<prefix><name> (design/system/build.py). keep: older names of the app that stay, drawn as the named icon; swap: older drawables redrawn in place, with their own tint.",
+    "prefix": "kq_ic_",
+    "tint": "?attr/kqInk",
+    "keep": {"kq_ic_alert": "circle-alert", "kq_ic_check_double": "check-check", "kq_ic_more": "ellipsis", "kq_ic_refresh": "refresh-cw", "kq_ic_scan": "scan-qr-code", "kq_ic_trash": "trash-2"},
+    "swap": {"ic_arrow_back": {"icon": "arrow-left", "tint": "@color/onboarding_title"}, "air_call_ic_end": {"icon": "phone-off", "tint": null}, "air_call_ic_mic_off": {"icon": "mic-off", "tint": null}, "air_call_ic_speaker": {"icon": "volume-2", "tint": null}, "air_call_ic_switch_camera": {"icon": "switch-camera", "tint": null}, "air_call_ic_video_off": {"icon": "video-off", "tint": null}}
   },
   "actions": {
     "newChat": "square-pen",

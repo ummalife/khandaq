@@ -289,7 +289,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_eye.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_file.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_mic.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_panel.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_paperclip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_phone.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_pin.xml

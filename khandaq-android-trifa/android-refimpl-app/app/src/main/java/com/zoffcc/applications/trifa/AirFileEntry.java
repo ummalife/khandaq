@@ -30,6 +30,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.widget.ImageViewCompat;
 
@@ -107,6 +108,10 @@ final class AirFileEntry
     private static final float PHOTO_ASPECT = 4f / 3f;
     private static final float VIDEO_ASPECT = 16f / 9f;
     private static final int BAR_MAX = 1000;
+    /** How far a pressed disc of a voice note goes from the accent towards on-accent. */
+    private static final float VOICE_PRESSED_BLEND = 0.18f;
+    /** The alpha of the part of a voice note's wave not heard yet: the accent at about a third (0.34). */
+    private static final int VOICE_REST_ALPHA = 87;
     /** The longest extension a file's entry shows as its kind ("XLSX", "TGZ"). */
     private static final int KIND_LABEL_MAX = 5;
     /** From this text size on, the actions stand one under the other so that each keeps its words. */
@@ -1487,27 +1492,31 @@ final class AirFileEntry
     }
 
     /**
-     * The inks of a voice note's player: Play on the plate with an ink glyph, the played part of the wave in ink, the
-     * rest and the length in meta, the speed on the plate.
+     * The inks of a voice note's player (redesign v2, C05 voice): Play and Pause on a disc in the accent with the glyph
+     * in on-accent, lighter under a finger or a pointer, and a note that waits on the plate of the bubble with its glyph
+     * in meta; the heard part of the wave in the accent and the rest in the accent at a third; the length in meta; the
+     * speed in the accent with no plate at rest, the selected fill of the bubble under a finger.
      */
     private static void inkPlayer(final View player, final AirBubbleFill fill)
     {
         final Context context = player.getContext();
-        final int ink = AirUi.color(context, fill.ink);
+        final int accent = AirUi.color(context, R.color.kq_accent);
+        final int onAccent = AirUi.color(context, R.color.kq_on_accent);
         final int meta = AirUi.color(context, fill.meta);
-        final int plate = AirUi.color(context, fill.plate);
-        // A press or a pointer shows on the plate; a note that waits has its glyph in meta.
-        final ColorStateList plates = new ColorStateList(
-                new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_hovered}, {}},
-                new int[]{AirUi.color(context, fill.selected), AirUi.color(context, fill.selected), plate});
+        final int selected = AirUi.color(context, fill.selected);
+        final int pressed = ColorUtils.blendARGB(accent, onAccent, VOICE_PRESSED_BLEND);
+        final ColorStateList discs = new ColorStateList(
+                new int[][]{{-android.R.attr.state_enabled}, {android.R.attr.state_pressed},
+                            {android.R.attr.state_hovered}, {}},
+                new int[]{AirUi.color(context, fill.plate), pressed, pressed, accent});
         final ColorStateList glyphs = new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}},
-                                                         new int[]{meta, ink});
-        inkVoiceButton(player.findViewById(R.id.imgPlay), plates, glyphs);
-        inkVoiceButton(player.findViewById(R.id.imgPause), plates, glyphs);
+                                                         new int[]{meta, onAccent});
+        inkVoiceButton(player.findViewById(R.id.imgPlay), discs, glyphs);
+        inkVoiceButton(player.findViewById(R.id.imgPause), discs, glyphs);
         final View wave = player.findViewById(R.id.seekBarV);
         if (wave instanceof PlayerVisualizerSeekbar)
         {
-            ((PlayerVisualizerSeekbar) wave).setColors(ink, meta);
+            ((PlayerVisualizerSeekbar) wave).setColors(accent, ColorUtils.setAlphaComponent(accent, VOICE_REST_ALPHA));
             wave.invalidate();
         }
         final TextView length = player.findViewById(R.id.txtTime);
@@ -1518,13 +1527,15 @@ final class AirFileEntry
         final TextView speed = player.findViewById(R.id.txtSpeed);
         if (speed != null)
         {
-            speed.setTextColor(ink);
-            inkPlate(speed, plates);
+            speed.setTextColor(accent);
+            inkPlate(speed, new ColorStateList(
+                    new int[][]{{android.R.attr.state_pressed}, {android.R.attr.state_hovered}, {}},
+                    new int[]{selected, selected, Color.TRANSPARENT}));
         }
         final ProgressBar waits = player.findViewById(R.id.pb_play);
         if (waits != null && waits.getIndeterminateDrawable() != null)
         {
-            waits.getIndeterminateDrawable().setColorFilter(meta, PorterDuff.Mode.SRC_IN);
+            waits.getIndeterminateDrawable().setColorFilter(accent, PorterDuff.Mode.SRC_IN);
         }
     }
 

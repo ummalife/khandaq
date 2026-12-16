@@ -24,18 +24,15 @@
     </style>
 
     <!-- The voice note's Listen and Pause (0.2.56, QA live): a round play button, as in Telegram and
-         AirPlayButton on the desktop; the words are its content description. A 48dp target with the 36dp
-         disc at its start: the padding leaves the glyph a 36dp box over the disc. The disc is a plate of the bubble
-         and the glyph its ink (#102, AirFileEntry.inkPlayer). -->
+         AirPlayButton on the desktop; the words are its content description. Redesign v2 (C05 voice): the whole 48dp
+         target is the disc, filled in the accent with the glyph in on-accent (AirFileEntry.inkPlayer); the padding
+         leaves the glyph its 36dp box in the middle. -->
     <style name="Widget.KQ.Air.VoiceButton" parent="">
         <item name="android:layout_width">@dimen/kq_size_target_android</item>
         <item name="android:layout_height">@dimen/kq_size_target_android</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingTop">@dimen/kq_space_6</item>
-        <item name="android:paddingEnd">@dimen/kq_space_12</item>
-        <item name="android:paddingBottom">@dimen/kq_space_6</item>
+        <item name="android:padding">@dimen/kq_space_6</item>
         <item name="android:scaleType">center</item>
-        <item name="android:tint">?attr/kqBubbleOtherInk</item>
+        <item name="android:tint">?attr/kqOnAccent</item>
         <item name="android:background">@drawable/air_voice_bg_play</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>

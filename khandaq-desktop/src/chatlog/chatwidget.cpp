@@ -180,6 +180,9 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
     if (chatMessage) {
         // KHANDAQ (owner, 28.11.2026): a mark that comes or goes moves the time beside it.
         const bool markChanged = chatMessage->setStatus(look.status);
+        // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): a text of a member that
+        // waited is drawn when it comes, and its author's packet 02 69 dates it after that.
+        const bool timeChanged = chatMessage->setTime(shownTime(chatLogMessage.message));
         const bool authorChanged = chatMessage->updateAuthor(look);
         // KHANDAQ (names, 30.11.2026): the quote names whom it answers as this device does now.
         const bool quoteNameChanged = chatMessage->setQuoted(look.quoted);
@@ -194,8 +197,8 @@ bool renderMessageRaw(const ChatMessage::AirLook& look, const QString& displayNa
         // KHANDAQ (B1): what the message it quotes says now.
         const bool quoteWords = chatMessage->setQuoteWords(look.quoteWords);
         chatMessage->setQuoteNameInInk(look.namesInInk);
-        return markChanged || authorChanged || bodyChanged || quoteChanged || quoteNameChanged
-               || quoteRound || quoteWords;
+        return markChanged || timeChanged || authorChanged || bodyChanged || quoteChanged
+               || quoteNameChanged || quoteRound || quoteWords;
     }
     chatLine =
         createMessage(look, displayName, chatLogMessage, documentCache, smileyPack, settings, style);

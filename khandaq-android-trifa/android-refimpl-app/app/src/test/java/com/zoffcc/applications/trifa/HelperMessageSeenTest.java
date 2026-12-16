@@ -511,6 +511,60 @@ public class HelperMessageSeenTest
         assertFalse(candidate(text(0, FRIEND, ID_B, 999L, 9L)).isAfter(base));
     }
 
+    @Test
+    public void the_newest_is_the_last_in_the_log_so_a_live_caption_is_seen_with_its_photo()
+    {
+        // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a photo of theirs at x.85 and its caption at
+        // x+1.1 saying x. The caption stands under the photo; named, it covers both at their client. By its sent time
+        // it stood over the photo, and the photo was named.
+        final DirectTextPlace places = new DirectTextPlace();
+        final Message photo = file(0, FRIEND, ID_C, NOW_SEC * 1000L + 850L, 7L);
+        photo.rcvd_timestamp = photo.sent_timestamp;
+        final Message caption = text(0, FRIEND, ID_A, NOW_SEC * 1000L, 8L);
+        caption.rcvd_timestamp = NOW_SEC * 1000L + 1100L;
+        places.place(caption, NOW_SEC);
+
+        assertEquals(ID_A, HelperMessageSeen.newestCandidate(Arrays.asList(caption, photo)).idHex);
+        assertEquals(ID_A, HelperMessageSeen.newestCandidate(Arrays.asList(photo, caption)).idHex);
+        assertTrue(candidate(caption).isAfter(candidate(photo)));
+
+        // The photo was named first: the caption goes after it.
+        final HelperMessageSeen.Reader reader = new HelperMessageSeen.Reader(store, port);
+        reader.offer(FRIEND, candidate(photo), NOW_SEC);
+        port.advanceTo(port.clock + 5000L);
+        reader.offer(FRIEND, candidate(caption), NOW_SEC + 5);
+        assertEquals(2, port.sent.size());
+        assertArrayEquals(HelperMessageSeen.buildPacket(1, ID_A, NOW_SEC + 5), port.sent.get(1));
+    }
+
+    @Test
+    public void a_late_text_that_came_after_a_live_one_is_not_named_over_it()
+    {
+        // Their text held on the way stands at its second, before the one that came live just before it: the live one
+        // stands last in the log and covers both at their client; named, the late one would leave it unseen there.
+        final DirectTextPlace places = new DirectTextPlace();
+        final Message live = text(0, FRIEND, ID_A, NOW_SEC * 1000L, 7L);
+        live.rcvd_timestamp = NOW_SEC * 1000L + 500L;
+        places.place(live, NOW_SEC);
+        final Message late = text(0, FRIEND, ID_B, (NOW_SEC - 30L) * 1000L, 8L);
+        late.rcvd_timestamp = NOW_SEC * 1000L + 1000L;
+        places.place(late, NOW_SEC - 30L);
+
+        // As lookNow reads them: the last that came first.
+        assertEquals(ID_A, HelperMessageSeen.newestCandidate(Arrays.asList(late, live)).idHex);
+        assertFalse(candidate(late).isAfter(candidate(live)));
+    }
+
+    @Test
+    public void the_open_chat_reads_the_last_that_came_and_names_the_last_in_the_log() throws Exception
+    {
+        final String lookNow = bare(method(read(JAVA + "HelperMessageSeen.java"),
+                                           "private static void lookNow(final String key)"));
+        assertTrue(lookNow.contains(bare(".directionEq(0).orderByRcvd_timestampDesc().orderByIdDesc()"
+                                         + ".limit(NEWEST_SCAN).toList()")));
+        assertTrue(lookNow.contains("finalCandidatenewest=newestCandidate("));
+    }
+
     // ---- when the reader sends ----
 
     @Test

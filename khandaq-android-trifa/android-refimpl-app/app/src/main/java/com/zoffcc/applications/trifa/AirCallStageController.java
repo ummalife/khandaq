@@ -121,6 +121,10 @@ final class AirCallStageController
     private final Rect card = new Rect();
     /** The header as it stands now: on the video card, or in the middle (the layout's). */
     private boolean headerOnCard = false;
+    /** C07: the person's tile alone in picture in picture, with no padding or gap around it. */
+    private boolean tileAlone = false;
+    /** The gap under the person's tile in the middle (the layout's). */
+    private final int tileGapMiddle;
     /** C07: the link's row, a chip over video and bare in the middle. */
     private final View linkRow;
     @Nullable
@@ -218,6 +222,7 @@ final class AirCallStageController
         nameSpacing = nameView.getLetterSpacing();
         middlePadding = new int[]{head.getPaddingStart(), head.getPaddingTop(), head.getPaddingEnd(),
                                   head.getPaddingBottom()};
+        tileGapMiddle = ((ViewGroup.MarginLayoutParams) avatarSlot.getLayoutParams()).bottomMargin;
         row = activity.findViewById(R.id.bottom);
 
         final Resources res = activity.getResources();
@@ -506,6 +511,7 @@ final class AirCallStageController
             head.setLayoutParams(lp);
         }
         placeTitle(!middle);
+        placeForPictureInPicture(middle);
         // C07: the link bare under the words in the middle, as the kit draws it; a chip over video (R8).
         final Drawable link = middle ? null : linkChip;
         if (linkRow.getBackground() != link)
@@ -595,6 +601,37 @@ final class AirCallStageController
         final ViewGroup.MarginLayoutParams linkLp = (ViewGroup.MarginLayoutParams) linkRow.getLayoutParams();
         linkLp.topMargin = onCard ? linkGapCard : linkGapMiddle;
         linkRow.setLayoutParams(linkLp);
+    }
+
+    /**
+     * C07: in picture in picture an audio call shows the person's tile alone in the middle of the window (it showed
+     * an empty dark window): its words and its link are hidden with the controls (CallingActivity.PIP_HIDE_IDS), and
+     * no padding or gap is left around the tile; a video call shows its picture alone, the header hidden.
+     */
+    private void placeForPictureInPicture(final boolean middle)
+    {
+        setVisible(head, !pictureInPicture || middle);
+        final boolean alone = pictureInPicture && middle;
+        if (alone == tileAlone)
+        {
+            return;
+        }
+        tileAlone = alone;
+        if (alone)
+        {
+            head.setPaddingRelative(0, 0, 0, 0);
+        }
+        else if (headerOnCard)
+        {
+            head.setPaddingRelative(cardPaddingSides, cardPaddingTop, cardPaddingSides, cardPaddingBottom);
+        }
+        else
+        {
+            head.setPaddingRelative(middlePadding[0], middlePadding[1], middlePadding[2], middlePadding[3]);
+        }
+        final ViewGroup.MarginLayoutParams slot = (ViewGroup.MarginLayoutParams) avatarSlot.getLayoutParams();
+        slot.bottomMargin = alone ? 0 : tileGapMiddle;
+        avatarSlot.setLayoutParams(slot);
     }
 
     /**

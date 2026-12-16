@@ -130,7 +130,7 @@ public class CallControlsLookTest
                                    + "                android:layout_height=\"wrap_content\"\n"
                                    + "                android:layout_gravity=\"end|center_vertical\">"));
         final String activity = read(JAVA + "CallingActivity.java");
-        assertTrue(activity.contains("R.id.air_call_head, R.id.air_call_top_bar"));
+        assertTrue(activity.contains("R.id.air_call_title_line, R.id.air_call_link_row, R.id.air_call_top_bar"));
         assertTrue(activity.contains("show_control(R.id.air_call_camera_column, camera_toggle_button, "
                                      + "!ringing && !Callstate.audio_call);"));
         assertTrue(activity.contains("camera_toggle_button.setOnClickListener(v -> {"));
@@ -203,6 +203,10 @@ public class CallControlsLookTest
         assertTrue(stage.contains("setFrame(view, card.width(), card.height());"));
         assertTrue(stage.contains("AirCallStage.selfSize(bigW, bigH, density, frameW, frameH);"));
         assertTrue(stage.contains("placeTitle(!middle);"));
+        // Picture in picture: an audio call shows the person's tile alone, a video call its picture alone.
+        assertTrue(stage.contains("placeForPictureInPicture(middle);"));
+        assertTrue(stage.contains("setVisible(head, !pictureInPicture || middle);"));
+        assertFalse(read(JAVA + "CallingActivity.java").contains("R.id.air_call_head,"));
         assertTrue(stage.contains("onCard ? R.style.TextAppearance_KQ_Air_BodyStrong"));
         assertTrue(stage.contains("onCard ? R.style.TextAppearance_KQ_Body"));
         final String layout = read(RES + "layout/activity_calling.xml");

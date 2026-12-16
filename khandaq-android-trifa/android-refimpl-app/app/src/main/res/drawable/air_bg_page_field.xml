@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2): a field of a page on the surface with the form radius of Android; the accent edge while it
+     has the focus, sunken while it is off. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSunken" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSurface" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqAccent" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSurface" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+</selector>

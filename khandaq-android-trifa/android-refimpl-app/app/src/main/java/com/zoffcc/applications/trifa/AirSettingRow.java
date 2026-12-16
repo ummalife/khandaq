@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
@@ -42,6 +43,9 @@ final class AirSettingRow extends LinearLayout
     private final int chevronSpace;
     @Nullable
     private SwitchCompat toggle;
+    @Nullable
+    private ImageView lead;
+    private boolean dangerous;
 
     AirSettingRow(final Context context, final CharSequence titleText, final boolean opens)
     {
@@ -165,8 +169,40 @@ final class AirSettingRow extends LinearLayout
     /** The title in the danger colour, for a row whose action cannot be taken back. */
     AirSettingRow danger()
     {
+        dangerous = true;
         title.setTextColor(AirUi.color(getContext(), R.color.kq_danger));
+        tintLead();
         return this;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): a glyph at the leading side, as the kit's rows have (Notifications, Log out), in the
+     * action colour, or the danger colour on a danger row. A picture only: the title says what the row does.
+     */
+    AirSettingRow icon(@DrawableRes final int glyph)
+    {
+        if (lead == null)
+        {
+            final Resources res = getResources();
+            lead = new ImageView(getContext());
+            lead.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+            final LayoutParams params = new LayoutParams(size, size);
+            params.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_12));
+            addView(lead, 0, params);
+        }
+        lead.setImageResource(glyph);
+        tintLead();
+        return this;
+    }
+
+    private void tintLead()
+    {
+        if (lead != null)
+        {
+            ImageViewCompat.setImageTintList(lead, ColorStateList.valueOf(
+                    AirUi.color(getContext(), dangerous ? R.color.kq_danger : R.color.kq_accent)));
+        }
     }
 
     /**

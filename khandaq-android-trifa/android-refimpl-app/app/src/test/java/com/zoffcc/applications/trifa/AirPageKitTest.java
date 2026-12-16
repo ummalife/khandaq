@@ -1,0 +1,105 @@
+package com.zoffcc.applications.trifa;
+
+import org.junit.Test;
+
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/**
+ * KHANDAQ (redesign v2): the parts of the kit's pages in AirScreenKit (the accent, danger, link and soft buttons, the
+ * card, the hero tile, the ID card, a row's leading glyph). Unit tests run without the app's resources, so the
+ * drawables, styles and wiring are checked in the source: colours come from roles only (a theme's seed and the dark
+ * side follow), every button keeps a 48dp target, and the pictures stay out of TalkBack's way.
+ */
+public class AirPageKitTest
+{
+    private static final String RES = "src/main/res/";
+    private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+
+    private static final String[] DRAWABLES = {"air_bg_button_accent", "air_bg_button_danger", "air_bg_button_soft",
+                                               "air_bg_button_soft_on_card", "air_bg_page_card", "air_bg_page_field",
+                                               "air_bg_accent_round"};
+
+    @Test
+    public void the_new_grounds_take_their_colours_from_roles_only()
+    {
+        final Pattern literal = Pattern.compile("android:color=\"#");
+        for (String name : DRAWABLES)
+        {
+            final String xml = BubbleTokens.read(RES + "drawable/" + name + ".xml");
+            assertFalse(name + " has a colour literal", literal.matcher(xml).find());
+            assertTrue(name + " draws from theme roles", xml.contains("?attr/kq"));
+        }
+        final String glyph = BubbleTokens.read(JAVA + "AirGlyphButton.java");
+        assertTrue("the words are quiet while the button waits",
+                   glyph.contains("new int[]{AirUi.color(context, R.color.kq_ink_3), AirUi.color(context, role)}"));
+    }
+
+    @Test
+    public void the_main_action_is_accent_under_on_accent_and_the_verb_of_harm_is_danger_fill()
+    {
+        final String accent = BubbleTokens.read(RES + "drawable/air_bg_button_accent.xml");
+        assertTrue(accent.contains("?attr/kqAccent"));
+        assertTrue("a pill of the Android button radius", accent.contains("@dimen/kq_radius_button_android"));
+        assertTrue("the focus ring under a keyboard", accent.contains("?attr/kqFocus"));
+        assertTrue(BubbleTokens.read(RES + "drawable/air_bg_button_danger.xml").contains("?attr/kqDangerFill"));
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        assertTrue(kit.contains("R.style.Widget_KQ_Air_Button_Accent, R.color.kq_on_accent"));
+        assertTrue(kit.contains("R.style.Widget_KQ_Air_Button_Danger, R.color.kq_fixed_white"));
+        assertTrue(kit.contains("new AirGlyphButton(context, R.style.Widget_KQ_Air_Button_Link,"));
+        assertTrue("a link's words are the action colour", kit.contains("R.color.kq_accent);"));
+        assertTrue("cards and soft buttons take the form radius of Android",
+                   BubbleTokens.read(RES + "drawable/air_bg_page_card.xml").contains("@dimen/kq_radius_field_android"));
+    }
+
+    @Test
+    public void every_page_button_keeps_a_48dp_target_and_grows_rather_than_cuts()
+    {
+        final String dimens = BubbleTokens.read(RES + "values/air_dimens.xml");
+        assertTrue(dp(dimens, "air_page_button") >= 48);
+        assertTrue(dp(dimens, "air_hero_tile") >= 48);
+        final String styles = BubbleTokens.read(RES + "values/air_styles.xml");
+        assertTrue("the link button is a Widget.KQ.Air.Button, 48dp at least",
+                   styles.contains("<style name=\"Widget.KQ.Air.Button.Link\">"));
+        assertTrue(styles.contains("<style name=\"Widget.KQ.Air.Button.Accent\">"));
+        assertTrue(styles.contains("<style name=\"Widget.KQ.Air.ButtonSoft\" parent=\"Widget.KQ.Air.ButtonRow\">"));
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        assertTrue("the accent and danger buttons stand 50dp at least", kit.contains(
+                "button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.air_page_button));"));
+        assertTrue("a soft button's words take two lines rather than an ellipsis",
+                   kit.contains("text.setEllipsize(null);\n        text.setMaxLines(2);"));
+    }
+
+    @Test
+    public void the_pictures_stay_out_of_talkbacks_way()
+    {
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        assertTrue("the hero tile is a picture only", kit.contains(
+                "tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);"));
+        assertTrue("the ID card reads as one, title then the groups",
+                   kit.contains("card.setContentDescription(title + \": \" + AirConversationModel.keyLines(id, 0));"));
+        assertTrue("the digits run left to right in every language",
+                   kit.contains("digits.setTextDirection(View.TEXT_DIRECTION_LTR);"));
+        assertTrue("a field's label names it for TalkBack", kit.contains("view.setLabelFor(field.getId());"));
+        final String row = BubbleTokens.read(JAVA + "AirSettingRow.java");
+        assertTrue("a row's leading glyph is decoration",
+                   row.contains("lead.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);"));
+        assertTrue("a danger row's glyph is the danger colour",
+                   row.contains("dangerous ? R.color.kq_danger : R.color.kq_accent"));
+        final String glyph = BubbleTokens.read(JAVA + "AirGlyphButton.java");
+        assertTrue("the glyph has the words' colour in every state",
+                   glyph.contains("DrawableCompat.setTintList(glyph, getTextColors());"));
+        assertTrue("the glyph stands before the words in either direction",
+                   glyph.contains("getLayoutDirection() == LAYOUT_DIRECTION_RTL"));
+    }
+
+    private static int dp(final String dimens, final String name)
+    {
+        final Matcher matcher = Pattern.compile("<dimen name=\"" + name + "\">(\\d+)dp</dimen>").matcher(dimens);
+        assertTrue(name, matcher.find());
+        return Integer.parseInt(matcher.group(1));
+    }
+}

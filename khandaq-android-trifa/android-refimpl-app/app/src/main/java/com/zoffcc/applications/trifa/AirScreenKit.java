@@ -14,6 +14,7 @@ import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.TextView;
 
+import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
@@ -173,6 +174,206 @@ final class AirScreenKit
         button.setContentDescription(label);
         AirUi.markAsButton(button);
         return button;
+    }
+
+    // ---- KHANDAQ (redesign v2): the parts of the kit's pages; each is opt-in, the parts above keep their look ----
+
+    /**
+     * The main action of a page in the action colour (kit `accent` under `on-accent`), a pill at least 50dp high that
+     * grows to two lines instead of cutting its words; glyph 0 for none.
+     */
+    static AirGlyphButton accentButton(final Context context, final CharSequence label, @DrawableRes final int glyph)
+    {
+        return pageButton(context, R.style.Widget_KQ_Air_Button_Accent, R.color.kq_on_accent, label, glyph);
+    }
+
+    /** The verb of a question that cannot be taken back (Block, Reset, Delete), white on danger-fill. */
+    static AirGlyphButton dangerButton(final Context context, final CharSequence label, @DrawableRes final int glyph)
+    {
+        return pageButton(context, R.style.Widget_KQ_Air_Button_Danger, R.color.kq_fixed_white, label, glyph);
+    }
+
+    /** A quiet action under the main one, words in the action colour on no ground; glyph 0 for none. */
+    static AirGlyphButton linkButton(final Context context, final CharSequence label, @DrawableRes final int glyph)
+    {
+        final AirGlyphButton button = new AirGlyphButton(context, R.style.Widget_KQ_Air_Button_Link,
+                                                         R.color.kq_accent);
+        button.setText(label);
+        button.setGlyph(glyph);
+        AirUi.markAsButton(button);
+        return button;
+    }
+
+    private static AirGlyphButton pageButton(final Context context, @StyleRes final int style,
+                                             @ColorRes final int words, final CharSequence label,
+                                             @DrawableRes final int glyph)
+    {
+        final AirGlyphButton button = new AirGlyphButton(context, style, words);
+        button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.air_page_button));
+        button.setText(label);
+        button.setGlyph(glyph);
+        AirUi.markAsButton(button);
+        return button;
+    }
+
+    /**
+     * A second action with its glyph before its words (Share, Copy ID, Scan QR), a surface tile of the form radius at
+     * least 50dp high, the glyph in the action colour; onCard for one inside a card (on the page ground).
+     */
+    static LinearLayout softButton(final Context context, final CharSequence label, @DrawableRes final int icon,
+                                   final boolean onCard)
+    {
+        final Resources res = context.getResources();
+        final LinearLayout button = new LinearLayout(context, null, 0,
+                                                     onCard ? R.style.Widget_KQ_Air_ButtonSoft_OnCard
+                                                            : R.style.Widget_KQ_Air_ButtonSoft);
+        button.setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_page_button));
+        final ImageView image = new ImageView(context);
+        image.setImageResource(icon);
+        ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent)));
+        image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        button.addView(image, new LinearLayout.LayoutParams(size, size));
+        // Label words in ink, on two lines rather than cut (a long language, a large font).
+        final TextView text = new TextView(context, null, 0, R.style.Widget_KQ_Air_ButtonRowText);
+        text.setEllipsize(null);
+        text.setMaxLines(2);
+        text.setText(label);
+        text.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                                   ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        button.addView(text, textParams);
+        button.setContentDescription(label);
+        AirUi.markAsButton(button);
+        return button;
+    }
+
+    /** A card of a page: surface with the form radius of Android; padded for words, flush for rows. */
+    static LinearLayout card(final Context context, final boolean padded)
+    {
+        final LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.air_bg_page_card);
+        card.setClipToOutline(true);
+        if (padded)
+        {
+            final int pad = context.getResources().getDimensionPixelSize(R.dimen.air_card_padding);
+            card.setPaddingRelative(pad, pad, pad, pad);
+        }
+        return card;
+    }
+
+    /** A card of rows, flush, a hairline between them, as the kit's grouped rows. */
+    static LinearLayout cardOf(final Context context, final View... rows)
+    {
+        final LinearLayout card = card(context, false);
+        for (View row : rows)
+        {
+            if (row == null)
+            {
+                continue;
+            }
+            if (card.getChildCount() > 0)
+            {
+                final View rule = new View(context);
+                rule.setBackgroundColor(AirUi.color(context, R.color.kq_line));
+                rule.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                card.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                 context.getResources().getDimensionPixelSize(
+                                                                         R.dimen.kq_stroke_hairline)));
+            }
+            card.addView(row, matchWidth());
+        }
+        return card;
+    }
+
+    /**
+     * The tile over the title of a page (a lock, a clock, a refresh): its glyph on a soft ground of the form radius, a
+     * picture only, which TalkBack leaves out. The colours are roles (kq_sunken and kq_accent for most pages).
+     */
+    static FrameLayout heroTile(final Context context, @DrawableRes final int glyph, @ColorRes final int groundRes,
+                                @ColorRes final int glyphRes)
+    {
+        final Resources res = context.getResources();
+        final FrameLayout tile = new FrameLayout(context);
+        final GradientDrawable ground = new GradientDrawable();
+        ground.setColor(AirUi.color(context, groundRes));
+        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_field_android));
+        tile.setBackground(ground);
+        final ImageView image = new ImageView(context);
+        image.setImageResource(glyph);
+        ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, glyphRes)));
+        final int size = res.getDimensionPixelSize(R.dimen.air_hero_glyph);
+        tile.addView(image, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        return tile;
+    }
+
+    /** The hero tile in a line of its own, centred, at its size. */
+    static View centred(final View view, final int width, final int height)
+    {
+        final FrameLayout line = new FrameLayout(view.getContext());
+        line.addView(view, new FrameLayout.LayoutParams(width, height, Gravity.CENTER_HORIZONTAL));
+        return line;
+    }
+
+    /** The title of a page under its hero, centred, a heading for TalkBack. */
+    static TextView pageTitle(final Context context, final CharSequence title)
+    {
+        final TextView view = text(context, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
+        view.setText(title);
+        view.setGravity(Gravity.CENTER_HORIZONTAL);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        ViewCompat.setAccessibilityHeading(view, true);
+        return view;
+    }
+
+    /** The words under a page's title, centred, in the second ink. */
+    static TextView pageBody(final Context context, final CharSequence words)
+    {
+        final TextView view = text(context, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
+        view.setText(words);
+        view.setGravity(Gravity.CENTER_HORIZONTAL);
+        view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        return view;
+    }
+
+    /** The name over a field (Password, Name), labelling it for TalkBack. */
+    static TextView fieldLabel(final Context context, final CharSequence words, final View field)
+    {
+        final TextView view = text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        view.setText(words);
+        if (field.getId() == View.NO_ID)
+        {
+            field.setId(View.generateViewId());
+        }
+        view.setLabelFor(field.getId());
+        return view;
+    }
+
+    /**
+     * A card with a whole ID (or key) under its title, in mono groups of four that wrap at the card's width, left to
+     * right in every language. TalkBack reads the title, then the groups; nothing in it copies (its screen's Copy
+     * does, without the spaces).
+     */
+    static LinearLayout idCard(final Context context, final CharSequence title, final String id)
+    {
+        final LinearLayout card = card(context, true);
+        final TextView heading = text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        heading.setText(title);
+        card.addView(heading, matchWidth());
+        final TextView digits = text(context, R.style.TextAppearance_KQ_MonoEntry, R.color.kq_ink);
+        digits.setTextDirection(View.TEXT_DIRECTION_LTR);
+        digits.setTextAlignment(View.TEXT_ALIGNMENT_TEXT_START);
+        digits.setText(AirConversationModel.keyLines(id, 0));
+        final LinearLayout.LayoutParams params = matchWidth();
+        params.topMargin = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        card.addView(digits, params);
+        card.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        ViewCompat.setScreenReaderFocusable(card, true);
+        card.setContentDescription(title + ": " + AirConversationModel.keyLines(id, 0));
+        return card;
     }
 
     /**

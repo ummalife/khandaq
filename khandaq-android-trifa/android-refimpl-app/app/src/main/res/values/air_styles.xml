@@ -25,6 +25,46 @@
         <item name="android:textColor">@color/air_button_ink_text</item>
     </style>
 
+    <!-- KHANDAQ (redesign v2): the main action of a page in the kit's action colour, a pill of the button face;
+         it grows with its words (two lines at most) instead of cutting them. The words' colours are roles
+         set by AirScreenKit (AirGlyphButton.words), on-accent here. -->
+    <style name="Widget.KQ.Air.Button.Accent">
+        <item name="android:background">@drawable/air_bg_button_accent</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Button</item>
+        <item name="android:paddingTop">@dimen/kq_space_12</item>
+        <item name="android:paddingBottom">@dimen/kq_space_12</item>
+        <item name="android:paddingStart">@dimen/kq_space_20</item>
+        <item name="android:paddingEnd">@dimen/kq_space_20</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): the verb of a question that cannot be taken back, white on danger-fill. -->
+    <style name="Widget.KQ.Air.Button.Danger" parent="Widget.KQ.Air.Button.Accent">
+        <item name="android:background">@drawable/air_bg_button_danger</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): a quiet action under the main one (Choose another file, Forgot the password?): words
+         in the action colour on no ground, a 48dp target, the scrim while pressed. -->
+    <style name="Widget.KQ.Air.Button.Link">
+        <item name="android:background">@drawable/air_fg_press_veil</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
+        <item name="android:maxLines">3</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): a second action with a glyph before its words (Share, Copy ID, Scan QR), a surface tile
+         of the form radius; ...OnCard is the same inside a card, on the page ground. -->
+    <style name="Widget.KQ.Air.ButtonSoft" parent="Widget.KQ.Air.ButtonRow">
+        <item name="android:background">@drawable/air_bg_button_soft</item>
+        <item name="android:paddingTop">@dimen/kq_space_12</item>
+        <item name="android:paddingBottom">@dimen/kq_space_12</item>
+        <item name="android:paddingStart">@dimen/kq_space_12</item>
+        <item name="android:paddingEnd">@dimen/kq_space_12</item>
+    </style>
+
+    <style name="Widget.KQ.Air.ButtonSoft.OnCard">
+        <item name="android:background">@drawable/air_bg_button_soft_on_card</item>
+    </style>
+
     <style name="Widget.KQ.Air.ButtonRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

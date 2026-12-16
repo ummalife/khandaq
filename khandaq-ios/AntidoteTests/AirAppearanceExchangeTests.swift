@@ -461,12 +461,13 @@ final class AirAppearanceExchangeTests: XCTestCase {
         XCTAssertFalse(controller.apply())
         XCTAssertEqual(store.saves, 0, "nothing written while Apply waits")
         controller.fix(line)
-        XCTAssertEqual(controller.look?.custom?.light["bubble-own"], "#a6a6a6")
+        // The fix of the shared vectors (tools/appearance/theme_vectors.json); #ababab since the kit v2 palette.
+        XCTAssertEqual(controller.look?.custom?.light["bubble-own"], "#ababab")
         XCTAssertTrue(controller.lines.isEmpty)
         XCTAssertTrue(controller.bar.applyButton.isEnabled)
         XCTAssertTrue(controller.apply())
         let custom = try XCTUnwrap(try stored(store)["custom"] as? [String: Any])
-        XCTAssertEqual((custom["light"] as? [String: Any])?["bubble-own"] as? String, "#a6a6a6")
+        XCTAssertEqual((custom["light"] as? [String: Any])?["bubble-own"] as? String, "#ababab")
         XCTAssertTrue(ThemeAppearance.isCustom)
     }
 

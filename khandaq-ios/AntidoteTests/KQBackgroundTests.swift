@@ -219,11 +219,12 @@ final class KQBackgroundTests: XCTestCase {
     }
 
     /// A stop the bubbles blend with loses chroma a step at a time, not more: the authored palettes take the first
-    /// chroma, so a bubble of theirs is set near it. The stops are derive.gradient_stops' for these palettes:
-    /// ink-dark with their bubble #02101f stops at chroma 0.005, sand-light with #e2fce6 too.
+    /// chroma, so a bubble of theirs is set near it. The stops are derive.gradient_stops' for these palettes (the kit
+    /// v2's): ink-dark with their bubble #102030 stops at chroma 0.005, sand-light with #e2fce6 too. On the kit v2's
+    /// ink-dark the bubble #02101f of before no longer meets the stop, which keeps its whole chroma.
     func testTheGradientsStopLosesChromaAStepAtATime() throws {
-        for (key, theirs, top, bottom) in [("ink-dark", "#02101f", "#050f1e", "#0d0f11"),
-                                           ("sand-light", "#e2fce6", "#faf3e8", "#f2f5f2")] {
+        for (key, theirs, top, bottom) in [("ink-dark", "#102030", "#111d2d", "#1b1d1f"),
+                                           ("sand-light", "#e2fce6", "#f7f1e6", "#eff3f0")] {
             var palette = try table(key)
             palette[KQColorRole.bubbleOther.rawValue] = try packed(theirs)
             let got = KQBackgrounds.gradientStops(palette)

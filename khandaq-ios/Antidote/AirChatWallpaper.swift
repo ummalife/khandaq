@@ -285,8 +285,9 @@ final class AirWallpaperTile: UIControl {
 
     let kind: AirWallpaperTileKind
     let wallpaper = ChatWallpaperView()
-    /// Its name under it; a test measures the names of every language in it.
-    let nameLabel = AirKit.label(.label, weight: 500, color: KQColor.ink2)
+    /// Its name under it; a test measures the names of every language in it. KHANDAQ (redesign v2): the caption size
+    /// of the kit's tile names (.id-theme); at the label size, 15 since the kit v2, "グラデーション" no longer fit its tile.
+    let nameLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2)
     private let ring = CAShapeLayer()
     /// KHANDAQ (task 16, stage 3, part 3): Your photo before a photo is chosen, or without its file: `sunken` with the
     /// plus in `ink-3`; and the ring of the work on a picture.

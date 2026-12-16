@@ -276,12 +276,13 @@ final class KQTypeScaleTests: XCTestCase {
         let usual = UITraitCollection(preferredContentSizeCategory: .large)
         let xl = AppearanceText(messageSize: 1.25, heavier: false, spacing: .normal)
         let meta = KQTypeScale.font(.messageMeta, text: xl, traits: usual)
-        // The caption's text style scales a little even at the usual size (caption1 is 12, our caption 12.5).
-        let caption = KQFont.unscaled(.caption).pointSize
-        let usualCaption = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
-            .scaledValue(for: caption, compatibleWith: usual) / caption
-        XCTAssertEqual(meta.pointSize, caption * 1.25 * usualCaption, accuracy: 0.001)
-        XCTAssertEqual(meta.fontName, KQFont.unscaled(.caption, weight: 400).fontName)
+        // The time of a message takes the time role since the kit v2's iOS column (it took the caption); its text
+        // style may scale a little even at the usual size.
+        let time = KQFont.unscaled(.time).pointSize
+        let usualTime = UIFontMetrics(forTextStyle: KQFont.textStyle(.time))
+            .scaledValue(for: time, compatibleWith: usual) / time
+        XCTAssertEqual(meta.pointSize, time * 1.25 * usualTime, accuracy: 0.001)
+        XCTAssertEqual(meta.fontName, KQFont.unscaled(.time, weight: 400).fontName)
         // The interface keeps its size whatever the message size.
         XCTAssertEqual(KQTypeScale.font(.settingsTitle, text: xl, traits: usual).pointSize, KQFont.unscaled(.body).pointSize)
         XCTAssertEqual(KQTypeScale.font(.settingsTitle, text: xl, interfaceSize: 1.25, traits: usual).pointSize,
@@ -289,13 +290,14 @@ final class KQTypeScaleTests: XCTestCase {
         // Heavier takes the message's uses one step up, not the interface's.
         let heavier = AppearanceText(messageSize: 1, heavier: true, spacing: .normal)
         XCTAssertEqual(KQTypeScale.font(.messageMeta, text: heavier, traits: usual).fontName,
-                       KQFont.unscaled(.caption, weight: 500).fontName)
+                       KQFont.unscaled(.time, weight: 500).fontName)
+        // A button keeps the weight of its role (600 since the kit v2's iOS column).
         XCTAssertEqual(KQTypeScale.font(.button, text: heavier, traits: usual).fontName,
-                       KQFont.unscaled(.label, weight: 500).fontName)
+                       KQFont.unscaled(.button, weight: 600).fontName)
         // At M a use is its role as the system scales it, as KQFont.font draws it.
         let larger = UITraitCollection(preferredContentSizeCategory: .extraExtraLarge)
-        let system = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
-            .scaledFont(for: KQFont.unscaled(.caption), compatibleWith: larger)
+        let system = UIFontMetrics(forTextStyle: KQFont.textStyle(.time))
+            .scaledFont(for: KQFont.unscaled(.time), compatibleWith: larger)
         XCTAssertSameFace(KQTypeScale.font(.messageMeta, text: AppearanceText(), traits: larger), system)
         XCTAssertFalse(KQTypeScale.sizesAreFixed(AppearanceText()))
         XCTAssertTrue(KQTypeScale.sizesAreFixed(xl))
@@ -307,9 +309,12 @@ final class KQTypeScaleTests: XCTestCase {
         ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
         defer { ThemeAppearance.closeProfile() }
         ThemeAppearance.chooseText(AppearanceText(messageSize: 1.25, heavier: false, spacing: .normal), announce: false)
-        let label = KQTypeScale.messagePoints(base: 14, factor: 1.25, system: 1)
-        let captionScale = UIFontMetrics(forTextStyle: .caption1).scaledValue(for: 12.5) / 12.5
-        let caption = KQTypeScale.messagePoints(base: 12.5, factor: 1.25, system: captionScale)
+        // The sizes of the roles from the tokens (the kit v2's iOS column: label 15, caption 13).
+        let labelPoints = KQFont.unscaled(.label).pointSize
+        let label = KQTypeScale.messagePoints(base: labelPoints, factor: 1.25, system: 1)
+        let captionPoints = KQFont.unscaled(.caption).pointSize
+        let captionScale = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption)).scaledValue(for: captionPoints) / captionPoints
+        let caption = KQTypeScale.messagePoints(base: captionPoints, factor: 1.25, system: captionScale)
 
         // The quote's name, then its words (ChatReplyQuoteView adds them in this order).
         let labels = ChatReplyQuoteView(frame: .zero).subviews.compactMap { $0 as? UILabel }
@@ -328,9 +333,9 @@ final class KQTypeScaleTests: XCTestCase {
                                   as? UITextView)
         XCTAssertEqual(field.font?.pointSize ?? 0, 20, accuracy: 0.01)
 
-        // Back at M, the composer is the body as before.
+        // Back at M, the composer is the message role (the body before the kit v2's iOS column).
         ThemeAppearance.chooseText(AppearanceText(), announce: false)
-        XCTAssertSameFace(KQTypeScale.font(.composer), KQFont.font(.body))
+        XCTAssertSameFace(KQTypeScale.font(.composer), KQFont.font(.message))
     }
 
     /// The interface size scales every role of the interface (KQFont) and the rows of the list, not the uses of the
@@ -345,19 +350,25 @@ final class KQTypeScaleTests: XCTestCase {
         text.interfaceSize = 1.25
         ThemeAppearance.chooseText(text, announce: false)
         XCTAssertEqual(KQFont.interfaceSize, 1.25)
-        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: 16) / 16
-        XCTAssertEqual(KQFont.font(.body).pointSize, KQTypeScale.rolePoints(default: 16, factor: 1.25, system: system),
+        // The kit v2's iOS column: body 17 on 22.95, label 15 (tokens.json type).
+        let body = KQFont.unscaled(.body).pointSize
+        let labelPoints = KQFont.unscaled(.label).pointSize
+        XCTAssertEqual(body, 17)
+        XCTAssertEqual(labelPoints, 15)
+        let system = UIFontMetrics(forTextStyle: .body).scaledValue(for: body) / body
+        XCTAssertEqual(KQFont.font(.body).pointSize, KQTypeScale.rolePoints(default: body, factor: 1.25, system: system),
                        accuracy: 0.01)
         XCTAssertEqual(KQFont.font(.label, weight: 600).pointSize,
-                       KQTypeScale.rolePoints(default: 14, factor: 1.25,
-                                              system: UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: 14) / 14),
+                       KQTypeScale.rolePoints(default: labelPoints, factor: 1.25,
+                                              system: UIFontMetrics(forTextStyle: .subheadline).scaledValue(for: labelPoints) / labelPoints),
                        accuracy: 0.01)
-        XCTAssertEqual(KQFont.lineHeight(.body), 22 * KQFont.font(.body).pointSize / 16, accuracy: 0.01)
+        XCTAssertEqual(KQFont.lineHeight(.body), 22.95 * KQFont.font(.body).pointSize / body, accuracy: 0.01)
         XCTAssertEqual(KQTypeScale.font(.settingsTitle).pointSize, KQFont.font(.body).pointSize, accuracy: 0.01)
         XCTAssertSameFace(KQTypeScale.font(.composer), composerAtM)
         XCTAssertTrue(KQTypeScale.sizesAreFixed())
         let usual = UITraitCollection(preferredContentSizeCategory: .large)
-        XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: usual), 66, accuracy: 0.01)
+        // The compact row grows by a quarter of its two lines (22.95 and 20.4 since the kit v2's iOS column).
+        XCTAssertEqual(AirRowCell.minimumHeight(.compact, traits: usual), 56 + (22.95 + 20.4) * 0.25, accuracy: 0.01)
 
         let json = try XCTUnwrap(saved)
         XCTAssertEqual((try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any])["type"]

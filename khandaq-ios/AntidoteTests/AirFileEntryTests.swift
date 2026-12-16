@@ -333,8 +333,10 @@ class AirFileEntryTests: XCTestCase {
         XCTAssertEqual(AirFileLimits.shownBytes(1536 * 1024 * 1024), 1_536_000_000)
         XCTAssertEqual(AirFileLimits.shownBytes(500 * 1024 * 1024), 500_000_000)
         XCTAssertEqual(AirFileLimits.shownBytes(12_345), 12_345)
-        XCTAssertEqual(AirFileLimits.groupCapBytes, 209_715_200)
-        XCTAssertEqual(AirFileLimits.groupMaxMegabytes, 200)
+        // MED-16: v2 sending on, the group cap is the one cap; with it off it was the cap of v1.
+        XCTAssertEqual(AirFileLimits.groupCapBytes, 2_147_483_648)
+        XCTAssertEqual(AirFileLimits.groupMaxMegabytes, 2000)
+        XCTAssertEqual(LargeFileRules.groupSendCapBytes(v2Send: false), 209_715_200)
 
         // The cap of the core, in both places it is kept.
         let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
@@ -348,7 +350,10 @@ class AirFileEntryTests: XCTestCase {
     /// KHANDAQ (task 14): a file over the limit is named with its size and the limit, in the four languages; a
     /// name with "%@" in it stays a name.
     func testAFileOverTheLimitSaysItsNameItsSizeAndTheLimit() {
-        let cap = AirFileLimits.groupCapBytes
+        // The words of the cap of v1, 200 MB, a group's while v2 sending is off; with it on, the group's say 2 GB.
+        XCTAssertEqual(AirFileLimits.tooLargeText(name: nil, bytes: nil, capBytes: AirFileLimits.groupCapBytes),
+                       "The file is too large: a file can be up to 2 GB.")
+        let cap = LargeFileRules.groupSendCapBytes(v2Send: false)
         XCTAssertEqual(AirFileLimits.tooLargeText(name: "video.mp4", bytes: 412_300_000, capBytes: cap),
                        "\u{2068}video.mp4\u{2069} (\(AirByteSize.text(412_300_000))) is too large: a file can be up to 200 MB.")
         XCTAssertEqual(AirFileLimits.tooLargeText(name: "50%@.mov", bytes: 300_000_000, capBytes: cap),
@@ -1997,13 +2002,12 @@ final class PersonFileStateTests: XCTestCase {
         let refusal = try XCTUnwrap(AirFileLimits.personRefusal(forFileAt: over))
         XCTAssertTrue(refusal.hasPrefix(NameDisplay.isolate("archive.zip") + " ("), refusal)
         XCTAssertTrue(refusal.hasSuffix("is too large: a file can be up to 2 GB."), refusal)
-        // A group, while v2 sending is off (docs/LARGE-FILES.md section 3), takes what every member takes, 200 MiB: one
-        // over 2 GiB is refused there at once in the same words with the group's limit, and one of exactly 2 GiB too,
-        // until the v2 sender is on.
+        // A group, with v2 sending on (MED-16, docs/LARGE-FILES.md section 8), takes the same cap: one over 2 GiB is
+        // refused there at once in the same words, and one of exactly 2 GiB goes.
         let groupWords = try XCTUnwrap(AirFileLimits.groupRefusal(forFileAt: over))
         XCTAssertTrue(groupWords.hasPrefix(NameDisplay.isolate("archive.zip") + " ("), groupWords)
-        XCTAssertTrue(groupWords.hasSuffix("is too large: a file can be up to 200 MB."), groupWords)
-        XCTAssertNotNil(AirFileLimits.groupRefusal(forFileAt: exact))
+        XCTAssertTrue(groupWords.hasSuffix("is too large: a file can be up to 2 GB."), groupWords)
+        XCTAssertNil(AirFileLimits.groupRefusal(forFileAt: exact))
         XCTAssertTrue(OCTLargeFileRules.withinCap(UInt64(cap)))
         XCTAssertFalse(OCTLargeFileRules.withinCap(UInt64(cap) + 1))
 

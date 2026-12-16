@@ -239,6 +239,23 @@ final class AirLockSettingsTests: XCTestCase {
         }
     }
 
+    /// Lock now on the Lock screen (redesign v2, C11 `security`): the main button of the page only while a lock is on; it
+    /// asks for the same Lock by hand as the header.
+    func testLockNowOnTheLockScreenShowsOnlyWithALock() {
+        let screen = AirLockSettingsController(objects: objects, makeSession: { [unowned self] in self.session($0) })
+        screen.loadViewIfNeeded()
+        XCTAssertTrue(screen.lockNowSection.isHidden, "Lock now without a lock")
+        XCTAssertEqual(screen.lockNowButton.accessibilityLabel, String(localized: "air_lock_now"))
+        XCTAssertEqual(screen.lockNowButton.accessibilityIdentifier, "air.security.lock_now")
+
+        setPin("1357")
+        screen.refresh()
+        XCTAssertFalse(screen.lockNowSection.isHidden, "no Lock now with a lock")
+        let asked = expectation(forNotification: .khandaqLockNow, object: nil, handler: nil)
+        screen.lockNowButton.sendActions(for: .touchUpInside)
+        wait(for: [asked], timeout: 1)
+    }
+
     // MARK: Calls
 
     /// During a call the PIN is not asked, but the app switcher sees the cover; it goes when the app is back.

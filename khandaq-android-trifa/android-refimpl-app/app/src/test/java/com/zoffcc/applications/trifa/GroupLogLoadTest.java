@@ -162,16 +162,27 @@ public class GroupLogLoadTest
     @Test
     public void the_open_group_notes_the_adds_before_it_reads_its_log() throws Exception
     {
-        final String load = body(AntispamOnRequestTest.code(source("GroupMessageListFragment.java")),
-                                 "void update_all_messages_async()");
+        final String code = AntispamOnRequestTest.code(source("GroupMessageListFragment.java"));
+        final String load = body(code, "void update_all_messages_async(final boolean unread)");
         final int noted = load.indexOf("adds_so_far()");
+        final int read = load.indexOf("read_log(unread)");
         assertTrue(noted >= 0);
-        assertTrue(noted < load.indexOf("load_group_messages_for_display()"));
+        assertTrue(read >= 0);
+        assertTrue(noted < read);
+        assertTrue(body(code, "LogRead read_log(final boolean unread)").contains("load_group_messages_for_display()"));
         // KHANDAQ (inbox #67): what the read holds is taken as it begins, with the count.
         final int holds = load.indexOf("read_holds()");
         assertTrue(holds >= 0);
-        assertTrue(holds < load.indexOf("load_group_messages_for_display()"));
-        assertTrue(load.contains("add_list_clear(loaded, readAfter, holds)"));
+        assertTrue(holds < read);
+        assertTrue(load.contains("show_log(read, readAfter, holds)"));
+        assertTrue(body(code, "private void show_log(").contains("adapter.add_list_clear(read.log, readAfter, holds)"));
+        // KHANDAQ (ANR, 16.12.2026): the open reads its log before its list is made, so every row given since is
+        // newer than the read (0 adds before it), and its holds are taken before the read begins.
+        final String open = body(code, "public View onCreateView(");
+        final int open_holds = open.indexOf("read_holds()");
+        assertTrue(open_holds >= 0);
+        assertTrue(open_holds < open.indexOf("read_open_log()"));
+        assertTrue(body(code, "private void show_open_log(").contains("show_log(read, 0L, holds)"));
     }
 
     @Test

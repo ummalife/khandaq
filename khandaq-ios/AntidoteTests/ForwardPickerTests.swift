@@ -293,6 +293,53 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertEqual(MediaAlbum.readTag(caption, at: .text)?.album, MediaAlbum.readTag(ids.first ?? nil, at: .file)?.album)
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-forward-multi.md 5.1, the glue "tied" of tools/forwards): a forward of a file
+    /// sends it under the forward tag of a new forward id and its line right after it under the tag of the line, of the
+    /// same forward id, a new one at each forward; a circle under a new circle tag of its length and side that says so
+    /// and carries the forward id of its line. An album: testAnAlbumGoesWithItsLineUnderTagsThatSaySo; a file without a
+    /// line (ours into Saved Messages): testAFileGoesWithTheLineItsRowWrites.
+    func testAForwardedFileGoesWithItsLineTiedToItByItsTag() throws {
+        let bed = try PickerBed(test: self)
+        let amina = try bed.friend(name: "Amina", key: String(repeating: "A1", count: 32))
+        let aminaChat = try bed.chat(with: amina, latest: 2000)
+        let photo = try bed.photo(in: aminaChat, from: amina, test: self)
+        let circleTag = try XCTUnwrap(VideoMessage.newTagHex(durationMs: 4_000))
+        let circle = try bed.circle(in: aminaChat, from: amina, tag: circleTag, test: self)
+        for file in [photo, photo, circle] {
+            XCTAssertTrue(MessageForwarder.forwardWithLine(file, line: nil, caption: nil, to: aminaChat,
+                                                           manager: bed.manager), "a forward did not go")
+        }
+        let files = bed.files.sentFileIds.map { $0.fileIdHex }
+        let lines = bed.chats.sentAlbumCaptions
+        XCTAssertEqual(files.count, 3)
+        XCTAssertEqual(lines.map { $0.text }, [String](repeating: "\u{21AA} Forwarded from Amina", count: 3),
+                       "a file goes without its line right after it")
+        guard files.count == 3, lines.count == 3 else {
+            return
+        }
+        for (file, line) in zip(files, lines.map { $0.messageIdHex }) {
+            let fileTag = ForwardLine.readTag(hex: file)
+            let lineTag = ForwardLine.readTag(hex: line)
+            XCTAssertEqual(lineTag.kind, .forward, "the line goes under no forward tag")
+            XCTAssertEqual(lineTag.index, ForwardLine.lineIndex, "the line goes under the tag of a file")
+            XCTAssertTrue(fileTag.forwarded, "the file does not say a line follows")
+            XCTAssertNotNil(lineTag.forwardId)
+            XCTAssertEqual(fileTag.forwardId, lineTag.forwardId, "a file and its line have two forward ids")
+            XCTAssertTrue(ForwardLine.isLineOfPersonFile(fileHex: file, textHex: line),
+                          "a line is not tied to its file")
+        }
+        let first = ForwardLine.readTag(hex: files[0])
+        XCTAssertEqual(first.kind, .forward)
+        XCTAssertEqual(first.index, ForwardLine.fileIndex)
+        XCTAssertNotEqual(first.forwardId, ForwardLine.readTag(hex: files[1]).forwardId,
+                          "two forwards share a forward id")
+        let round = try XCTUnwrap(files[2])
+        XCTAssertEqual(ForwardLine.readTag(hex: round).kind, .circle, "a circle forwarded goes as no circle")
+        let read = try XCTUnwrap(VideoMessage.readTag(hex: round), "a reader of circles does not take it")
+        XCTAssertEqual(read.durationMs, 4_000)
+        XCTAssertNotEqual(round.uppercased(), circleTag.uppercased(), "a circle forwarded is not a new circle")
+    }
+
     /// KHANDAQ (inbox #153, G9): the choice of Select goes in the order of the log, the oldest first: the newest message
     /// is at storage index 0 and at the row 0 of a group, and the choice went the newest first.
     func testTheChoiceOfSelectGoesTheOldestFirst() throws {
@@ -498,6 +545,29 @@ private final class PickerBed {
         message.messageFile = file
         message.senderUniqueIdentifier = friend?.uniqueIdentifier
         realmManager.add(message)
+        return message
+    }
+
+    /// KHANDAQ (16.12.2026): a circle of `friend` in `chat` under the circle tag `tag`, here: a clip of a second in
+    /// the folder of the test (ShotCircleClip), which a forward cleans as it cleans any circle.
+    func circle(in chat: OCTChat, from friend: OCTFriend, tag: String,
+                test: ForwardPickerTests) throws -> OCTMessageAbstract {
+        let url = try test.temporaryDirectory().appendingPathComponent("circle_1a2b3c4d.mp4")
+        try ShotCircleClip.write(to: url, hue: 0.3, seconds: 1)
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = url.lastPathComponent
+        file.internalSetFilePath(url.path)
+        file.fileSize = Int64((try? Data(contentsOf: url))?.count ?? 0)
+        file.fileType = .ready
+        file.fileIdHex = tag
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = Date().timeIntervalSince1970
+        message.sortTimestamp = message.dateInterval
+        message.messageFile = file
+        message.senderUniqueIdentifier = friend.uniqueIdentifier
+        realmManager.add(message)
+        XCTAssertNotNil(VideoMessage.circleTag(of: message), "the circle of the test is no circle")
         return message
     }
 

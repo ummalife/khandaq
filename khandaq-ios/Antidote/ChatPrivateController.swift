@@ -2970,6 +2970,10 @@ private extension ChatPrivateController {
                                           style: .plain, target: self,
                                           action: #selector(ChatPrivateController.editMessagesForwardButtonPressed(_:)))
         }
+        // KHANDAQ (16.12.2026): named in our words, as in a group (installMessageToolsUI): the glyph alone gave
+        // VoiceOver nothing to read, and a walk of the app no button to find.
+        forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
+        forwardItem.accessibilityIdentifier = "chat.select.forward"
         // The glyph of the system's trash, named in our words (the system's item says "Delete" in English where UIKit
         // has no words).
         let deleteItem = UIBarButtonItem(image: UIImage(systemName: "trash"), style: .plain, target: self,

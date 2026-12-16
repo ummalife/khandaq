@@ -310,6 +310,12 @@ def validate_ios_type(tokens):
             raise TokenError(f"font role {role}: its iOS size and line must be numbers, the line at least the size")
 
 
+def android_style(role, spec):
+    """The name after TextAppearance.KQ. of a role on Android: its android-style where it names one (Call.Name), else
+    the role in UpperCamelCase (mono-entry is MonoEntry)."""
+    return spec.get("android-style") or camel(role)[:1].upper() + camel(role)[1:]
+
+
 def validate_android_type(tokens):
     font = tokens["font"]
     for role, spec in font["android-role"].items():
@@ -317,12 +323,17 @@ def validate_android_type(tokens):
             raise TokenError(f"font android-role {role} is also a shared role")
         if not re.fullmatch(r"[a-z]+(?:-[a-z]+)*", role):
             raise TokenError(f"font role name must be lowercase words joined by hyphens: {role}")
-        if "android" not in spec or set(spec) - {"use", "family", "weight", "android"}:
-            raise TokenError(f"font android-role {role} has use, family, weight and android only")
+        if "android" not in spec or set(spec) - {"use", "family", "weight", "android", "android-style"}:
+            raise TokenError(f"font android-role {role} has use, family, weight, android and android-style only")
+        if "android-style" in spec and not re.fullmatch(r"[A-Z][A-Za-z]*(?:\.[A-Z][A-Za-z]*)*", spec["android-style"]):
+            raise TokenError(f"font android-role {role}: android-style is a dotted name in UpperCamelCase")
         if spec["family"] not in font["family"]:
             raise TokenError(f"font android-role {role} names an unknown family {spec['family']}")
         if spec["weight"] not in ANDROID_WEIGHTS:
             raise TokenError(f"font android-role {role} asks for weight {spec['weight']}, which Android has no file for")
+    styles = [android_style(role, spec) for role, (spec, _, _) in android_roles(tokens).items()]
+    if len(styles) != len(set(styles)):
+        raise TokenError("font roles: two of them name the same TextAppearance.KQ style on Android")
     for role, (spec, size, line) in android_roles(tokens).items():
         if not (isinstance(size, (int, float)) and isinstance(line, (int, float)) and 0 < size <= line):
             raise TokenError(f"font role {role}: its Android size and line must be numbers, the line at least the size")
@@ -2201,7 +2212,7 @@ def android_type(tokens, script):
     for role, (spec, _, _) in android_roles(tokens).items():
         family = "arabic" if script == "arabic" and spec["family"] == "text" else spec["family"]
         font = f"@font/{android_font_stem(family, spec['weight'])}"
-        style = camel(role)[:1].upper() + camel(role)[1:]
+        style = android_style(role, spec)
         lines += [
             f'    <style name="TextAppearance.KQ.{style}" parent="">',
             f'        <item name="android:textSize">@dimen/{android_name("text", role)}</item>',

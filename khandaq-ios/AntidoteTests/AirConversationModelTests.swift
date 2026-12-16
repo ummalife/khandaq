@@ -2354,10 +2354,11 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(try quoteName(over: "I do", in: screen), String(localized: "chat_reply_self_name"))
     }
 
-    /// KHANDAQ (29.11.2026, review of the tap on a quote): the replies a search shows match it, and the messages they
-    /// quote mostly do not. A tap on such a quote closes the search: the whole feed shows, with the message brought
-    /// up. The tap did nothing at all, as in #48.
-    func testATapOnTheQuoteOfAMessageTheSearchLeavesOutClosesTheSearchAndBringsItUp() throws {
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): the replies a search finds match it, and the messages they
+    /// quote mostly do not. The tap did nothing at all, as in #48. KHANDAQ (16.12.2026, docs/CHAT-SEARCH.md section 3):
+    /// a search hides no message (#1646), so the quoted message is in the feed: the tap brings it up and it glows, and
+    /// the search stays open.
+    func testATapOnTheQuoteOfAMessageTheSearchDoesNotFindBringsItUpWithTheSearchOpen() throws {
         let (chat, realmManager) = try group()
         let asked = lastRead - 7_200
         var ours: OCTMessageAbstract?
@@ -2376,23 +2377,24 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         let search = try XCTUnwrap(screen.messageSearchController)
         search.searchBar.text = "I do"
         screen.updateSearchResults(for: search)
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 1, "the search shows more than the reply")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 12, "the search hides messages")
 
         UIView.setAnimationsEnabled(false)
         try tapQuote(over: "I do", in: screen)
         settle(for: 0.3)
 
-        XCTAssertEqual(screen.messageSearchQuery, "", "the search is still on")
-        XCTAssertEqual(search.searchBar.text, "", "the bar keeps the search")
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 12, "the feed does not show every message again")
+        XCTAssertEqual(screen.messageSearchQuery, "I do", "the tap closed the search")
+        XCTAssertEqual(search.searchBar.text, "I do", "the bar lost the search")
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 12, "the feed does not show every message")
         XCTAssertEqual(glowingRows(in: table).map { screen.messageEntry(atDisplayIndex: $0).message.uniqueIdentifier },
                        [ours?.uniqueIdentifier], "the quoted message does not glow, or another one does")
         XCTAssertNil(descendant(of: screen.view, identifier: "air.toast"), "the hint came though the message is there")
     }
 
-    /// KHANDAQ (29.11.2026, review of the tap on a quote): while a search is on, the row of a message is its place
-    /// among the messages that match; a message that does not match, or is not loaded, has none.
-    func testWhileSearchingAMessageIsOnTheRowOfItsPlaceAmongTheMatches() throws {
+    /// KHANDAQ (29.11.2026, review of the tap on a quote): the row of a message, where the tap on its quote finds it.
+    /// KHANDAQ (16.12.2026, docs/CHAT-SEARCH.md section 3): a search hides no message (#1646), so while one is open a
+    /// message keeps its own row, whether it matches or not; a message not loaded has none.
+    func testWhileSearchingAMessageKeepsItsOwnRow() throws {
         let (chat, realmManager) = try group()
         let asked = lastRead - 7_200
         try inOneWrite(realmManager) {
@@ -2409,16 +2411,19 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual((0...11).map { screen.displayIndex(forStorageIndex: $0) }, (0...11).map { Optional($0) },
                        "without a search a message is not on its own row")
         screen.messageSearchQuery = "line"
-        XCTAssertEqual((0...11).map { screen.displayIndex(forStorageIndex: $0) }, [nil, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, nil])
+        XCTAssertEqual(screen.displayableRowCount(), 12, "the search hides messages")
+        XCTAssertEqual((0...11).map { screen.displayIndex(forStorageIndex: $0) }, (0...11).map { Optional($0) },
+                       "the search moved a message off its own row")
         screen.visibleMessages = 5
-        XCTAssertEqual(screen.displayIndex(forStorageIndex: 4), 3)
+        XCTAssertEqual(screen.displayIndex(forStorageIndex: 4), 4)
         XCTAssertNil(screen.displayIndex(forStorageIndex: 6), "a message not loaded has a row")
         XCTAssertNil(screen.displayIndex(forStorageIndex: -1))
     }
 
     /// KHANDAQ (29.11.2026, review of the tap on a quote): a tap on the quote of a message the feed has loaded loads
     /// nothing and keeps what the feed loaded. While a search was on, the feed was cut back to 30 messages past the
-    /// quoted one: what was loaded was told by the rows the search shows.
+    /// quoted one: what was loaded was told by the rows the search shows. KHANDAQ (16.12.2026, docs/CHAT-SEARCH.md
+    /// section 3): a search hides no message (#1646); what was loaded stays loaded all the same.
     func testATapOnTheQuoteOfALoadedMessageKeepsTheFeedAsLoaded() throws {
         let (chat, realmManager) = try group()
         let asked = lastRead - 86_400
@@ -2441,7 +2446,7 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         // The question says "projector", and so does the header of the reply that quotes it; the lines do not.
         screen.messageSearchQuery = "projector"
         table.reloadData()
-        XCTAssertEqual(table.numberOfRows(inSection: 0), 2)
+        XCTAssertEqual(table.numberOfRows(inSection: 0), 151, "the search hides messages")
 
         UIView.setAnimationsEnabled(false)
         try tapQuote(over: "I do", in: screen)

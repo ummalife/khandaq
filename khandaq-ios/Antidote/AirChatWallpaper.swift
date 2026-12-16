@@ -381,7 +381,7 @@ final class AirWallpaperTile: UIControl {
     }
 
     private func showMark() {
-        nameLabel.font = KQFont.font(.label, weight: isMarked ? 600 : 500)
+        nameLabel.font = KQFont.font(.caption, weight: isMarked ? 600 : 500)
         nameLabel.textColor = isMarked ? KQColor.ink : KQColor.ink2
         ring.isHidden = !isMarked
         accessibilityTraits = isMarked ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected

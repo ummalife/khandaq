@@ -1713,6 +1713,10 @@ final class AirFileEntry
         if (preview instanceof ImageView)
         {
             ((ImageView) preview).setScaleType(ImageView.ScaleType.CENTER_CROP);
+            // KHANDAQ (16.12.2026, the white bubble): the box before its bytes tints its mark (showBefore), and the
+            // same row then shows the picture itself; the tint left on the view painted it over in one colour (white
+            // over a poster) until the chat was opened again.
+            ImageViewCompat.setImageTintList((ImageView) preview, null);
         }
         final String key = e.path == null ? "" : e.path;
         preview.setTag(R.id.air_file_aspect_key, key);

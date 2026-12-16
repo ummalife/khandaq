@@ -26,6 +26,10 @@
     <dimen name="air_dash_off">2dp</dimen>
     <!-- How far a row rises while the list comes in for the first time. -->
     <dimen name="air_reveal_rise">8dp</dimen>
+    <!-- KHANDAQ (redesign v2, queue): the pencil of an entry of the tray, a 48 target whose glyph of 16 stands 12
+         from the tray's edge: it takes the row's end padding (outset) and pads its start by the rest (lead). -->
+    <dimen name="air_tray_edit_outset">-12dp</dimen>
+    <dimen name="air_tray_edit_lead">20dp</dimen>
     <!-- A horizontal swipe on the list longer than this, or faster than the velocity, changes the filter. -->
     <dimen name="air_swipe_distance">60dp</dimen>
     <dimen name="air_swipe_velocity">400dp</dimen>

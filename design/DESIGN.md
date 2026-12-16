@@ -705,7 +705,14 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   and size. The rows a message is kept in all leave the log while it waits there. Folded it reads
   "2 in transit"; unfolded the heading says "In transit: 2 messages" and it adds the line about the
   wake signal and the entries (at most 28% of the screen, then it scrolls); while the keyboard is up
-  the wake line steps aside, the hint under the field says the same. An entry can be edited (texts
+  the wake line steps aside, the hint under the field says the same. On Android since the redesign v2
+  (the kit's queue) the tray stands 12 from the edges at radius 16, and its heading is one 48 toggle in
+  the colour of transit: the clock, the count, the reason after it (folded the one sentence, open with
+  the wake line; under the count from 130 % text) and a chevron up to open, down to fold. An entry has
+  its time in transit, its text 15 in `ink` on up to two lines and a pencil at its end when it can be
+  edited, which opens the edit at once; no clock of its own, the heading says it. From 130 % text
+  an entry puts its time and pencil on a line above its text, which takes the whole width, a hairline
+  between entries. An entry can be edited (texts
   with a msgV3 hash, not replies) or cancelled while it waits. Cancel takes the whole message, never
   a part of it, because it went as one: every file of an album or of a picture, and its caption. The
   files stay in the log as "Not sent" with "Send again", as a cancelled file does; the caption is

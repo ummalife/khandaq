@@ -131,6 +131,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private static final long TICK_MS = 30_000L;
     /** The tray's list stops growing at this share of the screen and scrolls, as on iOS. */
     private static final float TRAY_MAX_SCREEN_SHARE = 0.28f;
+    /**
+     * KHANDAQ (redesign v2, queue): from this text size the tray's reason goes under its count and each entry takes
+     * its time and pencil on a line above its text (the kit's large text, as the dossier and a file's actions stack).
+     */
+    static final float TRAY_STACK_FONT_SCALE = 1.3f;
     /** A guard on the tray's query, which normally returns a handful of rows. */
     private static final int TRAY_ROWS_MAX = 200;
     private static final int KEY_LENGTH = 64;
@@ -350,7 +355,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private final View conversation;
     private final LinearLayout tray;
     private final View trayHead;
-    private final ImageView trayClock;
     private final TextView trayTitle;
     private final ImageView trayChevron;
     private final TextView trayDetail;
@@ -391,7 +395,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private List<Long> trayIds = new ArrayList<>();
     private final Map<Long, TrayItem> trayItemsById = new HashMap<>();
     private final Map<Long, View> trayRows = new HashMap<>();
-    private String trayDetailText = "";
+    /** The reason under the tray's heading: folded, the one sentence; open, with the push's when it has one. */
+    private String trayReasonFolded = "";
+    private String trayReasonOpen = "";
     private boolean trayExpanded = false;
     private boolean trayDeparting = false;
     private ValueAnimator trayHeight = null;
@@ -471,7 +477,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         conversation = activity.findViewById(R.id.air_chat_conversation);
         tray = activity.findViewById(R.id.air_tray);
         trayHead = activity.findViewById(R.id.air_tray_head);
-        trayClock = activity.findViewById(R.id.air_tray_clock);
         trayTitle = activity.findViewById(R.id.air_tray_title);
         trayChevron = activity.findViewById(R.id.air_tray_chevron);
         trayDetail = activity.findViewById(R.id.air_tray_detail);
@@ -551,6 +556,21 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         AirUi.markAsButton(trayHead);
         trayHead.setOnClickListener(v -> setTrayExpanded(!trayExpanded, true));
+        // KHANDAQ (redesign v2, queue): what is pressed in the tray keeps its round corners.
+        tray.setClipToOutline(true);
+        if (trayStacked())
+        {
+            // At large text the reason goes under the count, and each entry takes two lines, a hairline between.
+            final LinearLayout words = activity.findViewById(R.id.air_tray_words);
+            words.setOrientation(LinearLayout.VERTICAL);
+            final LinearLayout.LayoutParams under = (LinearLayout.LayoutParams) trayDetail.getLayoutParams();
+            under.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            under.weight = 0f;
+            under.setMarginStart(0);
+            trayDetail.setLayoutParams(under);
+            trayItems.setDividerDrawable(ContextCompat.getDrawable(activity, R.drawable.air_tray_rule));
+            trayItems.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        }
         trayScroll.setMaxHeight(Math.round(activity.getResources().getDisplayMetrics().heightPixels
                                            * TRAY_MAX_SCREEN_SHARE));
         field.addTextChangedListener(fieldWatcher);
@@ -1679,7 +1699,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return true;
         }
 
-        trayDetailText = trayDetail(s);
+        trayReasonFolded = trayReason(s, false);
+        trayReasonOpen = trayReason(s, true);
         final Set<Long> before = new HashSet<>(trayIds);
         final boolean idsChanged = !ids.equals(trayIds);
         trayIds = ids;
@@ -1704,14 +1725,25 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return false;
     }
 
-    private String trayDetail(final Snapshot s)
+    /**
+     * Why the texts wait: "They go on their own once Amina comes online."; open, with what the push adds when the
+     * person has one (the folded heading keeps to the one sentence, as the kit's).
+     */
+    private String trayReason(final Snapshot s, final boolean open)
     {
         if (saved || !s.exists)
         {
             return "";
         }
-        return activity.getString(s.hasPush ? R.string.air_tray_wait_push_format : R.string.air_tray_wait_format,
+        return activity.getString(open && s.hasPush ? R.string.air_tray_wait_push_format
+                                                     : R.string.air_tray_wait_format,
                                   AirConversationModel.shortName(s.name));
+    }
+
+    /** KHANDAQ (redesign v2, queue): at large text the tray stacks its heading and its entries. */
+    private boolean trayStacked()
+    {
+        return activity.getResources().getConfiguration().fontScale >= TRAY_STACK_FONT_SCALE;
     }
 
     private void fillTrayRows(final List<TrayItem> items, final boolean riseNew, final Set<Long> before)
@@ -1747,10 +1779,19 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     private View newTrayRow(final long id)
     {
-        final View row = LayoutInflater.from(activity).inflate(R.layout.air_tray_item, trayItems, false);
+        final View row = LayoutInflater.from(activity).inflate(trayStacked() ? R.layout.air_tray_item_stacked
+                                                                            : R.layout.air_tray_item, trayItems, false);
         row.findViewById(R.id.air_tray_item_picture).setClipToOutline(true);
         AirUi.markAsButton(row);
         row.setOnClickListener(v -> showTrayActions(id));
+        // KHANDAQ (redesign v2, queue): the pencil of an entry that can be edited opens its edit at once.
+        row.findViewById(R.id.air_tray_item_edit).setOnClickListener(v -> {
+            final TrayItem current = trayItemsById.get(id);
+            if (current != null && current.editable && !trayDeparting)
+            {
+                editTrayItem(current);
+            }
+        });
         return row;
     }
 
@@ -1758,7 +1799,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     {
         final TextView time = row.findViewById(R.id.air_tray_item_time);
         final TextView text = row.findViewById(R.id.air_tray_item_text);
-        final ImageView mark = row.findViewById(R.id.air_tray_item_mark);
         setText(time, AirUi.localDigits(activity, item.time));
         final int column = AirTranscript.timeColumnWidth(time);
         final ViewGroup.LayoutParams timeParams = time.getLayoutParams();
@@ -1769,8 +1809,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         setText(text, item.text);
         bindTrayPicture(row.findViewById(R.id.air_tray_item_picture), item);
-        AirTranscript.setMarkIcon(mark, AirConversationModel.EntryStatus.TRANSIT);
-        mark.setAlpha(AirTranscript.markAlpha(AirConversationModel.EntryStatus.TRANSIT));
+        // No clock on the row (the heading says it once); the status is still said, below.
+        row.findViewById(R.id.air_tray_item_edit).setVisibility(item.editable ? View.VISIBLE : View.GONE);
 
         final StringBuilder spoken = new StringBuilder();
         appendPart(spoken, (item.spoken != null) ? item.spoken : item.text);
@@ -1871,11 +1911,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String title = trayExpanded ? quantity(R.plurals.air_tray_head_format, count)
                                           : activity.getString(R.string.air_transit_format, count);
         setText(trayTitle, title);
-        trayClock.setVisibility(trayExpanded ? View.GONE : View.VISIBLE);
-        setText(trayDetail, trayDetailText);
-        trayDetail.setVisibility(trayExpanded && !keyboardUp && !trayDetailText.isEmpty() ? View.VISIBLE : View.GONE);
+        // KHANDAQ (redesign v2, queue): the heading as the kit's, folded and open: the clock, the count, the reason
+        // (stepping aside while the keyboard is up), the chevron up to open, down to fold.
+        final String reason = trayExpanded ? trayReasonOpen : trayReasonFolded;
+        final boolean reasonShown = !keyboardUp && !reason.isEmpty();
+        setText(trayDetail, reason);
+        trayDetail.setVisibility(reasonShown ? View.VISIBLE : View.GONE);
         trayScroll.setVisibility(trayExpanded && count > 0 ? View.VISIBLE : View.GONE);
-        final float rotation = trayExpanded ? 180f : 0f;
+        final float rotation = trayExpanded ? 0f : 180f;
         trayChevron.animate().cancel();
         if (turnChevron && !AirUi.reducedMotion())
         {
@@ -1886,7 +1929,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             trayChevron.setRotation(rotation);
         }
-        setDescription(trayHead, trayExpanded && !trayDetailText.isEmpty() ? title + ". " + trayDetailText : title);
+        setDescription(trayHead, reasonShown ? title + ". " + reason : title);
         final String action = activity.getString(trayExpanded ? R.string.air_tray_collapse_hint
                                                               : R.string.air_tray_expand_hint);
         if (!action.equals(trayHeadAction))

@@ -22,7 +22,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/kqSurface"
-        android:minHeight="?attr/actionBarSize"
+        android:minHeight="@dimen/kq_size_bar_android"
         app:contentInsetStartWithNavigation="0dp"
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.KQ.Air.ChatBar">
@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="?attr/actionBarSize"
+            android:minHeight="@dimen/kq_size_bar_android"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -57,7 +57,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginStart="@dimen/kq_space_8"
+                    android:layout_marginStart="@dimen/kq_space_10"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -92,7 +92,8 @@
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, GRP-14): "128 members, 37 online", the line under the name; the
-                         title reads it with the name. -->
+                         title reads it with the name. Redesign v2: 12 in ink-2, who is online in live
+                         (AirGroupPanel.liveCounts). -->
                     <TextView
                         android:id="@+id/air_group_counts"
                         android:layout_width="match_parent"
@@ -102,8 +103,8 @@
                         android:importantForAccessibility="no"
                         android:maxLines="1"
                         android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="?attr/kqInk3" />
+                        android:textAppearance="@style/TextAppearance.KQ.Time"
+                        android:textColor="?attr/kqInk2" />
                 </LinearLayout>
             </LinearLayout>
 

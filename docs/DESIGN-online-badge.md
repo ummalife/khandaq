@@ -63,8 +63,10 @@ Both settings stand on a server that knows the presence and decides who gets it.
 
 - **Where:** on the tile of a person: a row of the chat list (the iPad's list too), a row of the Forward picker
   (DESIGN-forward-multi.md), a member of a group in the dossier and its search, the contacts of Invite and of New
-  group, the `@` picker. **Not** on a group, Saved Messages, Khandaq Community, a request, our own tile, nor in the
-  head of a chat, whose line under the name says it in words (task 19 A).
+  group, the `@` picker; and the photo in the head of a chat with a person (redesign v2, 16.12.2026: the kit draws the
+  dot in the chat head too, with the words: the line under the name still says it, "online" in `live`, and a screen
+  reader hears it once, from that line; task 19 A had the words alone). **Not** on a group, Saved Messages, Khandaq
+  Community, a request, nor our own tile.
 - **When:** while the person (the member) is online, and only while our own node is online: with our node offline,
   connecting, or the phone's app stopped in the background, the client knows nothing new, and no tile has a dot.
 - **Look:** a disc of `live`, `dot` (8) on the desktop's tiles (32 and 28) and 10 on the phone's (40), with a ring of

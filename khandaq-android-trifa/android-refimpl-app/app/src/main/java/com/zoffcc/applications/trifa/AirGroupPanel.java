@@ -4,14 +4,18 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
@@ -649,7 +653,10 @@ final class AirGroupPanel
         final String header = s.left ? activity.getString(R.string.group_send_left_group)
                                      : nodeOnline ? headerText(activity, s.reach)
                                                   : activity.getString(AirNetworkActivity.titleOf(own));
-        setText(counts, header);
+        // KHANDAQ (redesign v2, group head): who is online now in live, as the list's dot; the rest in ink-2.
+        setText(counts, s.left || !nodeOnline ? header
+                                              : liveCounts(s.reach.header(), membersText(activity, s.reach), header,
+                                                           AirUi.color(activity, R.color.kq_live)));
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
@@ -726,8 +733,7 @@ final class AirGroupPanel
      */
     static String headerText(final Context context, final AirGroupModel.Reach reach)
     {
-        final String members = context.getResources().getQuantityString(R.plurals.air_group_members_count,
-                                                                         reach.total, reach.total);
+        final String members = membersText(context, reach);
         switch (reach.header())
         {
             case OFFLINE:
@@ -744,6 +750,54 @@ final class AirGroupPanel
             default:
                 return context.getString(R.string.air_group_header_format, members, reach.online);
         }
+    }
+
+    static String membersText(final Context context, final AirGroupModel.Reach reach)
+    {
+        return context.getResources().getQuantityString(R.plurals.air_group_members_count, reach.total, reach.total);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, group head): {@code header}, {@link #headerText}'s words of a reach of {@code kind} with
+     * {@code members}, with the members online in {@code live}: all of "52 online" in a public group, the part after
+     * the members in "9 members, 4 online". Nothing is live while no one else is online or the group is not connected,
+     * nor in a language whose words do not begin with the members.
+     */
+    static CharSequence liveCounts(final AirGroupModel.Reach.Header kind, final String members, final String header,
+                                   @ColorInt final int live)
+    {
+        final int start = liveStart(kind, members, header);
+        if (start < 0)
+        {
+            return header;
+        }
+        final SpannableString spanned = new SpannableString(header);
+        spanned.setSpan(new ForegroundColorSpan(live), start, header.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return spanned;
+    }
+
+    /** The comma of a list in the app's languages: Latin, Arabic, Ethiopic, Chinese and Japanese. */
+    private static final String LIST_SEPARATORS = ",\u060c\u1363\u3001\uff0c";
+
+    /** Where the live part of {@code header} begins; -1 when none of it is. */
+    static int liveStart(final AirGroupModel.Reach.Header kind, final String members, final String header)
+    {
+        if (kind == AirGroupModel.Reach.Header.ONLINE)
+        {
+            return header.isEmpty() ? -1 : 0;
+        }
+        if (kind != AirGroupModel.Reach.Header.MEMBERS_ONLINE || members.isEmpty() || !header.startsWith(members))
+        {
+            return -1;
+        }
+        int start = members.length();
+        // The separator after the members: ", " and its forms in the app's languages.
+        while (start < header.length() && (Character.isWhitespace(header.charAt(start))
+                                           || LIST_SEPARATORS.indexOf(header.charAt(start)) >= 0))
+        {
+            start++;
+        }
+        return start < header.length() ? start : -1;
     }
 
     /**

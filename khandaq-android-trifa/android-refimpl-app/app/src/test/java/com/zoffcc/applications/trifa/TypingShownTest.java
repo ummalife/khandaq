@@ -97,7 +97,7 @@ public class TypingShownTest
     public void the_title_reads_the_mark_kept_by_key()
     {
         final String panel = read(JAVA + "AirChatPanel.java");
-        final String presence = method(panel, "private String presenceText(");
+        final String presence = method(panel, "private AirConversationModel.PresenceLine presenceLine(");
         assertTrue(presence.contains("PresenceLine.of(\n                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);"));
         // Not the flag of the open chat, which a pause cleared and only a change set.
         assertFalse(presence.contains("friend_is_typing"));

@@ -22,7 +22,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/kqSurface"
-        android:minHeight="?attr/actionBarSize"
+        android:minHeight="@dimen/kq_size_bar_android"
         app:contentInsetStartWithNavigation="0dp"
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.KQ.Air.ChatBar">
@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="?attr/actionBarSize"
+            android:minHeight="@dimen/kq_size_bar_android"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -78,12 +78,13 @@
                         android:layout_height="@dimen/air_header_tile" />
 
                     <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): the chat's auto-delete timer is on.
-                         What a screen reader says of it goes with the name (AirChatPanel.bindHeader). -->
+                         What a screen reader says of it goes with the name (AirChatPanel.bindHeader). At the top end
+                         corner since the redesign v2: the bottom end one is the presence dot's (PRS-01). -->
                     <ImageView
                         android:id="@+id/air_chat_autodelete"
                         android:layout_width="@dimen/kq_size_icon_small"
                         android:layout_height="@dimen/kq_size_icon_small"
-                        android:layout_gravity="bottom|end"
+                        android:layout_gravity="top|end"
                         android:background="@drawable/air_bg_header_timer"
                         android:importantForAccessibility="no"
                         android:padding="@dimen/kq_space_2"
@@ -95,7 +96,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginStart="@dimen/kq_space_8"
+                    android:layout_marginStart="@dimen/kq_space_10"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -129,7 +130,8 @@
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, MSG-22): the person's presence, the one place it is said
-                         ("online", "typing", "offline for 25 minutes"); the title reads it with the name. -->
+                         ("online", "typing", "offline for 25 minutes"); the title reads it with the name. Redesign
+                         v2: 12 in ink-2, "online" in live (AirChatPanel.bindHeader). -->
                     <TextView
                         android:id="@+id/ml_presence_status"
                         android:layout_width="match_parent"
@@ -140,8 +142,8 @@
                         android:maxLines="1"
                         android:text=""
                         android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="?attr/kqInk3"
+                        android:textAppearance="@style/TextAppearance.KQ.Time"
+                        android:textColor="?attr/kqInk2"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>

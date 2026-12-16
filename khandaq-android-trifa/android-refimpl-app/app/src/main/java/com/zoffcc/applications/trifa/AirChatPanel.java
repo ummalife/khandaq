@@ -386,6 +386,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private boolean destroyed = false;
     private String headerTileTitle = null;
     private String headerPhotoKey = null;
+    /** The header said the person's presence once: a later change of the dot fades (AirTileView.setPresence). */
+    private boolean presenceBound = false;
     private List<Long> trayIds = new ArrayList<>();
     private final Map<Long, TrayItem> trayItemsById = new HashMap<>();
     private final Map<Long, View> trayRows = new HashMap<>();
@@ -1185,6 +1187,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         tile.bind(saved ? AirTileView.Kind.SAVED : AirTileView.Kind.PERSON, title, AirModel.Tone.index(publicKey));
         chevron.setVisibility(hasDossier() && !chevronDropped ? View.VISIBLE : View.GONE);
         presence.setVisibility(View.GONE);
+        tile.setPresence(false, AirUi.color(activity, R.color.kq_surface), false);
     }
 
     private void bindHeader(final Snapshot s)
@@ -1229,9 +1232,21 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
 
         // KHANDAQ (task 19A, MSG-22): the person's presence, in this one line under the name.
-        final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());
+        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
+        final AirConversationModel.PresenceLine line = presenceLine(s, own);
+        final String spokenPresence = presenceText(s, own, line);
         setText(presence, spokenPresence);
         presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
+        // KHANDAQ (redesign v2, PRS-01, docs/DESIGN-online-badge.md section 3): "online" in live, every other line in
+        // ink-2; and while the person is online (typing too) the dot on the photo, with the words. The tile is hidden
+        // from TalkBack, so the presence is said once, in the title.
+        final AirConversationModel.PresenceLine.Kind kind = line == null ? null : line.kind;
+        presence.setTextColor(AirUi.color(activity, kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                                                    ? R.color.kq_live : R.color.kq_ink_2));
+        tile.setPresence(kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                         || kind == AirConversationModel.PresenceLine.Kind.TYPING,
+                         AirUi.color(activity, R.color.kq_surface), presenceBound);
+        presenceBound = true;
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): a small timer at the picture while the chat's
         // auto-delete timer is on; a screen reader says it after the presence.
         final long autoDelete = saved || publicKey == null ? 0L : AutoDeleteFriend.held(publicKey).timer.period;
@@ -1290,10 +1305,30 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * "online", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own node is not online, the
-     * title of the Network screen in their place ("No network", "Connecting").
+     * The kind of the person's line under the name; null for notes to yourself, a contact removed meanwhile, and while
+     * our own node is not online (then nothing of the person is known).
      */
-    private String presenceText(final Snapshot s, final AirModel.NetworkState own)
+    @Nullable
+    private AirConversationModel.PresenceLine presenceLine(final Snapshot s, final AirModel.NetworkState own)
+    {
+        if (saved || !s.exists || !AirConversationModel.nodeOnline(own))
+        {
+            return null;
+        }
+        // KHANDAQ (task 28): the person's typing as the list keeps it, by key. The flag the callback set for the open
+        // chat was cleared at every pause and set only by a change, so a chat opened, or back on the screen, while the
+        // person typed said "online".
+        return AirConversationModel.PresenceLine.of(
+                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);
+    }
+
+    /**
+     * "online", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own node is not online, the
+     * title of the Network screen in their place ("No network", "Connecting"). {@code line} is
+     * {@link #presenceLine}'s.
+     */
+    private String presenceText(final Snapshot s, final AirModel.NetworkState own,
+                                @Nullable final AirConversationModel.PresenceLine line)
     {
         if (saved || !s.exists)
         {
@@ -1303,11 +1338,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return activity.getString(AirNetworkActivity.titleOf(own));
         }
-        // KHANDAQ (task 28): the person's typing as the list keeps it, by key. The flag the callback set for the open
-        // chat was cleared at every pause and set only by a change, so a chat opened, or back on the screen, while the
-        // person typed said "online".
-        final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
-                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);
+        if (line == null)
+        {
+            return "";
+        }
         switch (line.kind)
         {
             case TYPING:

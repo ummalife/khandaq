@@ -26,9 +26,9 @@
     <dimen name="air_swipe_velocity">400dp</dimen>
     <!-- The conversation (01.12.2026, #102): the margin of the column of bubbles; 16 on a tablet (values-sw600dp). -->
     <dimen name="air_bubble_margin">@dimen/kq_space_8</dimen>
-    <!-- The tile beside the name in the chat header: the desk tile, as on iOS, so a 360dp phone keeps
+    <!-- The tile beside the name in the chat header: the kit's 40 (redesign v2); AirHeaderFit still keeps
          about ten characters of the name. -->
-    <dimen name="air_header_tile">@dimen/kq_size_tile_desk</dimen>
+    <dimen name="air_header_tile">@dimen/kq_size_tile_header</dimen>
     <!-- How much of the conversation the dossier leaves showing below itself at most. -->
     <dimen name="air_dossier_gap">64dp</dimen>
     <!-- The tile at the head of the dossier. -->

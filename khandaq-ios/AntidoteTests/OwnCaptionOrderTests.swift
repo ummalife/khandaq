@@ -157,6 +157,19 @@ final class OwnCaptionOrderTests: XCTestCase {
         XCTAssertEqual(try shownOrder(), ["Part two", "Part one"])
     }
 
+    /// A text that came live asks the store nothing; only one past the window asks it for a live part of its second,
+    /// a pass over all its messages, which it indexes by none of these.
+    func testOnlyALateTextAsksTheStoreForALivePartOfItsSecond() throws {
+        let lookups = try LiveRowLookups()
+        defer { lookups.restore() }
+
+        try storeHisText("Came live", writtenIn: wholeSecondNow())
+        XCTAssertEqual(lookups.count, 0, "a live text asked the store")
+        try storeHisText("Came late", writtenIn: wholeSecondNow() - 5)
+        XCTAssertEqual(lookups.count, 1, "a late text did not ask the store")
+        XCTAssertEqual(try shownOrder(), ["Came live", "Came late"])
+    }
+
     /// The rule itself, by its numbers.
     func testWhereATextStandsByWhenItCame() throws {
         let manager = try appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
@@ -299,6 +312,43 @@ final class OwnCaptionOrderTests: XCTestCase {
             return message?.value(forKeyPath: "messageText.text") as? String
                 ?? message?.value(forKeyPath: "messageFile.fileName") as? String
                 ?? "?"
+        }
+    }
+}
+
+/// Counts the asks of the app's OCTRealmManager for a live part of a second (holdsALiveTextInChat:fromSender:
+/// writtenInSecond:), each still answered by the store; restore() puts the method back.
+private final class LiveRowLookups {
+    private typealias Lookup = @convention(c) (AnyObject, Selector, AnyObject, NSString, UInt32) -> Bool
+    private typealias CountedLookup = @convention(block) (AnyObject, AnyObject, NSString, UInt32) -> Bool
+    private(set) var count = 0
+    private let method: Method
+    private let original: IMP
+    private var counting: IMP?
+
+    init() throws {
+        let selector = NSSelectorFromString("holdsALiveTextInChat:fromSender:writtenInSecond:")
+        guard let cls = NSClassFromString("OCTRealmManager"), let method = class_getInstanceMethod(cls, selector) else {
+            throw NSError(domain: "OwnCaptionOrderTests", code: 2,
+                          userInfo: [NSLocalizedDescriptionKey: "no lookup of a live part to count"])
+        }
+        self.method = method
+        original = method_getImplementation(method)
+        let answer = unsafeBitCast(original, to: Lookup.self)
+        let counted: CountedLookup = { [weak self] store, chat, sender, second in
+            self?.count += 1
+            return answer(store, selector, chat, sender, second)
+        }
+        let counting = imp_implementationWithBlock(counted)
+        self.counting = counting
+        method_setImplementation(method, counting)
+    }
+
+    func restore() {
+        method_setImplementation(method, original)
+        if let counting = counting {
+            imp_removeBlock(counting)
+            self.counting = nil
         }
     }
 }

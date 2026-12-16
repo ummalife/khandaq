@@ -14,7 +14,8 @@ This is the one change on the wire of this document: the 4 bytes of a group's fi
 (docs/LARGE-FILES.md section 12). Version 6, 15.12.2026 (main, after the hand pass of MSG-34): a text of a group that
 waited on its author's device and went later says when it was written, in a packet of its own, `02 69`, that every
 shipped client drops (section 2.5, the `written` cases, its own `shown` among them); the words of the text are
-never touched.
+never touched. Version 7, 16.12.2026 (inbox #146, main): where a person's text stands in the log: one that came live
+where it came, one that came late at the second it says (section 2.4.3).
 
 | File | What |
 |---|---|
@@ -116,8 +117,8 @@ stand at the end of the log with the time of a day long past and the times of th
 
 What 2.4 does not change: the order of the list of chats stays the order of what came last (a message that came late
 lifts its chat, and its row then says the moment of that message, which may be earlier than the row under it); the
-order of the log, the unread mark and count, the notifications, auto-delete and the days of the log stay as each
-client has them. The row of a chat says the moment of the message it shows.
+order of the log (but for a person's text, 2.4.3), the unread mark and count, the notifications, auto-delete and the
+days of the log stay as each client has them. The row of a chat says the moment of the message it shows.
 
 #### 2.4.1 What each client did, and does
 
@@ -138,6 +139,36 @@ ours) and the moment it is dated by (`shownMs`). A client's test puts each case 
 moment back through the function its screens call; and the row of a chat whose last message is a case shows that
 moment. A group's file (s12 to s16) says as `sentMs` its `created` × 1000, null for 0; a client's test makes its row
 from the packet of `tools/large-files/large_file_vectors.json` where it can, as the receiver does.
+
+#### 2.4.3 Where a person's text stands in the log
+
+Version 7 (16.12.2026, the pass by hand of inbox #146 on iOS with the desktop): a photo of the desktop with its
+caption came to iOS, the photo first, then the caption a moment later, a text whose msgV3 trailer says the whole
+second its author's client sent it in; iOS stood the text at that second, the start of it, before the photo that had
+come within it, so the caption stood over its photo, a text of its own, and Delete of the photo left it. The desktop
+stands everything of a person in the order it came (D model/sessionchatlog.cpp), and its caption was under its photo.
+
+1. A person's text that says the second it was sent and came **no later than 2 s after the start of that second**
+   came live: the second its author's client cut it to, and one more for the way. It stands where it came, after
+   everything that came before it, as on the desktop. So a caption that comes after its photo stands under it, also
+   when it crosses into the next second (main: a photo at 12:00:00.9, its caption at 12:00:01.1 saying 12:00:00).
+2. One that came **later** came late (its person was away, or something held it on the way). A client that stands a
+   late text by its time stands it at the second it says, never later than it came, among the messages of that
+   moment (iOS, #H5, unchanged); the desktop stands it where it came. Only a late text may stand by its time.
+3. A part of a long text stands after the parts of the same person and second that came before it: one that came
+   past the window after a part that came live stands where it came too.
+4. A text that says no second, a file and a call line stand where they came; a text of ours where we sent it.
+
+A clock of its author's that runs behind ours by more than the window still makes a live text late, and stands it
+earlier (as 2.4 dates it, accepted there). A clock that runs ahead makes it live.
+
+- **Android:** by the second it says (A HelperGeneric.java `receive_incoming_message`: `sent_timestamp` of its
+  trailer's seconds; the log orders by `sent_timestamp`), a file by when it came (A MainActivity.java
+  `android_tox_callback_file_recv_cb_method`), so a caption that comes in the second of its photo stands over it:
+  open, a task of its own.
+- **iOS:** 1 to 4 since version 7 (objcTox OCTRealmManager.m `sortTimestampOfTextWrittenInSecond:arrivedAt:`
+  `afterALiveRow:`); a row stored before stays where it stood.
+- **Desktop:** where it came (D model/sessionchatlog.cpp), a late text too.
 
 ### 2.5 A text of a group that waited (version 6)
 

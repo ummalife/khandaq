@@ -39,6 +39,11 @@ static NSString *const kOCTGroupLeftKeyPrefix = @"kqgroupleft:";
 /// The newest removals a chat keeps; a reply to an older one shows its quote again.
 static const NSUInteger kOCTDeletedReplyTargetsPerChat = 500;
 
+/// KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came no later than this after the
+/// start of the whole second its msgV3 trailer says came live: that second, as its author's client cut it, and one
+/// more for the way.
+static const NSTimeInterval kOCTLiveTextWindow = 2.0;
+
 @interface OCTRealmManager ()
 
 @property (strong, nonatomic) dispatch_queue_t queue;
@@ -3721,6 +3726,18 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                            sentDateInterval:0];
 }
 
++ (NSTimeInterval)sortTimestampOfTextWrittenInSecond:(UInt32)tssent
+                                           arrivedAt:(NSTimeInterval)arrival
+                                       afterALiveRow:(BOOL)afterALiveRow
+{
+    // Within the window (a clock of the author's ahead of ours too) it came live; a part of a long text after a
+    // part of its second that did stands after it, though it came past the window.
+    if (tssent == 0 || afterALiveRow || arrival - (NSTimeInterval)tssent <= kOCTLiveTextWindow) {
+        return arrival;
+    }
+    return MIN((NSTimeInterval)tssent, arrival);
+}
+
 /**
  * @param sentDateInterval For a text this device sends, the moment it was sent, to the fraction of a
  *        second; 0 for anything else.
@@ -3750,7 +3767,20 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
     // KHANDAQ (#H5): sort by the sender's real send time (clamped non-future) so a late/offline-flushed
     // message lands in its true chronological slot — matching its displayed tssent label — and the order
     // is identical across devices. dateInterval == arrival here, so MIN keeps future-skewed senders put.
-    messageAbstract.sortTimestamp = (tssent > 0) ? MIN((NSTimeInterval)tssent, messageAbstract.dateInterval) : messageAbstract.dateInterval;
+    // KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a late one only; a text that came live stands
+    // where it came, so the caption of a person's photo that came a moment before it stands under the photo.
+    __block BOOL afterALiveRow = NO;
+    if (tssent > 0 && sentDateInterval <= 0 && sender.uniqueIdentifier.length > 0) {
+        NSPredicate *sameSecond = [NSPredicate predicateWithFormat:
+            @"chatUniqueIdentifier == %@ AND senderUniqueIdentifier == %@ AND tssent == %lf AND sortTimestamp > %lf",
+            chat.uniqueIdentifier, sender.uniqueIdentifier, (double)tssent, (double)tssent];
+        dispatch_sync(self.queue, ^{
+            afterALiveRow = [OCTMessageAbstract objectsInRealm:self.realm withPredicate:sameSecond].count > 0;
+        });
+    }
+    messageAbstract.sortTimestamp = [OCTRealmManager sortTimestampOfTextWrittenInSecond:tssent
+                                                                              arrivedAt:messageAbstract.dateInterval
+                                                                          afterALiveRow:afterALiveRow];
     if (sentDateInterval > 0) {
         // KHANDAQ (caption above its own photo): a text this device sends sorts at the moment it was
         // sent, to the fraction of a second, as a file sorts by its own fractional time. By tssent,

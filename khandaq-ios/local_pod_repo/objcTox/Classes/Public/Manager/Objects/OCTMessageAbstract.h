@@ -29,6 +29,9 @@
  * late/offline-flushed message lands in its real slot (matching its displayed time) and the order is
  * identical across devices; for group live it equals dateInterval; for group history-sync it equals the
  * clamped original stamp. 0 = legacy/unset → callers fall back to dateInterval.
+ * KHANDAQ (16.12.2026, docs/MESSAGE-TIME-AND-EDITS.md 2.4.3): a person's text that came live, no later than 2 s
+ * after the start of its tssent second, sorts by dateInterval
+ * (OCTRealmManager sortTimestampOfTextWrittenInSecond:arrivedAt:afterALiveRow:).
  */
 @property NSTimeInterval sortTimestamp;
 

@@ -26,18 +26,48 @@ enum AirKit {
         return label
     }
 
-    /// The quiet line under a control (.kq-why): caption, third ink.
+    /// The quiet line under a control or a section (.kq-why). KHANDAQ (redesign v2): the kit's quiet paragraph, label
+    /// size, regular, ink-2 (it was caption, third ink).
     static func note(_ text: String) -> UILabel {
-        let label = AirKit.label(.caption, color: KQColor.ink3, lines: 0)
+        let label = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
         label.text = text
         return label
     }
 
+    /// KHANDAQ (redesign v2): the heading of a section, the kit's strong label (heading role, ink).
     static func heading(_ text: String) -> UILabel {
-        let label = AirKit.label(.label, color: KQColor.ink3, lines: 0)
+        let label = AirKit.label(.heading, color: KQColor.ink, lines: 0)
         label.text = text
         label.accessibilityTraits = UIAccessibilityTraitHeader
         return label
+    }
+
+    /// KHANDAQ (redesign v2): a card of the kit: paper, the corners of a phone card, clipped.
+    static func card() -> UIView {
+        let card = UIView()
+        card.backgroundColor = KQColor.surface
+        card.layer.cornerRadius = KQRadius.cardPhone
+        card.layer.cornerCurve = .continuous
+        card.clipsToBounds = true
+        return card
+    }
+
+    /// The hairline the kit draws between the rows of a card, the full width of the card, at the top of every row
+    /// after the first: a row that hides takes its line with it.
+    static let rowHairlineIdentifier = "air.card.hairline"
+
+    static func addRowHairlines(_ rows: [UIView]) {
+        for row in rows.dropFirst() where !row.subviews.contains(where: { $0.accessibilityIdentifier == rowHairlineIdentifier }) {
+            let line = UIView()
+            line.isUserInteractionEnabled = false
+            line.backgroundColor = KQColor.line
+            line.accessibilityIdentifier = rowHairlineIdentifier
+            row.addSubview(line)
+            line.snp.makeConstraints {
+                $0.top.leading.trailing.equalToSuperview()
+                $0.height.equalTo(KQStroke.hairline)
+            }
+        }
     }
 
     /// Keeps a control at its own width on the leading side of a column.
@@ -137,7 +167,8 @@ class AirScrollController: UIViewController {
         return max(0, min(safeWidth - 2 * KQSpace.x16, KQSize.textMeasure))
     }
 
-    /// A section: its heading, then its views; `rows` sit flush on the surface colour, edge to edge.
+    /// A section: its heading, then its views; `rows` sit in a card of the kit (paper, corners of 16), a hairline
+    /// between them.
     @discardableResult
     func addSection(_ title: String?, views: [UIView] = [], rows: [UIView] = [], note: String? = nil) -> UIStackView {
         var parts: [UIView] = []
@@ -148,10 +179,8 @@ class AirScrollController: UIViewController {
         if !rows.isEmpty {
             let list = AirKit.column(rows, spacing: 0)
             list.backgroundColor = KQColor.surface
-            let plate = UIView()
-            plate.backgroundColor = KQColor.surface
-            plate.layer.cornerRadius = KQRadius.card
-            plate.clipsToBounds = true
+            AirKit.addRowHairlines(rows)
+            let plate = AirKit.card()
             plate.addSubview(list)
             list.snp.makeConstraints {
                 $0.edges.equalToSuperview()
@@ -244,11 +273,14 @@ class AirScrollController: UIViewController {
 
 /// A row of a settings list: the title, a quiet line under it if needed, the value on the trailing
 /// side and a chevron when it opens something. 52 points at the default text size, more when the text
-/// grows; the whole row is the target.
+/// grows; the whole row is the target. KHANDAQ (redesign v2): with `icon`, the kit's glyph in the action colour at
+/// the leading side, silent for VoiceOver (the title says what the row is).
 final class AirSettingRow: UIControl {
     let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
     let detailLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 0)
     let valueLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 2)
+    /// The leading glyph of a row made with `icon`; nil for any other.
+    private(set) var iconView: UIImageView?
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var accessory: UIView?
     /// The switch of a row made by `toggle`; nil for any other.
@@ -260,7 +292,7 @@ final class AirSettingRow: UIControl {
     /// `inset`: the side margin of the row's words, 16 in a list; 0 where the row runs flush with a column that has its
     /// own (the contact dossier).
     init(title: String, detail: String? = nil, value: String? = nil, opens: Bool = true, danger: Bool = false,
-         inset: CGFloat = KQSpace.x16) {
+         inset: CGFloat = KQSpace.x16, icon: String? = nil) {
         super.init(frame: .zero)
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
@@ -277,10 +309,23 @@ final class AirSettingRow: UIControl {
         for label in [titleLabel, detailLabel] {
             label.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
         }
-        chevron.tintColor = KQColor.ink3
+        chevron.tintColor = KQColor.ink2
         chevron.contentMode = .scaleAspectFit
         chevron.isHidden = !opens
 
+        if let icon = icon {
+            let glyph = UIImageView(image: AirIcon.image(icon))
+            glyph.tintColor = danger ? KQColor.danger : KQColor.accent
+            glyph.contentMode = .scaleAspectFit
+            glyph.isAccessibilityElement = false
+            glyph.setContentHuggingPriority(.required, for: .horizontal)
+            glyph.setContentCompressionResistancePriority(.required, for: .horizontal)
+            glyph.snp.makeConstraints {
+                $0.size.equalTo(KQSize.icon)
+            }
+            stack.addArrangedSubview(glyph)
+            iconView = glyph
+        }
         let texts = AirKit.column([titleLabel, detailLabel], spacing: KQSpace.x2)
         texts.isUserInteractionEnabled = false
         stack.addArrangedSubview(texts)
@@ -333,7 +378,8 @@ final class AirSettingRow: UIControl {
     /// At the accessibility text sizes the value goes under the title, as in the system Settings: side
     /// by side, a long title would break in the middle of a word.
     private func arrangeValue() {
-        guard let texts = stack.arrangedSubviews.first as? UIStackView else {
+        guard let texts = stack.arrangedSubviews.first(where: { $0 is UIStackView }) as? UIStackView,
+              let textsIndex = stack.arrangedSubviews.firstIndex(of: texts) else {
             return
         }
         let under = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
@@ -342,7 +388,7 @@ final class AirSettingRow: UIControl {
             texts.insertArrangedSubview(valueLabel, at: 1)
         }
         else {
-            stack.insertArrangedSubview(valueLabel, at: 1)
+            stack.insertArrangedSubview(valueLabel, at: textsIndex + 1)
         }
         valueLabel.numberOfLines = under ? 0 : 2
         applyDirection()

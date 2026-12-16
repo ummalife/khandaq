@@ -189,13 +189,14 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     }
 }
 
-/// One answer of a choice: the title, the consequence under it when there is one, and a round mark,
-/// filled while chosen.
+/// One answer of a choice: the title, the consequence under it when there is one, and a check at the trailing side
+/// while chosen.
 final class AirChoiceRow: UIControl {
     private let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
     private let detailLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 0)
-    private let mark = UIView()
-    private let dot = UIView()
+    /// KHANDAQ (redesign v2): the kit's check row: a check in the action colour at the trailing side of the chosen
+    /// row, its title strong in the action colour; the others show no mark.
+    private let check = UIImageView(image: AirIcon.image("check"))
 
     init(title: String, detail: String? = nil) {
         super.init(frame: .zero)
@@ -206,36 +207,29 @@ final class AirChoiceRow: UIControl {
         detailLabel.text = detail
         detailLabel.isHidden = (detail ?? "").isEmpty
 
-        mark.isUserInteractionEnabled = false
-        mark.layer.cornerRadius = KQSize.mark / 2
-        mark.layer.borderWidth = KQStroke.strong
-        dot.isUserInteractionEnabled = false
-        dot.layer.cornerRadius = KQSize.dot / 2
-        dot.backgroundColor = KQColor.ink
-        mark.addSubview(dot)
+        check.isUserInteractionEnabled = false
+        check.isAccessibilityElement = false
+        check.contentMode = .scaleAspectFit
+        check.tintColor = KQColor.accent
 
         let texts = AirKit.column([titleLabel, detailLabel], spacing: KQSpace.x2)
         texts.isUserInteractionEnabled = false
-        addSubview(mark)
+        addSubview(check)
         addSubview(texts)
-        mark.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.top.equalTo(texts).offset(max(0, (ceil(KQFont.lineHeight(.body)) - KQSize.mark) / 2))
-            $0.size.equalTo(KQSize.mark)
-        }
-        dot.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.size.equalTo(KQSize.dot)
+        check.snp.makeConstraints {
+            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.top.equalTo(texts).offset(max(0, (ceil(KQFont.lineHeight(.body)) - KQSize.icon) / 2))
+            $0.size.equalTo(KQSize.icon)
         }
         // A title alone is shorter than the row: it stands in the middle at its own height instead of
-        // being stretched (which pushed its words below the mark), and the mark keeps to its first line
+        // being stretched (which pushed its words below the check), and the check keeps to its first line
         // either way. The row is as tall as the words and their margins, or the row height if that is more.
         for label in [titleLabel, detailLabel] {
             label.setContentHuggingPriority(.defaultHigh, for: .vertical)
         }
         texts.snp.makeConstraints {
-            $0.leading.equalTo(mark.snp.trailing).offset(KQSpace.x12)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.equalToSuperview().offset(KQSpace.x16)
+            $0.trailing.equalTo(check.snp.leading).offset(-KQSpace.x12)
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
             $0.top.equalToSuperview().offset(KQSpace.x12).priority(.low)
             $0.centerY.equalToSuperview()
@@ -275,8 +269,9 @@ final class AirChoiceRow: UIControl {
     }
 
     private func apply() {
-        mark.layer.borderColor = airCGColor(isSelected ? KQColor.ink : KQColor.lineStrong)
-        dot.isHidden = !isSelected
+        check.isHidden = !isSelected
+        titleLabel.font = isSelected ? KQFont.font(.body, weight: 600) : KQFont.font(.body)
+        titleLabel.textColor = isSelected ? KQColor.accent : KQColor.ink
         accessibilityTraits = isSelected ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
     }
 }

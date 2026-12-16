@@ -252,6 +252,12 @@ public class TransitIndexTest
             assertEquals(String.valueOf(key), texts, ids(AirRepository.transitTexts(key)));
             assertEquals(String.valueOf(key), notTaken, ids(AirRepository.transitFilesNotTaken(key)));
             assertEquals(String.valueOf(key), queued, ids(AirRepository.transitFilesQueued(key)));
+            // The delivery watchdog's: those that went (a message id), a while ago, not given up yet.
+            assertEquals(String.valueOf(key),
+                         ids(of(key).directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
+                                    .message_idGt(-1L).sent_timestampLt(100_000L).resend_countLt(2)),
+                         ids(of(key).directionInTransitEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value)
+                                    .readEq(false).message_idGt(-1L).sent_timestampLt(100_000L).resend_countLt(2)));
             // And so without the index: a profile whose step has not run reads the same.
             db.execSQL("DROP INDEX " + INDEX);
             assertEquals(texts, ids(AirRepository.transitTexts(key)));
@@ -289,8 +295,9 @@ public class TransitIndexTest
 
     /**
      * Every query of Message the app's sources build (orma.selectFromMessage() and its terms, as sorm writes them)
-     * takes the plan it took without the index; only the queries in transit write "direction + 0", which is its first
-     * column, and so only they can take it.
+     * takes the plan it took without the index, but those that write "direction + 0", its first column: our texts
+     * without a receipt, of the outbox's check, the delivery watchdog and the wakes, which take it. Only a query that
+     * writes it can.
      */
     @Test
     public void no_other_query_of_message_changes_its_plan()
@@ -304,15 +311,28 @@ public class TransitIndexTest
         }
         db.execSQL("DROP INDEX " + INDEX);
         int unchanged = 0;
+        final TreeSet<String> inTransit = new TreeSet<>();
         for (final Map.Entry<String, String> query : queries.entrySet())
         {
-            assertFalse(query.getValue(), query.getKey().contains("direction + 0"));
+            if (query.getKey().contains("direction + 0"))
+            {
+                assertTrue(query.getValue() + ": " + with.get(query.getKey()),
+                           with.get(query.getKey()).contains("USING INDEX " + INDEX + " (<expr>=? AND "
+                                                             + "TRIFA_MESSAGE_TYPE=? AND read=?)"));
+                for (final String at : query.getValue().split(", "))
+                {
+                    inTransit.add(at.replaceFirst(":\\d+$", ""));
+                }
+                continue;
+            }
             assertEquals(query.getValue() + ": " + query.getKey(), AppSchemaForTest.plan(db, query.getKey()),
                          with.get(query.getKey()));
             assertFalse(query.getValue(), with.get(query.getKey()).contains(INDEX));
             unchanged++;
         }
-        assertEquals(queries.size(), unchanged);
+        assertEquals(new TreeSet<>(List.of("MessageDeliveryWatchdog.java", "TrifaToxService.java", "WakeService.java")),
+                     inTransit);
+        assertTrue(unchanged + " unchanged", unchanged >= 60);
     }
 
     private static final Pattern START = Pattern.compile("selectFromMessage\\(\\)");
@@ -364,7 +384,7 @@ public class TransitIndexTest
                 {
                     final String sql = sql(query, count);
                     final int line = text.substring(0, start.start()).split("\n", -1).length;
-                    queries.putIfAbsent(sql, file.getName() + ":" + line);
+                    queries.merge(sql, file.getName() + ":" + line, (one, other) -> one + ", " + other);
                 }
             }
         }

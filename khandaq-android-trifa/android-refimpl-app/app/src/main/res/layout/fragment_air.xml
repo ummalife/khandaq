@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The phone's main screen, "Air" (design/redesign/02-plan.md, screens 1 and 2): you and your node,
-    settings and "+", the command line, the filter pills, then one list of requests, people, groups
-    and saved messages. While the command line is in use the "you" row folds away and "Cancel" comes in.
+    The phone's main screen, "Air" (design/redesign/02-plan.md, screens 1 and 2): the top bar (the Khandaq
+    mark, your photo and Compose), the command line, the filter pills, then one list of requests, people,
+    groups and saved messages. While the command line is in use the top bar folds away and "Cancel" comes in.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/air_root"
@@ -19,111 +19,78 @@
         android:background="?attr/kqSurface"
         android:orientation="vertical">
 
-        <FrameLayout
+        <!-- KHANDAQ (redesign v2, the kit's Chats: .word): the Khandaq mark and word at the start, then Lock while
+             a PIN lock is on, your photo with the dot of your node (My profile) and Compose (the create sheet).
+             Settings is a tab of its own; your name and the state of your node stand on the profile card at the
+             top of it (E4). -->
+        <LinearLayout
             android:id="@+id/air_top_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_4">
+            android:layout_marginTop="@dimen/kq_space_4"
+            android:gravity="center_vertical"
+            android:minHeight="@dimen/kq_size_bar_android"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingEnd="@dimen/kq_space_8">
 
-            <LinearLayout
-                android:id="@+id/air_you"
-                android:layout_width="wrap_content"
+            <ImageView
+                android:id="@+id/air_brand_mark"
+                android:layout_width="@dimen/air_brand_mark_width"
+                android:layout_height="@dimen/air_brand_mark_height"
+                android:importantForAccessibility="no"
+                android:src="@drawable/kq_brand_mark" />
+
+            <!-- The word is the brand, drawn at its own size whatever the text size, as the wordmark of the
+                 other screens is a picture; TalkBack reads it as the heading of the screen. -->
+            <TextView
+                android:id="@+id/air_brand_word"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_gravity="start|center_vertical"
-                android:layout_marginStart="@dimen/kq_space_16"
-                android:layout_marginEnd="112dp"
+                android:layout_marginStart="@dimen/kq_space_10"
+                android:layout_weight="1"
+                android:accessibilityHeading="true"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.Wordmark"
+                android:textColor="?attr/kqInk"
+                android:textDirection="ltr" />
+
+            <!-- KHANDAQ (task 18, A4): Lock by hand, shown while a PIN lock is on (AirFragment.bindLock). -->
+            <ImageButton
+                android:id="@+id/air_lock"
+                style="@style/Widget.KQ.Air.IconButton"
+                android:contentDescription="@string/air_lock_now"
+                android:src="@drawable/kq_ic_lock"
+                android:visibility="gone" />
+
+            <!-- Your photo, the dot on it while your node is online; it opens My profile, and TalkBack has the
+                 Network screen as one of its actions. -->
+            <FrameLayout
+                android:id="@+id/air_you"
+                android:layout_width="@dimen/kq_size_target_android"
+                android:layout_height="@dimen/kq_size_target_android"
                 android:background="@drawable/air_bg_icon_button"
                 android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:orientation="horizontal">
+                android:focusable="true">
 
                 <com.zoffcc.applications.trifa.AirTileView
                     android:id="@+id/air_you_tile"
-                    android:layout_width="@dimen/kq_size_tile_phone"
-                    android:layout_height="@dimen/kq_size_tile_phone"
+                    android:layout_width="@dimen/kq_size_tile_header"
+                    android:layout_height="@dimen/kq_size_tile_header"
+                    android:layout_gravity="center"
                     android:importantForAccessibility="no" />
+            </FrameLayout>
 
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_10"
-                    android:importantForAccessibility="noHideDescendants"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/air_you_name"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                        android:textColor="?attr/kqInk" />
-
-                    <!-- The state of our node in words, a target of its own: a tap opens the Network screen (E4);
-                         the tile and the name open You. TalkBack reaches it as an action of the "you" block.
-                         A small control, not a finger high: centred in 48dp, the words sat a finger below the
-                         name and the column outgrew the tile (a tester on Android 16, 0.2.65); iOS keeps them
-                         2pt apart. -->
-                    <LinearLayout
-                        android:id="@+id/air_net_row"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/air_bg_icon_button"
-                        android:clickable="true"
-                        android:gravity="center_vertical"
-                        android:minHeight="@dimen/kq_size_control_small"
-                        android:orientation="horizontal"
-                        android:paddingEnd="@dimen/kq_space_8">
-
-                        <View
-                            android:id="@+id/air_net_dot"
-                            android:layout_width="@dimen/kq_size_dot"
-                            android:layout_height="@dimen/kq_size_dot"
-                            android:background="@drawable/air_bg_dot" />
-
-                        <TextView
-                            android:id="@+id/air_net_text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="@dimen/kq_space_6"
-                            android:maxLines="1"
-                            android:textAppearance="@style/TextAppearance.KQ.Caption"
-                            android:textColor="?attr/kqInk2" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="end|center_vertical"
-                android:layout_marginEnd="@dimen/kq_space_8"
-                android:orientation="horizontal">
-
-                <!-- KHANDAQ (task 18, A4): Lock by hand, shown while a PIN lock is on (AirFragment.bindLock). -->
-                <ImageButton
-                    android:id="@+id/air_lock"
-                    style="@style/Widget.KQ.Air.IconButton"
-                    android:contentDescription="@string/air_lock_now"
-                    android:src="@drawable/kq_ic_lock"
-                    android:visibility="gone" />
-
-                <ImageButton
-                    android:id="@+id/air_settings"
-                    style="@style/Widget.KQ.Air.IconButton"
-                    android:contentDescription="@string/tab_settings"
-                    android:src="@drawable/kq_ic_settings" />
-
-                <ImageButton
-                    android:id="@+id/air_create"
-                    style="@style/Widget.KQ.Air.IconButton"
-                    android:contentDescription="@string/air_create"
-                    android:src="@drawable/kq_ic_plus" />
-            </LinearLayout>
-        </FrameLayout>
+            <ImageButton
+                android:id="@+id/air_create"
+                style="@style/Widget.KQ.Air.IconButton"
+                android:contentDescription="@string/air_create"
+                android:src="@drawable/kq_ic_square_pen"
+                android:tint="?attr/kqAccent" />
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/air_command_row"

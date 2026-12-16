@@ -100,9 +100,6 @@ public class AirFragment extends Fragment
     private View topRow;
     private View you;
     private AirTileView youTile;
-    private TextView youName;
-    private View netDot;
-    private TextView netText;
     private EditText command;
     private ImageButton commandClear;
     /**
@@ -216,9 +213,6 @@ public class AirFragment extends Fragment
         topRow = root.findViewById(R.id.air_top_row);
         you = root.findViewById(R.id.air_you);
         youTile = root.findViewById(R.id.air_you_tile);
-        youName = root.findViewById(R.id.air_you_name);
-        netDot = root.findViewById(R.id.air_net_dot);
-        netText = root.findViewById(R.id.air_net_text);
         command = root.findViewById(R.id.air_command);
         // At the largest font the hint does not fit on its line: it ends in an ellipsis, not after a word.
         AirUi.fitHint(command, R.string.air_command_placeholder);
@@ -247,21 +241,15 @@ public class AirFragment extends Fragment
                 activity.open_profile_activity();
             }
         });
-        // KHANDAQ (redesign, E4): the line under the name opens the state of our node in words.
-        root.findViewById(R.id.air_net_row).setOnClickListener(v -> AirNetworkActivity.open(requireContext()));
+        // KHANDAQ (redesign, E4): the state of our node in words. Since the top bar of redesign v2 its line stands on
+        // the profile card of Settings; here TalkBack keeps it as an action of your photo, and the band at the top
+        // opens it while the node is not online.
         ViewCompat.addAccessibilityAction(you, getString(R.string.air_settings_network), (view, arguments) -> {
             AirNetworkActivity.open(requireContext());
             return true;
         });
-        root.findViewById(R.id.air_settings).setOnClickListener(v -> {
-            final MainActivity activity = mainActivity();
-            if (activity != null)
-            {
-                activity.open_settings_screen();
-            }
-        });
         root.findViewById(R.id.air_create).setOnClickListener(v -> showCreateSheet());
-        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.1): Lock, by hand, beside Settings.
+        // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.1): Lock, by hand, beside your photo.
         root.findViewById(R.id.air_lock).setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (activity != null)
@@ -607,7 +595,6 @@ public class AirFragment extends Fragment
         final boolean photoChanged = !Objects.equals(current.selfPhoto, boundPhoto);
         if (nameChanged || photoChanged)
         {
-            youName.setText(name);
             youTile.bind(AirTileView.Kind.ME, name, 0);
             if (current.selfPhoto != null)
             {
@@ -635,7 +622,8 @@ public class AirFragment extends Fragment
         final AirModel.NetworkState network = current.network;
         if (network != boundNetwork)
         {
-            bindNetwork(context, network, boundNetwork != null);
+            // KHANDAQ (redesign v2, the kit's top bar): the dot on your photo while your node is online.
+            youTile.setPresence(network.isOnline(), AirUi.color(context, R.color.kq_surface), boundNetwork != null);
             boundNetwork = network;
         }
         if (nameChanged || network != boundDescriptionNetwork)
@@ -643,48 +631,6 @@ public class AirFragment extends Fragment
             you.setContentDescription(getString(R.string.air_you) + ", " + name + ", "
                                       + AirUi.networkText(context, network));
             boundDescriptionNetwork = network;
-        }
-    }
-
-    private void bindNetwork(final Context context, final AirModel.NetworkState network, final boolean animated)
-    {
-        final String words = AirUi.networkText(context, network);
-        final int dotColor;
-        final int textColor;
-        switch (network)
-        {
-            case DIRECT:
-            case RELAY:
-                dotColor = R.color.kq_live;
-                textColor = R.color.kq_ink_2;
-                break;
-            case OFFLINE:
-                dotColor = R.color.kq_danger;
-                textColor = R.color.kq_danger;
-                break;
-            case CONNECTING:
-            default:
-                dotColor = R.color.kq_ink_3;
-                textColor = R.color.kq_ink_2;
-                break;
-        }
-        ViewCompat.setBackgroundTintList(netDot, ColorStateList.valueOf(AirUi.color(context, dotColor)));
-        netText.animate().cancel();
-        if (animated && !AirUi.reducedMotion() && netText.isLaidOut())
-        {
-            // The words change with a cross-fade; the dot just takes its new colour.
-            final long half = AirUi.duration(context, R.integer.kq_dur_state) / 2;
-            netText.animate().alpha(0f).setDuration(half).setInterpolator(easeOut).withEndAction(() -> {
-                netText.setText(words);
-                netText.setTextColor(AirUi.color(context, textColor));
-                netText.animate().alpha(1f).setDuration(half).setInterpolator(easeOut).start();
-            }).start();
-        }
-        else
-        {
-            netText.setAlpha(1f);
-            netText.setText(words);
-            netText.setTextColor(AirUi.color(context, textColor));
         }
     }
 

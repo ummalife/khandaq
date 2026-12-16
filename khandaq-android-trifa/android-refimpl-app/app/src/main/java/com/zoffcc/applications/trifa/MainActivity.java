@@ -10721,11 +10721,6 @@ public class MainActivity extends KqActivity
         AirNewGroupActivity.open(this, false);
     }
 
-    void open_settings_screen()
-    {
-        switchMainTab(R.id.bottom_nav_settings);
-    }
-
     /** KHANDAQ (redesign, E15): New group, with "By invitation only" chosen. */
     public void show_create_private_group(@Nullable View view)
     {

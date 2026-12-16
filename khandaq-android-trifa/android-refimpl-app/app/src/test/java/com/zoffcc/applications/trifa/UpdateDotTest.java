@@ -114,11 +114,21 @@ public class UpdateDotTest
     }
 
     @Test
-    public void isPutOnTheButtonInTheHeaderOfTheMainScreen() throws IOException
+    public void isPutOnTheSettingsTabOfTheMainScreen() throws IOException
     {
         final String flow = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/UpdateFlow.java")), StandardCharsets.UTF_8);
-        assertTrue(flow.contains("main.findViewById(R.id.air_settings)"));
+        assertTrue(flow.contains("final AirTabBar tabs = main.findViewById(R.id.air_tab_bar);"));
+        assertTrue(flow.contains("tabs.markOffer(AirTabs.Tab.SETTINGS, offer ?"));
         assertFalse("the bottom navigation is never shown", flow.contains("bottom_nav"));
+        // On the icon of the tab, the offer said by the tab, kept over a new set of tabs.
+        final String bar = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/com/zoffcc/applications/trifa/AirTabBar.java")), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(bar.contains("UpdateFlow.markSettings(pill, label.getText(), offer, AirUi.color(getContext(), "
+                                + "R.color.kq_ink),"));
+        assertTrue(bar.contains("res.getDimensionPixelSize(R.dimen.air_tabs_icon));"));
+        assertTrue(bar.contains("setContentDescription(offer == null ? null : label.getText() + \". \" + offer);"));
+        assertTrue(bar.contains("final CharSequence offer = offers.get(tab);"));
     }
 }

@@ -19,7 +19,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 import org.khandaq.messenger.R;
 
@@ -56,6 +58,8 @@ final class AirTabBar extends ViewGroup
     static final float HUGE_FROM = 1.75f;
 
     private final List<Item> items = new ArrayList<>();
+    /** What a tab has on offer (a new version on Settings, UpdateFlow), kept over a new set of tabs. */
+    private final Map<AirTabs.Tab, CharSequence> offers = new EnumMap<>(AirTabs.Tab.class);
     private final Paint rule = new Paint();
     private final float ruleWidth;
     private final int height;
@@ -114,9 +118,37 @@ final class AirTabBar extends ViewGroup
             });
             items.add(item);
             addView(item);
+            final CharSequence offer = offers.get(tab);
+            if (offer != null)
+            {
+                item.markOffer(offer);
+            }
         }
         showSelected();
         requestLayout();
+    }
+
+    /**
+     * KHANDAQ (redesign v2): a version on offer marks {@code tab} (Settings) with UpdateFlow's ink dot at the top end
+     * corner of its icon, and TalkBack says the offer after the tab's name; null takes it away.
+     */
+    void markOffer(@NonNull final AirTabs.Tab tab, @Nullable final CharSequence offer)
+    {
+        if (offer == null)
+        {
+            offers.remove(tab);
+        }
+        else
+        {
+            offers.put(tab, offer);
+        }
+        for (final Item item : items)
+        {
+            if (item.tab == tab)
+            {
+                item.markOffer(offer);
+            }
+        }
     }
 
     void setListener(@Nullable final Listener listener)
@@ -357,6 +389,18 @@ final class AirTabBar extends ViewGroup
                     info.setRoleDescription(getResources().getString(R.string.item_view_role_description));
                 }
             });
+        }
+
+        /** The dot of an offer on the icon, the offer said after the name; null takes them away. */
+        void markOffer(@Nullable final CharSequence offer)
+        {
+            final Resources res = getResources();
+            UpdateFlow.markSettings(pill, label.getText(), offer, AirUi.color(getContext(), R.color.kq_ink),
+                                    res.getDimensionPixelSize(R.dimen.kq_size_dot),
+                                    res.getDimensionPixelSize(R.dimen.air_tabs_icon));
+            // The pill is a picture TalkBack leaves out; the tab says the offer.
+            pill.setContentDescription(null);
+            setContentDescription(offer == null ? null : label.getText() + ". " + offer);
         }
 
         /** Its look while on screen or not, in the bar's size. */

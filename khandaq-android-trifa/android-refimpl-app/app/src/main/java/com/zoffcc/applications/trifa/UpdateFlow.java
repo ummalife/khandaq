@@ -8,7 +8,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.content.pm.SigningInfo;
-import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.ConnectivityManager;
@@ -516,7 +515,7 @@ final class UpdateFlow
         }
     }
 
-    /** The dot on Settings: a version is out for this copy, whatever became of its window. */
+    /** The dot on the Settings tab: a version is out for this copy, whatever became of its window. */
     private static void showDot()
     {
         final UpdateCheck c = check;
@@ -525,29 +524,22 @@ final class UpdateFlow
         {
             return;
         }
-        // The Settings button in the header of the main screen (AirFragment); the bottom navigation is never shown.
-        final View settings = main.findViewById(R.id.air_settings);
-        if (settings == null)
+        // KHANDAQ (redesign v2): the Settings tab of the main screen's tabs (AirTabBar); the old bottom navigation is
+        // never shown.
+        final AirTabBar tabs = main.findViewById(R.id.air_tab_bar);
+        if (tabs == null)
         {
             return;
         }
         final UpdatePolicy.Entry entry = c.entry();
         final boolean offer = entry != null && c.decide(false, false).action != UpdatePolicy.Action.NONE;
-        markSettings(settings, offer ? main.getString(R.string.air_update_available, entry.version) : null);
-    }
-
-    /** The dot of a version on offer on the Settings button, in ink, as on iOS; null takes it away. */
-    static void markSettings(final View settings, @Nullable final CharSequence offer)
-    {
-        final Resources res = settings.getResources();
-        markSettings(settings, res.getString(R.string.tab_settings), offer, AirUi.color(settings.getContext(),
-                                                                                         R.color.kq_ink),
-                     res.getDimensionPixelSize(R.dimen.kq_size_dot), res.getDimensionPixelSize(R.dimen.kq_size_icon));
+        tabs.markOffer(AirTabs.Tab.SETTINGS, offer ? main.getString(R.string.air_update_available, entry.version)
+                                                   : null);
     }
 
     /**
-     * The dot, side across, at the top end corner of the icon (icon across, in the middle of the button), mirrored in
-     * Arabic; offer is said after the button's name. Null takes the dot away.
+     * The dot of a version on offer, in ink, as on iOS: side across, at the top end corner of the icon (icon across,
+     * in the middle of the view), mirrored in Arabic; offer is said after the name. Null takes the dot away.
      */
     static void markSettings(final View settings, final CharSequence name, @Nullable final CharSequence offer,
                              final int ink, final int side, final int icon)

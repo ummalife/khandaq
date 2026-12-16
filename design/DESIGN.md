@@ -148,10 +148,11 @@ Rules on top of the generated palette below:
 
 - **Phone.** Tabs at the bottom since the redesign v2 (the owner's decision of 16.12.2026; before it, no
   tab bar): Chats, Contacts, Calls and Settings, their labels always shown (see "Air on the phone",
-  Tabs). Chats is Air: on top the "you" block (your name and how your node reaches the network) with
-  Settings and Create until the kit's top bar takes its place (the Khandaq mark, your photo and Compose;
-  your name and the state of your node move to the profile card at the top of Settings), the command
-  line "Find a chat or paste an ID", the pills
+  Tabs). Chats is Air: on top the kit's top bar (the Khandaq mark and word, Lock while a PIN lock is on,
+  your photo with the dot of your node, opening My profile, and Compose, opening the create sheet; on
+  Android since 17.12.2026, before it the "you" block with Settings and Create), with your name and the
+  state of your node on the profile card at the top of Settings, then the command line "Find a chat or
+  paste an ID", the pills
   All, Online, In transit, Requests, Favorites; In transit and Requests carry their counts (All has a
   pill of its own since 0.2.65: without one, the list a swipe led to was a folder nobody could see; Online
   is the people online now, no groups, and has no count:
@@ -285,7 +286,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
-| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card; the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS and Android clients; on the card of Settings with the kit's top bar of Chats (Android next, then iOS) |
+| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS client; on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026, iOS next |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
 
 ### Air on the phone
@@ -1198,7 +1199,8 @@ The page about yourself, titled You until task 20. The contract is
 [docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md) (agreed 03.12.2026): the order, the widths, the QR sizes and
 the test that decodes the code the page draws. The owner's words: "You open it and half the page is a QR code."
 
-- **"My profile" opens from the "you" block** of the Air screen. On iOS your tile flies to the head of the page and
+- **"My profile" opens from the "you" block** of the Air screen (on Android since the redesign v2 from your photo
+  in the top bar of Chats and from the profile card of Settings). On iOS your tile flies to the head of the page and
   grows into your photo as it fades (transform and opacity only; with reduced motion the page fades in). Going back
   is the usual edge swipe.
 - **Who you are first:** your photo at `avatar-large` with the dot of your node, the name in `display`, and a pill

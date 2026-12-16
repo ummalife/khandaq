@@ -87,6 +87,9 @@ public class SettingsTabFragment extends Fragment
     private AirSettingRow connectionRow;
     /** The title the Connection row shows now, so the poll writes the row only when the state moves. */
     private int shownConnectionTitle = 0;
+    /** KHANDAQ (redesign v2, E4): your tile, name and node at the top of the list of sections. */
+    @Nullable
+    private AirProfileCard profileCard;
     private boolean viewGone = true;
 
     // KHANDAQ (#2): profile export/import run their own SAF pickers from Settings directly, so the
@@ -290,6 +293,42 @@ public class SettingsTabFragment extends Fragment
         // (design/DESIGN.md, "Settings on the phone"); Help and About on a plate of their own, as on iOS, and
         // Debugging only in a debug build. The language is a row of this list, after Appearance, as on every
         // client, and stands in no section.
+        // KHANDAQ (redesign v2, the kit's Settings): the profile card first, where your name and the state of your
+        // node stand since the top bar of Chats took their place (E4).
+        profileCard = AirProfileCard.inflate(LayoutInflater.from(context), column, new AirProfileCard.Actions()
+        {
+            @Override
+            public void openProfile()
+            {
+                final Activity activity = getActivity();
+                if (activity instanceof MainActivity)
+                {
+                    ((MainActivity) activity).open_profile_activity();
+                }
+            }
+
+            @Override
+            public void openNetwork()
+            {
+                AirNetworkActivity.open(requireContext());
+            }
+
+            @Override
+            public void showQr()
+            {
+                // The code full screen, as My profile shows it (task 20, D2).
+                final Activity activity = getActivity();
+                final String id = ProfileContentFragment.myIdNow();
+                if (activity != null && id != null)
+                {
+                    final String own = TRIFAGlobals.global_my_name;
+                    AirQrFullScreen.show(activity, OwnLink.of(id, own), own);
+                }
+            }
+        });
+        showProfileCard(false);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, profileCard.view()));
+
         final List<View> tasks = new ArrayList<>();
         final List<View> help = new ArrayList<>();
         AirSettingRow debugging = null;
@@ -943,19 +982,40 @@ public class SettingsTabFragment extends Fragment
         @Override
         public void run()
         {
-            if (connectionRow == null || !isAdded())
+            if (!isAdded())
             {
                 return;
             }
-            final int title = AirNetworkActivity.titleOf(AirNetworkActivity.stateNow());
-            if (title != shownConnectionTitle)
+            showProfileCard(true);
+            if (connectionRow != null)
             {
-                shownConnectionTitle = title;
-                connectionRow.setValue(getString(title));
+                final int title = AirNetworkActivity.titleOf(AirNetworkActivity.stateNow());
+                if (title != shownConnectionTitle)
+                {
+                    shownConnectionTitle = title;
+                    connectionRow.setValue(getString(title));
+                }
             }
             connectionHandler.postDelayed(this, AirNetworkActivity.POLL_MS);
         }
     };
+
+    /**
+     * The profile card from what the list of chats holds in memory (your name cleaned and your photo, worked out off
+     * the main thread by AirRepository) and the state of the node as the Network screen reads it: no database read.
+     */
+    private void showProfileCard(final boolean animated)
+    {
+        final AirProfileCard card = profileCard;
+        if (card == null)
+        {
+            return;
+        }
+        final AirRepository.Data data = AirRepository.snapshot();
+        final String name = data.loaded ? data.selfName : NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
+        card.bind(name, data.loaded ? data.selfPhoto : null, AirNetworkActivity.stateNow(),
+                  ProfileContentFragment.myIdNow() != null, animated);
+    }
 
     @Override
     public void onDestroyView()
@@ -965,6 +1025,7 @@ public class SettingsTabFragment extends Fragment
         AirBlockList.removeListener(this);
         dropSectionRows();
         appearanceRow = null;
+        profileCard = null;
         settingsContent = null;
         sectionScreen = null;
         sectionTop = null;

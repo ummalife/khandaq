@@ -30,6 +30,14 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
         <item name="fontFamily">@font/ibm_plex_sans_medium</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the word Khandaq in the top bar of Chats, the kit's .word: 26, the heaviest weight of
+         the Latin face in every language (the word is Latin), letters drawn together by 0.05 em. -->
+    <style name="TextAppearance.KQ.Air.Wordmark" parent="TextAppearance.KQ.Display">
+        <item name="android:textSize">@dimen/air_brand_word</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:letterSpacing">-0.05</item>
+    </style>
     <!-- KHANDAQ (redesign v2): the kit's counter, 12 semibold (font.android-role time, its weight). -->
     <style name="TextAppearance.KQ.Air.CountStrong" parent="TextAppearance.KQ.Time">
         <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>

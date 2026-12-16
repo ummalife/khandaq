@@ -1044,7 +1044,7 @@ public class ProfileContentFragment extends Fragment
 
     /** Our Tox ID, or null while Tox is not up (before the start, or during a logout). */
     @Nullable
-    private static String myIdNow()
+    static String myIdNow()
     {
         if (!is_tox_started || TrifaToxService.manually_logged_out)
         {

@@ -1102,22 +1102,51 @@ final class AirRepository
     {
         final Map<String, Map<Long, Message>> byKey = new HashMap<>();
         // Text without a receipt, whether toxcore has taken it or not: it waits for the person.
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
-                .limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, transitTexts(null).limit(TRANSIT_ROWS_MAX).toList());
         // Files the other side has not accepted yet, and files still queued behind another transfer.
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).stateEq(TOX_FILE_CONTROL_PAUSE.value)
-                .ft_acceptedEq(false).limit(TRANSIT_ROWS_MAX).toList());
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).ft_outgoing_queuedEq(true)
-                .stateNotEq(TOX_FILE_CONTROL_CANCEL.value).limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, transitFilesNotTaken(null).limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, transitFilesQueued(null).limit(TRANSIT_ROWS_MAX).toList());
         final Map<String, Integer> counts = new HashMap<>();
         for (final Map.Entry<String, Map<Long, Message>> entry : byKey.entrySet())
         {
             counts.put(entry.getKey(), directTransitEntries(context, new ArrayList<>(entry.getValue().values())));
         }
         return counts;
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" behind the database's lock): the queries of our
+     * messages in transit, of the person {@code key} or of every person (null), for the chat list's counts and a chat's
+     * tray. Their terms are those only index_transit_on_Message (MainActivity, schema 10256) serves, so they read the
+     * rows in transit and not nearly all of Message, as the indexes of TRIFA_MESSAGE_TYPE and ft_accepted had them do
+     * (sorm Message.directionInTransitEq). Texts without a receipt, whether toxcore has taken them or not.
+     */
+    static Message transitTexts(@Nullable final String key)
+    {
+        return messagesOf(key).directionInTransitEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false);
+    }
+
+    /** Files the other side has not accepted yet; see {@link #transitTexts}. */
+    static Message transitFilesNotTaken(@Nullable final String key)
+    {
+        return messagesOf(key).directionInTransitEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value)
+                .stateInTransitEq(TOX_FILE_CONTROL_PAUSE.value).ft_acceptedInTransitEq(false);
+    }
+
+    /**
+     * Files still queued behind another transfer. Its query is as it was: the index of ft_outgoing_queued, which holds
+     * only the queued ones, serves it.
+     */
+    static Message transitFilesQueued(@Nullable final String key)
+    {
+        return messagesOf(key).directionEq(1).TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).ft_outgoing_queuedEq(true)
+                .stateNotEq(TOX_FILE_CONTROL_CANCEL.value);
+    }
+
+    private static Message messagesOf(@Nullable final String key)
+    {
+        final Message query = TrifaToxService.orma.selectFromMessage();
+        return key == null ? query : query.tox_friendpubkeyEq(key);
     }
 
     private static void collectDirectTransit(final Map<String, Map<Long, Message>> byKey, final List<Message> rows)
@@ -1290,15 +1319,10 @@ final class AirRepository
     static List<Message> directTransitRows(final String key)
     {
         final Map<String, Map<Long, Message>> byKey = new HashMap<>();
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_TYPE_TEXT.value).readEq(false)
-                .orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX).toList());
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).stateEq(TOX_FILE_CONTROL_PAUSE.value)
-                .ft_acceptedEq(false).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX).toList());
-        collectDirectTransit(byKey, TrifaToxService.orma.selectFromMessage().tox_friendpubkeyEq(key).directionEq(1)
-                .TRIFA_MESSAGE_TYPEEq(TRIFA_MSG_FILE.value).ft_outgoing_queuedEq(true)
-                .stateNotEq(TOX_FILE_CONTROL_CANCEL.value).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX)
+        collectDirectTransit(byKey, transitTexts(key).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX).toList());
+        collectDirectTransit(byKey, transitFilesNotTaken(key).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX)
+                .toList());
+        collectDirectTransit(byKey, transitFilesQueued(key).orderBySent_timestampDesc().limit(TRANSIT_ROWS_MAX)
                 .toList());
         final Map<Long, Message> ofPerson = byKey.get(key.toUpperCase(Locale.ROOT));
         return (ofPerson == null) ? new ArrayList<>() : new ArrayList<>(ofPerson.values());

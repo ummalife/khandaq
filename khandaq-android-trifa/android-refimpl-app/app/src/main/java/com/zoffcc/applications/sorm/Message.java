@@ -1442,6 +1442,36 @@ public class Message
         return this;
     }
 
+    // KHANDAQ (ANR, 16.12.2026): the terms of the queries of our messages in transit (AirRepository.transitTexts and
+    // the two of files), which only index_transit_on_Message (MainActivity, schema 10256) serves: its first column is
+    // "direction + 0", which no other query writes, so no other query's plan changes with it, and the "+" before state
+    // and ft_accepted keeps their own indexes, each of nearly the whole table, from being taken instead of it. The rows
+    // are those of directionEq, stateEq and ft_acceptedEq: a stored integer compares the same either way, and a
+    // database without the index (its step not run) gives them all the same.
+    public Message directionInTransitEq(int direction)
+    {
+        this.sql_where = this.sql_where + " and direction + 0=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, direction));
+        bind_where_count++;
+        return this;
+    }
+
+    public Message stateInTransitEq(int state)
+    {
+        this.sql_where = this.sql_where + " and +state=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Int, state));
+        bind_where_count++;
+        return this;
+    }
+
+    public Message ft_acceptedInTransitEq(boolean ft_accepted)
+    {
+        this.sql_where = this.sql_where + " and +ft_accepted=?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";
+        bind_where_vars.add(new OrmaBindvar(BINDVAR_TYPE_Boolean, ft_accepted));
+        bind_where_count++;
+        return this;
+    }
+
     public Message directionNotEq(int direction)
     {
         this.sql_where = this.sql_where + " and direction<>?" + (BINDVAR_OFFSET_WHERE + bind_where_count) + " ";

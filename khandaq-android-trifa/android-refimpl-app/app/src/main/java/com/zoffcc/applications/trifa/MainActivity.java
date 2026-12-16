@@ -353,7 +353,7 @@ public class MainActivity extends KqActivity
     final static boolean NDK_STDOUT_LOGGING = false; // set "false" for release builds
     final static boolean DEBUG_BATTERY_OPTIMIZATION_LOGGING = false;  // set "false" for release builds
     final static boolean INSANE_TRACE_LOGGING = false; // set "false" for release builds
-    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10255; // increase for database schema changes
+    final static int ORMA_CURRENT_DB_SCHEMA_VERSION = 10256; // increase for database schema changes
     final static boolean DB_ENCRYPT = true; // set "true" always!
     final static boolean VFS_ENCRYPT = true; // set "true" always!
     final static boolean AEC_DEBUG_DUMP = false; // set "false" for release builds
@@ -2903,6 +2903,14 @@ public class MainActivity extends KqActivity
         // file says so again once the founder is in the group, as the live role is asked first.
         if (new_version == 10255) {
             run_multi_sql("UPDATE GroupMessage SET tox_group_peer_role = -1 WHERE TRIFA_MESSAGE_TYPE = 1 AND direction = 0 AND tox_group_peer_role = 0");
+        }
+        // KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out" behind the database's lock): our messages in
+        // transit, read at every build of the chat list and at a chat's open (AirRepository.transitTexts and the two of
+        // files), walked nearly all of Message by index_TRIFA_MESSAGE_TYPE_on_Message or index_ft_accepted_on_Message.
+        // Its first column is "direction + 0", which only those queries write: no other query's plan changes with it.
+        // Built on ProfileStore's thread, as every step: 33 ms for 50k rows, 128 ms for 200k on a Mac.
+        if (new_version == 10256) {
+            run_multi_sql("CREATE INDEX IF NOT EXISTS `index_transit_on_Message` ON `Message` (direction + 0, `TRIFA_MESSAGE_TYPE`, `read`, `tox_friendpubkey`)");
         }
     }
 

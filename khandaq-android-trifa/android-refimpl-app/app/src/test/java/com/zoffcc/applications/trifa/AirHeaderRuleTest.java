@@ -60,7 +60,7 @@ public class AirHeaderRuleTest
         assertTrue("the lock's ground runs under the clear system bars",
                    pin.contains("findViewById(android.R.id.content).setBackgroundColor(ground);"));
         for (final String kept : new String[]{"AirFirstLaunchActivity", "AirIdReadyActivity", "CheckPasswordActivity",
-                                              "AirNewContactActivity",
+                                              "AirUpdateRequiredActivity", "AirNewContactActivity",
                                               "AirNewGroupActivity",
                                               "AirNetworkActivity",
                                               "AirBlockedActivity", "AirGroupDossierActivity", "GroupInfoActivity",

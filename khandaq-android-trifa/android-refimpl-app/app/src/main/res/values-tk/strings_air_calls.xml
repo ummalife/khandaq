@@ -27,4 +27,6 @@
     <string name="air_call_line_direct">Göni baglanyşyk</string>
     <string name="air_call_line_relay">Aralykçy arkaly</string>
     <string name="air_call_line_none">Häzir baglanyşyk ýok</string>
+    <string name="air_call_outgoing">Çykýan jaň</string>
+    <string name="air_calls_empty">Entek jaň ýok</string>
 </resources>

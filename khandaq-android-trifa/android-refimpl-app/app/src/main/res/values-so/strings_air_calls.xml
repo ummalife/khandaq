@@ -27,4 +27,6 @@
     <string name="air_call_line_direct">Xiriir toos ah</string>
     <string name="air_call_line_relay">Iyadoo gudbiye la marayo</string>
     <string name="air_call_line_none">Hadda xiriir ma jiro</string>
+    <string name="air_call_outgoing">Wicitaan baxaya</string>
+    <string name="air_calls_empty">Weli ma jiraan wicitaanno</string>
 </resources>

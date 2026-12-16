@@ -27,4 +27,6 @@
     <string name="air_call_line_direct">直接接続</string>
     <string name="air_call_line_relay">リレー経由</string>
     <string name="air_call_line_none">現在は接続なし</string>
+    <string name="air_call_outgoing">発信した通話</string>
+    <string name="air_calls_empty">通話はまだありません</string>
 </resources>

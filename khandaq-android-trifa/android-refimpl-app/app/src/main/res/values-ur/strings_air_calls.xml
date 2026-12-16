@@ -27,4 +27,6 @@
     <string name="air_call_line_direct">براہ راست کنکشن</string>
     <string name="air_call_line_relay">ریلے کے ذریعے</string>
     <string name="air_call_line_none">ابھی کوئی کنکشن نہیں</string>
+    <string name="air_call_outgoing">جانے والی کال</string>
+    <string name="air_calls_empty">ابھی کوئی کال نہیں</string>
 </resources>

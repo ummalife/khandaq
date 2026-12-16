@@ -27,4 +27,6 @@
     <string name="air_call_line_direct">直连</string>
     <string name="air_call_line_relay">经中继连接</string>
     <string name="air_call_line_none">当前没有连接</string>
+    <string name="air_call_outgoing">呼出通话</string>
+    <string name="air_calls_empty">暂无通话</string>
 </resources>

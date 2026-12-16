@@ -644,14 +644,20 @@ public class GroupMessageListActivity extends KqActivity
         {
             if (!restored_shared_text && (group_id != null) && (!group_id.equals("-1")))
             {
-                final String draft = ChatDraftHelper.load_group_draft(group_id);
-                if ((draft != null) && (!draft.isEmpty()))
+                // KHANDAQ (ANR, 16.12.2026): from memory, or read on the drafts' writer while the main thread waits a
+                // moment at most; one read later comes in once it is (take_late_draft).
+                final ChatDraftHelper.Draft kept = ChatDraftHelper.open_group(group_id, this::take_late_draft);
+                if (kept != null)
                 {
-                    ml_new_group_message.setText(draft);
-                    // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
-                    ml_new_group_message.setSelection(Math.min(draft.length(), ml_new_group_message.length()));
+                    final String draft = kept.text;
+                    if ((draft != null) && (!draft.isEmpty()))
+                    {
+                        ml_new_group_message.setText(draft);
+                        // KHANDAQ (task 27): the field may keep less of a draft than it held (KhandaqEmojiShown).
+                        ml_new_group_message.setSelection(Math.min(draft.length(), ml_new_group_message.length()));
+                    }
+                    draft_reply = kept.reply;
                 }
-                draft_reply = ChatDraftHelper.load_group_reply(group_id);
             }
         }
         catch (Exception ignored)
@@ -1353,6 +1359,28 @@ public class GroupMessageListActivity extends KqActivity
         open_dossier_if_asked(getIntent());
         oncreate_finished = true;
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the group's draft read after its open drew (ChatDraftHelper.open_group). It comes in
+     * as at the open while the field is still empty; its reply only while the bar is this screen's with none begun.
+     */
+    private void take_late_draft(final ChatDraftHelper.Draft kept)
+    {
+        if (isDestroyed() || (ml_new_group_message == null) || (ml_new_group_message.length() > 0))
+        {
+            return;
+        }
+        final String draft = kept.text;
+        if ((draft != null) && (!draft.isEmpty()))
+        {
+            ml_new_group_message.setText(draft);
+            ml_new_group_message.setSelection(Math.min(draft.length(), ml_new_group_message.length()));
+        }
+        if ((kept.reply != null) && ChatReplyPreviewController.waitsEmptyFor(ml_new_group_message))
+        {
+            ChatReplyPreviewController.restoreReply(this, kept.reply);
+        }
     }
 
     /**

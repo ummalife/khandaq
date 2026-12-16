@@ -3,10 +3,22 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Log;
+
+import com.zoffcc.applications.sorm.OrmaDatabase;
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 import androidx.annotation.Nullable;
 
@@ -17,14 +29,92 @@ import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 
 final class ChatDraftHelper
 {
+    private static final String TAG = "trifa.ChatDraftHelper";
     private static final String DRAFT_KEY_FRIEND_PREFIX = "draft_f_";
     private static final String DRAFT_KEY_GROUP_PREFIX = "draft_g_";
     // KHANDAQ (inbox #99): the message the draft of a chat answers, kept beside its words.
     private static final String DRAFT_REPLY_KEY_FRIEND_PREFIX = "draft_reply_f_";
     private static final String DRAFT_REPLY_KEY_GROUP_PREFIX = "draft_reply_g_";
+    /** Every key above, as sorm's LIKE takes it (ESCAPE '\'): its "_" is no wildcard. */
+    private static final String DRAFT_KEYS_LIKE = "draft\\_%";
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026; Play: "Input dispatching timed out"): how long a chat's open waits on the main thread
+     * for its draft at most, when the draft is not in memory yet and is read on {@link #WRITER}.
+     */
+    static final long FIRST_DRAFT_WAIT_MS = 100L;
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): the drafts of the open profile are kept in memory. A chat's open read its draft and
+     * the reply it answers on the main thread (g_opts, twice), and its leave wrote both there (an INSERT or a DELETE
+     * each, also for a field left empty); the database's one connection made each of them wait for any long write.
+     * They are read once on WRITER now (read_all, from the profile's start), a change is kept here at once and written
+     * on WRITER, in the order made.
+     */
+    private static final Object LOCK = new Object();
+    /** A draft's key to its value, "" for a key known to have none; of the database in {@link #source}. */
+    private static final HashMap<String, String> kept = new HashMap<>();
+    /** The database {@link #kept} is of: another profile opens another one, and what was kept goes. */
+    private static Object source = null;
+    /** Every draft of {@link #source} is in {@link #kept}: a key it does not have has none. */
+    private static boolean all_read = false;
+    /**
+     * The chats that opened before their draft was read, each with the open that waits (the last one, the screen made
+     * again): a leave with nothing of their own keeps what is stored.
+     */
+    private static final HashMap<String, Object> waiting = new HashMap<>();
+    /** One writer: the changes land in the order they were made, and a read on it comes after those made before. */
+    static final Executor WRITER = Executors.newSingleThreadExecutor(runnable -> {
+        final Thread thread = new Thread(runnable, "kq-drafts");
+        thread.setDaemon(true);
+        return thread;
+    });
+    /** Made at the first open that waits: a unit test without Android loads this class too. */
+    private static Handler main = null;
 
     private ChatDraftHelper()
     {
+    }
+
+    /** A chat's draft as its screen takes it back: the words and the reply they answer, each null for none. */
+    static final class Draft
+    {
+        static final Draft NONE = new Draft(null, null);
+
+        @Nullable
+        final String text;
+        @Nullable
+        final MessageReplyHelper.ReplyMeta reply;
+
+        Draft(@Nullable final String text, @Nullable final MessageReplyHelper.ReplyMeta reply)
+        {
+            this.text = text;
+            this.reply = reply;
+        }
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): a chat's draft for its screen's open, on the main thread, which asks the database
+     * nothing for it. Kept in memory, it is given at once; else it is read on WRITER, and the main thread waits
+     * FIRST_DRAFT_WAIT_MS for it at most. Null when the read ends later: {@code late} gets the draft on the main thread
+     * once it is read, unless the chat was left with words or a reply of its own, or its draft cleared, before.
+     */
+    @Nullable
+    static Draft open_friend(final String friend_pubkey, final Consumer<Draft> late)
+    {
+        return open(draft_key_for_friend(friend_pubkey), reply_key_for_friend(friend_pubkey), late);
+    }
+
+    @Nullable
+    static Draft open_group(final String group_identifier, final Consumer<Draft> late)
+    {
+        return open(draft_key_for_group(group_identifier), reply_key_for_group(group_identifier), late);
+    }
+
+    /** KHANDAQ (ANR, 16.12.2026): reads the open profile's drafts into memory on WRITER, before a chat opens. */
+    static void read_all_later()
+    {
+        WRITER.execute(ChatDraftHelper::read_all);
     }
 
     /**
@@ -34,12 +124,12 @@ final class ChatDraftHelper
      */
     static void save_friend_reply(final String friend_pubkey, @Nullable final MessageReplyHelper.ReplyMeta reply)
     {
-        save_reply(reply_key_for_friend(friend_pubkey), reply);
+        save_reply(reply_key_for_friend(friend_pubkey), draft_key_for_friend(friend_pubkey), reply);
     }
 
     static void save_group_reply(final String group_identifier, @Nullable final MessageReplyHelper.ReplyMeta reply)
     {
-        save_reply(reply_key_for_group(group_identifier), reply);
+        save_reply(reply_key_for_group(group_identifier), draft_key_for_group(group_identifier), reply);
     }
 
     @Nullable
@@ -142,14 +232,14 @@ final class ChatDraftHelper
 
     static void clear_friend_draft(final String friend_pubkey)
     {
-        del_g_opts(draft_key_for_friend(friend_pubkey));
+        clear_draft(draft_key_for_friend(friend_pubkey));
         // KHANDAQ (inbox #99): and the message the draft answered.
         save_friend_reply(friend_pubkey, null);
     }
 
     static void clear_group_draft(final String group_identifier)
     {
-        del_g_opts(draft_key_for_group(group_identifier));
+        clear_draft(draft_key_for_group(group_identifier));
         // KHANDAQ (inbox #99): and the message the draft answered.
         save_group_reply(group_identifier, null);
     }
@@ -181,12 +271,56 @@ final class ChatDraftHelper
         final String normalized = normalize_chat_input_text(text);
         if (TextUtils.isEmpty(normalized))
         {
-            del_g_opts(key);
+            // KHANDAQ (ANR, 16.12.2026): a chat left before its draft was read keeps the draft it did not show.
+            if (still_waited(key))
+            {
+                return;
+            }
+            write(key, null);
         }
         else
         {
-            set_g_opts(key, normalized);
+            // Words of the chat's own: the draft read late does not come in over them.
+            stop_waiting(key);
+            write(key, normalized);
         }
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): a draft a backup brings (AndroidBackupImport), written at once on the import's own
+     * thread into the database it builds. The import closes that database when it ends: a change left to WRITER could
+     * find another one open, or none, and be lost.
+     */
+    static void restore_friend_draft(final String friend_pubkey, final String text)
+    {
+        restore_draft(draft_key_for_friend(friend_pubkey), text);
+    }
+
+    static void restore_group_draft(final String group_identifier, final String text)
+    {
+        restore_draft(draft_key_for_group(group_identifier), text);
+    }
+
+    private static void restore_draft(final String key, final String text)
+    {
+        final String normalized = normalize_chat_input_text(text);
+        if (TextUtils.isEmpty(key) || TextUtils.isEmpty(normalized))
+        {
+            // The database is new: there is nothing to remove.
+            return;
+        }
+        set_g_opts(key, normalized);
+    }
+
+    private static void clear_draft(final String key)
+    {
+        if (TextUtils.isEmpty(key))
+        {
+            return;
+        }
+        // Cleared (sent, the contact removed): the draft read late does not come back either.
+        stop_waiting(key);
+        write(key, null);
     }
 
     private static String load_draft(final String key)
@@ -196,13 +330,7 @@ final class ChatDraftHelper
             return null;
         }
 
-        final String value = get_g_opts(key);
-        if (TextUtils.isEmpty(value))
-        {
-            return null;
-        }
-
-        return value;
+        return value_of(key);
     }
 
     private static String draft_key_for_friend(final String friend_pubkey)
@@ -225,21 +353,28 @@ final class ChatDraftHelper
         return DRAFT_KEY_GROUP_PREFIX + group_identifier.toLowerCase();
     }
 
-    private static void save_reply(final String key, @Nullable final MessageReplyHelper.ReplyMeta reply)
+    private static void save_reply(final String key, final String textKey,
+                                   @Nullable final MessageReplyHelper.ReplyMeta reply)
     {
         if (TextUtils.isEmpty(key))
         {
             return;
         }
 
-        final String kept = encode_reply(reply);
-        if (kept == null)
+        final String encoded = encode_reply(reply);
+        if (encoded == null)
         {
-            del_g_opts(key);
+            // KHANDAQ (ANR, 16.12.2026): as the words (save_draft).
+            if (still_waited(textKey))
+            {
+                return;
+            }
+            write(key, null);
         }
         else
         {
-            set_g_opts(key, kept);
+            stop_waiting(textKey);
+            write(key, encoded);
         }
     }
 
@@ -251,7 +386,268 @@ final class ChatDraftHelper
             return null;
         }
 
-        return decode_reply(get_g_opts(key));
+        return decode_reply(value_of(key));
+    }
+
+    @Nullable
+    private static Draft open(final String textKey, final String replyKey, final Consumer<Draft> late)
+    {
+        if (TextUtils.isEmpty(textKey))
+        {
+            return Draft.NONE;
+        }
+        final Draft known = known(textKey, replyKey);
+        if (known != null)
+        {
+            return known;
+        }
+        final Object opened = new Object();
+        synchronized (LOCK)
+        {
+            waiting.put(textKey, opened);
+        }
+        final FirstRead<Draft> first = FirstRead.start(WRITER, () -> read_on_writer(textKey, replyKey));
+        if (first.awaitInTime(FIRST_DRAFT_WAIT_MS, main_thread(), read -> {
+            if (took(textKey, opened))
+            {
+                late.accept((read == null) ? Draft.NONE : read);
+            }
+        }))
+        {
+            took(textKey, opened);
+            final Draft read = first.value();
+            return (read == null) ? Draft.NONE : read;
+        }
+        return null;
+    }
+
+    /** The draft and its reply when memory knows both, else null; none at all while no database is open. */
+    @Nullable
+    private static Draft known(final String textKey, final String replyKey)
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        if (db == null)
+        {
+            // As get_g_opts: nothing can be read.
+            return Draft.NONE;
+        }
+        final String text;
+        final String reply;
+        synchronized (LOCK)
+        {
+            follow(db);
+            if (!all_read && !(kept.containsKey(textKey) && kept.containsKey(replyKey)))
+            {
+                return null;
+            }
+            text = kept.get(textKey);
+            reply = kept.get(replyKey);
+        }
+        return new Draft(real(text), decode_reply(real(reply)));
+    }
+
+    /** On WRITER: the draft and its reply, all of the profile's drafts read first when they were not yet. */
+    private static Draft read_on_writer(final String textKey, final String replyKey)
+    {
+        read_all();
+        final Draft known = known(textKey, replyKey);
+        if (known != null)
+        {
+            return known;
+        }
+        // read_all could not read them: the two keys alone.
+        return new Draft(value_of(textKey), decode_reply(value_of(replyKey)));
+    }
+
+    /**
+     * Reads every draft of the open profile into memory, once. On WRITER: the changes made before it have landed, and
+     * the ones made since are newer than what it reads.
+     */
+    static void read_all()
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        if (db == null)
+        {
+            return;
+        }
+        synchronized (LOCK)
+        {
+            follow(db);
+            if (all_read)
+            {
+                return;
+            }
+        }
+        final List<TRIFADatabaseGlobalsNew> rows;
+        try
+        {
+            rows = db.selectFromTRIFADatabaseGlobalsNew().keyLike(DRAFT_KEYS_LIKE).toList();
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "read_all:EE:" + e.getMessage());
+            return;
+        }
+        synchronized (LOCK)
+        {
+            if ((rows == null) || (source != db))
+            {
+                return;
+            }
+            for (final TRIFADatabaseGlobalsNew row : rows)
+            {
+                if ((row != null) && is_draft_key(row.key))
+                {
+                    // A change kept since the read began is newer than the row.
+                    kept.putIfAbsent(row.key, (row.value == null) ? "" : row.value);
+                }
+            }
+            all_read = true;
+        }
+    }
+
+    /**
+     * A draft key's value: from memory once known. Before all drafts are read, a key not known yet is read on the
+     * caller's thread, once: a chat list's row may ask before read_all has run.
+     */
+    @Nullable
+    private static String value_of(final String key)
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        if (db == null)
+        {
+            return null;
+        }
+        synchronized (LOCK)
+        {
+            follow(db);
+            if (all_read || kept.containsKey(key))
+            {
+                return real(kept.get(key));
+            }
+        }
+        final String read = get_g_opts(key);
+        synchronized (LOCK)
+        {
+            if ((source != db) || (TrifaToxService.orma != db))
+            {
+                return real(read);
+            }
+            if (!all_read)
+            {
+                // A change kept since the read began is newer than it.
+                kept.putIfAbsent(key, (read == null) ? "" : read);
+            }
+            return real(kept.get(key));
+        }
+    }
+
+    /**
+     * Keeps a draft key's value in memory at once and writes it on WRITER, in the order kept; null removes it. Nothing
+     * is written when the value is the one stored: each leave of a chat with an empty field wrote a DELETE.
+     */
+    private static void write(final String key, @Nullable final String value)
+    {
+        final OrmaDatabase db = TrifaToxService.orma;
+        if (db == null)
+        {
+            // No database is open: set_g_opts and del_g_opts wrote nothing either.
+            return;
+        }
+        final String now = (value == null) ? "" : value;
+        synchronized (LOCK)
+        {
+            follow(db);
+            final String before = kept.get(key);
+            if (((before != null) || all_read) && now.equals((before == null) ? "" : before))
+            {
+                return;
+            }
+            kept.put(key, now);
+            // In the lock: changes made on two threads reach WRITER in the order they were kept.
+            WRITER.execute(() -> {
+                if (TrifaToxService.orma != db)
+                {
+                    // Another profile opened since: its database is not the one this change was made in.
+                    return;
+                }
+                if (value == null)
+                {
+                    del_g_opts(key);
+                }
+                else
+                {
+                    set_g_opts(key, value);
+                }
+            });
+        }
+    }
+
+    /** Under LOCK: what was kept goes when another database is open. */
+    private static void follow(final Object db)
+    {
+        if (source != db)
+        {
+            kept.clear();
+            waiting.clear();
+            all_read = false;
+            source = db;
+        }
+    }
+
+    /** The chat still waits for the draft its open did not get in time. */
+    private static boolean still_waited(@Nullable final String textKey)
+    {
+        synchronized (LOCK)
+        {
+            return (textKey != null) && waiting.containsKey(textKey);
+        }
+    }
+
+    /** The chat does not wait for its draft any more: what it has of its own, or nothing, is its draft now. */
+    private static void stop_waiting(@Nullable final String textKey)
+    {
+        synchronized (LOCK)
+        {
+            if (textKey != null)
+            {
+                waiting.remove(textKey);
+            }
+        }
+    }
+
+    /** The open {@code opened} of the chat still waited for its draft: it does not any more. */
+    private static boolean took(final String textKey, final Object opened)
+    {
+        synchronized (LOCK)
+        {
+            return waiting.remove(textKey, opened);
+        }
+    }
+
+    private static Executor main_thread()
+    {
+        synchronized (LOCK)
+        {
+            if (main == null)
+            {
+                main = new Handler(Looper.getMainLooper());
+            }
+            return main::post;
+        }
+    }
+
+    @Nullable
+    private static String real(@Nullable final String value)
+    {
+        return TextUtils.isEmpty(value) ? null : value;
+    }
+
+    private static boolean is_draft_key(@Nullable final String key)
+    {
+        return (key != null) && (key.startsWith(DRAFT_KEY_FRIEND_PREFIX) || key.startsWith(DRAFT_KEY_GROUP_PREFIX)
+                                 || key.startsWith(DRAFT_REPLY_KEY_FRIEND_PREFIX)
+                                 || key.startsWith(DRAFT_REPLY_KEY_GROUP_PREFIX));
     }
 
     private static String reply_key_for_friend(final String friend_pubkey)

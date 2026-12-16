@@ -324,6 +324,51 @@ else:
         failures.append("GroupMessageListFragment.java: FIRST_LOG_WAIT_MS is gone or above 200 ms; the main thread "
                         "waits that long for a database that does not answer")
 
+# ------------------------------------------- 10. a chat's draft is read and written off the main thread
+#
+# 16.12.2026: a chat's open read its draft and the reply it answers from g_opts on the main thread (ChatDraftHelper
+# load_*), and its leave wrote both there (save_* in onPause, an INSERT or a DELETE each); the database's one connection
+# made each wait for any long write. The drafts are kept in memory now and written on ChatDraftHelper.WRITER; the open
+# takes them through open_friend/open_group, which wait FIRST_DRAFT_WAIT_MS at most for a read on WRITER.
+drafts = strip_comments((TRIFA / "ChatDraftHelper.java").read_text(encoding="utf-8", errors="replace"))
+draft_open = body(drafts, r"private static Draft open\(")
+draft_write = body(drafts, r"private static void write\(")
+draft_restore = body(drafts, r"private static void restore_draft\(")
+if not draft_open or not draft_write or not draft_restore:
+    failures.append("ChatDraftHelper.java: open(), write() or restore_draft() not found - re-aim check 10")
+else:
+    if re.search(r"get_g_opts\(|set_g_opts\(|del_g_opts\(|(?<![\w.])value_of\(|(?<![\w.])read_all\(|load_draft\(|"
+                 r"load_reply\(", draft_open):
+        failures.append("ChatDraftHelper.java: open() reads the database on the main thread again: read on WRITER")
+    if "FirstRead.start(WRITER," not in draft_open or "awaitInTime(FIRST_DRAFT_WAIT_MS," not in draft_open:
+        failures.append("ChatDraftHelper.java: open() no longer reads on WRITER through FirstRead - re-aim check 10")
+    if "WRITER.execute(" not in draft_write:
+        failures.append("ChatDraftHelper.java: write() no longer writes on WRITER")
+    rest = drafts.replace(draft_write, "").replace(draft_restore, "")
+    if re.search(r"set_g_opts\(|del_g_opts\(", rest):
+        failures.append("ChatDraftHelper.java: a draft is written outside write() (and the backup's restore_draft), "
+                        "on the caller's thread: the main thread at a chat's leave")
+    wait = re.search(r"FIRST_DRAFT_WAIT_MS\s*=\s*(\d+)L?;", drafts)
+    if not wait or int(wait.group(1)) > 200:
+        failures.append("ChatDraftHelper.java: FIRST_DRAFT_WAIT_MS is gone or above 200 ms; the main thread waits "
+                        "that long for a database that does not answer")
+service = strip_comments((TRIFA / "TrifaToxService.java").read_text(encoding="utf-8", errors="replace"))
+if "ChatDraftHelper.read_all_later();" not in service:
+    failures.append("TrifaToxService.java: a profile's start no longer reads its drafts on WRITER: each chat's first "
+                    "open waits for that read, a list row reads its draft on the main thread")
+for name, opener in (("MessageListActivity.java", "ChatDraftHelper.open_friend("),
+                     ("GroupMessageListActivity.java", "ChatDraftHelper.open_group(")):
+    chat = strip_comments((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+    created = body(chat, r"protected void onCreate\(Bundle savedInstanceState\)")
+    if not created:
+        failures.append(f"{name}: onCreate() not found - re-aim check 10")
+        continue
+    if re.search(r"ChatDraftHelper\.load_|ChatDraftHelper\.has_", created):
+        failures.append(f"{name}: onCreate() reads the chat's draft on the main thread again: take it through "
+                        f"{opener.split('.')[1]}")
+    if opener not in created:
+        failures.append(f"{name}: onCreate() no longer takes its draft through {opener} - re-aim check 10")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -332,4 +377,4 @@ if failures:
 
 print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounded, audio shutdown "
       f"bounded, mention walk guarded, push registration off the database tick, first look of a chat on the "
-      f"worker, people's photos on a reader, a group's log on the load's worker")
+      f"worker, people's photos on a reader, a group's log on the load's worker, chats' drafts in memory")

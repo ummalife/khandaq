@@ -46,6 +46,11 @@ public class AirBubbleTokensTest
         token("kq_space_10", AirBubbleLayout.LINE_SIDE_DP);
         token("kq_space_4", AirBubbleLayout.LINE_VERTICAL_DP);
         token("kq_size_bubble_min", AirBubbleLayout.PICTURE_MIN_DP);
+        // A picture or a map stands space 4 in from its bubble, its corners the bubble's radius less that.
+        token("kq_space_4", AirBubbleLayout.PICTURE_INSET_DP);
+        token("kq_space_10", AirEntryMetaLayout.INSET_PICTURE_SIDE_DP);
+        assertEquals(BubbleTokens.dimension("kq_radius_bubble") - BubbleTokens.dimension("kq_space_4"),
+                     AirBubbleLayout.PICTURE_RADIUS_DP, 0f);
         // What stands under a picture keeps the padding of the bubble.
         assertEquals(AirBubbleLayout.SIDE_DP, AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
         assertEquals(AirBubbleLayout.VERTICAL_DP, AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP);

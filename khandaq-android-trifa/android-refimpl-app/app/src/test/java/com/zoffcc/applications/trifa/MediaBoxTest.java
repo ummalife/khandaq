@@ -190,8 +190,10 @@ public class MediaBoxTest
         final String entry = new String(Files.readAllBytes(new File(JAVA + "AirFileEntry.java").toPath()),
                                         StandardCharsets.UTF_8).replaceAll("\\s+", "");
         assertTrue(entry.contains("finalint[]dp=MediaBox.box(shape);"));
-        // A caption under a picture keeps the bubble's padding, kq_space_12 (the same as UNDER_PICTURE_SIDE_DP).
-        assertTrue(entry.contains("finalintside=pictured?res.getDimensionPixelSize(R.dimen.kq_space_12):0;"));
+        // A caption under a picture stands 10 from the bubble's edge (INSET_PICTURE_SIDE_DP): since the redesign v2 the
+        // frame of a picture stands kq_space_4 in from it (AirBubbleLayout).
+        assertTrue(entry.contains("finalintside=pictured?res.getDimensionPixelSize(R.dimen.kq_space_10)"
+                                  + "-res.getDimensionPixelSize(R.dimen.kq_space_4):0;"));
         assertTrue(entry.contains("read=video?readVideoAspect(app,key):readAspect(app,key);"));
         assertTrue(entry.contains("finalint[]size=VideoPreview.uprightSize(context,path);"));
         // A video no longer stays at the shape of its kind.

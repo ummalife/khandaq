@@ -1471,7 +1471,11 @@ final class AirFileEntry
         return AirUi.color(itemRoot.getContext(), (bubble == null ? AirBubbleFill.OTHER : bubble.fill()).plate);
     }
 
-    /** A caption keeps the bubble's padding under a picture, which has none; under anything else it is in the bubble's. */
+    /**
+     * A caption keeps a padding of its own under a picture; under anything else it is in the bubble's. Since the
+     * redesign v2 the frame of a picture stands AirBubbleLayout.PICTURE_INSET_DP (4) in from the bubble's sides and the
+     * caption 10 from the bubble's edge (AirEntryMetaLayout.INSET_PICTURE_SIDE_DP), so 10 less 4 in the frame.
+     */
     private static void captionMargins(@Nullable final TextView caption, final boolean pictured)
     {
         if (caption == null || !(caption.getLayoutParams() instanceof ViewGroup.MarginLayoutParams))
@@ -1479,7 +1483,8 @@ final class AirFileEntry
             return;
         }
         final Resources res = caption.getResources();
-        final int side = pictured ? res.getDimensionPixelSize(R.dimen.kq_space_12) : 0;
+        final int side = pictured ? res.getDimensionPixelSize(R.dimen.kq_space_10)
+                                    - res.getDimensionPixelSize(R.dimen.kq_space_4) : 0;
         final int top = res.getDimensionPixelSize(pictured ? R.dimen.kq_space_8 : R.dimen.kq_space_6);
         final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) caption.getLayoutParams();
         if (params.getMarginStart() != side || params.getMarginEnd() != side || params.topMargin != top)

@@ -52,6 +52,12 @@ public class AirEntryMetaLayout extends LinearLayout
     /** The padding of a bubble, which what stands under its picture keeps (redesign v2: 12 by 9). */
     static final int UNDER_PICTURE_SIDE_DP = 12;
     static final int UNDER_PICTURE_BOTTOM_DP = 9;
+    /**
+     * Under a picture its bubble sets in (AirBubbleLayout.PICTURE_INSET_DP), the side of a caption, a file's state and
+     * the meta from the bubble's edge: the kit's padding 4 of the picture and 6 of its caption (redesign v2, owner's
+     * choice through main, 16.12.2026).
+     */
+    static final int INSET_PICTURE_SIDE_DP = 10;
     /** The plate of the meta over a picture: from the picture's bottom and end edge, and its padding. */
     static final int MEDIA_PLATE_INSET_DP = 6;
     static final int MEDIA_PLATE_SIDE_DP = 6;
@@ -107,6 +113,8 @@ public class AirEntryMetaLayout extends LinearLayout
     private View row;
     /** A large emoji of ours stands at the end edge of what it and its meta take. */
     private boolean bodyAtEnd;
+    /** How far this frame of a picture stands in from the sides of its bubble (AirBubbleLayout, redesign v2). */
+    private int inset;
 
     private final Paint platePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint shadePaint = new Paint();
@@ -255,7 +263,27 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
-    /** The body starts with a picture that fills its bubble from edge to edge. */
+    /**
+     * How far the bubble sets this frame of a picture in from its sides (AirBubbleLayout.PICTURE_INSET_DP; 0 for any
+     * other frame): what stands under the picture keeps the bubble's padding from the bubble's edge. Set while the
+     * bubble measures, before it measures this frame, so it asks for no layout of its own.
+     */
+    void setInset(final int px)
+    {
+        if (inset != px)
+        {
+            inset = px;
+            forceLayout();
+        }
+    }
+
+    /** Where the picture stands in this frame, as last laid out; the body when the frame knows none. */
+    void pictureBox(final Rect out)
+    {
+        out.set(shownPicture);
+    }
+
+    /** The body starts with a picture that fills its frame from edge to edge. */
     boolean isPictured()
     {
         return picture != null;
@@ -550,6 +578,15 @@ public class AirEntryMetaLayout extends LinearLayout
         }
     }
 
+    /**
+     * The side of what stands under a picture, in this frame: the bubble's padding, or under a picture the bubble sets
+     * in {@link #INSET_PICTURE_SIDE_DP} from the bubble's edge, less what the frame stands in from it.
+     */
+    private int underPictureSide()
+    {
+        return inset > 0 ? Math.max(0, dp(INSET_PICTURE_SIDE_DP) - inset) : dp(UNDER_PICTURE_SIDE_DP);
+    }
+
     /** What stands beside the edge of a picture, as the padding of the bubble does; 0 without one. */
     private void rowMargins(final int start, final int end)
     {
@@ -691,7 +728,7 @@ public class AirEntryMetaLayout extends LinearLayout
     private void measureTail(final TextView tail, final int limit, final boolean exact, final boolean metaShown)
     {
         final int gap = dp(GAP_TO_TEXT_DP);
-        final int side = picture != null ? dp(UNDER_PICTURE_SIDE_DP) : 0;
+        final int side = picture != null ? underPictureSide() : 0;
         rowMargins(side, side);
         body.measure(width(limit, exact), unspecified());
         contentWidth = Math.max(body.getMeasuredWidth(), metaWidth);
@@ -716,7 +753,7 @@ public class AirEntryMetaLayout extends LinearLayout
     /** The state and the actions under a picture, with the bubble's padding: the meta beside them, or under them. */
     private void measureRowUnderPicture(final View under, final int limit, final boolean exact, final boolean metaShown)
     {
-        final int side = dp(UNDER_PICTURE_SIDE_DP);
+        final int side = underPictureSide();
         final int room = metaWidth + dp(GAP_TO_TEXT_DP);
         final int inner = Math.max(0, limit - 2 * side);
         under.measure(width(inner, false), unspecified());
@@ -967,7 +1004,7 @@ public class AirEntryMetaLayout extends LinearLayout
             final int tailLeft = leftIn(tail);
             return rtl ? tailLeft : tailLeft + tail.getWidth();
         }
-        final int inset = picture != null && place == Place.BY_BODY ? dp(UNDER_PICTURE_SIDE_DP) : 0;
+        final int inset = picture != null && place == Place.BY_BODY ? underPictureSide() : 0;
         return rtl ? innerLeft + inset : innerRight - inset;
     }
 

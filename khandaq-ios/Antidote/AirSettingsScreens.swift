@@ -614,22 +614,26 @@ final class AirChatsController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_chats")
         view.accessibilityIdentifier = "settings.chats.screen"
+        // KHANDAQ (redesign v2, C11 `chatPrefs`): each switch's line is the note under its own card.
+        let groupEventsLine = String(localized: "air_settings_group_events_detail")
         let groupEvents = AirSettingRow.toggle(title: String(localized: "settings_group_system_messages"),
-                                               detail: String(localized: "air_settings_group_events_detail"),
                                                isOn: userDefaults.groupShowSystemMessages,
-                                               identifier: "settings.group-events") { [weak self] on in
+                                               identifier: "settings.group-events",
+                                               hint: groupEventsLine) { [weak self] on in
             self?.userDefaults.groupShowSystemMessages = on
             self?.submanagerObjects?.setGroupShowSystemMessages(on)
         }
         // KHANDAQ (task 19C, SET-03): Hide emoji of living beings, as on Android and the desktop; here it can only take
         // the faces out of the quick reactions, since the emoji keyboard is the system's.
+        let hideLivingLine = String(localized: "air_settings_hide_living_emoji_detail")
         let hideLiving = AirSettingRow.toggle(title: String(localized: "air_settings_hide_living_emoji"),
-                                              detail: String(localized: "air_settings_hide_living_emoji_detail"),
                                               isOn: userDefaults.hideLivingEmoji,
-                                              identifier: "settings.hide-living-emoji") { [weak self] on in
+                                              identifier: "settings.hide-living-emoji",
+                                              hint: hideLivingLine) { [weak self] on in
             self?.userDefaults.hideLivingEmoji = on
         }
-        addSection(nil, rows: [groupEvents, hideLiving])
+        addSection(nil, rows: [groupEvents], note: groupEventsLine)
+        addSection(nil, rows: [hideLiving], note: hideLivingLine)
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, MSG-32): after Hide emoji of living beings, with no line
         // under either, as on the desktop and Android. A new choice makes the session again, so every message is drawn
         // in it (ThemeAppearance.textDidChangeNotification).
@@ -953,15 +957,17 @@ final class AirDebugController: AirScrollController {
 extension AirSettingRow {
     /// A row with a switch on its trailing side. VoiceOver reads the switch under the row's title and
     /// the quiet line as its hint. `icon`: the kit's glyph at the leading side, in a card whose rows have one.
+    /// `hint`: what the switch means when it is said in the note under the card instead of a line in the row, so
+    /// VoiceOver still hears it on the switch.
     static func toggle(title: String, detail: String? = nil, isOn: Bool, identifier: String, icon: String? = nil,
-                       changed: @escaping (Bool) -> Void) -> AirSettingRow {
+                       hint: String? = nil, changed: @escaping (Bool) -> Void) -> AirSettingRow {
         let row = AirSettingRow(title: title, detail: detail, opens: false, icon: icon)
         let toggle = UISwitch()
         toggle.isOn = isOn
         toggle.onTintColor = KQColor.switchOn
         toggle.accessibilityIdentifier = identifier
         toggle.accessibilityLabel = title
-        toggle.accessibilityHint = detail
+        toggle.accessibilityHint = detail ?? hint
         toggle.onValueChange { [unowned toggle] in
             changed(toggle.isOn)
         }
@@ -1001,7 +1007,8 @@ final class AirPrivacyController: AirScrollController {
         view.accessibilityIdentifier = "settings.privacy.screen"
         let receipts = AirSettingRow.toggle(title: String(localized: "air_privacy_read_receipts"),
                                             isOn: userDefaults.sendReadReceipts,
-                                            identifier: "settings.read-receipts") { [weak self] on in
+                                            identifier: "settings.read-receipts",
+                                            hint: String(localized: "air_privacy_read_receipts_detail")) { [weak self] on in
             self?.userDefaults.sendReadReceipts = on
             self?.onReadReceiptsChange?(on)
         }

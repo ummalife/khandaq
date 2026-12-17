@@ -320,6 +320,9 @@ class AirSettingsTests: XCTestCase {
         let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
             .first { $0.accessibilityIdentifier == "settings.hide-living-emoji" })
         XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_settings_hide_living_emoji"))
+        // KHANDAQ (redesign v2, C11 `chatPrefs`): its line is the note under its card, and still the switch's hint.
+        XCTAssertEqual(toggle.accessibilityHint, String(localized: "air_settings_hide_living_emoji_detail"))
+        XCTAssertTrue(screen.view.allSubviews.contains { ($0 as? UILabel)?.text == String(localized: "air_settings_hide_living_emoji_detail") })
         XCTAssertFalse(toggle.isOn)
         toggle.isOn = true
         toggle.sendActions(for: .valueChanged)

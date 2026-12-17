@@ -21,7 +21,6 @@ package com.zoffcc.applications.trifa;
 
 import org.khandaq.messenger.R;
 
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -53,11 +52,6 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.provider.DocumentsContract;
-import android.renderscript.Allocation;
-import android.renderscript.Element;
-import android.renderscript.RenderScript;
-import android.renderscript.ScriptIntrinsicYuvToRGB;
-import android.renderscript.Type;
 import android.util.Log;
 import android.util.Size;
 import android.view.KeyEvent;
@@ -296,13 +290,12 @@ public class GroupMessageListActivity extends KqActivity
     static long ngc_video_packet_last_incoming_ts = -1L;
     static long ngc_audio_packet_last_incoming_ts = -1L;
     static Bitmap ngc_video_frame_image = null;
-    static Bitmap ngc_own_video_frame_image = null;
-    static Allocation ngc_alloc_in = null;
-    static Allocation ngc_own_alloc_in = null;
-    static Allocation ngc_alloc_out = null;
-    static Allocation ngc_own_alloc_out = null;
-    static ScriptIntrinsicYuvToRGB ngc_yuvToRgb = null;
-    static ScriptIntrinsicYuvToRGB ngc_own_yuvToRgb = null;
+    /**
+     * KHANDAQ (group video frames, 17.12.2026): the pictures of the sender's video and of your camera, drawn on the
+     * group video's thread (NgcVideoDrawer); made once, their converters only while the video goes.
+     */
+    static NgcVideoDrawer ngc_their_drawer = null;
+    static NgcVideoDrawer ngc_own_drawer = null;
     static boolean attachemnt_instead_of_send = true;
     static final int MEDIAPICK_ID_001 = 8004;
     // KHANDAQ: group attach now mirrors the 1:1 sheet (camera + media grid).
@@ -339,8 +332,6 @@ public class GroupMessageListActivity extends KqActivity
     static byte[] u_buf__ = new byte[(480 / 2) * (640 / 2)];
     static byte[] v_buf__ = new byte[(480 / 2) * (640 / 2)];
 
-    private static final int CAMERAX_NGC_IMAGE_WIDTH = 640;
-    private static final int CAMERAX_NGC_IMAGE_HEIGHT = 480;
     private static final int CAMERAX_NGC_CAPTURE_MAX_IMAGES = 2;
     //
 
@@ -371,41 +362,14 @@ public class GroupMessageListActivity extends KqActivity
         ngc_video_frame_image = Bitmap.createBitmap(ngc_frame_width_px, ngc_frame_height_px, Bitmap.Config.ARGB_8888);
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
 
-        if (1 == 2 + 2)
+        if (ngc_their_drawer == null)
         {
-            RenderScript rs = RenderScript.create(this);
-            ngc_yuvToRgb = ScriptIntrinsicYuvToRGB.create(rs, Element.U8_4(rs));
-            Type.Builder yuvType = new Type.Builder(rs, Element.U8(rs)).setX(ngc_frame_width_px).setY(
-                    ngc_frame_height_px);
-            yuvType.setYuvFormat(ImageFormat.YV12);
-            ngc_alloc_in = Allocation.createTyped(rs, yuvType.create(), Allocation.USAGE_SCRIPT);
-            Type.Builder rgbaType = new Type.Builder(rs, Element.RGBA_8888(rs)).setX(ngc_frame_width_px).setY(
-                    ngc_frame_height_px);
-            ngc_alloc_out = Allocation.createTyped(rs, rgbaType.create(), Allocation.USAGE_SCRIPT);
+            ngc_their_drawer = new NgcVideoDrawer(this, ngc_frame_width_px, ngc_frame_height_px);
         }
-        //
-        //
-        final int ngc_own_frame_width_px = 480;
-        final int ngc_own_frame_height_px = 640;
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_own_video_frame_image = Bitmap.createBitmap(ngc_own_frame_width_px, ngc_own_frame_height_px,
-                                                        Bitmap.Config.ARGB_8888);
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-
-        if (1 == 2 + 2)
+        if (ngc_own_drawer == null)
         {
-            RenderScript own_rs = RenderScript.create(this);
-            ngc_own_yuvToRgb = ScriptIntrinsicYuvToRGB.create(own_rs, Element.U8_4(own_rs));
-            Type.Builder own_yuvType = new Type.Builder(own_rs, Element.U8(own_rs)).setX(ngc_own_frame_width_px).setY(
-                    ngc_own_frame_height_px);
-            own_yuvType.setYuvFormat(ImageFormat.YV12);
-            ngc_own_alloc_in = Allocation.createTyped(own_rs, own_yuvType.create(), Allocation.USAGE_SCRIPT);
-            Type.Builder own_rgbaType = new Type.Builder(own_rs, Element.RGBA_8888(own_rs)).setX(
-                    ngc_own_frame_width_px).setY(ngc_own_frame_height_px);
-            ngc_own_alloc_out = Allocation.createTyped(own_rs, own_rgbaType.create(), Allocation.USAGE_SCRIPT);
+            ngc_own_drawer = new NgcVideoDrawer(this, ngc_frame_width_px, ngc_frame_height_px);
         }
-        //
-        //
         sending_video_to_group = false;
         // ---------- video stuff ----------
 
@@ -4130,10 +4094,18 @@ public class GroupMessageListActivity extends KqActivity
             CameraCharacteristics characteristics = manager.getCameraCharacteristics(cameraId);
             StreamConfigurationMap map = characteristics.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP);
             Size[] outputSizes = map.getOutputSizes(ImageFormat.YUV_420_888);
-            Size selectedSize = chooseOptimalSize(outputSizes, CAMERAX_NGC_IMAGE_WIDTH, CAMERAX_NGC_IMAGE_HEIGHT);
+            Size selectedSize = chooseOptimalSize(outputSizes);
+            if (selectedSize == null)
+            {
+                // KHANDAQ (group video frames): no size holds the group's 640x480; nothing would be a picture.
+                HelperGeneric.logI(TAG, "openCameraInternal:no camera size holds 640x480");
+                return;
+            }
             mImageReader = ImageReader.newInstance(selectedSize.getWidth(), selectedSize.getHeight(),
                                                    ImageFormat.YUV_420_888, CAMERAX_NGC_CAPTURE_MAX_IMAGES);
-            mImageReader.setOnImageAvailableListener(mOnImageAvailableListener, mBackgroundHandler);
+            // KHANDAQ (group video frames, 17.12.2026): the frames are copied, turned and drawn on the group video's
+            // thread, not on the main one.
+            mImageReader.setOnImageAvailableListener(mOnImageAvailableListener, NgcVideoDrawer.handler());
             manager.openCamera(cameraId, mStateCallback, mBackgroundHandler);
             if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         }
@@ -4235,140 +4207,91 @@ public class GroupMessageListActivity extends KqActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
     }
 
+    /**
+     * KHANDAQ (group video frames, 17.12.2026): on the group video's thread. Each frame, at the pace of
+     * PREF__ngc_video_frame_delta_ms, is copied by its strides into a tight 640x480 frame (NgcVideoFrames), turned
+     * upright, handed to the encoder and drawn as your tile's picture; the main thread only shows the picture. The
+     * image is always given back, so the camera never runs out of them.
+     */
     private final ImageReader.OnImageAvailableListener mOnImageAvailableListener = new ImageReader.OnImageAvailableListener()
     {
         @Override
         public void onImageAvailable(ImageReader reader)
         {
+            Image image = null;
             try
             {
-                if (ngc_video_off)
+                image = reader.acquireLatestImage();
+                if ((image == null) || ngc_video_off)
                 {
                     return;
                 }
-
-                Image image = reader.acquireLatestImage();
-                if (image == null)
+                if ((last_processed_camera_frame != -1) &&
+                    ((last_processed_camera_frame + PREF__ngc_video_frame_delta_ms) >= System.currentTimeMillis()))
                 {
                     return;
                 }
+                last_processed_camera_frame = System.currentTimeMillis();
 
-                if ((last_processed_camera_frame == -1) ||
-                    ((last_processed_camera_frame + PREF__ngc_video_frame_delta_ms) < System.currentTimeMillis()))
+                final Image.Plane[] planes = image.getPlanes();
+                final byte[] captured = new byte[NgcVideoFrames.frameBytes(NgcVideoFrames.CAPTURE_WIDTH,
+                                                                           NgcVideoFrames.CAPTURE_HEIGHT)];
+                if (!NgcVideoFrames.packCamera(planes[0].getBuffer(), planes[0].getRowStride(),
+                                               planes[0].getPixelStride(), planes[1].getBuffer(),
+                                               planes[1].getRowStride(), planes[1].getPixelStride(),
+                                               planes[2].getBuffer(), planes[2].getRowStride(),
+                                               planes[2].getPixelStride(), image.getWidth(), image.getHeight(),
+                                               captured))
                 {
-                    last_processed_camera_frame = System.currentTimeMillis();
-
-                    int yRowStride = image.getPlanes()[0].getRowStride();
-                    int uRowStride = image.getPlanes()[1].getRowStride();
-                    int vRowStride = image.getPlanes()[2].getRowStride();
-                    int ypixelStride = image.getPlanes()[0].getPixelStride();
-                    int upixelStride = image.getPlanes()[1].getPixelStride();
-                    int vpixelStride = image.getPlanes()[2].getPixelStride();
-                    //HelperGeneric.logI(TAG, "yRowStride="+ yRowStride +  " uRowStride=" + uRowStride + " vRowStride=" + vRowStride +
-                    //           " ypixelStride=" + ypixelStride + " upixelStride=" + upixelStride + " vpixelStride=" + vpixelStride);
-
-                    ByteBuffer y_buffer = image.getPlanes()[0].getBuffer();
-                    final int y_size_in_bytes = y_buffer.remaining();
-                    byte[] y_data = new byte[y_size_in_bytes];
-                    y_buffer.get(y_data);
-
-                    ByteBuffer u_buffer = image.getPlanes()[1].getBuffer();
-                    final int u_size_in_bytes = u_buffer.remaining();
-                    byte[] u_data = new byte[u_size_in_bytes];
-                    u_buffer.get(u_data);
-
-                    ByteBuffer v_buffer = image.getPlanes()[2].getBuffer();
-                    final int v_size_in_bytes = v_buffer.remaining();
-                    byte[] v_data = new byte[v_size_in_bytes];
-                    v_buffer.get(v_data);
-
-                    if ((upixelStride == 2) && (vpixelStride == upixelStride))
-                    {
-                        for (int b = 1; b < (u_size_in_bytes / upixelStride); b++)
-                        {
-                            u_data[b] = u_data[b * upixelStride];
-                            v_data[b] = v_data[b * vpixelStride];
-                        }
-                    }
-
-                    // Process the captured YUV frame data
-                    //HelperGeneric.logI(TAG, "IIIIIIIIII:camera_image:bytes=" + y_size_in_bytes + " " + u_size_in_bytes + " " +
-                    //           v_size_in_bytes);
-
-                    //ByteBuffer yuv_frame_data_buf = ByteBuffer.allocateDirect(y_size_in_bytes + u_size_in_bytes + v_size_in_bytes);
-                    //yuv_frame_data_buf.rewind();
-                    //
-                    //yuv_frame_data_buf.put(y_data);
-                    //yuv_frame_data_buf.put(u_data);
-                    //yuv_frame_data_buf.put(v_data);
-
-                    //y_buffer.rewind();
-                    //u_buffer.rewind();
-                    //v_buffer.rewind();
-
-                    final byte[][] buf3 = {null};
-                    byte[] buf2 = new byte[((640 * 480) * 3 / 2)];
-                    buf3[0] = new byte[((640 * 480) * 3 / 2)];
-
-                    final int off_u = 640 * 480;
-                    final int off_v = (640 * 480) + (640 * 480) / 4;
-                    //y_buffer.get(buf2, 0, 640 * 480);
-                    //u_buffer.get(buf2, off_u, (640 * 480) / 4);
-                    //v_buffer.get(buf2, off_v, (640 * 480) / 4);
-
-                    System.arraycopy(y_data, 0, buf2, 0, off_u);
-                    System.arraycopy(u_data, 0, buf2, off_u, (off_u / 4));
-                    System.arraycopy(v_data, 0, buf2, off_v, (off_u / 4));
-
-                    byte[] finalBuf = buf2;
-                    Runnable myRunnable = new Runnable()
-                    {
-                        @Override
-                        public void run()
-                        {
-                            try
-                            {
-                                buf3[0] = YUV420rotate90(finalBuf, buf3[0], 640, 480);
-                                if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
-                                {
-                                    // rotate 180 degrees more
-                                    byte[] buf4 = new byte[((640 * 480) * 3 / 2)];
-                                    buf4 = YUV420rotate90(buf3[0], buf4, 480, 640);
-                                    buf3[0] = YUV420rotate90(buf4, buf3[0], 640, 480);
-                                }
-                                //
-                                ngc_own_alloc_in.copyFrom(buf3[0]);
-                                ngc_own_yuvToRgb.setInput(ngc_own_alloc_in);
-                                ngc_own_yuvToRgb.forEach(ngc_own_alloc_out);
-                                ngc_own_alloc_out.copyTo(ngc_own_video_frame_image);
-                                ngc_video_own_view.setBitmap(ngc_own_video_frame_image);
-                                final int y_bytes_ = 640 * 480;
-                                final int uv_bytes_ = (640 / 2) * (480 / 2);
-                                System.arraycopy(buf3[0], 0, y_buf__, 0, y_bytes_);
-                                System.arraycopy(buf3[0], y_bytes_, u_buf__, 0, uv_bytes_);
-                                System.arraycopy(buf3[0], y_bytes_ + uv_bytes_, v_buf__, 0, uv_bytes_);
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                    };
-
-                    if (main_handler_s != null)
-                    {
-                        main_handler_s.post(myRunnable);
-                    }
-                }
-                else
-                {
-                    // HelperGeneric.logI(TAG, "IIIIIIIIII:camera_image:skip_frame");
+                    return;
                 }
                 image.close();
+                image = null;
+
+                byte[] upright = new byte[captured.length];
+                upright = YUV420rotate90(captured, upright, 640, 480);
+                if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
+                {
+                    // rotate 180 degrees more
+                    byte[] turned = new byte[captured.length];
+                    turned = YUV420rotate90(upright, turned, 480, 640);
+                    upright = YUV420rotate90(turned, upright, 640, 480);
+                }
+                final int y_bytes_ = 640 * 480;
+                final int uv_bytes_ = (640 / 2) * (480 / 2);
+                System.arraycopy(upright, 0, y_buf__, 0, y_bytes_);
+                System.arraycopy(upright, y_bytes_, u_buf__, 0, uv_bytes_);
+                System.arraycopy(upright, y_bytes_ + uv_bytes_, v_buf__, 0, uv_bytes_);
+
+                final NgcVideoDrawer drawer = ngc_own_drawer;
+                final Bitmap picture = (drawer == null) ? null : drawer.draw(upright);
+                if ((picture != null) && (main_handler_s != null))
+                {
+                    main_handler_s.post(() -> {
+                        // The camera may have gone off meanwhile: your tile shows your face then.
+                        if (!ngc_video_off && (ngc_video_own_view != null))
+                        {
+                            ngc_video_own_view.setBitmap(picture);
+                        }
+                    });
+                }
             }
             catch (Exception e)
             {
                 e.printStackTrace();
+            }
+            finally
+            {
+                if (image != null)
+                {
+                    try
+                    {
+                        image.close();
+                    }
+                    catch (Exception ignored)
+                    {
+                    }
+                }
             }
         }
     };
@@ -4440,36 +4363,27 @@ public class GroupMessageListActivity extends KqActivity
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
     }
 
-    @SuppressLint("RestrictedApi")
-    private Size chooseOptimalSize(Size[] choices, int width, int height)
+    /**
+     * KHANDAQ (group video frames, 17.12.2026): the camera's 640x480, or the smallest size that holds it (its middle
+     * is taken); null where none does. It used to take the camera's first size, mostly its largest, of which only
+     * the first 640x480 bytes were read: no picture, only stripes.
+     */
+    @Nullable
+    private static Size chooseOptimalSize(@Nullable final Size[] choices)
     {
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        try
+        if (choices == null)
         {
-            List<Size> bigEnough = new ArrayList<>();
-            for (Size option : choices)
-            {
-                if (option.getWidth() >= width && option.getHeight() >= height)
-                {
-                    bigEnough.add(option);
-                }
-            }
-            if (bigEnough.size() > 0)
-            {
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-                return choices[0]; // Collections.min(bigEnough, new CompareSizesByArea());
-            }
-            else
-            {
-                if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-                return choices[0];
-            }
+            return null;
         }
-        catch (Exception e)
+        final int[] widths = new int[choices.length];
+        final int[] heights = new int[choices.length];
+        for (int i = 0; i < choices.length; i++)
         {
-            if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-            return new Size(640, 480);
+            widths[i] = choices[i].getWidth();
+            heights[i] = choices[i].getHeight();
         }
+        final int chosen = NgcVideoFrames.captureSizeIndex(widths, heights);
+        return (chosen < 0) ? null : choices[chosen];
     }
 
     synchronized public static void stop_group_video(final Context c, boolean reset_call_values)
@@ -4481,6 +4395,9 @@ public class GroupMessageListActivity extends KqActivity
         HelperGeneric.logI(TAG, "NGC_Group_video_play_thread_running:false:001");
         ngc_video_view_container.setVisibility(View.GONE);
         sending_video_to_group = false;
+        // KHANDAQ (group video frames, 17.12.2026): the pictures' converters go with the video.
+        NgcVideoDrawer.releaseLater(ngc_their_drawer);
+        NgcVideoDrawer.releaseLater(ngc_own_drawer);
 
         // ---- stop audio stuff
         try
@@ -4648,68 +4565,8 @@ public class GroupMessageListActivity extends KqActivity
                         e.printStackTrace();
                         return;
                     }
-                    final int ystride_ = ystride;
-                    //
-                    Runnable myRunnable = new Runnable()
-                    {
-                        @Override
-                        public void run()
-                        {
-                            try
-                            {
-                                if (ystride_ == -1)
-                                {
-                                    ngc_video_view.setImageResource(R.drawable.round_loading_animation);
-                                }
-                                else
-                                {
-                                    int w2_decoder = ystride_; // encoder stride
-                                    int w2_decoder_uv = ystride_ / 2; // encoder stride
-                                    int h2_decoder = 640; // 320;
-                                    int h2_decoder_uv = h2_decoder / 2;
-                                    final int y_bytes2_decoder = h2_decoder * w2_decoder;
-                                    final int u_bytes2_decoder = (h2_decoder_uv * w2_decoder_uv);
-                                    final int v_bytes2_decoder = (h2_decoder_uv * w2_decoder_uv);
-
-                                    // KHANDAQ (security D-4): w2_decoder is the stride the (untrusted) remote
-                                    // frame made the decoder report. If it overflows the fixed y/u/v buffers,
-                                    // the put() below throws IndexOutOfBounds → DoS. Drop the bad frame.
-                                    if (w2_decoder < 2 || y_bytes2_decoder > y_buf2.length
-                                            || u_bytes2_decoder > u_buf2.length
-                                            || v_bytes2_decoder > v_buf2.length)
-                                    {
-                                        ngc_video_view.setImageResource(R.drawable.round_loading_animation);
-                                        return;
-                                    }
-
-                                    ByteBuffer yuv_frame_data_buf = ByteBuffer.allocateDirect(
-                                            y_bytes2_decoder + u_bytes2_decoder + v_bytes2_decoder);
-                                    yuv_frame_data_buf.rewind();
-                                    //
-                                    yuv_frame_data_buf.put(y_buf2, 0, y_bytes2_decoder);
-                                    yuv_frame_data_buf.put(u_buf2, 0, u_bytes2_decoder);
-                                    yuv_frame_data_buf.put(v_buf2, 0, v_bytes2_decoder);
-                                    //
-                                    yuv_frame_data_buf.rewind();
-                                    ngc_alloc_in.copyFrom(yuv_frame_data_buf.array());
-                                    ngc_yuvToRgb.setInput(ngc_alloc_in);
-                                    ngc_yuvToRgb.forEach(ngc_alloc_out);
-                                    ngc_alloc_out.copyTo(ngc_video_frame_image);
-                                    ngc_video_view.setBitmap(ngc_video_frame_image);
-                                }
-                                ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                    };
-
-                    if (main_handler_s != null)
-                    {
-                        main_handler_s.post(myRunnable);
-                    }
+                    // KHANDAQ (group video frames, 17.12.2026): drawn on the group video's thread, shown on the main one.
+                    show_ngc_decoded_frame(ystride, y_buf2, u_buf2, v_buf2);
                 }
             }
         }
@@ -4817,71 +4674,65 @@ public class GroupMessageListActivity extends KqActivity
                         e.printStackTrace();
                         return;
                     }
-                    final int ystride_ = ystride;
-                    //
-                    Runnable myRunnable = new Runnable()
-                    {
-                        @Override
-                        public void run()
-                        {
-                            try
-                            {
-                                if (ystride_ == -1)
-                                {
-                                    ngc_video_view.setImageResource(R.drawable.round_loading_animation);
-                                }
-                                else
-                                {
-                                    int w2_decoder = ystride_; // encoder stride
-                                    int w2_decoder_uv = ystride_ / 2; // encoder stride
-                                    int h2_decoder = 640; // 320;
-                                    int h2_decoder_uv = h2_decoder / 2;
-                                    final int y_bytes2_decoder = h2_decoder * w2_decoder;
-                                    final int u_bytes2_decoder = (h2_decoder_uv * w2_decoder_uv);
-                                    final int v_bytes2_decoder = (h2_decoder_uv * w2_decoder_uv);
-
-                                    // KHANDAQ (security D-4): w2_decoder is the stride the (untrusted) remote
-                                    // frame made the decoder report. If it overflows the fixed y/u/v buffers,
-                                    // the put() below throws IndexOutOfBounds → DoS. Drop the bad frame.
-                                    if (w2_decoder < 2 || y_bytes2_decoder > y_buf2.length
-                                            || u_bytes2_decoder > u_buf2.length
-                                            || v_bytes2_decoder > v_buf2.length)
-                                    {
-                                        ngc_video_view.setImageResource(R.drawable.round_loading_animation);
-                                        return;
-                                    }
-
-                                    ByteBuffer yuv_frame_data_buf = ByteBuffer.allocateDirect(
-                                            y_bytes2_decoder + u_bytes2_decoder + v_bytes2_decoder);
-                                    yuv_frame_data_buf.rewind();
-                                    //
-                                    yuv_frame_data_buf.put(y_buf2, 0, y_bytes2_decoder);
-                                    yuv_frame_data_buf.put(u_buf2, 0, u_bytes2_decoder);
-                                    yuv_frame_data_buf.put(v_buf2, 0, v_bytes2_decoder);
-                                    //
-                                    yuv_frame_data_buf.rewind();
-                                    ngc_alloc_in.copyFrom(yuv_frame_data_buf.array());
-                                    ngc_yuvToRgb.setInput(ngc_alloc_in);
-                                    ngc_yuvToRgb.forEach(ngc_alloc_out);
-                                    ngc_alloc_out.copyTo(ngc_video_frame_image);
-                                    ngc_video_view.setBitmap(ngc_video_frame_image);
-                                }
-                                ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                    };
-
-                    if (main_handler_s != null)
-                    {
-                        main_handler_s.post(myRunnable);
-                    }
+                    // KHANDAQ (group video frames, 17.12.2026): drawn on the group video's thread, shown on the main one.
+                    show_ngc_decoded_frame(ystride, y_buf2, u_buf2, v_buf2);
                 }
             }
         }
+    }
+
+    /**
+     * KHANDAQ (group video frames, 17.12.2026): a frame the decoder gave (`ystride` -1: none yet) as the sender's
+     * picture. Its planes, rows `ystride` and `ystride / 2` apart (the decoder's, so from the network), are copied
+     * into a tight 480x640 frame and drawn on the group video's thread; the main thread only shows the picture, or
+     * the spinner while there is none. A stride that does not fit is a frame dropped (security D-4).
+     */
+    private static void show_ngc_decoded_frame(final int ystride, final byte[] y_buf2, final byte[] u_buf2,
+                                               final byte[] v_buf2)
+    {
+        final Handler main = main_handler_s;
+        if (main == null)
+        {
+            return;
+        }
+        final byte[] frame = new byte[NgcVideoFrames.frameBytes(480, 640)];
+        if ((ystride == -1) || !NgcVideoFrames.packDecoded(y_buf2, u_buf2, v_buf2, ystride, ystride / 2, 480, 640,
+                                                           frame))
+        {
+            main.post(() -> {
+                try
+                {
+                    ngc_video_view.setImageResource(R.drawable.round_loading_animation);
+                    if (ystride == -1)
+                    {
+                        ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
+                    }
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
+            });
+            return;
+        }
+        NgcVideoDrawer.handler().post(() -> {
+            final NgcVideoDrawer drawer = ngc_their_drawer;
+            final Bitmap picture = (drawer == null) ? null : drawer.draw(frame);
+            main.post(() -> {
+                try
+                {
+                    if (picture != null)
+                    {
+                        ngc_video_view.setBitmap(picture);
+                        ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
+                    }
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
+            });
+        });
     }
 
     private static int calc_crc_8(byte[] yuv_frame_encoded_buf)

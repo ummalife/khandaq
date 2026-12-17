@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C02): one still row of the list while it opens (the kit's .skeleton): the tile, 14 after it
+     the name's bar, 57 % of the room, and under it the line's, the whole room; 8 apart and over and under the row
+     (the kit's 9, at the nearest step of space). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/kq_space_8"
+    android:paddingBottom="@dimen/kq_space_8">
+
+    <View
+        android:layout_width="@dimen/kq_size_tile_phone"
+        android:layout_height="@dimen/kq_size_tile_phone"
+        android:background="@drawable/air_bg_skeleton_tile" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/kq_space_14"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="100">
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="@dimen/kq_space_12"
+                android:layout_weight="57"
+                android:background="@drawable/air_bg_skeleton_bar" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/kq_space_12"
+            android:layout_marginTop="@dimen/kq_space_8"
+            android:background="@drawable/air_bg_skeleton_bar" />
+    </LinearLayout>
+</LinearLayout>

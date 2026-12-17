@@ -7,9 +7,14 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +26,7 @@ import android.widget.TextView;
 import androidx.annotation.IntegerRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.widget.ImageViewCompat;
 
@@ -216,7 +222,7 @@ public final class AirNoNetworkBand extends ViewGroup
         if (event && (before == HIDDEN) && coming)
         {
             // The title once, as the band comes; the rest is there for whoever moves to it.
-            announceForAccessibility(title.getText());
+            announceForAccessibility(getContext().getString(titleOf(next)));
         }
     }
 
@@ -224,31 +230,55 @@ public final class AirNoNetworkBand extends ViewGroup
     {
         final int image;
         final int tint;
-        final int text;
+        final int text = titleOf(next);
         if (next == CONNECTING)
         {
             image = R.drawable.kq_ic_clock;
             tint = R.color.kq_ink_2;
-            text = R.string.air_network_title_connecting;
         }
         else if (next == BACK_ONLINE)
         {
             image = R.drawable.kq_ic_check;
             tint = R.color.kq_live;
-            text = R.string.air_no_network_back;
         }
         else
         {
             image = R.drawable.kq_ic_wifi_off;
             tint = R.color.kq_ink_2;
-            text = R.string.air_network_title_offline;
         }
         icon.setImageResource(image);
         ImageViewCompat.setImageTintList(icon, ColorStateList.valueOf(AirUi.color(getContext(), tint)));
-        title.setText(text);
-        // What the messages do is said while there is no network; after that the title says it all.
-        note.setVisibility((next == NO_NETWORK) ? VISIBLE : GONE);
+        // KHANDAQ (redesign v2, C02): the kit's .netstrip: the title strong in ink, and while there is no network what
+        // the messages do after it in ink-2, on the same lines; after that the title says it all.
+        title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? R.string.air_no_network_note : 0));
+        note.setVisibility(GONE);
         words = next;
+    }
+
+    /** The title of a phase: Connecting, Back online, else No network. */
+    @StringRes
+    static int titleOf(final NoNetworkNotice.Phase phase)
+    {
+        if (phase == CONNECTING)
+        {
+            return R.string.air_network_title_connecting;
+        }
+        return (phase == BACK_ONLINE) ? R.string.air_no_network_back : R.string.air_network_title_offline;
+    }
+
+    /** The title strong in ink, then {@code note} (0 for none) in the text's own ink-2, one space apart. */
+    static CharSequence stripWords(final Context context, @StringRes final int title, @StringRes final int note)
+    {
+        final SpannableStringBuilder words = new SpannableStringBuilder(context.getString(title));
+        final int end = words.length();
+        words.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        words.setSpan(new ForegroundColorSpan(AirUi.color(context, R.color.kq_ink)), 0, end,
+                      Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (note != 0)
+        {
+            words.append(' ').append(context.getString(note));
+        }
+        return words;
     }
 
     /** Whether a motion would be seen: the band's screen is in front and laid out. */

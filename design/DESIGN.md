@@ -1803,7 +1803,12 @@ particular to Android, is listed here.
   network (`NetworkConnectivityMonitor`, `registerDefaultNetworkCallback`): about 2.5 s after flight
   mode is switched on, where they waited about 25 s for Tox before. When a network is back, Tox's own
   state takes the line again (4.2 s in the same test); Tox alone tells connecting, direct and through
-  a node.
+  a node. On Android since the redesign v2 (C02) the band of no network (AirNoNetworkBand) is the kit's
+  `.netstrip`: over the header of the chat list, at the top of the screen (a chat keeps it under its
+  header), 10 over and under, the title strong in `ink` and what the messages do after it in `ink-2` on
+  the same lines at 13; TalkBack still hears the title once. Until the database has answered, the list
+  shows the kit's five still rows (`.skeleton`: a tile of 48 at 16, bars of 12 at 6 on `line`), nothing
+  moving and nothing said; no words over them, as the app has none for it.
 - **Language change:** a change in Settings keeps the process, so whatever was formatted once at the
   start follows the new language where it is shown: the times in the old bubbles of a group take the
   digits of the app's language (build s3-21 on; before, Chinese after Arabic still had Arabic digits).

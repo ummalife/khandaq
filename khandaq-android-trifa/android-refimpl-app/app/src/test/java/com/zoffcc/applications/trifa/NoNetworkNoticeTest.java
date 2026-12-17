@@ -144,10 +144,13 @@ public class NoNetworkNoticeTest
     // ---- the band on the phone (AirNoNetworkBand) ----
 
     @Test
-    public void the_band_stands_under_the_header_of_the_list_and_of_a_chat()
+    public void the_band_stands_over_the_list_and_under_the_header_of_a_chat()
     {
-        // Under the header and above what it pushes down: the list, the conversation with its message field.
-        between("layout/fragment_air.xml", "android:id=\"@+id/air_pills\"", "android:id=\"@+id/air_list\"");
+        // KHANDAQ (redesign v2, C02): over the header of the list, at the top of the screen, as the kit's .netstrip.
+        final String list = read(RES + "layout/fragment_air.xml");
+        assertTrue(list.indexOf("@layout/air_no_network_band") > 0);
+        assertTrue(list.indexOf("@layout/air_no_network_band") < list.indexOf("android:id=\"@+id/air_header\""));
+        // Under the header and above what it pushes down: the conversation with its message field.
         between("layout/activity_message_list.xml", "android:id=\"@+id/air_chat_rule\"",
                 "android:id=\"@+id/air_chat_body\"");
         between("layout/activity_group_message_list.xml", "android:id=\"@+id/air_group_rule\"",
@@ -171,6 +174,12 @@ public class NoNetworkNoticeTest
         assertTrue(band.contains("image = R.drawable.kq_ic_wifi_off;"));
         // The title once, as the band comes; nothing for a screen that opens with the band up.
         assertEquals(1, count(band, "announceForAccessibility("));
+        assertTrue(band.contains("announceForAccessibility(getContext().getString(titleOf(next)));"));
+        // KHANDAQ (redesign v2, C02): the title strong in ink and what the messages do after it, in one text.
+        assertTrue(band.contains("title.setText(stripWords(getContext(), text, (next == NO_NETWORK) ? "
+                                 + "R.string.air_no_network_note : 0));"));
+        assertTrue(band.contains("words.setSpan(new StyleSpan(Typeface.BOLD), 0, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);"));
+        assertTrue(layout.contains("android:paddingTop=\"@dimen/kq_space_10\""));
         assertTrue(band.contains("if (event && (before == HIDDEN) && coming)"));
         assertTrue(band.contains("present(HIDDEN, phase, false);"));
         for (final String noise : new String[]{"Vibrat", "performHapticFeedback", "playSoundEffect", "MediaPlayer",

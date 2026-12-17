@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C02): the tile of a still row of the list while it opens, the kit's .skeleton > i: 48 with
+     the corner of 16, on the line colour. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/kqLine" />
+    <corners android:radius="@dimen/kq_space_16" />
+</shape>

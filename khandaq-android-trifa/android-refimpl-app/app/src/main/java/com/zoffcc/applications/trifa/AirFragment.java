@@ -110,6 +110,9 @@ public class AirFragment extends Fragment
     static volatile boolean focusCommandOnResume = false;
     private TextView cancel;
     private RecyclerView list;
+    /** KHANDAQ (redesign v2, C02): the kit's still rows while the list opens (air_list_skeleton). */
+    @Nullable
+    private View skeleton;
     private AirAdapter adapter;
     /** ProfileAppearance.generation() the rows were bound in. */
     private int appearanceShown = ProfileAppearance.generation();
@@ -238,6 +241,9 @@ public class AirFragment extends Fragment
         commandScan = field.action;
         cancel = root.findViewById(R.id.air_cancel);
         list = root.findViewById(R.id.air_list);
+        skeleton = root.findViewById(R.id.air_list_skeleton);
+        // Shown from the start while nothing is read yet; render takes it away once the database answered.
+        skeleton.setVisibility(data.loaded ? View.GONE : View.VISIBLE);
         choiceBar = root.findViewById(R.id.air_choice_bar);
         choiceLine = root.findViewById(R.id.air_choice_line);
         choiceCount = root.findViewById(R.id.air_choice_count);
@@ -375,6 +381,7 @@ public class AirFragment extends Fragment
         choiceLine = null;
         choiceCount = null;
         list = null;
+        skeleton = null;
         adapter = null;
         footer = null;
         commandIdRow = null;
@@ -1505,6 +1512,11 @@ public class AirFragment extends Fragment
         }
         bindYou();
         final AirRepository.Data current = data;
+        // KHANDAQ (redesign v2, C02): the kit's still rows until the database has answered.
+        if (skeleton != null)
+        {
+            skeleton.setVisibility(current.loaded ? View.GONE : View.VISIBLE);
+        }
         if (!current.loaded)
         {
             // Nothing read yet: no "nobody here" before the database has answered.

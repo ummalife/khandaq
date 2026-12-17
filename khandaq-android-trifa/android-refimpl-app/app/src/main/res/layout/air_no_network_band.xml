@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (0.2.57, SPEC-network part 2): the "no network" band under the header of the chat list and of a
-    chat (AirNoNetworkBand, as AirNetworkBand on the desktop): the sunken ground with a hairline under it, the
-    20 dp icon, the title in Label and, while there is no network, what the messages do in Caption. It is a
-    row of the screen, so it pushes what is under it down; it starts gone.
+    KHANDAQ (0.2.57, SPEC-network part 2): the "no network" band of the chat list and of a chat (AirNoNetworkBand,
+    as AirNetworkBand on the desktop): the sunken ground with a hairline under it, the 20 dp icon, the title and,
+    while there is no network, what the messages do. It is a row of the screen, so it pushes what is under it
+    down; it starts gone. KHANDAQ (redesign v2, C02): the kit's .netstrip: 10 over and under, 10 after the icon,
+    the title strong in ink and what the messages do after it in ink-2, on the same lines, at 13 (AirNoNetworkBand
+    .bind puts them in one text).
 -->
 <com.zoffcc.applications.trifa.AirNoNetworkBand xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -20,9 +22,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="@dimen/kq_space_16"
-        android:paddingTop="@dimen/kq_space_8"
+        android:paddingTop="@dimen/kq_space_10"
         android:paddingEnd="@dimen/kq_space_16"
-        android:paddingBottom="@dimen/kq_space_8">
+        android:paddingBottom="@dimen/kq_space_10">
 
         <ImageView
             android:id="@+id/air_no_network_icon"
@@ -34,7 +36,7 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/kq_space_8"
+            android:layout_marginStart="@dimen/kq_space_10"
             android:layout_weight="1"
             android:orientation="vertical">
 
@@ -44,8 +46,8 @@
                 android:layout_height="wrap_content"
                 android:text="@string/air_network_title_offline"
                 android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="?attr/kqInk" />
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqInk2" />
 
             <TextView
                 android:id="@+id/air_no_network_note"
@@ -54,7 +56,8 @@
                 android:text="@string/air_no_network_note"
                 android:textAlignment="viewStart"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="?attr/kqInk2" />
+                android:textColor="?attr/kqInk2"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </com.zoffcc.applications.trifa.AirNoNetworkBand>

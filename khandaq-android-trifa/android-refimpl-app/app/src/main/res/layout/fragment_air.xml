@@ -11,6 +11,10 @@
     android:background="?attr/kqSurface"
     android:orientation="vertical">
 
+    <!-- KHANDAQ (0.2.57): the "no network" band; it pushes the list down. KHANDAQ (redesign v2, C02): over the header,
+         at the top of the screen, as the kit's (.netstrip). -->
+    <include layout="@layout/air_no_network_band" />
+
     <LinearLayout
         android:id="@+id/air_header"
         android:layout_width="match_parent"
@@ -143,9 +147,6 @@
             android:paddingEnd="@dimen/kq_space_16" />
     </LinearLayout>
 
-    <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the list down. -->
-    <include layout="@layout/air_no_network_band" />
-
     <!-- KHANDAQ (docs/NAMES.md §3.5): your name breaks the rules of names; Fix opens it. -->
     <include layout="@layout/air_name_legacy_band" />
 
@@ -215,6 +216,10 @@
         android:layout_height="@dimen/kq_stroke_hairline"
         android:background="?attr/kqLine"
         android:visibility="gone" />
+
+    <!-- KHANDAQ (redesign v2, C02): until the database has answered, the kit's still rows of the list (.skeleton);
+         nothing moves, and TalkBack is not told of them. -->
+    <include layout="@layout/air_list_skeleton" />
 
     <com.zoffcc.applications.trifa.AirListView
         android:id="@+id/air_list"

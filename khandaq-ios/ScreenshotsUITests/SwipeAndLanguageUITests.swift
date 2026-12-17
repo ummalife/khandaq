@@ -905,7 +905,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         openAir()
         stageThreeFounderGroup(texts)
         stageThreeObserverGroup(texts)
-        stageThreeNewGroup(texts)
+        stageThreeNewGroup(texts, lang)
         if #available(iOS 17.0, *) {
             XCUIDevice.shared.appearance = .light
         }
@@ -943,11 +943,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         XCTAssertTrue(member.exists && member.isHittable, "no member \(texts.member) in the dossier")
         member.tap()
-        let makeModerator = app.sheets.element(boundBy: 0).buttons[texts.makeModerator]
+        // The item by its own identifier (AirGroupMemberSheet): the iOS 26 sheet shows the words of an action to the
+        // tests twice (two buttons "Make moderator", 17.12), though the sheet adds it once (AirGroupModelTests).
+        let makeModerator = memberSheetItem("makeModerator")
         XCTAssertTrue(makeModerator.waitForExistence(timeout: 3), "no Make moderator for a member")
         auditShot("g-member-actions")
         makeModerator.tap()
-        let confirm = app.sheets.element(boundBy: 0).buttons[texts.makeModerator]
+        let confirm = app.sheets.element(boundBy: 0).buttons.matching(NSPredicate(format: "label == %@", texts.makeModerator)).firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "a change of role is not asked first")
         auditShot("g-role-confirm")
         confirm.tap()
@@ -1003,7 +1005,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
     /// E15: "New group" empty, then named, open by the group key and with one contact invited, the
     /// group it creates, and a second sheet with a name too long for a group.
-    private func stageThreeNewGroup(_ texts: GroupWalkTexts) {
+    private func stageThreeNewGroup(_ texts: GroupWalkTexts, _ lang: String) {
         let name = openNewGroupSheet()
         let create = app.buttons["air.newGroup.create"]
         XCTAssertFalse(create.isEnabled, "a group without a name cannot be created")
@@ -1022,7 +1024,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let privacy = app.descendants(matching: .any)["air.newGroup.privacy"]
         XCTAssertTrue(privacy.exists, "no choice of who can join")
         privacy.tap()
-        let open = app.descendants(matching: .any)["air.newGroup.privacy.open"]
+        let open = menuItem(appString("air_group_privacy_open", lang))
         XCTAssertTrue(open.waitForExistence(timeout: 3), "the menu of who can join did not open")
         open.tap()
         let contact = app.descendants(matching: .any).matching(identifier: "air.invite.contact").element(boundBy: 0)
@@ -1056,8 +1058,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
     /// The group you only read: in place of "Write to a moderator" the line that says an observer cannot
     /// write even privately, since toxcore refuses an observer's private messages; the private message
-    /// Hamza, a moderator, wrote to you can be read, and the field under it is off with the same line.
-    /// At the accessibility text sizes both logs keep their room: at AX5 the bar with that line had left
+    /// Hamza, a moderator, wrote to you can be read in the group's own log, and the sheet of Hamza's row offers no
+    /// Write privately (docs/GROUP-SETTINGS.md section 7, rule 2; the private messages of an observer no longer
+    /// open). At the accessibility text sizes the log keeps its room: at AX5 the bar with that line had left
     /// the group's log 5 points in Russian.
     private func walkObserverGroup(_ lang: String) {
         let env = ProcessInfo.processInfo.environment
@@ -1071,23 +1074,18 @@ final class SwipeAndLanguageUITests: XCTestCase {
         assertLogKeepsItsRoom(env, "in a group you only read")
         auditShot("o-bar")
 
-        XCTAssertTrue(openPrivateMessages(with: hamza, lang), "the private messages with \(hamza) did not open")
-        XCTAssertTrue(app.descendants(matching: .any)["air.chat.title"].exists, "no line under the name")
+        // What Hamza wrote privately stands in the group's log, with its private note: the words are the value of the
+        // entry, its label the author and the time.
+        let words = demoString("demo_s5_private_hamza", lang)
         let hamzaWrote = app.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS %@", demoString("demo_s5_private_hamza", lang))).element(boundBy: 0)
+                NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words)).element(boundBy: 0)
+        let log = app.tables.element(boundBy: 0)
+        for _ in 0..<4 where !hamzaWrote.exists {
+            log.swipeDown()
+        }
         XCTAssertTrue(hamzaWrote.waitForExistence(timeout: 5), "the moderator's private message cannot be read")
-        let field = app.textViews["air.chat.field"]
-        let send = app.buttons["air.chat.send"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3), "no field in the private messages")
-        XCTAssertFalse(field.isEnabled, "the field of an observer is not off")
-        field.tap()
-        XCTAssertFalse(app.keyboards.element.waitForExistence(timeout: 2), "the field of an observer took the focus")
-        XCTAssertFalse(send.exists && send.isEnabled, "an observer could send privately")
-        let hint = app.descendants(matching: .any)["air.chat.hint"]
-        XCTAssertEqual(hint.label, appString("air_group_observer_no_private", lang), "the line under the field")
-        sleep(1)
-        assertLogKeepsItsRoom(env, "in the private messages of an observer")
         auditShot("o-private")
+        XCTAssertEqual(memberSheetOffersWritePrivately(hamza, lang), false, "an observer is offered Write privately")
         app.returnToAir()
     }
 
@@ -1180,14 +1178,14 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(write.exists, "no choice of who can write")
         let everyone = write.value as? String ?? ""
         write.tap()
-        let moderators = app.descendants(matching: .any)["air.group.settings.voice.1"]
+        let moderators = menuItem(appString("group_voice_moderator", lang))
         XCTAssertTrue(moderators.waitForExistence(timeout: 3), "the menu of who can write did not open")
         moderators.tap()
         XCTAssertNotEqual(write.value as? String ?? "", everyone, "the choice of who can write did not stay")
         auditShot("s-write-moderators")
         // Back to everyone, as the demo group was.
         write.tap()
-        let all = app.descendants(matching: .any)["air.group.settings.voice.0"]
+        let all = menuItem(appString("group_voice_all", lang))
         XCTAssertTrue(all.waitForExistence(timeout: 3), "the menu of who can write did not open again")
         all.tap()
 
@@ -1205,7 +1203,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.buttons["air.chat.title"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
         openGroupSettings()
-        XCTAssertFalse(app.descendants(matching: .any)["air.group.settings.password"].exists, "an observer sees no password")
+        // docs/GROUP-SETTINGS.md section 6 (iOS since 12.12.2026): a member, an observer too, sees Group password as Set or
+        // None, a row that opens nothing; the password itself is the founder's alone.
+        let observerPassword = app.descendants(matching: .any)["air.group.settings.password"]
+        XCTAssertTrue(observerPassword.waitForExistence(timeout: 3), "an observer does not see whether the group has a password")
+        observerPassword.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["air.group.field.input"].waitForExistence(timeout: 2),
+                       "the password row of an observer opened a page")
         auditShot("s-observer")
         app.returnToAir()
 
@@ -1608,7 +1612,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         XCTAssertTrue(member.exists && member.isHittable, "no member in the dossier")
         member.tap()
-        let writePrivately = app.sheets.element(boundBy: 0).buttons[appString("air_group_write_privately", lang)]
+        let writePrivately = memberSheetItem("write")
         XCTAssertTrue(writePrivately.waitForExistence(timeout: 3), "no Write privately")
         writePrivately.tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.private"].waitForExistence(timeout: 5), "the private messages did not open")
@@ -3117,12 +3121,58 @@ final class SwipeAndLanguageUITests: XCTestCase {
             return false
         }
         row.tap()
-        let writePrivately = app.sheets.element(boundBy: 0).buttons[appString("air_group_write_privately", lang)]
+        let writePrivately = memberSheetItem("write")
         guard writePrivately.waitForExistence(timeout: 3) else {
             return false
         }
         writePrivately.tap()
         return app.descendants(matching: .any)["air.group.private"].waitForExistence(timeout: 5)
+    }
+
+    /// An item of the menu of an option row (AirOptionRow) by its words: the identifier of a UIAction does not reach
+    /// the tests.
+    private func menuItem(_ title: String) -> XCUIElement {
+        return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    /// An item of the sheet of a member's row (AirGroupMemberSheet), by the identifier the sheet gives its action
+    /// ("air.group.member.item." and the item); the first of the elements the system shows for it.
+    private func memberSheetItem(_ item: String) -> XCUIElement {
+        return app.sheets.element(boundBy: 0).buttons.matching(identifier: "air.group.member.item." + item).firstMatch
+    }
+
+    /// Opens the dossier from the title and the sheet of the row of `name`: whether it offers Write privately, nil
+    /// where there is no such row or no sheet. The sheet and the dossier are left again.
+    private func memberSheetOffersWritePrivately(_ name: String, _ lang: String) -> Bool? {
+        app.buttons["air.chat.title"].tap()
+        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5) else {
+            return nil
+        }
+        let scroll = app.scrollViews.element(boundBy: 0)
+        let row = app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == 'air.group.member' AND label CONTAINS %@", name)).element(boundBy: 0)
+        for _ in 0..<8 where !(row.exists && row.isHittable) {
+            scroll.swipeUp()
+        }
+        guard row.exists && row.isHittable else {
+            return nil
+        }
+        row.tap()
+        let sheet = app.sheets.element(boundBy: 0)
+        guard sheet.waitForExistence(timeout: 3) else {
+            return nil
+        }
+        let offers = memberSheetItem("write").exists
+        auditShot("o-member-actions")
+        // Cancel where the sheet has it; a popover of iOS 26 has none, and a tap beside it closes it.
+        let cancel = sheet.buttons.matching(NSPredicate(format: "label == %@", appString("alert_cancel", lang))).firstMatch
+        if cancel.exists && cancel.isHittable {
+            cancel.tap()
+        }
+        else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+        }
+        return offers
     }
 
     /// Opens the conversation whose row on the Air screen names `person`. The list is rebuilt as people come

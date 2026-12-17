@@ -146,6 +146,42 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(mark?.isOn, true)
     }
 
+    /// The sheet of a member's row in the dossier offers each item of rule 2 once, then Cancel; the UI walks found two
+    /// "Write privately" and two "Make moderator" in it (17.12), the words of one action the system showed twice: the
+    /// sheet adds every action once, by its own identifier. An observer gets no Write privately (toxcore refuses an
+    /// observer's private message).
+    func testTheSheetOfAMemberOffersEachItemOnce() throws {
+        for role in [OCTToxGroupRole.founder, .observer] {
+            let groups = OCTSubmanagerGroupsMock()
+            let world = try dossierWorld(privacy: .public, role: role, groups: groups)
+            try addMember(1, to: world)
+            // A member, not the founder a new peer row holds (role 0).
+            let realm: RLMRealm = world.realmManager.realm
+            let peers = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).objects(in: realm, with: NSPredicate(format: "peerId == 1"))
+            realm.beginWriteTransaction()
+            (peers.firstObject() as? OCTGroupPeer)?.peerRole = Int32(OCTToxGroupRole.user.rawValue)
+            try realm.commitWriteTransaction()
+            let host = try KeyWindowHost(world.dossier)
+            defer {
+                world.dossier.presentedViewController?.dismiss(animated: false, completion: nil)
+                host.close()
+            }
+            world.dossier.viewWillAppear(false)
+            world.dossier.view.layoutIfNeeded()
+            let row = try XCTUnwrap(memberRowsByName(world.dossier)[memberName(1)], "no row of \(memberName(1))")
+            row.sendActions(for: .touchUpInside)
+            runMainQueue()
+            let sheet = try XCTUnwrap(world.dossier.presentedViewController as? UIAlertController, "the row opened no sheet")
+            let titles = sheet.actions.map { $0.title ?? "" }
+            XCTAssertEqual(titles.count, Set(titles).count, "an item twice in the sheet: \(titles), role \(role.rawValue)")
+            let identifiers = sheet.actions.compactMap { $0.accessibilityIdentifier }
+            XCTAssertEqual(identifiers.count, Set(identifiers).count, "\(identifiers)")
+            XCTAssertEqual(titles.last, String(localized: "alert_cancel"))
+            let write = String(localized: "air_group_write_privately")
+            XCTAssertEqual(titles.filter { $0 == write }.count, role == .observer ? 0 : 1, "role \(role.rawValue)")
+        }
+    }
+
     func testToneFollowsTheGroupKeyWhenKnown() {
         XCTAssertEqual(member(1, "Amina", .user, key: "ABC").toneKey, "ABC")
         XCTAssertEqual(member(1, "Amina", .user).toneKey, "Amina")

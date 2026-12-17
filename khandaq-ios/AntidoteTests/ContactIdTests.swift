@@ -656,8 +656,9 @@ final class ContactIdTests: XCTestCase {
             .init(databaseFileURL: url, encryptionKey: nil))
         // The profile opens at the schema of today: 48 since the system rows keep their names (GroupSystemPayloadTests), 49
         // since the marks of the chat list (ChatBadgesTests), 50 since a row a backup restored is marked
-        // (ProfileBackupHistoryTests), 51 since a message keeps its end (AutoDeleteEngineTests).
-        XCTAssertEqual(manager.realm.configuration.schemaVersion, 51)
+        // (ProfileBackupHistoryTests), 51 since a message keeps its end (AutoDeleteEngineTests), 52 since a group keeps its
+        // photo (GroupPhotoStoreTests).
+        XCTAssertEqual(manager.realm.configuration.schemaVersion, 52)
         let row = try XCTUnwrap(contactRow(vectorKey, in: manager), "the contact of the profile of schema 46 is gone")
         XCTAssertEqual(row.value(forKey: "uniqueIdentifier") as? String, "friend-46")
         XCTAssertEqual(row.value(forKey: "nickname") as? String, "Amina")

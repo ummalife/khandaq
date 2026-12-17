@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ аз гурӯҳ хориҷ карда шуд";
 
+"group_system_peer_changed_photo" = "%@ акси гурӯҳро иваз кард";
+
+"group_system_peer_removed_photo" = "%@ акси гурӯҳро хориҷ кард";
+
 "group_system_group_created" = "Гурӯҳ сохта шуд";
 
 "group_system_you_joined" = "Шумо ба гурӯҳ ҳамроҳ шудед";

@@ -20,6 +20,7 @@
 #import "OCTSettingsStorageObject.h"
 #import "OCTNgcKeyValue.h"
 #import "OCTToxConstants.h"
+#import "OCTGroupPhoto.h"
 #import "OCTLogging.h"
 
 // KHANDAQ (#55): 34 adds OCTMessageAbstract.groupPrivatePeerPubkey (nullable string).
@@ -27,7 +28,7 @@
 // KHANDAQ (#82): 36 adds OCTMessageFile.groupPeerName + groupSenderPubkey (nullable strings).
 // KHANDAQ (#192): 37 adds OCTMessageAbstract.reactionsJSON (nullable string) + reactionsPending
 // (BOOL, defaults NO). All additive auto-migrations (existing rows get nil/0); no enumerate block.
-static const uint64_t kCurrentSchemeVersion = 51; // 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
+static const uint64_t kCurrentSchemeVersion = 52; // 52: +OCTChat.groupPhotoSetAt/groupPhotoSize/groupPhotoHash/groupPhotoData (GRP-25, 17.12.2026 the photo of a group, docs/GROUP-PHOTO.md rule 29; additive, 0 and nil on existing chats: no group held a photo, nothing to rewrite); 51: +OCTMessageAbstract.autoDeleteExpires/autoDeleteSource/autoDeleteSent/autoDeletePeriod (task 31, 13.12.2026 the end of a message, docs/AUTO-DELETE.md; additive, 0 on existing rows: no message stored before goes by a timer, nothing to rewrite); 50: +OCTMessageAbstract.restoredFromBackup (PRF-02, 12.12.2026 a row a backup restored, which the history never serves; additive, NO on existing rows, nothing to rewrite); 49: +OCTChatBadge table (task 19 B, 04.12.2026 the marks of the chat list, docs/DESIGN-chatlist-badges.md — new CLASS, no existing row rewritten, nothing backfilled: the reactions and mentions stored before are not new); 48: +OCTMessageText.groupSystemPayload (30.11.2026 the names of a group's system row and their keys; additive, nil on existing rows, nothing to rewrite); 47: +OCTFriend.address (29.11.2026 a contact's whole ID, DESIGN-contact-ids.md; additive, nil on existing friends, nothing to rewrite); 46: +OCTGroupMember table (inbox #50, 29.11.2026 the members of a group by key over a start — new CLASS, no existing row rewritten; seeded from the OCTGroupPeer rows with a key); 45: +OCTMessageFile.replyHeader (28.11.2026 a file sent as a reply keeps it; additive, nil on existing files, nothing to rewrite); 44: +OCTMessageFile.transferredBytes (0.2.57 transfers that resume after the connection comes back; additive, 0 on existing files, nothing to rewrite); 43: +OCTFriend.seenWatermark/seenReportedDateInterval/seenPendingPacket (0.2.57 read receipts; additive, 0 and nil on existing friends, nothing to rewrite); 42: +OCTMessageText.groupSenderPubkey (nullable string, additive — the author a signature is checked against, mirroring OCTMessageFile.groupSenderPubkey from 36); 41: +OCTNgcKeyValue table (audit#2 finding 1 — new CLASS, no existing row touched); 40: +OCTMessageAbstract.sortTimestamp (#H5 stable cross-device chat order) w/ backfill; 39: +edited/editedTimestamp/editPending (#208); 38: +OCTMessageFile.fileIdHex
 static NSString *kSettingsStorageObjectPrimaryKey = @"kSettingsStorageObjectPrimaryKey";
 /// KHANDAQ (inbox #10, 27.11): the OCTNgcKeyValue row of a chat's removed messages that replies may quote.
 static NSString *const kOCTDeletedReplyTargetsKeyPrefix = @"kq_reply_deleted:";
@@ -2004,6 +2005,43 @@ static BOOL OCTTextCameLive(UInt32 tssent, NSTimeInterval arrival)
     return messageAbstract;
 }
 
+/// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 29): the state of a group's photo and its JPEG, or none, in place of
+/// what the chat held, in one transaction: a JPEG and its state are written together, never half. NO when the chat is
+/// gone or Realm did not take it.
+- (BOOL)setGroupPhotoSetAt:(uint64_t)setAt
+                      size:(uint32_t)size
+                      hash:(NSData *)hash
+                      jpeg:(nullable NSData *)jpeg
+                   forChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+    NSAssert(chat.isGroup, @"Chat must be a group chat.");
+
+    __block BOOL written = NO;
+
+    dispatch_sync(self.queue, ^{
+        // The photo is kept for a group of a chat id alone (64 ASCII hex digits).
+        if (chat.isInvalidated || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+            return;
+        }
+
+        [self.realm beginWriteTransaction];
+        chat.groupPhotoSetAt = (int64_t)setAt;
+        chat.groupPhotoSize = (int32_t)size;
+        chat.groupPhotoHash = hash;
+        chat.groupPhotoData = jpeg.length > 0 ? jpeg : nil;
+
+        NSError *error = nil;
+        written = [self.realm commitWriteTransaction:&error];
+
+        if (! written) {
+            OCTLogWarn(@"group photo: the chat's photo not written: %@", error.localizedDescription);
+        }
+    });
+
+    return written;
+}
+
 - (void)updateGroupTopic:(NSString *)topic forChat:(OCTChat *)chat
 {
     NSParameterAssert(chat);
@@ -3376,6 +3414,12 @@ NSString *OCTGroupFileBaseName(NSString *fileName)
                // KHANDAQ (30.11.2026): 48 adds OCTMessageText.groupSystemPayload, the names of a group's system row
                // with the members' keys. nil on every existing row is right: the rows written before named nobody by
                // key, and they are drawn from their words as before, so nothing is read or rewritten here either.
+
+               // KHANDAQ (GRP-25, 17.12.2026, docs/GROUP-PHOTO.md rule 29): 52 adds OCTChat.groupPhotoSetAt,
+               // groupPhotoSize, groupPhotoHash and groupPhotoData, the state of a group's photo and its JPEG. 0 and nil
+               // on every existing chat are right: no client kept a group's photo before, and a founder or moderator
+               // gives it at the next join (rule 20), so nothing is read or rewritten here either
+               // (GroupPhotoStoreTests opens a schema-51 profile to prove it).
     };
 }
 

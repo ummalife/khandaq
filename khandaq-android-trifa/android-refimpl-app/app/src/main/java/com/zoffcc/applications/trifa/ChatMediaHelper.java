@@ -29,6 +29,7 @@ import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
 import java.io.File;
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.HelperFiletransfer.guess_group_message_file_mime_type;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.guess_message_file_mime_type;
@@ -738,6 +739,18 @@ public final class ChatMediaHelper
                                  final String exportPath, final ImageView previewImage,
                                  final VideoLengthShown onLength, final boolean playOnFrame)
     {
+        bindVideoPreviewSavedLater(context, vfsPath, messageId, () -> exportPath, previewImage, onLength, playOnFrame);
+    }
+
+    /**
+     * The same, with where a file of theirs was saved to the phone asked on the preview's own thread, only when its
+     * picture is not in memory. KHANDAQ (ANR, 17.12.2026): an album's cell on the main thread asked FileDB and the
+     * phone's folder for it at every bind (MediaAlbumUi.Cell.drawnDirect).
+     */
+    static void bindVideoPreviewSavedLater(final Context context, final String vfsPath, final long messageId,
+                                           final Supplier<String> exportPath, final ImageView previewImage,
+                                           final VideoLengthShown onLength, final boolean playOnFrame)
+    {
         final String cacheKey = playOnFrame ? vfsPath : "frame:" + vfsPath;
         final String previewSig = (playOnFrame ? "vid:" : "vidframe:") + messageId + ":" + vfsPath;
         final RequestOptions glideOptions = new RequestOptions().centerCrop();
@@ -778,10 +791,11 @@ public final class ChatMediaHelper
             {
                 Bitmap frame = null;
                 long durationMs = -1;
-                String localPath = exportPath;
+                String localPath = null;
                 String storePath = null;
                 try
                 {
+                    localPath = exportPath.get();
                     if ((localPath == null) || localPath.isEmpty())
                     {
                         localPath = null;

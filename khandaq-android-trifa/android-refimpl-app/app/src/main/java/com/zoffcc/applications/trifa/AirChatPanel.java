@@ -1893,11 +1893,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         picture.setTag(R.id.air_tray_item_picture, item.picture.id);
         try
         {
-            final MediaAlbumUi.Cell cell = MediaAlbumUi.Cell.ofDirect(activity, item.picture);
+            final MediaAlbumUi.Cell cell = MediaAlbumUi.Cell.drawnDirect(activity, item.picture);
             if (item.pictureIsVideo)
             {
-                ChatMediaHelper.bindVideoPreview(activity, cell.path, cell.id, cell.exportPath, picture, durationMs -> {
-                }, false);
+                ChatMediaHelper.bindVideoPreviewSavedLater(activity, cell.path, cell.id, cell.exportPathLater(),
+                                                           picture, durationMs -> {
+                                                           }, false);
                 return;
             }
             final Object model = cell.model();

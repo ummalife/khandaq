@@ -22,13 +22,10 @@ import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupAudioMessa
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupImageMessage;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupMessageMediaReady;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.isGroupVideoMessage;
-import static com.zoffcc.applications.trifa.HelperFiletransfer.isMediaFileReadyForPlayback;
-import static com.zoffcc.applications.trifa.HelperFiletransfer.is_message_file_complete;
 import static com.zoffcc.applications.trifa.MainActivity.tox_file_control;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME;
-import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 /** Telegram-style transfer progress for direct and group file bubbles. */
 final class ChatTransferProgressHelper
@@ -99,13 +96,23 @@ final class ChatTransferProgressHelper
 
     static Snapshot snapshotFromMessage(final Context context, final Message message, final boolean outgoing)
     {
+        return snapshotFromMessage(context, message, outgoing, (message == null) ? null : FileRowFacts.of(message));
+    }
+
+    /**
+     * KHANDAQ (ANR, 16.12.2026): from facts read off the main thread (FileRowFacts): whether the file is whole and
+     * plays, and its transfer row. Drawn from a guess, nothing is done for the file (no stalled send kicked).
+     */
+    static Snapshot snapshotFromMessage(final Context context, final Message message, final boolean outgoing,
+                                        final FileRowFacts.Facts facts)
+    {
         if (message == null)
         {
             return idleSnapshot(false);
         }
 
-        final boolean fileComplete = is_message_file_complete(message);
-        final boolean filePlayable = isMediaFileReadyForPlayback(message.filename_fullpath);
+        final boolean fileComplete = facts.complete;
+        final boolean filePlayable = facts.playable;
 
         if (message.filedb_id == -1)
         {
@@ -115,7 +122,7 @@ final class ChatTransferProgressHelper
             }
             if (outgoing && message.filetransfer_id > 0)
             {
-                final long total = resolveMessageTotalBytes(message);
+                final long total = resolveMessageTotalBytes(message, facts);
                 final boolean media = isDirectMediaPreview(context, message);
                 if (!message.ft_outgoing_started)
                 {
@@ -124,14 +131,17 @@ final class ChatTransferProgressHelper
                     {
                         return new Snapshot(Phase.PENDING, 0L, total, 0, 0f, true, media);
                     }
-                    HelperFiletransfer.kick_stalled_outgoing_send(message);
+                    if (!facts.guessed)
+                    {
+                        HelperFiletransfer.kick_stalled_outgoing_send(message);
+                    }
                     return new Snapshot(Phase.PENDING, 0L, total, 0, 0f, true, media);
                 }
                 return new Snapshot(Phase.TRANSFERRING, 0L, total, 0, 0f, true, media);
             }
             if (!outgoing && !filePlayable)
             {
-                final long total = resolveMessageTotalBytes(message);
+                final long total = resolveMessageTotalBytes(message, facts);
                 final boolean media = isDirectMediaPreview(context, message);
                 if (!HelperFiletransfer.is_dm_sender_online(message.tox_friendpubkey))
                 {
@@ -156,13 +166,13 @@ final class ChatTransferProgressHelper
 
             try
             {
-                if (orma.selectFromFiletransfer().idEq(ftId).count() != 1)
+                if ((facts.transfers != 1) || (facts.transfer == null))
                 {
                     return completeSnapshot(outgoing);
                 }
 
-                final Filetransfer ft = orma.selectFromFiletransfer().idEq(ftId).get(0);
-                final long total = ft.filesize > 0 ? ft.filesize : resolveMessageTotalBytes(message);
+                final Filetransfer ft = facts.transfer;
+                final long total = ft.filesize > 0 ? ft.filesize : resolveMessageTotalBytes(message, facts);
                 final long done = Math.max(0L, Math.min(ft.current_position, total));
                 final int percent = total > 0 ? (int) (100L * done / total) : 100;
                 final float speed = computeDirectSpeedBps(ft.transfer_start_ts, done);
@@ -198,7 +208,7 @@ final class ChatTransferProgressHelper
 
         if (!outgoing)
         {
-            final long total = resolveMessageTotalBytes(message);
+            final long total = resolveMessageTotalBytes(message, facts);
             final boolean media = isDirectMediaPreview(context, message);
             if (!HelperFiletransfer.is_dm_sender_online(message.tox_friendpubkey))
             {
@@ -213,7 +223,7 @@ final class ChatTransferProgressHelper
 
         if (message.ft_accepted || outgoing)
         {
-            final long total = resolveMessageTotalBytes(message);
+            final long total = resolveMessageTotalBytes(message, facts);
             final boolean media = isDirectMediaPreview(context, message);
             return new Snapshot(Phase.TRANSFERRING, 0L, total, 0, 0f, outgoing, media);
         }
@@ -396,13 +406,15 @@ final class ChatTransferProgressHelper
             return;
         }
 
-        final Snapshot snap = snapshotFromMessage(context, message, outgoing);
+        final FileRowFacts.Facts facts = FileRowFacts.of(message);
+        final Snapshot snap = snapshotFromMessage(context, message, outgoing, facts);
         final String mime = HelperFiletransfer.guess_message_file_mime_type(context, message);
         final boolean isImage = mime != null && mime.startsWith("image/");
         final boolean isVideo = mime != null && mime.startsWith("video/");
         final boolean isAudio = isAudioMessage(context, message);
 
-        if (!outgoing && (snap.phase == Phase.TRANSFERRING || snap.phase == Phase.FAILED))
+        // KHANDAQ (ANR, 16.12.2026): a retry is scheduled from read facts only, never from a guess (FileRowFacts).
+        if (!facts.guessed && !outgoing && (snap.phase == Phase.TRANSFERRING || snap.phase == Phase.FAILED))
         {
             HelperFiletransfer.schedule_auto_retry_dm_incoming_file(message);
         }
@@ -858,32 +870,39 @@ final class ChatTransferProgressHelper
     static Callbacks directCallbacks(final Context context, final View itemRoot, final Message message,
                                              final boolean outgoing)
     {
+        // KHANDAQ (ANR, 16.12.2026): the facts the row was drawn from; drawn from a guess, a tap acts only once the
+        // facts say the same (FileRowFacts.whenKnown).
+        final FileRowFacts.Facts drawn = FileRowFacts.drawnFrom(message);
         return new Callbacks()
         {
             @Override
             public void onCancel()
             {
-                if (outgoing)
-                {
-                    HelperFiletransfer.cancel_outgoing_filetransfer(message);
-                }
-                else
-                {
-                    HelperFiletransfer.cancel_incoming_filetransfer(message);
-                }
+                FileRowFacts.whenKnown(message, drawn, () -> {
+                    if (outgoing)
+                    {
+                        HelperFiletransfer.cancel_outgoing_filetransfer(message);
+                    }
+                    else
+                    {
+                        HelperFiletransfer.cancel_incoming_filetransfer(message);
+                    }
+                });
             }
 
             @Override
             public void onRetry()
             {
-                if (outgoing)
-                {
-                    HelperFiletransfer.retry_outgoing_filetransfer(message);
-                }
-                else
-                {
-                    HelperFiletransfer.retry_incoming_filetransfer(message);
-                }
+                FileRowFacts.whenKnown(message, drawn, () -> {
+                    if (outgoing)
+                    {
+                        HelperFiletransfer.retry_outgoing_filetransfer(message);
+                    }
+                    else
+                    {
+                        HelperFiletransfer.retry_incoming_filetransfer(message);
+                    }
+                });
             }
         };
     }
@@ -930,13 +949,14 @@ final class ChatTransferProgressHelper
         };
     }
 
-    private static long resolveMessageTotalBytes(final Message message)
+    private static long resolveMessageTotalBytes(final Message message, final FileRowFacts.Facts facts)
     {
         try
         {
             if (message.filetransfer_id > 0)
             {
-                return HelperFiletransfer.get_filetransfer_filesize_from_id(message.filetransfer_id);
+                // KHANDAQ (ANR, 16.12.2026): get_filetransfer_filesize_from_id, as read off the main thread.
+                return facts.transferSize();
             }
             if (message.filename_fullpath != null)
             {

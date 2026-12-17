@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
+import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.OrmaDatabase;
+import com.zoffcc.applications.sorm.TRIFADatabaseGlobalsNew;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -58,6 +60,8 @@ final class AutoDeleteBook
 
     /** The g_opts key of the timer of a chat with a person. */
     static final String TIMER_KEY_PREFIX = "kqad_f_";
+    /** Every key of TIMER_KEY_PREFIX, as LIKE takes it ('_' escaped). */
+    private static final String TIMER_KEY_LIKE = "kqad\\_f\\_%";
     /** The g_opts key of our own timer in a group (section 5.2): its period in seconds. */
     static final String OWN_KEY_PREFIX = "kqad_g_";
     static final String PERSON = "f:";
@@ -437,6 +441,38 @@ final class AutoDeleteBook
         /** chat -> its timer line as kept ("" for none), read once a chat, kept as the book changes: the header of a
          *  chat asks at each redraw. */
         private final java.util.Map<String, String> timers = new java.util.concurrent.ConcurrentHashMap<>();
+
+        /**
+         * KHANDAQ (ANR, 17.12.2026): the timer of every chat with a person, read at once off the main thread
+         * (AutoDeleteFriend.start). The first look of a chat (its header) and the first file sent to a person read
+         * it on the main thread, a chat at a time (the emulator walk 9 caught 337 ms there, in the timer of a file
+         * sent). A timer kept since is not taken back.
+         */
+        void warmPersonTimers()
+        {
+            if (TrifaToxService.orma == null)
+            {
+                return;
+            }
+            final java.util.Map<String, String> kept = new java.util.HashMap<>();
+            for (final TRIFADatabaseGlobalsNew row : TrifaToxService.orma.selectFromTRIFADatabaseGlobalsNew()
+                    .keyLike(TIMER_KEY_LIKE).toList())
+            {
+                if ((row.key != null) && row.key.startsWith(TIMER_KEY_PREFIX))
+                {
+                    kept.put(row.key, (row.value == null) ? "" : row.value);
+                }
+            }
+            for (final FriendList f : TrifaToxService.orma.selectFromFriendList().toList())
+            {
+                if (f.tox_public_key_string != null)
+                {
+                    final String chat = personChat(f.tox_public_key_string);
+                    final String line = kept.get(timerKey(chat));
+                    timers.putIfAbsent(chat, (line == null) ? "" : line);
+                }
+            }
+        }
 
         private java.util.Map<String, Long> ends()
         {

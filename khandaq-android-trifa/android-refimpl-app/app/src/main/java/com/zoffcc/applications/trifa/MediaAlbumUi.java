@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -1015,7 +1016,7 @@ final class MediaAlbumUi
         {
             return shownText(context, row) + "|" + reactionsOf(row);
         }
-        final Cell cell = group ? Cell.ofGroup(context, (GroupMessage) row) : Cell.ofDirect(context, (Message) row);
+        final Cell cell = group ? Cell.ofGroup(context, (GroupMessage) row) : Cell.drawnDirect(context, (Message) row);
         // KHANDAQ (MED-25): the file it shows too, which a media item's name changes once its copy is complete.
         return cell.here + "|" + cell.stateText() + "|" + cell.path + "|" + reactionsOf(row);
     }
@@ -1594,7 +1595,7 @@ final class MediaAlbumUi
                 return null;
             }
             final Cell cell = album.group ? Cell.ofGroup(context, (GroupMessage) row)
-                                          : Cell.ofDirect(context, (Message) row);
+                                          : Cell.drawnDirect(context, (Message) row);
             if (!cell.video)
             {
                 showLength(null);
@@ -1643,11 +1644,11 @@ final class MediaAlbumUi
                     shape = MediaAlbumShapes.known(cell.path);
                     // KHANDAQ (task 14, part 2): its shape is read with its first picture and told with its length.
                     // KHANDAQ (task 14, DESIGN-media-albums.md 1.2): the frame alone; the cell draws its play glyph.
-                    ChatMediaHelper.bindVideoPreview(context, cell.path, cell.id, cell.exportPath, picture,
-                                                     durationMs -> {
-                                                         showLength(key, durationMs);
-                                                         takeShape(key, MediaAlbumShapes.known(cell.path));
-                                                     }, false);
+                    ChatMediaHelper.bindVideoPreviewSavedLater(context, cell.path, cell.id, cell.exportPathLater(),
+                                                               picture, durationMs -> {
+                                                                   showLength(key, durationMs);
+                                                                   takeShape(key, MediaAlbumShapes.known(cell.path));
+                                                               }, false);
                     return;
                 }
                 final Object model = cell.model();
@@ -1703,6 +1704,8 @@ final class MediaAlbumUi
         boolean storageFramework;
         String path;
         String exportPath;
+        /** Drawn on the main thread (drawnDirect): where it was saved to the phone is read later (exportPathLater). */
+        boolean exportLater;
         ChatTransferProgressHelper.Snapshot snapshot;
         /** Theirs, offered and not accepted: a tap accepts it (between two people) or fetches it (in a group). */
         boolean waiting;
@@ -1724,6 +1727,21 @@ final class MediaAlbumUi
 
         static Cell ofDirect(final Context context, final Message m)
         {
+            return ofDirect(context, m, false);
+        }
+
+        /**
+         * KHANDAQ (ANR, 17.12.2026): a cell as a bind draws it on the main thread: whether it is here by its facts
+         * (FileRowFacts.complete), and where it was saved to the phone left to its preview's thread (exportPathLater).
+         * Every bind of an album asked FileDB twice, the store and the phone's folder for each cell of theirs.
+         */
+        static Cell drawnDirect(final Context context, final Message m)
+        {
+            return ofDirect(context, m, true);
+        }
+
+        private static Cell ofDirect(final Context context, final Message m, final boolean drawn)
+        {
             final Cell c = new Cell();
             c.message = m;
             c.id = m.id;
@@ -1732,8 +1750,9 @@ final class MediaAlbumUi
             c.video = (mime != null) && mime.startsWith("video/");
             c.storageFramework = m.storage_frame_work;
             c.path = m.filename_fullpath;
-            c.exportPath = c.own ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m);
-            c.here = hereDirect(m);
+            c.exportLater = !c.own && drawn;
+            c.exportPath = (c.own || drawn) ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m);
+            c.here = c.own || (drawn ? FileRowFacts.complete(m) : hereDirect(m));
             c.snapshot = ChatTransferProgressHelper.snapshotFromMessage(context, m, c.own);
             c.waiting = !c.own && !c.here && !m.ft_accepted && (m.state == TOX_FILE_CONTROL_PAUSE.value);
             return c;
@@ -1780,6 +1799,15 @@ final class MediaAlbumUi
                 return plain;
             }
             return VFS_ENCRYPT ? new info.guardianproject.iocipher.File(path) : plain;
+        }
+
+        /** Where it was saved to the phone, for a thread off the main one: read there for a drawn cell. */
+        Supplier<String> exportPathLater()
+        {
+            final String known = exportPath;
+            final Message m = message;
+            return (exportLater && (m != null)) ? () -> HelperFiletransfer.check_if_incoming_file_was_exported(m)
+                                                : () -> known;
         }
 
         /** KHANDAQ (task 14): the bytes of its file as far as they are known: its transfer's, else the file's here. */

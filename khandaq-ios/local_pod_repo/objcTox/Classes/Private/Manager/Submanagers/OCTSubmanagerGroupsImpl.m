@@ -45,6 +45,8 @@
 #import "OCTFileReplyPacket.h"
 #import "OCTAutoDeleteBook.h"
 #import "OCTGroupWrittenTime.h"
+#import "OCTGroupPhoto.h"
+#import "OCTGroupPhotos.h"
 #import "OCTNewMemberHistory.h"
 #import "OCTNewMemberHistoryStore.h"
 #import "OCTNewMemberHistoryClient.h"
@@ -138,7 +140,7 @@ NSString *const kOCTGroupPeersUpdatedChatUniqueIdentifierKey = @"chatUniqueIdent
 NSNotificationName const kOCTGroupLiveVideoActivityNotification = @"kOCTGroupLiveVideoActivityNotification";
 NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 
-@interface OCTSubmanagerGroupsImpl ()
+@interface OCTSubmanagerGroupsImpl () <OCTGroupPhotosPlatform>
 @property (nonatomic, assign) BOOL networkObserverRegistered;
 @property (nonatomic, assign) BOOL pendingGroupsSync;
 @property (nonatomic, assign) BOOL groupsSyncInProgress;
@@ -163,6 +165,9 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 // KHANDAQ (MSG-35, docs/MESSAGE-TIME-AND-EDITS.md section 2.5): the packets 02 69 that came before their texts. Made when
 // first asked for (-groupWrittenTimes).
 @property (nonatomic, strong) OCTGroupWrittenTime *writtenTimes;
+// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photos of the groups: their asks, answers, joins and our changes. Made when
+// first asked for (-groupPhotos).
+@property (nonatomic, strong) OCTGroupPhotos *groupPhotos;
 // KHANDAQ (inbox #74): the ledger takes in the texts of ours this device keeps once per profile; asked once per run.
 @property (nonatomic, assign) BOOL ownSentBackfillStarted;
 // KHANDAQ (task 14, part 2): the messages of the files of members a tap asked for that came to nothing in this run
@@ -292,6 +297,7 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
 @synthesize largeFileNoticeText = _largeFileNoticeText;
 @synthesize largeFileNoticeWent = _largeFileNoticeWent;
 @synthesize largeFileNoticeSent = _largeFileNoticeSent;
+@synthesize groupPhotoClean = _groupPhotoClean;
 
 // KHANDAQ (leak): the 90s groupsMaintenanceTimer dispatch source was created + resumed but never
 // cancelled — the class had no dealloc, so it leaked on teardown. The event handler captures weakSelf
@@ -1036,6 +1042,10 @@ NSString *const kOCTGroupLiveVideoActivityGroupNumberKey = @"groupNumber";
     // join of it starts by itself; toxcore gives its number to the next group.
     [self cancelGroupJoinRetryForChat:chat];
     [realmManager markGroupLeftKeepingHistoryForChat:chat];
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): the chat keeps the group's photo; its asks and waits end here.
+    if ([OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        [self.groupPhotos forgetChatId:chat.groupChatIdHex];
+    }
     [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTGroupConnectionStatusChangeNotification
                                                                   object:nil
                                                                 userInfo:@{kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey: chat.uniqueIdentifier}];
@@ -2341,9 +2351,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
         }
     }
 
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 30): a group deleted, or left with its history deleted, takes its photo:
+    // the state and the JPEG go with the chat's row, its asks, waits and counts here. A cleared history keeps it.
+    NSString *photoChatId = removeChat ? chat.groupChatIdHex : nil;
+
     [realmManager removeAllMessagesInChat:chat removeChat:removeChat];
 
     [self removeGroupFilesAtPaths:paths folder:folder];
+
+    if ([OCTGroupPhoto isChatId:photoChatId]) {
+        [self.groupPhotos forgetChatId:photoChatId];
+    }
 }
 
 /// KHANDAQ (16.12.2026): the files of the rows of a group that are gone, and the folder of a group that is gone with
@@ -5092,6 +5110,9 @@ groupNumber:(OCTToxGroupNumber)groupNumber
     // KHANDAQ (inbox #137): the founder tells a member that joins its setting; a new member's attempt asks.
     if (selfPeerId == 0 || peerId != selfPeerId) {
         [self memberHistoryPeerJoinedGroupNumber:groupNumber peerId:peerId];
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 20): a founder or moderator gives the group's photo to a peer that
+        // joins, 5 to 11 s later.
+        [self.groupPhotos peerJoinedGroupNumber:groupNumber peerId:peerId];
     }
     // KHANDAQ (audit #2 finding 1): the arriving peer can verify nothing we wrote until it
     // has our signing key, and our own connect-time announcement went out before it existed.
@@ -7571,6 +7592,14 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
         return;
     }
 
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 18): the photo of the group (02 6A, 02 6B, 02 6C), read the same
+    // by either path, before the check of an observer and of a member hidden here: the photo is the group's, as its
+    // topic is, and the rules weigh the sender's role themselves.
+    if ([OCTGroupPhotos isGroupPhotoPacket:data]) {
+        [self.groupPhotos packet:data groupNumber:groupNumber peerId:peerId];
+        return;
+    }
+
     if ([self isBlockedIncomingPeerId:peerId groupNumber:groupNumber]) {
         return;
     }
@@ -7649,6 +7678,12 @@ static NSString *kqGroupTextRowAuthorKey(OCTMessageAbstract *message)
     uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:nil];
 
     if (selfPeerId > 0 && peerId == selfPeerId) {
+        return;
+    }
+
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 14 and 18): the photo of the group, as on the public path.
+    if ([OCTGroupPhotos isGroupPhotoPacket:data]) {
+        [self.groupPhotos packet:data groupNumber:groupNumber peerId:peerId];
         return;
     }
 
@@ -13159,6 +13194,272 @@ static id OCTGroupRegularFileIdentifier(NSString *path)
         ? @"group_system_privacy_private"
         : @"group_system_privacy_public";
     return [[NSBundle mainBundle] localizedStringForKey:key value:key table:nil];
+}
+
+#pragma mark - KHANDAQ (GRP-25) the photo of a group (docs/GROUP-PHOTO.md)
+
+- (OCTGroupPhotos *)groupPhotos
+{
+    if (! _groupPhotos) {
+        _groupPhotos = [[OCTGroupPhotos alloc] initWithPlatform:self];
+    }
+    return _groupPhotos;
+}
+
+- (OCTGroupPhotoResult)groupPhotoEditCheckInChat:(OCTChat *)chat
+{
+    if (! chat || chat.isInvalidated || ! chat.isGroup || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        return OCTGroupPhotoResultNotAllowed;
+    }
+    return (OCTGroupPhotoResult)[self.groupPhotos allowedForChatId:chat.groupChatIdHex];
+}
+
+- (BOOL)canEditGroupPhotoInChat:(OCTChat *)chat
+{
+    return [self groupPhotoEditCheckInChat:chat] == OCTGroupPhotoResultDone;
+}
+
+- (void)setGroupPhoto:(UIImage *)image inChat:(OCTChat *)chat completion:(void (^)(OCTGroupPhotoResult result))completion
+{
+    [self setGroupPhotoFromImage:^UIImage *{
+        return image;
+    } inChat:chat completion:completion];
+}
+
+- (void)setGroupPhotoData:(NSData *)data inChat:(OCTChat *)chat completion:(void (^)(OCTGroupPhotoResult result))completion
+{
+    NSData *bytes = [data copy];
+    [self setGroupPhotoFromImage:^UIImage *{
+        return [OCTGroupPhoto imageWithData:bytes];
+    } inChat:chat completion:completion];
+}
+
+/// The picture is made and encoded off the main thread; the change is made on it, allowed again then (rules 1 to 3).
+- (void)setGroupPhotoFromImage:(UIImage * (^)(void))image
+                        inChat:(OCTChat *)chat
+                    completion:(void (^)(OCTGroupPhotoResult result))completion
+{
+    const OCTGroupPhotoResult allowed = [self groupPhotoEditCheckInChat:chat];
+    if (allowed != OCTGroupPhotoResultDone) {
+        if (completion) {
+            completion(allowed);
+        }
+        return;
+    }
+
+    NSString *chatId = chat.groupChatIdHex.uppercaseString;
+    NSData *_Nullable (^clean)(NSData *) = self.groupPhotoClean;
+    __weak typeof(self) weakSelf = self;
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        OCTGroupPhotoResult encoded = OCTGroupPhotoResultUnusable;
+        NSData *jpeg = [OCTGroupPhoto jpegForImage:image() clean:clean result:&encoded];
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            OCTGroupPhotoResult result = encoded;
+            if (jpeg) {
+                OCTGroupPhotos *photos = weakSelf.groupPhotos;
+                result = photos ? (OCTGroupPhotoResult)[photos changeChatId:chatId jpeg:jpeg] : OCTGroupPhotoResultFailed;
+            }
+            if (completion) {
+                completion(result);
+            }
+        });
+    });
+}
+
+- (OCTGroupPhotoResult)removeGroupPhotoInChat:(OCTChat *)chat
+{
+    const OCTGroupPhotoResult allowed = [self groupPhotoEditCheckInChat:chat];
+    if (allowed != OCTGroupPhotoResultDone) {
+        return allowed;
+    }
+    return (OCTGroupPhotoResult)[self.groupPhotos changeChatId:chat.groupChatIdHex jpeg:nil];
+}
+
+#pragma mark OCTGroupPhotosPlatform
+
+- (int64_t)groupPhotoNowMs
+{
+    return (int64_t)([[NSDate date] timeIntervalSince1970] * 1000.0);
+}
+
+- (uint32_t)groupPhotoRandom:(uint32_t)bound
+{
+    return bound > 0 ? arc4random_uniform(bound) : 0;
+}
+
+- (dispatch_block_t)groupPhotoAfter:(NSTimeInterval)seconds run:(dispatch_block_t)block
+{
+    dispatch_block_t work = dispatch_block_create(0, block);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MAX(seconds, 0.0) * NSEC_PER_SEC)), dispatch_get_main_queue(), work);
+    return ^{
+        dispatch_block_cancel(work);
+    };
+}
+
+- (int64_t)groupPhotoGroupNumberOfChatId:(NSString *)chatId
+{
+    if (! [OCTGroupPhoto isChatId:chatId]) {
+        return -1;
+    }
+    __block OCTToxGroupNumber groupNumber = kOCTToxGroupNumberFailure;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        groupNumber = [self groupNumberInToxForChatIdHex:chatId onTox:tox];
+    }];
+    return groupNumber == kOCTToxGroupNumberFailure ? -1 : (int64_t)groupNumber;
+}
+
+- (NSString *)groupPhotoChatIdOfGroupNumber:(uint32_t)groupNumber
+{
+    NSString *chatId = [[self.dataSource managerGetTox] groupChatIdHexForGroupNumber:groupNumber error:nil];
+    return [OCTGroupPhoto isChatId:chatId] ? chatId.uppercaseString : nil;
+}
+
+- (BOOL)groupPhotoConnected:(uint32_t)groupNumber
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    return chat && ! chat.isInvalidated && [self isGroupConnectedForChat:chat];
+}
+
+- (NSInteger)groupPhotoSelfRole:(uint32_t)groupNumber
+{
+    NSError *error = nil;
+    const OCTToxGroupRole role = [[self.dataSource managerGetTox] groupSelfRoleForGroupNumber:groupNumber error:&error];
+    return error ? -1 : role;
+}
+
+- (NSString *)groupPhotoSelfKey:(uint32_t)groupNumber
+{
+    return [[[self.dataSource managerGetTox] groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil] uppercaseString];
+}
+
+- (NSInteger)groupPhotoRoleOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    NSError *error = nil;
+    const OCTToxGroupRole role = [[self.dataSource managerGetTox] groupPeerRoleForGroupNumber:groupNumber
+                                                                                       peerId:peerId
+                                                                                        error:&error];
+    return error ? -1 : role;
+}
+
+- (NSString *)groupPhotoKeyOfPeer:(uint32_t)peerId group:(uint32_t)groupNumber
+{
+    return [[[self.dataSource managerGetTox] groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:peerId error:nil] uppercaseString];
+}
+
+- (int64_t)groupPhotoPeerOfKey:(NSString *)key group:(uint32_t)groupNumber
+{
+    if (key.length != 64) {
+        return -1;
+    }
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSError *error = nil;
+    const uint32_t peerId = [tox groupPeerIdForPublicKeyHex:key groupNumber:groupNumber error:&error];
+    if (error || [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil] == OCTToxConnectionStatusNone) {
+        return -1;
+    }
+    return peerId;
+}
+
+- (NSArray<NSNumber *> *)groupPhotoPeersOnline:(uint32_t)groupNumber
+{
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSError *error = nil;
+    const uint32_t selfPeerId = [tox groupSelfPeerIdForGroupNumber:groupNumber error:&error];
+    NSMutableArray<NSNumber *> *peers = [NSMutableArray array];
+
+    for (NSDictionary *entry in [tox groupPeersForGroupNumber:groupNumber error:nil]) {
+        const uint32_t peerId = [entry[@"peerId"] unsignedIntValue];
+        if ((! error && peerId == selfPeerId)
+            || [tox groupPeerConnectionStatusForGroupNumber:groupNumber peerId:peerId error:nil] == OCTToxConnectionStatusNone) {
+            continue;
+        }
+        [peers addObject:@(peerId)];
+    }
+    return peers;
+}
+
+- (BOOL)groupPhotoSendToGroup:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    __block BOOL sent = NO;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        sent = [tox groupSendCustomPacket:packet groupNumber:groupNumber lossless:YES error:nil];
+    }];
+    return sent;
+}
+
+- (BOOL)groupPhotoSendToPeer:(uint32_t)peerId group:(uint32_t)groupNumber packet:(NSData *)packet
+{
+    __block BOOL sent = NO;
+    [self performSyncOnToxQueue:^(OCTTox *tox) {
+        sent = [tox groupSendCustomPrivatePacket:packet groupNumber:groupNumber peerId:peerId lossless:YES error:nil];
+    }];
+    return sent;
+}
+
+- (BOOL)groupPhotoDecodes:(NSData *)jpeg
+{
+    return [OCTGroupPhoto decodes:jpeg];
+}
+
+/// Rule 37: "%@ changed the group photo" / "%@ removed the group photo", a service line of this device alone, naming
+/// the sender as its other lines do, or ourselves for our own change.
+- (void)groupPhotoLineInGroup:(uint32_t)groupNumber peerId:(int64_t)peerId removed:(BOOL)removed
+{
+    OCTChat *chat = [[self.dataSource managerGetRealmManager] chatWithGroupNumber:groupNumber];
+    if (! chat || chat.isInvalidated) {
+        return;
+    }
+    OCTTox *tox = [self.dataSource managerGetTox];
+    NSString *name = nil;
+    NSString *key = nil;
+    if (peerId < 0) {
+        name = [self groupSelfPeerNameForChat:chat error:nil];
+        key = [tox groupSelfPublicKeyHexForGroupNumber:groupNumber error:nil];
+    }
+    else {
+        name = [self peerDisplayNameForGroupNumber:groupNumber peerId:(uint32_t)peerId];
+        key = [tox groupPeerPublicKeyHexForGroupNumber:groupNumber peerId:(uint32_t)peerId error:nil];
+    }
+    [self addGroupSystemMessageWithFormatKey:removed ? @"group_system_peer_removed_photo" : @"group_system_peer_changed_photo"
+                                  memberName:name ?: @""
+                             memberPublicKey:key
+                                      toChat:chat];
+}
+
+/// The store of rule 29 takes a chat id alone: for anything else it reads, writes and makes nothing.
+- (OCTGroupPhotoState *)groupPhotoStateOfChatId:(NSString *)chatId
+{
+    OCTChat *chat = [OCTGroupPhoto isChatId:chatId] ? [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId] : nil;
+    if (! chat || chat.isInvalidated || chat.groupPhotoSetAt == 0 || chat.groupPhotoHash.length != 32) {
+        return nil;
+    }
+    return [[OCTGroupPhotoState alloc] initWithSetAt:(uint64_t)chat.groupPhotoSetAt
+                                                size:(uint32_t)chat.groupPhotoSize
+                                              digest:chat.groupPhotoHash];
+}
+
+- (NSData *)groupPhotoJpegOfChatId:(NSString *)chatId
+{
+    OCTChat *chat = [OCTGroupPhoto isChatId:chatId] ? [[self.dataSource managerGetRealmManager] chatWithGroupChatIdHex:chatId] : nil;
+    if (! chat || chat.isInvalidated || chat.groupPhotoSize <= 0) {
+        return nil;
+    }
+    return chat.groupPhotoData;
+}
+
+- (BOOL)groupPhotoPutState:(OCTGroupPhotoState *)state jpeg:(NSData *)jpeg chatId:(NSString *)chatId
+{
+    if (! [OCTGroupPhoto isChatId:chatId]) {
+        return NO;
+    }
+    OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
+    OCTChat *chat = [realmManager chatWithGroupChatIdHex:chatId];
+    if (! chat || chat.isInvalidated || ! [OCTGroupPhoto isChatId:chat.groupChatIdHex]) {
+        return NO;
+    }
+    return [realmManager setGroupPhotoSetAt:state.setAt size:state.size hash:state.digest jpeg:jpeg forChat:chat];
 }
 
 #pragma mark - KHANDAQ (MSG-35) when a text of a group that waited was written (docs/MESSAGE-TIME-AND-EDITS.md 2.5)

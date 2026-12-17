@@ -549,6 +549,16 @@ public class HelperFiletransfer
 
     public static void delete_filetransfer_tmpfile(long filetransfer_id)
     {
+        delete_tmpfile_at(filetransfer_tmpfile_path(filetransfer_id));
+    }
+
+    /**
+     * Where the bytes of a transfer wait until the file is whole; null with no row. KHANDAQ (ANR, 17.12.2026): read
+     * apart from their removal, which a cancel on the main thread leaves to IncomingTempDeletes.
+     */
+    @Nullable
+    static String filetransfer_tmpfile_path(final long filetransfer_id)
+    {
         try
         {
             Filetransfer ft = (Filetransfer) orma.selectFromFiletransfer().idEq(filetransfer_id).get(0);
@@ -556,16 +566,32 @@ public class HelperFiletransfer
             // since 0.2.57 (incoming_temp_path_name); the others name their friend's folder, as before.
             final String tmp_dir = ((ft.direction == TRIFA_FT_DIRECTION_INCOMING.value) && (ft.path_name != null))
                                    ? ft.path_name : VFS_PREFIX + VFS_TMP_FILE_DIR + "/" + ft.tox_public_key_string + "/";
+            return tmp_dir + "/" + ft.file_name;
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            return null;
+        }
+    }
 
+    /** Removes the bytes of a transfer at a path from filetransfer_tmpfile_path; nothing for null. */
+    static void delete_tmpfile_at(@Nullable final String path)
+    {
+        if (path == null)
+        {
+            return;
+        }
+        try
+        {
             if (MainActivity.VFS_ENCRYPT)
             {
-                info.guardianproject.iocipher.File f1 = new info.guardianproject.iocipher.File(
-                        tmp_dir + "/" + ft.file_name);
+                info.guardianproject.iocipher.File f1 = new info.guardianproject.iocipher.File(path);
                 f1.delete();
             }
             else
             {
-                java.io.File f1 = new java.io.File(tmp_dir + "/" + ft.file_name);
+                java.io.File f1 = new java.io.File(path);
                 f1.delete();
             }
         }
@@ -4342,6 +4368,12 @@ public class HelperFiletransfer
         {
             return;
         }
+        // KHANDAQ (ANR, 17.12.2026): not before the bytes a cancel left are removed (IncomingTempDeletes): the file
+        // that comes then is written where they are.
+        if (IncomingTempDeletes.after(message.filetransfer_id, () -> accept_incoming_filetransfer_by_person(message)))
+        {
+            return;
+        }
         final Filetransfer f = transfer_row(message.filetransfer_id);
         if ((f == null) || (f.state == TOX_FILE_CONTROL_CANCEL.value))
         {
@@ -4714,7 +4746,9 @@ public class HelperFiletransfer
             // KHANDAQ (0.2.57, SPEC-network 1.5): the bytes of a file kept for the next offer go when the person
             // cancels it. Its row stays, cancelled and without the number toxcore gives to its next transfer: that
             // is how a later offer of it knows the person said no.
-            delete_filetransfer_tmpfile(message.filetransfer_id);
+            // KHANDAQ (ANR, 17.12.2026): off the main thread (IncomingTempDeletes): the store took 323 ms there to
+            // remove the part of a file of 419 MB (the emulator walk); the row shows the stop at once.
+            IncomingTempDeletes.remove(message.filetransfer_id);
             orma.updateFiletransfer().idEq(message.filetransfer_id).file_number(-1).execute();
             update_single_message_from_messge_id(message.id, true);
         }
@@ -4792,6 +4826,12 @@ public class HelperFiletransfer
     static synchronized void retry_incoming_filetransfer(final Message message)
     {
         if (message == null)
+        {
+            return;
+        }
+        // KHANDAQ (ANR, 17.12.2026): Download again after a cancel, not before the bytes the cancel left are removed
+        // (IncomingTempDeletes): the file that comes again is written where they are.
+        if (IncomingTempDeletes.after(message.filetransfer_id, () -> retry_incoming_filetransfer(message)))
         {
             return;
         }

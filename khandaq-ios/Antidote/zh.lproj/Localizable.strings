@@ -558,6 +558,8 @@
 "group_system_peer_joined" = "%@ 加入了群组";
 "group_system_peer_left" = "%@ 退出了群组";
 "group_system_peer_kicked" = "%@ 已被移出群组";
+"group_system_peer_changed_photo" = "%@更换了群组照片";
+"group_system_peer_removed_photo" = "%@移除了群组照片";
 "group_system_group_created" = "群组已创建";
 "group_system_you_joined" = "你加入了群组";
 "air_system_line_open_member_format" = "打开菜单：%@";

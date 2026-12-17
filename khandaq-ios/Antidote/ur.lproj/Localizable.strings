@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ کو گروپ سے نکال دیا گیا";
 
+"group_system_peer_changed_photo" = "%@ نے گروپ کی تصویر بدل دی";
+
+"group_system_peer_removed_photo" = "%@ نے گروپ کی تصویر ہٹا دی";
+
 "group_system_group_created" = "گروپ بن گیا";
 
 "group_system_you_joined" = "آپ گروپ میں شامل ہو گئے";

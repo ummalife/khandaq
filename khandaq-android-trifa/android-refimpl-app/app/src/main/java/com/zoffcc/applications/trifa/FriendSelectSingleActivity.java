@@ -49,10 +49,13 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+
+import androidx.annotation.Nullable;
 
 import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
@@ -71,7 +74,8 @@ public class FriendSelectSingleActivity extends ListActivity
     // KHANDAQ (29.11.2026, inbox #70): inviting to a group, a contact who is in it already (GroupInviteMembers) stays
     // in the list, read but not chosen, with "already in the group", after the rows that can be chosen
     // (DESIGN-group-invite-members.md §3). Who is in the group is read off the main thread, from toxcore and the
-    // database, and again when a packet 162 comes or the group's members change while the list is open.
+    // database, and again when a packet 162 comes or the group's members change while the list is open. The list's
+    // rows, with the contacts' relays, are read on it too, first (read_rows).
     private static final ExecutorService GROUP_MEMBERS_READER = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "kq-invite-list"));
     private static volatile WeakReference<FriendSelectSingleActivity> on_screen = new WeakReference<>(null);
@@ -139,218 +143,75 @@ public class FriendSelectSingleActivity extends ListActivity
         }
         invite_group_id = exclude_group_id;
 
-        final Set<String> existing_group_peer_pubkeys = new HashSet<>();
-        if (exclude_group_id != null)
+        // KHANDAQ (ANR, 17.12.2026): the list is read on the list's reader, not on the main thread: who is in the
+        // group, the contacts, the groups with their names from toxcore, and the contacts' relays (read_rows). Until
+        // it is read the list stays hidden, as an invite's list stays until it is known who is in the group.
+        friends_list = new ArrayList<>();
+        setContentView(page((also_ngc_groups == 1) || (also_favorites == 1) ? R.string.air_forward_search
+                                                                             : R.string.air_invite_search));
+        adapter = new FriendSelectSingleAdapter(this, R.layout.friend_select_single_single_list_item_view_custom,
+                                                friends_list);
+        this.setListAdapter(adapter);
+        ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
+        ListView lv = getListView();
+        // KHANDAQ (29.11.2026, inbox #70): an invite's list is shown once it is read who is in the group, so that
+        // nobody in it can be chosen before (show_group_members); every list once its rows are read (show_rows).
+        lv.setVisibility(View.INVISIBLE);
+
+        lv.setOnItemClickListener(new AdapterView.OnItemClickListener()
         {
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id)
+            {
+                // KHANDAQ (29.11.2026, inbox #70): a contact in the group already is read, not chosen.
+                if (((int) id >= 0) && ((int) id < friends_list.size()) && friends_list.get((int) id).already_member)
+                {
+                    return;
+                }
+                Intent data = new Intent();
+                try
+                {
+                    if (friends_list.get((int) id).getType() == 0)
+                    {
+                        String return_friend_pubkey = "0:" + friends_list.get((int) id).pubkey;
+                        data.setData(Uri.parse(return_friend_pubkey));
+                    }
+                    else if (friends_list.get((int) id).getType() == 2)
+                    {
+                        String return_ngc_id = "2:" + friends_list.get((int) id).pubkey;
+                        data.setData(Uri.parse(return_ngc_id));
+                    }
+                    else if (friends_list.get((int) id).getType() == FriendSelectSingle.TYPE_FAVORITES)
+                    {
+                        data.setData(Uri.parse(FriendSelectSingle.TYPE_FAVORITES + ":" + FavoritesChatHelper.CHAT_ID));
+                    }
+                    setResult(RESULT_OK, data);
+                }
+                catch (Exception e3)
+                {
+                    e3.printStackTrace();
+                }
+
+                finish();
+            }
+        });
+
+        final int offline = also_offline_friends;
+        final int ngc_groups = also_ngc_groups;
+        final String favorites = (also_favorites == 1) ? FavoritesChatHelper.displayName(this) : null;
+        final String in_group = exclude_group_id;
+        GROUP_MEMBERS_READER.execute(() -> {
+            List<FriendSelectSingle> read = null;
             try
             {
-                List<GroupPeerDB> group_peers = orma.selectFromGroupPeerDB().
-                        group_identifierEq(exclude_group_id).
-                        toList();
-
-                for (GroupPeerDB group_peer : group_peers)
-                {
-                    if (group_peer.tox_group_peer_pubkey != null)
-                    {
-                        existing_group_peer_pubkeys.add(group_peer.tox_group_peer_pubkey.toUpperCase());
-                    }
-                }
+                read = read_rows(offline, ngc_groups, favorites, in_group);
             }
-            catch (Exception e)
+            catch (Throwable e)
             {
-                e.printStackTrace();
+                Log.i(TAG, "onCreate:read_rows:EE:" + e.getMessage());
             }
-        }
-
-        List<com.zoffcc.applications.sorm.FriendList> fl = null;
-        try
-        {
-            if (also_offline_friends == 1)
-            {
-                fl = orma.selectFromFriendList().
-                        is_relayNotEq(true).
-                        orderByTOX_CONNECTION_on_offDesc().
-                        orderByNotification_silentAsc().
-                        orderByLast_online_timestampDesc().
-                        toList();
-            }
-            else
-            {
-                fl = orma.selectFromFriendList().
-                        is_relayNotEq(true).
-                        TOX_CONNECTION_realNotEq(0).
-                        orderByTOX_CONNECTION_on_offDesc().
-                        orderByNotification_silentAsc().
-                        orderByLast_online_timestampDesc().
-                        toList();
-            }
-
-            if (fl == null)
-            {
-                fl = new ArrayList<>();
-            }
-
-            if (also_ngc_groups == 0 && fl.size() < 1)
-            {
-                AirComposerNotice.sayOnReturn(nothing_to_choose, false);
-                finish();
-                return;
-            }
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            if (also_ngc_groups == 0)
-            {
-                AirComposerNotice.sayOnReturn(nothing_to_choose, false);
-                finish();
-                return;
-            }
-            fl = new ArrayList<>();
-        }
-
-        if (fl == null)
-        {
-            fl = new ArrayList<>();
-        }
-
-        List<com.zoffcc.applications.sorm.GroupDB> gr = null;
-        if (also_ngc_groups == 1)
-        {
-            try
-            {
-                gr = orma.selectFromGroupDB().
-                        orderByNotification_silentAsc().
-                        orderByNameAsc().
-                        toList();
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-        }
-
-        try
-        {
-            Log.i(TAG, "onCreate:002:fl.size()=" + fl.size());
-        }
-        catch (Exception ignored)
-        {
-        }
-
-        try
-        {
-            Log.i(TAG, "onCreate:002:gr.size()=" + gr.size());
-        }
-        catch (Exception ignored)
-        {
-        }
-
-        try
-        {
-            friends_list = new ArrayList<>();
-
-            if (also_favorites == 1)
-            {
-                friends_list.add(new FriendSelectSingle(FavoritesChatHelper.displayName(this),
-                                                        FavoritesChatHelper.CHAT_ID,
-                                                        FriendSelectSingle.TYPE_FAVORITES));
-            }
-
-            for (FriendList f : fl)
-            {
-                if ((f.tox_public_key_string != null) &&
-                    existing_group_peer_pubkeys.contains(f.tox_public_key_string.toUpperCase()))
-                {
-                    continue;
-                }
-
-                friends_list.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string));
-            }
-
-            try
-            {
-                for (GroupDB g : gr)
-                {
-                    // Log.i(TAG, "g___:" + g);
-                    // The row says "Group" under the name in the app's language (FriendSelectSingleAdapter).
-                    friends_list.add(new FriendSelectSingle(group_row_name(g), g.group_identifier, 2));
-                }
-            }
-            catch(Exception e)
-            {
-                Log.i(TAG, "onCreate:EE001:add:gr:" +e.getMessage());
-            }
-
-            // An empty list says why instead of standing empty, for sharing as for inviting.
-            if (friends_list.size() < 1)
-            {
-                AirComposerNotice.sayOnReturn(nothing_to_choose, false);
-                finish();
-                return;
-            }
-
-            rows_as_read.addAll(friends_list);
-            rows_arranged.addAll(friends_list);
-            setContentView(page((also_ngc_groups == 1) || (also_favorites == 1) ? R.string.air_forward_search
-                                                                                 : R.string.air_invite_search));
-            adapter = new FriendSelectSingleAdapter(this, R.layout.friend_select_single_single_list_item_view_custom,
-                                                    friends_list);
-            this.setListAdapter(adapter);
-            ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
-            ListView lv = getListView();
-            if (invite_group_id != null)
-            {
-                // KHANDAQ (29.11.2026, inbox #70): shown once it is read who is in the group, so that nobody in it can
-                // be chosen before (show_group_members).
-                lv.setVisibility(View.INVISIBLE);
-            }
-
-            lv.setOnItemClickListener(new AdapterView.OnItemClickListener()
-            {
-                public void onItemClick(AdapterView<?> parent, View view, int position, long id)
-                {
-                    // KHANDAQ (29.11.2026, inbox #70): a contact in the group already is read, not chosen.
-                    if (((int) id >= 0) && ((int) id < friends_list.size()) && friends_list.get((int) id).already_member)
-                    {
-                        return;
-                    }
-                    Intent data = new Intent();
-                    try
-                    {
-                        if (friends_list.get((int) id).getType() == 0)
-                        {
-                            String return_friend_pubkey = "0:" + friends_list.get((int) id).pubkey;
-                            data.setData(Uri.parse(return_friend_pubkey));
-                        }
-                        else if (friends_list.get((int) id).getType() == 2)
-                        {
-                            String return_ngc_id = "2:" + friends_list.get((int) id).pubkey;
-                            data.setData(Uri.parse(return_ngc_id));
-                        }
-                        else if (friends_list.get((int) id).getType() == FriendSelectSingle.TYPE_FAVORITES)
-                        {
-                            data.setData(Uri.parse(FriendSelectSingle.TYPE_FAVORITES + ":" + FavoritesChatHelper.CHAT_ID));
-                        }
-                        setResult(RESULT_OK, data);
-                    }
-                    catch (Exception e3)
-                    {
-                        e3.printStackTrace();
-                    }
-
-                    finish();
-                }
-            });
-
-            Log.i(TAG, "onCreate:009");
-
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-            this.finish();
-        }
+            final List<FriendSelectSingle> rows = read;
+            runOnUiThread(() -> show_rows(rows, nothing_to_choose));
+        });
 
         Log.i(TAG, "onCreate:010");
     }
@@ -410,6 +271,183 @@ public class FriendSelectSingleActivity extends ListActivity
             final Set<String> in_group = GroupInviteMembers.contactsInGroup(group_id);
             runOnUiThread(() -> show_group_members(in_group));
         });
+    }
+
+    /**
+     * KHANDAQ (ANR, 17.12.2026): the rows of the list, read on the list's reader (onCreate): a contact already in the
+     * group to invite to is left out, the contacts (online ones, or all with {@code offline} 1) as their rows read
+     * (FriendSelectSingle.as_read) with their relays, then the groups with {@code ngc_groups} 1, after the saved chat
+     * when {@code favorites} names it. Empty when there is nothing to choose. The main thread made this read before.
+     */
+    static List<FriendSelectSingle> read_rows(final int offline, final int ngc_groups, @Nullable final String favorites,
+                                              @Nullable final String exclude_group_id)
+    {
+        final List<FriendSelectSingle> rows = new ArrayList<>();
+        final Set<String> existing_group_peer_pubkeys = new HashSet<>();
+        if (exclude_group_id != null)
+        {
+            try
+            {
+                List<GroupPeerDB> group_peers = orma.selectFromGroupPeerDB().
+                        group_identifierEq(exclude_group_id).
+                        toList();
+
+                for (GroupPeerDB group_peer : group_peers)
+                {
+                    if (group_peer.tox_group_peer_pubkey != null)
+                    {
+                        existing_group_peer_pubkeys.add(group_peer.tox_group_peer_pubkey.toUpperCase());
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+        }
+
+        List<com.zoffcc.applications.sorm.FriendList> fl = null;
+        try
+        {
+            if (offline == 1)
+            {
+                fl = orma.selectFromFriendList().
+                        is_relayNotEq(true).
+                        orderByTOX_CONNECTION_on_offDesc().
+                        orderByNotification_silentAsc().
+                        orderByLast_online_timestampDesc().
+                        toList();
+            }
+            else
+            {
+                fl = orma.selectFromFriendList().
+                        is_relayNotEq(true).
+                        TOX_CONNECTION_realNotEq(0).
+                        orderByTOX_CONNECTION_on_offDesc().
+                        orderByNotification_silentAsc().
+                        orderByLast_online_timestampDesc().
+                        toList();
+            }
+
+            if (fl == null)
+            {
+                fl = new ArrayList<>();
+            }
+
+            if (ngc_groups == 0 && fl.size() < 1)
+            {
+                return rows;
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            if (ngc_groups == 0)
+            {
+                return rows;
+            }
+            fl = new ArrayList<>();
+        }
+
+        List<com.zoffcc.applications.sorm.GroupDB> gr = null;
+        if (ngc_groups == 1)
+        {
+            try
+            {
+                gr = orma.selectFromGroupDB().
+                        orderByNotification_silentAsc().
+                        orderByNameAsc().
+                        toList();
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+        }
+
+        Log.i(TAG, "read_rows:fl.size()=" + fl.size() + " gr=" + ((gr == null) ? -1 : gr.size()));
+
+        if (favorites != null)
+        {
+            rows.add(new FriendSelectSingle(favorites, FavoritesChatHelper.CHAT_ID, FriendSelectSingle.TYPE_FAVORITES));
+        }
+
+        final List<String> keys = new ArrayList<>();
+        for (FriendList f : fl)
+        {
+            if ((f.tox_public_key_string != null) &&
+                existing_group_peer_pubkeys.contains(f.tox_public_key_string.toUpperCase()))
+            {
+                continue;
+            }
+
+            // KHANDAQ (ANR, 17.12.2026): the row shows what was read of the contact here, not read again at its
+            // bind.
+            rows.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string).as_read(f));
+            if (f.tox_public_key_string != null)
+            {
+                keys.add(f.tox_public_key_string);
+            }
+        }
+
+        if (gr != null)
+        {
+            try
+            {
+                for (GroupDB g : gr)
+                {
+                    // The row says "Group" under the name in the app's language (FriendSelectSingleAdapter).
+                    rows.add(new FriendSelectSingle(group_row_name(g), g.group_identifier, 2));
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "read_rows:EE001:add:gr:" + e.getMessage());
+            }
+        }
+
+        // The contacts' relays, read here once; the rows' bind read them on the main thread at every bind.
+        final Map<String, FriendSelectSingle.Relay> relays = FriendSelectSingleAdapter.read_relays(keys);
+        for (final FriendSelectSingle row : rows)
+        {
+            if (row.getType() == 0)
+            {
+                row.relay = relays.get(row.pubkey);
+            }
+        }
+        return rows;
+    }
+
+    /**
+     * KHANDAQ (ANR, 17.12.2026): the rows read (read_rows) shown on the main thread; an empty list says why and
+     * closes, as it did when read here; a failed read closes. An invite's list is shown once it is read who is in the
+     * group: that read waits on the same reader after this one (onResume, read_group_members).
+     */
+    private void show_rows(@Nullable final List<FriendSelectSingle> rows, final String nothing_to_choose)
+    {
+        if (destroyed || isFinishing())
+        {
+            return;
+        }
+        if (rows == null)
+        {
+            finish();
+            return;
+        }
+        if (rows.isEmpty())
+        {
+            // An empty list says why instead of standing empty, for sharing as for inviting.
+            AirComposerNotice.sayOnReturn(nothing_to_choose, false);
+            finish();
+            return;
+        }
+        rows_as_read.addAll(rows);
+        rows_arranged.addAll(rows);
+        show_rows();
+        if (invite_group_id == null)
+        {
+            getListView().setVisibility(View.VISIBLE);
+        }
     }
 
     private void show_group_members(final Set<String> in_group)

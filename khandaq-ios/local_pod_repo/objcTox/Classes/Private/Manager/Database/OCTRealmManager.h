@@ -541,6 +541,13 @@ FOUNDATION_EXTERN NSString *OCTGroupFileBaseName(NSString *fileName);
                       privacyState:(OCTToxGroupPrivacyState)privacyState
                         voiceState:(OCTToxGroupVoiceState)voiceState;
 - (void)updateGroupTopic:(nullable NSString *)topic forChat:(OCTChat *)chat;
+/// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 29): the state of a group's photo and its JPEG (nil: none), written
+/// together in place of what the chat held. NO when the chat is gone or Realm did not take it.
+- (BOOL)setGroupPhotoSetAt:(uint64_t)setAt
+                      size:(uint32_t)size
+                      hash:(NSData *)hash
+                      jpeg:(nullable NSData *)jpeg
+                   forChat:(OCTChat *)chat;
 - (void)updateGroupName:(nullable NSString *)groupName forChat:(OCTChat *)chat;
 - (void)updateGroupPassword:(nullable NSString *)password forChat:(OCTChat *)chat;
 - (void)updateGroupTopicLockEnabled:(BOOL)enabled forChat:(OCTChat *)chat;

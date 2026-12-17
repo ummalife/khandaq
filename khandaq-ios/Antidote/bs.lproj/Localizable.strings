@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "Iz grupe je uklonjen član %@";
 
+"group_system_peer_changed_photo" = "%@ mijenja fotografiju grupe";
+
+"group_system_peer_removed_photo" = "%@ uklanja fotografiju grupe";
+
 "group_system_group_created" = "Grupa je napravljena";
 
 "group_system_you_joined" = "Pridružili ste se grupi";

@@ -1794,7 +1794,8 @@ public class SettingsTabFragment extends Fragment
     /**
      * KHANDAQ (redesign v2, C11 Help; DIFFS.md W1): the kit's two cards of glyph rows, questions and a report, then
      * what support reads; each row by its title alone, as the kit's (the address is in the mail, and in what is copied
-     * without a mail app; the logs and the diagnostics are seen where they go).
+     * without a mail app). What the logs and the diagnostics hold is said in the kit's footnote under their card, a
+     * line for each in the order of the rows (main, 17.12.2026).
      */
     private void addHelpRows(final Context context)
     {
@@ -1821,7 +1822,9 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow diagnostics = new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)
                 .icon(R.drawable.kq_ic_copy);
         diagnostics.setOnClickListener(v -> SupportActions.copyDiagnostics(v.getContext()));
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, report),
+        final String sent = getString(R.string.about_crash_report_subtitle) + "\n"
+                            + getString(R.string.about_copy_diagnostics_subtitle);
+        AirScreenKit.addSection(sectionTop, null, sent, AirScreenKit.plateOf(context, faq, report),
                                 AirScreenKit.plateOf(context, crash, diagnostics));
     }
 

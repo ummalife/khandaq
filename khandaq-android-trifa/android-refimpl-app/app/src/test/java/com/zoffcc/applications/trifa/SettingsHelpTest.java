@@ -39,7 +39,7 @@ public class SettingsHelpTest
         assertTrue(help.contains("SupportActions.sendCrashReport(activity, crash);"));
         assertTrue(help.contains("SupportActions.copyDiagnostics(v.getContext())"));
         // Redesign v2 (C11 Help): the kit's two cards, the questions and the report, then what support reads.
-        assertTrue(help.contains("AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, "
+        assertTrue(help.contains("AirScreenKit.addSection(sectionTop, null, sent, AirScreenKit.plateOf(context, faq, "
                                  + "report), AirScreenKit.plateOf(context, crash, diagnostics));"));
         assertTrue(help.contains("SupportActions.reportProblem(activity);"));
         // Report a problem is the mail Send feedback was, with the versions: one row. Redesign v2: by its title alone,
@@ -56,7 +56,8 @@ public class SettingsHelpTest
     /**
      * KHANDAQ (redesign v2, C11 Help; DIFFS.md W1): the kit's glyph rows, the questions (circle-help) and the report
      * (message-square) on one card, the logs (notebook-text, the kit's support log) and the diagnostics (copy) on the
-     * next; no line under a title, as the kit's rows have none.
+     * next; no line under a title, as the kit's rows have none. What the logs and the diagnostics hold is not lost
+     * (main, 17.12.2026): the kit's footnote under their card says it, a line for each in the order of the rows.
      */
     @Test
     public void help_is_the_kits_two_cards_of_glyph_rows()
@@ -70,8 +71,14 @@ public class SettingsHelpTest
             assertTrue(glyph, next > at);
             at = next;
         }
-        assertFalse(help.contains("about_crash_report_subtitle"));
-        assertFalse(help.contains("about_copy_diagnostics_subtitle"));
+        assertFalse(help.contains(".detail("));
+        assertTrue(help.contains("final String sent = getString(R.string.about_crash_report_subtitle) + \"\\n\" "
+                                 + "+ getString(R.string.about_copy_diagnostics_subtitle);"));
+        // The note of a section stands under its last card (AirScreenKit.addSection), in the kit's footnote style.
+        final String section = body(java("AirScreenKit.java"), "static LinearLayout addSection(");
+        assertTrue(section.indexOf("for (View part : parts)") < section.indexOf("section.addView(note(context, note),"));
+        assertTrue(body(java("AirScreenKit.java"), "static TextView note(").contains(
+                "text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);"));
         assertFalse(help.contains("SUPPORT_EMAIL"));
     }
 
@@ -153,7 +160,8 @@ public class SettingsHelpTest
     {
         for (final String folder : LANGUAGES)
         {
-            for (final String name : new String[]{"settings_faq", "Aboutpage_2", "about_copy_diagnostics",
+            for (final String name : new String[]{"settings_faq", "Aboutpage_2", "about_crash_report_subtitle",
+                                                  "about_copy_diagnostics", "about_copy_diagnostics_subtitle",
                                                   "air_settings_report_problem", "about_copy_diagnostics_done",
                                                   "about_crash_report_unavailable", "air_report_no_mail_app"})
             {

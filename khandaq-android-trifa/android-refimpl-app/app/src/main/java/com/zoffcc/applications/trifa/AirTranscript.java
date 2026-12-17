@@ -1848,19 +1848,23 @@ final class AirTranscript
         }
     }
 
-    /** A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. */
+    /**
+     * A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. Redesign
+     * v2 (the kit's .km-heart): the count at 600, padding 4 and 10; ours on the tint (selected) in the action colour,
+     * theirs in the bubble's meta colour.
+     */
     static void styleReactionChip(final TextView chip, final boolean own)
     {
         final Context context = chip.getContext();
         final Resources res = context.getResources();
-        TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Caption);
+        TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Air_CaptionStrong);
         chip.setIncludeFontPadding(false);
         TextViewCompat.setLineHeight(chip, res.getDimensionPixelSize(R.dimen.kq_line_caption));
         chip.setFontFeatureSettings("tnum");
         chip.setMaxLines(1);
-        chip.setTextColor(AirUi.color(context, (own ? AirBubbleFill.OWN : AirBubbleFill.OTHER).ink));
+        chip.setTextColor(AirUi.color(context, own ? R.color.kq_accent : AirBubbleFill.OTHER.meta));
         chip.setBackgroundResource(own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction);
-        final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        final int h = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         chip.setPaddingRelative(h, v, h, v);
     }

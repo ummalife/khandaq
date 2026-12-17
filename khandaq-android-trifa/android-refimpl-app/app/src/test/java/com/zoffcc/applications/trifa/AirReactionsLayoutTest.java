@@ -262,22 +262,25 @@ public class AirReactionsLayoutTest
         final String theirs = BubbleTokens.read("src/main/res/drawable/air_bg_reaction.xml");
         assertTrue(theirs.contains("<solid android:color=\"?attr/kqBubbleOther\" />"));
         final String ours = BubbleTokens.read("src/main/res/drawable/air_bg_reaction_own.xml");
-        assertTrue(ours.contains("<solid android:color=\"?attr/kqBubbleOwn\" />"));
+        // Redesign v2 (the kit's pressed .km-heart): ours on the tint.
+        assertTrue(ours.contains("<solid android:color=\"?attr/kqSelected\" />"));
         for (final String chip : new String[]{theirs, ours})
         {
             assertTrue(chip.contains("<corners android:radius=\"@dimen/kq_radius_round\" />"));
             assertFalse(chip.contains("<stroke"));
         }
         final String style = bare(ChatPinsTest.body(code("AirTranscript.java"), "static void styleReactionChip("));
-        assertTrue(style.contains(bare("TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Caption);")));
+        assertTrue(style.contains(bare(
+                "TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Air_CaptionStrong);")));
         assertTrue(style.contains(bare("chip.setFontFeatureSettings(\"tnum\");")));
-        assertTrue(style.contains(bare("(own ? AirBubbleFill.OWN : AirBubbleFill.OTHER).ink")));
+        assertTrue(style.contains(bare("own ? R.color.kq_accent : AirBubbleFill.OTHER.meta")));
         assertTrue(style.contains(bare("own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction")));
-        assertTrue(style.contains(bare("final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);"
+        assertTrue(style.contains(bare("final int h = res.getDimensionPixelSize(R.dimen.kq_space_10);"
                                        + " final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);"
                                        + " chip.setPaddingRelative(h, v, h, v);")));
         assertEquals(R.color.kq_bubble_own_ink, AirBubbleFill.OWN.ink);
         assertEquals(R.color.kq_bubble_other_ink, AirBubbleFill.OTHER.ink);
+        assertEquals(R.color.kq_bubble_other_meta, AirBubbleFill.OTHER.meta);
     }
 
     @Test

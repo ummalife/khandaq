@@ -666,7 +666,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   become ours; no other client has such rows.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
-  caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.
+  caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`. On
+  Android since the redesign v2 (the kit's `.km-heart`) a chip is padded 4 and 10 with the count at 600,
+  theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`.
 
 #### Days, the unread mark, service lines
 

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (01.12.2026, #102): a reaction that holds our own: a pill on the colour of our bubbles. -->
+<!-- KHANDAQ (01.12.2026, #102): a reaction that holds our own: a pill on the colour of our bubbles. Redesign v2:
+     on the tint (selected), as the kit's pressed .km-heart. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="?attr/kqBubbleOwn" />
+    <solid android:color="?attr/kqSelected" />
     <corners android:radius="@dimen/kq_radius_round" />
 </shape>

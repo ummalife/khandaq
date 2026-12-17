@@ -660,6 +660,10 @@
   "Delete this profile": "Dit profiel verwijderen",
   "Delete this space": "Deze ruimte verwijderen",
   "Delete this space?": "Deze ruimte verwijderen?",
+  "Delete {1} messages?": {
+   "one": "{1} bericht verwijderen?",
+   "other": "{1} berichten verwijderen?"
+  },
   "Delete {1}?": "{1} verwijderen?",
   "Delete {n} message(s)?": {
    "one": "{n} bericht verwijderen?",

@@ -616,6 +616,10 @@
   "Delete this profile": "यह प्रोफ़ाइल डिलीट करें",
   "Delete this space": "यह स्पेस डिलीट करें",
   "Delete this space?": "यह स्पेस डिलीट करें?",
+  "Delete {1} messages?": {
+   "one": "{1} मैसेज डिलीट करें?",
+   "other": "{1} मैसेज डिलीट करें?"
+  },
   "Delete {1}?": "{1} डिलीट करें?",
   "Delete {n} message(s)?": {
    "one": "{n} मैसेज डिलीट करें?",

@@ -778,6 +778,14 @@
   "Delete this profile": "حذف هذا الملف الشخصي",
   "Delete this space": "حذف هذه المساحة",
   "Delete this space?": "حذف هذه المساحة؟",
+  "Delete {1} messages?": {
+   "few": "حذف {1} رسائل؟",
+   "many": "حذف {1} رسالة؟",
+   "one": "حذف {1} رسالة؟",
+   "other": "حذف {1} رسالة؟",
+   "two": "حذف {1} رسالتين؟",
+   "zero": "حذف {1} رسالة؟"
+  },
   "Delete {1}?": "حذف {1}؟",
   "Delete {n} message(s)?": {
    "few": "حذف {n} رسائل؟",

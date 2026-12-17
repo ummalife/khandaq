@@ -608,6 +608,10 @@
   "Delete this profile": "Futa wasifu huu",
   "Delete this space": "Futa nafasi hii",
   "Delete this space?": "Ungependa kufuta nafasi hii?",
+  "Delete {1} messages?": {
+   "one": "Ungependa kufuta ujumbe {1}?",
+   "other": "Ungependa kufuta jumbe {1}?"
+  },
   "Delete {1}?": "Ungependa kufuta {1}?",
   "Delete {n} message(s)?": {
    "one": "Ungependa kufuta ujumbe {n}?",

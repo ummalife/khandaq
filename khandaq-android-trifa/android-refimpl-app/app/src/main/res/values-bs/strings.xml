@@ -384,6 +384,12 @@
     <string name="chat_report_action">Prijavi</string>
     <string name="delete_for_me">Izbriši za mene</string>
     <string name="delete_for_everyone">Izbriši za sve</string>
+    <string name="air_delete_message_question">Izbrisati ovu poruku?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Izbrisati %1$d poruku?</item>
+        <item quantity="few">Izbrisati %1$d poruke?</item>
+        <item quantity="other">Izbrisati %1$d poruka?</item>
+    </plurals>
     <string name="MainActivity_button_ok">U redu</string>
     <string name="MainActivity_error_starting_email_app">Greška pri pokretanju aplikacije za e-mail</string>
     <string name="MainActivity_no_email_app_found">Nije pronađena aplikacija za e-mail</string>

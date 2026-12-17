@@ -623,6 +623,10 @@
   "Delete this profile": "Bu profili sil",
   "Delete this space": "Bu məkanı sil",
   "Delete this space?": "Bu məkan silinsin?",
+  "Delete {1} messages?": {
+   "one": "{1} mesaj silinsin?",
+   "other": "{1} mesaj silinsin?"
+  },
   "Delete {1}?": "{1} silinsin?",
   "Delete {n} message(s)?": {
    "one": "{n} mesaj silinsin?",

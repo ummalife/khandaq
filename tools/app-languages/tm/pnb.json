@@ -601,6 +601,10 @@
   "Delete this profile": "ایہہ پروفائل مٹاؤ",
   "Delete this space": "ایہہ سپیس مٹاؤ",
   "Delete this space?": "ایہہ سپیس مٹاؤ؟",
+  "Delete {1} messages?": {
+   "one": "{1} سنیہا مٹاؤ؟",
+   "other": "{1} سنیہے مٹاؤ؟"
+  },
   "Delete {1}?": "{1} مٹاؤ؟",
   "Delete {n} message(s)?": {
    "one": "{n} سنیہا مٹاؤ؟",

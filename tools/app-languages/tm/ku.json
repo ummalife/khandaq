@@ -607,6 +607,10 @@
   "Delete this profile": "Vê profîlê jê bibin",
   "Delete this space": "Vê herêmê jê bibin",
   "Delete this space?": "Vê herêmê jê bibin?",
+  "Delete {1} messages?": {
+   "one": "{1} peyam jê bibin?",
+   "other": "{1} peyam jê bibin?"
+  },
   "Delete {1}?": "{1} jê bibin?",
   "Delete {n} message(s)?": {
    "one": "{n} peyam jê bibin?",

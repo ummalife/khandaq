@@ -527,6 +527,13 @@
     <!-- KHANDAQ (#205): delete scope choice -->
     <string name="delete_for_me">Delete for me</string>
     <string name="delete_for_everyone">Delete for everyone</string>
+    <!-- KHANDAQ (redesign v2, C03 delete): the question before the messages chosen are deleted (ToolbarActionMode.askDelete),
+         one, or several. -->
+    <string name="air_delete_message_question">Delete this message?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Delete %1$d message?</item>
+        <item quantity="other">Delete %1$d messages?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Ok</string>
     <string name="MainActivity_error_starting_email_app">Error starting Email App</string>
     <string name="MainActivity_no_email_app_found">No Email App found</string>

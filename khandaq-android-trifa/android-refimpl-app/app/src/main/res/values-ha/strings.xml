@@ -383,6 +383,11 @@
     <string name="chat_report_action">Kai rahoto</string>
     <string name="delete_for_me">Goge a wurina</string>
     <string name="delete_for_everyone">Goge a wurin kowa</string>
+    <string name="air_delete_message_question">A goge wannan saƙo?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">A goge saƙo %1$d?</item>
+        <item quantity="other">A goge saƙonni %1$d?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Kuskure wajen buɗe manhajar imel</string>
     <string name="MainActivity_no_email_app_found">Ba a sami manhajar imel ba</string>

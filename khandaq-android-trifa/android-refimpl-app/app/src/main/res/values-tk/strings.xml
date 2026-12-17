@@ -383,6 +383,11 @@
     <string name="chat_report_action">Şikaýat et</string>
     <string name="delete_for_me">Menden poz</string>
     <string name="delete_for_everyone">Hemmelerden poz</string>
+    <string name="air_delete_message_question">Bu habar pozulsynmy?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d habar pozulsynmy?</item>
+        <item quantity="other">%1$d habar pozulsynmy?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Bolýar</string>
     <string name="MainActivity_error_starting_email_app">E-poçta programmasyny açyp bolmady</string>
     <string name="MainActivity_no_email_app_found">E-poçta programmasy tapylmady</string>

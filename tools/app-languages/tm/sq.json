@@ -629,6 +629,10 @@
   "Delete this profile": "Fshi këtë profil",
   "Delete this space": "Fshi këtë hapësirë",
   "Delete this space?": "Të fshihet kjo hapësirë?",
+  "Delete {1} messages?": {
+   "one": "Të fshihet {1} mesazh?",
+   "other": "Të fshihen {1} mesazhe?"
+  },
   "Delete {1}?": "Të fshihet {1}?",
   "Delete {n} message(s)?": {
    "one": "Të fshihet {n} mesazh?",

@@ -611,6 +611,10 @@
   "Delete this profile": "دا پروفایل ړنګ کړئ",
   "Delete this space": "دا ځای ړنګ کړئ",
   "Delete this space?": "دا ځای ړنګ شي؟",
+  "Delete {1} messages?": {
+   "one": "{1} پیغام ړنګ شي؟",
+   "other": "{1} پیغامونه ړنګ شي؟"
+  },
   "Delete {1}?": "{1} ړنګ شي؟",
   "Delete {n} message(s)?": {
    "one": "{n} پیغام ړنګ شي؟",

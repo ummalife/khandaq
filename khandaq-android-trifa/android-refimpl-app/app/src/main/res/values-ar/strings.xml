@@ -479,6 +479,15 @@
     <string name="chat_report_action">إبلاغ</string>
     <string name="delete_for_me">حذف لدي</string>
     <string name="delete_for_everyone">حذف لدى الجميع</string>
+    <string name="air_delete_message_question">حذف هذه الرسالة؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="zero">حذف %1$d رسالة؟</item>
+        <item quantity="one">حذف %1$d رسالة؟</item>
+        <item quantity="two">حذف %1$d رسالتين؟</item>
+        <item quantity="few">حذف %1$d رسائل؟</item>
+        <item quantity="many">حذف %1$d رسالة؟</item>
+        <item quantity="other">حذف %1$d رسالة؟</item>
+    </plurals>
     <string name="voice_recording_cancel">إلغاء</string>
     <string name="voice_recording_send">إرسال رسالة صوتية</string>
     <string name="voice_recording_pause">إيقاف التسجيل مؤقتًا</string>

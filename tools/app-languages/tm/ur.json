@@ -599,6 +599,10 @@
   "Delete this profile": "یہ پروفائل حذف کریں",
   "Delete this space": "یہ اسپیس حذف کریں",
   "Delete this space?": "یہ اسپیس حذف کریں؟",
+  "Delete {1} messages?": {
+   "one": "{1} پیغام حذف کریں؟",
+   "other": "{1} پیغامات حذف کریں؟"
+  },
   "Delete {1}?": "{1} حذف کریں؟",
   "Delete {n} message(s)?": {
    "one": "{n} پیغام حذف کریں؟",

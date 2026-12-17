@@ -601,6 +601,10 @@
   "Delete this profile": "حذف این پروفایل",
   "Delete this space": "حذف این فضا",
   "Delete this space?": "این فضا حذف شود؟",
+  "Delete {1} messages?": {
+   "one": "{1} پیام حذف شود؟",
+   "other": "{1} پیام حذف شود؟"
+  },
   "Delete {1}?": "{1} حذف شود؟",
   "Delete {n} message(s)?": {
    "one": "{n} پیام حذف شود؟",

@@ -602,6 +602,10 @@
   "Delete this profile": "Bu profili sil",
   "Delete this space": "Bu alanı sil",
   "Delete this space?": "Bu alan silinsin mi?",
+  "Delete {1} messages?": {
+   "one": "{1} mesaj silinsin mi?",
+   "other": "{1} mesaj silinsin mi?"
+  },
   "Delete {1}?": "{1} silinsin mi?",
   "Delete {n} message(s)?": {
    "one": "{n} mesaj silinsin mi?",

@@ -321,6 +321,13 @@
     <!-- KHANDAQ (#205): delete scope choice -->
     <string name="delete_for_me">Удалить у меня</string>
     <string name="delete_for_everyone">Удалить у всех</string>
+    <string name="air_delete_message_question">Удалить сообщение?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Удалить %1$d сообщение?</item>
+        <item quantity="few">Удалить %1$d сообщения?</item>
+        <item quantity="many">Удалить %1$d сообщений?</item>
+        <item quantity="other">Удалить %1$d сообщения?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Хорошо</string>
     <string name="MainActivity_error_starting_email_app">Ошибка запуска приложения электронной почты</string>
     <string name="MainActivity_no_email_app_found">Приложение электронной почты не найдено</string>

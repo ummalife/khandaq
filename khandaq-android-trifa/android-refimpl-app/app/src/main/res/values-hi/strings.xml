@@ -383,6 +383,11 @@
     <string name="chat_report_action">रिपोर्ट करें</string>
     <string name="delete_for_me">मेरे लिए डिलीट करें</string>
     <string name="delete_for_everyone">सबके लिए डिलीट करें</string>
+    <string name="air_delete_message_question">यह मैसेज डिलीट करें?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d मैसेज डिलीट करें?</item>
+        <item quantity="other">%1$d मैसेज डिलीट करें?</item>
+    </plurals>
     <string name="MainActivity_button_ok">ठीक है</string>
     <string name="MainActivity_error_starting_email_app">ईमेल ऐप शुरू नहीं हो सका</string>
     <string name="MainActivity_no_email_app_found">कोई ईमेल ऐप नहीं मिला</string>

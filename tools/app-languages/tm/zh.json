@@ -752,6 +752,9 @@
   "Delete this profile": "删除这个档案",
   "Delete this space": "删除此空间",
   "Delete this space?": "删除此空间？",
+  "Delete {1} messages?": {
+   "other": "删除 {1} 条消息？"
+  },
   "Delete {1}?": "删除 {1}？",
   "Delete {n} message(s)?": {
    "other": "删除 {n} 条消息？"

@@ -616,6 +616,10 @@
   "Delete this profile": "Бұл профильді жою",
   "Delete this space": "Бұл кеңістікті жою",
   "Delete this space?": "Бұл кеңістік жойылсын ба?",
+  "Delete {1} messages?": {
+   "one": "{1} хабар жойылсын ба?",
+   "other": "{1} хабар жойылсын ба?"
+  },
   "Delete {1}?": "{1} жойылсын ба?",
   "Delete {n} message(s)?": {
    "one": "{n} хабар жойылсын ба?",

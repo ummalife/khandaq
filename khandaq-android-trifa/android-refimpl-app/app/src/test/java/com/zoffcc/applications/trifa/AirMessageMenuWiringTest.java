@@ -112,11 +112,10 @@ public class AirMessageMenuWiringTest
         assertFalse(act.contains("mode."));
         // Delete asks for me or for everyone, as before; let go, the bar stays and the menu lets the message go.
         final String scope = bare(body(mode, "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains(".setNegativeButton(R.string.cancel,(d,which)->cancelled.run())"
-                                  + ".setOnCancelListener(d->cancelled.run()).create();"
-                                  + "AirUi.showDialog(context,scope,true);"));
-        assertTrue(scope.contains("delete_selected_messages(context,true,false,\"deletingMessages...\",which==0);"
-                                  + "end.run();"));
+        assertTrue(scope.contains("delete_selected_messages(context,true,false,\"deletingMessages...\","
+                                  + "answer==R.string.delete_for_everyone);end.run();},cancelled);"));
+        final String ask = bare(body(mode, "private void askDelete("));
+        assertTrue(ask.contains("sheet.cancel(cancelled);sheet.dialog.setOnCancelListener(d->cancelled.run());"));
     }
 
     /**

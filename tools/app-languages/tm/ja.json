@@ -606,6 +606,9 @@
   "Delete this profile": "このプロファイルを削除",
   "Delete this space": "このスペースを削除",
   "Delete this space?": "このスペースを削除しますか？",
+  "Delete {1} messages?": {
+   "other": "{1}件のメッセージを削除しますか？"
+  },
   "Delete {1}?": "{1}を削除しますか？",
   "Delete {n} message(s)?": {
    "other": "{n}件のメッセージを削除しますか？"

@@ -97,9 +97,12 @@ public class CancelFirstTest
     @Test
     public void the_question_of_a_messages_deletion_starts_on_cancel() throws IOException
     {
-        // Shown the way of every dialog of the design, as destructive (DeleteQuestionInDangerTest).
-        final String scope = bare(method("ToolbarActionMode.java", "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains("AirUi.showDialog(context,scope,true);"));
+        // KHANDAQ (redesign v2, W2): the kit's card from below; its verbs in danger put the focus on Cancel (AirSheet.show).
+        final String ask = bare(method("ToolbarActionMode.java", "private void askDelete("));
+        assertTrue(ask.contains("sheet.verbThen(context.getString(verb),true,()->answer.accept(verb));"));
+        assertTrue(ask.contains("sheet.cancel(cancelled);"));
+        assertTrue(bare(method("AirSheet.java", "boolean show()")).contains(
+                "if(danger&&!fields){AirUi.startOnCancel(cancelButton);}"));
     }
 
     /** The source of a method of the app's code, from its signature to the line that closes it. */

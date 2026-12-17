@@ -383,6 +383,11 @@
     <string name="chat_report_action">Даттануу</string>
     <string name="delete_for_me">Мен үчүн өчүрүү</string>
     <string name="delete_for_everyone">Баары үчүн өчүрүү</string>
+    <string name="air_delete_message_question">Бул билдирүү өчүрүлсүнбү?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d билдирүү өчүрүлсүнбү?</item>
+        <item quantity="other">%1$d билдирүү өчүрүлсүнбү?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Жарайт</string>
     <string name="MainActivity_error_starting_email_app">Почта колдонмосун иштетүүдө ката кетти</string>
     <string name="MainActivity_no_email_app_found">Почта колдонмосу табылган жок</string>

@@ -616,6 +616,10 @@
   "Delete this profile": "Goge waɗannan bayanan martaba",
   "Delete this space": "Goge wannan wuri",
   "Delete this space?": "A goge wannan wuri?",
+  "Delete {1} messages?": {
+   "one": "A goge saƙo {1}?",
+   "other": "A goge saƙonni {1}?"
+  },
   "Delete {1}?": "A goge {1}?",
   "Delete {n} message(s)?": {
    "one": "A goge saƙo {n}?",

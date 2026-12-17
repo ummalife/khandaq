@@ -383,6 +383,11 @@
     <string name="chat_report_action">Шағымдану</string>
     <string name="delete_for_me">Өзімнен жою</string>
     <string name="delete_for_everyone">Барлығынан жою</string>
+    <string name="air_delete_message_question">Бұл хабар жойылсын ба?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d хабар жойылсын ба?</item>
+        <item quantity="other">%1$d хабар жойылсын ба?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Пошта қолданбасын іске қосу қатесі</string>
     <string name="MainActivity_no_email_app_found">Пошта қолданбасы табылмады</string>

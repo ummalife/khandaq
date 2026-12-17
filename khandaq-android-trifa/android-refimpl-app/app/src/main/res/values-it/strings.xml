@@ -384,6 +384,12 @@
     <string name="chat_report_action">Segnala</string>
     <string name="delete_for_me">Elimina per me</string>
     <string name="delete_for_everyone">Elimina per tutti</string>
+    <string name="air_delete_message_question">Eliminare questo messaggio?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Eliminare %1$d messaggio?</item>
+        <item quantity="many">Eliminare %1$d messaggi?</item>
+        <item quantity="other">Eliminare %1$d messaggi?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Errore durante l’avvio dell’app di posta</string>
     <string name="MainActivity_no_email_app_found">Nessuna app di posta trovata</string>

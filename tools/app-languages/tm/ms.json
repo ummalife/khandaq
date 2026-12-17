@@ -602,6 +602,9 @@
   "Delete this profile": "Padam profil ini",
   "Delete this space": "Padam ruang ini",
   "Delete this space?": "Padam ruang ini?",
+  "Delete {1} messages?": {
+   "other": "Padam {1} mesej?"
+  },
   "Delete {1}?": "Padam {1}?",
   "Delete {n} message(s)?": {
    "other": "Padam {n} mesej?"

@@ -15,6 +15,7 @@
    "one": "уйдёт {1} сообщением",
    "other": "уйдёт {1} сообщения"
   },
+  "android:air_delete_message_question": "Удалить сообщение?",
   "android:air_file_cancel": "Отменить",
   "android:air_file_eta_hours": {
    "few": "{1} ч",
@@ -705,6 +706,12 @@
   "Delete this profile": "Удалить этот профиль",
   "Delete this space": "Удалить это пространство",
   "Delete this space?": "Удалить это пространство?",
+  "Delete {1} messages?": {
+   "few": "Удалить {1} сообщения?",
+   "many": "Удалить {1} сообщений?",
+   "one": "Удалить {1} сообщение?",
+   "other": "Удалить {1} сообщения?"
+  },
   "Delete {1}?": "Удалить {1}?",
   "Delete {n} message(s)?": {
    "few": "Удалить {n} сообщения?",

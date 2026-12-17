@@ -614,6 +614,10 @@
   "Delete this profile": "Bu profilni oʻchirish",
   "Delete this space": "Bu makonni oʻchirish",
   "Delete this space?": "Bu makon oʻchirilsinmi?",
+  "Delete {1} messages?": {
+   "one": "{1} ta xabar oʻchirilsinmi?",
+   "other": "{1} ta xabar oʻchirilsinmi?"
+  },
   "Delete {1}?": "{1} oʻchirilsinmi?",
   "Delete {n} message(s)?": {
    "one": "{n} ta xabar oʻchirilsinmi?",

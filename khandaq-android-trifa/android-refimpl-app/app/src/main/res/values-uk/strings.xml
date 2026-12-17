@@ -385,6 +385,13 @@
     <string name="chat_report_action">Поскаржитися</string>
     <string name="delete_for_me">Видалити в мене</string>
     <string name="delete_for_everyone">Видалити для всіх</string>
+    <string name="air_delete_message_question">Видалити це повідомлення?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Видалити %1$d повідомлення?</item>
+        <item quantity="few">Видалити %1$d повідомлення?</item>
+        <item quantity="many">Видалити %1$d повідомлень?</item>
+        <item quantity="other">Видалити %1$d повідомлення?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Не вдалося запустити поштовий застосунок</string>
     <string name="MainActivity_no_email_app_found">Поштовий застосунок не знайдено</string>

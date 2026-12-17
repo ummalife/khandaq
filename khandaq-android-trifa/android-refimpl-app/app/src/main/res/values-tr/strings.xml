@@ -383,6 +383,11 @@
     <string name="chat_report_action">Şikâyet et</string>
     <string name="delete_for_me">Benden sil</string>
     <string name="delete_for_everyone">Herkesten sil</string>
+    <string name="air_delete_message_question">Bu mesaj silinsin mi?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d mesaj silinsin mi?</item>
+        <item quantity="other">%1$d mesaj silinsin mi?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Tamam</string>
     <string name="MainActivity_error_starting_email_app">E-posta uygulaması başlatılamadı</string>
     <string name="MainActivity_no_email_app_found">E-posta uygulaması bulunamadı</string>

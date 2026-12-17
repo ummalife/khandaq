@@ -52,13 +52,33 @@ public class DeleteQuestionInDangerTest
     @Test
     public void the_question_of_a_deletion_has_its_answers_in_danger_and_is_shown_as_destructive()
     {
+        // KHANDAQ (redesign v2, W2): the kit's question card (AirSheet), every answer a verb in danger, ours and theirs.
         final String scope = bare(body(read(JAVA + "ToolbarActionMode.java"), "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains("newCharSequence[]{"
-                                  + "AirUi.inDanger(context,context.getString(R.string.delete_for_everyone)),"
-                                  + "AirUi.inDanger(context,context.getString(R.string.delete_for_me))};"));
-        assertTrue(scope.contains(".setOnCancelListener(d->cancelled.run()).create();"
-                                  + "AirUi.showDialog(context,scope,true);"));
-        assertFalse("shown past the design's way", scope.contains(".show();"));
+        assertTrue(scope.contains("askDelete(chosen,newint[]{R.string.delete_for_everyone,R.string.delete_for_me},"));
+        assertTrue(scope.contains("askDelete(chosen,newint[]{R.string.layout___delete},"));
+        assertFalse("no delete without the question", scope.contains("if(!hasOwn){delete_selected_messages("));
+        final String ask = bare(body(read(JAVA + "ToolbarActionMode.java"), "private void askDelete("));
+        assertTrue(ask.contains("finalAirSheetsheet=AirSheet.create(context,question,null);"));
+        assertTrue(ask.contains("sheet.verbThen(context.getString(verb),true,()->answer.accept(verb));"));
+        assertTrue(ask.contains("context.getString(R.string.air_delete_message_question)"));
+        assertTrue(ask.contains("R.plurals.air_delete_messages_question,chosen,chosen);"));
+        assertFalse("shown past the design's way", ask.contains("AlertDialog"));
+    }
+
+    @Test
+    public void the_question_has_its_words_for_one_and_for_several_in_the_languages_of_the_truth()
+    {
+        final String[][] words = {{"values", ">Delete this message?<", ">Delete %1$d messages?<"},
+                                  {"values-ru", ">Удалить сообщение?<", ">Удалить %1$d сообщений?<"},
+                                  {"values-ar", ">حذف هذه الرسالة؟<", ">حذف %1$d رسالتين؟<"},
+                                  {"values-zh-rCN", ">删除这条消息？<", ">删除 %1$d 条消息？<"}};
+        for (final String[] word : words)
+        {
+            final String strings = read("src/main/res/" + word[0] + "/strings.xml");
+            assertTrue(word[0], strings.contains("<string name=\"air_delete_message_question\"" + word[1]));
+            assertTrue(word[0], strings.contains("<plurals name=\"air_delete_messages_question\">"));
+            assertTrue(word[0], strings.contains(word[2]));
+        }
     }
 
     @Test

@@ -613,6 +613,9 @@
   "Delete this profile": "Pa profáìlì yìí rẹ́",
   "Delete this space": "Pa ìyẹ̀wù yìí rẹ́",
   "Delete this space?": "Pa ìyẹ̀wù yìí rẹ́?",
+  "Delete {1} messages?": {
+   "other": "Pa ìfiránṣẹ́ {1} rẹ́?"
+  },
   "Delete {1}?": "Pa {1} rẹ́?",
   "Delete {n} message(s)?": {
    "other": "Pa ìfiránṣẹ́ {n} rẹ́?"

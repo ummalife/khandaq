@@ -601,6 +601,10 @@
   "Delete this profile": "এই প্রোফাইলটি মুছুন",
   "Delete this space": "এই স্পেস মুছুন",
   "Delete this space?": "এই স্পেস মুছবেন?",
+  "Delete {1} messages?": {
+   "one": "{1}টি মেসেজ মুছবেন?",
+   "other": "{1}টি মেসেজ মুছবেন?"
+  },
   "Delete {1}?": "{1} মুছবেন?",
   "Delete {n} message(s)?": {
    "one": "{n}টি মেসেজ মুছবেন?",

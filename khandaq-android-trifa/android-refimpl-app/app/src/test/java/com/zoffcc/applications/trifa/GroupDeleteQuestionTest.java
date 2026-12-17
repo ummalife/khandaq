@@ -195,21 +195,18 @@ public class GroupDeleteQuestionTest
 
         final String toolbar = code("trifa/ToolbarActionMode.java");
         final String act = bare(body(toolbar, "private boolean act(final int itemId,"));
-        assertTrue(act.contains("{showDeleteScopeFor1on1(end,cancelled);returntrue;}"
-                                + "else{showDeleteScopeForGroup(end,cancelled);returntrue;}"));
+        assertTrue(act.contains("{showDeleteScopeFor1on1(chosen,end,cancelled);returntrue;}"
+                                + "else{showDeleteScopeForGroup(chosen,end,cancelled);returntrue;}"));
 
         final String group = bare(body(toolbar, "private void showDeleteScopeForGroup("));
         assertTrue(group.contains("finalint[]choices=HelperMessageDelete.groupDeleteChoices("
-                                  + "HelperMessageDelete.groupDeleteReach(chosen));"));
-        // No question: deleted here alone.
-        assertTrue(group.contains("if(choices.length==0){delete_selected_group_messages(context,true,"
-                                  + "\"deletingMessages...\",false);end.run();return;}"));
-        // X-8, as the person's question: each answer in danger, shown the design's way.
-        assertTrue(group.contains("items[i]=AirUi.inDanger(context,context.getString(choices[i]));"));
-        assertTrue(group.contains("delete_selected_group_messages(context,true,\"deletingMessages...\","
-                                  + "choices[which]==R.string.delete_for_everyone);end.run();"));
-        assertTrue(group.contains(".setOnCancelListener(d->cancelled.run()).create();"
-                                  + "AirUi.showDialog(context,scope,true);"));
+                                  + "HelperMessageDelete.groupDeleteReach(rows_chosen));"));
+        // KHANDAQ (redesign v2, W2): none of ours asks too, with Delete, and goes from this device alone.
+        assertTrue(group.contains("finalint[]answers=(choices.length==0)?newint[]{R.string.layout___delete}:choices;"));
+        // X-8, as the person's question: each answer a verb in danger on the kit's card (askDelete).
+        assertTrue(group.contains("askDelete(chosen,answers,answer->{delete_selected_group_messages(context,true,"
+                                  + "\"deletingMessages...\",answer==R.string.delete_for_everyone);end.run();},"
+                                  + "cancelled);"));
         assertFalse(group.contains(".show();"));
 
         // The answer reaches the task: for everyone the 0x42 of ours, for me a tombstone of this device alone.

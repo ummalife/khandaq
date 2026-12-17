@@ -589,6 +589,9 @@
   "Delete this profile": "Нест кардани ин профил",
   "Delete this space": "Нест кардани ин фазо",
   "Delete this space?": "Ин фазо нест карда шавад?",
+  "Delete {1} messages?": {
+   "other": "{1} паём нест карда шавад?"
+  },
   "Delete {1}?": "{1} нест карда шавад?",
   "Delete {n} message(s)?": {
    "other": "{n} паём нест карда шавад?"

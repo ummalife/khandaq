@@ -619,6 +619,10 @@
   "Delete this profile": "Tirtir profile-kan",
   "Delete this space": "Tirtir meeshan",
   "Delete this space?": "Ma la tirtiraa meeshan?",
+  "Delete {1} messages?": {
+   "one": "Ma tirtirtaa {1} fariin?",
+   "other": "Ma tirtirtaa {1} fariimood?"
+  },
   "Delete {1}?": "Ma tirtirtaa {1}?",
   "Delete {n} message(s)?": {
    "one": "Ma tirtirtaa {n} fariin?",

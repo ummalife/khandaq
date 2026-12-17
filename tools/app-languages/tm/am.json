@@ -605,6 +605,10 @@
   "Delete this profile": "ይህን መገለጫ ሰርዝ",
   "Delete this space": "ይህን ቦታ ሰርዝ",
   "Delete this space?": "ይህ ቦታ ይሰረዝ?",
+  "Delete {1} messages?": {
+   "one": "{1} መልእክት ይሰረዝ?",
+   "other": "{1} መልእክቶች ይሰረዙ?"
+  },
   "Delete {1}?": "{1} ይሰረዝ?",
   "Delete {n} message(s)?": {
    "one": "{n} መልእክት ይሰረዝ?",

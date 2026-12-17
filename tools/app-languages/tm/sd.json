@@ -592,6 +592,10 @@
   "Delete this profile": "هي پروفائل ميٽيو",
   "Delete this space": "هيءَ اسپيس ميٽيو",
   "Delete this space?": "هيءَ اسپيس ميٽيو؟",
+  "Delete {1} messages?": {
+   "one": "{1} پيغام ميٽيو؟",
+   "other": "{1} پيغام ميٽيو؟"
+  },
   "Delete {1}?": "{1} ميٽيو؟",
   "Delete {n} message(s)?": {
    "one": "{n} پيغام ميٽيو؟",

@@ -492,6 +492,10 @@
     <string name="chat_report_action">举报</string>
     <string name="delete_for_me">仅删除我的</string>
     <string name="delete_for_everyone">为所有人删除</string>
+    <string name="air_delete_message_question">删除这条消息？</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">删除 %1$d 条消息？</item>
+    </plurals>
     <string name="voice_recording_cancel">取消</string>
     <string name="voice_recording_send">发送语音消息</string>
     <string name="voice_recording_pause">暂停录音</string>

@@ -383,6 +383,11 @@
     <string name="chat_report_action">Ripoti</string>
     <string name="delete_for_me">Futa kwa ajili yangu</string>
     <string name="delete_for_everyone">Futa kwa kila mtu</string>
+    <string name="air_delete_message_question">Ungependa kufuta ujumbe huu?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Ungependa kufuta ujumbe %1$d?</item>
+        <item quantity="other">Ungependa kufuta jumbe %1$d?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Sawa</string>
     <string name="MainActivity_error_starting_email_app">Hitilafu wakati wa kufungua programu ya barua pepe</string>
     <string name="MainActivity_no_email_app_found">Hakuna programu ya barua pepe iliyopatikana</string>

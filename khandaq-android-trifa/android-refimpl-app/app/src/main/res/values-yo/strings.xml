@@ -382,6 +382,10 @@
     <string name="chat_report_action">Ròyìn</string>
     <string name="delete_for_me">Pa rẹ́ fún mi</string>
     <string name="delete_for_everyone">Pa rẹ́ fún gbogbo ènìyàn</string>
+    <string name="air_delete_message_question">Pa ìfiránṣẹ́ yìí rẹ́?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">Pa ìfiránṣẹ́ %1$d rẹ́?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Ó dáa</string>
     <string name="MainActivity_error_starting_email_app">Àṣìṣe nígbà tí a ń ṣí áàpù ímeèlì</string>
     <string name="MainActivity_no_email_app_found">A kò rí áàpù ímeèlì kankan</string>

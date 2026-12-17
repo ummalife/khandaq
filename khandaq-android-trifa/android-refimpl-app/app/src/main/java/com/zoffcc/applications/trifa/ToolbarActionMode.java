@@ -232,6 +232,11 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
             case R.id.action_delete:
                 action_active = true;
+                // KHANDAQ (redesign v2, C03 delete): how many the person chose, before an album and a caption join
+                // them, for the question (askDelete).
+                final int chosen = ((selected_group_messages.isEmpty())
+                                    && (MainActivity.group_message_list_activity == null))
+                                   ? selected_messages.size() : selected_group_messages.size();
                 // KHANDAQ (owner task 4): a media album in the selection goes whole (DESIGN-media-albums.md 5.3).
                 MediaAlbumActions.expandSelectionForDelete();
                 // Toast.makeText(context, "You selected Delete menu.", Toast.LENGTH_SHORT).show(); // Show toast
@@ -242,14 +247,14 @@ public class ToolbarActionMode implements ActionMode.Callback
                     {
                         // normal 1:1 chat view — KHANDAQ (#205): offer «у всех»/«у меня» when the
                         // selection has an own message; the dialog owns mode.finish(), so return early.
-                        showDeleteScopeFor1on1(end, cancelled);
+                        showDeleteScopeFor1on1(chosen, end, cancelled);
                         return true;
                     }
                     else
                     {
                         // group chat view: KHANDAQ (docs/MESSAGE-MENU.md 2.2, 14.12.2026): the group's question, as the
                         // chat with a person's; it owns the end too.
-                        showDeleteScopeForGroup(end, cancelled);
+                        showDeleteScopeForGroup(chosen, end, cancelled);
                         return true;
                     }
                 }
@@ -409,7 +414,7 @@ public class ToolbarActionMode implements ActionMode.Callback
     // «Удалить у меня» (local only). Otherwise (incoming-only / Saved Messages) delete locally.
     // KHANDAQ (wave 1, 30.11.2026): {@code end} once deleted; {@code cancelled} when the question is let go (the
     // selection bar stays, the menu of a message lets the message go).
-    private void showDeleteScopeFor1on1(final Runnable end, final Runnable cancelled)
+    private void showDeleteScopeFor1on1(final int chosen, final Runnable end, final Runnable cancelled)
     {
         boolean hasOwn = false;
         try
@@ -431,40 +436,51 @@ public class ToolbarActionMode implements ActionMode.Callback
 
         if (!hasOwn)
         {
-            // only incoming / Saved Messages — local removal is the only meaningful action
-            delete_selected_messages(context, true, false, "deleting Messages ...");
-            end.run();
+            // Only theirs, or Saved Messages: they go from this device alone, after the question (W2, as the kit).
+            askDelete(chosen, new int[]{R.string.layout___delete}, answer -> {
+                delete_selected_messages(context, true, false, "deleting Messages ...");
+                end.run();
+            }, cancelled);
             return;
         }
 
-        // X-8: either answer deletes, which cannot be taken back, so both are in the danger colour.
-        final CharSequence[] items = new CharSequence[]{
-                AirUi.inDanger(context, context.getString(R.string.delete_for_everyone)),
-                AirUi.inDanger(context, context.getString(R.string.delete_for_me))};
-
-        try
-        {
-            final androidx.appcompat.app.AlertDialog scope = new ScreenshotGuard.DialogBuilder(context).setItems(items,
-                    new android.content.DialogInterface.OnClickListener()
-                    {
-                        @Override
-                        public void onClick(android.content.DialogInterface d, int which)
-                        {
-                            // 0 = у всех (send_to_peer=true), 1 = у меня (local only)
-                            delete_selected_messages(context, true, false, "deleting Messages ...", which == 0);
-                            end.run();
-                        }
-                    }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
-                    .setOnCancelListener(d -> cancelled.run()).create();
-            // X-8 as every dialog of the design has it (AirUi.showDialog): Cancel in normal case and the second ink,
-            // and, a deletion being destructive, the focus starting on it.
-            AirUi.showDialog(context, scope, true);
-        }
-        catch (Exception e)
-        {
-            // fall back to a plain retract-for-both if the dialog can't be shown
-            delete_selected_messages(context, true, false, "deleting Messages ...");
+        // KHANDAQ (#205): with one of ours, for everyone (send_to_peer) or for me (this device alone).
+        askDelete(chosen, new int[]{R.string.delete_for_everyone, R.string.delete_for_me}, answer -> {
+            delete_selected_messages(context, true, false, "deleting Messages ...",
+                                     answer == R.string.delete_for_everyone);
             end.run();
+        }, cancelled);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 delete; W2): the question before messages chosen are deleted, as the kit's card from
+     * below (AirSheet): "Delete this message?", or of {@code chosen} messages, each of {@code answers} a verb in the
+     * danger colour (X-8: Delete, or Delete for everyone and Delete for me), Cancel apart, where the focus starts.
+     * {@code answer} gets the string of the verb tapped, once the sheet is gone; Cancel, Back, a tap outside and a
+     * swipe down run {@code cancelled}, as before. Nothing is deleted without an answer: where the sheet cannot show
+     * (the screen went), it is as if let go.
+     */
+    private void askDelete(final int chosen, final int[] answers, final java.util.function.IntConsumer answer,
+                           final Runnable cancelled)
+    {
+        final String question = (chosen <= 1) ? context.getString(R.string.air_delete_message_question)
+                                              : context.getResources().getQuantityString(
+                R.plurals.air_delete_messages_question, chosen, chosen);
+        final AirSheet sheet = AirSheet.create(context, question, null);
+        if (sheet == null)
+        {
+            cancelled.run();
+            return;
+        }
+        for (final int verb : answers)
+        {
+            sheet.verbThen(context.getString(verb), true, () -> answer.accept(verb));
+        }
+        sheet.cancel(cancelled);
+        sheet.dialog.setOnCancelListener(d -> cancelled.run());
+        if (!sheet.show())
+        {
+            cancelled.run();
         }
     }
 
@@ -476,9 +492,9 @@ public class ToolbarActionMode implements ActionMode.Callback
      * Before, a message of ours went for everyone with no question. {@code end} once deleted; {@code cancelled} when
      * the question is let go.
      */
-    private void showDeleteScopeForGroup(final Runnable end, final Runnable cancelled)
+    private void showDeleteScopeForGroup(final int chosen, final Runnable end, final Runnable cancelled)
     {
-        final java.util.List<com.zoffcc.applications.sorm.GroupMessage> chosen = new java.util.ArrayList<>();
+        final java.util.List<com.zoffcc.applications.sorm.GroupMessage> rows_chosen = new java.util.ArrayList<>();
         try
         {
             for (Long mid : selected_group_messages)
@@ -487,7 +503,7 @@ public class ToolbarActionMode implements ActionMode.Callback
                         TrifaToxService.orma.selectFromGroupMessage().idEq(mid).toList();
                 if (rows != null && !rows.isEmpty())
                 {
-                    chosen.add(rows.get(0));
+                    rows_chosen.add(rows.get(0));
                 }
             }
         }
@@ -495,38 +511,14 @@ public class ToolbarActionMode implements ActionMode.Callback
         {
         }
 
-        final int[] choices = HelperMessageDelete.groupDeleteChoices(HelperMessageDelete.groupDeleteReach(chosen));
-        if (choices.length == 0)
-        {
-            delete_selected_group_messages(context, true, "deleting Messages ...", false);
+        final int[] choices = HelperMessageDelete.groupDeleteChoices(HelperMessageDelete.groupDeleteReach(rows_chosen));
+        // None of ours: they go from this device alone, after the question (W2, as the kit), as in a chat with a person.
+        final int[] answers = (choices.length == 0) ? new int[]{R.string.layout___delete} : choices;
+        askDelete(chosen, answers, answer -> {
+            delete_selected_group_messages(context, true, "deleting Messages ...",
+                                           answer == R.string.delete_for_everyone);
             end.run();
-            return;
-        }
-
-        // X-8: every answer deletes, which cannot be taken back, so all are in the danger colour.
-        final CharSequence[] items = new CharSequence[choices.length];
-        for (int i = 0; i < choices.length; i++)
-        {
-            items[i] = AirUi.inDanger(context, context.getString(choices[i]));
-        }
-
-        try
-        {
-            final androidx.appcompat.app.AlertDialog scope = new ScreenshotGuard.DialogBuilder(context).setItems(items,
-                    (d, which) -> {
-                        delete_selected_group_messages(context, true, "deleting Messages ...",
-                                                       choices[which] == R.string.delete_for_everyone);
-                        end.run();
-                    }).setNegativeButton(R.string.cancel, (d, which) -> cancelled.run())
-                    .setOnCancelListener(d -> cancelled.run()).create();
-            AirUi.showDialog(context, scope, true);
-        }
-        catch (Exception e)
-        {
-            // Without the question nothing goes for everyone: deleted here alone.
-            delete_selected_group_messages(context, true, "deleting Messages ...", false);
-            end.run();
-        }
+        }, cancelled);
     }
 
     @Override

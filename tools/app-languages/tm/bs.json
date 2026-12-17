@@ -622,6 +622,11 @@
   "Delete this profile": "Izbriši ovaj profil",
   "Delete this space": "Izbriši ovaj prostor",
   "Delete this space?": "Izbrisati ovaj prostor?",
+  "Delete {1} messages?": {
+   "few": "Izbrisati {1} poruke?",
+   "one": "Izbrisati {1} poruku?",
+   "other": "Izbrisati {1} poruka?"
+  },
   "Delete {1}?": "Izbrisati „{1}“?",
   "Delete {n} message(s)?": {
    "few": "Izbrisati {n} poruke?",

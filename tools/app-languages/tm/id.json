@@ -636,6 +636,9 @@
   "Delete this profile": "Hapus profil ini",
   "Delete this space": "Hapus ruang ini",
   "Delete this space?": "Hapus ruang ini?",
+  "Delete {1} messages?": {
+   "other": "Hapus {1} pesan?"
+  },
   "Delete {1}?": "Hapus {1}?",
   "Delete {n} message(s)?": {
    "other": "Hapus {n} pesan?"

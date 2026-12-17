@@ -656,6 +656,11 @@
   "Delete this profile": "Excluir este perfil",
   "Delete this space": "Excluir este espaço",
   "Delete this space?": "Excluir este espaço?",
+  "Delete {1} messages?": {
+   "many": "Excluir {1} mensagens?",
+   "one": "Excluir {1} mensagem?",
+   "other": "Excluir {1} mensagens?"
+  },
   "Delete {1}?": "Excluir {1}?",
   "Delete {n} message(s)?": {
    "many": "Excluir {n} mensagens?",

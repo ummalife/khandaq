@@ -383,6 +383,11 @@
     <string name="chat_report_action">راپور ورکول</string>
     <string name="delete_for_me">زما لپاره ړنګ کړئ</string>
     <string name="delete_for_everyone">د ټولو لپاره ړنګ کړئ</string>
+    <string name="air_delete_message_question">دا پیغام ړنګ شي؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d پیغام ړنګ شي؟</item>
+        <item quantity="other">%1$d پیغامونه ړنګ شي؟</item>
+    </plurals>
     <string name="MainActivity_button_ok">سمه ده</string>
     <string name="MainActivity_error_starting_email_app">د برېښنالیک اپلیکېشن پیل نشو</string>
     <string name="MainActivity_no_email_app_found">د برېښنالیک اپلیکېشن ونه موندل شو</string>

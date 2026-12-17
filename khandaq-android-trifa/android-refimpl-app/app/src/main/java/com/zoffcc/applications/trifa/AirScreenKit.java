@@ -56,10 +56,14 @@ final class AirScreenKit
         return view;
     }
 
-    /** A section heading: a label in the quiet ink, announced as a heading. */
+    /**
+     * A section heading, announced as a heading. KHANDAQ (redesign v2): the kit's {@code h3.id-title} (its
+     * {@code head()} and {@code group()} over a card, 600 in the ink), the use {@code section-head} of the type uses:
+     * {@code heading} 600, as the field's label and as the section heads on iOS.
+     */
     static TextView heading(final Context context, final CharSequence title)
     {
-        final TextView view = text(context, R.style.TextAppearance_KQ_Label, R.color.kq_ink_3);
+        final TextView view = text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
         view.setText(title);
         ViewCompat.setAccessibilityHeading(view, true);
         return view;

@@ -55,6 +55,24 @@ public class AirPageKitTest
                    BubbleTokens.read(RES + "drawable/air_bg_page_card.xml").contains("@dimen/kq_radius_field_android"));
     }
 
+    /**
+     * The heading over a card is the kit's h3.id-title (600 in the ink, over the cards of Settings, Password and PIN,
+     * New contact and Edit profile), the type use section-head: heading 600, on every Air screen at once.
+     */
+    @Test
+    public void a_section_heading_is_the_kit_s_title_over_a_card()
+    {
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        final int at = kit.indexOf("static TextView heading(final Context context, final CharSequence title)");
+        assertTrue(at > 0);
+        final String heading = kit.substring(at, kit.indexOf("return view;", at));
+        assertTrue(heading.contains("text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);"));
+        assertTrue("TalkBack hears a heading", heading.contains("ViewCompat.setAccessibilityHeading(view, true);"));
+        assertTrue("addSection puts it over the parts",
+                   kit.contains("section.addView(heading(context, title), matchWidth());"));
+        assertTrue(BubbleTokens.read("../../../design/DESIGN.md").contains("| `section-head` | `heading` 600 | interface |"));
+    }
+
     @Test
     public void a_photo_button_is_veiled_in_the_photo_s_own_corners()
     {

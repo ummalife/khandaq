@@ -516,7 +516,7 @@ public class YourColoursTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("under the black switch (Chat wallpaper of stage 3 under it)", tab.contains(
-                "AirScreenKit.plateOf(context, themeCards(context)),\n"
+                "themeCards(context),\n"
                 + "                                        AirScreenKit.plateOf(context, blackRow(context), "
                 + "coloursRow(context),\n"
                 + "                                                             wallpaperRow(context)));"));
@@ -529,7 +529,7 @@ public class YourColoursTest
                                 + "            return context.getString(R.string.air_colours_title);"));
         assertTrue(tab.contains("activity.startActivity(new Intent(activity, AirColoursActivity.class));"));
         // No card has the ring while the colours are the theme: the cards are marked with the theme chosen.
-        assertTrue(tab.contains("return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),"));
+        assertTrue(tab.contains("return AirThemeCards.grid(context, preview != null ? preview : ProfileAppearance.theme(),"));
         assertEquals(-1, AirThemeCards.indexOf(AppearanceDocument.THEME_CUSTOM));
         assertTrue(BubbleTokens.read("src/main/AndroidManifest.xml").contains(
                 "android:name=\"com.zoffcc.applications.trifa.AirColoursActivity\""));

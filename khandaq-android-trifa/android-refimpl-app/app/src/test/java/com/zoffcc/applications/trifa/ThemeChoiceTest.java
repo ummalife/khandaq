@@ -370,7 +370,10 @@ public class ThemeChoiceTest
                                                      + "            {\n"
                                                      + "                ThemeTransitionHelper.applyThemeChoice("));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,"));
-        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeCards(context)),"));
+        // KHANDAQ (redesign v2, C11): the cards in the kit's grid under their heading, with no card under them.
+        assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,\n"
+                                + "                                        themeCards(context),"));
+        assertFalse(tab.contains("plateOf(context, themeCards(context))"));
         assertTrue(tab.contains("AirScreenKit.plateOf(context, blackRow(context), coloursRow(context),"));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionBottom, null, null, "
                                 + "AirScreenKit.plateOf(context, restoreRow(context)));"));

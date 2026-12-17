@@ -2794,7 +2794,8 @@ calls) stay those of the side in every theme.
   repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.
 
 **Settings > Appearance** (every client, in this order): **Mode**, the segment of today (Match system, Light, Dark);
-**Theme**, a row of six cards that scrolls sideways on a phone; under it **Black background in the dark theme**;
+**Theme**, six cards, on a phone in the kit's grid of three to a row (redesign v2); under it **Black background in
+the dark theme**;
 **Your colours** (part 3); the text settings of stage 4; **Export appearance** and **Import appearance** (stage 5);
 at the bottom **Restore default appearance**. From part 2
 the segment is named Mode, since Theme names the cards (a screen reader says "Mode: Light"), and the Appearance row
@@ -2814,9 +2815,11 @@ of Settings on the phones shows the name of the theme in use (Air, Sand).
   cut by the conversation's edge. The name is 4 under it, `label` in `ink-2` (in `ink` at 600 for the marked card),
   centred, on one line, cut with an ellipsis at the end. The mark is a ring of 2 (`stroke.focus`) in the screen's
   `ink`, 2 outside the conversation and round with it; during a preview it is on the card previewed. The cards
-  stand in the order of tokens.json, 8 apart; on a phone the row starts at the screen's side inset and scrolls, on
-  the desktop the cards wrap to the width of the page, 8 apart both ways. The card and its name together are the
-  button.
+  stand in the order of tokens.json, 8 apart; on a phone they stand on the page under their heading, with no card
+  under them, as many to a row as fit 8 apart (three on the kit's phone, so 3 x 2, two on a narrow one), the first at
+  the side inset, the last at the other, the spare width shared between them, the rows 8 apart (Android since the
+  redesign v2, 17.12.2026; they scrolled sideways in one row before); on the desktop the cards wrap to the width of
+  the page, 8 apart both ways. The card and its name together are the button.
 - **Preview.** A tap on another card draws the whole Appearance screen, its cards, its text preview and its controls
   in that theme, and shows a bar at the bottom: **Apply** (the primary button) and **Cancel**. Apply writes `theme`
   and remakes the app under the cross-fade; Cancel, Back, leaving the screen or the app going to the background put

@@ -449,11 +449,12 @@ public class SettingsTabFragment extends Fragment
                 // KHANDAQ (task 16, stage 2b, part 2): Mode, then the theme cards with Black under them, the text
                 // settings, the chat list, and Restore at the bottom (design/DESIGN.md "Themes on the clients").
                 // KHANDAQ (redesign v2, C11): the kit's Appearance: the Mode segment under its heading with no card;
-                // the theme cards under theirs; Black background, Your colours and Chat wallpaper on a card after them.
+                // the theme cards under theirs in the kit's grid, no card either; Black background, Your colours and
+                // Chat wallpaper on a card after them.
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null,
                                         modeSegment(context));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
-                                        AirScreenKit.plateOf(context, themeCards(context)),
+                                        themeCards(context),
                                         AirScreenKit.plateOf(context, blackRow(context), coloursRow(context),
                                                              wallpaperRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
@@ -1176,7 +1177,7 @@ public class SettingsTabFragment extends Fragment
     private View themeCards(final Context context)
     {
         final String preview = ProfileAppearance.preview();
-        return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),
+        return AirThemeCards.grid(context, preview != null ? preview : ProfileAppearance.theme(),
                                  AirThemeCards.sideOf(screenIsNight(context), ProfileAppearance.black()),
                                  this::themeTapped);
     }

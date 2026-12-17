@@ -141,7 +141,7 @@ public class ChatWallpaperTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("under Your colours", tab.contains(
-                "AirScreenKit.plateOf(context, themeCards(context)),\n"
+                "themeCards(context),\n"
                 + "                                        AirScreenKit.plateOf(context, blackRow(context), "
                 + "coloursRow(context),\n"
                 + "                                                             wallpaperRow(context)));"));

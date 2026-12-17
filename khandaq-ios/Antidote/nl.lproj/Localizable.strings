@@ -2185,6 +2185,7 @@
 "air_call_end" = "Beëindigen";
 "air_call_minimize" = "Minimaliseren";
 "air_group_video_stop_name" = "Groepsvideo stoppen";
+"air_group_video_next" = "Volgende video";
 
 "air_call_mic" = "Microfoon";
 

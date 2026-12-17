@@ -2185,6 +2185,7 @@
 "air_call_end" = "終了";
 "air_call_minimize" = "最小化";
 "air_group_video_stop_name" = "グループビデオを停止";
+"air_group_video_next" = "次のビデオ";
 
 "air_call_mic" = "マイク";
 

@@ -542,6 +542,15 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.onFlip = { [weak self] in
             self?.submanagerGroups.switchGroupLiveVideoCamera()
         }
+        // KHANDAQ (W6, parity with Android): Next, the next member who sends video, their name with them.
+        ngcVideoOverlay.onNext = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.submanagerGroups.showNextGroupLiveVideoSender(for: self.chat)
+            self.ngcVideoOverlay.updateRemoteFrame(nil)
+            self.updateNgcVideoStreamInfo()
+        }
         // KHANDAQ (W6, parity with Android): Camera, ours off while we keep watching, or on again.
         ngcVideoOverlay.onCamera = { [weak self] in
             guard let self = self else {

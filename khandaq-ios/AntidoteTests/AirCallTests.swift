@@ -1521,6 +1521,65 @@ class GroupVideoPanelTests: XCTestCase {
         XCTAssertFalse(mock.isGroupLiveVideoCameraEnabled())
     }
 
+    /// W6 (parity with Android): Next on the sender's tile with two senders or more: the engine shows the next member
+    /// who sends video, in the order of their keys, from their next frame (until it comes the one shown stays out), and
+    /// the name it gives is the one shown.
+    func testNextShowsTheNextSender() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var asked = 0
+        panel.onNext = { asked += 1 }
+        panel.layoutIfNeeded()
+        guard let next = button(in: panel, "air.group.video.next"),
+              let remote = panel.descendant(withIdentifier: "air.group.video.remote") else {
+            return XCTFail("no Next")
+        }
+        XCTAssertTrue(next.superview === remote.superview)
+        XCTAssertEqual(next.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(next.accessibilityLabel, String(localized: "air_group_video_next"))
+        XCTAssertTrue(next.isHidden)
+        panel.setSenders(1)
+        XCTAssertTrue(next.isHidden)
+        panel.setSenders(2)
+        XCTAssertFalse(next.isHidden)
+        next.sendActions(for: .touchUpInside)
+        XCTAssertEqual(asked, 1)
+        panel.clearFrames()
+        XCTAssertTrue(next.isHidden)
+
+        XCTAssertNil(OCTNgcGroupLiveVideo.peer(after: nil, among: []))
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: nil, among: ["CC", "AA", "BB"]), "AA")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "AA", among: ["CC", "AA", "BB"]), "BB")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "cc", among: ["CC", "AA", "BB"]), "AA")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "DD", among: ["CC", "AA", "BB"]), "AA")
+
+        let a = String(repeating: "A", count: 64)
+        let b = String(repeating: "B", count: 64)
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertNil(engine.showNextIncomingVideoPeer(forGroupNumber: 3), "nobody sends")
+        // Two members send in group 3 (the packets are noted whether or not a capture runs).
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x21])
+        packet.append(Data(count: 7))
+        XCTAssertTrue(engine.handleIncomingPacket(withGroupNumber: 3, peerId: 7, peerPublicKeyHex: a, data: packet))
+        XCTAssertTrue(engine.handleIncomingPacket(withGroupNumber: 3, peerId: 8, peerPublicKeyHex: b, data: packet))
+        // The first to come is shown, the other stays out.
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 8, publicKeyHex: b))
+        XCTAssertEqual(engine.primaryRecentIncomingVideoPeerPublicKeyHex(forGroupNumber: 3, withinSeconds: 5), a)
+        // Next: the other from their next frame; the one shown until then stays out; the name is theirs.
+        XCTAssertEqual(engine.showNextIncomingVideoPeer(forGroupNumber: 3), b)
+        XCTAssertEqual(engine.primaryRecentIncomingVideoPeerPublicKeyHex(forGroupNumber: 3, withinSeconds: 5), b)
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 8, publicKeyHex: b))
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        // And round again.
+        XCTAssertEqual(engine.showNextIncomingVideoPeer(forGroupNumber: 3), a)
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+
+        let mock = OCTSubmanagerGroupsMock()
+        mock.showNextGroupLiveVideoSender(for: nil)
+        XCTAssertEqual(mock.nexts, 1)
+    }
+
     /// W6: the call is its own screen over the chat, the chat as it is under it, VoiceOver kept to the call.
     func testTheGroupCallIsAScreenOverTheChat() {
         let panel = GroupNgcVideoOverlayView()

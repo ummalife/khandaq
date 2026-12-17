@@ -571,6 +571,13 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /// Whether our camera sends in the group call.
 - (BOOL)isGroupLiveVideoCameraEnabled;
 
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Next of the group call: the next member who sends video in `chat` is
+ * shown from their next frame, in the order of their keys; the name of the one shown follows
+ * (primaryRecentIncomingGroupLiveVideoPeerNameForChat). Nothing with no other sender.
+ */
+- (void)showNextGroupLiveVideoSenderForChat:(OCTChat *)chat;
+
 - (OCTGroupLiveVideoIconState)groupLiveVideoIconStateForChat:(OCTChat *)chat;
 
 - (NSUInteger)recentIncomingGroupLiveVideoPeerCountForChat:(OCTChat *)chat;

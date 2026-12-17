@@ -916,6 +916,13 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return cameraEnabled
     }
 
+    /// Next asked for, in order (nothing changes).
+    private(set) var nexts = 0
+
+    func showNextGroupLiveVideoSender(for chat: OCTChat!) {
+        nexts += 1
+    }
+
     func groupLiveVideoIconState(for chat: OCTChat!) -> OCTGroupLiveVideoIconState {
         return .inactive
     }

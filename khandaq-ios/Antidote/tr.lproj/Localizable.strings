@@ -2185,6 +2185,7 @@
 "air_call_end" = "Bitir";
 "air_call_minimize" = "Küçült";
 "air_group_video_stop_name" = "Grup videosunu durdur";
+"air_group_video_next" = "Sonraki video";
 
 "air_call_mic" = "Mikrofon";
 

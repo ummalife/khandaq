@@ -2185,6 +2185,7 @@
 "air_call_end" = "Završi";
 "air_call_minimize" = "Smanji";
 "air_group_video_stop_name" = "Zaustavi grupni video";
+"air_group_video_next" = "Sljedeći video";
 
 "air_call_mic" = "Mikrofon";
 

@@ -56,6 +56,21 @@ typedef void (^OCTNgcGroupLiveVideoActivityBlock)(uint32_t groupNumber);
 /// Whether our camera sends: on from the start of a capture until Camera turns it off.
 - (BOOL)isCameraEnabled;
 
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Next of the group call. The sender after the one shown, among those
+ * who sent video in the last five seconds in the order of their keys, is shown from their next frame (the decoder
+ * starts afresh); until it comes the one shown stays out. With no other sender, nothing changes. Returns the key of
+ * the one who will show, nil with nobody.
+ */
+- (nullable NSString *)showNextIncomingVideoPeerForGroupNumber:(uint32_t)groupNumber;
+
+/// Whether a frame from this member is shown: the one shown, or the first to come (the one Next chose, when it chose).
+- (BOOL)showsFrameFromPeerId:(uint32_t)peerId publicKeyHex:(nullable NSString *)peerPublicKeyHex;
+
+/// The sender after `current` among `peers` in the order of their keys (case aside), from the first again after the
+/// last; the first when `current` is none of them; nil with no peers.
++ (nullable NSString *)peerAfter:(nullable NSString *)current among:(NSArray<NSString *> *)peers;
+
 /// The side Flip turns to from `position`: the back from the front, the front from any other.
 + (AVCaptureDevicePosition)positionAfterPosition:(AVCaptureDevicePosition)position NS_SWIFT_NAME(position(after:));
 

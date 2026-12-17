@@ -2185,6 +2185,7 @@
 "air_call_end" = "Tugatish";
 "air_call_minimize" = "Kichraytirish";
 "air_group_video_stop_name" = "Guruh videosini toʻxtatish";
+"air_group_video_next" = "Keyingi video";
 
 "air_call_mic" = "Mikrofon";
 

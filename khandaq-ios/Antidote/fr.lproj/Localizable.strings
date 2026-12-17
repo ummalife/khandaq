@@ -2185,6 +2185,7 @@
 "air_call_end" = "Raccrocher";
 "air_call_minimize" = "Réduire";
 "air_group_video_stop_name" = "Arrêter la vidéo de groupe";
+"air_group_video_next" = "Vidéo suivante";
 
 "air_call_mic" = "Micro";
 

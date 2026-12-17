@@ -3657,6 +3657,17 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     return self.liveVideo == nil || self.liveVideo.isCameraEnabled;
 }
 
+- (void)showNextGroupLiveVideoSenderForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (chat.groupNumber < 0 || ! self.liveVideo) {
+        return;
+    }
+
+    [self.liveVideo showNextIncomingVideoPeerForGroupNumber:(uint32_t)chat.groupNumber];
+}
+
 - (BOOL)isGroupLiveVideoHighQuality
 {
     return self.liveVideo != nil && self.liveVideo.isHighQualityEnabled;

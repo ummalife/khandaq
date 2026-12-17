@@ -1233,6 +1233,7 @@
 "air_call_end" = "Завершить";
 "air_call_minimize" = "Свернуть";
 "air_group_video_stop_name" = "Остановить групповое видео";
+"air_group_video_next" = "Следующее видео";
 "air_call_mic" = "Микрофон";
 "air_call_mic_on" = "включён";
 "air_call_mic_off" = "выключен";

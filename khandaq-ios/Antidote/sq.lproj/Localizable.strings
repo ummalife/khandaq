@@ -2185,6 +2185,7 @@
 "air_call_end" = "Përfundo";
 "air_call_minimize" = "Minimizo";
 "air_group_video_stop_name" = "Ndalo videon në grup";
+"air_group_video_next" = "Videoja tjetër";
 
 "air_call_mic" = "Mikrofoni";
 

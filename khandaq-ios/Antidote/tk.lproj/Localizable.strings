@@ -2185,6 +2185,7 @@
 "air_call_end" = "Tamamla";
 "air_call_minimize" = "Kiçelt";
 "air_group_video_stop_name" = "Topar wideosyny duruz";
+"air_group_video_next" = "Indiki wideo";
 
 "air_call_mic" = "Mikrofon";
 

@@ -10,7 +10,8 @@ import AVFoundation
 /// (AirGroupCallController shows it over the chat) in its frame `single`: one sender shown at a time (the kit's grid
 /// of several pictures is kit-only, P4). On call-ground: the kit's top bar (Minimise, the mark and the word, Flip), the
 /// group's name and the time since the video started, the sender's tile over yours, call-tile with the call-tile
-/// corners, each its words at its bottom start over a shade of call-ground; the quality of your video on your tile;
+/// corners, each its words at its bottom start over a shade of call-ground; Next on the sender's tile with two senders
+/// or more, the quality of your video on your tile;
 /// under them the call's controls, 60 pt circles with their words: Microphone (the group's live audio), Speaker (the
 /// sound from the loudspeaker or the receiver), Camera (ours off while we keep watching) and End (your group video
 /// stops, you stay in the group). A tile without
@@ -30,6 +31,8 @@ final class GroupNgcVideoOverlayView: UIView {
     var onMinimize: (() -> Void)?
     /// Flip (at the end of the top bar, as the kit has it): our camera to the other side.
     var onFlip: (() -> Void)?
+    /// Next (on the sender's tile, with two senders or more): the next member who sends video.
+    var onNext: (() -> Void)?
 
     /// The gap between the two tiles.
     static let tileGap = KQSpace.x6
@@ -52,6 +55,7 @@ final class GroupNgcVideoOverlayView: UIView {
     private let ownShade = GroupVideoNameShade()
     private let ownNameLabel = UILabel()
     private let qualityButton = UIButton(type: .custom)
+    private let nextButton = UIButton(type: .custom)
     private let waitingIndicator = UIActivityIndicatorView(activityIndicatorStyle: .large)
     private let streamInfoLabel = UILabel()
     private let microphone = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small),
@@ -153,6 +157,17 @@ final class GroupNgcVideoOverlayView: UIView {
         theirTile.addSubview(theirFace)
 
         theirTile.addSubview(theirShade)
+        let nextGlyph = AirIcon.image("refresh-cw", side: KQSize.icon)
+        nextButton.setImage(nextGlyph, for: .normal)
+        nextButton.backgroundColor = KQColor.callControl
+        nextButton.tintColor = KQColor.fixedWhite
+        nextButton.layer.cornerRadius = KQSize.targetIos / 2
+        nextButton.accessibilityIdentifier = "air.group.video.next"
+        nextButton.accessibilityLabel = String(localized: "air_group_video_next")
+        nextButton.addTarget(self, action: #selector(nextTapped), for: .touchUpInside)
+        AirLargeContent.show(on: nextButton, title: String(localized: "air_group_video_next"), image: nextGlyph)
+        nextButton.isHidden = true
+        theirTile.addSubview(nextButton)
         streamInfoLabel.font = KQFont.tabular(KQFont.font(.label, weight: 500))
         streamInfoLabel.adjustsFontForContentSizeCategory = true
         streamInfoLabel.textColor = KQColor.callInk
@@ -259,10 +274,12 @@ final class GroupNgcVideoOverlayView: UIView {
                 $0.top.equalTo(label).offset(-KQSpace.x24)
             }
         }
-        qualityButton.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x4)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x4)
-            $0.size.equalTo(KQSize.targetIos)
+        for corner in [qualityButton, nextButton] {
+            corner.snp.makeConstraints {
+                $0.top.equalToSuperview().offset(KQSpace.x4)
+                $0.trailing.equalToSuperview().offset(-KQSpace.x4)
+                $0.size.equalTo(KQSize.targetIos)
+            }
         }
         setStreamInfo(nil)
         applyPictures()
@@ -301,6 +318,10 @@ final class GroupNgcVideoOverlayView: UIView {
 
     @objc private func flipTapped() {
         onFlip?()
+    }
+
+    @objc private func nextTapped() {
+        onNext?()
     }
 
     /// VoiceOver's escape (two fingers in a Z) is Minimise, as Back is on Android.
@@ -368,6 +389,8 @@ final class GroupNgcVideoOverlayView: UIView {
             return
         }
         senders = count
+        // Next shows with two senders or more: with one, theirs is shown already (as on Android).
+        nextButton.isHidden = count < 2
         applyPictures()
     }
 
@@ -385,6 +408,7 @@ final class GroupNgcVideoOverlayView: UIView {
         remoteImageView.image = nil
         localPreviewView.image = nil
         senders = 0
+        nextButton.isHidden = true
         setStreamInfo(nil)
         applyPictures()
     }

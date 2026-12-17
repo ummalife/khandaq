@@ -1217,6 +1217,7 @@
 "air_call_end" = "إنهاء";
 "air_call_minimize" = "تصغير";
 "air_group_video_stop_name" = "إيقاف فيديو المجموعة";
+"air_group_video_next" = "الفيديو التالي";
 "air_call_mic" = "الميكروفون";
 "air_call_mic_on" = "مفعّل";
 "air_call_mic_off" = "متوقف";

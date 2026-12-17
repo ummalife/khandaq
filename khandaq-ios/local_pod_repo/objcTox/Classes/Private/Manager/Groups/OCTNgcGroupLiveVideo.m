@@ -57,6 +57,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 @property (atomic, assign) AVCaptureDevicePosition cameraPosition;
 /// Whether our camera sends (Camera); written at once, its session started or stopped on the capture queue.
 @property (atomic, assign) BOOL cameraOn;
+/// The sender Next chose, shown from their next frame; nil when the first to come is shown.
+@property (atomic, copy, nullable) NSString *preferredPeerPublicKeyHex;
 @end
 
 @implementation OCTNgcGroupLiveVideo
@@ -232,8 +234,18 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     const NSString *prefix = [NSString stringWithFormat:@"%u:", groupNumber];
     NSString *bestKey = nil;
     CFTimeInterval bestTimestamp = 0;
+    // KHANDAQ (W6): the one shown (or the one Next chose) when they sent lately, so the name is the picture's.
+    NSString *shown = self.preferredPeerPublicKeyHex ?: self.showingPeerPublicKeyHex;
 
     @synchronized (self.incomingPeerLastSeen) {
+        if (shown.length > 0) {
+            NSNumber *seenAt = self.incomingPeerLastSeen[[self incomingPeerKeyForGroupNumber:groupNumber peerPublicKeyHex:shown]];
+
+            if (seenAt && (now - seenAt.doubleValue) < seconds) {
+                return shown;
+            }
+        }
+
         for (NSString *key in self.incomingPeerLastSeen) {
             if (! [key hasPrefix:prefix]) {
                 continue;
@@ -445,10 +457,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
         return YES;
     }
 
-    if (self.showingPeerId == UINT32_MAX) {
-        self.showingPeerId = peerId;
-        self.showingPeerPublicKeyHex = [peerPublicKeyHex copy];
-    } else if (peerId != self.showingPeerId) {
+    if (! [self showsFrameFromPeerId:peerId publicKeyHex:peerPublicKeyHex]) {
         return YES;
     }
 
@@ -530,6 +539,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     self.lastRemoteFrameTimestamp = -1;
     self.showingPeerId = UINT32_MAX;
     self.showingPeerPublicKeyHex = nil;
+    // KHANDAQ (W6): the one Next chose stopped too: whoever comes first is shown.
+    self.preferredPeerPublicKeyHex = nil;
     self.flushDecoder = 1;
 
     if (self.remoteFrameBlock) {
@@ -793,6 +804,74 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     return position != AVCaptureDevicePositionBack;
 }
 
+- (BOOL)showsFrameFromPeerId:(uint32_t)peerId publicKeyHex:(NSString *)peerPublicKeyHex
+{
+    if (self.showingPeerId == UINT32_MAX) {
+        NSString *preferred = self.preferredPeerPublicKeyHex;
+
+        if (preferred.length > 0 &&
+            (peerPublicKeyHex.length == 0 || [preferred caseInsensitiveCompare:peerPublicKeyHex] != NSOrderedSame)) {
+            // Next chose someone else: their frame is awaited.
+            return NO;
+        }
+
+        self.showingPeerId = peerId;
+        self.showingPeerPublicKeyHex = [peerPublicKeyHex copy];
+        return YES;
+    }
+
+    return peerId == self.showingPeerId;
+}
+
++ (NSString *)peerAfter:(NSString *)current among:(NSArray<NSString *> *)peers
+{
+    if (peers.count == 0) {
+        return nil;
+    }
+
+    NSArray<NSString *> *ordered = [peers sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)];
+
+    if (current.length == 0) {
+        return ordered.firstObject;
+    }
+
+    for (NSUInteger i = 0; i < ordered.count; i++) {
+        if ([ordered[i] caseInsensitiveCompare:current] == NSOrderedSame) {
+            return ordered[(i + 1) % ordered.count];
+        }
+    }
+
+    return ordered.firstObject;
+}
+
+- (NSString *)showNextIncomingVideoPeerForGroupNumber:(uint32_t)groupNumber
+{
+    const CFTimeInterval now = CACurrentMediaTime();
+    NSString *prefix = [NSString stringWithFormat:@"%u:", groupNumber];
+    NSMutableArray<NSString *> *peers = [NSMutableArray array];
+
+    @synchronized (self.incomingPeerLastSeen) {
+        for (NSString *key in self.incomingPeerLastSeen) {
+            if ([key hasPrefix:prefix] && (now - self.incomingPeerLastSeen[key].doubleValue) < 5.0) {
+                [peers addObject:[key substringFromIndex:prefix.length]];
+            }
+        }
+    }
+
+    NSString *current = self.preferredPeerPublicKeyHex ?: self.showingPeerPublicKeyHex;
+    NSString *next = [OCTNgcGroupLiveVideo peerAfter:current among:peers];
+
+    if (next.length == 0 || (current.length > 0 && [next caseInsensitiveCompare:current] == NSOrderedSame)) {
+        return next;
+    }
+
+    self.preferredPeerPublicKeyHex = next;
+    self.showingPeerId = UINT32_MAX;
+    self.showingPeerPublicKeyHex = nil;
+    self.flushDecoder = 1;
+    return next;
+}
+
 - (BOOL)isCameraEnabled
 {
     return self.cameraOn;
@@ -909,6 +988,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 {
     self.captureActive = NO;
     self.cameraOn = YES;
+    self.preferredPeerPublicKeyHex = nil;
     self.captureGroupNumber = 0;
     self.remoteFrameBlock = nil;
     self.localFrameBlock = nil;

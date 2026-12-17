@@ -2185,6 +2185,7 @@
 "air_call_end" = "Завершити";
 "air_call_minimize" = "Згорнути";
 "air_group_video_stop_name" = "Зупинити групове відео";
+"air_group_video_next" = "Наступне відео";
 
 "air_call_mic" = "Мікрофон";
 

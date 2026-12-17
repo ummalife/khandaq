@@ -1234,6 +1234,7 @@
 /* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
 "air_call_minimize" = "Minimise";
 "air_group_video_stop_name" = "Stop group video";
+"air_group_video_next" = "Next video";
 "air_call_mic" = "Microphone";
 "air_call_mic_on" = "on";
 "air_call_mic_off" = "off";

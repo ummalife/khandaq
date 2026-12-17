@@ -1217,6 +1217,7 @@
 "air_call_end" = "挂断";
 "air_call_minimize" = "最小化";
 "air_group_video_stop_name" = "停止群组视频";
+"air_group_video_next" = "下一个视频";
 "air_call_mic" = "麦克风";
 "air_call_mic_on" = "已开启";
 "air_call_mic_off" = "已关闭";

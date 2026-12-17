@@ -17,6 +17,10 @@
     <string name="air_call_flip">تبديل</string>
     <string name="air_call_flip_camera">تبديل الكاميرا</string>
     <string name="air_call_minimize">تصغير</string>
+    <string name="air_call_in_call">في المكالمة</string>
+    <string name="air_call_return">العودة</string>
+    <string name="air_call_duration">المدة %1$s</string>
+    <string name="air_call_back_to_chat">العودة إلى المحادثة</string>
     <string name="air_call_camera">الكاميرا</string>
     <string name="air_call_camera_on">مفعّلة</string>
     <string name="air_call_camera_off">متوقفة</string>

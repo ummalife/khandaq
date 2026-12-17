@@ -17,6 +17,10 @@
     <string name="air_call_flip">पलटें</string>
     <string name="air_call_flip_camera">कैमरा पलटें</string>
     <string name="air_call_minimize">छोटा करें</string>
+    <string name="air_call_in_call">कॉल में</string>
+    <string name="air_call_return">वापस जाएँ</string>
+    <string name="air_call_duration">अवधि %1$s</string>
+    <string name="air_call_back_to_chat">चैट पर वापस जाएँ</string>
     <string name="air_call_camera">कैमरा</string>
     <string name="air_call_camera_on">चालू</string>
     <string name="air_call_camera_off">बंद</string>

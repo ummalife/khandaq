@@ -17,6 +17,10 @@
     <string name="air_call_flip">Juya</string>
     <string name="air_call_flip_camera">Juya kyamara</string>
     <string name="air_call_minimize">Rage</string>
+    <string name="air_call_in_call">A cikin kira</string>
+    <string name="air_call_return">Koma</string>
+    <string name="air_call_duration">Tsawon lokaci %1$s</string>
+    <string name="air_call_back_to_chat">Koma zuwa hira</string>
     <string name="air_call_camera">Kyamara</string>
     <string name="air_call_camera_on">a kunne</string>
     <string name="air_call_camera_off">a kashe</string>

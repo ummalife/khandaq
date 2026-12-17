@@ -30,6 +30,12 @@ import androidx.core.view.WindowInsetsControllerCompat;
  * light icons, and the chat styles them again its own way when it goes. Over the tiles the group's name and the time
  * since the video started. Minimise and Back give the chat back while the video goes on; the chat's video item brings
  * the screen again. What the video sends, decodes and plays is GroupMessageListActivity's.
+ * <p>
+ * W7 (17.12.2026), the kit's frames `minimized` and `ended`: while the video goes on behind the chat, the chat's strip
+ * under its header (ngc_call_strip) says "In call" and the time, a tap on it brings the call back (the activity's);
+ * it goes as the call shows or the video stops. After your End the layer shows the call's end instead of the call
+ * (ngc_call_ended: the group, "Call ended", the length, Back to chat), over the chat as the call was, until Back to
+ * chat or Back. The strip and the end are optional: a layout without them has the call alone.
  */
 final class AirGroupCallScreen
 {
@@ -51,8 +57,25 @@ final class AirGroupCallScreen
     private final TextView title;
     @Nullable
     private final TextView timer;
+    /** The chat's strip of a call behind it, and its words; null in a layout without it. */
+    @Nullable
+    private final View strip;
+    @Nullable
+    private final TextView stripText;
+    /** The call's end, a layer over the chat as the call is; null in a layout without it. */
+    @Nullable
+    private final View ended;
+    @Nullable
+    private final TextView endedGroup;
+    @Nullable
+    private final TextView endedLength;
+    /** The end's own sides (its layout's), kept inside the bars' insets. */
+    private final int endSide;
     private final Handler main = new Handler(Looper.getMainLooper());
+    /** The layer is over the chat: the call or its end. */
     private boolean shown = false;
+    /** The layer shows the call's end, not the call. */
+    private boolean showingEnd = false;
     /** When the video started (the clock of the device since boot), 0 before. */
     private long startedAt = 0L;
 
@@ -62,7 +85,7 @@ final class AirGroupCallScreen
         public void run()
         {
             showTime();
-            if (shown)
+            if ((shown && !showingEnd) || stripShown())
             {
                 main.postDelayed(this, TICK_MS);
             }
@@ -81,16 +104,18 @@ final class AirGroupCallScreen
         this.chatRoot = rootOf(activity, screen);
         this.title = screen.findViewById(R.id.ngc_video_group_name);
         this.timer = screen.findViewById(R.id.ngc_video_timer);
+        this.strip = activity.findViewById(R.id.ngc_call_strip);
+        this.stripText = (strip == null) ? null : strip.findViewById(R.id.ngc_call_strip_text);
+        this.ended = activity.findViewById(R.id.ngc_call_ended);
+        this.endedGroup = (ended == null) ? null : ended.findViewById(R.id.ngc_call_ended_group);
+        this.endedLength = (ended == null) ? null : ended.findViewById(R.id.ngc_call_ended_length);
+        this.endSide = (ended == null) ? 0 : ended.getPaddingLeft();
         final View content = activity.findViewById(android.R.id.content);
-        if ((content instanceof ViewGroup) && (screen.getParent() != content))
+        layOver(content, screen);
+        if (ended != null)
         {
-            final ViewParent parent = screen.getParent();
-            if (parent instanceof ViewGroup)
-            {
-                ((ViewGroup) parent).removeView(screen);
-            }
-            ((ViewGroup) content).addView(screen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                                                ViewGroup.LayoutParams.MATCH_PARENT));
+            layOver(content, ended);
+            ended.setClickable(true);
         }
         screen.setClickable(true);
         if (chatRoot != null)
@@ -110,15 +135,29 @@ final class AirGroupCallScreen
         startedAt = SystemClock.elapsedRealtime();
     }
 
-    /** The video stopped: no clock until it starts again. */
+    /** The video stopped: no clock until it starts again, and no strip. */
     void stopped()
     {
         startedAt = 0L;
+        showStrip(false);
     }
 
+    /** The layer is over the chat: the call, or its end. */
     boolean isShown()
     {
         return shown;
+    }
+
+    /** The layer shows the call's end. */
+    boolean isShowingEnd()
+    {
+        return shown && showingEnd;
+    }
+
+    /** The seconds since the video started; 0 before. */
+    long seconds()
+    {
+        return (startedAt <= 0L) ? 0L : (Math.max(0L, SystemClock.elapsedRealtime() - startedAt) / 1000L);
     }
 
     /** The screen over the chat with the group's name; nothing more when it shows already. */
@@ -128,8 +167,49 @@ final class AirGroupCallScreen
         {
             title.setText(groupName);
         }
+        showingEnd = false;
+        if (ended != null)
+        {
+            ended.setVisibility(View.GONE);
+        }
         screen.setVisibility(View.VISIBLE);
         screen.bringToFront();
+        showStrip(false);
+        cover();
+    }
+
+    /**
+     * After your End (the video has stopped): the call's end over the chat in place of the call, the group's name and
+     * the call's length; the call alone where the layout has no end.
+     */
+    void showEnded(final CharSequence groupName, final long lengthSeconds)
+    {
+        if (ended == null)
+        {
+            hide();
+            return;
+        }
+        if (endedGroup != null)
+        {
+            endedGroup.setText(groupName);
+        }
+        if (endedLength != null)
+        {
+            endedLength.setText(activity.getString(R.string.air_call_duration,
+                                                   AirUi.localDigits(activity, HelperCall.callDuration(
+                                                           Math.max(0L, lengthSeconds)))));
+        }
+        showingEnd = true;
+        screen.setVisibility(View.GONE);
+        ended.setVisibility(View.VISIBLE);
+        ended.bringToFront();
+        showStrip(false);
+        cover();
+    }
+
+    /** The layer over the chat, the chat shut under it; nothing more when it is there already. */
+    private void cover()
+    {
         if (shown)
         {
             return;
@@ -142,20 +222,48 @@ final class AirGroupCallScreen
         tick.run();
     }
 
-    /** The chat again, the video going on behind it; nothing when the screen does not show. */
+    /** The chat again, the video (if any) going on behind it with the strip; nothing when the layer does not show. */
     void hide()
     {
         screen.setVisibility(View.GONE);
+        if (ended != null)
+        {
+            ended.setVisibility(View.GONE);
+        }
         if (!shown)
         {
             return;
         }
         shown = false;
+        showingEnd = false;
         main.removeCallbacks(tick);
         shutChat(false);
         if (chatRoot != null)
         {
             chatLook.apply(chatRoot);
+        }
+        showStrip(startedAt > 0L);
+        if (stripShown())
+        {
+            tick.run();
+        }
+    }
+
+    private boolean stripShown()
+    {
+        return (strip != null) && (strip.getVisibility() == View.VISIBLE);
+    }
+
+    private void showStrip(final boolean show)
+    {
+        if (strip == null)
+        {
+            return;
+        }
+        strip.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show && !shown)
+        {
+            main.removeCallbacks(tick);
         }
     }
 
@@ -187,19 +295,45 @@ final class AirGroupCallScreen
                                                : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
     }
 
-    /** The screen keeps out of the system bars as the chat does (its padding is the bars' insets, edge to edge). */
+    /** The layer keeps out of the system bars as the chat does (its padding is the bars' insets, edge to edge). */
     private void followInsets()
     {
         if (chatRoot == null)
         {
             return;
         }
-        if ((screen.getPaddingLeft() != chatRoot.getPaddingLeft()) || (screen.getPaddingTop() != chatRoot.getPaddingTop())
-            || (screen.getPaddingRight() != chatRoot.getPaddingRight())
-            || (screen.getPaddingBottom() != chatRoot.getPaddingBottom()))
+        followInsets(screen);
+        if (ended != null)
         {
-            screen.setPadding(chatRoot.getPaddingLeft(), chatRoot.getPaddingTop(), chatRoot.getPaddingRight(),
-                              chatRoot.getPaddingBottom());
+            // The end keeps its own sides inside the bars' insets.
+            ended.setPadding(chatRoot.getPaddingLeft() + endSide, chatRoot.getPaddingTop(),
+                             chatRoot.getPaddingRight() + endSide, chatRoot.getPaddingBottom());
+        }
+    }
+
+    private void followInsets(final View layer)
+    {
+        if ((layer.getPaddingLeft() != chatRoot.getPaddingLeft()) || (layer.getPaddingTop() != chatRoot.getPaddingTop())
+            || (layer.getPaddingRight() != chatRoot.getPaddingRight())
+            || (layer.getPaddingBottom() != chatRoot.getPaddingBottom()))
+        {
+            layer.setPadding(chatRoot.getPaddingLeft(), chatRoot.getPaddingTop(), chatRoot.getPaddingRight(),
+                             chatRoot.getPaddingBottom());
+        }
+    }
+
+    /** The layer taken out of the chat's layout and laid over the whole window's content, above the chat. */
+    private static void layOver(final View content, final View layer)
+    {
+        if ((content instanceof ViewGroup) && (layer.getParent() != content))
+        {
+            final ViewParent parent = layer.getParent();
+            if (parent instanceof ViewGroup)
+            {
+                ((ViewGroup) parent).removeView(layer);
+            }
+            ((ViewGroup) content).addView(layer, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                               ViewGroup.LayoutParams.MATCH_PARENT));
         }
     }
 
@@ -243,12 +377,30 @@ final class AirGroupCallScreen
 
     private void showTime()
     {
-        if (timer == null)
-        {
-            return;
-        }
         final String time = clock(startedAt, SystemClock.elapsedRealtime());
-        timer.setText(time.isEmpty() ? "" : AirUi.localDigits(activity, time));
+        final String text = time.isEmpty() ? "" : AirUi.localDigits(activity, time);
+        if (timer != null)
+        {
+            timer.setText(text);
+        }
+        if (stripText != null)
+        {
+            final String inCall = activity.getString(R.string.air_call_in_call);
+            stripText.setText(stripWords(inCall, text));
+            stripText.setContentDescription(stripSpoken(inCall, text));
+        }
+    }
+
+    /** The strip's words: "In call", the app's separator and the time; the words alone before the clock starts. */
+    static String stripWords(final String inCall, final String time)
+    {
+        return time.isEmpty() ? inCall : (inCall + AirForward.DOT + time);
+    }
+
+    /** What TalkBack says of the strip's words: the words and the time, not the separator. */
+    static String stripSpoken(final String inCall, final String time)
+    {
+        return time.isEmpty() ? inCall : (inCall + ", " + time);
     }
 
     /** The time since the video started, "0:07", "4:12", "1:02:03"; "" before it starts. */

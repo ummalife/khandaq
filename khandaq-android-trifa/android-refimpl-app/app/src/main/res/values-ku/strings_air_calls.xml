@@ -17,6 +17,10 @@
     <string name="air_call_flip">Bizivirînin</string>
     <string name="air_call_flip_camera">Kamerayê bizivirînin</string>
     <string name="air_call_minimize">Biçûk bike</string>
+    <string name="air_call_in_call">Di bangê de</string>
+    <string name="air_call_return">Vegere</string>
+    <string name="air_call_duration">Dirêjahî %1$s</string>
+    <string name="air_call_back_to_chat">Vegere sohbetê</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">vekirî</string>
     <string name="air_call_camera_off">girtî</string>

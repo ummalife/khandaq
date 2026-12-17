@@ -17,6 +17,10 @@
     <string name="air_call_flip">Girar</string>
     <string name="air_call_flip_camera">Girar la cámara</string>
     <string name="air_call_minimize">Minimizar</string>
+    <string name="air_call_in_call">En llamada</string>
+    <string name="air_call_return">Volver</string>
+    <string name="air_call_duration">Duración %1$s</string>
+    <string name="air_call_back_to_chat">Volver al chat</string>
     <string name="air_call_camera">Cámara</string>
     <string name="air_call_camera_on">activado</string>
     <string name="air_call_camera_off">desactivado</string>

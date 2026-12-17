@@ -17,6 +17,10 @@
     <string name="air_call_flip">ঘোরান</string>
     <string name="air_call_flip_camera">ক্যামেরা ঘোরান</string>
     <string name="air_call_minimize">ছোট করুন</string>
+    <string name="air_call_in_call">কলে</string>
+    <string name="air_call_return">ফিরে যান</string>
+    <string name="air_call_duration">সময়কাল %1$s</string>
+    <string name="air_call_back_to_chat">চ্যাটে ফিরে যান</string>
     <string name="air_call_camera">ক্যামেরা</string>
     <string name="air_call_camera_on">চালু</string>
     <string name="air_call_camera_off">বন্ধ</string>

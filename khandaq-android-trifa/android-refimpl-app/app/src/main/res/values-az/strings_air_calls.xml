@@ -17,6 +17,10 @@
     <string name="air_call_flip">Çevir</string>
     <string name="air_call_flip_camera">Kameranı çevir</string>
     <string name="air_call_minimize">Kiçilt</string>
+    <string name="air_call_in_call">Zəngdə</string>
+    <string name="air_call_return">Qayıt</string>
+    <string name="air_call_duration">Müddət %1$s</string>
+    <string name="air_call_back_to_chat">Çata qayıt</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">aktiv</string>
     <string name="air_call_camera_off">söndürülüb</string>

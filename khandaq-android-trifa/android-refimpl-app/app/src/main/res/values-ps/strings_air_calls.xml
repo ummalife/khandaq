@@ -17,6 +17,10 @@
     <string name="air_call_flip">اړول</string>
     <string name="air_call_flip_camera">کمره اړول</string>
     <string name="air_call_minimize">کوچنی کول</string>
+    <string name="air_call_in_call">په زنګ کې</string>
+    <string name="air_call_return">بېرته</string>
+    <string name="air_call_duration">موده %1$s</string>
+    <string name="air_call_back_to_chat">چټ ته بېرته</string>
     <string name="air_call_camera">کمره</string>
     <string name="air_call_camera_on">فعال</string>
     <string name="air_call_camera_off">بند</string>

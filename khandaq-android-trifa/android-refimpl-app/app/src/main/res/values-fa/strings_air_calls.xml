@@ -17,6 +17,10 @@
     <string name="air_call_flip">تعویض</string>
     <string name="air_call_flip_camera">تعویض دوربین</string>
     <string name="air_call_minimize">کوچک کردن</string>
+    <string name="air_call_in_call">در تماس</string>
+    <string name="air_call_return">بازگشت</string>
+    <string name="air_call_duration">مدت %1$s</string>
+    <string name="air_call_back_to_chat">بازگشت به گفت‌وگو</string>
     <string name="air_call_camera">دوربین</string>
     <string name="air_call_camera_on">روشن</string>
     <string name="air_call_camera_off">خاموش</string>

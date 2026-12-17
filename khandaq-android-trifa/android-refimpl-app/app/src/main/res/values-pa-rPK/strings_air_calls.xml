@@ -17,6 +17,10 @@
     <string name="air_call_flip">پلٹو</string>
     <string name="air_call_flip_camera">کیمرہ پلٹو</string>
     <string name="air_call_minimize">چھوٹا کرو</string>
+    <string name="air_call_in_call">کال وچ</string>
+    <string name="air_call_return">واپس جاؤ</string>
+    <string name="air_call_duration">ویلا %1$s</string>
+    <string name="air_call_back_to_chat">چیٹ تے واپس جاؤ</string>
     <string name="air_call_camera">کیمرہ</string>
     <string name="air_call_camera_on">چالو</string>
     <string name="air_call_camera_off">بند</string>

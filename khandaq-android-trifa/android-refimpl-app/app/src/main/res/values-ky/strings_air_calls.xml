@@ -17,6 +17,10 @@
     <string name="air_call_flip">Буруу</string>
     <string name="air_call_flip_camera">Камераны буруу</string>
     <string name="air_call_minimize">Кичирейтүү</string>
+    <string name="air_call_in_call">Чалууда</string>
+    <string name="air_call_return">Кайтуу</string>
+    <string name="air_call_duration">Узактыгы %1$s</string>
+    <string name="air_call_back_to_chat">Маекке кайтуу</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">күйүк</string>
     <string name="air_call_camera_off">өчүк</string>

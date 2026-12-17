@@ -17,6 +17,10 @@
     <string name="air_call_flip">ئۆرۈش</string>
     <string name="air_call_flip_camera">كامېرانى ئالماشتۇرۇش</string>
     <string name="air_call_minimize">كىچىكلىتىش</string>
+    <string name="air_call_in_call">چاقىرىقتا</string>
+    <string name="air_call_return">قايتىش</string>
+    <string name="air_call_duration">ۋاقتى %1$s</string>
+    <string name="air_call_back_to_chat">سۆھبەتكە قايتىش</string>
     <string name="air_call_camera">كامېرا</string>
     <string name="air_call_camera_on">ئوچۇق</string>
     <string name="air_call_camera_off">تاقاق</string>

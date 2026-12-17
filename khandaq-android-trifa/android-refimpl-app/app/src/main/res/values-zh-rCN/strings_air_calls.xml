@@ -17,6 +17,10 @@
     <string name="air_call_flip">翻转</string>
     <string name="air_call_flip_camera">翻转摄像头</string>
     <string name="air_call_minimize">最小化</string>
+    <string name="air_call_in_call">通话中</string>
+    <string name="air_call_return">返回</string>
+    <string name="air_call_duration">时长 %1$s</string>
+    <string name="air_call_back_to_chat">返回聊天</string>
     <string name="air_call_camera">相机</string>
     <string name="air_call_camera_on">已开启</string>
     <string name="air_call_camera_off">已关闭</string>

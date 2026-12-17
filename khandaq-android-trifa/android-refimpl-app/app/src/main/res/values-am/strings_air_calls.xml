@@ -17,6 +17,10 @@
     <string name="air_call_flip">ገልብጥ</string>
     <string name="air_call_flip_camera">ካሜራ ገልብጥ</string>
     <string name="air_call_minimize">አሳንስ</string>
+    <string name="air_call_in_call">በጥሪ ላይ</string>
+    <string name="air_call_return">ተመለስ</string>
+    <string name="air_call_duration">ቆይታ %1$s</string>
+    <string name="air_call_back_to_chat">ወደ ውይይቱ ተመለስ</string>
     <string name="air_call_camera">ካሜራ</string>
     <string name="air_call_camera_on">በርቷል</string>
     <string name="air_call_camera_off">ጠፍቷል</string>

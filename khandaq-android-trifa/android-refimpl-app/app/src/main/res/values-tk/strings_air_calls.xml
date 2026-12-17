@@ -17,6 +17,10 @@
     <string name="air_call_flip">Öwür</string>
     <string name="air_call_flip_camera">Kamerany öwür</string>
     <string name="air_call_minimize">Kiçelt</string>
+    <string name="air_call_in_call">Jaňda</string>
+    <string name="air_call_return">Yza gaýt</string>
+    <string name="air_call_duration">Dowamlylygy %1$s</string>
+    <string name="air_call_back_to_chat">Çata gaýt</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">açyk</string>
     <string name="air_call_camera_off">öçük</string>

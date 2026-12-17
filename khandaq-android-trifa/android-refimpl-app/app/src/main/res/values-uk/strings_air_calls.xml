@@ -17,6 +17,10 @@
     <string name="air_call_flip">Змінити</string>
     <string name="air_call_flip_camera">Перемкнути камеру</string>
     <string name="air_call_minimize">Згорнути</string>
+    <string name="air_call_in_call">У дзвінку</string>
+    <string name="air_call_return">Повернутися</string>
+    <string name="air_call_duration">Тривалість %1$s</string>
+    <string name="air_call_back_to_chat">Повернутися до чату</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">увімкнено</string>
     <string name="air_call_camera_off">вимкнено</string>

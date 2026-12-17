@@ -9,6 +9,7 @@ import android.widget.LinearLayout;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
@@ -23,6 +24,9 @@ import static org.junit.Assert.assertTrue;
  * is hidden and put back from what it was: what changes under the call while it shows (the band of a lost network
  * coming or going) is as its owner left it when the call goes. While the call shows, no touch, no TalkBack and no
  * focus reach the chat; after, the chat has them again and styles its bars its own way.
+ * <p>
+ * W7: while the video goes on behind the chat, the chat's strip shows (the kit's `minimized`); after your End the
+ * layer shows the call's end in place of the call (the kit's `ended`) until Back to chat.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -32,6 +36,8 @@ public class AirGroupCallScreenTest
     private Activity activity;
     private LinearLayout chat;
     private View band;
+    private View strip;
+    private LinearLayout ended;
     private EditText field;
     private LinearLayout screen;
     private AirGroupCallScreen call;
@@ -50,9 +56,18 @@ public class AirGroupCallScreenTest
         screen = new LinearLayout(activity);
         screen.setVisibility(View.GONE);
         screen.setBackgroundColor(GROUND);
+        strip = new LinearLayout(activity);
+        strip.setId(R.id.ngc_call_strip);
+        strip.setVisibility(View.GONE);
+        ended = new LinearLayout(activity);
+        ended.setId(R.id.ngc_call_ended);
+        ended.setVisibility(View.GONE);
+        ended.setPadding(20, 0, 20, 0);
+        chat.addView(strip);
         chat.addView(band);
         chat.addView(field);
         chat.addView(screen);
+        chat.addView(ended);
         activity.setContentView(chat);
         chatStyled = 0;
         call = new AirGroupCallScreen(activity, screen, root -> {
@@ -116,5 +131,71 @@ public class AirGroupCallScreenTest
         // A second hide changes nothing.
         call.hide();
         assertEquals(1, chatStyled);
+    }
+
+    @Test
+    public void the_strip_shows_while_the_video_goes_on_behind_the_chat()
+    {
+        assertEquals(0L, call.seconds());
+        call.started();
+        call.show("Trip to Elbrus");
+        assertEquals("not under the call", View.GONE, strip.getVisibility());
+        call.hide();
+        assertEquals("Minimise or Back: the strip under the header", View.VISIBLE, strip.getVisibility());
+        call.show("Trip to Elbrus");
+        assertEquals("its tap brings the call back, and it goes", View.GONE, strip.getVisibility());
+        call.hide();
+        assertEquals(View.VISIBLE, strip.getVisibility());
+        call.stopped();
+        assertEquals("the video stopped: no strip", View.GONE, strip.getVisibility());
+        call.hide();
+        assertEquals(View.GONE, strip.getVisibility());
+    }
+
+    @Test
+    public void the_strip_says_in_call_and_the_time_with_the_app_s_separator()
+    {
+        assertEquals("In call" + AirForward.DOT + "4:12", AirGroupCallScreen.stripWords("In call", "4:12"));
+        assertEquals("In call, 4:12", AirGroupCallScreen.stripSpoken("In call", "4:12"));
+        assertEquals("In call", AirGroupCallScreen.stripWords("In call", ""));
+        assertEquals("In call", AirGroupCallScreen.stripSpoken("In call", ""));
+    }
+
+    @Test
+    public void the_call_s_end_lies_over_the_chat_in_place_of_the_call_until_back_to_chat()
+    {
+        final ViewGroup content = activity.findViewById(android.R.id.content);
+        assertSame("a layer as the call is", content, ended.getParent());
+        assertTrue(ended.isClickable());
+        call.started();
+        call.show("Trip to Elbrus");
+        call.stopped();
+        call.showEnded("Trip to Elbrus", 252L);
+        assertTrue(call.isShown());
+        assertTrue(call.isShowingEnd());
+        assertEquals(View.GONE, screen.getVisibility());
+        assertEquals(View.VISIBLE, ended.getVisibility());
+        assertSame("the end above the chat", ended, content.getChildAt(content.getChildCount() - 1));
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, chat.getImportantForAccessibility());
+        assertEquals(View.GONE, strip.getVisibility());
+        assertEquals("its own sides inside the bars' insets", 20, ended.getPaddingLeft());
+        assertEquals(63, ended.getPaddingTop());
+        assertEquals(0, chatStyled);
+
+        // Back to chat (or Back).
+        call.hide();
+        assertFalse(call.isShown());
+        assertFalse(call.isShowingEnd());
+        assertEquals(View.GONE, ended.getVisibility());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, chat.getImportantForAccessibility());
+        assertEquals(1, chatStyled);
+        assertEquals("no strip after the end", View.GONE, strip.getVisibility());
+
+        // The next call shows the call again, not its end.
+        call.started();
+        call.show("Trip to Elbrus");
+        assertFalse(call.isShowingEnd());
+        assertEquals(View.VISIBLE, screen.getVisibility());
+        assertEquals(View.GONE, ended.getVisibility());
     }
 }

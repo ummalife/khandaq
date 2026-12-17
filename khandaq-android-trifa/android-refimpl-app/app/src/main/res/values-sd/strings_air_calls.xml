@@ -17,6 +17,10 @@
     <string name="air_call_flip">ڦيرايو</string>
     <string name="air_call_flip_camera">ڪئميرا ڦيرايو</string>
     <string name="air_call_minimize">ننڍو ڪريو</string>
+    <string name="air_call_in_call">ڪال ۾</string>
+    <string name="air_call_return">واپس وڃو</string>
+    <string name="air_call_duration">وقت %1$s</string>
+    <string name="air_call_back_to_chat">چيٽ ڏانهن واپس وڃو</string>
     <string name="air_call_camera">ڪئميرا</string>
     <string name="air_call_camera_on">چالو</string>
     <string name="air_call_camera_off">بند</string>

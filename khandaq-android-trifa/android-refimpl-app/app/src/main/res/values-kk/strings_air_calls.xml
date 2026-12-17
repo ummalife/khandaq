@@ -17,6 +17,10 @@
     <string name="air_call_flip">Ауыстыру</string>
     <string name="air_call_flip_camera">Камераны ауыстыру</string>
     <string name="air_call_minimize">Кішірейту</string>
+    <string name="air_call_in_call">Қоңырауда</string>
+    <string name="air_call_return">Оралу</string>
+    <string name="air_call_duration">Ұзақтығы %1$s</string>
+    <string name="air_call_back_to_chat">Чатқа оралу</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">қосулы</string>
     <string name="air_call_camera_off">өшірулі</string>

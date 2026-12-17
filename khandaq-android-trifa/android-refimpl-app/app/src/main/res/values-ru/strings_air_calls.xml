@@ -17,6 +17,10 @@
     <string name="air_call_flip">Перевернуть</string>
     <string name="air_call_flip_camera">Перевернуть камеру</string>
     <string name="air_call_minimize">Свернуть</string>
+    <string name="air_call_in_call">В звонке</string>
+    <string name="air_call_return">Вернуться</string>
+    <string name="air_call_duration">Длительность %1$s</string>
+    <string name="air_call_back_to_chat">Вернуться в чат</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">включена</string>
     <string name="air_call_camera_off">выключена</string>

@@ -141,6 +141,58 @@
         android:layout_height="@dimen/kq_stroke_hairline"
         android:background="?attr/kqLine" />
 
+    <!-- KHANDAQ (redesign v2, C07; W7): the kit's frame `minimized`. While the group's video goes on behind the chat
+         (Minimise, Back), a row under the header on call-ground: the phone, "In call", the app's separator and the
+         time since the video started, and Return at its end; a tap anywhere on it brings the call back. It goes as
+         the call shows again or the video stops (AirGroupCallScreen). -->
+    <LinearLayout
+        android:id="@+id/ngc_call_strip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqCallGround"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/air_ripple_on_lock"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_row_phone_compact"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_16"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/kq_space_16"
+        android:paddingBottom="@dimen/kq_space_8"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/kq_size_icon"
+            android:layout_height="@dimen/kq_size_icon"
+            android:importantForAccessibility="no"
+            android:src="@drawable/kq_ic_phone"
+            app:tint="?attr/kqCallInk" />
+
+        <TextView
+            android:id="@+id/ngc_call_strip_text"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_12"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:text="@string/air_call_in_call"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Label"
+            android:textColor="?attr/kqCallInk" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_12"
+            android:maxLines="1"
+            android:text="@string/air_call_return"
+            android:textAppearance="@style/TextAppearance.KQ.Button"
+            android:textColor="?attr/kqCallInk" />
+    </LinearLayout>
+
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the conversation down. -->
     <include layout="@layout/air_no_network_band" />
 
@@ -522,6 +574,97 @@
                             android:text="@string/air_call_end" />
                     </LinearLayout>
                 </LinearLayout>
+            </LinearLayout>
+
+            <!-- KHANDAQ (redesign v2, C07; W7): the kit's frame `ended` of a group call, after your End: the group's name,
+                 "Call ended", the group's face and yours, the call's length and Back to chat at the bottom. Like the
+                 call it is a layer over the whole chat (AirGroupCallScreen lays it there); Back to chat, the system's
+                 Back or a swipe give the chat. -->
+            <LinearLayout
+                android:id="@+id/ngc_call_ended"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="?attr/kqCallGround"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="@dimen/kq_space_20"
+                android:paddingEnd="@dimen/kq_space_20"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/ngc_call_ended_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_48"
+                    android:accessibilityHeading="true"
+                    android:ellipsize="end"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:textAppearance="@style/TextAppearance.KQ.Display"
+                    android:textColor="?attr/kqCallInk" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_8"
+                    android:gravity="center"
+                    android:text="@string/air_call_ended"
+                    android:textAppearance="@style/TextAppearance.KQ.Body"
+                    android:textColor="?attr/kqCallInk2" />
+
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="noHideDescendants"
+                    android:orientation="horizontal">
+
+                    <com.zoffcc.applications.trifa.AirTileView
+                        android:id="@+id/ngc_call_ended_group_face"
+                        android:layout_width="@dimen/kq_size_avatar_large"
+                        android:layout_height="@dimen/kq_size_avatar_large" />
+
+                    <com.zoffcc.applications.trifa.AirTileView
+                        android:id="@+id/ngc_call_ended_own_face"
+                        android:layout_width="@dimen/kq_size_avatar_large"
+                        android:layout_height="@dimen/kq_size_avatar_large"
+                        android:layout_marginTop="@dimen/kq_space_12" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/ngc_call_ended_length"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_16"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:textAppearance="@style/TextAppearance.KQ.Label"
+                    android:textColor="?attr/kqCallInk" />
+
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <Button
+                    android:id="@+id/ngc_call_ended_back"
+                    style="@style/Widget.KQ.Air.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="@dimen/kq_space_32"
+                    android:background="@drawable/air_call_bg_return"
+                    android:foreground="@drawable/air_ripple_on_lock"
+                    android:minHeight="@dimen/kq_size_target_android"
+                    android:paddingTop="@dimen/kq_space_12"
+                    android:paddingBottom="@dimen/kq_space_12"
+                    android:text="@string/air_call_back_to_chat"
+                    android:textAllCaps="false"
+                    android:textAppearance="@style/TextAppearance.KQ.Button"
+                    android:textColor="?attr/kqCallGround" />
             </LinearLayout>
 
             <FrameLayout

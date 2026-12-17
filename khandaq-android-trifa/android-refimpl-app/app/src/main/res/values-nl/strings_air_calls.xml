@@ -17,6 +17,10 @@
     <string name="air_call_flip">Omdraaien</string>
     <string name="air_call_flip_camera">Camera omdraaien</string>
     <string name="air_call_minimize">Minimaliseren</string>
+    <string name="air_call_in_call">In gesprek</string>
+    <string name="air_call_return">Terug</string>
+    <string name="air_call_duration">Duur %1$s</string>
+    <string name="air_call_back_to_chat">Terug naar de chat</string>
     <string name="air_call_camera">Camera</string>
     <string name="air_call_camera_on">aan</string>
     <string name="air_call_camera_off">uit</string>

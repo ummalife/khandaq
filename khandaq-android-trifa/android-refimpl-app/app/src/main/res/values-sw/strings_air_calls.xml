@@ -17,6 +17,10 @@
     <string name="air_call_flip">Geuza</string>
     <string name="air_call_flip_camera">Geuza kamera</string>
     <string name="air_call_minimize">Punguza</string>
+    <string name="air_call_in_call">Kwenye simu</string>
+    <string name="air_call_return">Rudi</string>
+    <string name="air_call_duration">Muda %1$s</string>
+    <string name="air_call_back_to_chat">Rudi kwenye gumzo</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">imewashwa</string>
     <string name="air_call_camera_off">imezimwa</string>

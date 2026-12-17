@@ -240,10 +240,13 @@ public class AirGroupVideoPanelTest
         assertTrue(setup.contains("ngc_mute_button.setOnClickListener(v -> ngc_toggle_mic());"));
         assertTrue(setup.contains("ngc_video_off_button.setOnClickListener(v -> ngc_toggle_camera());"));
         assertTrue(setup.contains("ngc_video_quality_toggle_button.setOnClickListener(v -> ngc_toggle_quality());"));
-        // Stop only stops: it never asks to start the group video.
+        // End only stops: it never asks to start the group video; the call's end follows (W7).
         assertTrue(setup.replaceAll("\\s+", " ").contains(
                 "ngc_stop_video_button.setOnClickListener(v -> { if (sending_video_to_group) {"
-                + " toggle_group_video(v); } });"));
+                + " end_ngc_call(v.getContext()); } });"));
+        assertTrue(activity.replaceAll("\\s+", " ").contains(
+                "stop_group_video(context, true); closeCamera(); if (ngc_call_screen != null) {"
+                + " ngc_call_screen.showEnded(ngc_group_title(), length);"));
         // What they do is what the touch listeners did as the finger lifted.
         assertTrue(activity.contains("            closeCamera();\n\n            if (ngc_video_off == false)"));
         assertTrue(activity.contains(

@@ -17,6 +17,10 @@
     <string name="air_call_flip">Yí i</string>
     <string name="air_call_flip_camera">Yí kámẹ́rà padà</string>
     <string name="air_call_minimize">Dín kù</string>
+    <string name="air_call_in_call">Nínú ìpè</string>
+    <string name="air_call_return">Padà</string>
+    <string name="air_call_duration">Gígùn %1$s</string>
+    <string name="air_call_back_to_chat">Padà sí ìjíròrò</string>
     <string name="air_call_camera">Kámẹ́rà</string>
     <string name="air_call_camera_on">títàn</string>
     <string name="air_call_camera_off">pípa</string>

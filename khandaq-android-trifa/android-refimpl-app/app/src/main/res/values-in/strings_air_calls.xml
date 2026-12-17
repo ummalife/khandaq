@@ -17,6 +17,10 @@
     <string name="air_call_flip">Balik</string>
     <string name="air_call_flip_camera">Balik kamera</string>
     <string name="air_call_minimize">Perkecil</string>
+    <string name="air_call_in_call">Dalam panggilan</string>
+    <string name="air_call_return">Kembali</string>
+    <string name="air_call_duration">Durasi %1$s</string>
+    <string name="air_call_back_to_chat">Kembali ke chat</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">aktif</string>
     <string name="air_call_camera_off">nonaktif</string>

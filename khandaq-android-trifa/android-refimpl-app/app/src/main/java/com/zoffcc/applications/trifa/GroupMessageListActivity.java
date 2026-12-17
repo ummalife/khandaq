@@ -822,12 +822,23 @@ public class GroupMessageListActivity extends KqActivity
                                                  root -> AirChatPanel.styleWindow(this, root));
         findViewById(R.id.ngc_video_minimize_button).setOnClickListener(v -> minimize_ngc_call_screen());
         getOnBackPressedDispatcher().addCallback(this, ngc_call_screen_back);
-        // Stop: your group video stops, as from its icon in the header; you stay in the group. Only a stop: it never
-        // asks to start.
+        // KHANDAQ (redesign v2, C07; W7): the kit's `minimized`: the strip under the header brings the call back; the
+        // kit's `ended`: Back to chat gives the chat.
+        findViewById(R.id.ngc_call_strip).setOnClickListener(v -> show_ngc_call_screen());
+        findViewById(R.id.ngc_call_ended_back).setOnClickListener(v -> hide_ngc_call_screen());
+        final View endedOwnFace = findViewById(R.id.ngc_call_ended_own_face);
+        if (endedOwnFace.getLayoutParams() instanceof ViewGroup.MarginLayoutParams)
+        {
+            // The two faces overlap a little, as the kit draws them.
+            ((ViewGroup.MarginLayoutParams) endedOwnFace.getLayoutParams()).setMarginStart(
+                    -getResources().getDimensionPixelSize(R.dimen.kq_space_8));
+        }
+        // End: your group video stops, as from its icon in the header, and the call's end shows its length (W7); you
+        // stay in the group. Only a stop: it never asks to start.
         ngc_stop_video_button.setOnClickListener(v -> {
             if (sending_video_to_group)
             {
-                toggle_group_video(v);
+                end_ngc_call(v.getContext());
             }
         });
 
@@ -5129,6 +5140,16 @@ public class GroupMessageListActivity extends KqActivity
                                   (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
         ngc_video_own_face.bind(AirTileView.Kind.ME,
                                 data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
+        // KHANDAQ (redesign v2, C07; W7): the call's end shows the same two faces.
+        final AirTileView endedGroupFace = findViewById(R.id.ngc_call_ended_group_face);
+        final AirTileView endedOwnFace = findViewById(R.id.ngc_call_ended_own_face);
+        if ((endedGroupFace != null) && (endedOwnFace != null))
+        {
+            endedGroupFace.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
+                                (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+            endedOwnFace.bind(AirTileView.Kind.ME,
+                              data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
+        }
     }
 
     /**
@@ -5165,8 +5186,7 @@ public class GroupMessageListActivity extends KqActivity
         }
         else if (sending_video_to_group)
         {
-            stop_group_video(view.getContext(), true);
-            closeCamera();
+            end_ngc_call(view.getContext());
         }
         else if (HelperGroup.is_group_we_left(group_id))
         {
@@ -5231,6 +5251,22 @@ public class GroupMessageListActivity extends KqActivity
         }
         ngc_call_screen.hide();
         ngc_call_screen_back.setEnabled(false);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07; W7): your End of the group's video: it stops, the camera closes, and the call's end
+     * (the kit's `ended`) shows over the chat with the call's length until Back to chat or Back.
+     */
+    private void end_ngc_call(final Context context)
+    {
+        final long length = (ngc_call_screen == null) ? 0L : ngc_call_screen.seconds();
+        stop_group_video(context, true);
+        closeCamera();
+        if (ngc_call_screen != null)
+        {
+            ngc_call_screen.showEnded(ngc_group_title(), length);
+            ngc_call_screen_back.setEnabled(ngc_call_screen.isShown());
+        }
     }
 
     /** Minimise (the kit's chevron down) and Back: the chat, the video going on; its item in the header brings it. */

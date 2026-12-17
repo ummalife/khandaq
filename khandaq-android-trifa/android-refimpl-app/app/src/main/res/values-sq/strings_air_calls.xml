@@ -17,6 +17,10 @@
     <string name="air_call_flip">Ndërro</string>
     <string name="air_call_flip_camera">Ndërro kamerën</string>
     <string name="air_call_minimize">Minimizo</string>
+    <string name="air_call_in_call">Në thirrje</string>
+    <string name="air_call_return">Kthehu</string>
+    <string name="air_call_duration">Kohëzgjatja %1$s</string>
+    <string name="air_call_back_to_chat">Kthehu te biseda</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">ndezur</string>
     <string name="air_call_camera_off">fikur</string>

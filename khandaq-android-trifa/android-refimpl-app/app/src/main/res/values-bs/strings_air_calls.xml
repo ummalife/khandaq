@@ -17,6 +17,10 @@
     <string name="air_call_flip">Okreni</string>
     <string name="air_call_flip_camera">Okreni kameru</string>
     <string name="air_call_minimize">Smanji</string>
+    <string name="air_call_in_call">U pozivu</string>
+    <string name="air_call_return">Vrati se</string>
+    <string name="air_call_duration">Trajanje %1$s</string>
+    <string name="air_call_back_to_chat">Nazad na razgovor</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">uključeno</string>
     <string name="air_call_camera_off">isključeno</string>

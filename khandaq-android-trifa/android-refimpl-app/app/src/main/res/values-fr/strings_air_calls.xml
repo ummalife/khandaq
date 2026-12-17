@@ -17,6 +17,10 @@
     <string name="air_call_flip">Retourner</string>
     <string name="air_call_flip_camera">Retourner la caméra</string>
     <string name="air_call_minimize">Réduire</string>
+    <string name="air_call_in_call">En appel</string>
+    <string name="air_call_return">Revenir</string>
+    <string name="air_call_duration">Durée %1$s</string>
+    <string name="air_call_back_to_chat">Revenir à la conversation</string>
     <string name="air_call_camera">Appareil photo</string>
     <string name="air_call_camera_on">activé</string>
     <string name="air_call_camera_off">désactivé</string>

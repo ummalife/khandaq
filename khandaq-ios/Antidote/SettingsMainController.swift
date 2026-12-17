@@ -26,17 +26,21 @@ protocol SettingsMainControllerDelegate: class {
 /// SET-06): the sections of every client in their order (design/DESIGN.md, "Settings on the phone"): Appearance,
 /// Notifications, Sounds, Privacy, Chats, Data and storage, Calls, Profile transfer, Network, then Help and About;
 /// Startup is left out, as iOS starts no app by itself. Debugging is there only in debug builds.
+///
+/// KHANDAQ (redesign v2, C11 `settings`): the same rows in the same order, each with the kit's glyph, in the mockup's five
+/// groups: Appearance and Language; Notifications and Sounds; Privacy, Chats, Data and storage and Calls; Profile
+/// transfer and Network; Help and About.
 class SettingsMainController: AirScrollController {
     weak var delegate: SettingsMainControllerDelegate?
 
     fileprivate let userDefaults = UserDefaultsManager()
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects?
 
-    private let appearanceRow = AirSettingRow(title: String(localized: "air_settings_appearance"))
+    private let appearanceRow = AirSettingRow(title: String(localized: "air_settings_appearance"), icon: "palette")
     /// KHANDAQ (ideas 1, task 19C SET-06): the language on the first screen of Settings, where it is looked for first,
     /// with the one in effect beside it, as on every client; no section has it. Redesign v2 (C11 `language`): it opens
     /// Settings > Language (AirLanguageController) instead of an action sheet.
-    private let languageRow = AirSettingRow(title: String(localized: "settings_language"))
+    private let languageRow = AirSettingRow(title: String(localized: "settings_language"), icon: "languages")
 
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects?) {
         self.submanagerObjects = submanagerObjects
@@ -55,29 +59,32 @@ class SettingsMainController: AirScrollController {
         opens(appearanceRow) { $0.settingsMainControllerShowAppearance($1) }
         languageRow.accessibilityIdentifier = "settings.main.language"
         opens(languageRow) { $0.settingsMainControllerShowLanguage($1) }
-        var tasks = [
-            appearanceRow,
-            languageRow,
-            row("air_settings_notifications", "settings.notifications") { $0.settingsMainControllerShowNotifications($1) },
-            row("air_settings_sounds", "settings.sounds") { $0.settingsMainControllerShowSounds($1) },
-            row("air_privacy_title", "settings.privacy") { $0.settingsMainControllerShowPrivacy($1) },
-            row("air_settings_chats", "settings.chats") { $0.settingsMainControllerShowChats($1) },
-            row("air_settings_data_storage", "settings.data") { $0.settingsMainControllerShowDataAndStorage($1) },
-            row("air_settings_calls", "settings.calls") { $0.settingsMainControllerShowCalls($1) },
-            row("air_settings_transfer", "settings.transfer") { $0.settingsMainControllerShowTransfer($1) },
-            row("air_settings_network", "settings.network") { $0.settingsMainControllerShowAdvancedSettings($1) },
+        var reach = [
+            row("air_settings_transfer", "settings.transfer", icon: "arrow-left-right") { $0.settingsMainControllerShowTransfer($1) },
+            row("air_settings_network", "settings.network", icon: "network") { $0.settingsMainControllerShowAdvancedSettings($1) },
         ]
         // KHANDAQ (task 18, S2): no Profile transfer in the second space (OpenSpace.offersProfileActions).
         if !OpenSpace.offersProfileActions {
-            tasks.removeAll { $0.accessibilityIdentifier == "settings.transfer" }
+            reach.removeAll { $0.accessibilityIdentifier == "settings.transfer" }
         }
-        addSection(nil, rows: tasks)
+        addSection(nil, rows: [appearanceRow, languageRow])
         addSection(nil, rows: [
-            row("air_settings_help", "settings.help") { $0.settingsMainControllerShowHelp($1) },
-            row("settings_about", "settings.about") { $0.settingsMainControllerShowAboutScreen($1) },
+            row("air_settings_notifications", "settings.notifications", icon: "bell") { $0.settingsMainControllerShowNotifications($1) },
+            row("air_settings_sounds", "settings.sounds", icon: "volume-2") { $0.settingsMainControllerShowSounds($1) },
+        ])
+        addSection(nil, rows: [
+            row("air_privacy_title", "settings.privacy", icon: "lock") { $0.settingsMainControllerShowPrivacy($1) },
+            row("air_settings_chats", "settings.chats", icon: "message-circle") { $0.settingsMainControllerShowChats($1) },
+            row("air_settings_data_storage", "settings.data", icon: "hard-drive") { $0.settingsMainControllerShowDataAndStorage($1) },
+            row("air_settings_calls", "settings.calls", icon: "phone") { $0.settingsMainControllerShowCalls($1) },
+        ])
+        addSection(nil, rows: reach)
+        addSection(nil, rows: [
+            row("air_settings_help", "settings.help", icon: "circle-help") { $0.settingsMainControllerShowHelp($1) },
+            row("settings_about", "settings.about", icon: "info") { $0.settingsMainControllerShowAboutScreen($1) },
         ])
         #if DEBUG
-        addSection(nil, rows: [row("air_settings_debug", "settings.debug") { $0.settingsMainControllerShowDebug($1) }])
+        addSection(nil, rows: [row("air_settings_debug", "settings.debug", icon: "settings") { $0.settingsMainControllerShowDebug($1) }])
         #endif
     }
 
@@ -95,9 +102,9 @@ class SettingsMainController: AirScrollController {
 private extension SettingsMainController {
     typealias Show = (SettingsMainControllerDelegate, SettingsMainController) -> Void
 
-    /// A row that opens a section through the delegate.
-    func row(_ titleKey: String, _ identifier: String, show: @escaping Show) -> AirSettingRow {
-        let row = AirSettingRow(title: String(localized: titleKey))
+    /// A row that opens a section through the delegate, with the kit's glyph of the section.
+    func row(_ titleKey: String, _ identifier: String, icon: String, show: @escaping Show) -> AirSettingRow {
+        let row = AirSettingRow(title: String(localized: titleKey), icon: icon)
         row.accessibilityIdentifier = identifier
         opens(row, show: show)
         return row

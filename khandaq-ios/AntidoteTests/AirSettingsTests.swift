@@ -49,6 +49,35 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(transferRows, ["settings.export", "settings.import"])
     }
 
+    /// KHANDAQ (redesign v2, C11 `settings`): every row of Settings has the kit's glyph of its section, and the rows
+    /// stand in the mockup's five groups (Debugging, in a debug build, in a sixth of its own).
+    func testSettingsRowsHaveTheirGlyphsInTheMockupsFiveGroups() {
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+        settings.loadViewIfNeeded()
+        let rows = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertTrue(rows.allSatisfy { $0.iconView != nil }, "a row without its glyph")
+        var groups: [[String]] = []
+        var lists: [UIView] = []
+        for row in rows {
+            guard let list = row.superview else {
+                continue
+            }
+            if let index = lists.firstIndex(where: { $0 === list }) {
+                groups[index].append(row.accessibilityIdentifier ?? "")
+            }
+            else {
+                lists.append(list)
+                groups.append([row.accessibilityIdentifier ?? ""])
+            }
+        }
+        XCTAssertEqual(Array(groups.prefix(5)), [["settings.appearance", "settings.main.language"],
+                                                 ["settings.notifications", "settings.sounds"],
+                                                 ["settings.privacy", "settings.chats", "settings.data", "settings.calls"],
+                                                 ["settings.transfer", "settings.network"],
+                                                 ["settings.help", "settings.about"]])
+        XCTAssertTrue(groups.count == 5 || (groups.count == 6 && groups.last == ["settings.debug"]), "\(groups)")
+    }
+
     /// KHANDAQ (task 19C, SET-06): each section holds its own rows, as on Android and the desktop: Sounds out of
     /// Notifications, Group system messages in Chats, Download attachments in Data and storage, the call audio in Calls,
     /// the questions and answers in Help; Network keeps the network.

@@ -6,7 +6,7 @@
     "hex colour in layout or drawable": 109,
     "legacy @color in XML": 345,
     "token @color in XML": 0,
-    "@android:color in XML": 74,
+    "@android:color in XML": 73,
     "text size in sp in XML": 219,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,

@@ -443,6 +443,17 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C06): the bar stands on the composer's surface with no rule over it, as the kit draws no
+    /// rule over the composer (Android 900a682da).
+    func testTheReadOnlyBarStandsOnTheComposersSurfaceWithoutARule() {
+        let bar = AirGroupReadOnlyBar(frame: CGRect(x: 0, y: 0, width: 390, height: 120))
+        bar.configure(text: "Only moderators write here.", askTitle: "Write to a moderator", canAsk: true)
+        bar.layoutIfNeeded()
+        XCTAssertEqual(bar.backgroundColor, KQColor.surface)
+        let rules = subviews(of: bar).filter { $0.backgroundColor == KQColor.line }
+        XCTAssertEqual(rules, [], "a rule over the bar")
+    }
+
     // MARK: - Roles
 
     func testFounderAndModeratorsChangeRolesWithinTheirRights() {

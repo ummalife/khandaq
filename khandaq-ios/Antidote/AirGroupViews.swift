@@ -14,7 +14,8 @@ import UIKit
 /// In place of the field when you may not write: why, and whom to ask; an observer, who cannot ask
 /// inside the group, gets a line saying so instead of the button. The bar is as tall as its text up to
 /// `screenShare` of the conversation under the header (ChatGroupController); past that, at the largest
-/// text sizes, the text scrolls inside it and the log keeps its room.
+/// text sizes, the text scrolls inside it and the log keeps its room. KHANDAQ (redesign v2, C06): it stands on the
+/// composer's surface with no rule over it, as the kit draws no rule over the composer (Android 900a682da).
 final class AirGroupReadOnlyBar: UIView {
     /// The most of the conversation under the header the bar takes. At AX5 the two lines of an observer
     /// had left the log 5 points in Russian; held to this share, the log keeps a third of the screen.
@@ -26,7 +27,6 @@ final class AirGroupReadOnlyBar: UIView {
     private let textLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     private let noteLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     private let askButton = AirButton(style: .normal, title: "")
-    private let rule = UIView()
     /// Holds the text and the button: as tall as they are, until the share of the screen stops it.
     private let scroller = UIScrollView()
     /// Set when the text changes or the bar comes back; the next layout that finds the text taller than
@@ -54,7 +54,6 @@ final class AirGroupReadOnlyBar: UIView {
         noteLabel.isHidden = true
         askButton.accessibilityIdentifier = "air.group.readOnly.ask"
         askButton.addTarget(self, action: #selector(askTapped), for: .touchUpInside)
-        rule.backgroundColor = KQColor.line
         scroller.contentInsetAdjustmentBehavior = .never
         scroller.showsHorizontalScrollIndicator = false
 
@@ -70,12 +69,7 @@ final class AirGroupReadOnlyBar: UIView {
         column.spacing = KQSpace.x10
         addSubview(scroller)
         scroller.addSubview(column)
-        addSubview(rule)
 
-        rule.snp.makeConstraints {
-            $0.leading.trailing.top.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
         scroller.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }

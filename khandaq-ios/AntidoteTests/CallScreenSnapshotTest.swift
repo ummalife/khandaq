@@ -106,6 +106,38 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         verifyScreen(controller)
     }
 
+    /// C07 (no mockup: the audio call's layout): a call that still reaches the person says Calling in the state line,
+    /// in the call's state type and its second ink, with no timer.
+    func testACallThatIsCalling() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .reaching
+        host(controller, size: CGSize(width: 390, height: 844))
+        assertTheStateLine(in: controller.view, says: String(localized: "air_call_calling"))
+        verifyView(controller.view)
+    }
+
+    /// C07 (no mockup): an ended call says Call ended in the same line and type until its screen goes.
+    func testACallThatHasEnded() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .active(duration: 252)
+        host(controller, size: CGSize(width: 390, height: 844))
+        controller.prepareForRemoval()
+        controller.view.layoutIfNeeded()
+        assertTheStateLine(in: controller.view, says: String(localized: "air_call_ended"))
+        verifyView(controller.view)
+    }
+
+    private func assertTheStateLine(in view: UIView, says words: String, file: StaticString = #file, line: UInt = #line) {
+        guard let state = view.descendants(of: UILabel.self).first(where: { !$0.isHidden && $0.text == words }) else {
+            XCTFail("no state line saying \(words)", file: file, line: line)
+            return
+        }
+        XCTAssertEqual(state.font.pointSize, KQFont.font(.callState).pointSize, accuracy: 0.01, file: file, line: line)
+        XCTAssertEqual(state.textColor, KQColor.callInk2, file: file, line: line)
+        XCTAssertFalse(view.descendants(of: UILabel.self).contains { !$0.isHidden && $0.text == "4:12" },
+                       "no timer beside it", file: file, line: line)
+    }
+
     func testWaitingForSomeoneOffline() {
         let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: true)
         verifyScreen(controller)

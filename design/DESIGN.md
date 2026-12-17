@@ -202,7 +202,8 @@ Rules on top of the generated palette below:
   `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. The tile of a row
   in the kit's lists is `tile-row` 44: a member of a group (`.km-person`), the group's own row at the top
   of its settings, a contact to invite (`.km-check`) and the in-app band of a message from another chat
-  (`.km-banner`). On a page of the
+  (`.km-banner`). The tile of the sender beside a bubble in a group is `tile-sender` 32 (the kit's 31 at
+  `.km-line`, the next even step). On a page of the
   kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
   (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
   below the touch target of either. A card's own inset is `spacing.card` 15 (`.id-fill`); the tile with

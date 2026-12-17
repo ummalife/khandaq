@@ -106,6 +106,8 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
 
         let audioRecorder = try AVAudioRecorder(url: url, settings: settings)
         audioRecorder.delegate = self
+        // KHANDAQ (redesign v2, C04): the levels of the live wave (currentLevel); the recorded file is the same.
+        audioRecorder.isMeteringEnabled = true
         audioRecorder.prepareToRecord()
 
         let started = audioRecorder.record()
@@ -151,6 +153,16 @@ final class GroupVoiceMessageRecorder: NSObject, AVAudioRecorderDelegate {
         guard let rec = recorder, !rec.isRecording else { return }
         let resumed = rec.record()
         VoiceDebugHUD.shared.log("▶︎ resumed ok=\(resumed ? "Y" : "N")")
+    }
+
+    /// KHANDAQ (redesign v2, C04): the level now for the live wave, 0...1 (VoiceRecordingLevels.level); nil while
+    /// paused or with no recording, so the wave stands still. Read on the recording timer's tick, on the main thread.
+    func currentLevel() -> Float? {
+        guard let rec = recorder, rec.isRecording else {
+            return nil
+        }
+        rec.updateMeters()
+        return VoiceRecordingLevels.level(decibels: rec.averagePower(forChannel: 0))
     }
 
     /// KHANDAQ (#voice-iphone11): finish the recording and deliver the FINALIZED file URL via the

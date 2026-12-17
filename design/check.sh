@@ -758,6 +758,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/ToxFactory.swift
   khandaq-ios/Antidote/UIAlertControllerExtension.swift
   khandaq-ios/Antidote/UserDefaultsManager.swift
+  khandaq-ios/Antidote/VoiceRecordingWave.swift
   khandaq-ios/Antidote/ar.lproj/Localizable.strings
   khandaq-ios/Antidote/ar.lproj/Localizable.stringsdict
   khandaq-ios/Antidote/dark-theme.yaml
@@ -794,6 +795,7 @@ CLIENT_FILES=(
   khandaq-ios/AntidoteTests/LocalizationTest.swift
   khandaq-ios/AntidoteTests/MediaScreensSnapshotTest.swift
   khandaq-ios/AntidoteTests/SettingsScreensSnapshotTest.swift
+  khandaq-ios/AntidoteTests/VoiceRecordingLevelsTests.swift
   khandaq-ios/AntidoteTests/YouScreenSnapshotTest.swift
   khandaq-ios/ScreenshotsUITests/GroupSmokeUITests.swift
   khandaq-ios/ScreenshotsUITests/ScreenshotsUITests.swift

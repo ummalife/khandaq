@@ -44,9 +44,10 @@ import java.util.List;
  * large type, the state of your node in short words (online, connecting, offline) after its dot, your status line;
  * four actions (Share profile, Copy link, Copy ID, Reset link, the one change of the antispam, in the danger
  * colours); then a compact card with the QR code of your link, which opens full screen. Then Details, closed: how
- * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out with what it means; deleting the profile set apart at the
- * bottom. The name and the status are edited where they stand. Built from AirScreenKit as Settings is;
- * ProfileContentFragment keeps the work (pickers, saving, logging out) and answers the actions.
+ * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out
+ * with what it means; deleting the profile from this device at the bottom, in the danger colour. The name and the
+ * status are edited where they stand. Built from AirScreenKit as Settings is; ProfileContentFragment keeps the work
+ * (pickers, saving, logging out) and answers the actions.
  */
 final class AirYouScreen
 {
@@ -273,9 +274,11 @@ final class AirYouScreen
         // The phone order, or the card upright beside who you are where there is room (2.2).
         AirScreenKit.addSection(column, null, null, new Head(context, who, tileGrid, qrCard));
 
-        // 4. Details: the ID in its parts, closed on every opening; the protection of the profile.
-        parts = AirScreenKit.plate(context);
-        parts.setPaddingRelative(pad16, pad16, pad16, pad16);
+        // 4. Details and the protection of the profile on one plate, as the kit's: Details a row that opens the parts
+        // under it on the same plate, closed on every opening; Password and PIN under them.
+        parts = new LinearLayout(context);
+        parts.setOrientation(LinearLayout.VERTICAL);
+        parts.setPaddingRelative(pad16, res.getDimensionPixelSize(R.dimen.kq_space_4), pad16, pad16);
         // How our node is linked, in the words of the Network screen's Link row, in the language's direction.
         connectionPart = addConnectionPart(parts);
         keyPart = addPart(parts, R.string.air_you_part_key);
@@ -288,24 +291,29 @@ final class AirYouScreen
         parts.setVisibility(View.GONE);
         detailsChevron = new ImageView(context);
         detailsRow = detailsRow(detailsChevron);
-        final AirSettingRow security = new AirSettingRow(context, context.getString(R.string.air_you_security), true);
+        final AirSettingRow security = new AirSettingRow(context, context.getString(R.string.air_you_security), true)
+                .icon(R.drawable.kq_ic_key_round);
         security.setOnClickListener(v -> actions.openSecurity());
-        AirScreenKit.addSection(column, null, null, detailsRow, parts, AirScreenKit.plateOf(context, security));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, detailsRow, parts, security));
 
-        // 5. Log out, with what it means said before it is pressed.
-        final TextView logout = AirScreenKit.button(context, context.getString(R.string.air_you_logout), false);
-        logout.setMaxLines(3);
+        // 5. Log out, with what it means under its words before it is pressed, and deleting the profile from this
+        // device in the danger colour, on one plate at the bottom as the kit's, a hairline between them.
+        final AirSettingRow logout = new AirSettingRow(context, context.getString(R.string.air_you_logout), true)
+                .icon(R.drawable.kq_ic_log_out)
+                .detail(context.getString(logoutMeaning(passwordSet)));
         logout.setOnClickListener(v -> actions.logOut());
-        AirScreenKit.addSection(column, null, context.getString(logoutMeaning(passwordSet)), logout);
-
-        // 6. Deleting the profile, set apart at the very bottom.
-        final TextView delete = AirScreenKit.button(context, context.getString(R.string.air_you_delete), false);
-        delete.setTextColor(AirUi.color(context, R.color.kq_danger));
-        delete.setMaxLines(3);
+        final AirSettingRow delete = new AirSettingRow(context, context.getString(R.string.air_you_delete), true)
+                .icon(R.drawable.kq_ic_trash)
+                .danger();
         delete.setOnClickListener(v -> actions.deleteProfile());
-        final LinearLayout deleteSection = AirScreenKit.addSection(column, null, null, delete);
-        ((LinearLayout.LayoutParams) deleteSection.getLayoutParams()).topMargin =
-                res.getDimensionPixelSize(R.dimen.kq_space_48);
+        final LinearLayout leave = AirScreenKit.plateOf(context, logout);
+        final View rule = new View(context);
+        rule.setBackgroundColor(AirUi.color(context, R.color.kq_line));
+        rule.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        leave.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                          res.getDimensionPixelSize(R.dimen.kq_stroke_hairline)));
+        leave.addView(delete, AirScreenKit.matchWidth());
+        AirScreenKit.addSection(column, null, null, leave);
 
         bindNetwork(AirModel.NetworkState.CONNECTING);
         bindReady(false);
@@ -697,23 +705,41 @@ final class AirYouScreen
         return pill;
     }
 
-    /** Details, a disclosure closed at first: the chevron turns when it opens the parts of the ID. */
+    /**
+     * Details, a disclosure closed at first, as a row of the kit's: the id-card glyph in the action colour, the words,
+     * the chevron at the end, which turns when it opens the parts of the ID under it.
+     */
     private View detailsRow(final ImageView chevron)
     {
         final Resources res = context.getResources();
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
-        final TextView title = AirScreenKit.heading(context, context.getString(R.string.air_you_details));
-        row.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                         ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
+                             + res.getDimensionPixelSize(R.dimen.kq_space_8));
+        // The background first, as AirSettingRow's: setting it resets the padding to its focus inset.
+        row.setBackgroundResource(R.drawable.air_bg_row);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        final ImageView glyph = new ImageView(context);
+        glyph.setImageResource(R.drawable.kq_ic_id_card);
+        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent)));
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int glyphSide = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        final LinearLayout.LayoutParams glyphParams = new LinearLayout.LayoutParams(glyphSide, glyphSide);
+        glyphParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_12));
+        row.addView(glyph, glyphParams);
+        final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
+        title.setText(R.string.air_you_details);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         chevron.setImageResource(R.drawable.kq_ic_chevron_down);
         ImageViewCompat.setImageTintList(chevron, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_3)));
         chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
         final LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(icon, icon);
-        chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_4));
+        chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
         row.addView(chevron, chevronParams);
         row.setClickable(true);
         row.setFocusable(true);

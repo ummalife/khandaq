@@ -1273,7 +1273,9 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   Log out sets and a login with the password clears decides.
 - **Delete the profile from this device** stands apart at the very bottom in the danger style and is
   asked once with what it erases: "Samir: the profile, its contacts and history are erased from this
-  phone. Without an exported copy they cannot be brought back."
+  phone. Without an exported copy they cannot be brought back." On Android since the redesign v2 Details and
+  Password and PIN share a plate and Log out and Delete share the last one, as the kit's rows with their glyphs;
+  what Log out means is its row's quiet line.
 - **Where there is room** (at least 576 for the column), the QR card stands beside your photo, name and status;
   the desktop, the iPad and Android tablets follow the same width rule.
 

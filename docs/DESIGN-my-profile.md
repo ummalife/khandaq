@@ -93,6 +93,10 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    Sign-in, which shows an ID too, has no Connection.
 7. **Password and PIN**, the row of today.
 8. **Log out** with what it means, then **Delete the profile from this device** apart at the bottom, as today.
+   **Android since the redesign v2** (the kit's profile), items 6 to 8: Details is a row of the kit (the `id-card`
+   glyph in `accent`, the words in `body`, `chevron-down` at the end) and its parts open under it on the same plate
+   as Password and PIN (`key-round`); Log out (`log-out`, what it means as the row's quiet line) and Delete the
+   profile from this device (`trash-2`, the danger row) share the last plate, a hairline between them.
 
 On a 390 x 844 phone items 1 to 5 fit the first screen; the code takes under a fifth of the height.
 

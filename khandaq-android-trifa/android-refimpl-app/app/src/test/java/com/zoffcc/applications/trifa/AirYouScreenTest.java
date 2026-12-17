@@ -468,6 +468,32 @@ public class AirYouScreenTest
         assertFalse(BubbleTokens.read("src/main/res/layout/fragment_profile_content.xml").contains("mytoxid_imageview"));
     }
 
+    /**
+     * Redesign v2, the kit's profile: Details, its parts and Password and PIN on one plate, Log out and deleting the
+     * profile on another at the bottom; each row with its glyph, Log out with what it means under its words, Delete in
+     * the danger colour.
+     */
+    @Test
+    public void details_and_leaving_are_the_kit_s_rows()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String build = body(screen, "AirYouScreen(final LinearLayout column, final Actions actions,");
+        assertTrue(build.contains("AirScreenKit.addSection(column, null, null, "
+                                  + "AirScreenKit.plateOf(context, detailsRow, parts, security));"));
+        assertTrue(build.contains("R.string.air_you_security), true) .icon(R.drawable.kq_ic_key_round);"));
+        assertTrue(build.contains("R.string.air_you_logout), true) .icon(R.drawable.kq_ic_log_out) "
+                                  + ".detail(context.getString(logoutMeaning(passwordSet)));"));
+        assertTrue(build.contains("R.string.air_you_delete), true) .icon(R.drawable.kq_ic_trash) .danger();"));
+        assertTrue(build.indexOf("logout.setOnClickListener(v -> actions.logOut());")
+                   < build.indexOf("delete.setOnClickListener(v -> actions.deleteProfile());"));
+        assertFalse("no more plain buttons for them", build.contains("AirScreenKit.button("));
+        final String row = body(screen, "private View detailsRow(final ImageView chevron)");
+        assertTrue(row.contains("glyph.setImageResource(R.drawable.kq_ic_id_card);"));
+        assertTrue(row.contains("chevron.setImageResource(R.drawable.kq_ic_chevron_down);"));
+        assertTrue("it still opens and closes for TalkBack",
+                   row.contains("ACTION_EXPAND") && row.contains("ACTION_COLLAPSE"));
+    }
+
     @Test
     public void reset_link_asks_first_and_names_the_old_id()
     {

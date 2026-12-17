@@ -47,12 +47,13 @@ final class AirRulerBar: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (redesign v2, C08): the kit's bars fill in the action colour; a wrong check stays red.
     func setState(_ state: AirRulerState) {
         switch state {
             case .filling:
-                fill.backgroundColor = KQColor.ink
+                fill.backgroundColor = KQColor.accent
             case .good:
-                fill.backgroundColor = KQColor.live
+                fill.backgroundColor = KQColor.accent
             case .bad:
                 fill.backgroundColor = KQColor.danger
         }
@@ -87,8 +88,8 @@ final class AirIdRulerView: UIView {
     private struct Part {
         let name: String
         let bar = AirRulerBar()
-        let nameLabel = AirKit.label(.caption, color: KQColor.ink3)
-        let countLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink3)
+        let nameLabel = AirKit.label(.caption, color: KQColor.ink2)
+        let countLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2)
         let view = UIView()
     }
 
@@ -173,8 +174,8 @@ final class AirIdRulerView: UIView {
             part.countLabel.text = "\(size.filled)/\(size.size)"
             let state: AirRulerState = index == 2 ? check : .filling
             part.bar.setState(state)
-            part.nameLabel.textColor = state == .bad ? KQColor.danger : KQColor.ink3
-            part.countLabel.textColor = state == .bad ? KQColor.danger : KQColor.ink3
+            part.nameLabel.textColor = state == .bad ? KQColor.danger : KQColor.ink2
+            part.countLabel.textColor = state == .bad ? KQColor.danger : KQColor.ink2
             part.view.accessibilityLabel = String(localized: "air_nc_ruler_part_format", part.name, size.filled, size.size)
         }
     }
@@ -204,6 +205,15 @@ final class AirFramedTextView: UIView, UITextViewDelegate {
     var onChange: (() -> Void)?
     var onReturn: (() -> Void)?
     var onFocus: (() -> Void)?
+    /// KHANDAQ (redesign v2): the kit's field (.id-field): paper with the corners of a field and no line at rest, the
+    /// action colour round it while it is typed in, 14 in from its edges. Opt-in: the other forms keep their frame.
+    var kitLook = false {
+        didSet {
+            applyLook()
+        }
+    }
+    private var placeholderTop: Constraint?
+    private var placeholderLeading: Constraint?
 
     init(role: KQFontRole, placeholder: String, minHeight: CGFloat) {
         // The placeholder is a sentence of the interface, in the body face whatever the field holds: an ID or a key is
@@ -235,8 +245,8 @@ final class AirFramedTextView: UIView, UITextViewDelegate {
         placeholderLabel.isAccessibilityElement = false
         addSubview(placeholderLabel)
         placeholderLabel.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x10)
-            $0.leading.equalToSuperview().offset(KQSpace.x12)
+            placeholderTop = $0.top.equalToSuperview().offset(KQSpace.x10).constraint
+            placeholderLeading = $0.leading.equalToSuperview().offset(KQSpace.x12).constraint
             $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x12)
             // A placeholder of two lines makes the frame taller instead of running out of it.
             $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x10)
@@ -272,7 +282,25 @@ final class AirFramedTextView: UIView, UITextViewDelegate {
     }
 
     private func applyBorder() {
-        layer.borderColor = airCGColor(textView.isFirstResponder ? KQColor.ink : KQColor.lineStrong)
+        if kitLook {
+            layer.borderColor = airCGColor(textView.isFirstResponder ? KQColor.accent : UIColor.clear)
+        }
+        else {
+            layer.borderColor = airCGColor(textView.isFirstResponder ? KQColor.ink : KQColor.lineStrong)
+        }
+    }
+
+    private func applyLook() {
+        let inset = kitLook ? KQSpace.x14 : KQSpace.x12
+        let top = kitLook ? KQSpace.x14 : KQSpace.x10
+        layer.cornerRadius = kitLook ? KQRadius.fieldIos : KQRadius.field
+        layer.cornerCurve = kitLook ? .continuous : .circular
+        layer.borderWidth = kitLook ? KQStroke.strong : KQStroke.hairline
+        textView.tintColor = kitLook ? KQColor.accent : KQColor.ink
+        textView.textContainerInset = UIEdgeInsets(top: top, left: inset, bottom: top, right: inset)
+        placeholderTop?.update(offset: top)
+        placeholderLeading?.update(offset: inset)
+        applyBorder()
     }
 
     func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
@@ -319,13 +347,16 @@ final class AirNewContactController: AirScrollController {
     private let fieldAction = AirQuietButton(title: String(localized: "air_nc_paste"))
     private let clearAction = AirQuietButton(title: String(localized: "air_nc_clear"))
     private let ruler = AirIdRulerView()
-    private let verdictLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    private let verdictLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    /// KHANDAQ (redesign v2, C08): the glyph before the verdict (.id-note): a tick for an ID in order, a warning for a
+    /// refusal; none while the ID is typed.
+    private let verdictGlyph = UIImageView()
     private let verdictLink = AirQuietButton(title: String(localized: "air_nc_open_chat"), color: KQColor.ink)
     private let scanButton = AirButton(style: .normal, title: String(localized: "air_nc_scan"), icon: "scan")
-    private let photoButton = AirButton(style: .normal, title: String(localized: "air_nc_scan_photo"))
+    private let photoButton = AirButton(style: .normal, title: String(localized: "air_nc_scan_photo"), icon: "image")
     private let messageField = AirFramedTextView(role: .body, placeholder: "", minHeight: KQSize.field)
     private let messageError = AirKit.label(.caption, color: KQColor.danger, lines: 0)
-    private let sendButton = AirButton(style: .ink, title: String(localized: "air_nc_send"))
+    private let sendButton = AirButton(style: .ink, title: String(localized: "air_nc_send"), icon: "user-plus")
     private let whyLabel = AirKit.note("")
     private let sendError = AirKit.label(.caption, color: KQColor.danger, lines: 0)
     /// "Send request" stays above the keyboard (E11, phone): the form scrolls behind it.
@@ -413,9 +444,8 @@ final class AirNewContactController: AirScrollController {
         fieldAction.addTarget(self, action: #selector(pasteTapped), for: .touchUpInside)
         clearAction.accessibilityIdentifier = "air.newContact.clear"
         clearAction.addTarget(self, action: #selector(clearTapped), for: .touchUpInside)
-        let fieldActions = UIStackView(arrangedSubviews: [UIView(), fieldAction, clearAction])
-        fieldActions.axis = .horizontal
-        fieldActions.spacing = KQSpace.x12
+        idField.kitLook = true
+        messageField.kitLook = true
 
         verdictLabel.accessibilityIdentifier = "air.newContact.verdict"
         verdictLink.accessibilityIdentifier = "air.newContact.verdictLink"
@@ -428,9 +458,32 @@ final class AirNewContactController: AirScrollController {
         photoButton.isHidden = !UIImagePickerController.isSourceTypeAvailable(.photoLibrary)
         let scanRow = AirKit.buttonRow([scanButton, photoButton], traits: traitCollection)
 
+        // KHANDAQ (redesign v2, C08): the heading with Paste or Clear at its end, the verdict after its glyph.
         let idLabel = AirKit.heading(String(localized: "air_nc_id_label"))
         idLabel.isAccessibilityElement = false
-        addSection(nil, views: [idLabel, idField, fieldActions, ruler, verdictLabel, AirKit.leading(verdictLink), scanRow])
+        let head = UIStackView(arrangedSubviews: [idLabel, fieldAction, clearAction])
+        head.axis = .horizontal
+        head.alignment = .center
+        head.spacing = KQSpace.x12
+        idLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        for action in [fieldAction, clearAction] {
+            action.setContentHuggingPriority(.required, for: .horizontal)
+            action.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        verdictGlyph.contentMode = .scaleAspectFit
+        verdictGlyph.isAccessibilityElement = false
+        verdictGlyph.accessibilityIdentifier = "air.newContact.verdictGlyph"
+        verdictGlyph.setContentHuggingPriority(.required, for: .horizontal)
+        verdictGlyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall + KQSpace.x2)
+        }
+        let verdictRow = UIStackView(arrangedSubviews: [verdictGlyph, verdictLabel])
+        verdictRow.axis = .horizontal
+        verdictRow.alignment = .top
+        verdictRow.spacing = KQSpace.x8
+        let idSection = addSection(nil, views: [head, idField, ruler, verdictRow, AirKit.leading(verdictLink), scanRow])
+        idSection.spacing = KQSpace.x12
+        idSection.setCustomSpacing(KQSpace.x14, after: verdictRow)
 
         messageField.setPlaceholder(String(localized: "add_contact_default_message_text"))
         messageField.textView.accessibilityIdentifier = "air.newContact.message"
@@ -457,26 +510,29 @@ final class AirNewContactController: AirScrollController {
         sendError.accessibilityIdentifier = "air.newContact.error"
         installSendBar()
 
-        let own = AirKit.label(.mono, color: KQColor.ink2, lines: 0)
-        own.text = AirKeyFormat.lines(AirToxId.clean(ownAddress))
+        // KHANDAQ (redesign v2, C08; the mockup's Show QR code row is a product question): your ID in the kit's ID card,
+        // Copy as the link at the end of its heading.
+        let ownCard = AirIdCard(title: String(localized: "air_nc_own_title"), key: AirToxId.clean(ownAddress))
+        let own = ownCard.keyLabel
         own.accessibilityLabel = String(localized: "air_nc_own_title")
         own.accessibilityValue = AirKeyFormat.groups(AirToxId.clean(ownAddress)).joined(separator: " ")
         own.accessibilityIdentifier = "air.newContact.ownId"
-        let copy = AirButton(style: .normal, title: String(localized: "air_nc_copy"), icon: "copy")
+        let copy = AirQuietButton(title: String(localized: "air_nc_copy"))
         copy.accessibilityIdentifier = "air.newContact.copyOwn"
         copy.addTarget(self, action: #selector(copyOwnTapped), for: .touchUpInside)
-        addSection(String(localized: "air_nc_own_title"), views: [own, AirKit.leading(copy)], note: String(localized: "air_nc_own_note"))
+        copy.setContentHuggingPriority(.required, for: .horizontal)
+        copy.setContentCompressionResistancePriority(.required, for: .horizontal)
+        ownCard.setHeadAccessory(copy)
+        addSection(nil, views: [ownCard], note: String(localized: "air_nc_own_note"))
     }
 
     private func installSendBar() {
         adjustsForKeyboard = false
-        sendBarBackground.backgroundColor = KQColor.bg
-        sendBar.backgroundColor = KQColor.bg
-        let rule = UIView()
-        rule.backgroundColor = KQColor.line
+        // KHANDAQ (redesign v2, C08): the kit's foot (.screen-foot): paper under the page, no rule.
+        sendBarBackground.backgroundColor = KQColor.surface
+        sendBar.backgroundColor = KQColor.surface
         view.addSubview(sendBarBackground)
         view.addSubview(sendBar)
-        sendBar.addSubview(rule)
         let stack = AirKit.column([sendError, sendButton, whyLabel], spacing: KQSpace.x6)
         sendBar.addSubview(stack)
         sendBar.translatesAutoresizingMaskIntoConstraints = false
@@ -489,20 +545,16 @@ final class AirNewContactController: AirScrollController {
             $0.top.equalTo(sendBar)
             $0.leading.trailing.bottom.equalToSuperview()
         }
-        rule.snp.makeConstraints {
-            $0.top.leading.trailing.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
         stack.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x12)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x12)
+            $0.top.equalToSuperview().offset(KQSpace.x10)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x10)
             $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
             $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         // The button has no height of its own above 44 points: without this the bar, not the form,
         // takes the free height.
         sendButton.snp.makeConstraints {
-            $0.height.equalTo(KQSize.targetIos).priority(.medium)
+            $0.height.equalTo(AirButton.height).priority(.medium)
         }
         scroll.snp.remakeConstraints {
             $0.top.leading.trailing.equalToSuperview()
@@ -688,7 +740,21 @@ final class AirNewContactController: AirScrollController {
                 verdictLabel.textColor = KQColor.ink2
             case .ok:
                 verdictLabel.text = String(localized: "air_nc_verdict_ok")
-                verdictLabel.textColor = KQColor.live
+                verdictLabel.textColor = KQColor.accent
+        }
+        // The glyph follows the colour the words were given: a tick for an ID in order, a warning for a refusal.
+        if verdictLabel.textColor == KQColor.accent {
+            verdictGlyph.image = AirIcon.image("circle-check")
+            verdictGlyph.tintColor = KQColor.accent
+            verdictGlyph.isHidden = false
+        }
+        else if verdictLabel.textColor == KQColor.danger {
+            verdictGlyph.image = AirIcon.image("circle-alert")
+            verdictGlyph.tintColor = KQColor.danger
+            verdictGlyph.isHidden = false
+        }
+        else {
+            verdictGlyph.isHidden = true
         }
         verdictLink.isHidden = link == nil
         if let link = link {

@@ -372,6 +372,35 @@ final class ContactIdTests: XCTestCase {
         XCTAssertTrue(accepted.subviews.contains { $0 is AirOnlineDot })
     }
 
+    /// KHANDAQ (redesign v2, C08 newContact): the kit's form: Clear at the end of the ID's heading, the bars of the
+    /// ruler in the action colour, the verdict of an ID in order after its tick in the action colour, a wrong check after
+    /// a warning in red, Send request with its glyph on the foot, your ID in the kit's ID card with Copy in its heading.
+    func testNewContactIsTheKitsForm() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        let view: UIView = screen.controller.view
+        let heading = try XCTUnwrap(screen.element("air.newContact.clear"))
+        let field = try XCTUnwrap(screen.element("air.newContact.id"))
+        XCTAssertFalse(heading.isHidden)
+        XCTAssertLessThan(heading.convert(heading.bounds, to: view).maxY, field.convert(field.bounds, to: view).minY)
+        let glyph = try XCTUnwrap(screen.element("air.newContact.verdictGlyph") as? UIImageView)
+        XCTAssertFalse(glyph.isHidden)
+        XCTAssertEqual(glyph.tintColor, KQColor.accent)
+        XCTAssertEqual((screen.element("air.newContact.verdict") as? UILabel)?.textColor, KQColor.accent)
+        let ownId = try XCTUnwrap(screen.element("air.newContact.ownId"))
+        var card: UIView? = ownId
+        while let next = card, !(next is AirIdCard) {
+            card = next.superview
+        }
+        XCTAssertNotNil(card, "your ID is not in the kit's ID card")
+        XCTAssertTrue(screen.element("air.newContact.copyOwn") is AirQuietButton)
+
+        let wrong = newContact(world, key: String(vectorAddress.dropLast()) + "3")
+        let wrongGlyph = try XCTUnwrap(wrong.element("air.newContact.verdictGlyph") as? UIImageView)
+        XCTAssertFalse(wrongGlyph.isHidden)
+        XCTAssertEqual(wrongGlyph.tintColor, KQColor.danger)
+    }
+
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.

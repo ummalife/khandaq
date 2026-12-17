@@ -4214,6 +4214,7 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `tile-phone` | 48 |
 | `tile-header` | 40 |
 | `tile-row` | 44 |
+| `tile-sender` | 32 |
 | `tile-desk` | 32 |
 | `tile-compact` | 28 |
 | `control` | 36 |

@@ -73,6 +73,7 @@
     <dimen name="kq_size_tile_phone">48dp</dimen>
     <dimen name="kq_size_tile_header">40dp</dimen>
     <dimen name="kq_size_tile_row">44dp</dimen>
+    <dimen name="kq_size_tile_sender">32dp</dimen>
     <dimen name="kq_size_tile_desk">32dp</dimen>
     <dimen name="kq_size_tile_compact">28dp</dimen>
     <dimen name="kq_size_control">36dp</dimen>

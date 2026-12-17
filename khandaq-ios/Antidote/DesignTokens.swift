@@ -2262,6 +2262,7 @@ enum KQSize {
     static let tilePhone: CGFloat = 48
     static let tileHeader: CGFloat = 40
     static let tileRow: CGFloat = 44
+    static let tileSender: CGFloat = 32
     static let tileDesk: CGFloat = 32
     static let tileCompact: CGFloat = 28
     static let control: CGFloat = 36

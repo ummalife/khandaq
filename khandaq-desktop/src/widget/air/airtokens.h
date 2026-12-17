@@ -2543,6 +2543,7 @@ constexpr int tileDesk = 32;
 constexpr int tileHeader = 40;
 constexpr int tilePhone = 48;
 constexpr int tileRow = 44;
+constexpr int tileSender = 32;
 constexpr int timeColumn = 44;
 constexpr int timeColumnPhone = 38;
 constexpr int youAction = 76;

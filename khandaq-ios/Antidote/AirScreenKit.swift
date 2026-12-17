@@ -57,17 +57,27 @@ enum AirKit {
     static let rowHairlineIdentifier = "air.card.hairline"
 
     static func addRowHairlines(_ rows: [UIView]) {
-        for row in rows.dropFirst() where !row.subviews.contains(where: { $0.accessibilityIdentifier == rowHairlineIdentifier }) {
-            let line = UIView()
-            line.isUserInteractionEnabled = false
-            line.backgroundColor = KQColor.line
-            line.accessibilityIdentifier = rowHairlineIdentifier
-            row.addSubview(line)
-            line.snp.makeConstraints {
-                $0.top.leading.trailing.equalToSuperview()
-                $0.height.equalTo(KQStroke.hairline)
-            }
+        for row in rows.dropFirst() {
+            AirRowHairline.rule(row)
         }
+    }
+
+    /// KHANDAQ (redesign v2): whether `view` stands on paper (a surface or a raised plate), by the nearest view behind
+    /// it that has a colour; with none it stands on the page. A plate one step off its ground asks it (a tinted
+    /// button, the search field).
+    static func standsOnPaper(_ view: UIView) -> Bool {
+        var behind = view.superview
+        while let current = behind {
+            if let color = current.backgroundColor {
+                let traits = view.traitCollection
+                let ground = color.resolvedColor(with: traits)
+                if ground.cgColor.alpha > 0 {
+                    return [KQColor.surface, KQColor.raised].contains { $0.resolvedColor(with: traits) == ground }
+                }
+            }
+            behind = current.superview
+        }
+        return false
     }
 
     /// Keeps a control at its own width on the leading side of a column.
@@ -95,6 +105,51 @@ enum AirKit {
         stack.axis = .vertical
         stack.spacing = spacing
         return stack
+    }
+}
+
+// MARK: - The rule between rows
+
+/// KHANDAQ (redesign v2, shared; on Android AirRowHairline): the kit's rule between two rows of a list (.row+.row): a
+/// hairline in the line colour at the top of a row, on every row but the first, so none stands over the first row or
+/// after the last. `insetStart` keeps it that far from the leading side (0 for the kit's rows, which rule the whole
+/// width), on the right from right to left. A row that is reused (the cell of a table or a collection) shows or hides
+/// its rule by its place with `show(at:)`; AirKit.addRowHairlines rules the rows of a card with it.
+final class AirRowHairline: UIView {
+    private var start: Constraint?
+
+    /// The rule of `row` (a cell's content view), made at its top the first time and found again after that.
+    @discardableResult
+    static func rule(_ row: UIView, insetStart: CGFloat = 0) -> AirRowHairline {
+        if let line = row.subviews.compactMap({ $0 as? AirRowHairline }).first {
+            line.start?.update(offset: insetStart)
+            return line
+        }
+        let line = AirRowHairline()
+        row.addSubview(line)
+        line.snp.makeConstraints {
+            $0.top.trailing.equalToSuperview()
+            line.start = $0.leading.equalToSuperview().offset(insetStart).constraint
+            $0.height.equalTo(KQStroke.hairline)
+        }
+        return line
+    }
+
+    private init() {
+        super.init(frame: .zero)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        backgroundColor = KQColor.line
+        accessibilityIdentifier = AirKit.rowHairlineIdentifier
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Shown over every row of a list but the first (`index` 0).
+    func show(at index: Int) {
+        isHidden = index == 0
     }
 }
 

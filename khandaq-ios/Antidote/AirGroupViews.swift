@@ -370,46 +370,68 @@ final class AirInviteRow: UIControl {
 
 // MARK: - Search field
 
-/// A search field on the page colour: the glyph, the text, a clear button while there is text.
+/// KHANDAQ (redesign v2, shared): the kit's search field (.query, .km-find; on Android AirQueryField) for every screen
+/// that searches a list: the search glyph, the words and the X that clears them, on a plate one step off its ground
+/// (field-fill on paper, paper on the page) at the radius query-ios, never below the touch target; while the words are
+/// typed, a ring in the action colour (.km-find:focus-within). It only draws the field and clears it: what the words
+/// find stays the screen's, which listens to `onChange`.
+///
+/// The X shows while there are words and keeps its room while there are none, so the words do not move under the
+/// finger; a tap on it empties the words (`onChange` then gets "", and the screen shows its whole list) and leaves the
+/// focus in them. VoiceOver reads the hint as the field's name and the X as "Clear".
 final class AirSearchField: UIView, UITextFieldDelegate {
     var onChange: ((String) -> Void)?
 
     let textField = UITextField()
+    /// The X that clears the words.
+    let clearButton = UIButton(type: .custom)
     private let glyph = UIImageView(image: AirIcon.image("search"))
 
     init(placeholder: String) {
         super.init(frame: .zero)
-        backgroundColor = KQColor.sunken
-        layer.cornerRadius = KQRadius.field
-        glyph.tintColor = KQColor.ink3
+        layer.cornerRadius = KQRadius.queryIos
+        glyph.tintColor = KQColor.ink2
         glyph.contentMode = .scaleAspectFit
         glyph.isAccessibilityElement = false
         textField.font = KQFont.font(.body)
         textField.adjustsFontForContentSizeCategory = true
         textField.textColor = KQColor.ink
-        textField.tintColor = KQColor.ink
-        textField.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: KQColor.ink3])
+        textField.tintColor = KQColor.accent
+        textField.attributedPlaceholder = NSAttributedString(string: placeholder,
+                                                             attributes: [.foregroundColor: KQColor.ink2])
         textField.accessibilityLabel = placeholder
-        textField.clearButtonMode = .whileEditing
+        textField.clearButtonMode = .never
         textField.returnKeyType = .search
         textField.autocorrectionType = .no
+        textField.spellCheckingType = .no
         textField.delegate = self
         textField.addTarget(self, action: #selector(changed), for: .editingChanged)
+        textField.addTarget(self, action: #selector(focusChanged), for: [.editingDidBegin, .editingDidEnd])
+        clearButton.setImage(AirIcon.image("x", side: KQSize.iconSmall), for: .normal)
+        clearButton.tintColor = KQColor.ink2
+        clearButton.accessibilityLabel = String(localized: "air_nc_clear")
+        clearButton.addTarget(self, action: #selector(clearTapped), for: .touchUpInside)
         addSubview(glyph)
         addSubview(textField)
+        addSubview(clearButton)
         glyph.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x10)
+            $0.leading.equalToSuperview().offset(KQSpace.x12)
             $0.centerY.equalToSuperview()
             $0.size.equalTo(KQSize.icon)
         }
         textField.snp.makeConstraints {
             $0.leading.equalTo(glyph.snp.trailing).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
+            $0.trailing.equalTo(clearButton.snp.leading)
             $0.top.bottom.equalToSuperview().inset(KQSpace.x4)
+        }
+        clearButton.snp.makeConstraints {
+            $0.trailing.centerY.equalToSuperview()
+            $0.size.equalTo(KQSize.targetIos)
         }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
+        apply()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -425,8 +447,39 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         return true
     }
 
+    /// The plate takes its colour from the ground it stands on, known once it is placed.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        apply()
+    }
+
     @objc private func changed() {
+        apply()
         onChange?(text)
+    }
+
+    @objc private func focusChanged() {
+        apply()
+    }
+
+    @objc private func clearTapped() {
+        textField.text = ""
+        if !textField.isFirstResponder {
+            textField.becomeFirstResponder()
+        }
+        changed()
+    }
+
+    private func apply() {
+        backgroundColor = AirKit.standsOnPaper(self) ? KQColor.fieldFill : KQColor.surface
+        layer.borderWidth = textField.isEditing ? KQStroke.focus : 0
+        layer.borderColor = airCGColor(KQColor.accent)
+        clearButton.isHidden = text.isEmpty
     }
 }
 

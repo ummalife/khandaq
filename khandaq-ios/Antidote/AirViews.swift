@@ -990,18 +990,7 @@ final class AirButton: UIControl {
     /// The plate of a tinted button: the page's ground on paper (a surface or a raised plate), paper anywhere else,
     /// from the nearest view behind it that has a colour.
     func tintedPlate() -> UIColor {
-        var view = superview
-        while let current = view {
-            if let color = current.backgroundColor {
-                let ground = color.resolvedColor(with: traitCollection)
-                if ground.cgColor.alpha > 0 {
-                    let onPaper = [KQColor.surface, KQColor.raised].contains { $0.resolvedColor(with: traitCollection) == ground }
-                    return onPaper ? KQColor.bg : KQColor.surface
-                }
-            }
-            view = current.superview
-        }
-        return KQColor.surface
+        return AirKit.standsOnPaper(self) ? KQColor.bg : KQColor.surface
     }
 
     /// One line, a little smaller when it is long; at the accessibility text sizes the words wrap

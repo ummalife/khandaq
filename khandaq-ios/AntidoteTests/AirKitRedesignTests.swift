@@ -272,4 +272,111 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertEqual(acted, 1)
         XCTAssertNil(host.presentedViewController)
     }
+
+    /// The kit's search field (.query, .km-find): a plate one step off its ground at the radius query-ios, the glyph
+    /// and the hint in the second ink, never below the touch target; the X shows while there are words and keeps its
+    /// room, clears them and tells the screen, and VoiceOver hears it as Clear.
+    func testTheSearchFieldIsTheKitsField() throws {
+        let page = UIView(frame: CGRect(x: 0, y: 0, width: 360, height: 200))
+        page.backgroundColor = KQColor.bg
+        let paper = UIView(frame: page.bounds)
+        paper.backgroundColor = KQColor.surface
+        let window = UIWindow(frame: page.bounds)
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(page)
+        window.rootViewController?.view.addSubview(paper)
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        let onPage = AirSearchField(placeholder: "Search members")
+        let onPaper = AirSearchField(placeholder: "Search members")
+        for (field, ground) in [(onPage, page), (onPaper, paper)] {
+            ground.addSubview(field)
+            field.frame = CGRect(x: 0, y: 0, width: 360, height: KQSize.targetIos)
+            field.layoutIfNeeded()
+        }
+        for traits in [light, dark] {
+            XCTAssertEqual(resolved(onPage.backgroundColor, traits), resolved(KQColor.surface, traits),
+                           "paper on the page")
+            XCTAssertEqual(resolved(onPaper.backgroundColor, traits), resolved(KQColor.fieldFill, traits),
+                           "field-fill on paper")
+        }
+        XCTAssertEqual(onPage.layer.cornerRadius, KQRadius.queryIos)
+        XCTAssertEqual(onPage.layer.borderWidth, 0, "no ring while the words are not typed")
+        let fitting = onPage.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
+        XCTAssertGreaterThanOrEqual(fitting.height, KQSize.targetIos)
+        let hint = try XCTUnwrap(onPage.textField.attributedPlaceholder)
+        XCTAssertEqual(hint.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        XCTAssertEqual(onPage.textField.accessibilityLabel, "Search members")
+        XCTAssertEqual(onPage.textField.clearButtonMode, .never, "the field's own X, not the system's")
+
+        var told: [String] = []
+        onPage.onChange = { told.append($0) }
+        XCTAssertTrue(onPage.clearButton.isHidden, "no X while there are no words")
+        let wordsBefore = onPage.textField.frame
+        onPage.textField.text = "Ami"
+        onPage.textField.sendActions(for: .editingChanged)
+        onPage.layoutIfNeeded()
+        XCTAssertFalse(onPage.clearButton.isHidden)
+        XCTAssertEqual(onPage.textField.frame, wordsBefore, "the words do not move when the X shows")
+        XCTAssertEqual(onPage.clearButton.accessibilityLabel, String(localized: "air_nc_clear"))
+        XCTAssertGreaterThanOrEqual(onPage.clearButton.bounds.width, KQSize.targetIos)
+        onPage.clearButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(onPage.text, "")
+        XCTAssertTrue(onPage.clearButton.isHidden)
+        XCTAssertEqual(told, ["Ami", ""])
+    }
+
+    /// While the words are typed the field wears the kit's ring in the action colour (.km-find:focus-within).
+    func testTheSearchFieldWearsARingWhileItsWordsAreTyped() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first,
+                                  "the app has no scene")
+        let previousKey = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        let host = UIViewController()
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.endEditing(true)
+            window.isHidden = true
+            previousKey?.makeKey()
+        }
+        let field = AirSearchField(placeholder: "Search")
+        host.view.addSubview(field)
+        field.frame = CGRect(x: 0, y: 80, width: 360, height: KQSize.targetIos)
+        XCTAssertTrue(field.textField.becomeFirstResponder())
+        XCTAssertEqual(field.layer.borderWidth, KQStroke.focus)
+        XCTAssertEqual(field.layer.borderColor, KQColor.accent.resolvedColor(with: field.traitCollection).cgColor)
+        field.textField.resignFirstResponder()
+        XCTAssertEqual(field.layer.borderWidth, 0)
+    }
+
+    /// The kit's rule between rows (.row+.row): one hairline at the top of a row, shown on every row but the first,
+    /// `insetStart` from the leading side, on the right from right to left; a card's rows are ruled with it.
+    func testTheRuleBetweenRowsStandsOnEveryRowButTheFirst() {
+        let row = UIView(frame: CGRect(x: 0, y: 0, width: 360, height: KQSize.settingsRow))
+        let line = AirRowHairline.rule(row, insetStart: KQSpace.x16)
+        XCTAssertTrue(AirRowHairline.rule(row, insetStart: KQSpace.x16) === line, "a row has one rule")
+        XCTAssertEqual(row.subviews.filter { $0 is AirRowHairline }.count, 1)
+        line.show(at: 0)
+        XCTAssertTrue(line.isHidden, "none over the first row")
+        line.show(at: 3)
+        XCTAssertFalse(line.isHidden)
+        XCTAssertEqual(line.backgroundColor, KQColor.line)
+
+        row.semanticContentAttribute = .forceLeftToRight
+        row.layoutIfNeeded()
+        XCTAssertEqual(line.frame, CGRect(x: KQSpace.x16, y: 0, width: 360 - KQSpace.x16, height: KQStroke.hairline))
+        row.semanticContentAttribute = .forceRightToLeft
+        row.setNeedsLayout()
+        row.layoutIfNeeded()
+        XCTAssertEqual(line.frame, CGRect(x: 0, y: 0, width: 360 - KQSpace.x16, height: KQStroke.hairline))
+
+        let rows = (0..<3).map { _ in UIView() }
+        AirKit.addRowHairlines(rows)
+        AirKit.addRowHairlines(rows)
+        let ruled = rows.map { $0.subviews.filter { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier }.count }
+        XCTAssertEqual(ruled, [0, 1, 1])
+    }
 }

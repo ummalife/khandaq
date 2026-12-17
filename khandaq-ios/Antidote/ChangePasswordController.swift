@@ -66,9 +66,13 @@ class ChangePasswordController: AirStepController {
         AirNewPassword.prepare(newField)
         AirNewPassword.prepare(repeatField)
 
-        var parts: [UIView] = [newField, repeatField, note]
+        // KHANDAQ (redesign v2, C01): the kit's step page: the lock over the title, each field under its label.
+        setHeroTop(AirHeroTile(icon: "lock"))
+        let repeatGroup = AirLabelledField(label: String(localized: "air_first_repeat_placeholder"), field: repeatField)
+        var parts: [UIView] = [AirLabelledField(label: String(localized: "air_password_new_placeholder"), field: newField),
+                               repeatGroup, note]
         if !setsPassword {
-            parts.insert(oldField, at: 0)
+            parts.insert(AirLabelledField(label: String(localized: "air_password_old_placeholder"), field: oldField), at: 0)
         }
         for field in [oldField, newField, repeatField] {
             field.field.returnKeyType = .next
@@ -86,8 +90,8 @@ class ChangePasswordController: AirStepController {
         repeatField.onReturn = { [weak self] in
             self?.mainTapped()
         }
-        fields = AirKit.column(parts, spacing: KQSpace.x8)
-        fields.setCustomSpacing(KQSpace.x6, after: repeatField)
+        fields = AirKit.column(parts, spacing: KQSpace.x14)
+        fields.setCustomSpacing(KQSpace.x6, after: repeatGroup)
         column.addArrangedSubview(fields)
         update()
     }

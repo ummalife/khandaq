@@ -439,6 +439,9 @@ private extension LoginCoordinator {
             }
             self?.readImport(password: password, page: page)
         }
+        page.onOtherFile = { [weak self] in
+            self?.pickProfileFile(from: self?.importOrigin)
+        }
         showFirstImportPage(page)
     }
 
@@ -604,6 +607,9 @@ private extension LoginCoordinator {
                 return
             }
             self?.readBackup(url, password: password, page: page)
+        }
+        page.onOtherFile = { [weak self] in
+            self?.pickProfileFile(from: self?.importOrigin)
         }
         showFirstImportPage(page)
     }

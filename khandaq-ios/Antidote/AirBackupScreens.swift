@@ -52,8 +52,12 @@ final class AirBackupController: AirStepController {
         repeatField.onReturn = { [weak self] in
             self?.mainTapped()
         }
-        let fields = AirKit.column([passwordField, repeatField, note], spacing: KQSpace.x8)
-        fields.setCustomSpacing(KQSpace.x6, after: repeatField)
+        // KHANDAQ (redesign v2, C01): the kit's step page: the locked file over the title, the fields under their labels.
+        setHeroTop(AirHeroTile(icon: "file-lock-2"))
+        let repeatGroup = AirLabelledField(label: String(localized: "air_backup_repeat"), field: repeatField)
+        let fields = AirKit.column([AirLabelledField(label: String(localized: "air_backup_password"), field: passwordField),
+                                    repeatGroup, note], spacing: KQSpace.x14)
+        fields.setCustomSpacing(KQSpace.x6, after: repeatGroup)
         column.addArrangedSubview(fields)
 
         var switches: [UIView] = []
@@ -73,10 +77,9 @@ final class AirBackupController: AirStepController {
             switches.append(photos)
         }
         rows = AirKit.column(switches, spacing: 0)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.clipsToBounds = true
+        // The switches in a card of the kit, a hairline between them.
+        AirKit.addRowHairlines(switches)
+        let plate = AirKit.card()
         plate.addSubview(rows)
         rows.snp.makeConstraints {
             $0.edges.equalToSuperview()

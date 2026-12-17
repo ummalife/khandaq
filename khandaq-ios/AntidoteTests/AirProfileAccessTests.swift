@@ -284,6 +284,67 @@ class AirProfileAccessTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C01 `password`): the profile's initials on its tile over the name, the password under its
+    /// label, and the ways on as rows of the card "Profiles on this device"; a profile whose key is gone offers Delete
+    /// there instead of Move a profile, which became the main action.
+    func testSignInHasTheTileOverTheNameAndTheWaysOnInTheProfilesCard() throws {
+        let controller = AirSignInController(profiles: [AirSignInProfile(name: "Samir Valiev", needsPassword: true),
+                                                        AirSignInProfile(name: "Amina", needsPassword: false, keyMissing: true)],
+                                             selected: 0)
+        controller.loadViewIfNeeded()
+        let views = controller.view.descendants
+        let tile = try XCTUnwrap(views.first { $0.accessibilityIdentifier == "air.signin.tile" })
+        XCTAssertTrue(tile.isDescendant(of: controller.header), "the tile is not in the hero")
+        let name = try XCTUnwrap(views.compactMap { $0 as? UITextField }.first { $0.accessibilityIdentifier == "air.signin.name" })
+        XCTAssertEqual(controller.header.arrangedSubviews.firstIndex(of: name), 1, "the name does not stand under the tile")
+        let password = try XCTUnwrap(views.compactMap { $0 as? UITextField }.first { $0.accessibilityIdentifier == "air.signin.password" })
+        XCTAssertTrue(password.superview?.superview?.superview is AirLabelledField, "the password has no label over it")
+
+        let rows = ["air.signin.profile.0", "air.signin.profile.1", "air.signin.create", "air.signin.move", "air.signin.delete"]
+            .map { identifier in views.first { $0.accessibilityIdentifier == identifier } }
+        let card = try XCTUnwrap(rows[2]?.superview)
+        for row in rows {
+            XCTAssertTrue(row?.superview === card, "\(row?.accessibilityIdentifier ?? "a row") is not in the profiles card")
+        }
+        XCTAssertFalse(try XCTUnwrap(rows[3]).isHidden)
+        XCTAssertTrue(try XCTUnwrap(rows[4]).isHidden)
+
+        (rows[1] as? UIControl)?.sendActions(for: .touchUpInside)
+        XCTAssertTrue(try XCTUnwrap(rows[3]).isHidden, "Move a profile is offered twice")
+        XCTAssertFalse(try XCTUnwrap(rows[4]).isHidden, "no Delete for the profile whose key is gone")
+        XCTAssertEqual(controller.mainButton.accessibilityLabel, String(localized: "air_signin_key_missing_move"))
+    }
+
+    /// KHANDAQ (redesign v2, C01 `transfer`, `transferPreview`): the file in its card, the password under its label and
+    /// Choose another file under it; the preview has the name as its title, still read as the name of the file's
+    /// profile, and the ID in the kit's ID card.
+    func testMovingAProfileInShowsTheFileTheNameAndTheIdAsTheKitDoes() throws {
+        let page = AirImportPasswordController(fileName: "Samir.tox")
+        page.loadViewIfNeeded()
+        var others = 0
+        page.onOtherFile = { others += 1 }
+        XCTAssertEqual(page.title, String(localized: "air_import_title"))
+        let file = try XCTUnwrap(page.view.descendants.first { $0.accessibilityIdentifier == "air.import.file" })
+        XCTAssertEqual(file.accessibilityLabel, "Samir.tox")
+        let field = try XCTUnwrap(page.view.descendants.compactMap { $0 as? UITextField }.first { $0.accessibilityIdentifier == "air.import.password" })
+        field.text = "пароль1234"
+        let other = try XCTUnwrap(page.view.descendants.first { $0.accessibilityIdentifier == "air.import.password.other" } as? UIControl)
+        other.sendActions(for: .touchUpInside)
+        XCTAssertEqual(others, 1)
+        XCTAssertEqual(field.text, "", "a password typed for the file stays behind")
+
+        let address = String(repeating: "C0DE", count: 19)
+        let preview = AirImportPreviewController(preview: ProfileFilePreview(name: "Samir", address: address),
+                                                 mainTitle: String(localized: "air_import_confirm"))
+        preview.loadViewIfNeeded()
+        XCTAssertEqual(preview.title, String(localized: "air_import_preview_title"))
+        let name = try XCTUnwrap(preview.view.descendants.compactMap { $0 as? UILabel }.first { $0.accessibilityIdentifier == "air.import.preview.name" })
+        XCTAssertEqual(name.text, "Samir")
+        XCTAssertEqual(name.accessibilityLabel, String(localized: "air_import_name"))
+        XCTAssertEqual(name.accessibilityValue, "Samir")
+        XCTAssertEqual(preview.idCard.keyLabel.text?.replacingOccurrences(of: " ", with: ""), address)
+    }
+
     // MARK: Helpers
 
     private func failure(_ code: OCTManagerInitError,

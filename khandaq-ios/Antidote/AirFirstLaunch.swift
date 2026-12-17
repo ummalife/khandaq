@@ -13,6 +13,21 @@ import UIKit
 
 // MARK: - The page
 
+extension AirKit {
+    /// KHANDAQ (redesign v2, C01): a link or a button of the kit in the middle of a column at its own width, with
+    /// a target 44 high (.id-link): Forgot the password, Choose another file.
+    static func centred(_ view: UIView) -> UIView {
+        let holder = UIView()
+        holder.addSubview(view)
+        view.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        return holder
+    }
+}
+
 extension UIView {
     /// One sideways shake: a wrong password or PIN. Nothing moves with reduced motion.
     func airShakeOnce() {

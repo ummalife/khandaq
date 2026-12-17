@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Ýatda saklandy</string>
     <string name="air_gs_not_here">Bu enjam häzir toparda däl, şonuň üçin onuň sazlamalaryny bu ýerde üýtgedip bolmaýar.</string>
     <string name="air_gs_history_title">Täze agzalar üçin taryh</string>
-    <string name="air_gs_history_visible">Görünýär</string>
-    <string name="air_gs_history_hidden">Gizlin</string>
     <string name="air_gs_history_visible_note">Täze agzalar onlaýn agzadan soňky %2$d günüň iň köp %1$d habaryny alýar.</string>
     <string name="air_gs_history_hidden_note_public">Täze agzalar diňe takmynan soňky 2 sagadyň habarlaryny alýar.</string>
     <string name="air_gs_history_hidden_note_private">Täze agzalar öňki habarlary almaýar.</string>

@@ -1246,7 +1246,14 @@ shows.
   everyone else reads them with "The group's founder changes this.", and a topic they may not change
   reads who changes it. Each value opens a page of its own with the field, what it does and Save; a
   refusal or a failure takes the place of that line, a failure with Details. The calls to toxcore are
-  the ones the old screen made.
+  the ones the old screen made. On Android since W4 in the kit's cards and order: the group's card (its
+  tile, name and counts, which opens Members) with Invite; your name in the group and its name on one card,
+  each a label over its value, what both do under it; Who can join and Who can write as the kit's selects
+  (the chevron down), the password and the member limit, History for new members and the topic lock as
+  switches, on one card with what each means under it; Notifications as a switch (on, or muted for good; a
+  mute for a time shows until when, and the dossier keeps the times and the sounds); the timer of your own
+  messages; Leave the group with what it means. Every change still lands as it is made, so the kit's Save
+  at the foot is kit-only.
 - **New group** is one sheet instead of two steps: the name (one line, up to 48 bytes, no
   autocorrection, not changeable later), who can join (By invitation only, chosen at first, or Open
   to anyone with the group key), each with its consequence, the contacts online to invite, and Create

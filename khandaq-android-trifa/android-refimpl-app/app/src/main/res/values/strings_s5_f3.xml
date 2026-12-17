@@ -37,8 +37,6 @@
     <string name="air_gs_saved">Saved</string>
     <string name="air_gs_not_here">This device is not in the group now, so its settings cannot change here.</string>
     <string name="air_gs_history_title">History for new members</string>
-    <string name="air_gs_history_visible">Visible</string>
-    <string name="air_gs_history_hidden">Hidden</string>
     <string name="air_gs_history_visible_note">New members get up to %1$d messages of the last %2$d days from a member who is online.</string>
     <string name="air_gs_history_hidden_note_public">New members get only the messages of about the last 2 hours.</string>
     <string name="air_gs_history_hidden_note_private">New members get no earlier messages.</string>

@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Opgeslagen</string>
     <string name="air_gs_not_here">Dit apparaat zit nu niet in de groep, dus de instellingen kunnen hier niet worden gewijzigd.</string>
     <string name="air_gs_history_title">Geschiedenis voor nieuwe leden</string>
-    <string name="air_gs_history_visible">Zichtbaar</string>
-    <string name="air_gs_history_hidden">Verborgen</string>
     <string name="air_gs_history_visible_note">Nieuwe leden krijgen tot %1$d berichten van de afgelopen %2$d dagen van een lid dat online is.</string>
     <string name="air_gs_history_hidden_note_public">Nieuwe leden krijgen alleen de berichten van ongeveer de afgelopen 2 uur.</string>
     <string name="air_gs_history_hidden_note_private">Nieuwe leden krijgen geen eerdere berichten.</string>

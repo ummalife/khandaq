@@ -371,7 +371,8 @@ public class NamesDisplayTest
                 "String display_name = NameRules.sanitizeIncomingName(global_my_name);"));
         final String group = source(dir + "GroupInfoActivity.java");
         assertTrue(group.contains("final String shownName = NameRules.sanitizeIncomingName(s.selfName);"));
-        assertTrue(group.contains(".detail(shownName);"));
+        // KHANDAQ (redesign v2, W4): the kit's label over the value.
+        assertTrue(group.contains(".labelOver(shownName);"));
         assertTrue(group.contains("staticRow(name, nameTitle, shownName);"));
     }
 

@@ -67,10 +67,9 @@ public class GroupDossierKitTest
         assertTrue(row.contains("AirScreenKit.text(this,R.style.TextAppearance_KQ_Air_CaptionMedium,"
                                 + "R.color.kq_ink_2);"));
         assertTrue(row.indexOf("row.addView(texts,textsParams);") < row.indexOf("row.addView(roleView,roleParams);"));
-        assertTrue(row.indexOf("row.addView(roleView,roleParams);") < row.indexOf("row.addView(chevron,chevronParams);"));
-        assertTrue(row.contains("if(opens){//KHANDAQ(redesignv2,W4):thekit'schevronattheendofamemberwhoopens"
-                                + "something.finalImageViewchevron=newImageView(this);"
-                                + "chevron.setImageResource(R.drawable.kq_ic_chevron_down);"));
+        assertTrue(row.indexOf("row.addView(roleView,roleParams);")
+                   < row.indexOf("if(opens){//KHANDAQ(redesignv2,W4):thekit'schevronattheendofamemberwhoopens"
+                                 + "something.row.addView(AirScreenKit.rowChevron(this));}"));
         // TalkBack still hears the role and the presence, in the words the line said them before.
         assertTrue(row.contains("finalStringstatus=AirGroupPanel.statusLine(this,member,now);"));
         assertTrue(row.contains("+\",\"+status);"));

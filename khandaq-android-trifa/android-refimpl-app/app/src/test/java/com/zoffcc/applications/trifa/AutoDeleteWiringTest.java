@@ -367,7 +367,8 @@ public class AutoDeleteWiringTest
     @Test
     public void a_member_sees_its_own_timer_the_time_left_and_a_new_group_takes_the_default()
     {
-        has("GroupInfoActivity.java", "buildHistory(s); buildAutoDelete(s);");
+        // KHANDAQ (redesign v2, W4): after the card of options and Notifications, before Leave.
+        has("GroupInfoActivity.java", "buildNotifications(s);\n        buildAutoDelete(s);\n        buildLeave(s);");
         has("GroupInfoActivity.java", "if (!AutoDeleteGroup.offers(groupId, s.selfRole, s.left))");
         has("GroupInfoActivity.java", "AutoDeleteGroup.setOwn(id, period, false);");
         has("AirMessagePopup.java", "held.autoDeleteEnd = AutoDeleteGroup.expiresOf(m);");

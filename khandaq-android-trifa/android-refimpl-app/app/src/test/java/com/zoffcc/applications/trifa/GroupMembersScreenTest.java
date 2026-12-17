@@ -53,8 +53,13 @@ public class GroupMembersScreenTest
         // The counts under the title, as the conversation's header says them.
         final String screen = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupDossierActivity.java"),
                                                                   "private void showMembersScreen(final State s)"));
-        assertTrue(screen.contains("finalStringheader=AirGroupPanel.headerLine(this,s.group);"));
-        assertTrue(screen.contains("AirGroupPanel.liveCounts(s.group.reach.header(),"));
+        assertTrue(screen.contains("finalCharSequenceline=AirGroupPanel.liveHeaderLine(this,s.group);"));
+        final String live = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirGroupPanel.java"),
+                                                                "static CharSequence liveHeaderLine("));
+        assertTrue(live.contains("finalStringheader=headerLine(context,s);"));
+        assertTrue(live.contains("if(s.left||!AirConversationModel.nodeOnline(s.ownNode)){returnheader;}"));
+        assertTrue(live.contains("returnliveCounts(s.reach.header(),membersText(context,s.reach),header,"
+                                 + "AirUi.color(context,R.color.kq_live));"));
         assertTrue(screen.contains("setBarSubtitle(line);"));
         assertTrue(screen.contains("invite.setVisibility(s.left?View.GONE:View.VISIBLE);"));
         assertTrue(screen.endsWith("showMembers();}"));

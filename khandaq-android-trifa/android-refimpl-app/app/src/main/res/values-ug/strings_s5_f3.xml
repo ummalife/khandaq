@@ -35,8 +35,6 @@
     <string name="air_gs_saved">ساقلاندى</string>
     <string name="air_gs_not_here">بۇ ئۈسكۈنە ھازىر گۇرۇپپىدا ئەمەس، شۇڭا ئۇنىڭ تەڭشەكلىرىنى بۇ يەردە ئۆزگەرتكىلى بولمايدۇ.</string>
     <string name="air_gs_history_title">يېڭى ئەزالار ئۈچۈن خاتىرە</string>
-    <string name="air_gs_history_visible">ئوچۇق</string>
-    <string name="air_gs_history_hidden">يوشۇرۇن</string>
     <string name="air_gs_history_visible_note">يېڭى ئەزالار توردىكى بىر ئەزادىن ئاخىرقى %2$d كۈندىكى ئەڭ كۆپ %1$d ئۇچۇرنى تاپشۇرۇۋالىدۇ.</string>
     <string name="air_gs_history_hidden_note_public">يېڭى ئەزالار پەقەت ئاخىرقى 2 سائەتكە يېقىن ۋاقىتتىكى ئۇچۇرلارنىلا تاپشۇرۇۋالىدۇ.</string>
     <string name="air_gs_history_hidden_note_private">يېڭى ئەزالار ئىلگىرىكى ئۇچۇرلارنى تاپشۇرۇۋالمايدۇ.</string>

@@ -14,6 +14,11 @@
     <item name="air_gs_save" type="id" />
     <item name="air_gs_password_remove" type="id" />
     <item name="air_gs_history_row" type="id" />
+    <!-- KHANDAQ (redesign v2, W4): the group's card, Invite, Notifications and Leave of the group settings. -->
+    <item name="air_gs_group_row" type="id" />
+    <item name="air_gs_invite_row" type="id" />
+    <item name="air_gs_notifications_row" type="id" />
+    <item name="air_gs_leave" type="id" />
     <item name="air_gs_history_note" type="id" />
     <item name="air_gs_autodelete_row" type="id" />
     <item name="air_autodelete_apply_row" type="id" />

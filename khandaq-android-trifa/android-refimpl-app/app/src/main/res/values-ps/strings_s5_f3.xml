@@ -35,8 +35,6 @@
     <string name="air_gs_saved">خوندي شو</string>
     <string name="air_gs_not_here">دا وسیله اوس په ګروپ کې نشته، نو د هغه ترتیبات دلته نشي بدلېدای.</string>
     <string name="air_gs_history_title">د نویو غړو لپاره تاریخچه</string>
-    <string name="air_gs_history_visible">ښکاره</string>
-    <string name="air_gs_history_hidden">پټه</string>
     <string name="air_gs_history_visible_note">نوي غړي له یوه آنلاین غړي څخه د وروستیو %2$d ورځو تر %1$d پیغامونو پورې ترلاسه کوي.</string>
     <string name="air_gs_history_hidden_note_public">نوي غړي یوازې د وروستیو شاوخوا 2 ساعتونو پیغامونه ترلاسه کوي.</string>
     <string name="air_gs_history_hidden_note_private">نوي غړي پخواني پیغامونه نه ترلاسه کوي.</string>

@@ -798,6 +798,21 @@ final class AirGroupPanel
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, W4): {@link #headerLine} with who is online in live ({@link #liveCounts}), as the chat's
+     * header says it, for Members and the group settings' card; the plain line while our node is not online or the
+     * group was left.
+     */
+    static CharSequence liveHeaderLine(final Context context, final Snapshot s)
+    {
+        final String header = headerLine(context, s);
+        if (s.left || !AirConversationModel.nodeOnline(s.ownNode))
+        {
+            return header;
+        }
+        return liveCounts(s.reach.header(), membersText(context, s.reach), header, AirUi.color(context, R.color.kq_live));
+    }
+
     static String membersText(final Context context, final AirGroupModel.Reach reach)
     {
         return context.getResources().getQuantityString(R.plurals.air_group_members_count, reach.total, reach.total);

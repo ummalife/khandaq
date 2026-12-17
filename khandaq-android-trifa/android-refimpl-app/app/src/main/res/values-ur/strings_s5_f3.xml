@@ -35,8 +35,6 @@
     <string name="air_gs_saved">محفوظ ہو گیا</string>
     <string name="air_gs_not_here">یہ ڈیوائس ابھی گروپ میں نہیں، اس لیے اس کی ترتیبات یہاں تبدیل نہیں ہو سکتیں۔</string>
     <string name="air_gs_history_title">نئے اراکین کے لیے ہسٹری</string>
-    <string name="air_gs_history_visible">نظر آتی ہے</string>
-    <string name="air_gs_history_hidden">چھپی ہوئی</string>
     <string name="air_gs_history_visible_note">نئے اراکین کو کسی آن لائن رکن سے پچھلے %2$d دنوں کے %1$d تک پیغامات ملتے ہیں۔</string>
     <string name="air_gs_history_hidden_note_public">نئے اراکین کو صرف تقریباً پچھلے 2 گھنٹوں کے پیغامات ملتے ہیں۔</string>
     <string name="air_gs_history_hidden_note_private">نئے اراکین کو پہلے کے پیغامات نہیں ملتے۔</string>

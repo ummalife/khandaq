@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Yadda saxlanıldı</string>
     <string name="air_gs_not_here">Bu cihaz hazırda qrupda deyil, ona görə onun ayarları burada dəyişdirilə bilməz.</string>
     <string name="air_gs_history_title">Yeni üzvlər üçün tarixçə</string>
-    <string name="air_gs_history_visible">Görünür</string>
-    <string name="air_gs_history_hidden">Gizlidir</string>
     <string name="air_gs_history_visible_note">Yeni üzvlər onlayn olan üzvdən son %2$d gündəki mesajlardan ən çox %1$d mesaj alır.</string>
     <string name="air_gs_history_hidden_note_public">Yeni üzvlər yalnız təxminən son 2 saatın mesajlarını alır.</string>
     <string name="air_gs_history_hidden_note_private">Yeni üzvlər əvvəlki mesajları almır.</string>

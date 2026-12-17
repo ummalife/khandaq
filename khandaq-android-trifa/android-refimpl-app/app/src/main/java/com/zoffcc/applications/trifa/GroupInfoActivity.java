@@ -89,6 +89,14 @@ import org.khandaq.messenger.R;
  * founder or a moderator only: Choose a photo, or Change photo and Remove the photo, on while the group is connected,
  * else off with why under them (rule 2). The picture comes from the system picker and is squared by the crop of our own photo
  * (AvatarCropActivity); GroupPhotos sets or removes it on the worker, and what did not go is said under the rows.
+ *
+ * <p>KHANDAQ (redesign v2, W4, the kit's groupSettings): its cards, in the kit's order. The group's card (its tile,
+ * name and counts, which opens its Members) with Invite; your name in the group and its name, each a label over its
+ * value, in one card; Who can join and Who can write as the kit's selects (the chevron down), the password and the
+ * member limit, History for new members and the topic lock as switches, in one card, what each means under it;
+ * Notifications as a switch (on, or muted for good; the dossier keeps the times and the sounds); the timer of your
+ * own messages; Leave the group. Every change still lands as it is made, a choice, a switch or the Save of a page of
+ * one value, so the kit's Save at the foot is kit-only.
  */
 public class GroupInfoActivity extends AirScreenActivity
 {
@@ -207,9 +215,17 @@ public class GroupInfoActivity extends AirScreenActivity
         boolean photoEditable;
         /** We are a founder or a moderator of a group that is not connected: the photo's rows are off (rule 2). */
         boolean photoOff;
-        /** The group's photo, read when photoEditable or photoOff; null for none. */
+        /** The group's photo, for its card and its rows; null for none. */
         @Nullable
         ChatBubbleUiHelper.AvatarMeta photo;
+        /**
+         * KHANDAQ (redesign v2, W4): the group as its chat's header reads it (title, counts, members), for the card at
+         * the top and Invite; null when it could not be read. Not in sameAs: the card follows it on every read.
+         */
+        @Nullable
+        AirGroupPanel.Snapshot group;
+        /** KHANDAQ (W4): the group's muted_until, for the switch Notifications (ChatMuteStore). */
+        long mutedUntil;
 
         boolean founder()
         {
@@ -237,6 +253,7 @@ public class GroupInfoActivity extends AirScreenActivity
                    && unsynced == other.unsynced && left == other.left && ownPeriod == other.ownPeriod
                    && photoEditable == other.photoEditable && photoOff == other.photoOff
                    && AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))
+                   && mutedUntil == other.mutedUntil
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
                    && TextUtils.equals(waitingLine, other.waitingLine);
@@ -347,6 +364,31 @@ public class GroupInfoActivity extends AirScreenActivity
     private TextView lockNote;
     /** The switch is set back by the screen, not by a tap. */
     private boolean lockQuiet = false;
+
+    // KHANDAQ (redesign v2, W4): the group's card, Invite, and the switches of the kit.
+    /** The group's row at the top: its tile, its name and its counts. */
+    @Nullable
+    private View groupRow;
+    @Nullable
+    private AirTileView groupTile;
+    /** What the card's tile shows, so a read that changed nothing loads nothing (AirGroupPhoto.identity). */
+    @Nullable
+    private String groupTileShows;
+    @Nullable
+    private TextView groupTitle;
+    @Nullable
+    private TextView groupCounts;
+    /** E21: what stopped an invitation, under the card. */
+    @Nullable
+    private TextView inviteNote;
+    @Nullable
+    private SwitchCompat historySwitch;
+    /** The switch is set back by the screen, not by a tap. */
+    private boolean historyQuiet = false;
+    @Nullable
+    private AirSettingRow notificationsRow;
+    @Nullable
+    private TextView notificationsNote;
 
     // KHANDAQ (redesign v2, C06): the group's photo.
     /** What did not go of a change of the photo, under its rows. */
@@ -624,7 +666,11 @@ public class GroupInfoActivity extends AirScreenActivity
         final GroupPhotos.Result photoRights = ask("photo rights", () -> GroupPhotos.get().allowed(groupId));
         s.photoEditable = photoRights == GroupPhotos.Result.DONE;
         s.photoOff = photoRights == GroupPhotos.Result.NOT_CONNECTED && GroupPhotoRules.isManager(s.selfRole);
-        s.photo = s.photoEditable || s.photoOff ? ask("photo", () -> GroupPhotos.photo(groupId)) : null;
+        // KHANDAQ (redesign v2, W4): for the group's card too, whoever looks.
+        s.photo = ask("photo", () -> GroupPhotos.photo(groupId));
+        s.group = ask("snapshot", () -> AirGroupPanel.read(groupId));
+        final Long muted = ask("muted", () -> ChatMuteStore.read(ChatMuteStore.Kind.GROUP, groupId));
+        s.mutedUntil = muted == null ? 0L : muted;
         return s;
     }
 
@@ -682,6 +728,8 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             build(s);
         }
+        // KHANDAQ (W4): the card's counts and tile follow every read, the list rebuilt or not.
+        showGroupCard(s);
         final Field pending = pendingField;
         if (pending != null)
         {
@@ -727,18 +775,301 @@ public class GroupInfoActivity extends AirScreenActivity
         historyRow = null;
         historyNote = null;
         historyFailure = null;
+        historySwitch = null;
         photoNote = null;
+        groupRow = null;
+        groupTile = null;
+        groupTileShows = null;
+        groupTitle = null;
+        groupCounts = null;
+        inviteNote = null;
+        notificationsRow = null;
+        notificationsNote = null;
 
         if (!s.live)
         {
             AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.air_gs_not_here)));
         }
+        buildGroupCard(s);
         buildPhoto(s);
         buildNames(s);
-        buildJoin(s);
-        buildWrite(s);
-        buildHistory(s);
+        // KHANDAQ (redesign v2, W4): the kit's one card of options, in its order; what each means under it.
+        final Card options = new Card();
+        buildJoin(s, options);
+        buildWrite(s, options);
+        buildPasswordAndLimit(s, options);
+        buildHistory(s, options);
+        buildTopicLock(s, options);
+        options.addTo(this, column);
+        buildNotifications(s);
         buildAutoDelete(s);
+        buildLeave(s);
+    }
+
+    /** KHANDAQ (redesign v2, W4): the rows of one of the kit's cards, and what stands under it, in order. */
+    private static final class Card
+    {
+        final java.util.List<View> rows = new java.util.ArrayList<>();
+        final java.util.List<View> under = new java.util.ArrayList<>();
+
+        void row(@Nullable final View row)
+        {
+            if (row != null)
+            {
+                rows.add(row);
+            }
+        }
+
+        void under(@Nullable final View line)
+        {
+            if (line != null)
+            {
+                under.add(line);
+            }
+        }
+
+        void addTo(final android.content.Context context, final LinearLayout column)
+        {
+            if (rows.isEmpty() && under.isEmpty())
+            {
+                return;
+            }
+            final java.util.List<View> parts = new java.util.ArrayList<>();
+            if (!rows.isEmpty())
+            {
+                parts.add(AirScreenKit.plateOf(context, rows.toArray(new View[0])));
+            }
+            parts.addAll(under);
+            AirScreenKit.addSection(column, null, null, parts.toArray(new View[0]));
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the kit's first card: the group, its tile, its name and the counts under it, which
+     * opens its Members (back to them when they opened this screen); and Invite while we are in the group. What stopped
+     * an invitation stands under the card (E21).
+     */
+    private void buildGroupCard(final State s)
+    {
+        final android.content.res.Resources res = getResources();
+        final LinearLayout row = new LinearLayout(this);
+        row.setId(R.id.air_gs_group_row);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setBackgroundResource(R.drawable.air_bg_row);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_settings_row));
+        final AirTileView tile = new AirTileView(this);
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
+        row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
+        final LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        final TextView title = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyMedium, R.color.kq_ink);
+        title.setMaxLines(2);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        texts.addView(title, AirScreenKit.matchWidth());
+        final TextView counts = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        counts.setFontFeatureSettings("tnum");
+        final LinearLayout.LayoutParams countsParams = AirScreenKit.matchWidth();
+        countsParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
+        texts.addView(counts, countsParams);
+        final LinearLayout.LayoutParams textsParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                                                                                    1f);
+        textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+        row.addView(texts, textsParams);
+        row.addView(AirScreenKit.rowChevron(this));
+        row.setOnClickListener(v -> openMembers());
+        AirUi.markAsButton(row);
+        groupRow = row;
+        groupTile = tile;
+        groupTitle = title;
+        groupCounts = counts;
+
+        AirSettingRow invite = null;
+        if (!s.left)
+        {
+            invite = new AirSettingRow(this, getString(R.string.air_group_invite), true).icon(R.drawable.kq_ic_user_plus);
+            invite.setId(R.id.air_gs_invite_row);
+            invite.setOnClickListener(v -> invite());
+        }
+        inviteNote = AirScreenKit.note(this, "");
+        inviteNote.setVisibility(View.GONE);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row, invite), inviteNote);
+        showGroupCard(s);
+    }
+
+    /** The card's tile, name and counts as the last read has them (W4), the line as the chat's header says it. */
+    private void showGroupCard(final State s)
+    {
+        final AirGroupPanel.Snapshot group = s.group;
+        if (groupRow == null || groupTile == null || groupTitle == null || groupCounts == null || group == null)
+        {
+            return;
+        }
+        if (!TextUtils.equals(groupTitle.getText(), group.title))
+        {
+            groupTitle.setText(group.title);
+        }
+        final CharSequence line = AirGroupPanel.liveHeaderLine(this, group);
+        if (!TextUtils.equals(groupCounts.getText(), line))
+        {
+            groupCounts.setText(line);
+        }
+        groupRow.setContentDescription(NameRules.isolate(group.title) + ", " + line);
+        final String shows = group.title + "\n" + AirGroupPhoto.identity(s.photo);
+        if (!shows.equals(groupTileShows))
+        {
+            groupTileShows = shows;
+            AirGroupPhoto.showOnTile(this, groupTile, groupId, group.title, s.photo);
+        }
+    }
+
+    /** KHANDAQ (W4): the group's Members; when they opened this screen, back to them. */
+    private void openMembers()
+    {
+        if (getIntent().getBooleanExtra(EXTRA_FROM_MEMBERS, false))
+        {
+            finish();
+            return;
+        }
+        AirGroupDossierActivity.openMembers(this, groupId, true);
+    }
+
+    /** KHANDAQ (W4): Invite, as on Members (GroupInvite). */
+    private void invite()
+    {
+        final State s = shown;
+        if (s == null || s.group == null)
+        {
+            return;
+        }
+        endLine(inviteNote);
+        GroupInvite.start(this, groupId, s.group.members, worker(), main, () -> !destroyed && !isFinishing(),
+                          this::sayAtInvite);
+    }
+
+    /** E21: what stopped an invitation, under the card: a rule in the second ink, a failure in red. */
+    private void sayAtInvite(final CharSequence text, final boolean failed)
+    {
+        final TextView note = inviteNote;
+        if (note == null || destroyed || TextUtils.isEmpty(text))
+        {
+            return;
+        }
+        AirUi.sayOnLine(note, text, failed);
+    }
+
+    @Override
+    protected void onActivityResult(final int requestCode, final int resultCode, @Nullable final Intent data)
+    {
+        super.onActivityResult(requestCode, resultCode, data);
+        // KHANDAQ (W4): this device left the group from the Members this screen opened.
+        if (requestCode == AirGroupDossierActivity.REQUEST_CODE && resultCode == RESULT_OK && data != null
+            && AirGroupDossierActivity.ACTION_LEFT.equals(data.getStringExtra(AirGroupDossierActivity.EXTRA_ACTION)))
+        {
+            finishLeft();
+            return;
+        }
+        GroupInvite.picked(requestCode, resultCode, data, groupId, worker(), main, this::sayAtInvite,
+                           () -> refresh(false));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): Notifications as the kit's switch: on, or muted for good (ChatMuteStore, which keeps
+     * the push copy and the wake sets); a mute for a time shows off, until when on the row's second line. Under it what
+     * a mute means, as on the dossier, whose row keeps the times and the sounds. None in a group we left (GRP-19, rules
+     * 2 and 7).
+     */
+    private void buildNotifications(final State s)
+    {
+        if (s.left)
+        {
+            return;
+        }
+        final AirSettingRow row = new AirSettingRow(this, getString(R.string.air_dossier_notifications_title), false);
+        row.setId(R.id.air_gs_notifications_row);
+        row.withSwitch(!ChatMute.isMutedNow(s.mutedUntil), (button, checked) -> setNotifications(checked));
+        notificationsRow = row;
+        notificationsNote = AirScreenKit.note(this, "");
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), notificationsNote);
+        showNotifications(s.mutedUntil);
+    }
+
+    /** The second line of Notifications while a mute for a time holds, and what a mute means under it. */
+    private void showNotifications(final long mutedUntil)
+    {
+        if (notificationsRow == null || notificationsNote == null)
+        {
+            return;
+        }
+        final long now = ChatMute.nowSec();
+        final boolean muted = ChatMute.isMuted(mutedUntil, now);
+        notificationsRow.detail(muted && !ChatMute.isForever(mutedUntil)
+                                ? ChatMuteMenu.stateText(this, mutedUntil, ChatSound.DEFAULT, now) : null);
+        notificationsNote.setText(getString(muted ? R.string.air_group_muted_note : R.string.air_group_unmuted_note));
+    }
+
+    private void setNotifications(final boolean on)
+    {
+        final long mutedUntil = on ? 0L : ChatMute.FOREVER;
+        final String id = groupId;
+        ChatMuteStore.setAsync(ChatMuteStore.Kind.GROUP, id, mutedUntil, () -> main.post(() -> {
+            if (destroyed || isFinishing())
+            {
+                return;
+            }
+            final State now = shown;
+            if (now != null)
+            {
+                now.mutedUntil = mutedUntil;
+            }
+            showNotifications(mutedUntil);
+        }));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): Leave the group at the foot, as the kit's, with what leaving means under it; the
+     * question is the dossier's (GroupListHolder.ask_leave). Once left, the screens of the group close down to the list
+     * (AirGroupDossierActivity.ACTION_LEFT). None once we left (the dossier offers Delete then).
+     */
+    private void buildLeave(final State s)
+    {
+        if (GroupLeaveSteps.dossierEnd(GroupLeaveSteps.State.listed(s.left)) != GroupLeaveSteps.DossierEnd.LEAVE)
+        {
+            return;
+        }
+        final TextView leave = AirScreenKit.button(this, getString(R.string.air_group_leave), false);
+        leave.setId(R.id.air_gs_leave);
+        leave.setTextColor(AirUi.color(this, R.color.kq_danger));
+        leave.setMaxLines(3);
+        leave.setOnClickListener(v -> askLeave());
+        AirScreenKit.addSection(column, null, getString(R.string.air_group_leave_note), leave);
+    }
+
+    private void askLeave()
+    {
+        final State s = shown;
+        if (s == null || busy)
+        {
+            return;
+        }
+        final String title = s.group != null ? s.group.title
+                                             : AirGroupSettingsModel.topicRowValue(words, s.topic, s.name, groupId, "");
+        GroupListHolder.ask_leave(this, groupId, title, s.privacy == PRIVACY_PRIVATE, () -> {
+            AirRepository.requestRefresh();
+            finishLeft();
+        });
+    }
+
+    /** This device left the group: the screens under this one hear it, the conversation closes too. */
+    private void finishLeft()
+    {
+        setResult(RESULT_OK, new Intent().putExtra(AirGroupDossierActivity.EXTRA_ACTION, AirGroupDossierActivity.ACTION_LEFT)
+                                         .putExtra(EXTRA_GROUP_ID, groupId));
+        finish();
     }
 
     /**
@@ -980,28 +1311,27 @@ public class GroupInfoActivity extends AirScreenActivity
 
     /**
      * KHANDAQ (inbox #137): History for new members, the founder's alone and never for Khandaq Community
-     * (docs/DESIGN-history-new-members.md, section 1). KHANDAQ (redesign v2, C06): the kit's option row, History for
-     * new members with Visible or Hidden and the arrow, which offers the two; the note under it is the one of the
-     * value shown.
+     * (docs/DESIGN-history-new-members.md, section 1). KHANDAQ (redesign v2, W4): the kit's switch, on for Visible;
+     * the note under the card is the one of the value shown.
      */
-    private void buildHistory(final State s)
+    private void buildHistory(final State s, final Card card)
     {
         if (!NewMemberHistorySetting.offered(groupId, s.founder()))
         {
             return;
         }
-        final String[] choices = {getString(R.string.air_gs_history_visible), getString(R.string.air_gs_history_hidden)};
-        final AirSettingRow row = new AirSettingRow(this, getString(R.string.air_gs_history_title), true);
+        final boolean visible = NewMemberHistorySetting.isVisible(this, groupId);
+        final AirSettingRow row = new AirSettingRow(this, getString(R.string.air_gs_history_title), false);
         row.setId(R.id.air_gs_history_row);
-        row.setOnClickListener(v -> chooseOne(R.string.air_gs_history_title, choices,
-                                              NewMemberHistorySetting.isVisible(this, groupId) ? 0 : 1,
-                                              which -> setHistory(which == 0)));
+        historySwitch = row.withSwitch(visible, (button, checked) -> setHistory(checked));
         historyRow = row;
         historyNote = AirScreenKit.note(this, "");
         historyNote.setId(R.id.air_gs_history_note);
         historyFailure = failureLine();
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), historyNote, historyFailure);
-        showHistory(NewMemberHistorySetting.isVisible(this, groupId));
+        card.row(row);
+        card.under(historyNote);
+        card.under(historyFailure);
+        showHistory(visible);
     }
 
     private void showHistory(final boolean visible)
@@ -1012,7 +1342,6 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             return;
         }
-        row.setValue(getString(visible ? R.string.air_gs_history_visible : R.string.air_gs_history_hidden));
         final String note;
         if (visible)
         {
@@ -1033,8 +1362,13 @@ public class GroupInfoActivity extends AirScreenActivity
 
     private void setHistory(final boolean visible)
     {
+        if (historyQuiet)
+        {
+            return;
+        }
         if (busy || shown == null)
         {
+            setHistoryQuietly(!visible);
             return;
         }
         final String id = groupId;
@@ -1043,7 +1377,23 @@ public class GroupInfoActivity extends AirScreenActivity
             showHistory(visible);
             endLine(historyFailure);
             toast(R.string.air_gs_saved);
-        }, code -> sayFailure(historyFailure, code));
+        }, code -> {
+            // The switch goes back to what the group keeps.
+            setHistoryQuietly(!visible);
+            sayFailure(historyFailure, code);
+        });
+    }
+
+    private void setHistoryQuietly(final boolean visible)
+    {
+        final SwitchCompat view = historySwitch;
+        if (view == null)
+        {
+            return;
+        }
+        historyQuiet = true;
+        view.setChecked(visible);
+        historyQuiet = false;
     }
 
     /** Your name in this group, then the topic, each with what it does. */
@@ -1054,7 +1404,8 @@ public class GroupInfoActivity extends AirScreenActivity
         // KHANDAQ (docs/NAMES.md §7): your name shown through the same display path as any other, cleaned; its
         // page edits it as it is.
         final String shownName = NameRules.sanitizeIncomingName(s.selfName);
-        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).detail(shownName);
+        // KHANDAQ (redesign v2, W4): the kit's .km-edit: the label over the value, both rows on one card.
+        final AirSettingRow name = new AirSettingRow(this, nameTitle, s.live).labelOver(shownName);
         name.setId(R.id.air_gs_self_name_row);
         if (s.live)
         {
@@ -1064,14 +1415,13 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             staticRow(name, nameTitle, shownName);
         }
-        AirScreenKit.addSection(column, null, getString(R.string.air_gs_self_name_note), AirScreenKit.plateOf(this, name));
 
         // KHANDAQ (inbox #13, 27.11): a group's row is its name, with the title it goes by now, never "No topic".
         final String topicTitle = getString(words.title);
         final String topicValue = AirGroupSettingsModel.topicRowValue(words, s.topic, s.name, groupId,
                                                                       getString(R.string.air_gs_topic_none));
         final boolean topicOpens = s.topicOpens();
-        final AirSettingRow topic = new AirSettingRow(this, topicTitle, topicOpens).detail(topicValue);
+        final AirSettingRow topic = new AirSettingRow(this, topicTitle, topicOpens).labelOver(topicValue);
         topic.setId(R.id.air_gs_topic_row);
         if (topicOpens)
         {
@@ -1082,7 +1432,9 @@ public class GroupInfoActivity extends AirScreenActivity
             staticRow(topic, topicTitle, topicValue);
         }
         final int note = AirGroupSettingsModel.topicNote(words, !s.live || topicOpens, s.topicLock);
-        AirScreenKit.addSection(column, null, getString(note), AirScreenKit.plateOf(this, topic));
+        // What each does, under the card: your name, then the group's.
+        AirScreenKit.addSection(column, null, getString(R.string.air_gs_self_name_note) + " " + getString(note),
+                                AirScreenKit.plateOf(this, name, topic));
     }
 
     /**
@@ -1090,7 +1442,7 @@ public class GroupInfoActivity extends AirScreenActivity
      * option row, Who can join with its value and, for the founder, the arrow that offers the two choices; under it
      * what the value shown means. No heading over it, as the kit's group settings have none.
      */
-    private void buildJoin(final State s)
+    private void buildJoin(final State s, final Card card)
     {
         final String question = getString(R.string.air_gs_join);
         if (s.unsynced)
@@ -1101,13 +1453,14 @@ public class GroupInfoActivity extends AirScreenActivity
             row.setId(R.id.air_gs_join_row);
             row.setValue(connecting);
             staticRow(row, question, connecting);
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row));
+            card.row(row);
         }
         else if (s.founder() && s.extended)
         {
             final String[] choices = {getString(R.string.air_group_privacy_invite_only),
                                       getString(R.string.air_group_privacy_open)};
-            final AirSettingRow row = new AirSettingRow(this, question, true);
+            // KHANDAQ (redesign v2, W4): the kit's select, its chevron down.
+            final AirSettingRow row = new AirSettingRow(this, question, true).dropdown();
             row.setId(R.id.air_gs_join_row);
             row.setOnClickListener(v -> {
                 final State now = shown;
@@ -1119,7 +1472,9 @@ public class GroupInfoActivity extends AirScreenActivity
             joinRow = row;
             joinWhat = AirScreenKit.note(this, "");
             joinNote = failureLine();
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), joinWhat, joinNote);
+            card.row(row);
+            card.under(joinWhat);
+            card.under(joinNote);
             showPrivacy(s.privacy);
         }
         else
@@ -1127,11 +1482,10 @@ public class GroupInfoActivity extends AirScreenActivity
             final AirSettingRow row = privacyRow(s.privacy);
             if (row != null)
             {
-                AirScreenKit.addSection(column, null, getString(privacyNote(s.privacy)),
-                                        AirScreenKit.plateOf(this, row));
+                card.row(row);
+                card.under(AirScreenKit.note(this, getString(privacyNote(s.privacy))));
             }
         }
-        buildPasswordAndLimit(s);
     }
 
     /**
@@ -1143,7 +1497,7 @@ public class GroupInfoActivity extends AirScreenActivity
      * member. A group that refused our password says "Invalid group password." with Enter password (rule 4). While a
      * join by the group's ID waits for an invitation, who to ask stands under them (section 4, rule 9.4).
      */
-    private void buildPasswordAndLimit(final State s)
+    private void buildPasswordAndLimit(final State s, final Card card)
     {
         final AirGroupSettingsModel.SettingsView view = AirGroupSettingsModel.settingsView(
                 s.founder(), s.connected,
@@ -1177,12 +1531,12 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             note = note == null ? s.waitingLine : note + " " + s.waitingLine;
         }
-        if (password == null && limit == null && note == null)
+        card.row(password);
+        card.row(limit);
+        if (note != null)
         {
-            return;
+            card.under(AirScreenKit.note(this, note));
         }
-        AirScreenKit.addSection(column, null, note,
-                                password == null && limit == null ? null : AirScreenKit.plateOf(this, password, limit));
     }
 
     @Nullable
@@ -1255,7 +1609,7 @@ public class GroupInfoActivity extends AirScreenActivity
      * Who can write; for the founder also whether only the founder and the moderators change the topic. KHANDAQ
      * (redesign v2, C06): the kit's option row, as Who can join.
      */
-    private void buildWrite(final State s)
+    private void buildWrite(final State s, final Card card)
     {
         final String question = getString(R.string.air_gs_write);
         if (!s.founder())
@@ -1265,9 +1619,9 @@ public class GroupInfoActivity extends AirScreenActivity
             {
                 final int choice = AirGroupSettingsModel.voiceChoice(s.voice);
                 final String founderOnly = getString(R.string.air_gs_founder_only);
-                AirScreenKit.addSection(column, null, choice == 0 ? getString(R.string.air_gs_voice_all_note) + " "
-                                                                    + founderOnly : founderOnly,
-                                        AirScreenKit.plateOf(this, row));
+                card.row(row);
+                card.under(AirScreenKit.note(this, choice == 0 ? getString(R.string.air_gs_voice_all_note) + " "
+                                                                 + founderOnly : founderOnly));
             }
             return;
         }
@@ -1276,7 +1630,8 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             choices[i] = getString(VOICE_TITLES[i]);
         }
-        final AirSettingRow row = new AirSettingRow(this, question, true);
+        // KHANDAQ (redesign v2, W4): the kit's select, its chevron down.
+        final AirSettingRow row = new AirSettingRow(this, question, true).dropdown();
         row.setId(R.id.air_gs_voice_row);
         row.setOnClickListener(v -> {
             final State now = shown;
@@ -1287,19 +1642,29 @@ public class GroupInfoActivity extends AirScreenActivity
         writeRow = row;
         writeWhat = AirScreenKit.note(this, "");
         writeNote = failureLine();
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), writeWhat, writeNote);
+        card.row(row);
+        card.under(writeWhat);
+        card.under(writeNote);
         showVoice(s.voice);
+    }
 
-        // The old screen showed the switch only while toxcore answered for the lock.
-        if (s.extended && isLock(s.topicLock))
+    /**
+     * For the founder: whether only the founder and the moderators change the group's name, a switch; the old screen
+     * showed it only while toxcore answered for the lock. KHANDAQ (W4): the last of the card of options.
+     */
+    private void buildTopicLock(final State s, final Card card)
+    {
+        if (!s.founder() || !s.extended || !isLock(s.topicLock))
         {
-            final AirSettingRow lock = new AirSettingRow(this, getString(words.lock), false);
-            lock.setId(R.id.air_gs_topic_lock_row);
-            lockSwitch = lock.withSwitch(s.topicLock == AirGroupSettingsModel.TOPIC_LOCK_ENABLED,
-                                         (button, checked) -> setTopicLock(checked));
-            lockNote = failureLine();
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, lock), lockNote);
+            return;
         }
+        final AirSettingRow lock = new AirSettingRow(this, getString(words.lock), false);
+        lock.setId(R.id.air_gs_topic_lock_row);
+        lockSwitch = lock.withSwitch(s.topicLock == AirGroupSettingsModel.TOPIC_LOCK_ENABLED,
+                                     (button, checked) -> setTopicLock(checked));
+        lockNote = failureLine();
+        card.row(lock);
+        card.under(lockNote);
     }
 
     /** Who can join as it is, for a member: the question and the choice in words; what it means stands under it. */

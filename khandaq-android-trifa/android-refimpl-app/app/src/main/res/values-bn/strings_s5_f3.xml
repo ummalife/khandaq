@@ -35,8 +35,6 @@
     <string name="air_gs_saved">সেভ হয়েছে</string>
     <string name="air_gs_not_here">এই ডিভাইস এখন গ্রুপে নেই, তাই এখান থেকে গ্রুপের সেটিংস বদলানো যাবে না।</string>
     <string name="air_gs_history_title">নতুন সদস্যদের জন্য ইতিহাস</string>
-    <string name="air_gs_history_visible">দেখা যায়</string>
-    <string name="air_gs_history_hidden">লুকানো</string>
     <string name="air_gs_history_visible_note">নতুন সদস্যরা অনলাইনে থাকা কোনো সদস্যের কাছ থেকে গত %2$d দিনের সর্বোচ্চ %1$dটি মেসেজ পান।</string>
     <string name="air_gs_history_hidden_note_public">নতুন সদস্যরা শুধু মোটামুটি গত 2 ঘণ্টার মেসেজ পান।</string>
     <string name="air_gs_history_hidden_note_private">নতুন সদস্যরা আগের কোনো মেসেজ পান না।</string>

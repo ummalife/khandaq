@@ -103,7 +103,8 @@ public class AirGroupPhotoScreensTest
                       "finalGroupPhotos.ResultphotoRights=ask(\"photorights\",()->GroupPhotos.get().allowed(groupId));",
                       "s.photoEditable=photoRights==GroupPhotos.Result.DONE;",
                       "s.photoOff=photoRights==GroupPhotos.Result.NOT_CONNECTED&&GroupPhotoRules.isManager(s.selfRole);",
-                      "s.photo=s.photoEditable||s.photoOff?ask(\"photo\",()->GroupPhotos.photo(groupId)):null;",
+                      // KHANDAQ (redesign v2, W4): read for the group's card too, whoever looks.
+                      "s.photo=ask(\"photo\",()->GroupPhotos.photo(groupId));",
                       "returns;");
         final String settings = java("GroupInfoActivity.java");
         assertTrue(settings.contains("&&photoEditable==other.photoEditable&&photoOff==other.photoOff"

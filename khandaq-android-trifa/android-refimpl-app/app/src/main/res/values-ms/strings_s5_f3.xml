@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Disimpan</string>
     <string name="air_gs_not_here">Peranti ini kini tiada dalam kumpulan, jadi tetapannya tidak boleh diubah di sini.</string>
     <string name="air_gs_history_title">Sejarah untuk ahli baharu</string>
-    <string name="air_gs_history_visible">Kelihatan</string>
-    <string name="air_gs_history_hidden">Tersembunyi</string>
     <string name="air_gs_history_visible_note">Ahli baharu menerima sehingga %1$d mesej daripada %2$d hari terakhir daripada ahli yang dalam talian.</string>
     <string name="air_gs_history_hidden_note_public">Ahli baharu hanya menerima mesej dari kira-kira 2 jam terakhir.</string>
     <string name="air_gs_history_hidden_note_private">Ahli baharu tidak menerima mesej terdahulu.</string>

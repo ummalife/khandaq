@@ -14,9 +14,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * KHANDAQ (redesign v2, C06, the kit's groupSettings): the group settings have no section headings, and Who can join,
- * Who can write and History for new members are option rows, the question with its value and the arrow, which offer
- * their choices as the option rows of Settings do; the same changes follow a choice.
+ * KHANDAQ (redesign v2, C06, the kit's groupSettings): the group settings have no section headings, and Who can join
+ * and Who can write are option rows, the question with its value and (W4) the kit's select's chevron down, which offer
+ * their choices as the option rows of Settings do; History for new members is the kit's switch (W4); the same changes
+ * follow a choice.
  */
 public class GroupSettingsOptionRowsTest
 {
@@ -63,24 +64,32 @@ public class GroupSettingsOptionRowsTest
     }
 
     @Test
-    public void who_can_join_who_can_write_and_history_are_option_rows_that_change_as_before() throws IOException
+    public void who_can_join_and_who_can_write_are_selects_history_a_switch_and_they_change_as_before() throws IOException
     {
         final String s = screen();
         final String join = method(s, "privatevoidbuildJoin(");
-        assertTrue(join.contains("finalAirSettingRowrow=newAirSettingRow(this,question,true);"));
+        assertTrue(join.contains("finalAirSettingRowrow=newAirSettingRow(this,question,true).dropdown();"));
         assertTrue(join.contains("chooseOne(R.string.air_gs_join,choices,"));
         assertTrue(join.contains("which->setPrivacy(which==0?PRIVACY_PRIVATE:PRIVACY_PUBLIC)"));
         assertTrue("a member sees the question and its value",
                    method(s, "privateAirSettingRowprivacyRow(").contains("row.setValue(value);staticRow(row,question,value);"));
 
         final String write = method(s, "privatevoidbuildWrite(");
+        assertTrue(write.contains("finalAirSettingRowrow=newAirSettingRow(this,question,true).dropdown();"));
         assertTrue(write.contains("chooseOne(R.string.air_gs_write,choices,"));
         assertTrue(write.contains("which->setVoice(VOICE_STATES[which])"));
         assertTrue(method(s, "privateAirSettingRowvoiceRow(").contains("row.setValue(value);staticRow(row,question,value);"));
 
         final String history = method(s, "privatevoidbuildHistory(");
-        assertTrue(history.contains("chooseOne(R.string.air_gs_history_title,choices,"));
-        assertTrue(history.contains("which->setHistory(which==0)"));
+        assertTrue(history.contains("historySwitch=row.withSwitch(visible,(button,checked)->setHistory(checked));"));
+        // A change that did not go puts the switch back, as the topic lock's.
+        final String set = method(s, "privatevoidsetHistory(");
+        assertTrue(set.contains("if(historyQuiet){return;}"));
+        assertTrue(set.contains("code->{//Theswitchgoesbacktowhatthegroupkeeps.setHistoryQuietly(!visible);"
+                                + "sayFailure(historyFailure,code);}"));
+        final String row = bare(new String(Files.readAllBytes(Paths.get(JAVA + "AirSettingRow.java")),
+                                           StandardCharsets.UTF_8));
+        assertTrue(row.contains("chevron.setRotation(dropdown?0f:(getLayoutDirection()==LAYOUT_DIRECTION_RTL?90f:-90f));"));
 
         final String choose = method(s, "privatevoidchooseOne(");
         assertTrue(choose.contains("if(busy||destroyed){return;}"));

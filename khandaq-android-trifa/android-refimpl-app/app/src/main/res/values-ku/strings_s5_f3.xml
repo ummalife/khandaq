@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Hate tomarkirin</string>
     <string name="air_gs_not_here">Ev amûr niha ne di komê de ye, ji ber vê mîhengên wê li vir nayên guhertin.</string>
     <string name="air_gs_history_title">Dîrok ji bo endamên nû</string>
-    <string name="air_gs_history_visible">Xuya</string>
-    <string name="air_gs_history_hidden">Veşartî</string>
     <string name="air_gs_history_visible_note">Endamên nû ji endamekî serhêl heta %1$d peyamên %2$d rojên dawî distînin.</string>
     <string name="air_gs_history_hidden_note_public">Endamên nû tenê peyamên nêzîkî 2 saetên dawî distînin.</string>
     <string name="air_gs_history_hidden_note_private">Endamên nû tu peyamên berê nastînin.</string>

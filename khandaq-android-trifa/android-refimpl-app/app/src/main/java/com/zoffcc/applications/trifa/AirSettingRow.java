@@ -56,6 +56,8 @@ final class AirSettingRow extends LinearLayout
     @Nullable
     private ImageView check;
     private boolean dangerous;
+    /** KHANDAQ (redesign v2, W4): a row that offers its choices points its chevron down, as the kit's select. */
+    private boolean dropdown;
 
     AirSettingRow(final Context context, final CharSequence titleText, final boolean opens)
     {
@@ -123,6 +125,19 @@ final class AirSettingRow extends LinearLayout
         detail.setText(text);
         detail.setVisibility(TextUtils.isEmpty(text) ? GONE : VISIBLE);
         return this;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the kit's .km-edit: the title as the small label (caption in the second ink) over
+     * {@code valueText} in the body's size and ink.
+     */
+    AirSettingRow labelOver(@Nullable final CharSequence valueText)
+    {
+        TextViewCompat.setTextAppearance(title, R.style.TextAppearance_KQ_Caption);
+        title.setTextColor(AirUi.color(getContext(), R.color.kq_ink_2));
+        TextViewCompat.setTextAppearance(detail, R.style.TextAppearance_KQ_Body);
+        detail.setTextColor(AirUi.color(getContext(), R.color.kq_ink));
+        return detail(valueText);
     }
 
     /** The title again, for a row whose words follow a setting (Change the PIN, or the lock password). */
@@ -426,9 +441,23 @@ final class AirSettingRow extends LinearLayout
         pointChevron();
     }
 
-    /** The icon set's chevron points down; a row that opens something points it to the trailing side. */
+    /**
+     * KHANDAQ (redesign v2, W4): a row that offers its choices in place (the kit's .km-option, a select): its chevron
+     * points down, in every direction.
+     */
+    AirSettingRow dropdown()
+    {
+        dropdown = true;
+        pointChevron();
+        return this;
+    }
+
+    /**
+     * The icon set's chevron points down; a row that opens something points it to the trailing side, one that offers
+     * its choices (dropdown) keeps it down.
+     */
     private void pointChevron()
     {
-        chevron.setRotation(getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 90f : -90f);
+        chevron.setRotation(dropdown ? 0f : (getLayoutDirection() == LAYOUT_DIRECTION_RTL ? 90f : -90f));
     }
 }

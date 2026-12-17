@@ -35,8 +35,6 @@
     <string name="air_gs_saved">保存しました</string>
     <string name="air_gs_not_here">この端末は現在グループに参加していないため、ここでは設定を変更できません。</string>
     <string name="air_gs_history_title">新しいメンバーへの履歴</string>
-    <string name="air_gs_history_visible">表示</string>
-    <string name="air_gs_history_hidden">非表示</string>
     <string name="air_gs_history_visible_note">新しいメンバーは、オンラインのメンバーから過去%2$d日間のメッセージを最大%1$d件受け取ります。</string>
     <string name="air_gs_history_hidden_note_public">新しいメンバーが受け取るのは、直近約2時間のメッセージだけです。</string>
     <string name="air_gs_history_hidden_note_private">新しいメンバーは、参加前のメッセージを受け取りません。</string>

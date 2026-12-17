@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Kaydedildi</string>
     <string name="air_gs_not_here">Bu cihaz şu an grupta değil, bu yüzden grubun ayarları burada değiştirilemez.</string>
     <string name="air_gs_history_title">Yeni üyeler için geçmiş</string>
-    <string name="air_gs_history_visible">Görünür</string>
-    <string name="air_gs_history_hidden">Gizli</string>
     <string name="air_gs_history_visible_note">Yeni üyeler, çevrimiçi bir üyeden son %2$d günün en fazla %1$d mesajını alır.</string>
     <string name="air_gs_history_hidden_note_public">Yeni üyeler yalnızca yaklaşık son 2 saatin mesajlarını alır.</string>
     <string name="air_gs_history_hidden_note_private">Yeni üyeler daha önceki mesajları almaz.</string>

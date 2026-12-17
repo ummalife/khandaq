@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Сақталды</string>
     <string name="air_gs_not_here">Бұл құрылғы қазір топта емес, сондықтан оның баптауларын мұнда өзгерту мүмкін емес.</string>
     <string name="air_gs_history_title">Жаңа қатысушыларға арналған тарих</string>
-    <string name="air_gs_history_visible">Көрінеді</string>
-    <string name="air_gs_history_hidden">Жасырын</string>
     <string name="air_gs_history_visible_note">Жаңа қатысушылар желідегі қатысушыдан соңғы %2$d күндегі %1$d хабарға дейін алады.</string>
     <string name="air_gs_history_hidden_note_public">Жаңа қатысушылар тек соңғы шамамен 2 сағаттағы хабарларды алады.</string>
     <string name="air_gs_history_hidden_note_private">Жаңа қатысушылар бұрынғы хабарларды алмайды.</string>

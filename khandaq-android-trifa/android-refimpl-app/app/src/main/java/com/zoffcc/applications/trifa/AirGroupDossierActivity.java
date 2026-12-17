@@ -5,7 +5,6 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
@@ -21,7 +20,6 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,17 +28,14 @@ import androidx.annotation.StringRes;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.widget.ImageViewCompat;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 import org.khandaq.messenger.R;
 
@@ -407,27 +402,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             finishWith(ACTION_LEFT);
             return;
         }
-        if (requestCode != MainActivity.SelectFriendSingleActivity_ID || resultCode != RESULT_OK || data == null
-            || data.getData() == null)
-        {
-            return;
-        }
-        // "0:" and the key: a contact. The picker lists groups too only when asked to, which it is not here.
-        final String picked = data.getData().toString();
-        if (!picked.startsWith("0:"))
-        {
-            return;
-        }
-        final String key = picked.substring(2);
-        if (key.length() != ToxVars.TOX_PUBLIC_KEY_SIZE * 2)
-        {
-            return;
-        }
-        final String id = groupId;
-        worker().post(() -> {
-            HelperGroup.invite_friend_to_group(id, key, text -> main.post(() -> sayAtInvite(text, true)));
-            main.post(this::refresh);
-        });
+        GroupInvite.picked(requestCode, resultCode, data, groupId, worker(), main, this::sayAtInvite, this::refresh);
     }
 
     // ---- reading ----
@@ -658,12 +633,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
      */
     private void showMembersScreen(final State s)
     {
-        final String header = AirGroupPanel.headerLine(this, s.group);
-        final CharSequence line = s.left || !AirConversationModel.nodeOnline(s.group.ownNode)
-                                  ? header
-                                  : AirGroupPanel.liveCounts(s.group.reach.header(),
-                                                             AirGroupPanel.membersText(this, s.group.reach), header,
-                                                             AirUi.color(this, R.color.kq_live));
+        final CharSequence line = AirGroupPanel.liveHeaderLine(this, s.group);
         if (!TextUtils.equals(line, subtitleShown))
         {
             subtitleShown = line;
@@ -1152,16 +1122,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         if (opens)
         {
             // KHANDAQ (redesign v2, W4): the kit's chevron at the end of a member who opens something.
-            final ImageView chevron = new ImageView(this);
-            chevron.setImageResource(R.drawable.kq_ic_chevron_down);
-            ImageViewCompat.setImageTintList(chevron, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink_3)));
-            chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            // The icon set's chevron points down; to the trailing side here.
-            chevron.setRotation(res.getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 90f : -90f);
-            final int glyph = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
-            final LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(glyph, glyph);
-            chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
-            row.addView(chevron, chevronParams);
+            row.addView(AirScreenKit.rowChevron(this));
         }
         // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
         row.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
@@ -1298,61 +1259,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             return;
         }
-        final Set<String> members = new HashSet<>();
-        for (final AirGroupModel.Member member : s.group.members)
-        {
-            members.add(member.publicKey);
-        }
-        // The picker lists the contacts who are not in the group yet; with none it has nothing to offer,
-        // and that is said here, at the button, instead of in a toast from an empty picker.
-        worker().post(() -> {
-            final boolean anyone = anyoneToInvite(members);
-            main.post(() -> {
-                if (destroyed || isFinishing())
-                {
-                    return;
-                }
-                if (!anyone)
-                {
-                    sayAtInvite(getString(R.string.group_invite_no_friends_available), false);
-                    return;
-                }
-                final Intent intent = new Intent(this, FriendSelectSingleActivity.class);
-                intent.putExtra("group_id", groupId);
-                intent.putExtra("offline", 1);
-                startActivityForResult(intent, MainActivity.SelectFriendSingleActivity_ID);
-            });
-        });
-    }
-
-    /** True when a contact outside the group is there to invite: the picker's own list, read the same way. */
-    private static boolean anyoneToInvite(final Set<String> memberKeys)
-    {
-        try
-        {
-            final List<com.zoffcc.applications.sorm.FriendList> friends = TrifaToxService.orma.selectFromFriendList()
-                    .is_relayNotEq(true).toList();
-            if (friends == null)
-            {
-                return false;
-            }
-            for (final com.zoffcc.applications.sorm.FriendList friend : friends)
-            {
-                final String key = friend.tox_public_key_string;
-                if (key != null && !memberKeys.contains(key.toUpperCase(Locale.ROOT))
-                    && !FavoritesChatHelper.isFavoritesChat(key))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (Throwable e)
-        {
-            Log.i(TAG, "invite:friends:EE:" + e.getMessage());
-            // Unknown: let the picker decide, as before.
-            return true;
-        }
-        return false;
+        GroupInvite.start(this, groupId, s.group.members, worker(), main, () -> !destroyed && !isFinishing(),
+                          this::sayAtInvite);
     }
 
     /** E21: what stopped an invitation, under the Invite button: a rule in the second ink, a failure in red. */

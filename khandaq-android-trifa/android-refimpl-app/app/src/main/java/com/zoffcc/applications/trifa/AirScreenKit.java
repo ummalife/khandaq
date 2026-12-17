@@ -688,6 +688,26 @@ final class AirScreenKit
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, W4): the kit's chevron at the end of a row that opens something (.km-person
+     * .i-chevron-right): the small glyph in the third ink, pointed to the trailing side, 8 after what stands before it.
+     */
+    static ImageView rowChevron(final Context context)
+    {
+        final Resources res = context.getResources();
+        final ImageView chevron = new ImageView(context);
+        chevron.setImageResource(R.drawable.kq_ic_chevron_down);
+        ImageViewCompat.setImageTintList(chevron, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_3)));
+        chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        // The icon set's chevron points down; to the trailing side here.
+        chevron.setRotation(res.getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? 90f : -90f);
+        final int glyph = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(glyph, glyph);
+        params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        chevron.setLayoutParams(params);
+        return chevron;
+    }
+
     static LinearLayout.LayoutParams matchWidth()
     {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

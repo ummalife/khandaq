@@ -35,8 +35,6 @@
     <string name="air_gs_saved">A ti fi pamọ́</string>
     <string name="air_gs_not_here">Ẹ̀rọ yìí kò sí nínú ẹgbẹ́ báyìí, nítorí náà a kò lè yí ètò rẹ̀ padà níbí.</string>
     <string name="air_gs_history_title">Ìtàn fún àwọn ọmọ ẹgbẹ́ tuntun</string>
-    <string name="air_gs_history_visible">Ó ń hàn</string>
-    <string name="air_gs_history_hidden">Ó pamọ́</string>
     <string name="air_gs_history_visible_note">Àwọn ọmọ ẹgbẹ́ tuntun ń gba ìfiránṣẹ́ tó tó %1$d ti ọjọ́ %2$d tó kọjá láti ọ̀dọ̀ ọmọ ẹgbẹ́ kan tí ó wà lórí ayélujára.</string>
     <string name="air_gs_history_hidden_note_public">Àwọn ọmọ ẹgbẹ́ tuntun ń gba ìfiránṣẹ́ ti nǹkan bí wákàtí 2 tó kọjá nìkan.</string>
     <string name="air_gs_history_hidden_note_private">Àwọn ọmọ ẹgbẹ́ tuntun kò ní gba ìfiránṣẹ́ ti tẹ́lẹ̀.</string>

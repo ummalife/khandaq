@@ -35,8 +35,6 @@
     <string name="air_gs_saved">ተቀምጧል</string>
     <string name="air_gs_not_here">ይህ መሣሪያ አሁን በቡድኑ ውስጥ ስለሌለ ቅንብሮቹ እዚህ ሊቀየሩ አይችሉም።</string>
     <string name="air_gs_history_title">ለአዲስ አባላት ታሪክ</string>
-    <string name="air_gs_history_visible">ይታያል</string>
-    <string name="air_gs_history_hidden">ተደብቋል</string>
     <string name="air_gs_history_visible_note">አዲስ አባላት መስመር ላይ ካለ አባል ያለፉትን %2$d ቀናት እስከ %1$d መልእክቶች ያገኛሉ።</string>
     <string name="air_gs_history_hidden_note_public">አዲስ አባላት የሚያገኙት ያለፉትን 2 ሰዓታት ገደማ መልእክቶች ብቻ ነው።</string>
     <string name="air_gs_history_hidden_note_private">አዲስ አባላት ቀደም ያሉ መልእክቶችን አያገኙም።</string>

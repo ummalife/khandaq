@@ -23,7 +23,8 @@ public class NewMemberHistoryWiringTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
     private static final String RES = "src/main/res/";
     private static final String[] LOCALES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
-    private static final String[] WORDS = {"air_gs_history_title", "air_gs_history_visible", "air_gs_history_hidden",
+    // KHANDAQ (redesign v2, W4): History for new members is a switch; Visible and Hidden went with its choices.
+    private static final String[] WORDS = {"air_gs_history_title",
                                            "air_gs_history_visible_note", "air_gs_history_hidden_note_public",
                                            "air_gs_history_hidden_note_private", "air_history_preview_only"};
 

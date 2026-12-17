@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Збережено</string>
     <string name="air_gs_not_here">Цього пристрою зараз немає в групі, тому її налаштування тут не змінити.</string>
     <string name="air_gs_history_title">Історія для нових учасників</string>
-    <string name="air_gs_history_visible">Видима</string>
-    <string name="air_gs_history_hidden">Прихована</string>
     <string name="air_gs_history_visible_note">Нові учасники отримують від учасника в мережі до %1$d повідомлень за останні %2$d дн.</string>
     <string name="air_gs_history_hidden_note_public">Нові учасники отримують лише повідомлення приблизно за останні 2 години.</string>
     <string name="air_gs_history_hidden_note_private">Нові учасники не отримують попередніх повідомлень.</string>

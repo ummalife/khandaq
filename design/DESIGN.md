@@ -847,6 +847,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   path picture went; the kind of link stays in those words); Notifications, Auto-delete and Wallpaper
   as rows of a card; Key with its check, Copy and Verify, and the key's QR code; Clear history, Block
   and Remove as rows in the danger colour. It slides in from the end, and appears with reduced motion.
+  It stands in the window's content, which already clears the bars and the keyboard, so it takes no
+  insets of its own (W5: taken twice, they left a band over its bar).
 - **Local only:** mute and the verification date stay on this device. Mute silences this device's
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).

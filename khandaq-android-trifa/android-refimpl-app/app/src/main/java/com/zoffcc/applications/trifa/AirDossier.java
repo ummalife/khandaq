@@ -16,9 +16,7 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import org.khandaq.messenger.R;
@@ -257,28 +255,15 @@ final class AirDossier
         {
             root.findViewById(card).setClipToOutline(true);
         }
-        // Edge to edge: the bar clears the status bar and the column the navigation bar.
-        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
-            fitBars(insets);
-            return insets;
-        });
+        // No insets of its own: the window's content, which the page stands in, already clears the status bar, the
+        // navigation bar and the keyboard (ViewUtil.applyImeBottomInsets in MessageListActivity). Taking them again
+        // left a band over the page's bar (W5).
         applyTextScale();
     }
 
     boolean isOpen()
     {
         return open;
-    }
-
-    private void fitBars(@Nullable final WindowInsetsCompat insets)
-    {
-        if (insets == null)
-        {
-            return;
-        }
-        final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
-                                             | WindowInsetsCompat.Type.displayCutout());
-        root.setPadding(bars.left, bars.top, bars.right, bars.bottom);
     }
 
     // ---- content ----
@@ -409,7 +394,6 @@ final class AirDossier
         }
         open = true;
         root.animate().cancel();
-        fitBars(ViewCompat.getRootWindowInsets(chatRoot));
         scroll.scrollTo(0, 0);
         root.setVisibility(View.VISIBLE);
         root.bringToFront();

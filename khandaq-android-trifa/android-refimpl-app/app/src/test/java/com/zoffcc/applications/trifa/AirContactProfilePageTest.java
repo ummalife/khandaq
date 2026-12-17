@@ -88,6 +88,14 @@ public class AirContactProfilePageTest
         assertTrue(dossier.contains("showPresence(content.link != AirConversationModel.LinkState.NONE);"));
         assertTrue(dossier.contains("online ? R.string.air_you_presence_online : R.string.air_you_presence_offline"));
         assertTrue(dossier.contains("linkText.setText(content.linkText);"));
+        // W5: no insets of its own, as the window's content it stands in already clears the bars and the keyboard.
+        assertFalse(dossier.contains("setOnApplyWindowInsetsListener"));
+        assertFalse(dossier.contains("getRootWindowInsets"));
+        assertFalse(dossier.contains("root.setPadding("));
+        assertTrue(bare(BubbleTokens.read(JAVA + "MessageListActivity.java"))
+                           .contains("ViewUtil.applyImeBottomInsets(this);"));
+        assertTrue(bare(BubbleTokens.read(JAVA + "ViewUtil.java")).contains(
+                "v.setPadding(v.getPaddingLeft(), top, v.getPaddingRight(), Math.max(ime, nav));"));
         // It slides in from the end and simply appears with reduced motion.
         assertTrue(dossier.contains("if (AirUi.reducedMotion()) { root.setTranslationX(0f);"));
         assertTrue(dossier.contains("return root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -width : width;"));

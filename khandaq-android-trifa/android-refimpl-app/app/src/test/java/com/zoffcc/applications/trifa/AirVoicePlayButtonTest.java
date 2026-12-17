@@ -67,8 +67,8 @@ public class AirVoicePlayButtonTest
     public void the_disc_is_the_whole_target_with_the_glyph_box_in_its_middle()
     {
         final Element style = style(xml(RES + "values/air_file_styles.xml"), "Widget.KQ.Air.VoiceButton");
-        assertEquals("@dimen/kq_size_target_android", item(style, "android:layout_width"));
-        assertEquals("@dimen/kq_size_target_android", item(style, "android:layout_height"));
+        assertEquals("@dimen/kq_size_voice_play", item(style, "android:layout_width"));
+        assertEquals("@dimen/kq_size_voice_play", item(style, "android:layout_height"));
         assertEquals("@drawable/air_voice_bg_play", item(style, "android:background"));
         assertEquals("center", item(style, "android:scaleType"));
         assertEquals("?attr/kqOnAccent", item(style, "android:tint"));
@@ -86,8 +86,8 @@ public class AirVoicePlayButtonTest
         assertEquals(2, layers.size());
         for (final Element layer : layers)
         {
-            assertEquals("@dimen/kq_size_target_android", layer.getAttribute("android:width"));
-            assertEquals("@dimen/kq_size_target_android", layer.getAttribute("android:height"));
+            assertEquals("@dimen/kq_size_voice_play", layer.getAttribute("android:width"));
+            assertEquals("@dimen/kq_size_voice_play", layer.getAttribute("android:height"));
             assertEquals("center", layer.getAttribute("android:gravity"));
         }
 

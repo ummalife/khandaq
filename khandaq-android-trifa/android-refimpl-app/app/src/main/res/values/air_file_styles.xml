@@ -28,8 +28,8 @@
          target is the disc, filled in the accent with the glyph in on-accent (AirFileEntry.inkPlayer); the padding
          leaves the glyph its 36dp box in the middle. -->
     <style name="Widget.KQ.Air.VoiceButton" parent="">
-        <item name="android:layout_width">@dimen/kq_size_target_android</item>
-        <item name="android:layout_height">@dimen/kq_size_target_android</item>
+        <item name="android:layout_width">@dimen/kq_size_voice_play</item>
+        <item name="android:layout_height">@dimen/kq_size_voice_play</item>
         <item name="android:padding">@dimen/kq_space_6</item>
         <item name="android:scaleType">center</item>
         <item name="android:tint">?attr/kqOnAccent</item>

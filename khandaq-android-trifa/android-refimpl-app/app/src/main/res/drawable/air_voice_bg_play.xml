@@ -6,16 +6,16 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@id/air_voice_disc"
-        android:width="@dimen/kq_size_target_android"
-        android:height="@dimen/kq_size_target_android"
+        android:width="@dimen/kq_size_voice_play"
+        android:height="@dimen/kq_size_voice_play"
         android:gravity="center">
         <shape android:shape="oval">
             <solid android:color="?attr/kqAccent" />
         </shape>
     </item>
     <item
-        android:width="@dimen/kq_size_target_android"
-        android:height="@dimen/kq_size_target_android"
+        android:width="@dimen/kq_size_voice_play"
+        android:height="@dimen/kq_size_voice_play"
         android:gravity="center">
         <selector>
             <item android:state_focused="true">

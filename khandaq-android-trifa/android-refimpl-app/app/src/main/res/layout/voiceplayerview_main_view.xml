@@ -40,8 +40,8 @@
 
             <ProgressBar
                 android:id="@+id/pb_play"
-                android:layout_width="@dimen/kq_size_target_android"
-                android:layout_height="@dimen/kq_size_target_android"
+                android:layout_width="@dimen/kq_size_voice_play"
+                android:layout_height="@dimen/kq_size_voice_play"
                 android:padding="@dimen/kq_space_6"
                 android:clickable="true"
                 android:focusable="true"

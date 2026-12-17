@@ -67,6 +67,12 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    Under the card, apart by `space-8`, one row on `surface` (task 19C, CNT-11): **Status**, its value Online, Away or
    Busy (the desktop's Status menu), the chevron at the end; a tap offers the three, the one chosen checked. It is
    kept on the device and told to Tox at each start. Nothing sets Away by itself on a phone.
+   **Android since the redesign v2** (17.12.2026, the kit's profile), items 2 and 3: the photo in the kit's corners
+   (`avatar-corner`) with the camera (`air_photo_action` 36, ringed with `bg`) a little past its bottom end corner,
+   the press veil in the photo's corners; the dot of the node only before the words, which stand on no ground, a
+   button of `target-android` height, the words in `live` while online and `ink-2` otherwise; the edit glyph is the
+   kit's `pencil` in `ink-2`; no status card and no quote: the status is a line in `body`, `ink-2`, centred under the
+   state with the pencil after it, edited where it stands as before; the Status row carries `circle-dot`.
 4. **Actions.** Four tiles, `surface`, radius `card`, `space-8` apart: a `tile-phone` (40) circle with an `icon` (20)
    glyph, under it the label in `caption`, `ink`, centred, at most two lines, no word broken. Share profile (`share`,
    new), Copy link (`link`), Copy ID (`copy`), Reset link (`refresh`, new, in `danger` on `danger-soft`; the others

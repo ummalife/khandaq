@@ -39,8 +39,8 @@ import java.util.List;
 
 /**
  * KHANDAQ (redesign, E17; task 20, docs/DESIGN-my-profile.md): My profile, as ProfileMainController on iOS and the
- * desktop's AirYouPage. Who you are first: your photo at avatar-large with the state of your node at its corner, your
- * name in large type and that state in short words (online, connecting, offline); your status on a card of its own;
+ * desktop's AirYouPage. Who you are first: your photo at avatar-large with the camera that changes it, your name in
+ * large type, the state of your node in short words (online, connecting, offline) after its dot, your status line;
  * four actions (Share profile, Copy link, Copy ID, Reset link, the one change of the antispam, in the danger
  * colours); then a compact card with the QR code of your link, which opens full screen. Then Details, closed: how
  * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out with what it means; deleting the profile set apart at the
@@ -94,9 +94,6 @@ final class AirYouScreen
     private static final int FIELD_MAX_LINES = 4;
     /** A label of an action tile in a row: two lines at most, no word broken. */
     static final int TILE_LINES = 2;
-    /** The opening quote before the status, the one of the direction of the interface. */
-    private static final String QUOTE_LTR = "“";
-    private static final String QUOTE_RTL = "”";
 
     /** What a field hands over when its editing ends. */
     private interface Commit
@@ -108,13 +105,12 @@ final class AirYouScreen
     private final LinearLayout column;
     private final Actions actions;
     private final AirTileView photo;
-    private final View photoDot;
     private final TextView photoNote;
     private final EditText nameField;
     /** KHANDAQ (docs/NAMES.md §3.3): the error of the name, under its field; the check of what is typed. */
     private final TextView nameError;
     private final OwnNameField nameCheck;
-    /** The state of our node in words, in the pill under the name after its dot. */
+    /** The state of our node in words, under the name after its dot. */
     private final TextView presence;
     private final View presenceDot;
     private final LinearLayout presenceButton;
@@ -161,19 +157,17 @@ final class AirYouScreen
         column.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int pad16 = res.getDimensionPixelSize(R.dimen.kq_space_16);
 
-        // 1. Who you are: the photo with the state of your node at its corner, the name, the state in words.
+        // 1. Who you are (redesign v2, the kit's profile): the photo in the kit's corners with the camera that changes
+        // it at its corner, the name, the state of your node in words after its dot, your status line.
         photo = new AirTileView(context);
-        photo.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
         photo.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
         final FrameLayout photoButton = new FrameLayout(context);
         final int photoSide = res.getDimensionPixelSize(R.dimen.kq_size_avatar_large);
-        photoButton.addView(photo, new FrameLayout.LayoutParams(photoSide, photoSide));
-        photoButton.setForeground(context.getDrawable(R.drawable.air_fg_press_veil_sheet));
-        photoDot = new View(context);
-        photoDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int ring = res.getDimensionPixelSize(R.dimen.kq_size_icon_small)
-                         + 2 * res.getDimensionPixelSize(R.dimen.kq_stroke_focus);
-        photoButton.addView(photoDot, new FrameLayout.LayoutParams(ring, ring, Gravity.BOTTOM | Gravity.END));
+        photoButton.addView(photo, new FrameLayout.LayoutParams(photoSide, photoSide, Gravity.TOP | Gravity.START));
+        final int action = res.getDimensionPixelSize(R.dimen.air_photo_action);
+        photoButton.addView(AirScreenKit.photoAction(context, R.drawable.kq_ic_camera),
+                            new FrameLayout.LayoutParams(action, action, Gravity.BOTTOM | Gravity.END));
+        AirScreenKit.veilPhoto(photo, photoSide);
         photoButton.setClickable(true);
         photoButton.setFocusable(true);
         photoButton.setContentDescription(context.getString(R.string.air_you_photo) + ". "
@@ -183,9 +177,10 @@ final class AirYouScreen
             endPhotoNote();
             actions.changePhoto(hasPhoto);
         });
+        // The camera stands a little past the photo's corner, as on the first page.
+        final int past = res.getDimensionPixelSize(R.dimen.kq_space_4);
         final FrameLayout photoPlace = new FrameLayout(context);
-        photoPlace.addView(photoButton, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                                     ViewGroup.LayoutParams.WRAP_CONTENT,
+        photoPlace.addView(photoButton, new FrameLayout.LayoutParams(photoSide + past, photoSide + past,
                                                                      Gravity.CENTER_HORIZONTAL));
         // A name is not prose: no spell-check underlines and no word suggestions under it. The status
         // keeps them.
@@ -238,13 +233,20 @@ final class AirYouScreen
         presencePlace.addView(presenceButton, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      Gravity.CENTER_HORIZONTAL));
+        // The status a quiet line under the state of your node, centred, the pencil after it, as in the kit.
+        statusField.setTextColor(AirUi.color(context, R.color.kq_ink_2));
+        statusField.setGravity(Gravity.CENTER);
+        statusField.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        final HugRow statusRow = new HugRow(context, statusField,
+                                            editGlyph(R.string.air_you_edit_status, v -> editStatus()));
         // KHANDAQ (task 19C, CNT-11): your status for your contacts, as the desktop's Status menu has it, one row under
         // your status line; it opens the choice. Nothing sets Away by itself on a phone.
-        ownStatusRow = new AirSettingRow(context, context.getString(R.string.air_you_own_status), true);
+        ownStatusRow = new AirSettingRow(context, context.getString(R.string.air_you_own_status), true)
+                .icon(R.drawable.kq_ic_circle_dot);
         ownStatusRow.setOnClickListener(v -> actions.chooseStatus());
         bindOwnStatus(OwnStatus.chosen());
         final LinearLayout who = stack(context, photoPlace, photoNote, nameRow, nameError, presencePlace,
-                                       statusCard(pad16), AirScreenKit.plateOf(context, ownStatusRow));
+                                       statusRow, AirScreenKit.plateOf(context, ownStatusRow));
 
         // 2. The four actions. KHANDAQ (links, task 11): Share profile, Copy link, Copy ID; KHANDAQ (task 20, F1,
         // F2): Reset link, the one change of the antispam, its glyph in the danger colours.
@@ -363,6 +365,14 @@ final class AirYouScreen
         }
     }
 
+    /** The colour of the words of the state of your node: live while online, as the kit's profile; else ink-2. */
+    @ColorRes
+    static int wordsColor(final AirModel.NetworkState network)
+    {
+        return network == AirModel.NetworkState.DIRECT || network == AirModel.NetworkState.RELAY ? R.color.kq_live
+                                                                                                 : R.color.kq_ink_2;
+    }
+
     /** E21: why the photo did not change, under the photo in the danger colour. */
     void sayPhotoFailure(final CharSequence text)
     {
@@ -467,16 +477,17 @@ final class AirYouScreen
         shownPhotoName = title;
     }
 
-    /**
-     * KHANDAQ (task 20, D6, F5): the state of our own node in short words in the pill, its dot on the photo and in the
-     * pill in the colours of the "you" block, and how it is linked in Details (the Network screen's Link row).
-     */
     /** KHANDAQ (task 19C, CNT-11): the status the Status row shows. */
     void bindOwnStatus(final int status)
     {
         ownStatusRow.setValue(context.getString(OwnStatus.words(status)));
     }
 
+    /**
+     * KHANDAQ (task 20, D6, F5): the state of our own node in short words under the name, after its dot in the colours
+     * of the "you" block, the words in live while online (the kit's profile); how it is linked in Details (the Network
+     * screen's Link row).
+     */
     void bindNetwork(final AirModel.NetworkState network)
     {
         if (network == shownNetwork)
@@ -486,6 +497,7 @@ final class AirYouScreen
         shownNetwork = network;
         final int color = AirUi.color(context, dotColor(network));
         presence.setText(presenceOf(network));
+        presence.setTextColor(AirUi.color(context, wordsColor(network)));
         presenceButton.setContentDescription(presence.getText());
         connectionPart.setText(AirNetworkActivity.linkOf(network));
         ((View) connectionPart.getParent()).setContentDescription(
@@ -494,12 +506,6 @@ final class AirYouScreen
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(color);
         presenceDot.setBackground(dot);
-        final GradientDrawable ring = new GradientDrawable();
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(color);
-        ring.setStroke(context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_focus),
-                       AirUi.color(context, R.color.kq_bg));
-        photoDot.setBackground(ring);
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): a name that was not kept says why, at once. */
@@ -514,7 +520,7 @@ final class AirYouScreen
         edit(nameField);
     }
 
-    /** More, Edit status, the glyph and a tap on the card of the status. */
+    /** More, Edit status, and the glyph after the status line. */
     void editStatus()
     {
         edit(statusField);
@@ -633,13 +639,16 @@ final class AirYouScreen
         return input;
     }
 
-    /** The edit glyph after the name and the status: a button of a target's size around an icon-small glyph. */
+    /**
+     * The pencil after the name and the status (the kit's Edit glyph, ink-2): a button of a target's size around an
+     * icon-small glyph.
+     */
     private ImageView editGlyph(@StringRes final int said, final View.OnClickListener click)
     {
         final Resources res = context.getResources();
         final ImageView glyph = new ImageView(context);
-        glyph.setImageResource(R.drawable.kq_ic_edit);
-        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_3)));
+        glyph.setImageResource(R.drawable.kq_ic_pencil);
+        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_2)));
         glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
         final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
@@ -655,8 +664,9 @@ final class AirYouScreen
     }
 
     /**
-     * The state of our node in a pill under the name, its dot before the words: a button that opens the Network
-     * screen (F5). The dot is a view of its own, so it stands at the start in either direction.
+     * The state of our node under the name, its dot before the words, on no ground as the kit's profile has it: a
+     * button of a target's height that opens the Network screen (F5). The dot is a view of its own, so it stands at
+     * the start in either direction.
      */
     private LinearLayout presencePill(final View dot, final TextView words)
     {
@@ -671,42 +681,17 @@ final class AirYouScreen
         words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         pill.addView(words, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
-        final GradientDrawable ground = new GradientDrawable();
-        ground.setColor(AirUi.color(context, R.color.kq_sunken));
-        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
-        pill.setBackground(ground);
         pill.setForeground(context.getDrawable(R.drawable.air_fg_press_veil));
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_4);
         pill.setPaddingRelative(side, vertical, side, vertical);
-        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_chip));
+        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setClickable(true);
         pill.setFocusable(true);
         AirUi.markAsButton(pill);
         pill.setOnClickListener(v -> actions.openNetwork());
         return pill;
-    }
-
-    /** The status on a card of its own after an opening quote; a tap anywhere on it edits it. */
-    private LinearLayout statusCard(final int pad)
-    {
-        final LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setBackgroundResource(R.drawable.air_bg_plate);
-        card.setPaddingRelative(pad, pad / 2, pad / 2, pad / 2);
-        final TextView quote = AirScreenKit.text(context, R.style.TextAppearance_KQ_Display, R.color.kq_ink_3);
-        quote.setText(context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
-                      ? QUOTE_RTL : QUOTE_LTR);
-        quote.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        card.addView(quote, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.addView(statusField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(editGlyph(R.string.air_you_edit_status, v -> editStatus()),
-                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                   ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.setOnClickListener(v -> editStatus());
-        return card;
     }
 
     /** Details, a disclosure closed at first: the chevron turns when it opens the parts of the ID. */

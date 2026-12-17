@@ -337,7 +337,7 @@ public class AirYouScreenTest
         final int photo = build.indexOf("photo = new AirTileView(context);");
         final int name = build.indexOf("new HugRow(context, nameField,");
         final int presence = build.indexOf("presenceButton = presencePill(presenceDot, presence);");
-        final int status = build.indexOf("statusCard(pad16)");
+        final int status = build.indexOf("new HugRow(context, statusField,");
         final int share = build.indexOf("new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, false)");
         final int qr = build.indexOf("qrCard = new QrCard(context);");
         final int details = build.indexOf("detailsRow = detailsRow(detailsChevron);");
@@ -347,10 +347,44 @@ public class AirYouScreenTest
             assertTrue("element " + i, order[i] >= 0);
             assertTrue("element " + i, i == 0 || order[i - 1] < order[i]);
         }
-        // The photo at avatar-large with the radius sheet, the code at qr-compact (AirQrView's own side).
+        // The photo at avatar-large in the kit's corners, the code at qr-compact (AirQrView's own side).
         assertTrue(build.contains("getDimensionPixelSize(R.dimen.kq_size_avatar_large)"));
-        assertTrue(build.contains("photo.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));"));
+        assertFalse(build.contains("photo.setCornerRadius("));
         assertTrue(bare(code("AirQrView.java")).contains("side = res.getDimensionPixelSize(R.dimen.kq_size_qr_compact);"));
+    }
+
+    /**
+     * Redesign v2, the kit's profile: the camera at the photo's corner, the state of the node in words after its dot
+     * under the name, the status a quiet line with the pencil after it, the Status row with its glyph.
+     */
+    @Test
+    public void the_head_is_the_kit_s_photo_with_its_camera_the_state_in_words_and_the_status_line()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String build = body(screen, "AirYouScreen(final LinearLayout column, final Actions actions,");
+        assertTrue(build.contains("photoButton.addView(AirScreenKit.photoAction(context, R.drawable.kq_ic_camera),"));
+        assertTrue(build.contains("AirScreenKit.veilPhoto(photo, photoSide);"));
+        // The dot of the node is no longer on the photo: the camera is there; the dot stands before the words.
+        assertFalse(screen.contains("photoDot"));
+        assertTrue(body(screen, "void bindNetwork(final AirModel.NetworkState network)")
+                           .contains("presence.setTextColor(AirUi.color(context, wordsColor(network)));"));
+        assertEquals(R.color.kq_live, AirYouScreen.wordsColor(AirModel.NetworkState.DIRECT));
+        assertEquals(R.color.kq_live, AirYouScreen.wordsColor(AirModel.NetworkState.RELAY));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.CONNECTING));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.RESTRICTED));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.OFFLINE));
+        final String pill = body(screen, "private LinearLayout presencePill(final View dot, final TextView words)");
+        assertFalse("on no ground", pill.contains("setBackground("));
+        assertTrue("a target's height", pill.contains("pill.setMinimumHeight(res.getDimensionPixelSize("
+                                                      + "R.dimen.kq_size_target_android));"));
+        // The status line: no card, no quote; the pencil after it as after the name.
+        assertFalse(screen.contains("statusCard") || screen.contains("QUOTE_"));
+        assertTrue(build.contains("new HugRow(context, statusField, editGlyph(R.string.air_you_edit_status, "
+                                  + "v -> editStatus()));"));
+        assertTrue(build.contains("statusField.setTextColor(AirUi.color(context, R.color.kq_ink_2));"));
+        assertTrue(body(screen, "private ImageView editGlyph(@StringRes final int said,")
+                           .contains("glyph.setImageResource(R.drawable.kq_ic_pencil);"));
+        assertTrue(build.contains(".icon(R.drawable.kq_ic_circle_dot);"));
     }
 
     @Test

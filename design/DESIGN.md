@@ -1246,6 +1246,9 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   with the state of your node in short words: Online, Connecting (the Network screen's title, for a restricted
   network too) or Offline; how the node is linked stays off the first screen, in Details. The pill opens the
   Network screen, as the line under your name on Air does. A tap on the photo offers a new one or removing it.
+  On Android since the redesign v2 (the kit's profile) the photo has the kit's corners and the camera at its corner,
+  the dot stands only before the words, which are on no ground and in `live` while online, and the status is a quiet
+  line under them with the pencil after it.
 - **Name and status are edited where they stand.** At rest they carry no frame, only the `edit` glyph; a tap puts
   the caret in them and frames them. They save when editing ends (Done or a tap elsewhere), within the bytes Tox
   carries; an emptied name takes the old one back; a name the rules refuse stays in its field with its error.

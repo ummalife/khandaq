@@ -208,8 +208,7 @@ final class PushPreviewPeers
     /** This device has a push token: friends can wake it, and 190/02 and 190/03 are worth their packets. */
     private static boolean wakeable()
     {
-        HelperRelay.own_push_token_load();
-        return MainActivity.PREF__use_push_service && (TRIFAGlobals.global_notification_token != null);
+        return MainActivity.PREF__use_push_service && (HelperRelay.route_space_token() != null);
     }
 
     /** The presence hash of each group we are in and have our key of, the first 64, none twice. */

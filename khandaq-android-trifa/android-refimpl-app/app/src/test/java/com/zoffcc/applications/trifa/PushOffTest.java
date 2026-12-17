@@ -346,9 +346,16 @@ public class PushOffTest
                                               "static void send_pushurl_to_all_friends()"})
         {
             final String sends = body(friend, head);
-            assertTrue(head, sends.trim().startsWith("own_push_token_load();"));
+            // KHANDAQ (SEC-05, R2 A6): through the token of the space that registers push, which asks the levels.
+            assertTrue(head, sends.contains("HelperRelay.route_space_token()"));
+            assertFalse(head, sends.contains("global_notification_token"));
         }
         final String relay = java("HelperRelay.java");
+        final String spaceToken = body(relay, "static String route_space_token()");
+        assertTrue(spaceToken.contains("PushRoutes.secondRegisters()"));
+        assertTrue(spaceToken.contains("own_push_token_load();"));
+        assertTrue(java("PushRoutes.java").contains(
+                "Spaces.secondLive() && !PushOff.off && (MainActivity.PREF__notification_level != NotifyLevel.OFF)"));
         assertTrue(body(relay, "static void send_pushtoken_to_relay()").trim()
                                                                     .startsWith("own_push_token_load();"));
         assertTrue(body(relay, "static void own_push_token_load()")

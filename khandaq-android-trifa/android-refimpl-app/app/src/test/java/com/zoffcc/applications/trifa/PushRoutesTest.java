@@ -23,6 +23,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -382,18 +383,44 @@ public class PushRoutesTest
         assertEquals(ROUTE_TWO, HelperGeneric.get_g_opts(PushRoutes.KEY_ROUTE));
     }
 
-    @Test
-    public void theSecondSpaceAsksTheRelayForNothingAndGivesNoAddress() throws Exception
+    /** Runs {@code body} in a second space of the test's own, at the second space's level {@code level}. */
+    private void inSecondSpace(final int level, final ThrowingRunnable body) throws Exception
     {
         final boolean keptSpaces = Spaces.spacesOn;
+        final int keptLevel = MainActivity.PREF__notification_level;
         Spaces.spacesOn = true;
         Spaces.run(new Spaces.Live("0f1e2d3c4b5a69788796a5b4c3d2e1f0", "secret",
                                    new SpacePreferencesTest.MemoryStore()));
+        MainActivity.PREF__notification_level = level;
         try
         {
             assertTrue(Spaces.secondLive());
             PushRoutes.resetForTests();
+            body.run();
+        }
+        finally
+        {
+            Spaces.runMain();
+            Spaces.spacesOn = keptSpaces;
+            MainActivity.PREF__notification_level = keptLevel;
+        }
+    }
+
+    private interface ThrowingRunnable
+    {
+        void run() throws Exception;
+    }
+
+    /** A token of the shape FCM gives, as the second space takes one (HelperRelay.apply_notification_token_auto). */
+    private static final String DEVICE_TOKEN = "dGVzdC10b2tlbi1zZWNvbmQ:APA91bH" + "x".repeat(140);
+    private static final String FRIEND_TWO = "AA00000000000000000000000000000000000000000000000000000000000002";
+
+    @Test
+    public void theSecondSpaceAtOffAsksTheRelayForNothingAndGivesNoAddress() throws Exception
+    {
+        inSecondSpace(NotifyLevel.OFF, () -> {
             PushRoutes.started();
+            HelperRelay.apply_notification_token_auto(DEVICE_TOKEN);
             PushRoutes.friendOnline(7, FRIEND);
             PushRoutes.ability(FRIEND, true);
             settle();
@@ -402,12 +429,75 @@ public class PushRoutesTest
             assertEquals(Collections.emptyList(), given);
             assertEquals(PushRoutes.Give.NONE, PushRoutes.choiceFor(FRIEND));
             assertNull(PushRoutes.routeAddress());
-        }
-        finally
-        {
-            Spaces.runMain();
-            Spaces.spacesOn = keptSpaces;
-        }
+            assertNull(HelperRelay.route_space_token());
+        });
+    }
+
+    @Test
+    public void theSecondSpaceGivesItsRouteAddressOnlyAndNeverTheToken() throws Exception
+    {
+        inSecondSpace(NotifyLevel.NORMAL, () -> {
+            answers.add(200);
+            PushRoutes.started();
+            HelperRelay.apply_notification_token_auto(DEVICE_TOKEN);
+            PushRoutes.friendOnline(7, FRIEND);
+            PushRoutes.ability(FRIEND, true);
+            PushRoutes.friendOnline(8, FRIEND_TWO);
+            settle();
+            assertEquals(Arrays.asList("new"), calls);
+            assertEquals(Arrays.asList(FRIEND + ":ROUTE"), given);
+            assertEquals(PushRoutes.Give.ROUTE, PushRoutes.choiceFor(FRIEND));
+            assertNotNull(PushRoutes.routeAddress());
+            // A friend that says nothing, once its 10 s passed, and one whose request failed: no token address ever.
+            now.addAndGet(PushRoutes.ABILITY_WAIT_MS);
+            PushRoutes.endWaits();
+            settle();
+            assertEquals(PushRoutes.Give.NONE, PushRoutes.choiceFor(FRIEND_TWO));
+            assertEquals(Arrays.asList(FRIEND + ":ROUTE"), given);
+            // The device's token went nowhere the main space's goes: not its token, not its database.
+            assertFalse(DEVICE_TOKEN.equals(TRIFAGlobals.global_notification_token));
+            assertFalse(DEVICE_TOKEN.equals(HelperGeneric.get_g_opts(TRIFAGlobals.NOTIFICATION_TOKEN_DB_KEY)));
+        });
+    }
+
+    @Test
+    public void theSecondSpaceAtOffRevokesItsRouteIdAndOutOfOffAsksAnew() throws Exception
+    {
+        inSecondSpace(NotifyLevel.NORMAL, () -> {
+            answers.addAll(Arrays.asList(200, 200, 200));
+            PushRoutes.started();
+            HelperRelay.apply_notification_token_auto(DEVICE_TOKEN);
+            settle();
+            assertEquals(Arrays.asList("new"), calls);
+
+            MainActivity.PREF__notification_level = NotifyLevel.OFF;
+            assertFalse(PushRoutes.secondLevelChanged());
+            settle();
+            assertEquals(Arrays.asList("new", "revoke"), calls);
+            assertNull(PushRoutes.routeAddress());
+
+            MainActivity.PREF__notification_level = NotifyLevel.NO_TEXT;
+            assertFalse(PushRoutes.secondLevelChanged());
+            settle();
+            assertEquals(Arrays.asList("new", "revoke", "new"), calls);
+            assertNotNull(PushRoutes.routeAddress());
+        });
+    }
+
+    @Test
+    public void theMainSpaceAtOffClosesTheSecondSpacesRegistration() throws Exception
+    {
+        PushOff.off = true;
+        inSecondSpace(NotifyLevel.NORMAL, () -> {
+            PushRoutes.started();
+            HelperRelay.apply_notification_token_auto(DEVICE_TOKEN);
+            PushRoutes.friendOnline(7, FRIEND);
+            PushRoutes.ability(FRIEND, true);
+            settle();
+            assertEquals(Collections.emptyList(), calls);
+            assertEquals(PushRoutes.Give.NONE, PushRoutes.choiceFor(FRIEND));
+            assertNull(HelperRelay.route_space_token());
+        });
     }
 
     @Test

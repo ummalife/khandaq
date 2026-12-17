@@ -161,6 +161,11 @@ public final class PushOff
     {
         if (Spaces.secondLive())
         {
+            // KHANDAQ (SEC-05, R2 A6): the second space's own level: Off revokes its route id, leaving it asks again.
+            if (PushRoutes.secondLevelChanged())
+            {
+                org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(context);
+            }
             return;
         }
         final boolean now = mainLevelOff(context);

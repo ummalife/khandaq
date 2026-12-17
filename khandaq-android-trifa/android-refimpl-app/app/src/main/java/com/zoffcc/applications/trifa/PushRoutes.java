@@ -9,7 +9,6 @@ import org.khandaq.messenger.WakeAddress;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -35,8 +34,9 @@ import java.util.regex.Pattern;
  * {@link #addressChoice}, {@link Giving} and {@link Keeper}, and held to its vectors (PushRoutesVectorsTest). The rest
  * runs them for the profile open now: what it keeps is in its database ({@code wakesRoute} of each friend, the route
  * capability, the route id and when it was made, the token it was made for as a hash), which no backup carries, and
- * neither the route capability nor the route id is ever logged. The second space keeps its own and asks the relay for
- * nothing until it registers push (A6): it gives no address.
+ * neither the route capability nor the route id is ever logged. The second space keeps its own (A6): while neither
+ * its level nor the main space's is Off it registers push with the device's token, asks for a route id of its own and
+ * gives a route address only, to a friend that wakes one.
  */
 final class PushRoutes
 {
@@ -692,11 +692,34 @@ final class PushRoutes
     /** The clock of the waits and of a route id's age. */
     static java.util.function.LongSupplier clock = System::currentTimeMillis;
 
+    /** The token the open space registers push with (HelperRelay.route_space_token). */
     private static String currentToken()
     {
-        HelperRelay.own_push_token_load();
-        final String token = TRIFAGlobals.global_notification_token;
+        final String token = HelperRelay.route_space_token();
         return ((token == null) || token.isEmpty()) ? null : token;
+    }
+
+    /** KHANDAQ (SEC-05, R2 A6): the second space runs, and neither its level nor the main space's is Off. */
+    static boolean secondRegisters()
+    {
+        return Spaces.secondLive() && !PushOff.off && (MainActivity.PREF__notification_level != NotifyLevel.OFF);
+    }
+
+    /**
+     * The second space's own level was set (PushOff.settingsChanged in its process): at Off no address goes and its
+     * route id is revoked; out of Off it gives its route address again, with a new route id. Says whether a token is
+     * wanted.
+     */
+    static boolean secondLevelChanged()
+    {
+        if (!secondRegisters())
+        {
+            levelOff();
+            return false;
+        }
+        levelOn();
+        tokenChanged();
+        return currentToken() == null;
     }
 
     /** The space's route capability, made once (32 random bytes, base64url), given to nobody. */
@@ -771,7 +794,7 @@ final class PushRoutes
             if (giving == null)
             {
                 final boolean second = Spaces.secondLive();
-                giving = new Giving(second, !second && PushOff.off, false, false, loadFriends(),
+                giving = new Giving(second, second ? !secondRegisters() : PushOff.off, false, false, loadFriends(),
                                     (friend, what) -> run(STATE, () -> sink.give(friend, what)));
             }
             return giving;
@@ -784,8 +807,10 @@ final class PushRoutes
         if (keeper == null)
         {
             final Keeper kept = new Keeper(Spaces.secondLive());
-            kept.off = !kept.second && PushOff.off;
-            final String token = kept.second ? null : currentToken();
+            // KHANDAQ (R2 A6): the second space's own level, and the main space's, which closes it too (P6).
+            kept.off = kept.second ? (MainActivity.PREF__notification_level == NotifyLevel.OFF) : PushOff.off;
+            kept.mainOff = kept.second && PushOff.off;
+            final String token = currentToken();
             kept.token = token != null;
             final String route = HelperGeneric.get_g_opts(KEY_ROUTE);
             if ((token != null) && (route != null) && ROUTE_ID.matcher(route).matches()
@@ -881,7 +906,7 @@ final class PushRoutes
     {
         run(RELAY, () -> {
             final Keeper kept = keeper();
-            final String token = kept.second ? null : currentToken();
+            final String token = currentToken();
             change.accept(kept);
             if (kept.held() && !kept.route.equals(givenRoute))
             {
@@ -890,8 +915,7 @@ final class PushRoutes
                 heldRoute = kept.route;
                 run(STATE, () -> giving().route());
             }
-            final List<Call> calls = kept.second ? Collections.<Call>emptyList()
-                                                 : kept.check(clock.getAsLong(), relay);
+            final List<Call> calls = kept.check(clock.getAsLong(), relay);
             saveKeeper(kept, token);
             for (final Call call : calls)
             {
@@ -903,7 +927,7 @@ final class PushRoutes
             {
                 last = (told(call) != null) ? told(call) : last;
             }
-            final boolean sameToken = kept.second || tokenHash(token).equals(tokenHash(currentToken()));
+            final boolean sameToken = tokenHash(token).equals(tokenHash(currentToken()));
             if (kept.held())
             {
                 if (sameToken && !kept.route.equals(givenRoute))

@@ -37,19 +37,36 @@ public class SpaceNotificationsWiringTest
                            .startsWith("{if(Spaces.secondLive()){returnSpaceNotifications.channel("));
     }
 
+    /**
+     * KHANDAQ (SEC-05, R2 A6): the second space registers push by route ids only. It keeps no token (none in its
+     * database, none for a relay of its own, no token address); it holds the device's in memory while neither its
+     * level nor the main space's is Off, for its route id and its contacts' capabilities, and Firebase starts for it
+     * then; a registration challenge goes to its own request.
+     */
     @Test
-    public void the_second_space_registers_no_push()
+    public void the_second_space_registers_push_by_route_ids_only()
     {
         final String relay = code(JAVA + "HelperRelay.java");
         assertTrue(body(relay, "staticvoidown_push_token_load()").startsWith(
                 "{if(Spaces.secondLive()||PushOff.off){"
                 + "TRIFAGlobals.global_notification_token=null;return;}"));
         assertTrue(body(relay, "publicstaticvoidapply_notification_token_auto(").startsWith(
-                "{if(Spaces.secondLive()||PushOff.off){return;}"));
+                "{if(Spaces.secondLive()){finalStringnormalized=PushUrlValidator.normalizeOwnToken(token);"
+                + "if((normalized!=null)&&PushRoutes.secondRegisters()&&!normalized.equals(second_space_token))"
+                + "{second_space_token=normalized;PushRoutes.tokenChanged();}return;}if(PushOff.off){return;}"));
+        assertTrue(body(relay, "staticStringroute_space_token()").equals(
+                "{if(Spaces.secondLive()){returnPushRoutes.secondRegisters()?second_space_token:null;}"
+                + "own_push_token_load();returnTRIFAGlobals.global_notification_token;}"));
+        assertTrue(body(relay, "staticvoidsend_pushtoken_to_relay()").startsWith("{own_push_token_load();"));
         assertTrue(body(code(JAVA + "MainApplication.java"), "publicvoidonCreate()").contains(
-                "if(!Spaces.secondLive()){org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);}"));
+                "if(!Spaces.secondLive()||PushRoutes.secondRegisters()){"
+                + "org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);}"));
         assertTrue(code(KQ + "KhandaqFirebaseMessagingService.java").contains(
-                "if(com.zoffcc.applications.trifa.SpaceNotifications.secondSpaceRuns()){if(data==null||!data.containsKey(\"khandaq_reg_nonce\")){com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);}return;}"));
+                "if(com.zoffcc.applications.trifa.SpaceNotifications.secondSpaceRuns()){"
+                + "if(data!=null&&data.containsKey(\"khandaq_reg_nonce\")){"
+                + "com.zoffcc.applications.trifa.KhandaqPushCapability.onRegistrationNonce("
+                + "data.get(\"khandaq_reg_cid\"),data.get(\"khandaq_reg_nonce\"));return;}"
+                + "com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);return;}"));
     }
 
     @Test

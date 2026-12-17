@@ -491,5 +491,13 @@ the token (`KhandaqPushCapability.challengeFor`), on a thread of its own and thr
 and with each new token; it is refreshed after 30 days and revoked at Off (`PushOff`). What it keeps (each friend's
 `wakesRoute`, the route capability, the route id and when it was made, a hash of the token it names) is in the
 profile's database, which no backup carries; neither the route capability nor the route id is logged
-(`PushRoutesTest`). The second space gives no address and asks the relay for nothing until it registers push, and P9
-waits for it too.
+(`PushRoutesTest`).
+
+R2 in the second space (A6, 17 December 2026): while neither its level nor the main space's is Off
+(`PushRoutes.secondRegisters`), the second space registers push by route ids only. Firebase starts for it, and it holds
+the device's token in memory (`HelperRelay.route_space_token`): never in its database, never sent to a relay of its own,
+never in an address. It asks for a route id of its own with a route capability of its own and its contacts'
+capabilities with the same challenge, which the FCM service now hands to the second space's request in place of
+dropping it. Packet 181 carries its route address to a friend that wakes one and nothing to any other (P4). Its level
+set to Off revokes its route id, and leaving Off asks for a new one (`PushRoutes.secondLevelChanged`); the main space at
+Off closes it too (P6). A wake that comes while it runs is placed by P9 (A6b).

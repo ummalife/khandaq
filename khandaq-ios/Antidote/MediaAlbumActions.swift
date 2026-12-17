@@ -87,7 +87,29 @@ enum MediaAlbumActions {
     /// Save all: the system's sheet with every item that is here (Save N Images, Save to Files, another app), as the
     /// viewer saves the one it shows.
     static func presentSaveAll(tiles: [MediaAlbumTileModel], from controller: UIViewController, sourceView: UIView) {
-        let paths = tiles.compactMap { $0.path }.filter { FileManager.default.fileExists(atPath: $0) }
+        presentSave(paths: tiles.compactMap { $0.path }, from: controller, sourceView: sourceView)
+    }
+
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.2): Save to phone of a photo or a video alone,
+    /// asked first as a file's Save is on Android (a copy outside Khandaq is not encrypted), then the sheet of Save all
+    /// with the one item.
+    static func presentSaveToPhone(path: String, from controller: UIViewController, sourceView: UIView) {
+        let question = AirConfirm.sheet(title: String(localized: "air_file_export_title"),
+                                        message: String(localized: "air_file_export_message"),
+                                        verb: String(localized: "air_file_export_action"),
+                                        style: .default,
+                                        source: sourceView) { [weak controller, weak sourceView] in
+            guard let controller = controller else {
+                return
+            }
+            presentSave(paths: [path], from: controller, sourceView: sourceView ?? controller.view)
+        }
+        controller.present(question, animated: true, completion: nil)
+    }
+
+    /// The system's sheet with each of `paths` that is here (Save N Images, Save to Files, another app).
+    private static func presentSave(paths candidates: [String], from controller: UIViewController, sourceView: UIView) {
+        let paths = candidates.filter { FileManager.default.fileExists(atPath: $0) }
         // KHANDAQ (task 18, I8; DESIGN-spaces.md F12): the files of the open second space go from copies made now and
         // removed with the sheet.
         let urls = paths.compactMap { SpaceMedia.openCopy($0, holder: nil) }.map { URL(fileURLWithPath: $0) }

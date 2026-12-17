@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Hifadhi kwenye Ujumbe Uliohifadhiwa";
 
 "air_msg_saved_to_saved" = "Imehifadhiwa kwenye Ujumbe Uliohifadhiwa";
+"air_file_save" = "Hifadhi kwenye simu";
+"air_file_export_title" = "Ungependa kuhifadhi nakala kwenye simu?";
+"air_file_export_message" = "Nakala huhifadhiwa nje ya Khandaq na haijasimbwa.";
+"air_file_export_action" = "Hifadhi";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Weka nenosiri lako";

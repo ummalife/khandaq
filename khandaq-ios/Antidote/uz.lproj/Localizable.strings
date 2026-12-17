@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "«Saqlangan xabarlar»ga saqlash";
 
 "air_msg_saved_to_saved" = "«Saqlangan xabarlar»ga saqlandi";
+"air_file_save" = "Telefonga saqlash";
+"air_file_export_title" = "Nusxa telefonga saqlansinmi?";
+"air_file_export_message" = "Nusxa Khandaq’dan tashqarida saqlanadi va shifrlanmaydi.";
+"air_file_export_action" = "Saqlash";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolingizni kiriting";

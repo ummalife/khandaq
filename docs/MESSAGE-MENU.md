@@ -363,8 +363,10 @@ the desktop and test_airmessagemenu leaves it out of what it expects (`Air::mess
 
 Version 3, Save to phone (2.1 item 10, 2.2): the phones only (main, 17.12.2026): Android with this version
 (`AirMessageMenu.Item.SAVE_TO_PHONE`, the fact `pictureHere`, the menu's `MediaAlbumActions.saveOne` after the
-question of a file's Save; the 36 cases in MessageMenuVectorsTest); iOS next (dsg-ios-chat): until then the vectors
-name the item in `pending` for iOS. The desktop has its Save in the bubble of a file and is not asked for this item:
+question of a file's Save; the 36 cases in MessageMenuVectorsTest); iOS since 17.12.2026
+(`ChatMessageMenuItem.saveToPhone`, the fact `isPicture`, `MediaAlbumActions.presentSaveToPhone`: the same question in
+Android's words, then the sheet of Save all with the one item; the 36 cases in MessageMenuVectorsTests), and `pending`
+no longer names iOS. The desktop has its Save in the bubble of a file and is not asked for this item:
 `pending` names it for the desktop too, so its test expects what it expected. The fact `picture` marks a file the chat
 draws as a picture (a video); a client that does not read it ignores it.
 

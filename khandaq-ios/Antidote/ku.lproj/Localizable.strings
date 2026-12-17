@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Di «Peyamên tomarkirî» de tomar bike";
 
 "air_msg_saved_to_saved" = "Di «Peyamên tomarkirî» de hate tomarkirin";
+"air_file_save" = "Li telefonê tomar bikin";
+"air_file_export_title" = "Kopiyekê li telefonê tomar bikin?";
+"air_file_export_message" = "Kopî li derveyî Khandaq tê hilanîn û ne şîfrekirî ye.";
+"air_file_export_action" = "Tomar bikin";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Şîfreya xwe binivîsin";

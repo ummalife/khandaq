@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاش";
 
 "air_msg_saved_to_saved" = "«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاندى";
+"air_file_save" = "تېلېفونغا ساقلاش";
+"air_file_export_title" = "تېلېفونغا نۇسخىسىنى ساقلامسىز؟";
+"air_file_export_message" = "نۇسخا Khandaq نىڭ سىرتىدا ساقلىنىدۇ ۋە شىفىرلانمايدۇ.";
+"air_file_export_action" = "ساقلاش";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "پارولىڭىزنى كىرگۈزۈڭ";

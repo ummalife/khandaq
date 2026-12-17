@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "«Сақталған хабарлар» бөліміне сақтау";
 
 "air_msg_saved_to_saved" = "«Сақталған хабарлар» бөліміне сақталды";
+"air_file_save" = "Телефонға сақтау";
+"air_file_export_title" = "Көшірмесі телефонға сақталсын ба?";
+"air_file_export_message" = "Көшірме Khandaq-тан тыс сақталады және шифрланбайды.";
+"air_file_export_action" = "Сақтау";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Құпиясөзіңізді енгізіңіз";

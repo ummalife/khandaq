@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Bewaren in Bewaarde berichten";
 
 "air_msg_saved_to_saved" = "Bewaard in Bewaarde berichten";
+"air_file_save" = "Op de telefoon opslaan";
+"air_file_export_title" = "Een kopie op de telefoon opslaan?";
+"air_file_export_message" = "De kopie staat buiten Khandaq en is niet versleuteld.";
+"air_file_export_action" = "Opslaan";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Voer je wachtwoord in";

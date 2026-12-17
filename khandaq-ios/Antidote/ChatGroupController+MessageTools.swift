@@ -958,6 +958,8 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
         facts.isFile = message.messageFile != nil
         facts.isHere = ChatMessageMenu.isHere(message)
+        // KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a photo or a video that is here goes to the phone.
+        facts.isPicture = ChatMessageMenu.isPicture(message)
         // KHANDAQ (0.2.57, SPEC-community item 5): a message or a file someone else sent can be reported.
         facts.canReport = !message.isOutgoing()
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
@@ -1026,6 +1028,13 @@ extension ChatGroupController: ChatMovableDateCellDelegate {
                     let picked = MessageForwarder.picked(message, caption: self.pictureCaption(of: message),
                                                          line: self.lineLog.line(of: message))
                     MessageForwarder.saveToSaved([picked], from: self)
+                case .saveToPhone:
+                    // KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.2): a photo or a video alone.
+                    guard !message.isInvalidated, album == nil, let path = message.messageFile?.filePath() else {
+                        return
+                    }
+                    let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
+                    MediaAlbumActions.presentSaveToPhone(path: path, from: self, sourceView: source)
                 case .delete:
                     let source: UIView = self.tableView.cellForRow(at: indexPath) ?? self.tableView
                     if let album = album {

@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Зберегти в «Збережені повідомлення»";
 
 "air_msg_saved_to_saved" = "Збережено в «Збережені повідомлення»";
+"air_file_save" = "Зберегти на телефон";
+"air_file_export_title" = "Зберегти копію на телефон?";
+"air_file_export_message" = "Копія зберігається поза Khandaq і не зашифрована.";
+"air_file_export_action" = "Зберегти";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Введіть пароль";

@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "“Saklanan habarlar” bölümine sakla";
 
 "air_msg_saved_to_saved" = "“Saklanan habarlar” bölümine saklandy";
+"air_file_save" = "Telefonda ýatda sakla";
+"air_file_export_title" = "Nusgasy telefonda ýatda saklansynmy?";
+"air_file_export_message" = "Nusga Khandaq-dan daşarda saklanýar we şifrlenmeýär.";
+"air_file_export_action" = "Ýatda sakla";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolyňyzy giriziň";

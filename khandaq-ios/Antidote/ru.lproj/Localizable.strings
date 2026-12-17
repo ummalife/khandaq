@@ -1770,6 +1770,10 @@
 "air_forward_files_away" = "Файлы, которых ещё нет на этом устройстве, переслать нельзя";
 "air_msg_save_to_saved" = "В Избранное";
 "air_msg_saved_to_saved" = "Сохранено в «Избранное»";
+"air_file_save" = "Сохранить на телефон";
+"air_file_export_title" = "Сохранить копию на телефон?";
+"air_file_export_message" = "Копия хранится вне Khandaq и не зашифрована.";
+"air_file_export_action" = "Сохранить";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Введите пароль";

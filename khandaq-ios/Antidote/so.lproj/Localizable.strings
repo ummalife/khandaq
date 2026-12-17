@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Ku keydi “Fariimaha la keydiyay”";
 
 "air_msg_saved_to_saved" = "Waxaa lagu keydiyay “Fariimaha la keydiyay”";
+"air_file_save" = "Ku keydi taleefanka";
+"air_file_export_title" = "Ma ku keydisaa nuqul taleefanka?";
+"air_file_export_message" = "Nuqulka waxaa lagu hayaa Khandaq dibaddiisa, mana sireysna.";
+"air_file_export_action" = "Keydi";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Geli erayga sirta ah";

@@ -25,9 +25,6 @@
   "desktop": [
    "saveToSaved",
    "saveToPhone"
-  ],
-  "ios": [
-   "saveToPhone"
   ]
  },
  "footerStates": [

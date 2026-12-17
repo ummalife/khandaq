@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "「保存済みメッセージ」に保存";
 
 "air_msg_saved_to_saved" = "「保存済みメッセージ」に保存しました";
+"air_file_save" = "スマートフォンに保存";
+"air_file_export_title" = "スマートフォンにコピーを保存しますか？";
+"air_file_export_message" = "コピーはKhandaqの外に保存され、暗号化されません。";
+"air_file_export_action" = "保存";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "パスワードを入力してください";

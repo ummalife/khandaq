@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Ба «Паёмҳои захирашуда» захира кардан";
 
 "air_msg_saved_to_saved" = "Ба «Паёмҳои захирашуда» захира шуд";
+"air_file_save" = "Захира дар телефон";
+"air_file_export_title" = "Нусха дар телефон захира карда шавад?";
+"air_file_export_message" = "Нусха берун аз Khandaq нигоҳ дошта мешавад ва рамзгузорӣ нашудааст.";
+"air_file_export_action" = "Захира кардан";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Пароли худро ворид кунед";

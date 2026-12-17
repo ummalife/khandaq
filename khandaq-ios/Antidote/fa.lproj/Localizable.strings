@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "ذخیره در «پیام‌های ذخیره‌شده»";
 
 "air_msg_saved_to_saved" = "در «پیام‌های ذخیره‌شده» ذخیره شد";
+"air_file_save" = "ذخیره در گوشی";
+"air_file_export_title" = "یک نسخه در گوشی ذخیره شود؟";
+"air_file_export_message" = "این نسخه بیرون از Khandaq نگه داشته می‌شود و رمزگذاری نشده است.";
+"air_file_export_action" = "ذخیره";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "رمز عبور خود را وارد کنید";

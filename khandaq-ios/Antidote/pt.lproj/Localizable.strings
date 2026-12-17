@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Salvar em “Mensagens salvas”";
 
 "air_msg_saved_to_saved" = "Salvo em “Mensagens salvas”";
+"air_file_save" = "Salvar no celular";
+"air_file_export_title" = "Salvar uma cópia no celular?";
+"air_file_export_message" = "A cópia fica fora do Khandaq e não é criptografada.";
+"air_file_export_action" = "Salvar";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Digite sua senha";

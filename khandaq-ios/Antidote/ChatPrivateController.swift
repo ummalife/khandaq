@@ -2283,6 +2283,16 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
                                                               line: lineLog.line(of: message))], from: self)
     }
 
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.2): Save to phone of the photo or the video of
+    /// `cell`: asked first, then into the gallery as Save all does.
+    func saveToPhonePressed(_ cell: ChatMovableDateCell) {
+        guard let message = drawnEntry(of: cell)?.message, !message.isInvalidated,
+              let path = message.messageFile?.filePath() else {
+            return
+        }
+        MediaAlbumActions.presentSaveToPhone(path: path, from: self, sourceView: cell)
+    }
+
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
     func chatMovableDateCellPinPressed(_ cell: ChatMovableDateCell) {
         // KHANDAQ (TF 143033): the message the row was drawn with, found again by its id; nothing once it is gone.
@@ -2740,6 +2750,8 @@ extension ChatPrivateController {
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
         facts.isFile = message.messageFile != nil
         facts.isHere = ChatMessageMenu.isHere(message)
+        // KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a photo or a video that is here goes to the phone.
+        facts.isPicture = ChatMessageMenu.isPicture(message)
         // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): no Save to Saved Messages where the message is kept.
         facts.inSavedMessages = chat.isSavedMessages
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
@@ -2787,6 +2799,8 @@ extension ChatPrivateController {
                     self.chatMovableDateCellForwardPressed(cell)
                 case .saveToSaved:
                     self.saveToSavedPressed(cell)
+                case .saveToPhone:
+                    self.saveToPhonePressed(cell)
                 case .delete:
                     self.chatMovableDateCellDeletePressed(cell)
                 case .report:

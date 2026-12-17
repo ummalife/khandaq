@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "«ساتل شوي پیغامونه» ته خوندي کړئ";
 
 "air_msg_saved_to_saved" = "«ساتل شوي پیغامونه» ته خوندي شو";
+"air_file_save" = "په تلیفون کې خوندي کول";
+"air_file_export_title" = "یوه کاپي په تلیفون کې خوندي شي؟";
+"air_file_export_message" = "کاپي له Khandaq بهر ساتل کېږي او کوډ شوې نه ده.";
+"air_file_export_action" = "خوندي کول";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "خپل پاسورډ ولیکئ";

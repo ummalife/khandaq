@@ -708,7 +708,8 @@ extension GroupPeerPrivateController {
                     if let groups = self.submanagerGroups {
                         GroupReport(chat: self.chat, message: message, groups: groups).present(from: self)
                     }
-                case .edit, .select, .copyCaption, .downloadAll, .showAll, .saveAll, .sendAgain, .cancelSending:
+                case .edit, .select, .saveToPhone, .copyCaption, .downloadAll, .showAll, .saveAll, .sendAgain,
+                     .cancelSending:
                     break
             }
         }

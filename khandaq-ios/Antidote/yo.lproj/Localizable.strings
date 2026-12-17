@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
 
 "air_msg_saved_to_saved" = "A ti fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”";
+"air_file_save" = "Fi pamọ́ sórí fóònù";
+"air_file_export_title" = "Fi ẹ̀dà kan pamọ́ sórí fóònù?";
+"air_file_export_message" = "A ń tọ́jú ẹ̀dà náà lóde Khandaq, a kò sì pàrokò rẹ̀.";
+"air_file_export_action" = "Fi pamọ́";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Ẹ tẹ ọ̀rọ̀ aṣínà yín";

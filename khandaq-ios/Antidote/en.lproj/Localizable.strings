@@ -1773,6 +1773,10 @@
 /* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
 "air_msg_save_to_saved" = "Save to Saved Messages";
 "air_msg_saved_to_saved" = "Saved to Saved Messages";
+"air_file_save" = "Save to the phone";
+"air_file_export_title" = "Save a copy to the phone?";
+"air_file_export_message" = "The copy is kept outside Khandaq and is not encrypted.";
+"air_file_export_action" = "Save";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Enter your password";

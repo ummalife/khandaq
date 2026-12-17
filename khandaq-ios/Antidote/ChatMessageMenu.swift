@@ -25,6 +25,9 @@ enum ChatMessageMenuItem: Equatable {
     /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.1, item 9): kept in Saved Messages at once,
     /// without the picker, where Forward is.
     case saveToSaved
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.1, item 10): a photo or a video alone that is
+    /// here, ours too, in any chat, into the phone's gallery the way Save all puts the items of an album there.
+    case saveToPhone
     case delete
     case report
     case select
@@ -61,6 +64,8 @@ enum ChatMessageMenuItem: Equatable {
                 return String(localized: "chat_forward_action")
             case .saveToSaved:
                 return String(localized: "air_msg_save_to_saved")
+            case .saveToPhone:
+                return String(localized: "air_file_save")
             case .delete:
                 return String(localized: "alert_delete")
             case .report:
@@ -105,6 +110,9 @@ enum ChatMessageMenuItem: Equatable {
                 return "arrowshape.turn.up.right"
             case .saveToSaved:
                 return "bookmark"
+            case .saveToPhone:
+                // As Save all, which puts an album there.
+                return "square.and.arrow.down"
             case .delete:
                 return "trash"
             case .report:
@@ -160,6 +168,9 @@ struct ChatMessageMenuFacts: Equatable {
     /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.4): the message is in Saved Messages, where Save
     /// to Saved Messages is not offered: it is kept there already.
     var inSavedMessages = false
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): the file is one the chat draws as a picture, a photo or a
+    /// video (ChatMessageMenu.isPicture); with `isHere` it gives Save to phone.
+    var isPicture = false
     /// KHANDAQ (media albums): the message is an album; nil for any other.
     var album: ChatMessageMenuAlbum?
 }
@@ -228,6 +239,11 @@ enum ChatMessageMenu {
                 items.append(.saveToSaved)
             }
         }
+        // KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.1, item 10): right after Save to Saved
+        // Messages, in Saved Messages too; an album keeps Save all.
+        if savesToPhone(facts) {
+            items.append(.saveToPhone)
+        }
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 8, choice 8): Download all (Show all in its place for the files of
         // Khandaq Community held until their tap), Save all, Send again, then Cancel sending.
         if let album = facts.album {
@@ -277,6 +293,20 @@ enum ChatMessageMenu {
 
     /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 1): whether all the bytes of `message` are on this device: a text
     /// always; a file of ours unless it was deleted from the disk; one of theirs once it came whole.
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): Save to phone, for a photo or a video alone that is here.
+    static func savesToPhone(_ facts: ChatMessageMenuFacts) -> Bool {
+        return facts.album == nil && facts.isFile && facts.isPicture && facts.isHere
+    }
+
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a file the chat draws as a picture, by its name as the log
+    /// draws it (VideoMessage.kindOfName): a photo or a video, a round one too; as Android's image/* or video/*.
+    static func isPicture(_ message: OCTMessageAbstract) -> Bool {
+        guard !message.isInvalidated, let name = message.messageFile?.fileName else {
+            return false
+        }
+        return [.photo, .video].contains(VideoMessage.kindOfName(name))
+    }
+
     static func isHere(_ message: OCTMessageAbstract) -> Bool {
         guard !message.isInvalidated, let file = message.messageFile else {
             return true

@@ -1754,6 +1754,10 @@
 "air_forward_files_away" = "尚未下载到此设备的文件无法转发";
 "air_msg_save_to_saved" = "保存到收藏夹";
 "air_msg_saved_to_saved" = "已保存到收藏夹";
+"air_file_save" = "保存到手机";
+"air_file_export_title" = "将副本保存到手机？";
+"air_file_export_message" = "副本存放在 Khandaq 之外，未加密。";
+"air_file_export_action" = "保存";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "输入密码";

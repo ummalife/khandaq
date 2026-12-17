@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "“سانبھے سنیہے” وچ سانبھو";
 
 "air_msg_saved_to_saved" = "“سانبھے سنیہے” وچ سانبھیا گیا";
+"air_file_save" = "فون اُتے سانبھو";
+"air_file_export_title" = "فون اُتے کاپی سانبھو؟";
+"air_file_export_message" = "کاپی Khandaq توں باہر رکھی جاندی اے تے انکرپٹ نہیں ہوندی۔";
+"air_file_export_action" = "سانبھو";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "اپݨا پاس ورڈ پاؤ";

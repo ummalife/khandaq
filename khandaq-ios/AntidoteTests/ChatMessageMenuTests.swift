@@ -249,6 +249,73 @@ final class ChatMessageMenuTests: XCTestCase {
         XCTAssertFalse(ChatMessageMenuItem.saveToSaved.isDestructive)
     }
 
+    // MARK: - Save to phone
+
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.1, item 10): a photo or a video alone that is
+    /// here has Save to phone right after Save to Saved Messages, ours too and in Saved Messages too; a picture not
+    /// here, a file that is no picture and an album (Save all) have none.
+    func testSaveToPhoneStandsRightAfterSaveToSavedForAPictureThatIsHere() {
+        var photo = ChatMessageMenuFacts()
+        photo.isFile = true
+        photo.isHere = true
+        photo.isPicture = true
+        photo.copied = .photo(path: "/tmp/photo.jpg")
+        XCTAssertEqual(ChatMessageMenu.items(for: photo),
+                       [.reply, .pin, .copyPhoto, .forward, .saveToSaved, .saveToPhone, .delete, .select])
+
+        var saved = photo
+        saved.inSavedMessages = true
+        XCTAssertEqual(ChatMessageMenu.items(for: saved),
+                       [.reply, .pin, .copyPhoto, .forward, .saveToPhone, .delete, .select], "in Saved Messages too")
+
+        var away = photo
+        away.isHere = false
+        away.copied = .nothing
+        XCTAssertFalse(ChatMessageMenu.items(for: away).contains(.saveToPhone), "a picture not here")
+
+        var file = photo
+        file.isPicture = false
+        file.copied = .nothing
+        XCTAssertFalse(ChatMessageMenu.items(for: file).contains(.saveToPhone), "a file that is no picture")
+
+        var album = photo
+        album.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canDownload: false, canShowAll: false,
+                                           canSendAgain: false, isHere: true, canCancelSending: false)
+        XCTAssertFalse(ChatMessageMenu.items(for: album).contains(.saveToPhone), "an album keeps Save all")
+        XCTAssertTrue(ChatMessageMenu.items(for: album).contains(.saveAll))
+    }
+
+    /// A picture is a photo or a video by the name the log draws it by, a round one too; a voice note and a file are
+    /// not.
+    func testAPictureIsAPhotoOrAVideoByItsName() throws {
+        XCTAssertTrue(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/a.jpg", name: "IMG_0001.jpg")))
+        XCTAssertTrue(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/a.mp4", name: "clip.mp4")))
+        XCTAssertFalse(ChatMessageMenu.isPicture(try fileMessage(path: "/tmp/a.pdf", name: "route-plan.pdf")))
+        XCTAssertFalse(ChatMessageMenu.isPicture(try textMessage("Salam")))
+    }
+
+    /// The item and its question say Android's words; the glyph is the one of Save all.
+    func testSaveToPhoneSaysItsWordsInEveryLanguageOfTheApp() {
+        let words: [String: String] = [
+            "en": "Save to the phone",
+            "ru": "\u{0421}\u{043E}\u{0445}\u{0440}\u{0430}\u{043D}\u{0438}\u{0442}\u{044C} \u{043D}\u{0430} "
+                + "\u{0442}\u{0435}\u{043B}\u{0435}\u{0444}\u{043E}\u{043D}",
+            "ar": "\u{062D}\u{0641}\u{0638} \u{0639}\u{0644}\u{0649} \u{0627}\u{0644}\u{0647}\u{0627}\u{062A}\u{0641}",
+            "zh": "\u{4FDD}\u{5B58}\u{5230}\u{624B}\u{673A}"]
+        for (code, expected) in words {
+            AppLanguage.set(code)
+            XCTAssertEqual(ChatMessageMenuItem.saveToPhone.title, expected, code)
+        }
+        AppLanguage.set("en")
+        XCTAssertEqual(String(localized: "air_file_export_title"), "Save a copy to the phone?")
+        XCTAssertEqual(String(localized: "air_file_export_message"),
+                       "The copy is kept outside Khandaq and is not encrypted.")
+        XCTAssertEqual(String(localized: "air_file_export_action"), "Save")
+        XCTAssertEqual(ChatMessageMenuItem.saveToPhone.glyph, ChatMessageMenuItem.saveAll.glyph)
+        XCTAssertNotNil(UIImage(systemName: ChatMessageMenuItem.saveToPhone.glyph), "no SF Symbol of the glyph")
+        XCTAssertFalse(ChatMessageMenuItem.saveToPhone.isDestructive)
+    }
+
     // MARK: - What Copy takes
 
     func testCopyTakesTheVisibleWordsOfAReply() throws {
@@ -548,9 +615,9 @@ final class ChatMessageMenuTests: XCTestCase {
         return message
     }
 
-    private func fileMessage(path: String) throws -> OCTMessageAbstract {
+    private func fileMessage(path: String, name: String = "photo.jpg") throws -> OCTMessageAbstract {
         let messageFile = try appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
-        messageFile.fileName = "photo.jpg"
+        messageFile.fileName = name
         messageFile.internalFilePath = path
         let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
         message.messageFile = messageFile
@@ -933,7 +1000,7 @@ final class MessageMenuVectorsTests: XCTestCase {
 
     func testEveryMenuCaseGivesItsItems() throws {
         let cases = try self.cases("menu")
-        XCTAssertGreaterThanOrEqual(cases.count, 33)
+        XCTAssertGreaterThanOrEqual(cases.count, 36)
         // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 6): the items `pending` names for iOS, which it
         // does not offer yet by a decision of section 7, are left out of what each case expects, and nothing else.
         let pending = try XCTUnwrap(vectors["pending"] as? [String: [String]], "the vectors have no pending")
@@ -964,6 +1031,8 @@ final class MessageMenuVectorsTests: XCTestCase {
             menu.canReport = chat == "group" && !ours
             menu.isFile = kind == "photo" || kind == "file"
             menu.isHere = here
+            // KHANDAQ (17.12.2026, version 3): a photo, or a file the chat draws as a picture (a video: "picture").
+            menu.isPicture = kind == "photo" || (kind == "file" && flag("picture"))
             menu.inSavedMessages = chat == "saved"
             if kind == "album" {
                 let album = facts["album"] as? [String: Bool] ?? [:]
@@ -1094,6 +1163,7 @@ final class MessageMenuVectorsTests: XCTestCase {
             case .translate: return "translate"
             case .forward: return "forward"
             case .saveToSaved: return "saveToSaved"
+            case .saveToPhone: return "saveToPhone"
             case .delete: return "delete"
             case .report: return "report"
             case .select: return "select"

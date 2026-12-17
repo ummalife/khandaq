@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "“محفوظ ڪيل پيغام” ۾ محفوظ ڪريو";
 
 "air_msg_saved_to_saved" = "“محفوظ ڪيل پيغام” ۾ محفوظ ٿي ويو";
+"air_file_save" = "فون تي محفوظ ڪريو";
+"air_file_export_title" = "فون تي ڪاپي محفوظ ڪريو؟";
+"air_file_export_message" = "ڪاپي Khandaq کان ٻاهر رکي وڃي ٿي ۽ انڪرپٽ ٿيل ناهي.";
+"air_file_export_action" = "محفوظ ڪريو";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "پنهنجو پاسورڊ لکو";

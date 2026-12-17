@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "Kayıtlı Mesajlar’a kaydet";
 
 "air_msg_saved_to_saved" = "Kayıtlı Mesajlar’a kaydedildi";
+"air_file_save" = "Telefona kaydet";
+"air_file_export_title" = "Telefona bir kopya kaydedilsin mi?";
+"air_file_export_message" = "Kopya Khandaq’ın dışında tutulur ve şifrelenmez.";
+"air_file_export_action" = "Kaydet";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolanızı girin";

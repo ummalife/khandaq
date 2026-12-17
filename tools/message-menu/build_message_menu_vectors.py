@@ -30,7 +30,7 @@ CLIENTS = ("android", "ios", "desktop")
 # Items of menuItems a client does not offer yet, by a decision docs/MESSAGE-MENU.md section 7 writes down: its test
 # takes them out of what each case expects, and nothing else. Save to Saved Messages (version 2): the phones first
 # (the owner's rule), the desktop later. Save to phone (version 3): the phones' alone, Android first, iOS next.
-PENDING = {"desktop": ["saveToSaved", "saveToPhone"], "ios": ["saveToPhone"]}
+PENDING = {"desktop": ["saveToSaved", "saveToPhone"]}
 MENU_FACTS = {"chat", "kind", "ours", "words", "link", "here", "editable", "canWrite", "pinned", "translates", "album",
               "inTransit", "picture"}
 ALBUM_FACTS = {"waiting", "savable", "failed", "going"}

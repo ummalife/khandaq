@@ -3201,6 +3201,10 @@
 "air_msg_save_to_saved" = "ወደ «የተቀመጡ መልእክቶች» አስቀምጥ";
 
 "air_msg_saved_to_saved" = "ወደ «የተቀመጡ መልእክቶች» ተቀምጧል";
+"air_file_save" = "በስልኩ ላይ አስቀምጥ";
+"air_file_export_title" = "ቅጂ በስልኩ ላይ ይቀመጥ?";
+"air_file_export_message" = "ቅጂው ከKhandaq ውጭ ይቀመጣል፣ አልተመሰጠረም።";
+"air_file_export_action" = "አስቀምጥ";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "የይለፍ ቃልዎን ያስገቡ";

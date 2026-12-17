@@ -345,7 +345,7 @@ public class SettingsSectionScreensTest
         final String main = java("MainActivity.java");
         assertTrue(main.contains("case android.R.id.home: if (currentMainTab == R.id.bottom_nav_settings && "
                                  + "settingsFragment != null && settingsFragment.handleBackPress()) { break; } "
-                                 + "switchMainTab(R.id.main_screen_air);"));
+                                 + "switchMainTab(upFrom(currentMainTab));"));
         assertTrue(main.contains("tabTitleRes = settingsFragment != null ? settingsFragment.titleRes() : "
                                  + "R.string.tab_settings;"));
         // Left for another screen, Settings opens on its list again; not while the tabs are set up.

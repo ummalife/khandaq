@@ -473,7 +473,21 @@ final class AirScreenKit
      */
     static LinearLayout buttonRow(final Context context, final View... buttons)
     {
-        final ButtonRow row = new ButtonRow(context);
+        return buttonRow(context, false, buttons);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W7): {@link #buttonRow}, whose buttons stay side by side, as the kit's pair on My QR code,
+     * while each label stands whole on two lines in its half; one under the other only when one would not.
+     */
+    static LinearLayout buttonRowOfTwoLines(final Context context, final View... buttons)
+    {
+        return buttonRow(context, true, buttons);
+    }
+
+    private static LinearLayout buttonRow(final Context context, final boolean twoLines, final View... buttons)
+    {
+        final ButtonRow row = new ButtonRow(context, twoLines);
         for (View button : buttons)
         {
             if (button != null)
@@ -719,12 +733,84 @@ final class AirScreenKit
     private static final class ButtonRow extends LinearLayout
     {
         private final int gap;
+        /** Side by side while each label stands whole on two lines in its half (buttonRowOfTwoLines). */
+        private final boolean twoLines;
 
-        ButtonRow(final Context context)
+        ButtonRow(final Context context, final boolean twoLines)
         {
             super(context);
             gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+            this.twoLines = twoLines;
             setOrientation(HORIZONTAL);
+        }
+
+        /** Whether every shown button, {@code cell} wide, holds its label whole on at most two lines. */
+        private boolean labelsWholeIn(final int cell)
+        {
+            final int exactly = MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY);
+            final int unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            for (int i = 0; i < getChildCount(); i++)
+            {
+                final View child = getChildAt(i);
+                if (child.getVisibility() == GONE)
+                {
+                    continue;
+                }
+                child.measure(exactly, unspecified);
+                final TextView label = labelOf(child);
+                if (label == null || !wholeOnTwoLines(label))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Nullable
+        private static TextView labelOf(final View view)
+        {
+            if (view instanceof TextView)
+            {
+                return (TextView) view;
+            }
+            if (view instanceof ViewGroup)
+            {
+                final ViewGroup group = (ViewGroup) view;
+                for (int i = 0; i < group.getChildCount(); i++)
+                {
+                    final TextView found = labelOf(group.getChildAt(i));
+                    if (found != null)
+                    {
+                        return found;
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** The label's words all stand on its two lines at most, none of them broken inside. */
+        private static boolean wholeOnTwoLines(final TextView label)
+        {
+            final android.text.Layout layout = label.getLayout();
+            final CharSequence words = label.getText();
+            if (layout == null || words == null)
+            {
+                return false;
+            }
+            final int lines = layout.getLineCount();
+            if (lines > 2 || layout.getLineEnd(lines - 1) < words.length())
+            {
+                return false;
+            }
+            final int room = label.getMeasuredWidth() - label.getTotalPaddingLeft() - label.getTotalPaddingRight();
+            for (final String word : words.toString().split("\\s+"))
+            {
+                if (android.text.Layout.getDesiredWidth(word, label.getPaint()) > room)
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         @Override
@@ -745,8 +831,12 @@ final class AirScreenKit
                 shown++;
             }
             final int available = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
-            final boolean sideBySide = shown < 2 || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                                       || widest * shown + gap * (shown - 1) <= available;
+            boolean sideBySide = shown < 2 || MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
+                                 || widest * shown + gap * (shown - 1) <= available;
+            if (!sideBySide && twoLines)
+            {
+                sideBySide = labelsWholeIn((available - gap * (shown - 1)) / shown);
+            }
             boolean first = true;
             for (int i = 0; i < getChildCount(); i++)
             {

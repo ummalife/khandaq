@@ -217,7 +217,8 @@ public class AirTabBarTest
         assertTrue(chosen.contains("page.onTabReselected();"));
         final String back = method(main, "private boolean handleMainBack()");
         assertTrue(back.contains("if (page != null && page.onTabBack())"));
-        assertTrue(back.indexOf("page.onTabBack()") < back.indexOf("switchMainTab(R.id.main_screen_air);"));
+        // To Chats from a tab; from My profile to the tab it was opened from (W7, ProfileBackTest).
+        assertTrue(back.indexOf("page.onTabBack()") < back.indexOf("switchMainTab(upFrom(currentMainTab));"));
     }
 
     @Test

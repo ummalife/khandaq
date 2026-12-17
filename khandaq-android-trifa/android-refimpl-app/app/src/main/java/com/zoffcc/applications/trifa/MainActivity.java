@@ -662,6 +662,14 @@ public class MainActivity extends KqActivity
     private AirFragment airFragment = null;
     private int currentMainTab = R.id.main_screen_air;
     /**
+     * KHANDAQ (redesign v2, W7): the tab My profile was opened from, where its Back and up arrow go back to
+     * (AirTabs.backFromProfile); null for none. It went to Chats from Settings too.
+     */
+    @Nullable
+    private AirTabs.Tab profileOpenedFrom = null;
+    /** The name the tab My profile was opened from is kept by across a rebuild of the activity. */
+    static final String STATE_PROFILE_FROM = "air_profile_from";
+    /**
      * KHANDAQ (redesign v2, the owner's decision of 16.12.2026): the bottom tabs, the page of each tab that has one
      * (AirTabs.create; Chats is Air, Settings the Settings fragment), and the page last told it is on screen, so each
      * page hears AirTabPage.onTabShown and onTabHidden in turn.
@@ -3104,7 +3112,7 @@ public class MainActivity extends KqActivity
                 {
                     break;
                 }
-                switchMainTab(R.id.main_screen_air);
+                switchMainTab(upFrom(currentMainTab));
                 break;
             case R.id.item_addfriend:
                 open_add_friend(null);
@@ -4564,14 +4572,23 @@ public class MainActivity extends KqActivity
         {
             return true;
         }
-        // KHANDAQ (redesign, Air): Back from another tab or the profile returns to Air; on Air it first
-        // ends a search or a filter, the way Cancel does.
+        // KHANDAQ (redesign, Air): Back from another tab returns to Air; on Air it first ends a search or a filter, the
+        // way Cancel does. KHANDAQ (redesign v2, W7): Back from My profile returns to the tab it was opened from.
         if (airFragment != null && currentMainTab != R.id.main_screen_air)
         {
-            switchMainTab(R.id.main_screen_air);
+            switchMainTab(upFrom(currentMainTab));
             return true;
         }
         return airFragment != null && airFragment.isVisible() && airFragment.handleBackPress();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W7): where Back and the up arrow go from {@code tabId}: from My profile the tab it was opened
+     * from (AirTabs.backFromProfile), from any other tab Air.
+     */
+    private int upFrom(final int tabId)
+    {
+        return tabId == R.id.bottom_nav_profile ? AirTabs.backFromProfile(profileOpenedFrom) : R.id.main_screen_air;
     }
 
     /** On whenever handleMainBack has something to do; called when the tab or Air's search or filter changes. */
@@ -10741,6 +10758,11 @@ public class MainActivity extends KqActivity
                 return;
             }
 
+            // KHANDAQ (redesign v2, W7): Back comes back to the tab it is opened from.
+            if (currentMainTab != R.id.bottom_nav_profile)
+            {
+                profileOpenedFrom = AirTabs.Tab.ofId(currentMainTab);
+            }
             switchMainTab(R.id.bottom_nav_profile);
         }
         catch (Exception e)
@@ -10848,6 +10870,7 @@ public class MainActivity extends KqActivity
             final AirTabs.Tab kept = AirTabs.Tab.named(savedInstanceState.getString(STATE_MAIN_TAB));
             currentMainTab = kept != null ? kept.id
                                           : savedInstanceState.getInt("current_main_tab", R.id.main_screen_air);
+            profileOpenedFrom = AirTabs.Tab.named(savedInstanceState.getString(STATE_PROFILE_FROM));
             bindChatFilterPagerListener();
         }
 
@@ -11444,6 +11467,11 @@ public class MainActivity extends KqActivity
         if (tab != null)
         {
             outState.putString(STATE_MAIN_TAB, tab.key);
+        }
+        // KHANDAQ (redesign v2, W7): and the tab My profile goes back to.
+        if (profileOpenedFrom != null)
+        {
+            outState.putString(STATE_PROFILE_FROM, profileOpenedFrom.key);
         }
     }
 

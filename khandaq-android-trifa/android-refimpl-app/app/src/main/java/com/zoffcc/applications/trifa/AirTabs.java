@@ -85,6 +85,16 @@ final class AirTabs
     {
     }
 
+    /**
+     * KHANDAQ (redesign v2, W7): where Back and the up arrow of My profile go: the tab it was opened from ({@code from},
+     * Settings from its card, Chats from the photo at the top of Chats), Chats when it was opened from none.
+     */
+    @IdRes
+    static int backFromProfile(@Nullable final Tab from)
+    {
+        return (from != null) ? from.id : Tab.CHATS.id;
+    }
+
     /** A new page for the tab, or null while its page has not landed. */
     @Nullable
     static Fragment create(@NonNull final Tab tab)

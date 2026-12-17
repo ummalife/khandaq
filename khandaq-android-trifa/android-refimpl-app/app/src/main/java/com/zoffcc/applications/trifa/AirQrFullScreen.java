@@ -125,7 +125,9 @@ final class AirQrFullScreen
             copyLink.setOnClickListener(v -> copy(root, link, R.string.link_copy, R.string.link_copied));
             final LinearLayout.LayoutParams rowParams = AirScreenKit.matchWidth();
             rowParams.topMargin = gap;
-            column.addView(AirScreenKit.buttonRow(activity, copyId, copyLink), rowParams);
+            // KHANDAQ (redesign v2, W7): side by side as the kit's, the labels on two lines where one is too short;
+            // under the other it fell below the bar of Share, out of sight.
+            column.addView(AirScreenKit.buttonRowOfTwoLines(activity, copyId, copyLink), rowParams);
         }
 
         // The column in the middle of the page; a large font scrolls it instead of cutting it.

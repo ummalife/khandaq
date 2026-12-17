@@ -2860,7 +2860,7 @@ private extension ChatPrivateController {
 
     func createFloatingDateView() {
         // KHANDAQ (owner, 01.12.2026, bubbles): the plate of a day in the log.
-        floatingDateView = AirServicePlateView()
+        floatingDateView = AirServicePlateView.day()
         floatingDateView.alpha = 0.0
         view.addSubview(floatingDateView)
     }

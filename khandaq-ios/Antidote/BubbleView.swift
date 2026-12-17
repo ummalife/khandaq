@@ -1814,8 +1814,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         "bookmark": "kq-bookmark",
     ]
 
-    /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer.
-    static let menuRowHeight: CGFloat = 48
+    /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer. Redesign v2: the kit's
+    /// row of a menu, `KQSize.menuRow` (54, it was 48).
+    static let menuRowHeight: CGFloat = KQSize.menuRow
     static let menuFooterHeight: CGFloat = 40
 
     /// The danger colour of the tokens on a light or a dark card: Delete, as Telegram draws Leave.

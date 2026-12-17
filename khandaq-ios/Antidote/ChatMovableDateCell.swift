@@ -153,7 +153,8 @@ class ChatMovableDateCell: BaseCell {
         contentView.addSubview(movableContentView)
 
         dateLabel = UILabel()
-        dateLabel.font = KQFont.font(.caption, weight: 500)
+        // Redesign v2: the kit's day words, use dayMark (the time role at 500; it was the caption at 500).
+        dateLabel.font = AirServicePlateView.dayFont
         movableContentView.addSubview(dateLabel)
 
         // KHANDAQ (0.2.56): swipe toward the start edge to answer, as in Telegram. It replaces the swipe to
@@ -206,7 +207,7 @@ class ChatMovableDateCell: BaseCell {
             plate?.isHidden = true
             return
         }
-        let shown = plate ?? AirServicePlateView()
+        let shown = plate ?? AirServicePlateView.day()
         if plate == nil {
             content.addSubview(shown)
             plate = shown

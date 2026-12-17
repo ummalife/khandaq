@@ -248,6 +248,23 @@ final class AirServicePlateView: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The words of a day and of the unread mark (redesign v2, as Android's): use dayMark, the time role at 500. A
+    /// service line keeps the caption at 500.
+    static var dayFont: UIFont {
+        return KQTypeScale.font(.dayMark)
+    }
+
+    /// A plate of a day or of the unread mark, in the words of a day.
+    static func day() -> AirServicePlateView {
+        let plate = AirServicePlateView()
+        plate.takeTheWordsOfADay()
+        return plate
+    }
+
+    private func takeTheWordsOfADay() {
+        label.font = AirServicePlateView.dayFont
+    }
+
     func show(_ text: String, ink: UIColor) {
         label.text = text
         label.textColor = ink

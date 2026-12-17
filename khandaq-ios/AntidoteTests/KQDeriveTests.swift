@@ -145,6 +145,44 @@ final class KQDeriveTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, design/DESIGN.md "Mute switch"): the phones draw the kit's switch, a knob in surface on an
+    /// ink-2 track, accent when on. In every authored palette and every person's palette of the vectors the knob holds
+    /// 4.5:1 on both tracks and both tracks 3:1 on the grounds of a row, which the rules ink-2 on surface and accent on
+    /// surface keep.
+    func testThePhonesSwitchHoldsItsKnobAndTracksInEveryPalette() throws {
+        var palettes: [(name: String, palette: [UInt32])] = []
+        for theme in KQPalette.themes {
+            for variant in KQVariant.allCases {
+                let seeds = KQDerive.themeSeeds(theme, variant: variant)
+                palettes.append(("\(theme)-\(variant.rawValue)", KQDerive.palette(seeds, variant: variant).palette))
+            }
+        }
+        for vector in try cases("custom") {
+            let base = try XCTUnwrap(vector["base"] as? String)
+            let variant = try XCTUnwrap(KQVariant(rawValue: try XCTUnwrap(vector["variant"] as? String)))
+            let colours = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]))
+            palettes.append(("\(base)-\(variant.rawValue) \(colours.document)",
+                             KQDerive.custom(base: base, colours: colours, variant: variant).palette))
+        }
+        XCTAssertEqual(palettes.count, 18 + 12)
+        for (name, palette) in palettes {
+            guard palette.count == KQColorRole.allCases.count else {
+                XCTFail("\(name): \(palette.count) roles")
+                continue
+            }
+            let knob = palette[KQColorRole.surface.rawValue]
+            for track in [KQColorRole.ink2, .accent] {
+                let colour = palette[track.rawValue]
+                XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(knob, colour), 4.5,
+                                            "\(name) \(track.token) under the knob")
+                for ground in [KQColorRole.bg, .surface, .raised, .sunken] {
+                    XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(colour, palette[ground.rawValue]), 3.0,
+                                                "\(name) \(track.token) on \(ground.token)")
+                }
+            }
+        }
+    }
+
     /// The swatches of Your colours, as derive.py makes them: computed from their spec on the phone and as build.py
     /// wrote them.
     func testTheSwatchesAreTheVectorsExactly() throws {

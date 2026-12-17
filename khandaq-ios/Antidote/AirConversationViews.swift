@@ -1442,7 +1442,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
     let notifyRow = AirNotifyRow(inset: KQSpacing.rowInline)
     /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper: the chat's own wallpaper by its name, or "Same as all
     /// chats".
-    let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"), icon: "wallpaper")
+    /// KHANDAQ (redesign v2): the image, the glyph of the wallpaper's row everywhere in the app (Settings > Appearance).
+    let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"), icon: "image")
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 1): the row Auto-delete messages.
     let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"), icon: "timer")
     private var actionRows: [UIStackView] = []

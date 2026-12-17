@@ -59,6 +59,15 @@ NS_ASSUME_NONNULL_BEGIN
  */
 + (NSString *)ownWakeURLForToken:(NSString *)fcmToken friendPublicKey:(nullable NSString *)friendPublicKey;
 
+/**
+ * KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P4): the route address of this space for ONE contact, with the capability this
+ * device issued to them, as ownWakeURLForToken:friendPublicKey: adds it: the relay checks it against the token the
+ * route id names, so it is added only while it was registered for `fcmToken`.
+ */
++ (NSString *)ownWakeURLForRouteAddress:(NSString *)routeAddress
+                                  token:(NSString *)fcmToken
+                        friendPublicKey:(nullable NSString *)friendPublicKey;
+
 @end
 
 NS_ASSUME_NONNULL_END

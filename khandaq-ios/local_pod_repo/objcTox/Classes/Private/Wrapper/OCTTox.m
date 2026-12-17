@@ -12,6 +12,7 @@
 #import "OCTContactIdPacket.h"
 #import "OCTGroupContactExchange.h"
 #import "OCTPushPreview.h"
+#import "OCTPushRoutes.h"
 
 #import <stdatomic.h>
 #import <time.h>
@@ -4898,6 +4899,16 @@ void friendLosslessPacketCallback(
         // 190/02 the friend's group presence, 190/03 (0.2.69) the groups that may wake the friend for our group
         // messages; any other shape is dropped, as the other clients drop it.
         NSData *packet = [NSData dataWithBytes:data length:length];
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1): 190/04 says whether the friend wakes a route address.
+        NSNumber *wakesRoute = [OCTPushRoutes readAbility:packet];
+        if (wakesRoute != nil) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if ([tox.delegate respondsToSelector:@selector(tox:friendWakesRoute:friendNumber:)]) {
+                    [tox.delegate tox:tox friendWakesRoute:wakesRoute.boolValue friendNumber:friendNumber];
+                }
+            });
+            return;
+        }
         NSData *previewKey = [OCTPushPreview peerKeyFromPacket:packet];
         NSArray<NSString *> *presence = previewKey ? nil : [OCTPushPreview groupPresenceHashesFromPacket:packet];
         NSArray<NSString *> *wake = (previewKey || presence) ? nil : [OCTPushPreview groupWakeHashesFromPacket:packet];

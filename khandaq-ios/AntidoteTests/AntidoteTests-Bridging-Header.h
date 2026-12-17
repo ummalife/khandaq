@@ -40,6 +40,7 @@
 #import <objcTox/OCTToxConstants.h>
 #import <objcTox/OCTView.h>
 #import <objcTox/OCTPushPreview.h>
+#import <objcTox/OCTPushRoutes.h>
 // KHANDAQ (task 18, I8): the second space's files under its key, and its store for what objcTox keeps.
 #import <objcTox/OCTSpaceFiles.h>
 #import <objcTox/OCTProfileDefaults.h>

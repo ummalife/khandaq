@@ -77,8 +77,8 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
 
 ### 2.1 Which address a phone gives: packet 190/04 (R2)
 
-A contract of 16 December 2026. Android sends and reads 190/04 since 17 December 2026, in its main space (section 10);
-iOS and the desktop do not yet. With it a phone gives a route address (A4, A5) to
+A contract of 16 December 2026. Android (section 10) and iOS (section 9) send and read 190/04 since 17 December 2026,
+in their main space; the desktop does not yet. With it a phone gives a route address (A4, A5) to
 each contact that says it wakes one, so R2 waits for no share of the fleet (PUSH_AUTH_ROLLOUT.md): the relay cannot
 measure that share, as every client sends the same request, and a contact given an address it cannot wake could no
 longer wake us.
@@ -378,7 +378,8 @@ keeps addresses in a plain file, as it keeps its history.
 
 The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector of `addresses`, `requests`, `answers` and
 `schedules`; Android runs them against what it does today (`WakeVectorsTest`, section 1), and `routeAbility`,
-`addressChoice`, `giving` and `routeKeeping` too (`PushRoutesVectorsTest`, section 10). No client runs `placing` yet.
+`addressChoice`, `giving` and `routeKeeping` too (`PushRoutesVectorsTest`, section 10), and so does iOS
+(`PushRoutesVectorsTests`, section 9). No client runs `placing` yet.
 
 ## 7. Decisions (the lead, 14 December 2026)
 
@@ -439,6 +440,21 @@ calling someone offline, the waiting screen) say a signal goes when one can (`ca
 contract, alive, within 180 days, and a network that is not held); the dossier says the contact's notifications as their
 address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 31
 schedules), `WakeServiceTests` the service and `WakeFactsTests` what a profile reads from its Realm.
+
+R2 (section 2.1, 17 December 2026), the main space: `OCTPushRoutes`, `OCTRouteGiving` and `OCTRouteKeeper` (objcTox,
+`OCTPushRoutes.h`) are the port of P1 to P6 of the reference, held to `routeAbility`, `addressChoice`, `giving` and
+`routeKeeping` (`PushRoutesVectorsTests`). 190/04 goes first to each friend whose link comes up
+(`OCTSubmanagerFriendsImpl`, `OCTFriendCameOnline`), whatever the push switch and the level, and is read before the
+other packets 190 (`OCTTox`). Packet 181 carries what P4 gives (`OCTSendPushURLToFriend` and the broadcast of
+`OCTSubmanagerChatsImpl`, which skips a friend whose 10 s run): the route address, with the contact's capability, to
+a friend that wakes one, and the token address to one that does not once its 10 s passed, and to every friend once a
+request for a route id failed. The route id is asked for with a challenge of the token (`KhandaqPush.routeChallenge`),
+on a queue of its own and by the way of the profile's core (`KhandaqPushRoutes`), at a start and with each new token;
+it is refreshed after 30 days and revoked at Off (`KhandaqPushManager.levelChanged`). Each friend's `wakesRoute` is
+kept in the profile's defaults (`OCTProfileDefaults`); the route capability, the route id and when it was made, and a
+hash of the token it names, in the Keychain, this device only, which no backup carries; neither the route capability
+nor the route id is logged (`PushRoutesTests`). The second space gives no address and asks the relay for nothing until
+it registers push, and P9 waits for it too.
 
 ## 10. Android
 

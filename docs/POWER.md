@@ -277,8 +277,8 @@ Across these rows, and counted in them already:
    measured. It would save the Java of the wakes, about 0.4 % of a core; toxcore's work stays.
 3. **A known price, kept:** toxcore locks the temporary buffers of its crypto in memory so that keys never go to swap
    (zram on Android). That costs about 2 ms a second of the background on this bench, and it stays.
-4. The request packets of net_crypto at rest: later, in one design with the desktop. It is a change of toxcore for
-   every client.
+4. The request packets of net_crypto at rest: done in toxcore for every client, see "toxcore: a friend at rest is
+   sent a request every 3 s" below.
 5. **The onion is probably the bench's.** An assumption, not measured on the real network:
    - On a bench of one DHT node the phone's own connection was nearly always none (the logs of the windows p0 to w5
      of 16.12.2026).
@@ -589,3 +589,141 @@ of the run above with the same local patch:
 - A private group and a reply to ours: their rule is the tests'. The data of a group's file (step 4b): tests only.
 - One window, each build once, one after the other; the CPU does not tell the builds apart beyond the window's
   spread (section 6, the run above).
+
+### toxcore: a text acknowledged in the pass that takes it (PWR-01, prompt ack, every client, 16.12.2026)
+
+The receipts of about 1 s at the full pace above.
+
+**Why.** The receiver acknowledges with a request packet (`net_crypto.c`, `send_crypto_packets`):
+
+- below 4 packets a second (`CRYPTO_PACKET_MIN_RATE`) only with the request of every second
+  (`CRYPTO_SEND_PACKET_INTERVAL`);
+- a lone text raises the rate only for the next pass, as the rate is counted after its test, and that pass sends a
+  request only when the last one went more than about 250 ms before, at a pass of 50 ms;
+- so a text that came within that time after a request waited for the next one, up to 1 s. At a pass of 200 ms one
+  packet counts 5 a second, and the next pass sent the request, as above.
+
+**What changed.** A request goes in the pass that takes a lossless packet that moved the start of the receive buffer,
+while the pace is slow; at most one a pass. Nothing changes on the wire. The same text in the desktop's toxcore (and
+both amalgamations), iOS's (`net_crypto.m`) and Android's (`patches/apply_khandaq_net_crypto_ack.py`);
+`scripts/check-net-crypto-rest.py` holds them together, `auto_tests/khandaq_net_crypto_rest_test.c` runs it.
+
+**Who sees it**, by the code:
+
+- Android and iOS show a text to a friend with msgV3 delivered when the msgV3 ack comes (`MainActivity.java` and
+  `OCTSubmanagerChatsImpl.m` ignore toxcore's receipt for such a friend). The receiver sends that ack as soon as it
+  reads the text, and like every data packet it carries toxcore's acknowledgement: their tick did not wait for the
+  timer.
+- The desktop shows its own texts delivered by toxcore's receipt (`Core::onReadReceiptCallback`) and does not read the
+  msgV3 ack. A phone answers its text with that ack as soon as it reads it, which acknowledges it too.
+- So the timer held a receipt only where the receiver answers nothing: a client without msgV3, a text without an id,
+  and the other lossless packets (typing, a file's control, a name). It also held the acknowledgement of the msgV3 ack
+  itself, so the receiver kept that ack in its send array up to 1 s.
+
+**The run (bench a), the Mac, 16.12.2026).** toxcore of the desktop's tree built as before and with the change, a pair
+of processes on loopback for each line through a hub of four DHT nodes (LAN discovery off). The receiver answers
+nothing, so a text is acknowledged by a request alone; 200 texts 3 s apart; the receipt from the send to toxcore's
+receipt at the sender.
+
+| Pass | Build | Receipt: median | 95 % | at most | over 0.5 s |
+|---|---|---|---|---|---|
+| 50 ms | before | 58 ms | 985 | 1062 | 18 of 200 |
+| 50 ms | the prompt ack | 57 | 67 | 115 | 0 |
+| 200 ms | before | 208 | 214 | 415 | 0 |
+| 200 ms | the prompt ack | 207 | 213 | 417 | 0 |
+
+**What it shows.** At the full pace the tail of about 1 s is gone; at the economy pace (200 ms) nothing changes, as
+said above. On iOS the receipt no longer needs the idle gap under 250 ms ("iOS: the pace of the loop" above); the
+onion's reason for that limit stays. **A known price:** at rest at a pass of 200 ms the prompt ack and the request
+the rate sends at the next pass both go for each ping of a friend: 73.2 small datagrams a minute to a friend in place
+of 66.7 (10 minutes).
+
+**Under loss.** The receiver answers each text at once, as the msgV3 ack does; 30 % of the crypto datagrams lost each
+way. On the bench, 4 runs of 300 texts, 1200 a build: the receipt over 1 s for 33.5 % of texts before (86 to 112 a
+run), 35.6 % with the prompt ack (103 to 113); the answer over 1 s for 53.9 % and 51.3 %. Two toxes on fake clocks in
+one process, 3 runs of 1000 texts at a pass of 200 ms: the receipt after 6.4 passes on average before, 5.8 with the
+prompt ack; the answer after 8.1 and 7.8. No change of the link in any run. So no worse under loss, as far as these
+runs tell.
+
+**What it does not show.** A phone, a real network; a file's pace (above 4 packets a second nothing changes).
+
+### toxcore: a friend at rest is sent a request every 3 s (PWR-01, quiet connection, every client, 16.12.2026)
+
+Point 4 of "What is done with it" above, after the prompt ack.
+
+**What changed.** The request of every second (`CRYPTO_SEND_PACKET_INTERVAL`) waits while it has nothing to say:
+
+- the connection is established, nothing is missing on our side and nothing of ours waits for an acknowledgement;
+- the acknowledgement went in two requests (`KHANDAQ_ACK_SENDS`), so one of them lost keeps the peer waiting no longer
+  than before;
+- no lossy packet (a call) went either way within a second: in a call the request goes every second at once;
+- no sign of loss within 60 s (`KHANDAQ_QUIET_AFTER_LOSS`): a gap in what we got, nothing from the peer for 4 s, a
+  packet of ours the peer asks for again;
+- the peer had a packet of ours within 3 s (`KHANDAQ_QUIET_SEND_INTERVAL`): a peer, an old one too, takes our direct
+  UDP for gone after 8 s without one (`UDP_DIRECT_TIMEOUT`).
+
+The 60 s after a sign of loss goes beyond the plan agreed (the acknowledgement sent twice, at most 3 s): on a path that
+loses 30 %, two quiet requests lost in a row would leave the peer 9 s without a packet of ours. Nothing changes on the
+wire. The same text in every copy, as the prompt ack (`patches/apply_khandaq_net_crypto_quiet.py` on Android, after
+it).
+
+**The run (bench a), the Mac, 16.12.2026).** As above; each process also counts the crypto data datagrams it sends,
+those lost on the way too (what a radio sends), loses the share given of them, and logs every change of the friend's
+link. Each pair: the rest (counted after its first 120 s), a call of 60 s (a lossy packet of 100 bytes each pass, both
+ways), 70 s, then texts 3 s apart that the other side answers at once, as the msgV3 ack does. A pass of 200 ms unless
+said; old is the toxcore before these two changes, new has both.
+
+| Pair | Path, loss | Rest | Small datagrams a minute, each side | Longest silence | Link changes |
+|---|---|---|---|---|---|
+| old and old | UDP | 30 min | 66.7, 66.7 | 1.2 s | 0 |
+| new and new | UDP | 30 min | 33.4, 33.4 | 3.2 s | 0 |
+| new and old | UDP | 30 min | 33.4 (new), 66.7 (old) | 3.1 s | 0 |
+| old and new | UDP | 30 min | 66.7 (old), 33.4 (new) | 3.2 s | 0 |
+| the prompt ack alone | UDP | 10 min | 73.2, 73.2 | 1.1 s | 0 |
+| old, a pass of 50 ms | UDP | 10 min | 66.5, 66.5 | 1.2 s | 0 |
+| new, a pass of 50 ms | UDP | 10 min | 33.2, 33.4 | 3.1 s | 0 |
+| old | UDP, 10 % lost | 10 min | 67.0, 67.2 | 1.1 s | 0 |
+| new | UDP, 10 % lost | 10 min | 61.4, 67.8 | 3.1 s | 0 |
+| old | UDP, 30 % lost | 10 min | 70.5, 70.8 | 1.1 s | 0 |
+| new | UDP, 30 % lost | 10 min | 76.8, 76.4 | 1.2 s | 0 |
+| old | a TCP relay only | 10 min | 4374, 4373 sends to the relay | | 0 |
+| new | a TCP relay only | 10 min | 4041, 4037 sends to the relay | | 0 |
+
+Texts under loss, the other side answering at once (300 texts a run):
+
+| Path, loss | Build | Runs | Receipt over 1 s | Answer over 1 s | Link changes |
+|---|---|---|---|---|---|
+| UDP, 10 % | old | 1 | 23 of 300 | 37 of 300 | 0 |
+| UDP, 10 % | new | 1 | 25 of 300 | 35 of 300 | 0 |
+| UDP, 30 % | old | 4 | 33.5 % (86 to 112 a run) | 53.9 % | 0 |
+| UDP, 30 % | the prompt ack alone | 4 | 35.6 % (103 to 113) | 51.3 % | 0 |
+| UDP, 30 % | new | 4 | 38.6 % (99 to 132) | 53.2 % | 0 |
+
+On fake clocks (two toxes in one process, 1000 texts a run, a pass of 200 ms), the receipt and the answer after so
+many passes on average:
+
+| Loss | Old | The prompt ack alone | New |
+|---|---|---|---|
+| 10 % (2 runs) | 3.24, 3.74 | 3.07, 3.75 | 3.00, 3.67 |
+| 30 % (3 runs) | 6.38, 8.11 | 5.77, 7.77 | 5.92, 8.02 |
+
+**What it shows.**
+
+- At rest a new client sends a friend half the small datagrams it sent: 33 a minute in place of 67, at 200 ms as at
+  50 ms. A new client beside an old one saves on its side, and the old one sends as before.
+- Old and new together, either way: 30 minutes at rest without a change of the link; the longest silence 3.2 s, under
+  the peer's 8 s.
+- Through a TCP relay alone: no change of the link. Of the sends to the relay the quiet connection saves about 330 in
+  10 minutes of 4370; the onion and the relay's pings, which go through it too, are most of them.
+- In a call each side sends its request every second (at most 1.06 s apart), the first at most 1.02 s after the call
+  starts.
+- Under loss the quiet connection stands aside: at 10 % one side kept part of the saving, at 30 % none, and the
+  requests the prompt ack sends for the resends cost 9 % more than before. No change of the link in any of them.
+- Texts under loss: the answer, what a phone's tick waits for, as before. The receipt over 1 s at 30 % for 38.6 % of
+  texts in place of 33.5 % on the bench, sooner than before on fake clocks. Under loss new runs as the prompt ack
+  alone, as long as a sign of loss came within 60 s, and at 30 % one comes every few seconds; so the gap between
+  those two rows is taken for the bench's spread (from 99 to 132 a run). An assumption, not proven by these runs.
+
+**What it does not show.** A phone's radio and battery (the datagrams are what a radio would send, the energy is not
+measured); a real network, a NAT; more than one friend (the saving is per friend); the economy pace's own wakes, which
+stay.

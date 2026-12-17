@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, X1 of the shots of W1): the track of the kit's switch of the Android phone (.id-switch), a
+     round bar of switch-android-width by switch-android-height; AirSettingRow.kitSwitch tints it with
+     air_switch_track (the accent when on, the second ink when off). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqInk2" />
+    <corners android:radius="@dimen/kq_radius_round" />
+    <size
+        android:width="@dimen/kq_size_switch_android_width"
+        android:height="@dimen/kq_size_switch_android_height" />
+</shape>

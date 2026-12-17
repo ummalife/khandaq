@@ -5,6 +5,7 @@ import org.junit.Test;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -195,6 +196,39 @@ public class AirPageKitTest
                                      + "returnnewAirScreenKit.BarAction("
                                      + "R.drawable.kq_ic_rotate_ccw,R.string.air_settings_restore_appearance,"));
         assertTrue("it asks first, as the row", settings.contains("askRestoreAppearance(context);"));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, X1 of the shots of W1): every switch of the app is the kit's switch of the Android phone,
+     * from the tokens switch-android-*: an accent track when on, the second ink when off, the knob in the surface
+     * colour, round in the track's height; no theme tint over it.
+     */
+    @Test
+    public void every_switch_is_the_kits_android_switch()
+    {
+        final String track = BubbleTokens.read(RES + "drawable/air_switch_track_kit.xml");
+        assertFalse("no legacy colour in its XML", track.contains("@color/"));
+        assertTrue(track.contains("android:width=\"@dimen/kq_size_switch_android_width\""));
+        assertTrue(track.contains("android:height=\"@dimen/kq_size_switch_android_height\""));
+        final String knob = BubbleTokens.read(RES + "drawable/air_switch_knob_kit.xml");
+        assertTrue(knob.contains("android:shape=\"oval\""));
+        assertFalse(knob.contains("@color/"));
+        assertTrue(knob.contains("android:width=\"@dimen/kq_size_switch_android_knob\""));
+        final String on = BubbleTokens.read(RES + "color/air_switch_track.xml");
+        assertTrue(on.contains("<item android:color=\"?attr/kqAccent\" android:state_checked=\"true\" />"));
+        assertTrue(on.contains("<item android:color=\"?attr/kqInk2\" />"));
+        assertTrue(BubbleTokens.read(RES + "color/air_switch_thumb.xml").contains(
+                "<item android:color=\"?attr/kqSurface\" />"));
+        final String row = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirSettingRow.java"));
+        assertTrue(row.contains("finalSwitchCompatview=newSwitchCompat(getContext());finalResourcesres=getResources();"
+                                + "kitSwitch(view);"));
+        assertTrue(row.contains("view.setThumbDrawable(newInsetDrawable(AppCompatResources.getDrawable(context,"
+                                + "R.drawable.air_switch_knob_kit),inset,above,inset,below));"));
+        assertTrue(row.contains("view.setTrackTintList(res.getColorStateList(R.color.air_switch_track,"
+                                + "context.getTheme()));"));
+        assertTrue(row.contains("view.setThumbTintList(res.getColorStateList(R.color.air_switch_thumb,"
+                                + "context.getTheme()));"));
+        assertEquals("one place makes switches", 1, row.split("newSwitchCompat\\(", -1).length - 1);
     }
 
     @Test

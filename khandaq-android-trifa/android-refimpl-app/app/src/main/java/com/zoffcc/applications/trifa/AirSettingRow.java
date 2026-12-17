@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.InsetDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
@@ -18,6 +19,7 @@ import android.widget.TextView;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
@@ -317,6 +319,32 @@ final class AirSettingRow extends LinearLayout
     }
 
     /**
+     * KHANDAQ (redesign v2, X1 of the shots of W1): the kit's switch of the Android phone, the one of every switch of
+     * the app: a filled track of switch-android-width by switch-android-height, round, in the accent when on and in the
+     * second ink when off (air_switch_track), under a round knob of switch-android-knob in the surface colour
+     * (air_switch_thumb), switch-android-inset from the track's ends and centred in its height.
+     */
+    static void kitSwitch(final SwitchCompat view)
+    {
+        final Context context = view.getContext();
+        final Resources res = context.getResources();
+        final int height = res.getDimensionPixelSize(R.dimen.kq_size_switch_android_height);
+        final int knob = res.getDimensionPixelSize(R.dimen.kq_size_switch_android_knob);
+        final int inset = res.getDimensionPixelSize(R.dimen.kq_size_switch_android_inset);
+        // The knob keeps its round in the track's height: what is left of it above and under.
+        final int above = Math.max(0, (height - knob) / 2);
+        final int below = Math.max(0, height - knob - above);
+        view.setTrackDrawable(AppCompatResources.getDrawable(context, R.drawable.air_switch_track_kit));
+        view.setThumbDrawable(new InsetDrawable(AppCompatResources.getDrawable(context, R.drawable.air_switch_knob_kit),
+                                                inset, above, inset, below));
+        // The colours of the states, in place of any tint of a theme.
+        view.setTrackTintList(res.getColorStateList(R.color.air_switch_track, context.getTheme()));
+        view.setThumbTintList(res.getColorStateList(R.color.air_switch_thumb, context.getTheme()));
+        view.setSwitchMinWidth(res.getDimensionPixelSize(R.dimen.kq_size_switch_android_width));
+        view.setShowText(false);
+    }
+
+    /**
      * A switch at the trailing side instead of the value and chevron. The whole row toggles it and reads
      * as one switch to TalkBack; the listener hears every change, the first setting included only when
      * it is given after this call.
@@ -325,8 +353,7 @@ final class AirSettingRow extends LinearLayout
     {
         final SwitchCompat view = new SwitchCompat(getContext());
         final Resources res = getResources();
-        view.setThumbTintList(res.getColorStateList(R.color.air_switch_thumb, getContext().getTheme()));
-        view.setTrackTintList(res.getColorStateList(R.color.air_switch_track, getContext().getTheme()));
+        kitSwitch(view);
         view.setChecked(checked);
         view.setClickable(false);
         view.setFocusable(false);

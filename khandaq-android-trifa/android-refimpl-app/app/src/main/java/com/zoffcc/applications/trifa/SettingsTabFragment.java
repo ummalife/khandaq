@@ -434,10 +434,14 @@ public class SettingsTabFragment extends Fragment
             case APPEARANCE:
                 // KHANDAQ (task 16, stage 2b, part 2): Mode, then the theme cards with Black under them, the text
                 // settings, the chat list, and Restore at the bottom (design/DESIGN.md "Themes on the clients").
-                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
+                // KHANDAQ (redesign v2, C11): the kit's Appearance: the Mode segment under its heading with no card;
+                // the theme cards under theirs; Black background, Your colours and Chat wallpaper on a card after them.
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null,
+                                        modeSegment(context));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
-                                        AirScreenKit.plateOf(context, themeCards(context), blackRow(context),
-                                                             coloursRow(context), wallpaperRow(context)));
+                                        AirScreenKit.plateOf(context, themeCards(context)),
+                                        AirScreenKit.plateOf(context, blackRow(context), coloursRow(context),
+                                                             wallpaperRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
@@ -1073,7 +1077,7 @@ public class SettingsTabFragment extends Fragment
      * cross-fades into the new mode without a restart. KHANDAQ (task 16, stage 2b, part 2): named Mode, as Theme names
      * the cards; it keeps a preview that is open.
      */
-    private View themeRow(final Context context, final SharedPreferences prefs)
+    private View modeSegment(final Context context)
     {
         final String current = ProfileAppearance.choice();
         int selected = 0;
@@ -1086,9 +1090,10 @@ public class SettingsTabFragment extends Fragment
         }
         final CharSequence[] labels = {getString(R.string.air_theme_system), getString(R.string.air_theme_light),
                                        getString(R.string.air_theme_dark)};
-        return segmentRow(context, getString(R.string.air_settings_mode), labels, selected, index -> {
+        // The heading over it names it; the segment says its name to TalkBack itself, as in a titled row.
+        return AirScreenKit.segment(context, getString(R.string.air_settings_mode), labels, labels, selected, index -> {
             final Activity activity = getActivity();
-            if (activity != null)
+            if (activity != null && Callstate.state == 0)
             {
                 ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index]);
             }
@@ -1150,7 +1155,8 @@ public class SettingsTabFragment extends Fragment
      */
     private View coloursRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true)
+                .icon(R.drawable.kq_ic_palette);
         if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))
         {
             row.setValue(getString(R.string.air_colours_on));
@@ -1174,7 +1180,8 @@ public class SettingsTabFragment extends Fragment
      */
     private View wallpaperRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true)
+                .icon(R.drawable.kq_ic_image);
         row.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
         row.setOnClickListener(v -> {
             final Activity activity = getActivity();
@@ -1251,7 +1258,8 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 5): Export appearance, which opens its sheet. */
     private View exportAppearanceRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_export), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_export), true)
+                .icon(R.drawable.kq_ic_upload);
         row.setOnClickListener(v -> AirAppearanceExchange.showExport(context, appearanceHost, row));
         exportAppearanceRow = row;
         return row;
@@ -1260,7 +1268,8 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 5): Import appearance, which opens its sheet. */
     private View importAppearanceRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_import), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_import), true)
+                .icon(R.drawable.kq_ic_download);
         row.setOnClickListener(v -> AirAppearanceExchange.showImport(context, appearanceHost));
         importAppearanceRow = row;
         return row;

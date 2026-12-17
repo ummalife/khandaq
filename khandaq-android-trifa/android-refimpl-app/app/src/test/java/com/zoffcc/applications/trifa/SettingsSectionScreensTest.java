@@ -132,6 +132,20 @@ public class SettingsSectionScreensTest
                                  + " ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;"));
     }
 
+    /** KHANDAQ (redesign v2, C11): the rows of Appearance that open a page carry the kit's glyphs. */
+    @Test
+    public void appearance_rows_that_open_a_page_carry_the_kits_glyphs()
+    {
+        assertTrue(body(tab(), "private View coloursRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.air_colours_title), true) .icon(R.drawable.kq_ic_palette);"));
+        assertTrue(body(tab(), "private View wallpaperRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.air_wallpaper_title), true) .icon(R.drawable.kq_ic_image);"));
+        assertTrue(body(tab(), "private View exportAppearanceRow(final Context context)").contains(
+                ".icon(R.drawable.kq_ic_upload);"));
+        assertTrue(body(tab(), "private View importAppearanceRow(final Context context)").contains(
+                ".icon(R.drawable.kq_ic_download);"));
+    }
+
     @Test
     public void every_section_has_its_name_in_the_four_languages()
     {
@@ -183,7 +197,8 @@ public class SettingsSectionScreensTest
     {
         final String appearance = caseOf("APPEARANCE");
         assertTrue(appearance, appearance.contains(
-                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));"));
+                "AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null, "
+                + "modeSegment(context));"));
         assertTrue(appearance, appearance.contains(
                 "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));"));
         assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));

@@ -516,9 +516,10 @@ public class YourColoursTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("under the black switch (Chat wallpaper of stage 3 under it)", tab.contains(
-                "AirScreenKit.plateOf(context, themeCards(context), blackRow(context),\n"
-                + "                                                             coloursRow(context), "
-                + "wallpaperRow(context)));"));
+                "AirScreenKit.plateOf(context, themeCards(context)),\n"
+                + "                                        AirScreenKit.plateOf(context, blackRow(context), "
+                + "coloursRow(context),\n"
+                + "                                                             wallpaperRow(context)));"));
         assertTrue("On while the colours are the theme", tab.contains(
                 "if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))"));
         assertTrue(tab.contains("row.setValue(getString(R.string.air_colours_on));"));

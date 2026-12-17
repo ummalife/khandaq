@@ -361,9 +361,17 @@ public class ThemeChoiceTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("the segment is named Mode", tab.contains(
-                "return segmentRow(context, getString(R.string.air_settings_mode), labels, selected, index -> {"));
+                "return AirScreenKit.segment(context, getString(R.string.air_settings_mode), labels, labels, selected, "
+                + "index -> {"));
+        // KHANDAQ (redesign v2, C11): under its heading, with no card, as the kit draws it.
+        assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null,\n"
+                                + "                                        modeSegment(context));"));
+        assertTrue("not during a call", tab.contains("if (activity != null && Callstate.state == 0)\n"
+                                                     + "            {\n"
+                                                     + "                ThemeTransitionHelper.applyThemeChoice("));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,"));
-        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeCards(context), blackRow(context),"));
+        assertTrue(tab.contains("AirScreenKit.plateOf(context, themeCards(context)),"));
+        assertTrue(tab.contains("AirScreenKit.plateOf(context, blackRow(context), coloursRow(context),"));
         assertTrue(tab.contains("AirScreenKit.addSection(sectionBottom, null, null, "
                                 + "AirScreenKit.plateOf(context, restoreRow(context)));"));
         final int restore = tab.indexOf(

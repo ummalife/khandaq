@@ -48,7 +48,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.khandaq.messenger.R;
@@ -2263,6 +2262,11 @@ public class AirFragment extends Fragment
 
     // ---- create sheet ----
 
+    /**
+     * KHANDAQ (redesign v2, C02): the create sheet is the kit's sheet (AirSheet: its grip, its title, its card of rows):
+     * New contact and New group as rows with their glyph and the chevron, where they were outlined buttons. The sheet
+     * goes first, then the next screen comes in over Air.
+     */
     private void showCreateSheet()
     {
         final Context context = getContext();
@@ -2271,37 +2275,24 @@ public class AirFragment extends Fragment
         {
             return;
         }
-        final BottomSheetDialog sheet = new BottomSheetDialog(context, R.style.ThemeOverlay_KQ_Air_Sheet);
-        // KHANDAQ (task 18, A12b): Block screenshots covers the sheet as the screen under it.
-        ScreenshotGuard.mark(sheet);
-        final View content = LayoutInflater.from(sheet.getContext()).inflate(R.layout.air_create_sheet, null, false);
-        bindSheetAction(sheet, content, R.id.air_create_contact, () -> activity.open_add_friend(null));
-        // KHANDAQ (0.2.56): a new group opens as one anyone with its key can join; invitation only is a choice.
-        bindSheetAction(sheet, content, R.id.air_create_group, () -> activity.open_create_public_group());
-        sheet.setContentView(content);
-        final android.view.Window window = sheet.getWindow();
-        if (window != null)
+        final AirSheet sheet = AirSheet.create(context, getString(R.string.air_create), null);
+        if (sheet == null)
         {
-            // The sheet's own window: its navigation bar continues the sheet instead of a black band.
-            window.setNavigationBarColor(AirUi.color(context, R.color.kq_raised));
-            androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView())
-                    .setAppearanceLightNavigationBars(!HelperGeneric.is_nightmode_active(context));
+            return;
         }
-        // KHANDAQ (inbox #7, 27.11): whole on a tablet in landscape too, where it showed only "Create".
-        AirSheet.openWhole(sheet);
+        final AirSettingRow contact = new AirSettingRow(sheet.context, getString(R.string.air_new_contact), true)
+                .icon(R.drawable.kq_ic_user_plus);
+        contact.setId(R.id.air_create_contact);
+        contact.setOnClickListener(v -> sheet.dismissThen(() -> activity.open_add_friend(null)));
+        // One "New group" (E15): who can join is chosen on its screen. KHANDAQ (0.2.56): a new group opens as one anyone
+        // with its key can join; invitation only is a choice.
+        final AirSettingRow group = new AirSettingRow(sheet.context, getString(R.string.air_new_group_title), true)
+                .icon(R.drawable.kq_ic_users);
+        group.setId(R.id.air_create_group);
+        group.setOnClickListener(v -> sheet.dismissThen(() -> activity.open_create_public_group()));
+        sheet.add(AirScreenKit.plateOf(sheet.context, contact, group), R.dimen.kq_space_12);
+        // Whole on a tablet in landscape too (inbox #7, 27.11; AirSheet.show opens it whole).
         sheet.show();
-    }
-
-    private static void bindSheetAction(final BottomSheetDialog sheet, final View content, final int id,
-                                        final Runnable action)
-    {
-        final View row = content.findViewById(id);
-        AirUi.markAsButton(row);
-        row.setOnClickListener(v -> {
-            // The sheet goes first, then the next screen comes in over Air.
-            sheet.setOnDismissListener(dialog -> action.run());
-            sheet.dismiss();
-        });
     }
 
     // ---- the group key row (E3) ----

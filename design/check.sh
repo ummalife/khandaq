@@ -313,7 +313,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/activity_message_list.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/activity_rekey_progress.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_command_id_row.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_create_sheet.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_dossier.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_empty.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_entry_text.xml

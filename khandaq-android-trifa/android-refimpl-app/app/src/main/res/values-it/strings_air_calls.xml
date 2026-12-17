@@ -16,6 +16,7 @@
     <string name="air_call_speaker_off">disattivato</string>
     <string name="air_call_flip">Gira</string>
     <string name="air_call_flip_camera">Gira fotocamera</string>
+    <string name="air_call_minimize">Riduci a icona</string>
     <string name="air_call_camera">Fotocamera</string>
     <string name="air_call_camera_on">attivo</string>
     <string name="air_call_camera_off">disattivato</string>

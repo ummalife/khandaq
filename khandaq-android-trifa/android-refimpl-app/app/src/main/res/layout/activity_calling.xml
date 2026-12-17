@@ -409,6 +409,21 @@
             android:paddingStart="@dimen/kq_space_10"
             android:paddingEnd="@dimen/kq_space_10">
 
+            <!-- KHANDAQ (redesign v2, C07): the kit's minimise at the start of the bar: the call goes on in picture
+                 in picture. Gone where the device has none. -->
+            <ImageButton
+                android:id="@+id/air_call_minimize_button"
+                android:layout_width="@dimen/kq_size_target_android"
+                android:layout_height="@dimen/kq_size_target_android"
+                android:layout_gravity="start|center_vertical"
+                android:background="@null"
+                android:contentDescription="@string/air_call_minimize"
+                android:foreground="@drawable/air_ripple_on_lock"
+                android:scaleType="center"
+                android:src="@drawable/kq_ic_chevron_down"
+                app:tint="?attr/kqCallInk2"
+                android:tooltipText="@string/air_call_minimize" />
+
             <LinearLayout
                 android:id="@+id/air_call_brand"
                 android:layout_width="wrap_content"

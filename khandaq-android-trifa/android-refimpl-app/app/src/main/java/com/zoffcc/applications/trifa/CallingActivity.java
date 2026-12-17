@@ -336,6 +336,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         enterPipIfPossible();
     }
 
+    /** Picture in picture is there: Android 8 and later on a device that has it. */
+    private boolean canEnterPip()
+    {
+        return (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+               && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
     private void enterPipIfPossible()
     {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.O)
@@ -1372,6 +1379,15 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (camera_switch_button != null)
         {
             camera_switch_button.setOnClickListener(v -> switch_own_camera());
+        }
+
+        // KHANDAQ (redesign v2, C07): the kit's minimise at the start of the top bar: the call goes on in picture in
+        // picture, as leaving the screen does; no button where the device has no picture in picture.
+        final View minimize = findViewById(R.id.air_call_minimize_button);
+        if (minimize != null)
+        {
+            minimize.setVisibility(canEnterPip() ? View.VISIBLE : View.GONE);
+            minimize.setOnClickListener(v -> enterPipIfPossible());
         }
 
         // KHANDAQ (redesign, stage 3b): Switch camera keeps one glyph and its word (the camera in use shows

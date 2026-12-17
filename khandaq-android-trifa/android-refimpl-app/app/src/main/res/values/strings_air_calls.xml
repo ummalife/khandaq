@@ -17,6 +17,8 @@
     <!-- KHANDAQ (calls stage, 26.11): the short word under the circle, its full name to TalkBack, and the two pictures of a video call with what a tap and a long press do to them. -->
     <string name="air_call_flip">Flip</string>
     <string name="air_call_flip_camera">Flip camera</string>
+    <!-- The call screen's minimise (the kit's chevron at the start of its top bar): picture in picture. -->
+    <string name="air_call_minimize">Minimise</string>
     <!-- KHANDAQ (task 33): the switch of our camera in a call, with the iOS keys and words (CallButton .video), and the
          word TalkBack says of its state. -->
     <string name="air_call_camera">Camera</string>

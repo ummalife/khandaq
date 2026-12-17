@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -117,6 +118,48 @@ public class CallControlsLookTest
      * The kit's top bar: 54 high, Flip at its end as a glyph alone (tap size, its word on a long press, "Flip camera"
      * to TalkBack, the same click), hidden in picture in picture; your own picture keeps clear of it.
      */
+    /**
+     * C07 (W6): the kit's minimise (its chevron down) at the start of the top bar: the call goes on in picture in picture, as leaving
+     * the screen does; no button on a device without it. The kit's gear is kit-only (DECISIONS): Settings, Calls is a
+     * section of the Settings tab and acts on the next call, and the speaker is in the row already.
+     */
+    @Test
+    public void minimise_stands_at_the_start_of_the_top_bar() throws IOException
+    {
+        final String layout = read(RES + "layout/activity_calling.xml");
+        final String minimise = view(layout, "air_call_minimize_button");
+        assertTrue(minimise.contains("android:layout_gravity=\"start|center_vertical\""));
+        assertTrue(minimise.contains("android:layout_width=\"@dimen/kq_size_target_android\""));
+        assertTrue(minimise.contains("android:src=\"@drawable/kq_ic_chevron_down\""));
+        assertTrue(minimise.contains("android:contentDescription=\"@string/air_call_minimize\""));
+        assertTrue(minimise.contains("android:tooltipText=\"@string/air_call_minimize\""));
+        assertTrue(minimise.contains("app:tint=\"?attr/kqCallInk2\""));
+        assertTrue("inside the top bar", layout.indexOf("air_call_minimize_button") > layout.indexOf("air_call_top_bar")
+                                          && layout.indexOf("air_call_minimize_button") < layout.indexOf("air_call_brand"));
+        assertFalse("no gear", layout.contains("kq_ic_settings"));
+
+        final String activity = read(JAVA + "CallingActivity.java");
+        assertTrue(activity.contains("minimize.setVisibility(canEnterPip() ? View.VISIBLE : View.GONE);"));
+        assertTrue(activity.contains("minimize.setOnClickListener(v -> enterPipIfPossible());"));
+        assertTrue(activity.contains("getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE)"));
+        // Picture in picture hides the top bar with the rest.
+        assertTrue(activity.contains("R.id.air_call_title_line, R.id.air_call_link_row, R.id.air_call_top_bar"));
+
+        final java.io.File[] folders = new java.io.File(RES).listFiles();
+        assertNotNull(folders);
+        int languages = 0;
+        for (final java.io.File folder : folders)
+        {
+            final java.io.File strings = new java.io.File(folder, "strings_air_calls.xml");
+            if (strings.isFile())
+            {
+                languages++;
+                assertTrue(folder.getName(), read(strings.getPath()).contains("<string name=\"air_call_minimize\">"));
+            }
+        }
+        assertEquals(37, languages);
+    }
+
     @Test
     public void flip_stands_at_the_end_of_the_top_bar() throws IOException
     {

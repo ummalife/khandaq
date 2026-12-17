@@ -16,6 +16,7 @@
     <string name="air_call_speaker_off">已关闭</string>
     <string name="air_call_flip">翻转</string>
     <string name="air_call_flip_camera">翻转摄像头</string>
+    <string name="air_call_minimize">最小化</string>
     <string name="air_call_camera">相机</string>
     <string name="air_call_camera_on">已开启</string>
     <string name="air_call_camera_off">已关闭</string>

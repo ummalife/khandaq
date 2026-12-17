@@ -1290,6 +1290,9 @@
 "air_you_page_title" = "My profile";
 "air_you_qr_scan" = "Scan to add me";
 "air_you_qr_opens" = "Opens the code full screen";
+
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "Make bigger";
 "air_you_more" = "More";
 "air_you_edit_name" = "Edit name";
 "air_you_edit_status" = "Edit status";

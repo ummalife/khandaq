@@ -1273,6 +1273,9 @@
 "air_you_page_title" = "ملفي الشخصي";
 "air_you_qr_scan" = "امسح الرمز لإضافتي";
 "air_you_qr_opens" = "يفتح الرمز بملء الشاشة";
+
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "تكبير";
 "air_you_more" = "المزيد";
 "air_you_edit_name" = "تعديل الاسم";
 "air_you_edit_status" = "تعديل الحالة";

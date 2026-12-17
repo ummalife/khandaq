@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "Wuxuu koodhka ku furaa shaashad buuxda";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "Weynee";
+
 "air_you_more" = "Kale";
 
 "air_you_edit_name" = "Beddel magaca";

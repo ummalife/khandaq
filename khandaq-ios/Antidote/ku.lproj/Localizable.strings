@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "Kodê li ser tevahiya ekranê vedike";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "Mezintir bikin";
+
 "air_you_more" = "Bêtir";
 
 "air_you_edit_name" = "Navê biguherînin";

@@ -1273,6 +1273,9 @@
 "air_you_page_title" = "我的资料";
 "air_you_qr_scan" = "扫码添加我";
 "air_you_qr_opens" = "全屏显示二维码";
+
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "放大";
 "air_you_more" = "更多";
 "air_you_edit_name" = "编辑名字";
 "air_you_edit_status" = "编辑状态";

@@ -49,6 +49,22 @@ class AirYouTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C10 qr; as Android): the kit's Make bigger under the words of the QR card, in the action
+    /// colour, while there is a code; VoiceOver keeps the card's own hint; the words in every language.
+    func testTheQrCardSaysMakeBiggerWhileThereIsACode() {
+        let card = AirYouQrCard()
+        XCTAssertTrue(card.biggerLine.isHidden, "Make bigger before there is a code")
+        card.configure(link: "https://khandaq.org/u#abc")
+        XCTAssertFalse(card.biggerLine.isHidden)
+        XCTAssertEqual(card.biggerLabel.text, String(localized: "air_you_qr_bigger"))
+        XCTAssertEqual(card.biggerLabel.textColor, KQColor.accent)
+        XCTAssertEqual(card.accessibilityHint, String(localized: "air_you_qr_opens"))
+        XCTAssertTrue(card.isAccessibilityElement, "the card is no longer one button")
+        card.configure(link: nil)
+        XCTAssertTrue(card.biggerLine.isHidden)
+        assertTranslated(["air_you_qr_bigger"])
+    }
+
     /// The demo world changes its ID as toxcore does, so the walk shows a real new ID: the same key,
     /// the new antispam, and a check that New contact accepts.
     func testTheDemoIdChangesWithItsAntispamAsToxcoreDoes() {

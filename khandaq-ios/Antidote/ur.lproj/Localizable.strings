@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "کوڈ کو پوری اسکرین پر کھولتا ہے";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "بڑا کریں";
+
 "air_you_more" = "مزید";
 
 "air_you_edit_name" = "نام میں ترمیم کریں";

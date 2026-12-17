@@ -83,7 +83,7 @@ public class AirBubbleQuoteTest
                                        + " final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);"
                                        + " block.setPaddingRelative(h, v, h, v);")));
         assertTrue(style.contains(bare(
-                "TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);")));
+                "TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Quote_Name);")));
         assertTrue(style.contains(bare("final int ink = quotedColor(context, reply, fill, inGroup);"
                                        + " name.setTextColor(ink); quoteGlyph(name, ink);")));
         // Redesign v2 (the kit's .km-quote): the reply glyph before the name, in its colour, 16 and 4 before it.

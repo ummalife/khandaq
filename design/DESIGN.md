@@ -450,7 +450,7 @@ or what a message can do.
   the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
   as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
 - **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
-  600 in the author's tone, with the role of the founder and the moderators as today, at most two lines, whole
+  600 (on the phones `author-name`, 14 at 600) in the author's tone, with the role of the founder and the moderators as today, at most two lines, whole
   at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
   (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
   there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.
@@ -594,8 +594,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 #### Replies, forwards, reactions
 
 - **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
-  `small`, padding 4 and 8, the name (`label`, 600) in the tone of the quoted person ("You" in `tone-5`; meta
-  when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. On
+  `small`, padding 4 and 8, the name (`label`, 600; on the phones `quote-name`, 13 at 500) in the tone of
+  the quoted person ("You" in `tone-5`; meta when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. On
   Android since the redesign v2 (the kit's `.km-quote`) its radius is `field` 8 and the reply glyph, small (16),
   stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the

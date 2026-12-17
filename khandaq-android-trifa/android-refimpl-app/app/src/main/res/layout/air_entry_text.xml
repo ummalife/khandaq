@@ -73,7 +73,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="2"
                     android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                    android:textAppearance="@style/TextAppearance.KQ.Author.Name"
                     android:visibility="gone" />
 
                 <TextView

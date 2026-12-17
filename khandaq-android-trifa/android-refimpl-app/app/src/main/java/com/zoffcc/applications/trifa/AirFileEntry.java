@@ -961,7 +961,7 @@ final class AirFileEntry
         }
         ChatDateSeparatorHelper.applyDayTheme(v.dayLabel);
         AirTranscript.nameAuthor(v.author, shownAuthor, authorColor);
-        AirTranscript.useSize(v.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
+        AirTranscript.useSize(v.author, R.dimen.kq_text_author_name, R.dimen.kq_line_author_name);
         v.root.setTag(R.id.air_file_spoken_author, fullAuthor);
         if (v.caption instanceof EmojiTextViewLinks)
         {

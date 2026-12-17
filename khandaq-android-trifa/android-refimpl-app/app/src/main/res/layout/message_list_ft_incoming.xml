@@ -83,7 +83,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="2"
                         android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                        android:textAppearance="@style/TextAppearance.KQ.Author.Name"
                         android:visibility="gone" />
 
                     <!-- KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, over it as over a

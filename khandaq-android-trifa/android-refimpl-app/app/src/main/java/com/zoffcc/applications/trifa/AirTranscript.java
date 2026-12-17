@@ -630,7 +630,8 @@ final class AirTranscript
         useOwnFace(views.edited, KqType.REGULAR);
         useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);
         useOwnFace(views.forward, KqType.MEDIUM);
-        useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
+        // Redesign v2: the author's name in its own role on the phones, author-name (14/600), the kit's .km-author.
+        useSize(views.author, R.dimen.kq_text_author_name, R.dimen.kq_line_author_name);
         if (views.more != null)
         {
             views.more.setTextColor(AirUi.color(context, fill.meta));
@@ -1761,13 +1762,14 @@ final class AirTranscript
         final TextView name = group.findViewById(R.id.chat_reply_quote_name);
         if (name != null)
         {
-            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);
-            // The layout asks for bold, which AppCompat keeps across a text appearance: the semibold face
+            // Redesign v2: the name in its own role on the phones, quote-name (13/500), the kit's .km-quote b.
+            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Quote_Name);
+            // The layout asks for bold, which AppCompat keeps across a text appearance: the medium face
             // is already the weight, so the synthetic bold on top of it goes. The face is that of people's
             // words, by the script of the name (task 16, KqType).
-            name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
+            name.setTypeface(KqType.face(context, KqType.MEDIUM), Typeface.NORMAL);
             // KHANDAQ (task 16, stage 4): quote-name and quote-text are uses of the message size.
-            useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);
+            useSize(name, R.dimen.kq_text_quote_name, R.dimen.kq_line_quote_name);
             final int ink = quotedColor(context, reply, fill, inGroup);
             name.setTextColor(ink);
             quoteGlyph(name, ink);

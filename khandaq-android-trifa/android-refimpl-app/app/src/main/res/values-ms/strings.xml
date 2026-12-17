@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Hantar video dan audio anda kepada semua orang dalam kumpulan ini?</string>
     <string name="group_video_join_confirm">Ya, mulakan video</string>
     <string name="group_video_join_failed">Tidak dapat memulakan video kumpulan</string>
-    <string name="group_video_join_decline">Tidak</string>
     <string name="call_start_failed">Gagal memulakan panggilan.</string>
     <string name="call_log_failed">Panggilan gagal</string>
     <string name="add_group_activity_add">Cipta kumpulan</string>
@@ -382,6 +381,10 @@
     <string name="chat_report_action">Laporkan</string>
     <string name="delete_for_me">Padam untuk saya</string>
     <string name="delete_for_everyone">Padam untuk semua orang</string>
+    <string name="air_delete_message_question">Padam mesej ini?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">Padam %1$d mesej?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Ralat memulakan aplikasi e-mel</string>
     <string name="MainActivity_no_email_app_found">Tiada aplikasi e-mel ditemui</string>
@@ -393,6 +396,7 @@
     <string name="voice_recording_send">Hantar mesej suara</string>
     <string name="voice_recording_pause">Jeda rakaman</string>
     <string name="voice_recording_resume">Sambung rakaman</string>
+    <string name="voice_recording_lock">Kunci</string>
     <string name="voice_recording_too_short">Terlalu pendek. Tahan lebih lama, atau leret ke atas untuk merakam tanpa perlu menahan.</string>
     <string name="message_list_open_friend_profile">Buka profil kenalan</string>
     <string name="group_open_group_info">Buka maklumat kumpulan</string>
@@ -571,7 +575,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fail</string>
-    <string name="attach_option_title">Lampirkan</string>
     <string name="attach_option_gallery">Galeri</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

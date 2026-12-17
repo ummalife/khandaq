@@ -123,7 +123,8 @@ public class PresenceInTitleTest
         {
             assertFalse(id, hasId(dossier.getDocumentElement(), id));
         }
-        assertTrue(hasId(dossier.getDocumentElement(), "air_dossier_path"));
+        // Redesign v2 (C08, W1): the link in words on its card; the path picture left the profile.
+        assertFalse(hasId(dossier.getDocumentElement(), "air_dossier_path"));
         assertTrue(hasId(dossier.getDocumentElement(), "air_dossier_link_text"));
         final String source = read(JAVA + "AirDossier.java");
         assertFalse(source.contains("AirDayStripView"));

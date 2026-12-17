@@ -104,7 +104,30 @@ class AirCallTests: XCTestCase {
         let end = CallButton(theme: nil, type: .decline, buttonSize: .small)
         XCTAssertEqual(end.accessibilityLabel, "End")
         XCTAssertNil(end.accessibilityValue)
-        XCTAssertEqual(end.intrinsicContentSize, CGSize(width: 64, height: 64))
+    }
+
+    /// C07: 60 on a call that is on, 64 while it rings; a switch at rest is call-control with a white glyph, on it is
+    /// call-control-on with a glyph of the ground.
+    func testTheControlsOfACallTakeTheKitsSizesAndColours() {
+        let end = CallButton(theme: nil, type: .decline, buttonSize: .small)
+        XCTAssertEqual(end.intrinsicContentSize, CGSize(width: 60, height: 60))
+        XCTAssertEqual(end.layer.cornerRadius, 30)
+        XCTAssertEqual(end.backgroundColor, KQColor.dangerFill)
+        let decline = CallButton(theme: nil, type: .decline, buttonSize: .big)
+        XCTAssertEqual(decline.intrinsicContentSize, CGSize(width: 64, height: 64))
+        XCTAssertEqual(decline.layer.cornerRadius, 32)
+        // While it rings: Answer green, With video neutral, so the camera is never turned on by mistake.
+        XCTAssertEqual(CallButton(theme: nil, type: .answerAudio, buttonSize: .big).backgroundColor, KQColor.liveFill)
+        let withVideo = CallButton(theme: nil, type: .answerVideo, buttonSize: .big)
+        XCTAssertEqual(withVideo.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(withVideo.tintColor, KQColor.fixedWhite)
+
+        let speaker = CallButton(theme: nil, type: .speaker, buttonSize: .small)
+        XCTAssertEqual(speaker.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(speaker.tintColor, KQColor.fixedWhite)
+        speaker.isSelected = true
+        XCTAssertEqual(speaker.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(speaker.tintColor, KQColor.callGround)
     }
 
     func testAControlKeepsItsWordUnderTheCircle() {
@@ -112,6 +135,50 @@ class AirCallTests: XCTestCase {
         XCTAssertEqual(control.button.accessibilityLabel, "Decline")
         control.title = "Cancel"
         XCTAssertEqual(control.button.accessibilityLabel, "Cancel")
+
+        // C07: the circle at its own side, the word under it in the caption size at 500.
+        let small = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        small.frame = CGRect(x: 0, y: 0, width: 84, height: 100)
+        small.layoutIfNeeded()
+        XCTAssertEqual(small.button.frame.size, CGSize(width: 60, height: 60))
+        let caption = small.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(caption?.font.pointSize, KQFont.font(.caption, weight: 500).pointSize)
+        XCTAssertEqual(caption?.frame.minY ?? 0, 68, accuracy: 0.5)
+    }
+
+    /// C07: the link bare in the middle of a call without video, a chip over video; its words in the colour of its
+    /// mark, call-link while there is a link and call-ink-2 while there is none.
+    func testTheLinkOfACallIsWrittenInTheColourOfItsMark() {
+        let chip = AirCallLinkChip()
+        XCTAssertEqual(chip.backgroundColor, KQColor.scrim)
+        chip.configure(.direct)
+        XCTAssertEqual(chip.label.textColor, KQColor.callLink)
+        chip.configure(.relay)
+        XCTAssertEqual(chip.label.textColor, KQColor.callLink)
+        chip.configure(.none)
+        XCTAssertEqual(chip.label.textColor, KQColor.callInk2)
+        chip.isBare = true
+        XCTAssertEqual(chip.backgroundColor, .clear)
+        chip.isBare = false
+        XCTAssertEqual(chip.backgroundColor, KQColor.scrim)
+
+        // The mark elsewhere keeps the colours of the app.
+        let mark = AirLinkMarkView()
+        mark.configure(.direct)
+        XCTAssertEqual(mark.color, KQColor.live)
+        mark.configure(.none)
+        XCTAssertEqual(mark.color, KQColor.ink3)
+    }
+
+    /// C07: the top bar is a decoration: 54 high, its mark and word not read by VoiceOver.
+    func testTheTopBarOfACallIsADecoration() {
+        let bar = AirCallTopBar()
+        let size = bar.systemLayoutSizeFitting(CGSize(width: 390, height: 0), withHorizontalFittingPriority: .required,
+                                               verticalFittingPriority: .fittingSizeLevel)
+        XCTAssertEqual(size.height, KQSize.callTop)
+        XCTAssertTrue(bar.brand.accessibilityElementsHidden)
+        XCTAssertFalse(bar.brand.isAccessibilityElement)
+        XCTAssertEqual(bar.brand.arrangedSubviews.compactMap { ($0 as? UILabel)?.text }, ["Khandaq"])
     }
 
     private func use(_ language: String) {
@@ -428,8 +495,82 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(slot.scaleMode, .fill)
         XCTAssertEqual(feed.frame.width, 181, accuracy: 0.001)
         XCTAssertEqual(feed.frame.height, 321.7778, accuracy: 0.001)
-        XCTAssertEqual(slot.layer.cornerRadius, KQRadius.card)
+        // C07: the call-self corners on call-tile.
+        XCTAssertEqual(slot.layer.cornerRadius, KQRadius.callSelf)
+        XCTAssertEqual(slot.backgroundColor, KQColor.callTile)
         XCTAssertEqual(slot.layer.borderWidth, KQStroke.hairline)
+    }
+
+    /// C07: the video card is the room between the top bar and the row, 10 in from the sides; none with the person
+    /// in the middle or without room. The stage as the card has the call-tile corners on call-tile, the whole screen
+    /// none on black.
+    func testTheVideoCardTakesTheRoomBetweenTheTopBarAndTheRow() {
+        XCTAssertEqual(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 680,
+                                              inset: AirCallStage.cardInset),
+                       CGRect(x: 10, y: 113, width: 373, height: 567))
+        XCTAssertEqual(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 59, zoneTop: 54, zoneRight: 793, zoneBottom: 234,
+                                              inset: AirCallStage.cardInset),
+                       CGRect(x: 69, y: 54, width: 714, height: 180))
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: true, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 680, inset: 10))
+        // The row above the bar, or a zone narrower than the insets: no room, never a rect turned the right way.
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 100, inset: 10))
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 20, zoneBottom: 680, inset: 10))
+
+        // Your picture scaled down with its shape until it fits a small card, never up.
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: CGSize(width: 341, height: 148)),
+                       CGSize(width: 83, height: 148))
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: CGSize(width: 341, height: 535)),
+                       CGSize(width: 97, height: 172))
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: .zero), CGSize(width: 97, height: 172))
+
+        let stage = AirCallVideoSlot()
+        XCTAssertEqual(stage.layer.cornerRadius, 0)
+        XCTAssertEqual(stage.backgroundColor, KQColor.fixedBlack)
+        stage.isCard = true
+        XCTAssertEqual(stage.layer.cornerRadius, KQRadius.callTile)
+        XCTAssertEqual(stage.backgroundColor, KQColor.callTile)
+        XCTAssertEqual(stage.layer.borderWidth, 0)
+        stage.isCard = false
+        XCTAssertEqual(stage.layer.cornerRadius, 0)
+        XCTAssertEqual(stage.backgroundColor, KQColor.fixedBlack)
+
+        // The gradient under the head: call-ground at 92 %, 81 % and gone, with the card's top corners.
+        let ground = AirCallHeadGround()
+        XCTAssertEqual(AirCallHeadGround.alphas, [0.92, 0.81, 0])
+        XCTAssertEqual((ground.layer as? CAGradientLayer)?.colors?.count, 3)
+        XCTAssertEqual(ground.layer.cornerRadius, KQRadius.callTile)
+        XCTAssertEqual(ground.layer.maskedCorners, [.layerMinXMinYCorner, .layerMaxXMinYCorner])
+        XCTAssertFalse(ground.isUserInteractionEnabled)
+    }
+
+    /// R9, C07: the person's tile takes min(48 % of the stage's width, 190), with large text min(36 %, 138), as on
+    /// Android (AirCallStage.avatarDp); its corners 28 % of its side, its letters 36 %.
+    func testThePersonsTileTakesItsShareOfTheWidth() {
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 320, largeText: false), 154)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 375, largeText: false), 180)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 393, largeText: false), 189)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 396, largeText: false), 190)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 1180, largeText: false), 190)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 320, largeText: true), 115)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 390, largeText: true), 138)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 0, largeText: false), 0)
+
+        let tile = AirTileView(side: 190, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        tile.configure(style: .person(initials: "AK", tone: 0), photo: nil)
+        tile.frame = CGRect(x: 0, y: 0, width: 190, height: 190)
+        tile.layoutIfNeeded()
+        // Without shares the radius it was made with.
+        XCTAssertEqual(tile.currentCornerRadius, KQRadius.sheet)
+        tile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
+        tile.layoutIfNeeded()
+        XCTAssertEqual(tile.currentCornerRadius, 53.2, accuracy: 0.001)
+        let letters = tile.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(letters?.font.pointSize, 68)
+        // Short of room the tile gives way, and its corners and letters with it.
+        tile.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+        tile.layoutIfNeeded()
+        XCTAssertEqual(tile.currentCornerRadius, 28, accuracy: 0.001)
+        XCTAssertEqual(letters?.font.pointSize, 36)
     }
 
     func testTheCameraOfACallIsCrossedOutWhileOff() {
@@ -445,6 +586,96 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(png(camera.image(for: [.selected, .disabled])), on)
         let mute = CallButton(theme: nil, type: .mute, buttonSize: .small)
         XCTAssertEqual(png(mute.image(for: [.selected, .highlighted])), png(mute.image(for: .selected)))
+    }
+
+    /// C07: the controls carry the kit's line glyphs at 24 pt, as on Android; a switch shows the glyph of its state.
+    func testTheControlsOfACallCarryTheKitsGlyphs() {
+        let glyphs: [(CallButton.ButtonType, String, String?)] = [
+            (.decline, "phone-off", nil),
+            (.answerAudio, "phone", nil),
+            (.answerVideo, "video", nil),
+            (.mute, "mic", "mic-off"),
+            (.speaker, "volume-2", nil),
+            (.video, "video-off", "video"),
+        ]
+        for (type, normal, selected) in glyphs {
+            let button = CallButton(theme: nil, type: type, buttonSize: .small)
+            XCTAssertEqual(button.image(for: .normal)?.size, CGSize(width: CallButton.glyphSide, height: CallButton.glyphSide), normal)
+            XCTAssertEqual(button.image(for: .normal)?.renderingMode, .alwaysTemplate, normal)
+            XCTAssertEqual(png(button.image(for: .normal)), png(CallButton.glyph(normal)), normal)
+            if let selected = selected {
+                XCTAssertEqual(png(button.image(for: .selected)), png(CallButton.glyph(selected)), selected)
+            }
+        }
+        XCTAssertEqual(CallButton.glyphSide, 24)
+    }
+
+    /// C07: the person's tile and the waiting detail take the kit's tokens (.km-portrait, .km-audio p), at the sizes
+    /// they had.
+    func testTheCallPortraitAndTheWaitingDetailTakeTheKitsTokens() {
+        XCTAssertEqual(AirCallStage.avatarWidthShare, KQRatio.callPortrait)
+        XCTAssertEqual(AirCallStage.avatarMax, KQSize.callPortrait)
+        XCTAssertEqual(AirCallStage.avatarCornerShare, KQRatio.callPortraitCorner)
+        XCTAssertEqual(AirCallWaitingController.detailWidth, KQSize.callDetail)
+        XCTAssertEqual(KQRatio.callPortrait, 0.48)
+        XCTAssertEqual(KQSize.callPortrait, 190)
+        XCTAssertEqual(KQRatio.callPortraitCorner, 0.28)
+        XCTAssertEqual(KQSize.callDetail, 310)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 393, largeText: false), 189)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 430, largeText: false), 190)
+    }
+
+    /// C07 (the kit's large text, as on Android): two to a line once the widest words, at 80 %, outgrow a column of
+    /// the one line; never while the call rings, never without words or room.
+    func testTheControlsStandTwoToALineOnlyWhenTheirWordsOutgrowTheirColumns() {
+        let share = AirCallControl.captionMinShare
+        XCTAssertEqual(share, 0.8)
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 72, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 90, minShare: share, columnRoom: 72))
+        XCTAssertTrue(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 91, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: true, widestWords: 200, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 0, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 200, minShare: share, columnRoom: 0))
+
+        // A control beside its words: the circle at the tap size, round; back under its words, as it was.
+        let control = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        control.wordsBeside = true
+        control.frame = CGRect(x: 0, y: 0, width: 180, height: 60)
+        control.layoutIfNeeded()
+        XCTAssertEqual(control.button.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(control.button.frame.minX, 0)
+        XCTAssertEqual(control.button.layer.cornerRadius, KQSize.targetIos / 2)
+        XCTAssertGreaterThan(control.wordsWidth, 0)
+
+        // Beside a narrow room the words shrink until their longest word fits, never to less than half their size,
+        // and the width that decides the lines stays the one at their own size.
+        let natural = control.wordsWidth
+        let caption = control.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertNotNil(caption)
+        let naturalSize = caption?.font.pointSize ?? 0
+        control.frame = CGRect(x: 0, y: 0, width: KQSize.targetIos + KQSpace.x6 + ceil(natural * 0.7), height: 60)
+        control.setNeedsLayout()
+        control.layoutIfNeeded()
+        let shrunk = caption?.font.pointSize ?? 0
+        XCTAssertLessThan(shrunk, naturalSize)
+        XCTAssertGreaterThanOrEqual(shrunk, floor(naturalSize * AirCallControl.besideMinShare))
+        let fitted = ceil(("Microphone" as NSString).size(withAttributes: [.font: caption?.font as Any]).width)
+        XCTAssertLessThanOrEqual(fitted, control.bounds.width - KQSize.targetIos - KQSpace.x6)
+        XCTAssertEqual(control.wordsWidth, natural)
+
+        control.wordsBeside = false
+        control.frame = CGRect(x: 0, y: 0, width: 84, height: 100)
+        control.layoutIfNeeded()
+        XCTAssertEqual(control.button.frame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        XCTAssertEqual(control.button.frame.midX, 42, accuracy: 0.5)
+        XCTAssertEqual(control.button.layer.cornerRadius, KQSize.callButton / 2)
+        // Under the circle again the words are as those of a control that never stood beside, on one line that
+        // shrinks (R7).
+        let fresh = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        let freshSize = fresh.subviews.compactMap { $0 as? UILabel }.first?.font.pointSize ?? -1
+        XCTAssertEqual(caption?.font.pointSize ?? 0, freshSize, accuracy: 0.01)
+        XCTAssertEqual(caption?.numberOfLines, 1)
+        XCTAssertEqual(caption?.adjustsFontSizeToFitWidth, true)
     }
 
     private func png(_ image: UIImage?) -> Data? {
@@ -985,5 +1216,408 @@ final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
 
     func turnPreview(to angle: CGFloat) {
         AirCallCamera.turn(stubborn, layer: self, to: angle)
+    }
+}
+
+/**
+ KHANDAQ (redesign v2, C07): the panel of a group's live video over its chat (GroupNgcVideoOverlayView) on the kit's
+ group call, as on Android: call-ground, the sender's tile and yours side by side with the call-tile corners, the
+ quality on your tile, and Microphone and Stop under them. Stop stops your group video only: you stay in the group.
+ */
+class GroupVideoPanelTests: XCTestCase {
+    /// C07 (as on Android, bind_ngc_faces): a tile without a picture shows a face, a row's tile at the size of a
+    /// call's circle in its middle: the group's on the sender's tile while nobody sends, yours on your tile while your
+    /// camera sends nothing; while someone sends and their frame is not there yet, the wait turns instead.
+    func testATileWithoutAPictureShowsItsFace() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
+        panel.setFaces(group: .group(initials: "TE", tone: 2), own: .me(initials: "AK"))
+        panel.setVisible(true)
+        panel.layoutIfNeeded()
+        // The call's own colours in either appearance of the app, the faces' too.
+        XCTAssertEqual(panel.overrideUserInterfaceStyle, .dark)
+        guard let group = panel.descendant(withIdentifier: "air.group.video.face.group") as? AirTileView,
+              let own = panel.descendant(withIdentifier: "air.group.video.face.own") as? AirTileView,
+              let wait = panel.descendants(of: UIActivityIndicatorView.self).first else {
+            return XCTFail("the faces and the wait")
+        }
+        for face in [group, own] {
+            XCTAssertFalse(face.isHidden)
+            XCTAssertEqual(face.bounds.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+            XCTAssertEqual(face.center.x, (face.superview?.bounds.midX) ?? 0, accuracy: 0.5)
+            XCTAssertEqual(face.center.y, (face.superview?.bounds.midY) ?? 0, accuracy: 0.5)
+            XCTAssertEqual(face.currentCornerRadius, KQSize.callButton * KQRatio.avatarCorner, accuracy: 0.01)
+            XCTAssertFalse(face.isAccessibilityElement)
+        }
+        XCTAssertFalse(wait.isAnimating)
+
+        // Someone sends: the wait for their frame, then their picture.
+        panel.setSenders(2)
+        XCTAssertTrue(group.isHidden)
+        XCTAssertTrue(wait.isAnimating)
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        panel.updateRemoteFrame(frame)
+        XCTAssertTrue(group.isHidden)
+        XCTAssertFalse(wait.isAnimating)
+        // Your camera: your picture, and your face again when it sends nothing.
+        panel.updateLocalFrame(frame)
+        XCTAssertTrue(own.isHidden)
+        panel.updateLocalFrame(nil)
+        XCTAssertFalse(own.isHidden)
+        // Hidden, nothing turns.
+        panel.updateRemoteFrame(nil)
+        XCTAssertTrue(wait.isAnimating)
+        panel.setVisible(false)
+        XCTAssertFalse(wait.isAnimating)
+        // Cleared: nobody sends, the group's face.
+        panel.setVisible(true)
+        panel.clearFrames()
+        XCTAssertFalse(group.isHidden)
+        XCTAssertFalse(wait.isAnimating)
+    }
+
+    func testStopStopsYourVideoAndNeverLeavesTheGroup() {
+        let panel = GroupNgcVideoOverlayView()
+        var stopped = 0
+        var microphone = 0
+        var quality = 0
+        panel.onStopVideo = { stopped += 1 }
+        panel.onMicrophone = { microphone += 1 }
+        panel.onQualityToggle = { quality += 1 }
+        panel.setVisible(true)
+        guard let stop = button(in: panel, "air.group.video.stop") else {
+            return XCTFail("no Stop")
+        }
+        // Its word is the call's End (W6); VoiceOver says what it stops: the group's video, not the group.
+        XCTAssertEqual(stop.accessibilityLabel, String(localized: "air_group_video_stop_name"))
+        XCTAssertTrue(words(in: panel).contains(String(localized: "air_call_end")))
+        stop.sendActions(for: .touchUpInside)
+        XCTAssertEqual(stopped, 1)
+        XCTAssertEqual(microphone, 0)
+        XCTAssertEqual(quality, 0)
+        // The panel leaves its own going to the chat, which stops the video first; nothing else is asked of it.
+        XCTAssertFalse(panel.isHidden)
+        XCTAssertEqual((stop as? CallButton)?.type, .decline)
+        XCTAssertEqual(stop.backgroundColor, KQColor.dangerFill)
+    }
+
+    func testTheMicrophoneFollowsTheGroupsLiveAudio() {
+        let panel = GroupNgcVideoOverlayView()
+        var microphone = 0
+        panel.onMicrophone = { microphone += 1 }
+        guard let mic = button(in: panel, "air.group.video.mic") as? CallButton else {
+            return XCTFail("no Microphone")
+        }
+        XCTAssertEqual(mic.accessibilityLabel, String(localized: "air_call_mic"))
+        // Live audio off: the microphone is off, its switch on.
+        XCTAssertTrue(mic.isSelected)
+        XCTAssertEqual(mic.accessibilityValue, String(localized: "air_call_mic_off"))
+        panel.setLiveAudio(true)
+        XCTAssertFalse(mic.isSelected)
+        XCTAssertEqual(mic.accessibilityValue, String(localized: "air_call_mic_on"))
+        XCTAssertEqual(mic.backgroundColor, KQColor.callControl)
+        panel.setLiveAudio(false)
+        XCTAssertTrue(mic.isSelected)
+        XCTAssertEqual(mic.backgroundColor, KQColor.callControlOn)
+        mic.sendActions(for: .touchUpInside)
+        XCTAssertEqual(microphone, 1)
+    }
+
+    /// W6 (as on Android): the kit's group call on the whole screen, its frame `single`: the top bar (Minimise, the
+    /// mark and the word), the group's name and the clock, the sender's tile over yours, the row of Microphone, Speaker
+    /// and End, the quality on your tile, the words of who sends over a shade.
+    func testThePanelStandsOnTheKitsGroupCall() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        panel.setVisible(true)
+        panel.setGroupName("Trip to Elbrus")
+        // Frames larger than the panel: they fit their tiles and leave the controls in their place.
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 720, height: 1280)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 720, height: 1280))
+        }
+        panel.updateRemoteFrame(frame)
+        panel.updateLocalFrame(frame)
+        panel.layoutIfNeeded()
+        XCTAssertEqual(panel.backgroundColor, KQColor.callGround)
+
+        guard let remote = panel.descendant(withIdentifier: "air.group.video.remote"),
+              let own = panel.descendant(withIdentifier: "air.group.video.own"),
+              let theirs = remote.superview, let yours = own.superview,
+              let stop = button(in: panel, "air.group.video.stop"), let mic = button(in: panel, "air.group.video.mic"),
+              let speaker = button(in: panel, "air.group.video.speaker"),
+              let camera = button(in: panel, "air.group.video.camera"),
+              let quality = button(in: panel, "air.group.video.quality"),
+              let minimize = button(in: panel, "air.group.video.minimize"),
+              let name = panel.descendant(withIdentifier: "air.group.video.name") as? UILabel else {
+            return XCTFail("a part of the panel is missing")
+        }
+        for tile in [theirs, yours] {
+            XCTAssertEqual(tile.backgroundColor, KQColor.callTile)
+            XCTAssertEqual(tile.layer.cornerRadius, KQRadius.callTile)
+            XCTAssertTrue(tile.clipsToBounds)
+        }
+        // The top bar at the top, Minimise at its start; the group's name under it, a heading.
+        XCTAssertEqual(panel.topBar.frame.minY, 0, accuracy: 0.5)
+        XCTAssertEqual(panel.topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+        XCTAssertTrue(minimize.superview === panel.topBar)
+        XCTAssertEqual(minimize.frame.minX, 10, accuracy: 0.5)
+        XCTAssertEqual(name.text, "Trip to Elbrus")
+        XCTAssertNotEqual(name.accessibilityTraits & UIAccessibilityTraitHeader, 0)
+        let nameFrame = name.convert(name.bounds, to: panel)
+        XCTAssertGreaterThanOrEqual(nameFrame.minY, panel.topBar.frame.maxY - 0.5)
+        XCTAssertEqual(nameFrame.minX, 16, accuracy: 0.5)
+        // The sender's tile over yours, 10 in from the sides, 6 between, as high as each other.
+        XCTAssertEqual(theirs.frame.minX, 10, accuracy: 0.5)
+        XCTAssertEqual(theirs.frame.maxX, 383, accuracy: 0.5)
+        XCTAssertEqual(theirs.frame.minY, nameFrame.maxY + 10, accuracy: 1)
+        XCTAssertEqual(yours.frame.minY, theirs.frame.maxY + GroupNgcVideoOverlayView.tileGap, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.width, theirs.frame.width, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.height, theirs.frame.height, accuracy: 0.5)
+
+        // The controls 12 under the tiles and 14 over the bottom, 60 pt circles, in the kit's order.
+        let frames = [mic, speaker, camera, stop].map { $0.convert($0.bounds, to: panel) }
+        for control in frames {
+            XCTAssertEqual(control.width, KQSize.callButton, accuracy: 0.5)
+            XCTAssertEqual(control.height, KQSize.callButton, accuracy: 0.5)
+            XCTAssertEqual(control.midY, frames[0].midY, accuracy: 0.5)
+            XCTAssertEqual(control.minY, yours.frame.maxY + 12, accuracy: 0.5)
+        }
+        XCTAssertLessThan(frames[0].minX, frames[1].minX)
+        XCTAssertLessThan(frames[1].minX, frames[2].minX)
+        XCTAssertLessThan(frames[2].minX, frames[3].minX)
+        XCTAssertEqual(panel.controls.frame.maxY, 852 - 14, accuracy: 0.5)
+        XCTAssertEqual(speaker.accessibilityLabel, String(localized: "air_call_speaker"))
+        XCTAssertEqual((speaker as? CallButton)?.type, .speaker)
+
+        // The quality on your tile, at its top end on its 44 pt target; on while your video goes in high quality.
+        XCTAssertTrue(quality.superview === yours)
+        XCTAssertEqual(quality.frame, CGRect(x: yours.bounds.width - 48, y: 4, width: 44, height: 44))
+        XCTAssertEqual(quality.accessibilityLabel, String(localized: "group_live_video_quality_toggle"))
+        XCTAssertEqual(quality.accessibilityValue, String(localized: "group_live_video_quality_low"))
+        XCTAssertEqual(quality.backgroundColor, KQColor.callControl)
+        panel.setHighQuality(true)
+        XCTAssertEqual(quality.accessibilityValue, String(localized: "group_live_video_quality_high"))
+        XCTAssertEqual(quality.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(quality.tintColor, KQColor.callGround)
+
+        // Who sends, at the bottom start of their tile over its shade, while it is known.
+        let shades = panel.descendants(of: GroupVideoNameShade.self)
+        XCTAssertEqual(shades.count, 2)
+        XCTAssertFalse(words(in: panel).contains("Videos: 2"))
+        panel.setStreamInfo("Videos: 2")
+        panel.layoutIfNeeded()
+        XCTAssertTrue(words(in: panel).contains("Videos: 2"))
+        XCTAssertTrue(shades.allSatisfy { !$0.isHidden })
+        XCTAssertTrue(words(in: panel).contains(String(localized: "air_you")))
+        panel.clearFrames()
+        XCTAssertFalse(words(in: panel).contains("Videos: 2"))
+        XCTAssertEqual(GroupVideoNameShade.alphas, [0, 0.87, 0.87])
+    }
+
+    /// W6: Minimise (and VoiceOver's escape) gives the chat back; the clock counts from the start of the video while
+    /// the call shows; Speaker follows where the sound goes and asks the chat to move it.
+    func testMinimiseTheClockAndTheSpeaker() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var minimised = 0
+        var speaker = 0
+        panel.onMinimize = { minimised += 1 }
+        panel.onSpeaker = { speaker += 1 }
+        guard let minimize = button(in: panel, "air.group.video.minimize"),
+              let loud = button(in: panel, "air.group.video.speaker") as? CallButton,
+              let timer = panel.descendant(withIdentifier: "air.group.video.timer") as? UILabel else {
+            return XCTFail("no Minimise, Speaker or clock")
+        }
+        XCTAssertEqual(minimize.accessibilityLabel, String(localized: "air_call_minimize"))
+        minimize.sendActions(for: .touchUpInside)
+        XCTAssertEqual(minimised, 1)
+        XCTAssertTrue(panel.accessibilityPerformEscape())
+        XCTAssertEqual(minimised, 2)
+
+        XCTAssertEqual(GroupNgcVideoOverlayView.clock(since: nil, now: Date()), "")
+        let now = Date()
+        XCTAssertEqual(GroupNgcVideoOverlayView.clock(since: now.addingTimeInterval(-252), now: now), AppDigits.local("4:12"))
+        panel.setVisible(true)
+        panel.setStarted(now.addingTimeInterval(-252))
+        XCTAssertEqual(timer.text, AppDigits.local("4:12"))
+        panel.setStarted(nil)
+        XCTAssertEqual(timer.text, "")
+
+        // The group's sound starts on the loudspeaker: Speaker on; the chat says where it goes.
+        XCTAssertTrue(loud.isSelected)
+        XCTAssertEqual(loud.accessibilityValue, String(localized: "air_call_speaker_on"))
+        panel.setSpeaker(false)
+        XCTAssertFalse(loud.isSelected)
+        XCTAssertEqual(loud.accessibilityValue, String(localized: "air_call_speaker_off"))
+        loud.sendActions(for: .touchUpInside)
+        XCTAssertEqual(speaker, 1)
+        XCTAssertTrue(AirGroupCallSound.options(onSpeaker: true).contains(.defaultToSpeaker))
+        XCTAssertFalse(AirGroupCallSound.options(onSpeaker: false).contains(.defaultToSpeaker))
+        XCTAssertTrue(AirGroupCallSound.options(onSpeaker: false).contains(.allowBluetoothHFP))
+    }
+
+    /// W6 (parity with Android): Flip at the end of the top bar, as the kit has it, turns our camera to the other side;
+    /// the engine turns it on its capture queue: the back from the front, the front from any other, the front camera's
+    /// picture mirrored and the back camera's not.
+    func testFlipTurnsOurCameraToTheOtherSide() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var flips = 0
+        panel.onFlip = { flips += 1 }
+        panel.layoutIfNeeded()
+        guard let flip = button(in: panel, "air.group.video.flip") else {
+            return XCTFail("no Flip")
+        }
+        XCTAssertTrue(flip.superview === panel.topBar)
+        XCTAssertEqual(flip.frame.maxX, panel.topBar.bounds.width - 10, accuracy: 0.5)
+        XCTAssertEqual(flip.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(flip.accessibilityLabel, String(localized: "air_call_switch_camera"))
+        flip.sendActions(for: .touchUpInside)
+        XCTAssertEqual(flips, 1)
+
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .front), .back)
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .back), .front)
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .unspecified), .front)
+        XCTAssertTrue(OCTNgcGroupLiveVideo.mirrorsPicture(at: .front))
+        XCTAssertFalse(OCTNgcGroupLiveVideo.mirrorsPicture(at: .back))
+        // No capture runs: our picture is the front camera's, and Flip changes nothing.
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertTrue(engine.isUsingFrontCamera())
+        engine.switchCamera()
+        XCTAssertTrue(engine.isUsingFrontCamera())
+        let mock = OCTSubmanagerGroupsMock()
+        mock.switchGroupLiveVideoCamera()
+        XCTAssertFalse(mock.isGroupLiveVideoFrontCamera())
+    }
+
+    /// W6 (parity with Android): Camera between Speaker and End, as the kit has it: on from the start, off while we keep
+    /// watching (the engine stops our camera and sends no picture of ours), on again.
+    func testCameraTurnsOursOffWhileWeKeepWatching() {
+        let panel = GroupNgcVideoOverlayView()
+        var asked = 0
+        panel.onCamera = { asked += 1 }
+        guard let camera = button(in: panel, "air.group.video.camera") as? CallButton else {
+            return XCTFail("no Camera")
+        }
+        XCTAssertEqual(camera.type, .video)
+        XCTAssertEqual(camera.accessibilityLabel, String(localized: "air_call_camera"))
+        XCTAssertTrue(camera.isSelected)
+        XCTAssertEqual(camera.accessibilityValue, String(localized: "air_call_camera_on"))
+        camera.sendActions(for: .touchUpInside)
+        XCTAssertEqual(asked, 1)
+        panel.setCamera(false)
+        XCTAssertFalse(camera.isSelected)
+        XCTAssertEqual(camera.accessibilityValue, String(localized: "air_call_camera_off"))
+
+        // The engine: on from the start, off and on again as asked, whether or not a capture runs.
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertTrue(engine.isCameraEnabled())
+        engine.setCameraEnabled(false)
+        XCTAssertFalse(engine.isCameraEnabled())
+        engine.setCameraEnabled(true)
+        XCTAssertTrue(engine.isCameraEnabled())
+        let mock = OCTSubmanagerGroupsMock()
+        mock.setGroupLiveVideoCameraEnabled(false)
+        XCTAssertFalse(mock.isGroupLiveVideoCameraEnabled())
+    }
+
+    /// W6 (parity with Android): Next on the sender's tile with two senders or more: the engine shows the next member
+    /// who sends video, in the order of their keys, from their next frame (until it comes the one shown stays out), and
+    /// the name it gives is the one shown.
+    func testNextShowsTheNextSender() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var asked = 0
+        panel.onNext = { asked += 1 }
+        panel.layoutIfNeeded()
+        guard let next = button(in: panel, "air.group.video.next"),
+              let remote = panel.descendant(withIdentifier: "air.group.video.remote") else {
+            return XCTFail("no Next")
+        }
+        XCTAssertTrue(next.superview === remote.superview)
+        XCTAssertEqual(next.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(next.accessibilityLabel, String(localized: "air_group_video_next"))
+        XCTAssertTrue(next.isHidden)
+        panel.setSenders(1)
+        XCTAssertTrue(next.isHidden)
+        panel.setSenders(2)
+        XCTAssertFalse(next.isHidden)
+        next.sendActions(for: .touchUpInside)
+        XCTAssertEqual(asked, 1)
+        panel.clearFrames()
+        XCTAssertTrue(next.isHidden)
+
+        XCTAssertNil(OCTNgcGroupLiveVideo.peer(after: nil, among: []))
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: nil, among: ["CC", "AA", "BB"]), "AA")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "AA", among: ["CC", "AA", "BB"]), "BB")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "cc", among: ["CC", "AA", "BB"]), "AA")
+        XCTAssertEqual(OCTNgcGroupLiveVideo.peer(after: "DD", among: ["CC", "AA", "BB"]), "AA")
+
+        let a = String(repeating: "A", count: 64)
+        let b = String(repeating: "B", count: 64)
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertNil(engine.showNextIncomingVideoPeer(forGroupNumber: 3), "nobody sends")
+        // Two members send in group 3 (the packets are noted whether or not a capture runs).
+        var packet = Data([0x66, 0x77, 0x88, 0x11, 0x34, 0x35, 0x02, 0x21])
+        packet.append(Data(count: 7))
+        XCTAssertTrue(engine.handleIncomingPacket(withGroupNumber: 3, peerId: 7, peerPublicKeyHex: a, data: packet))
+        XCTAssertTrue(engine.handleIncomingPacket(withGroupNumber: 3, peerId: 8, peerPublicKeyHex: b, data: packet))
+        // The first to come is shown, the other stays out.
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 8, publicKeyHex: b))
+        XCTAssertEqual(engine.primaryRecentIncomingVideoPeerPublicKeyHex(forGroupNumber: 3, withinSeconds: 5), a)
+        // Next: the other from their next frame; the one shown until then stays out; the name is theirs.
+        XCTAssertEqual(engine.showNextIncomingVideoPeer(forGroupNumber: 3), b)
+        XCTAssertEqual(engine.primaryRecentIncomingVideoPeerPublicKeyHex(forGroupNumber: 3, withinSeconds: 5), b)
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 8, publicKeyHex: b))
+        XCTAssertFalse(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+        // And round again.
+        XCTAssertEqual(engine.showNextIncomingVideoPeer(forGroupNumber: 3), a)
+        XCTAssertTrue(engine.showsFrame(fromPeerId: 7, publicKeyHex: a))
+
+        let mock = OCTSubmanagerGroupsMock()
+        mock.showNextGroupLiveVideoSender(for: nil)
+        XCTAssertEqual(mock.nexts, 1)
+    }
+
+    /// W6: the call is its own screen over the chat, the chat as it is under it, VoiceOver kept to the call.
+    func testTheGroupCallIsAScreenOverTheChat() {
+        let panel = GroupNgcVideoOverlayView()
+        let call = AirGroupCallController(panel: panel)
+        XCTAssertEqual(call.modalPresentationStyle, .overFullScreen)
+        XCTAssertEqual(call.overrideUserInterfaceStyle, .dark)
+        XCTAssertEqual(call.preferredStatusBarStyle, .lightContent)
+        call.loadViewIfNeeded()
+        XCTAssertTrue(panel.superview === call.view)
+        XCTAssertTrue(call.view.accessibilityViewIsModal)
+        XCTAssertFalse(call.isShown)
+    }
+
+    private func button(in view: UIView, _ identifier: String) -> UIControl? {
+        return view.descendant(withIdentifier: identifier) as? UIControl
+    }
+
+    private func words(in view: UIView) -> [String] {
+        return view.descendants(of: UILabel.self).filter { !$0.isHidden }.compactMap { $0.text }
+    }
+}
+
+private extension UIView {
+    func descendant(withIdentifier identifier: String) -> UIView? {
+        for view in subviews {
+            if view.accessibilityIdentifier == identifier {
+                return view
+            }
+            if let found = view.descendant(withIdentifier: identifier) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    func descendants<T: UIView>(of type: T.Type) -> [T] {
+        return subviews.flatMap { view -> [T] in
+            return ((view as? T).map { [$0] } ?? []) + view.descendants(of: type)
+        }
     }
 }

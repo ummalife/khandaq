@@ -12,21 +12,49 @@ import UIKit
 // a group) are resolved again whenever the traits change.
 
 enum AirIcon {
-    /// An icon from the design-system sprite (Images.xcassets/Air), tinted by the view that shows it.
+    /// An icon of the kit (Images.xcassets/Air, kq-<Lucide name>; the sprite's older names stay as aliases), tinted by
+    /// the view that shows it. A directional glyph (an arrow, a chevron: Flippable in the catalog) is drawn mirrored in
+    /// a right-to-left layout.
     static func image(_ name: String) -> UIImage? {
-        return UIImage(named: "kq-" + name)?.withRenderingMode(.alwaysTemplate)
+        guard let icon = UIImage(named: "kq-" + name) else {
+            return nil
+        }
+        return keepingDirection(of: icon, icon.withRenderingMode(.alwaysTemplate))
     }
 
     /// The icon drawn at a side of its own, for a button whose image view takes the size of its image. The
-    /// sprite is vector, so the glyph stays sharp at any side.
+    /// sprite is vector, so the glyph stays sharp at any side; a directional one still mirrors in a right-to-left
+    /// layout (a drawn copy loses the catalog's setting, so it is given back).
     static func image(_ name: String, side: CGFloat) -> UIImage? {
         guard let icon = image(name) else {
             return nil
         }
         let size = CGSize(width: side, height: side)
-        return UIGraphicsImageRenderer(size: size).image { _ in
+        let drawn = UIGraphicsImageRenderer(size: size).image { _ in
             icon.draw(in: CGRect(origin: .zero, size: size))
         }.withRenderingMode(.alwaysTemplate)
+        return keepingDirection(of: icon, drawn)
+    }
+
+    /// The catalog marks a directional glyph on its right-to-left look only: `UIImage(named:)` resolves the glyph for
+    /// the traits of the moment (the phone's language), while the app turns its views by the in-app language
+    /// (`semanticContentAttribute`, AppLanguage). So the glyph is asked for its right-to-left look, and a directional
+    /// one is marked to mirror whatever the traits it was loaded with.
+    private static func isDirectional(_ icon: UIImage) -> Bool {
+        if icon.flipsForRightToLeftLayoutDirection {
+            return true
+        }
+        guard let rightToLeft = icon.imageAsset?.image(with: UITraitCollection(layoutDirection: .rightToLeft)) else {
+            return false
+        }
+        return rightToLeft.flipsForRightToLeftLayoutDirection || rightToLeft.imageOrientation == .upMirrored
+    }
+
+    private static func keepingDirection(of icon: UIImage, _ image: UIImage) -> UIImage {
+        guard isDirectional(icon), !image.flipsForRightToLeftLayoutDirection else {
+            return image
+        }
+        return image.imageFlippedForRightToLeftLayoutDirection()
     }
 }
 
@@ -157,6 +185,24 @@ final class AirTileView: UIView {
     private let photoView = UIImageView()
     private var style: Style = .person(initials: "", tone: 0)
 
+    /// KHANDAQ (redesign v2, C07): for a tile whose side follows its place (the person on a call without video), its
+    /// corners and its letters as shares of the side it has now, in place of the radius and the font it was made with.
+    /// The letters keep their size whatever the text size, as the tile does.
+    var sideShares: (corner: CGFloat, initials: CGFloat)? {
+        didSet {
+            initialsLabel.adjustsFontForContentSizeCategory = sideShares == nil
+            setNeedsLayout()
+        }
+    }
+
+    /// The radius of the corners as the tile draws them now.
+    var currentCornerRadius: CGFloat {
+        guard let shares = sideShares else {
+            return cornerRadius
+        }
+        return bounds.width * shares.corner
+    }
+
     /// KHANDAQ (calls stage, 26.11): `initialsFont` and `cornerRadius` for a tile far larger than a row's,
     /// such as the person on a call without video (R9); the tiles of rows keep their caption letters and
     /// control corners.
@@ -233,18 +279,40 @@ final class AirTileView: UIView {
         apply()
     }
 
+    /// Whether `rect`, the tile's bounds inside half its border, holds a shape: neither null nor infinite nor empty.
+    static func hasRoom(_ rect: CGRect) -> Bool {
+        return !rect.isNull && !rect.isInfinite && rect.width > 0 && rect.height > 0
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let inset = KQStroke.hairline / 2
         let rect = bounds.insetBy(dx: inset, dy: inset)
-        let path = UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).cgPath
+        let radius = currentCornerRadius
+        photoView.layer.cornerRadius = radius
+        if let shares = sideShares, bounds.width > 0 {
+            let size = (bounds.width * shares.initials).rounded()
+            if initialsLabel.font.pointSize != size {
+                initialsLabel.font = initialsLabel.font.withSize(size)
+            }
+        }
+        // A tile with no room yet (a row that shows no tile, a tile before its first layout) has no shape: the inset of
+        // an empty rectangle is CGRect.null, whose infinite origin gave CoreGraphics NaN three times a tile, 74 000
+        // lines of a full XCTest log (17.12.2026).
+        guard AirTileView.hasRoom(rect) else {
+            fill.path = nil
+            border.path = nil
+            backTile.path = nil
+            return
+        }
+        let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
         fill.path = path
         border.path = path
 
         // The second tile peeks out behind a group, towards the trailing edge and up.
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let offset = CGPoint(x: isRightToLeft ? -KQSpace.x4 : KQSpace.x4, y: -KQSpace.x4)
-        backTile.path = UIBezierPath(roundedRect: rect.offsetBy(dx: offset.x, dy: offset.y), cornerRadius: cornerRadius).cgPath
+        backTile.path = UIBezierPath(roundedRect: rect.offsetBy(dx: offset.x, dy: offset.y), cornerRadius: radius).cgPath
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -520,7 +588,8 @@ final class AirTransitFlag: UIView {
     }
 }
 
-/// A count on a round plate: the black unread badge of a row, or the count inside a pill.
+/// A count on a round plate: the black unread badge of a row, or the count inside a pill. KHANDAQ (redesign v2): the
+/// number in the kit's counter (KQTypeUse.counter), with tabular figures.
 final class AirCountBadge: UIView {
     enum Tone {
         case unread
@@ -534,7 +603,7 @@ final class AirCountBadge: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
-        label.font = KQFont.tabular(KQFont.font(.caption, weight: 600))
+        label.font = KQFont.tabular(KQTypeScale.font(.counter))
         label.textAlignment = .center
         addSubview(label)
         label.snp.makeConstraints {
@@ -781,15 +850,25 @@ final class AirPillButton: UIControl {
 
 // MARK: - Buttons
 
-/// The design-system button: raised with a line, ink for the one main action, or raised with red words
-/// for an action that removes something. 44 high on a phone. A disabled button sinks and greys, as
-/// .kq-btn:disabled does.
+/// The design-system button of the kit v2 (redesign, 16.12.2026): 50 high, iOS button corners, no line.
+/// - `normal`: tinted, a plate one step off the ground it stands on (paper on the page, the page's ground on paper),
+///   ink words and the glyph in the action colour;
+/// - `ink`: the one main action, the action colour with its own label colour (the name stays for the callers);
+/// - `danger`: an action that removes something, red words on the tinted plate;
+/// - `dangerFill`: the verb of a confirmation that removes something, red with the action label colour.
+/// Pressed, it fades to 72 % (the kit's press); a disabled button sinks and greys, as .kq-btn:disabled does.
 final class AirButton: UIControl {
     enum Style {
         case normal
         case ink
         case danger
+        case dangerFill
     }
+
+    /// The height of the kit's action button on a page (.id-act, min-block-size 50).
+    static let height: CGFloat = KQSize.pageButton
+    /// The opacity of a pressed button (the kit's press).
+    static let pressedAlpha: CGFloat = 0.72
 
     private let style: Style
     private let iconView = UIImageView()
@@ -811,11 +890,11 @@ final class AirButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityLabel = title
 
-        layer.cornerRadius = KQRadius.control
-        layer.borderWidth = KQStroke.hairline
+        layer.cornerRadius = KQRadius.buttonIos
+        layer.cornerCurve = .continuous
 
         titleLabel.text = title
-        titleLabel.font = KQFont.font(.label)
+        titleLabel.font = KQTypeScale.font(.button)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 1
@@ -829,7 +908,7 @@ final class AirButton: UIControl {
         let stack = UIStackView(arrangedSubviews: [iconView, titleLabel])
         stack.axis = .horizontal
         stack.alignment = .center
-        stack.spacing = KQSpace.x6
+        stack.spacing = KQSpace.x8
         stack.isUserInteractionEnabled = false
         addSubview(stack)
         stack.snp.makeConstraints {
@@ -845,7 +924,7 @@ final class AirButton: UIControl {
             $0.size.equalTo(KQSize.icon)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.greaterThanOrEqualTo(AirButton.height)
         }
         applyTitleLines()
 
@@ -917,6 +996,18 @@ final class AirButton: UIControl {
         apply()
     }
 
+    /// A tinted plate takes its colour from the ground it stands on, known once it is placed.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    /// The plate of a tinted button: the page's ground on paper (a surface or a raised plate), paper anywhere else,
+    /// from the nearest view behind it that has a colour.
+    func tintedPlate() -> UIColor {
+        return AirKit.standsOnPaper(self) ? KQColor.bg : KQColor.surface
+    }
+
     /// One line, a little smaller when it is long; at the accessibility text sizes the words wrap
     /// whole onto more lines instead, so none is cut.
     private func applyTitleLines() {
@@ -928,25 +1019,31 @@ final class AirButton: UIControl {
     private func apply() {
         // The traits were set by hand, so UIKit no longer adds "dimmed" for a disabled control itself.
         accessibilityTraits = isEnabled ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled
+        alpha = isEnabled && isHighlighted ? AirButton.pressedAlpha : 1
         guard isEnabled else {
             backgroundColor = KQColor.sunken
-            layer.borderColor = airCGColor(KQColor.line)
             titleLabel.textColor = KQColor.ink3
             iconView.tintColor = KQColor.ink3
+            busyDot.backgroundColor = titleLabel.textColor
             return
         }
         switch style {
-            case .normal, .danger:
-                let words = style == .danger ? KQColor.danger : KQColor.ink
-                backgroundColor = isHighlighted ? KQColor.sunken : KQColor.raised
-                layer.borderColor = airCGColor(KQColor.lineStrong)
-                titleLabel.textColor = words
-                iconView.tintColor = words
+            case .normal:
+                backgroundColor = tintedPlate()
+                titleLabel.textColor = KQColor.ink
+                iconView.tintColor = KQColor.accent
+            case .danger:
+                backgroundColor = tintedPlate()
+                titleLabel.textColor = KQColor.danger
+                iconView.tintColor = KQColor.danger
             case .ink:
-                backgroundColor = isHighlighted ? KQColor.inkPressed : KQColor.ink
-                layer.borderColor = airCGColor(KQColor.ink)
-                titleLabel.textColor = KQColor.onInk
-                iconView.tintColor = KQColor.onInk
+                backgroundColor = KQColor.accent
+                titleLabel.textColor = KQColor.onAccent
+                iconView.tintColor = KQColor.onAccent
+            case .dangerFill:
+                backgroundColor = KQColor.danger
+                titleLabel.textColor = KQColor.onAccent
+                iconView.tintColor = KQColor.onAccent
         }
         busyDot.backgroundColor = titleLabel.textColor
     }
@@ -1047,13 +1144,14 @@ final class AirIconButton: UIControl {
         largeContentImage = image
     }
 
-    /// KHANDAQ (task 15): a still ink dot at the top trailing corner of the glyph, for something that waits behind the
-    /// button (a new version of the app, behind Settings). VoiceOver hears `words` as the button's value.
+    /// KHANDAQ (task 15; redesign v2: in the action colour): a still dot at the top trailing corner of the glyph, for
+    /// something that waits behind the button (a new version of the app, behind Settings). VoiceOver hears `words` as
+    /// the button's value.
     func setMark(_ shown: Bool, words: String? = nil) {
         if shown && mark == nil {
             let dot = UIView()
             dot.isUserInteractionEnabled = false
-            dot.backgroundColor = KQColor.ink
+            dot.backgroundColor = KQColor.accent
             dot.layer.cornerRadius = KQSize.dot / 2
             dot.accessibilityIdentifier = "air.iconButton.mark"
             addSubview(dot)
@@ -1134,7 +1232,7 @@ final class AirPlayButton: UIControl {
         isOpaque = false
         contentMode = .redraw
         snp.makeConstraints {
-            $0.size.equalTo(KQSize.targetIos)
+            $0.size.equalTo(AirPlayGlyph.side)
         }
     }
 
@@ -1171,7 +1269,7 @@ final class AirPlayButton: UIControl {
 
     override func draw(_ rect: CGRect) {
         let disc = AirPlayGlyph.disc(in: bounds, isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
-        AirPlayGlyph.discColor(on: fill, pressed: isEnabled && isHighlighted).setFill()
+        AirPlayGlyph.discColor(on: fill, pressed: isEnabled && isHighlighted, enabled: isEnabled).setFill()
         UIBezierPath(ovalIn: disc).fill()
 
         let mark = AirPlayGlyph.markColor(on: fill, enabled: isEnabled)
@@ -1200,10 +1298,13 @@ final class AirPlayButton: UIControl {
 /// The geometry and colours of AirPlayButton apart from drawing, so they can be tested: the numbers of
 /// AirPlayButton on the desktop (airwidgets.cpp), drawn for the 36 point disc and scaled with it.
 enum AirPlayGlyph {
-    /// Where the disc stands in the button: 36 points or as large as the button allows, halfway up, at
+    /// KHANDAQ (redesign v2, C05 voice): the disc of Play of a voice note, the kit's voice-play (48).
+    static let side: CGFloat = KQSize.voicePlay
+
+    /// Where the disc stands in the button: 48 points or as large as the button allows, halfway up, at
     /// the leading edge (the right one in a right-to-left layout).
     static func disc(in bounds: CGRect, isRightToLeft: Bool) -> CGRect {
-        let side = min(KQSize.control, bounds.width, bounds.height)
+        let side = min(AirPlayGlyph.side, bounds.width, bounds.height)
         let x = isRightToLeft ? bounds.maxX - side : bounds.minX
         return CGRect(x: x, y: bounds.midY - side / 2, width: side, height: side)
     }
@@ -1237,14 +1338,18 @@ enum AirPlayGlyph {
                 CGRect(x: disc.midX + gap / 2, y: top, width: width, height: height)]
     }
 
-    /// The disc: the plate of the bubble, its selected ground under the finger.
-    static func discColor(on fill: AirBubbleFill, pressed: Bool) -> UIColor {
-        return pressed ? fill.selectedGround : fill.plate
+    /// KHANDAQ (redesign v2, C05 voice): the disc filled in the action colour, at 72 % under the finger (the kit's
+    /// press); a note that cannot play keeps the plate of its bubble.
+    static func discColor(on fill: AirBubbleFill, pressed: Bool, enabled: Bool = true) -> UIColor {
+        guard enabled else {
+            return fill.plate
+        }
+        return pressed ? KQColor.accent.withAlphaComponent(AirButton.pressedAlpha) : KQColor.accent
     }
 
-    /// The triangle or the bars: the ink of the bubble, its meta for a note that cannot play.
+    /// The triangle or the bars: the action's label colour on the disc, the bubble's meta for a note that cannot play.
     static func markColor(on fill: AirBubbleFill, enabled: Bool) -> UIColor {
-        return enabled ? fill.ink : fill.meta
+        return enabled ? KQColor.onAccent : fill.meta
     }
 }
 
@@ -2004,6 +2109,8 @@ final class AirHeaderView: UIView {
 
     private let topRow = UIView()
     private let pillsScroll = UIScrollView()
+    /// Where the strip was last brought to its start: the direction and the width it had then.
+    private var pillsPlaced: (rightToLeft: Bool, width: CGFloat)?
     private let hairline = UIView()
     private var topRowCollapse: Constraint?
     private var cancelVisible: Constraint?
@@ -2147,6 +2254,10 @@ final class AirHeaderView: UIView {
                 return String(localized: "air_filter_transit")
             case .favorites:
                 return String(localized: "chat_filter_favorites")
+            case .online:
+                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 5): "Online", the word the app has
+                // in every language; no count on it (section 1).
+                return String(localized: "status_online")
         }
     }
 
@@ -2154,9 +2265,50 @@ final class AirHeaderView: UIView {
         for (key, pill) in pills {
             pill.isSelected = key == filter
         }
+        bringIntoSight(filter, animated: window != nil)
+    }
+
+    private func bringIntoSight(_ filter: AirFilter, animated: Bool) {
         if let pill = pills[filter] {
             let frame = pill.convert(pill.bounds, to: pillsScroll)
-            pillsScroll.scrollRectToVisible(frame.insetBy(dx: -KQSpace.x16, dy: 0), animated: window != nil)
+            pillsScroll.scrollRectToVisible(frame.insetBy(dx: -KQSpace.x16, dy: 0), animated: animated)
+        }
+    }
+
+    /// A direction forced on the header (a test, a view mirrored where it stands) brings the strip to its start again.
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            if semanticContentAttribute != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        placePills()
+    }
+
+    /// The strip starts where reading starts, at the right in Arabic, with the chosen pill in sight. A scroll view
+    /// opens at its left end, which in Arabic is the far end of the strip once it is wider than the screen: five pills
+    /// on a narrow phone or at the larger text sizes. Once per direction and width, so a strip the person scrolled
+    /// stays where it is.
+    private func placePills() {
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let width = pillsScroll.bounds.width
+        guard width > 0,
+              pillsPlaced.map({ $0.rightToLeft != rightToLeft || $0.width != width }) ?? true else {
+            return
+        }
+        pillsScroll.layoutIfNeeded()
+        let content = pillsScroll.contentSize.width
+        guard content > 0 else {
+            return
+        }
+        pillsPlaced = (rightToLeft, width)
+        pillsScroll.contentOffset = CGPoint(x: rightToLeft ? max(0, content - width) : 0, y: 0)
+        if let chosen = pills.first(where: { $0.value.isSelected })?.key {
+            bringIntoSight(chosen, animated: false)
         }
     }
 
@@ -2205,6 +2357,9 @@ final class AirHeaderView: UIView {
     }
 
     private func arrangeForTextSize() {
+        // The pills change width with the text: the strip starts again where reading starts.
+        pillsPlaced = nil
+        setNeedsLayout()
         let stacked = AirSelfView.stacks(traitCollection)
         // What goes is let go first, so the two placements of the buttons never hold at once.
         (stacked ? besideName : besideTile).forEach { $0.deactivate() }

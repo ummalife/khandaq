@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Opname pauzeren";
 
 "voice_recording_resume" = "Opname hervatten";
+"voice_recording_lock" = "Vastzetten";
 
 "voice_recording_slide_hint" = "‹ annuleren   ⌃ vergrendelen";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Sluiten";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Richt de camera op een QR-code";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Uitgaand bestand:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Ja, video starten";
 
-"group_video_join_decline" = "Nee";
-
 "group_live_video_stream_unknown_peer" = "Onbekend";
 
 "group_live_media_not_connected" = "De groep is niet verbonden. Wacht tot de groep online is en probeer het dan opnieuw.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Spraak";
 
 "attachments_empty" = "Hier is nog niets";
+"chat_gallery_tab_media" = "Foto's en video's";
+"chat_gallery_tab_voice" = "Spraakberichten";
+"chat_gallery_read_failed" = "De bijlagen konden niet worden gelezen.";
+"chat_gallery_show_in_chat" = "Tonen in de chat";
 
 "attachments_not_downloaded" = "Dit bestand is nog niet gedownload.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Nog geen favorieten";
 
 "air_empty_no_favorites_body" = "Markeer een chat in het menu ervan en hij staat hier.";
+"air_empty_no_online_title" = "Niemand online";
+"air_empty_no_online_body" = "Contacten verschijnen hier zolang ze online zijn.";
 
 "air_empty_show_all" = "Alle chats tonen";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "De geschiedenis van deze chat wissen?";
 
 "air_dossier_clear_history_message" = "De berichten en hun bestanden worden alleen van dit apparaat verwijderd; de ander houdt ze.";
+"air_dossier_page_title" = "Contactprofiel";
 
 "air_group_settings" = "Groepsinstellingen";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Inkomende oproep";
 
+"air_call_outgoing" = "Uitgaande oproep";
+
+"air_calls_empty" = "Nog geen oproepen";
+"air_call_new" = "Nieuwe oproep";
+
 "air_call_ended" = "Gesprek beëindigd";
 
 "air_call_line_direct" = "Directe verbinding";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Met video";
 
 "air_call_end" = "Beëindigen";
+"air_call_minimize" = "Minimaliseren";
+"air_group_video_stop_name" = "Groepsvideo stoppen";
+"air_group_video_next" = "Volgende video";
 
 "air_call_mic" = "Microfoon";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "Je ID is klaar";
 
 "air_first_id_body" = "Stuur je ID naar de mensen naar wie je wilt schrijven, of laat ze de QR-code zien.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Delen";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Alleen lezen";
 
 "air_forward_files_away" = "Bestanden die nog niet op dit apparaat staan, kunnen niet worden doorgestuurd";
+
+"air_msg_save_to_saved" = "Bewaren in Bewaarde berichten";
+
+"air_msg_saved_to_saved" = "Bewaard in Bewaarde berichten";
+"air_file_save" = "Op de telefoon opslaan";
+"air_file_export_title" = "Een kopie op de telefoon opslaan?";
+"air_file_export_message" = "De kopie staat buiten Khandaq en is niet versleuteld.";
+"air_file_export_action" = "Opslaan";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Voer je wachtwoord in";

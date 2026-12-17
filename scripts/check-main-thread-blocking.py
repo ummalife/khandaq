@@ -581,7 +581,8 @@ for src in sorted(TRIFA.glob("*.java")):
                         "worker's load is update_all_messages_async")
 chat_reload = "message_list_fragment.update_all_messages_async(false, false, true);"
 group_reload = "group_message_list_fragment.update_all_messages_async(false);"
-for name, call, n in (("MessageListActivity.java", chat_reload, 5), ("HelperGeneric.java", chat_reload, 1),
+# (design/v2, MED-29: the gallery of a chat took the old Files path, show_all_attachments, and its reload.)
+for name, call, n in (("MessageListActivity.java", chat_reload, 4), ("HelperGeneric.java", chat_reload, 1),
                       ("MessageListHolder_paging.java", chat_reload, 2),
                       ("GroupMessageListActivity.java", group_reload, 1)):
     code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
@@ -659,7 +660,8 @@ def java_code(name: str) -> str:
 entry = java_code("AirFileEntry.java")
 for method, start, fact in (("applyDirectState", r"static void applyDirectState\(", "FileRowFacts.of(m).complete"),
                            ("storedSize", r"private static long storedSize\(", "FileRowFacts.of(m).storedSize"),
-                           ("transferOf", r"private static Filetransfer transferOf\(", "FileRowFacts.of(m).transfer")):
+                           ("transferOf", r"(?:private )?static Filetransfer transferOf\(",
+                            "FileRowFacts.of(m).transfer")):
     part = body(entry, start)
     if fact not in part or re.search(r"selectFrom(FileDB|Filetransfer)\(|is_message_file_complete\(", part):
         failures.append(f"AirFileEntry.java: {method} reads the file's row on the main thread again, not "

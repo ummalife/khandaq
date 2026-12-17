@@ -167,10 +167,15 @@ final class AirThemeCard: UIControl {
         super.layoutSubviews()
         // The middle of the ring's stroke stands 3 outside the conversation: 2 apart, then 2 wide.
         let away = KQSpace.x2 + KQStroke.focus / 2
+        // The ring follows the card at once: a layer's path, frame and colour set here would otherwise each run Core
+        // Animation's implicit fade of a quarter second at every layout pass.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         ring.frame = bounds
         ring.path = UIBezierPath(roundedRect: picture.frame.insetBy(dx: -away, dy: -away),
                                  cornerRadius: KQRadius.card + away).cgPath
         ring.strokeColor = KQColor.ink.resolvedColor(with: traitCollection).cgColor
+        CATransaction.commit()
         refresh()
     }
 
@@ -187,52 +192,42 @@ final class AirThemeCard: UIControl {
     }
 }
 
-/// KHANDAQ (task 16, stage 2b): the six theme cards in the order of tokens.json, 8 apart, in a row that scrolls
-/// sideways from the screen's side inset to its edge (design/DESIGN.md, "The card, measured").
+/// KHANDAQ (task 16, stage 2b): the six theme cards in the order of tokens.json.
+///
+/// KHANDAQ (redesign v2, C11 `appearance`; Android fdc432f09): the kit's grid under their heading, with no card under
+/// them, in place of a row that scrolled sideways: as many cards to a row as fit 8 apart (three on a phone of the kit,
+/// so 3 x 2; two on a narrow one), the first at the start and the last at the end of a row with the spare width shared
+/// between them, a shorter last row in the same columns, the rows 8 apart, mirrored right to left. The cards keep
+/// their measures, the ring of the one on the screen, their names and what a tap does (the preview).
 final class AirThemeCardRow: UIView {
     let cards: [AirThemeCard] = KQPalette.themes.map { AirThemeCard(theme: $0) }
     /// A tap on a card, with its theme.
     var onChoose: ((String) -> Void)?
-    private let scroll = UIScrollView()
-    private let stack = UIStackView()
-    /// The direction and the width the row was last brought to its start in.
-    private var placed: (rightToLeft: Bool, width: CGFloat)?
+    /// The room the ring of a card takes outside it, over the first row.
+    private static let ringRoom = KQSpace.x2 + KQStroke.focus
+    /// The height the grid takes at the width it was last laid out in.
+    private var gridHeight: CGFloat = 0
+    private(set) var columns = 0
 
     init() {
         super.init(frame: .zero)
         accessibilityIdentifier = "settings.theme-cards"
         clipsToBounds = false
-        scroll.showsHorizontalScrollIndicator = false
-        scroll.clipsToBounds = true
-        stack.axis = .horizontal
-        stack.alignment = .top
-        stack.spacing = KQSpace.x8
         cards.forEach { card in
-            stack.addArrangedSubview(card)
+            addSubview(card)
             card.addTarget(self, action: #selector(chosen(_:)), for: .touchUpInside)
-        }
-        addSubview(scroll)
-        scroll.addSubview(stack)
-        // The row reaches the screen's edges; its cards start at the side inset of the column it stands in. The ring
-        // of a card stands 4 outside it.
-        let ringRoom = KQSpace.x2 + KQStroke.focus
-        scroll.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview()
-            $0.leading.equalToSuperview().offset(-KQSpace.x16)
-            $0.trailing.equalToSuperview().offset(KQSpace.x16)
-        }
-        stack.snp.makeConstraints {
-            $0.top.equalTo(scroll.contentLayoutGuide).offset(ringRoom)
-            $0.bottom.equalTo(scroll.contentLayoutGuide).offset(-ringRoom)
-            $0.leading.equalTo(scroll.contentLayoutGuide).offset(KQSpace.x16)
-            $0.trailing.equalTo(scroll.contentLayoutGuide).offset(-KQSpace.x16)
-            $0.height.equalTo(scroll.frameLayoutGuide).offset(-2 * ringRoom)
         }
         showMarks()
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The cards a row of `width` takes, 8 apart: at least one, at most all six.
+    static func columns(width: CGFloat, count: Int) -> Int {
+        let fit = Int((width + KQSpace.x8) / (KQSize.themeCard + KQSpace.x8))
+        return min(max(1, fit), max(1, count))
     }
 
     /// The ring on the card of the theme on the screen (none while a person's colours are in force), and each
@@ -244,35 +239,16 @@ final class AirThemeCardRow: UIView {
         }
     }
 
-    /// The card of `theme`, brought into sight.
+    /// Kept for its callers: every card of the grid is in sight.
     func reveal(_ theme: String) {
         layoutIfNeeded()
-        bringIntoSight(theme)
     }
 
-    /// Scrolls the least that shows the card of `theme` with the side inset around it. Counted from the sizes of the
-    /// row, not from the frames of the cards, which the first pass of a layout may not have set yet.
-    private func bringIntoSight(_ theme: String) {
-        guard let index = cards.firstIndex(where: { $0.theme == theme }), scroll.bounds.width > 0 else {
-            return
-        }
-        let width = scroll.bounds.width
-        let step = KQSize.themeCard + KQSpace.x8
-        let content = 2 * KQSpace.x16 + CGFloat(cards.count) * step - KQSpace.x8
-        let fromStart = KQSpace.x16 + CGFloat(index) * step
-        let low = effectiveUserInterfaceLayoutDirection == .rightToLeft ? content - fromStart - KQSize.themeCard : fromStart
-        let high = low + KQSize.themeCard
-        var offset = scroll.contentOffset.x
-        if low - KQSpace.x16 < offset {
-            offset = low - KQSpace.x16
-        }
-        if high + KQSpace.x16 > offset + width {
-            offset = high + KQSpace.x16 - width
-        }
-        scroll.contentOffset = CGPoint(x: min(max(0, content - width), max(0, offset)), y: 0)
+    override var intrinsicContentSize: CGSize {
+        return CGSize(width: UIViewNoIntrinsicMetric, height: gridHeight)
     }
 
-    /// A direction forced on the row (a test, a view mirrored where it stands) brings it to its start again.
+    /// A direction forced on the grid (a test, a view mirrored where it stands) lays it out again.
     override var semanticContentAttribute: UISemanticContentAttribute {
         didSet {
             if semanticContentAttribute != oldValue {
@@ -281,19 +257,58 @@ final class AirThemeCardRow: UIView {
         }
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            setNeedsLayout()
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
-        // The row starts where reading starts, at the right in Arabic, with the card on the screen in sight; once per
-        // direction and width, so a row the person scrolled stays where it is.
-        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        guard scroll.bounds.width > 0,
-              placed.map({ $0.rightToLeft != rightToLeft || $0.width != scroll.bounds.width }) ?? true else {
+        let width = bounds.width
+        guard width > 0 else {
             return
         }
-        placed = (rightToLeft, scroll.bounds.width)
-        let content = 2 * KQSpace.x16 + CGFloat(cards.count) * (KQSize.themeCard + KQSpace.x8) - KQSpace.x8
-        scroll.contentOffset = CGPoint(x: rightToLeft ? max(0, content - scroll.bounds.width) : 0, y: 0)
-        bringIntoSight(ThemeAppearance.shownTheme)
+        let count = AirThemeCardRow.columns(width: width, count: cards.count)
+        columns = count
+        let spare = width - CGFloat(count) * KQSize.themeCard
+        let gap = count > 1 ? spare / CGFloat(count - 1) : 0
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        var top = AirThemeCardRow.ringRoom
+        for start in stride(from: 0, to: cards.count, by: count) {
+            let row = cards[start..<min(cards.count, start + count)]
+            let height = row.map { AirThemeCardRow.height(of: $0) }.max() ?? 0
+            for (column, card) in row.enumerated() {
+                let fromStart = CGFloat(column) * (KQSize.themeCard + gap)
+                let x = rightToLeft ? width - fromStart - KQSize.themeCard : fromStart
+                let frame = CGRect(x: x, y: top, width: KQSize.themeCard, height: height)
+                // A frame the last pass gave stays as it is: set again with a measure a hair off, it laid the card out
+                // again at every pass.
+                if !AirThemeCardRow.same(card.frame, frame) {
+                    card.frame = frame
+                }
+            }
+            top += height + KQSpace.x8
+        }
+        let next = top - KQSpace.x8 + AirThemeCardRow.ringRoom
+        if abs(next - gridHeight) > 0.5 {
+            gridHeight = next
+            invalidateIntrinsicContentSize()
+        }
+    }
+
+    /// Whether two frames are the same but for the hair a measure can be off by.
+    private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+        return abs(a.minX - b.minX) < 0.01 && abs(a.minY - b.minY) < 0.01
+            && abs(a.width - b.width) < 0.01 && abs(a.height - b.height) < 0.01
+    }
+
+    /// The height of a card at its width, its name on as many lines as it takes.
+    private static func height(of card: AirThemeCard) -> CGFloat {
+        return card.systemLayoutSizeFitting(CGSize(width: KQSize.themeCard, height: UILayoutFittingCompressedSize.height),
+                                            withHorizontalFittingPriority: .required,
+                                            verticalFittingPriority: .fittingSizeLevel).height
     }
 
     @objc private func chosen(_ card: AirThemeCard) {

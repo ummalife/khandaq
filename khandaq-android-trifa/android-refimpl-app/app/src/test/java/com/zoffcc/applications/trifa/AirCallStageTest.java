@@ -11,6 +11,7 @@ import static com.zoffcc.applications.trifa.AirCallStage.Scale.FIT;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** KHANDAQ (calls stage, 26.11): the numbers of the call stage spec, rules R1 to R9. */
@@ -409,6 +410,35 @@ public class AirCallStageTest
         assertEquals(10f, AirCallStage.labelSize(12.5f, 10f, 160f, 72f), EPS);
     }
 
+    /**
+     * C07 (redesign v2, the kit's large text): two to a row once the widest words, at R7's smallest share, still do
+     * not fit their column of the one row; never while a call rings.
+     */
+    @Test
+    public void theControlsStandTwoToARowOnlyWhereTheirWordsHaveNoRoom()
+    {
+        // 100 px of words in a column of 90: R7 takes them to 80 and they fit.
+        assertFalse(AirCallStage.controlsInTwoRows(false, 100f, 0.8f, 90f));
+        assertFalse(AirCallStage.controlsInTwoRows(false, 100f, 0.8f, 80f));
+        // 200 % text: 200 px at 80 % is 160, more than 90.
+        assertTrue(AirCallStage.controlsInTwoRows(false, 200f, 0.8f, 90f));
+        assertFalse("a ringing call keeps its row of three", AirCallStage.controlsInTwoRows(true, 200f, 0.8f, 90f));
+        assertFalse("no words, nothing to fit", AirCallStage.controlsInTwoRows(false, 0f, 0.8f, 90f));
+        assertFalse("no room known yet", AirCallStage.controlsInTwoRows(false, 200f, 0.8f, 0f));
+    }
+
+    /** C07: the video card is the head zone 10 in from its sides; none in the middle or in picture in picture. */
+    @Test
+    public void theVideoCardIsTheHeadZoneInFromItsSides()
+    {
+        assertArrayEquals(new int[]{26, 150, 1054, 1900}, AirCallStage.videoCard(false, false, 0, 150, 1080, 1900, 26));
+        assertArrayEquals(new int[]{136, 80, 2164, 900}, AirCallStage.videoCard(false, false, 110, 80, 2190, 900, 26));
+        assertNull(AirCallStage.videoCard(true, false, 0, 150, 1080, 1900, 26));
+        assertNull("picture in picture fills the window", AirCallStage.videoCard(false, true, 0, 0, 480, 270, 26));
+        assertNull("no room", AirCallStage.videoCard(false, false, 0, 150, 40, 1900, 26));
+        assertNull("no height", AirCallStage.videoCard(false, false, 0, 150, 1080, 150, 26));
+    }
+
     @Test
     public void thePersonStandsInTheMiddleOnlyWithNoVideoEitherWay()
     {
@@ -432,12 +462,36 @@ public class AirCallStageTest
         assertFalse(AirCallStage.ownBoxUp(true, false, false));
     }
 
+    /** C07 (redesign v2): min(48 % of the width, 190 dp), with large text min(36 %, 138). Was 112 and 128. */
     @Test
     public void theTileOfAnAudioCall()
     {
-        assertEquals(112, AirCallStage.avatarDp(393));
-        assertEquals(128, AirCallStage.avatarDp(600));
-        assertEquals(128, AirCallStage.avatarDp(800));
+        assertEquals(189, AirCallStage.avatarDp(393f, false));
+        assertEquals(173, AirCallStage.avatarDp(360f, false));
+        assertEquals(190, AirCallStage.avatarDp(600f, false));
+        assertEquals(190, AirCallStage.avatarDp(800f, false));
+        assertEquals(130, AirCallStage.avatarDp(360f, true));
+        assertEquals(138, AirCallStage.avatarDp(393f, true));
+        assertEquals(0, AirCallStage.avatarDp(0f, false));
+    }
+
+    /**
+     * C07: the rule's share and most are the kit's tokens, kq_ratio_call_portrait and kq_size_call_portrait (held here
+     * so the rule stays pure); the corners and the waiting detail read theirs, kq_ratio_call_portrait_corner and
+     * kq_size_call_detail.
+     */
+    @Test
+    public void theTileOfAnAudioCallTakesTheKitsTokens()
+    {
+        assertEquals(BubbleTokens.ratios().get("kq_ratio_call_portrait"), Float.toString(AirCallStage.AVATAR_WIDTH_SHARE));
+        assertEquals(BubbleTokens.dimension("kq_size_call_portrait"), AirCallStage.AVATAR_MAX_DP, 0f);
+        assertEquals("0.28", BubbleTokens.ratios().get("kq_ratio_call_portrait_corner"));
+        assertEquals(310f, BubbleTokens.dimension("kq_size_call_detail"), 0f);
+        final String stage = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirCallStageController.java");
+        assertTrue(stage.contains("R.dimen.kq_ratio_call_portrait_corner"));
+        final String waiting = BubbleTokens.read("src/main/res/layout/activity_calling_waiting.xml");
+        assertTrue(waiting.contains("android:maxWidth=\"@dimen/kq_size_call_detail\""));
+        assertFalse(BubbleTokens.read("src/main/res/values/air_dimens.xml").contains("air_call_waiting_detail"));
     }
 
     @Test

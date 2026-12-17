@@ -134,7 +134,8 @@ final class AirGroupMemberPageController: AirScrollController {
             if let link = link {
                 let text = AirKit.body(link)
                 text.accessibilityIdentifier = "air.group.memberPage.link"
-                addSection(String(localized: "air_dossier_link_title"), views: [text])
+                // KHANDAQ (redesign v2, C06): no mockup of its own: on a padded card under its heading.
+                addSection(String(localized: "air_dossier_link_title"), views: [AirGroupCard.padded([text])])
             }
         }
 
@@ -147,8 +148,8 @@ final class AirGroupMemberPageController: AirScrollController {
             addSection(nil, views: [kept])
         }
 
-        // Their key in this group, with what it is not, and Copy key; KHANDAQ (GRP-02, rule 5): not for a contact,
-        // whose page has Open the conversation and Copy ID in its place.
+        // Their key in this group, with what it is not, and Copy key, on a padded card under its heading (redesign v2,
+        // C06); KHANDAQ (GRP-02, rule 5): not for a contact, whose page has Open the conversation and Copy ID in its place.
         if !member.publicKey.isEmpty, AirGroupMemberMenu.pageShowsKey(facts) {
             let key = member.publicKey.uppercased()
             let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
@@ -160,7 +161,8 @@ final class AirGroupMemberPageController: AirScrollController {
             copy.accessibilityIdentifier = "air.group.memberPage.copyKey"
             copy.addTarget(self, action: #selector(copyKeyTapped), for: .touchUpInside)
             addSection(String(localized: "air_group_member_key_title"),
-                       views: [keyLabel, AirKit.note(String(localized: "air_group_member_key_note")), AirKit.leading(copy)])
+                       views: [AirGroupCard.padded([keyLabel, AirKit.note(String(localized: "air_group_member_key_note")),
+                                                    AirKit.leading(copy)])])
         }
 
         // The items of rule 2 but Key and link.

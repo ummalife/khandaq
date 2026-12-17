@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -39,13 +40,14 @@ import java.util.List;
 
 /**
  * KHANDAQ (redesign, E17; task 20, docs/DESIGN-my-profile.md): My profile, as ProfileMainController on iOS and the
- * desktop's AirYouPage. Who you are first: your photo at avatar-large with the state of your node at its corner, your
- * name in large type and that state in short words (online, connecting, offline); your status on a card of its own;
+ * desktop's AirYouPage. Who you are first: your photo at avatar-large with the camera that changes it, your name in
+ * large type, the state of your node in short words (online, connecting, offline) after its dot, your status line;
  * four actions (Share profile, Copy link, Copy ID, Reset link, the one change of the antispam, in the danger
  * colours); then a compact card with the QR code of your link, which opens full screen. Then Details, closed: how
- * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out with what it means; deleting the profile set apart at the
- * bottom. The name and the status are edited where they stand. Built from AirScreenKit as Settings is;
- * ProfileContentFragment keeps the work (pickers, saving, logging out) and answers the actions.
+ * the node is linked (the Network screen's Link row) and the ID in its three named parts; Password and PIN; Log out
+ * with what it means; deleting the profile from this device at the bottom, in the danger colour. The name and the
+ * status are edited where they stand. Built from AirScreenKit as Settings is; ProfileContentFragment keeps the work
+ * (pickers, saving, logging out) and answers the actions.
  */
 final class AirYouScreen
 {
@@ -94,9 +96,6 @@ final class AirYouScreen
     private static final int FIELD_MAX_LINES = 4;
     /** A label of an action tile in a row: two lines at most, no word broken. */
     static final int TILE_LINES = 2;
-    /** The opening quote before the status, the one of the direction of the interface. */
-    private static final String QUOTE_LTR = "“";
-    private static final String QUOTE_RTL = "”";
 
     /** What a field hands over when its editing ends. */
     private interface Commit
@@ -108,13 +107,12 @@ final class AirYouScreen
     private final LinearLayout column;
     private final Actions actions;
     private final AirTileView photo;
-    private final View photoDot;
     private final TextView photoNote;
     private final EditText nameField;
     /** KHANDAQ (docs/NAMES.md §3.3): the error of the name, under its field; the check of what is typed. */
     private final TextView nameError;
     private final OwnNameField nameCheck;
-    /** The state of our node in words, in the pill under the name after its dot. */
+    /** The state of our node in words, under the name after its dot. */
     private final TextView presence;
     private final View presenceDot;
     private final LinearLayout presenceButton;
@@ -161,19 +159,17 @@ final class AirYouScreen
         column.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int pad16 = res.getDimensionPixelSize(R.dimen.kq_space_16);
 
-        // 1. Who you are: the photo with the state of your node at its corner, the name, the state in words.
+        // 1. Who you are (redesign v2, the kit's profile): the photo in the kit's corners with the camera that changes
+        // it at its corner, the name, the state of your node in words after its dot, your status line.
         photo = new AirTileView(context);
-        photo.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
         photo.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
         final FrameLayout photoButton = new FrameLayout(context);
         final int photoSide = res.getDimensionPixelSize(R.dimen.kq_size_avatar_large);
-        photoButton.addView(photo, new FrameLayout.LayoutParams(photoSide, photoSide));
-        photoButton.setForeground(context.getDrawable(R.drawable.air_fg_press_veil_sheet));
-        photoDot = new View(context);
-        photoDot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int ring = res.getDimensionPixelSize(R.dimen.kq_size_icon_small)
-                         + 2 * res.getDimensionPixelSize(R.dimen.kq_stroke_focus);
-        photoButton.addView(photoDot, new FrameLayout.LayoutParams(ring, ring, Gravity.BOTTOM | Gravity.END));
+        photoButton.addView(photo, new FrameLayout.LayoutParams(photoSide, photoSide, Gravity.TOP | Gravity.START));
+        final int action = res.getDimensionPixelSize(R.dimen.air_photo_action);
+        photoButton.addView(AirScreenKit.photoAction(context, R.drawable.kq_ic_camera),
+                            new FrameLayout.LayoutParams(action, action, Gravity.BOTTOM | Gravity.END));
+        AirScreenKit.veilPhoto(photo, photoSide);
         photoButton.setClickable(true);
         photoButton.setFocusable(true);
         photoButton.setContentDescription(context.getString(R.string.air_you_photo) + ". "
@@ -183,9 +179,10 @@ final class AirYouScreen
             endPhotoNote();
             actions.changePhoto(hasPhoto);
         });
+        // The camera stands a little past the photo's corner, as on the first page.
+        final int past = res.getDimensionPixelSize(R.dimen.kq_space_4);
         final FrameLayout photoPlace = new FrameLayout(context);
-        photoPlace.addView(photoButton, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                                     ViewGroup.LayoutParams.WRAP_CONTENT,
+        photoPlace.addView(photoButton, new FrameLayout.LayoutParams(photoSide + past, photoSide + past,
                                                                      Gravity.CENTER_HORIZONTAL));
         // A name is not prose: no spell-check underlines and no word suggestions under it. The status
         // keeps them.
@@ -238,20 +235,28 @@ final class AirYouScreen
         presencePlace.addView(presenceButton, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                      Gravity.CENTER_HORIZONTAL));
+        // The status a quiet line under the state of your node, centred, the pencil after it, as in the kit.
+        statusField.setTextColor(AirUi.color(context, R.color.kq_ink_2));
+        statusField.setGravity(Gravity.CENTER);
+        statusField.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        final HugRow statusRow = new HugRow(context, statusField,
+                                            editGlyph(R.string.air_you_edit_status, v -> editStatus()));
         // KHANDAQ (task 19C, CNT-11): your status for your contacts, as the desktop's Status menu has it, one row under
         // your status line; it opens the choice. Nothing sets Away by itself on a phone.
-        ownStatusRow = new AirSettingRow(context, context.getString(R.string.air_you_own_status), true);
+        ownStatusRow = new AirSettingRow(context, context.getString(R.string.air_you_own_status), true)
+                .icon(R.drawable.kq_ic_circle_dot);
         ownStatusRow.setOnClickListener(v -> actions.chooseStatus());
         bindOwnStatus(OwnStatus.chosen());
         final LinearLayout who = stack(context, photoPlace, photoNote, nameRow, nameError, presencePlace,
-                                       statusCard(pad16), AirScreenKit.plateOf(context, ownStatusRow));
+                                       statusRow, AirScreenKit.plateOf(context, ownStatusRow));
 
         // 2. The four actions. KHANDAQ (links, task 11): Share profile, Copy link, Copy ID; KHANDAQ (task 20, F1,
-        // F2): Reset link, the one change of the antispam, its glyph in the danger colours.
-        tiles = new Tile[]{new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, false),
-                           new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, false),
-                           new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, false),
-                           new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, true)};
+        // F2): Reset link, the one change of the antispam, its glyph in the danger colour. Redesign v2: Share
+        // profile is the filled one, as in the kit.
+        tiles = new Tile[]{new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, Tile.Tone.FILLED),
+                           new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, Tile.Tone.PLAIN),
+                           new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, Tile.Tone.PLAIN),
+                           new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, Tile.Tone.DANGER)};
         tiles[0].setOnClickListener(v -> actions.shareProfile());
         tiles[1].setOnClickListener(v -> actions.copyLink());
         tiles[2].setOnClickListener(v -> actions.copyId());
@@ -269,9 +274,11 @@ final class AirYouScreen
         // The phone order, or the card upright beside who you are where there is room (2.2).
         AirScreenKit.addSection(column, null, null, new Head(context, who, tileGrid, qrCard));
 
-        // 4. Details: the ID in its parts, closed on every opening; the protection of the profile.
-        parts = AirScreenKit.plate(context);
-        parts.setPaddingRelative(pad16, pad16, pad16, pad16);
+        // 4. Details and the protection of the profile on one plate, as the kit's: Details a row that opens the parts
+        // under it on the same plate, closed on every opening; Password and PIN under them.
+        parts = new LinearLayout(context);
+        parts.setOrientation(LinearLayout.VERTICAL);
+        parts.setPaddingRelative(pad16, res.getDimensionPixelSize(R.dimen.kq_space_4), pad16, pad16);
         // How our node is linked, in the words of the Network screen's Link row, in the language's direction.
         connectionPart = addConnectionPart(parts);
         keyPart = addPart(parts, R.string.air_you_part_key);
@@ -284,24 +291,29 @@ final class AirYouScreen
         parts.setVisibility(View.GONE);
         detailsChevron = new ImageView(context);
         detailsRow = detailsRow(detailsChevron);
-        final AirSettingRow security = new AirSettingRow(context, context.getString(R.string.air_you_security), true);
+        final AirSettingRow security = new AirSettingRow(context, context.getString(R.string.air_you_security), true)
+                .icon(R.drawable.kq_ic_key_round);
         security.setOnClickListener(v -> actions.openSecurity());
-        AirScreenKit.addSection(column, null, null, detailsRow, parts, AirScreenKit.plateOf(context, security));
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, detailsRow, parts, security));
 
-        // 5. Log out, with what it means said before it is pressed.
-        final TextView logout = AirScreenKit.button(context, context.getString(R.string.air_you_logout), false);
-        logout.setMaxLines(3);
+        // 5. Log out, with what it means under its words before it is pressed, and deleting the profile from this
+        // device in the danger colour, on one plate at the bottom as the kit's, a hairline between them.
+        final AirSettingRow logout = new AirSettingRow(context, context.getString(R.string.air_you_logout), true)
+                .icon(R.drawable.kq_ic_log_out)
+                .detail(context.getString(logoutMeaning(passwordSet)));
         logout.setOnClickListener(v -> actions.logOut());
-        AirScreenKit.addSection(column, null, context.getString(logoutMeaning(passwordSet)), logout);
-
-        // 6. Deleting the profile, set apart at the very bottom.
-        final TextView delete = AirScreenKit.button(context, context.getString(R.string.air_you_delete), false);
-        delete.setTextColor(AirUi.color(context, R.color.kq_danger));
-        delete.setMaxLines(3);
+        final AirSettingRow delete = new AirSettingRow(context, context.getString(R.string.air_you_delete), true)
+                .icon(R.drawable.kq_ic_trash)
+                .danger();
         delete.setOnClickListener(v -> actions.deleteProfile());
-        final LinearLayout deleteSection = AirScreenKit.addSection(column, null, null, delete);
-        ((LinearLayout.LayoutParams) deleteSection.getLayoutParams()).topMargin =
-                res.getDimensionPixelSize(R.dimen.kq_space_48);
+        final LinearLayout leave = AirScreenKit.plateOf(context, logout);
+        final View rule = new View(context);
+        rule.setBackgroundColor(AirUi.color(context, R.color.kq_line));
+        rule.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        leave.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                          res.getDimensionPixelSize(R.dimen.kq_stroke_hairline)));
+        leave.addView(delete, AirScreenKit.matchWidth());
+        AirScreenKit.addSection(column, null, null, leave);
 
         bindNetwork(AirModel.NetworkState.CONNECTING);
         bindReady(false);
@@ -363,6 +375,14 @@ final class AirYouScreen
         }
     }
 
+    /** The colour of the words of the state of your node: live while online, as the kit's profile; else ink-2. */
+    @ColorRes
+    static int wordsColor(final AirModel.NetworkState network)
+    {
+        return network == AirModel.NetworkState.DIRECT || network == AirModel.NetworkState.RELAY ? R.color.kq_live
+                                                                                                 : R.color.kq_ink_2;
+    }
+
     /** E21: why the photo did not change, under the photo in the danger colour. */
     void sayPhotoFailure(final CharSequence text)
     {
@@ -421,6 +441,7 @@ final class AirYouScreen
         }
         qrCard.setEnabled(ready);
         qrCard.hint.setText(ready ? R.string.air_you_qr_scan : R.string.myid_not_ready);
+        qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);
         qrCard.setContentDescription(context.getString(R.string.air_you_qr_title) + ". " + qrCard.hint.getText());
     }
 
@@ -468,15 +489,34 @@ final class AirYouScreen
     }
 
     /**
-     * KHANDAQ (task 20, D6, F5): the state of our own node in short words in the pill, its dot on the photo and in the
-     * pill in the colours of the "you" block, and how it is linked in Details (the Network screen's Link row).
+     * Redesign v2, the kit's "Delete the profile from this device?": our photo over the question, the tile of the head
+     * (the photo, or our initials without one) at the hero's side, centred in a line of its own; a picture only, which
+     * TalkBack leaves out: the question and its words say whose profile it is.
      */
+    View photoHero(final String name)
+    {
+        final Resources res = context.getResources();
+        final AirTileView hero = new AirTileView(context);
+        hero.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
+        hero.bind(AirTileView.Kind.ME, name, 0);
+        hero.showPhoto(shownPhoto != null);
+        ProfileTabAvatarHelper.loadOwnPhotoInto(hero.photoView(), context, shownPhoto);
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        return AirScreenKit.centred(hero, side, side);
+    }
+
     /** KHANDAQ (task 19C, CNT-11): the status the Status row shows. */
     void bindOwnStatus(final int status)
     {
         ownStatusRow.setValue(context.getString(OwnStatus.words(status)));
     }
 
+    /**
+     * KHANDAQ (task 20, D6, F5): the state of our own node in short words under the name, after its dot in the colours
+     * of the "you" block, the words in live while online (the kit's profile); how it is linked in Details (the Network
+     * screen's Link row).
+     */
     void bindNetwork(final AirModel.NetworkState network)
     {
         if (network == shownNetwork)
@@ -486,6 +526,7 @@ final class AirYouScreen
         shownNetwork = network;
         final int color = AirUi.color(context, dotColor(network));
         presence.setText(presenceOf(network));
+        presence.setTextColor(AirUi.color(context, wordsColor(network)));
         presenceButton.setContentDescription(presence.getText());
         connectionPart.setText(AirNetworkActivity.linkOf(network));
         ((View) connectionPart.getParent()).setContentDescription(
@@ -494,12 +535,6 @@ final class AirYouScreen
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(color);
         presenceDot.setBackground(dot);
-        final GradientDrawable ring = new GradientDrawable();
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(color);
-        ring.setStroke(context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_focus),
-                       AirUi.color(context, R.color.kq_bg));
-        photoDot.setBackground(ring);
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): a name that was not kept says why, at once. */
@@ -514,7 +549,7 @@ final class AirYouScreen
         edit(nameField);
     }
 
-    /** More, Edit status, the glyph and a tap on the card of the status. */
+    /** More, Edit status, and the glyph after the status line. */
     void editStatus()
     {
         edit(statusField);
@@ -633,13 +668,16 @@ final class AirYouScreen
         return input;
     }
 
-    /** The edit glyph after the name and the status: a button of a target's size around an icon-small glyph. */
+    /**
+     * The pencil after the name and the status (the kit's Edit glyph, ink-2): a button of a target's size around an
+     * icon-small glyph.
+     */
     private ImageView editGlyph(@StringRes final int said, final View.OnClickListener click)
     {
         final Resources res = context.getResources();
         final ImageView glyph = new ImageView(context);
-        glyph.setImageResource(R.drawable.kq_ic_edit);
-        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_3)));
+        glyph.setImageResource(R.drawable.kq_ic_pencil);
+        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_2)));
         glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
         final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
@@ -655,8 +693,9 @@ final class AirYouScreen
     }
 
     /**
-     * The state of our node in a pill under the name, its dot before the words: a button that opens the Network
-     * screen (F5). The dot is a view of its own, so it stands at the start in either direction.
+     * The state of our node under the name, its dot before the words, on no ground as the kit's profile has it: a
+     * button of a target's height that opens the Network screen (F5). The dot is a view of its own, so it stands at
+     * the start in either direction.
      */
     private LinearLayout presencePill(final View dot, final TextView words)
     {
@@ -671,15 +710,11 @@ final class AirYouScreen
         words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         pill.addView(words, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
-        final GradientDrawable ground = new GradientDrawable();
-        ground.setColor(AirUi.color(context, R.color.kq_sunken));
-        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_round));
-        pill.setBackground(ground);
         pill.setForeground(context.getDrawable(R.drawable.air_fg_press_veil));
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_4);
         pill.setPaddingRelative(side, vertical, side, vertical);
-        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_chip));
+        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setClickable(true);
         pill.setFocusable(true);
@@ -688,44 +723,41 @@ final class AirYouScreen
         return pill;
     }
 
-    /** The status on a card of its own after an opening quote; a tap anywhere on it edits it. */
-    private LinearLayout statusCard(final int pad)
-    {
-        final LinearLayout card = new LinearLayout(context);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setBackgroundResource(R.drawable.air_bg_plate);
-        card.setPaddingRelative(pad, pad / 2, pad / 2, pad / 2);
-        final TextView quote = AirScreenKit.text(context, R.style.TextAppearance_KQ_Display, R.color.kq_ink_3);
-        quote.setText(context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL
-                      ? QUOTE_RTL : QUOTE_LTR);
-        quote.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        card.addView(quote, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.addView(statusField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        card.addView(editGlyph(R.string.air_you_edit_status, v -> editStatus()),
-                     new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                   ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.setOnClickListener(v -> editStatus());
-        return card;
-    }
-
-    /** Details, a disclosure closed at first: the chevron turns when it opens the parts of the ID. */
+    /**
+     * Details, a disclosure closed at first, as a row of the kit's: the id-card glyph in the action colour, the words,
+     * the chevron at the end, which turns when it opens the parts of the ID under it.
+     */
     private View detailsRow(final ImageView chevron)
     {
         final Resources res = context.getResources();
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
-        final TextView title = AirScreenKit.heading(context, context.getString(R.string.air_you_details));
-        row.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                         ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
+                             + res.getDimensionPixelSize(R.dimen.kq_space_8));
+        // The background first, as AirSettingRow's: setting it resets the padding to its focus inset.
+        row.setBackgroundResource(R.drawable.air_bg_row);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        final ImageView glyph = new ImageView(context);
+        glyph.setImageResource(R.drawable.kq_ic_id_card);
+        ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent)));
+        glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int glyphSide = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        final LinearLayout.LayoutParams glyphParams = new LinearLayout.LayoutParams(glyphSide, glyphSide);
+        glyphParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_12));
+        row.addView(glyph, glyphParams);
+        final TextView title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
+        title.setText(R.string.air_you_details);
+        title.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        row.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         chevron.setImageResource(R.drawable.kq_ic_chevron_down);
         ImageViewCompat.setImageTintList(chevron, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_3)));
         chevron.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
         final LinearLayout.LayoutParams chevronParams = new LinearLayout.LayoutParams(icon, icon);
-        chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_4));
+        chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
         row.addView(chevron, chevronParams);
         row.setClickable(true);
         row.setFocusable(true);
@@ -866,61 +898,68 @@ final class AirYouScreen
     }
 
     /**
-     * The columns of the four tiles in {@code width}: four when every label stands in its tile, else two, else one
-     * a row, the glyph at the start and the label beside it (docs/DESIGN-my-profile.md 2.1, item 4).
+     * The columns of the four tiles in {@code width}: two, as the kit's profile has them, when every label stands in
+     * its tile; else one a row, the glyph at the start and the label beside it (docs/DESIGN-my-profile.md 2.1, item 4).
      */
     static int tileColumns(final int width, final int gap, final int padding, final List<? extends LabelFit> labels)
     {
-        for (final int columns : new int[]{4, 2})
+        final int inner = (width - gap) / 2 - 2 * padding;
+        for (final LabelFit label : labels)
         {
-            final int inner = (width - (columns - 1) * gap) / columns - 2 * padding;
-            boolean all = true;
-            for (final LabelFit label : labels)
+            if (!label.fits(inner))
             {
-                all &= label.fits(inner);
-            }
-            if (all)
-            {
-                return columns;
+                return 1;
             }
         }
-        return 1;
+        return 2;
     }
 
     // ---- the views of the screen ----
 
-    /** An action: a round glyph over its label, or at the start of it when the tiles stand one a row. */
+    /**
+     * An action as the kit's profile draws it: its glyph over its label on a card, or at the start of it when the tiles
+     * stand one a row. The filled one is the action colour under on-accent; the others carry their glyph in the action
+     * colour, or in the danger colour for the one that cannot be taken back.
+     */
     @SuppressLint("ViewConstructor")
     static final class Tile extends LinearLayout implements LabelFit
     {
-        private final FrameLayout circle;
+        enum Tone
+        {
+            FILLED,
+            PLAIN,
+            DANGER
+        }
+
         private final ImageView glyph;
         final TextView label;
-        private final boolean danger;
+        private final Tone tone;
         private boolean wide;
         /** Whether the shape of {@link #wide} is on the views yet: it changes them only when it changes. */
         private boolean shaped;
 
-        Tile(final Context context, @DrawableRes final int icon, @StringRes final int words, final boolean danger)
+        Tile(final Context context, @DrawableRes final int icon, @StringRes final int words, final Tone tone)
         {
             super(context);
-            this.danger = danger;
+            this.tone = tone;
             final Resources res = context.getResources();
-            setBackgroundResource(R.drawable.air_bg_plate);
-            setForeground(context.getDrawable(R.drawable.air_fg_press_veil_card));
-            circle = new FrameLayout(context);
-            final GradientDrawable round = new GradientDrawable();
-            round.setShape(GradientDrawable.OVAL);
-            round.setColor(AirUi.color(context, danger ? R.color.kq_danger_soft : R.color.kq_sunken));
-            circle.setBackground(round);
+            if (tone == Tone.FILLED)
+            {
+                // Its own scrim, focus ring and the sunken ground while it waits for the ID.
+                setBackgroundResource(R.drawable.air_bg_button_accent);
+            }
+            else
+            {
+                setBackgroundResource(R.drawable.air_bg_plate);
+                setForeground(context.getDrawable(R.drawable.air_fg_press_veil_card));
+            }
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_you_action));
             glyph = new ImageView(context);
             glyph.setImageResource(icon);
             glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             final int iconSide = res.getDimensionPixelSize(R.dimen.kq_size_icon);
-            circle.addView(glyph, new FrameLayout.LayoutParams(iconSide, iconSide, Gravity.CENTER));
-            final int circleSide = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
-            addView(circle, new LayoutParams(circleSide, circleSide));
-            label = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink);
+            addView(glyph, new LayoutParams(iconSide, iconSide));
+            label = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelStrong, R.color.kq_ink);
             label.setText(words);
             label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(label, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -942,15 +981,16 @@ final class AirYouScreen
             shaped = true;
             wide = oneRow;
             final Resources res = getResources();
+            final int s6 = res.getDimensionPixelSize(R.dimen.kq_space_6);
             final int s8 = res.getDimensionPixelSize(R.dimen.kq_space_8);
             final int s12 = res.getDimensionPixelSize(R.dimen.kq_space_12);
             setOrientation(oneRow ? HORIZONTAL : VERTICAL);
-            setGravity(oneRow ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER_HORIZONTAL);
+            setGravity(oneRow ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
             setPaddingRelative(oneRow ? s12 : s8, s12, oneRow ? s12 : s8, s12);
             final LayoutParams params = (LayoutParams) label.getLayoutParams();
             params.width = oneRow ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
             params.weight = oneRow ? 1f : 0f;
-            params.topMargin = oneRow ? 0 : s8;
+            params.topMargin = oneRow ? 0 : s6;
             params.setMarginStart(oneRow ? s12 : 0);
             label.setLayoutParams(params);
             label.setGravity(oneRow ? Gravity.START | Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
@@ -979,19 +1019,23 @@ final class AirYouScreen
         private void tint()
         {
             final Context context = getContext();
-            final int glyphColor = !isEnabled() ? R.color.kq_ink_3 : danger ? R.color.kq_danger : R.color.kq_ink;
+            final int words = !isEnabled() ? R.color.kq_ink_3 : tone == Tone.FILLED ? R.color.kq_on_accent
+                                                                                    : R.color.kq_ink;
+            final int glyphColor = !isEnabled() ? R.color.kq_ink_3 : tone == Tone.FILLED ? R.color.kq_on_accent
+                                                                   : tone == Tone.DANGER ? R.color.kq_danger
+                                                                                         : R.color.kq_accent;
             ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, glyphColor)));
-            label.setTextColor(AirUi.color(context, isEnabled() ? R.color.kq_ink : R.color.kq_ink_3));
+            label.setTextColor(AirUi.color(context, words));
         }
     }
 
-    /** The four tiles in one row, two rows of two, or one a row, by {@link #tileColumns}. */
+    /** The four tiles in two rows of two, or one a row, by {@link #tileColumns}. */
     @SuppressLint("ViewConstructor")
     static final class Tiles extends ViewGroup
     {
         private final Tile[] tiles;
         private final int gap;
-        private int columns = 4;
+        private int columns = 2;
 
         Tiles(final Context context, final Tile[] tiles)
         {
@@ -1074,9 +1118,9 @@ final class AirYouScreen
     }
 
     /**
-     * The card of the code, one button: "My QR code" over "Scan to add me" at the start, the code at qr-compact at
-     * the end; the words over the code, centred, when they do not stand beside it (large text, a narrow place); the
-     * code over the words, centred, where the card stands upright beside who you are.
+     * The card of the code, one button: "My QR code" over "Scan to add me" and "Make bigger" at the start, the code at
+     * qr-compact at the end; the words over the code, centred, when they do not stand beside it (large text, a narrow
+     * place); the code over the words, centred, where the card stands upright beside who you are.
      */
     @SuppressLint("ViewConstructor")
     static final class QrCard extends LinearLayout implements UprightCard
@@ -1090,6 +1134,8 @@ final class AirYouScreen
 
         final TextView title;
         final TextView hint;
+        /** The kit's "Make bigger" under the words, while there is a code to make bigger. */
+        final TextView bigger;
         final AirQrView code;
         private final LinearLayout words;
         private Shape shape;
@@ -1115,6 +1161,21 @@ final class AirYouScreen
                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
             hintParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
             words.addView(hint, hintParams);
+            // What a tap on the card does, in the action colour after its glyph, as the kit's card has it; for the
+            // eye only, TalkBack hears the card's own hint.
+            bigger = AirScreenKit.text(context, R.style.TextAppearance_KQ_Label, R.color.kq_accent);
+            bigger.setText(R.string.air_you_qr_bigger);
+            final Drawable glyph = context.getDrawable(R.drawable.kq_ic_maximize_2).mutate();
+            final int glyphSide = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+            glyph.setBounds(0, 0, glyphSide, glyphSide);
+            glyph.setTint(AirUi.color(context, R.color.kq_accent));
+            bigger.setCompoundDrawablesRelative(glyph, null, null, null);
+            bigger.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_6));
+            bigger.setGravity(Gravity.CENTER_VERTICAL);
+            final LayoutParams biggerParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                               ViewGroup.LayoutParams.WRAP_CONTENT);
+            biggerParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_6);
+            words.addView(bigger, biggerParams);
             addView(words);
             code = new AirQrView(context);
             code.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -1180,6 +1241,7 @@ final class AirYouScreen
             final int alignment = besideNow ? View.TEXT_ALIGNMENT_VIEW_START : View.TEXT_ALIGNMENT_CENTER;
             title.setTextAlignment(alignment);
             hint.setTextAlignment(alignment);
+            ((LayoutParams) bigger.getLayoutParams()).gravity = besideNow ? Gravity.START : Gravity.CENTER_HORIZONTAL;
             final LayoutParams codeParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
             if (besideNow)

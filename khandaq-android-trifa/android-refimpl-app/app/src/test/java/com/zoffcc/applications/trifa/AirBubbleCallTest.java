@@ -46,7 +46,7 @@ public class AirBubbleCallTest
     private static final long NOON = 1_796_126_400_000L;
     private static final long MINUTE = 60_000L;
     private static final int LOG = 360;
-    private static final int MARGIN = 8;
+    private static final int MARGIN = 12;
     private static final String[] LANGUAGES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
     /**
      * What the builds before 0.2.46 wrote as a call began, in the same languages, as the string files of 0.2.45 have it
@@ -333,7 +333,7 @@ public class AirBubbleCallTest
         {
             final AirBubbleRun.Answer answer = AirBubbles.answer(rows, at, rows.key(at), AirTranscript.ours(log[at]),
                                                                  AirUnreadMark.NONE, TimeZone.getTimeZone("UTC"),
-                                                                 new AirBubbleRun.Sizes(16, 6, 2, 8));
+                                                                 new AirBubbleRun.Sizes(16, 6, 16, 2, 8));
             assertEquals(call.text, joins && at > 0, answer.joinsAbove);
             assertEquals(call.text, joins && at < log.length - 1, answer.joinsBelow);
         }
@@ -376,9 +376,9 @@ public class AirBubbleCallTest
                                             + " : Gravity.TOP));")));
         // Its meta stands at the end edge level with the bottom, as beside a file.
         assertTrue(transcript.contains(bare("views.frame.setTextBody(!callNote);")));
-        // The plate of a file's glyph is the same one.
+        // The glyph of a file stands on a tinted plate of its own (redesign v2, C05 files).
         assertTrue(BubbleTokens.read("src/main/res/layout/chat_file_attachment_row.xml").contains(
-                "android:background=\"@drawable/air_bg_bubble_plate\""));
+                "android:background=\"@drawable/air_file_glyph_plate\""));
         final String plate = BubbleTokens.read("src/main/res/drawable/air_bg_bubble_plate.xml");
         assertTrue(plate.contains("android:radius=\"@dimen/kq_radius_control\""));
     }

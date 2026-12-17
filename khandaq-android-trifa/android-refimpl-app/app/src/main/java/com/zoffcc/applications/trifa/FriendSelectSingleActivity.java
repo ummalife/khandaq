@@ -24,13 +24,21 @@ import org.khandaq.messenger.R;
 
 import android.app.ListActivity;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.AdapterView;
+import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
@@ -76,6 +84,14 @@ public class FriendSelectSingleActivity extends ListActivity
     /** The rows in the order they were read: each time who is in the group changes, they are arranged from it. */
     private final List<FriendSelectSingle> rows_as_read = new ArrayList<>();
     private FriendSelectSingleAdapter adapter = null;
+    /**
+     * KHANDAQ (redesign v2, C06 invite): the rows as arranged (who is in the group last), before the search; the list
+     * shows those the search finds (friends_list, the adapter's).
+     */
+    private final List<FriendSelectSingle> rows_arranged = new ArrayList<>();
+    private EditText search = null;
+    /** "No chat by that name", as the forward picker says it, when the search finds no row. */
+    private TextView none = null;
     private final AtomicBoolean group_members_read_queued = new AtomicBoolean(false);
     private volatile boolean destroyed = false;
 
@@ -131,6 +147,8 @@ public class FriendSelectSingleActivity extends ListActivity
         // group, the contacts, the groups with their names from toxcore, and the contacts' relays (read_rows). Until
         // it is read the list stays hidden, as an invite's list stays until it is known who is in the group.
         friends_list = new ArrayList<>();
+        setContentView(page((also_ngc_groups == 1) || (also_favorites == 1) ? R.string.air_forward_search
+                                                                             : R.string.air_invite_search));
         adapter = new FriendSelectSingleAdapter(this, R.layout.friend_select_single_single_list_item_view_custom,
                                                 friends_list);
         this.setListAdapter(adapter);
@@ -424,8 +442,8 @@ public class FriendSelectSingleActivity extends ListActivity
             return;
         }
         rows_as_read.addAll(rows);
-        friends_list.addAll(rows);
-        adapter.notifyDataSetChanged();
+        rows_arranged.addAll(rows);
+        show_rows();
         if (invite_group_id == null)
         {
             getListView().setVisibility(View.VISIBLE);
@@ -439,10 +457,104 @@ public class FriendSelectSingleActivity extends ListActivity
             return;
         }
         final List<FriendSelectSingle> arranged = arrange_rows(rows_as_read, in_group);
-        friends_list.clear();
-        friends_list.addAll(arranged);
-        adapter.notifyDataSetChanged();
+        rows_arranged.clear();
+        rows_arranged.addAll(arranged);
+        show_rows();
         getListView().setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C06 invite): the kit's page of a contact to choose: the search field (AirQueryField, the
+     * hint {@code hint}), the words that say a search found nobody, then the rows on the plate of the page with a
+     * hairline between them, as long as they are and no longer, scrolling past the screen. Its list is the one
+     * ListActivity shows (android.R.id.list). The keyboard comes only when the field is touched.
+     */
+    private View page(final int hint)
+    {
+        final Resources res = getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        final LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+
+        final AirQueryField query = AirQueryField.inflate(this, hint);
+        search = query.input;
+        search.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                show_rows();
+            }
+        });
+        final LinearLayout.LayoutParams query_params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        query_params.setMargins(side, gap, side, gap);
+        page.addView(query.root, query_params);
+
+        none = AirScreenKit.note(this, getString(R.string.air_forward_none));
+        none.setPaddingRelative(side, gap, side, gap);
+        none.setVisibility(View.GONE);
+        page.addView(none, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                         ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final ListView list = new ListView(this);
+        list.setId(android.R.id.list);
+        list.setBackgroundResource(R.drawable.air_bg_plate);
+        list.setClipToOutline(true);
+        list.setDivider(new ColorDrawable(AirUi.color(this, R.color.kq_line)));
+        list.setDividerHeight(res.getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+        list.setFooterDividersEnabled(false);
+        final LinearLayout.LayoutParams list_params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        list_params.setMargins(side, 0, side, side);
+        page.addView(list, list_params);
+        getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
+        return page;
+    }
+
+    /** The rows the search finds, in the order arranged; a search that finds none says so. Main thread. */
+    private void show_rows()
+    {
+        if (adapter == null)
+        {
+            return;
+        }
+        final String typed = (search == null) ? "" : String.valueOf(search.getText());
+        friends_list.clear();
+        friends_list.addAll(matching_rows(rows_arranged, typed));
+        adapter.notifyDataSetChanged();
+        if (none != null)
+        {
+            none.setVisibility(friends_list.isEmpty() && !typed.trim().isEmpty() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C06 invite): the rows whose name the search finds, in their order: the forward picker's
+     * search (AirForwardTargets.titleMatches: anywhere in the name, case and marks folded); all for an empty search.
+     */
+    static List<FriendSelectSingle> matching_rows(final List<FriendSelectSingle> rows, final String typed)
+    {
+        final List<FriendSelectSingle> found = new ArrayList<>();
+        for (final FriendSelectSingle row : rows)
+        {
+            if (AirForwardTargets.titleMatches(row.getName(), typed))
+            {
+                found.add(row);
+            }
+        }
+        return found;
     }
 
     /**

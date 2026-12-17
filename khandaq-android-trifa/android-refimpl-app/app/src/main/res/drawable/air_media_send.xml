@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 preview; DECISIONS-W1): the kit's Send of the preview on Android, the paper plane
+     (send-horizontal), pointing the way the words run: mirrored right to left (the generated glyph is not). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:autoMirrored="true">
+    <item android:drawable="@drawable/kq_ic_send_horizontal" />
+</layer-list>

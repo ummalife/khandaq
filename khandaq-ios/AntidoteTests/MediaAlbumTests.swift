@@ -519,7 +519,7 @@ final class MediaAlbumMenuTests: XCTestCase {
         facts.album = ChatMessageMenuAlbum(caption: "Trip", canSave: true, isHere: true)
         facts.canTranslate = true
         XCTAssertEqual(ChatMessageMenu.items(for: facts),
-                       [.reply, .pin, .copyCaption, .translate, .forward, .saveAll, .delete, .select],
+                       [.reply, .pin, .copyCaption, .translate, .forward, .saveToSaved, .saveAll, .delete, .select],
                        "an album here goes on whole, and its caption translates")
     }
 
@@ -786,7 +786,7 @@ final class MediaAlbumMenuTests: XCTestCase {
         var menu = ChatMessageMenuFacts()
         menu.album = ChatMessageMenuAlbum(caption: nil, canSave: true, canSendAgain: true, isHere: true, canCancelSending: true)
         XCTAssertEqual(ChatMessageMenu.items(for: menu),
-                       [.reply, .pin, .forward, .saveAll, .sendAgain, .cancelSending, .delete, .select])
+                       [.reply, .pin, .forward, .saveToSaved, .saveAll, .sendAgain, .cancelSending, .delete, .select])
         XCTAssertEqual(ChatMessageMenuItem.cancelSending.title, String(localized: "air_tray_cancel"))
     }
 
@@ -1138,6 +1138,31 @@ final class MediaAlbumViewerTests: XCTestCase {
         let caption = try XCTUnwrap(label("media.gallery.album.caption", in: gallery.view))
         XCTAssertEqual(caption.text, "Trip")
         XCTAssertFalse(try XCTUnwrap(caption.superview).isHidden)
+    }
+
+    /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): under the sender, the day as the log marks it and the
+    /// time as the bubble writes it, apart by the app's dot, in the digits of the language; the viewer is drawn in the
+    /// dark side of the theme, its second line in media-ink-2.
+    func testTheViewerSaysTheDayAndTheTimeInTheDarkSide() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
+        let now = Date(timeIntervalSince1970: 1_797_490_000)
+        let morning = calendar.date(bySettingHour: 8, minute: 12, second: 0, of: now) ?? now
+        let english = Locale(identifier: "en")
+        XCTAssertEqual(MediaGalleryViewController.when(morning, now: now, locale: english, calendar: calendar, twentyFourHours: true),
+                       String(localized: "air_day_today") + ForwardHeaders.dot + "08:12")
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: morning) ?? morning
+        XCTAssertEqual(MediaGalleryViewController.when(yesterday, now: now, locale: english, calendar: calendar, twentyFourHours: true),
+                       String(localized: "air_day_yesterday") + ForwardHeaders.dot + "08:12")
+        // The app's Arabic, its digits named (AppLanguage.locale), as the bubble writes its time.
+        let arabicLocale = AppLanguage.locale(forLanguage: "ar", system: Locale(identifier: "en_US"))
+        let arabic = MediaGalleryViewController.when(morning, now: now, locale: arabicLocale, calendar: calendar,
+                                                     twentyFourHours: true)
+        XCTAssertTrue(arabic.contains("\u{0661}\u{0662}"), arabic)
+        XCTAssertNil(arabic.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789")), arabic)
+
+        let gallery = MediaGalleryViewController(items: [], startIndex: 0)
+        XCTAssertEqual(gallery.overrideUserInterfaceStyle, .dark)
     }
 
     /// The caption stands over the thumbnails, and the inline player of a video's page ends over the caption: the player's
@@ -1522,12 +1547,47 @@ final class MediaAlbumPreviewTests: XCTestCase {
         for _ in 0..<19 {
             preview.removeItem(at: 0)
         }
-        XCTAssertTrue(counter.isHidden, "a counter over one item")
+        // KHANDAQ (redesign v2, C05 preview, as Android's f7d03dd9e): the counter stands over one item too.
+        XCTAssertFalse(counter.isHidden, "no counter over one item")
+        XCTAssertEqual(counter.text, "Chosen: 1 of 20")
 
         let saved = MediaSendPreviewController(items: [.image(photo(), fileName: "a"), .image(photo(), fileName: "b")],
                                                maxItemCount: ChatInputViewManager.mediaPerSendLimit, offersAlbum: false)
         saved.loadViewIfNeeded()
         XCTAssertEqual(label("media.preview.counter", in: saved.view)?.text, "1 / 2")
+    }
+
+    /// KHANDAQ (redesign v2, C05 preview, as Android's f7d03dd9e; DESIGN.md "Media screens"): "1 / 1" over one item, the
+    /// strip of a few in the middle of the screen, Send as the paper plane on the accent plate, all in the dark side.
+    func testThePreviewIsTheKitsInTheDarkSide() throws {
+        let one = MediaSendPreviewController(items: [.image(photo(), fileName: "a.jpg")], maxItemCount: 10, offersAlbum: false)
+        XCTAssertEqual(one.overrideUserInterfaceStyle, .dark)
+        one.loadViewIfNeeded()
+        let counter = try XCTUnwrap(label("media.preview.counter", in: one.view), "no counter")
+        XCTAssertFalse(counter.isHidden, "no counter over one item")
+        XCTAssertEqual(counter.text, "1 / 1")
+
+        let three = make(["a", "b", "c"])
+        three.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        three.view.layoutIfNeeded()
+        let strip = try XCTUnwrap(three.view.subviews.compactMap { $0 as? UICollectionView }
+            .first { $0.accessibilityIdentifier == "media.preview.strip" })
+        strip.layoutIfNeeded()
+        let cells = strip.visibleCells.sorted { $0.frame.minX < $1.frame.minX }
+        XCTAssertEqual(cells.count, 3)
+        let left = try XCTUnwrap(cells.first).frame.minX
+        let right = strip.bounds.width - (try XCTUnwrap(cells.last).frame.maxX)
+        XCTAssertEqual(left, right, accuracy: 1, "the strip of three does not stand in the middle")
+        XCTAssertEqual(try XCTUnwrap(cells.first).frame.width, KQSize.stripThumb)
+
+        let send = try XCTUnwrap(three.view.subviews.flatMap { [$0] + $0.subviews }.compactMap { $0 as? UIButton }
+            .first { $0.accessibilityIdentifier == "media.preview.send" })
+        XCTAssertEqual(send.backgroundColor, KQColor.accent)
+        XCTAssertEqual(send.image(for: .normal)?.imageOrientation, .up)
+        three.view.semanticContentAttribute = .forceRightToLeft
+        three.view.setNeedsLayout()
+        three.view.layoutIfNeeded()
+        XCTAssertEqual(send.image(for: .normal)?.imageOrientation, .upMirrored, "the paper plane is not mirrored right to left")
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 1.1): the counter's words keep clear of its rounded ends, and on a narrow

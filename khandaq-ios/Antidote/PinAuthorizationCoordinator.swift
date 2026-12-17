@@ -31,6 +31,11 @@ extension Notification.Name {
     static let khandaqLockScreenDidHide = Notification.Name("KhandaqLockScreenDidHide")
     /// KHANDAQ (task 18, I4; DESIGN-spaces.md 13.1): Lock, by hand (the chat list header): the lock comes at once.
     static let khandaqLockNow = Notification.Name("KhandaqLockNow")
+    /// KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 7, item 2): the lock asks for the PIN now, by hand or
+    /// once its interval passed: what must not stand there after the PIN (the gallery of a chat, the viewer and the
+    /// reader it opened) closes under the cover. Never for the cover alone: the app leaving the screen within the
+    /// interval, the cover of a call.
+    static let khandaqLockDidEngage = Notification.Name("KhandaqLockDidEngage")
 }
 
 class PinAuthorizationCoordinator: NSObject {
@@ -266,6 +271,8 @@ class PinAuthorizationCoordinator: NSObject {
               case .locked = state else {
             return
         }
+        // KHANDAQ (redesign v2, MED-29): Lock by hand, and the lock asks now (khandaqLockDidEngage).
+        NotificationCenter.default.post(name: .khandaqLockDidEngage, object: self)
         showValidatePinController()
     }
 
@@ -416,6 +423,8 @@ private extension PinAuthorizationCoordinator {
             // already showing pin controller
             return
         }
+        // KHANDAQ (redesign v2, MED-29): the interval passed, and the lock asks now (khandaqLockDidEngage).
+        NotificationCenter.default.post(name: .khandaqLockDidEngage, object: self)
 
         // KHANDAQ (task 18, I9; DESIGN-spaces.md 3.3, D3): the second space is offline when locked: its lock closes it,
         // under the cover, and the main space starts again with its own lock screen.

@@ -707,6 +707,69 @@ final class AirForwardSend
     }
 
     /**
+     * KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md 2.2, version 2): Save to Saved Messages of the menu of a message: what
+     * Send of the picker would keep in Saved Messages alone, without the picker, and the person stays in the chat. The
+     * messages are read again off the main thread as Send reads them, kept by the send path of Saved Messages
+     * ({@link AppSink}), and a toast says that they are saved, or, in the words of Forward, that a message deleted
+     * meanwhile was not or that a file is not here. Nothing goes over the wire and no sound plays. Main thread.
+     */
+    static void saveToSaved(final Context context, @Nullable final Source source)
+    {
+        if ((context == null) || (source == null))
+        {
+            return;
+        }
+        if (source.filesAway)
+        {
+            HelperGeneric.display_toast(context.getString(R.string.air_forward_files_away), false, 300);
+            return;
+        }
+        if (source.isEmpty())
+        {
+            return;
+        }
+        final Context app = context.getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        final Thread read = new Thread(() -> {
+            final List<Ready> ready = new ArrayList<>();
+            for (final Pick pick : source.picks)
+            {
+                ready.add(readyOf(app, pick, source.group));
+            }
+            main.post(() -> keepInSaved(app, ready));
+        }, "khandaq-save-to-saved");
+        read.setDaemon(true);
+        read.start();
+    }
+
+    /** Save to Saved Messages once its messages are read: kept as Send keeps them there, and the toast. Main thread. */
+    private static void keepInSaved(final Context app, final List<Ready> ready)
+    {
+        final AirForwardTargets.Chat saved = new AirForwardTargets.Chat(
+                AirRepository.SAVED_ID, AirForwardTargets.Kind.SAVED, app.getString(R.string.favorites_chat_title),
+                false, 0, 0L, "", AirForwardTargets.Gone.NONE, null);
+        final List<AirForwardTargets.Fact> facts = new ArrayList<>();
+        for (final Ready one : ready)
+        {
+            facts.add(one.fact());
+        }
+        final AirForwardTargets.Plan plan = AirForwardTargets.plan(Collections.singletonList(saved), facts, null);
+        final List<AirForwardTargets.Outcome> outcomes = each(plan, Collections.singletonMap(saved.id, saved), ready,
+                                                              app.getString(R.string.dm_send_failed_not_ready),
+                                                              new AppSink(app));
+        // The one chat took something: it would open after a Forward; here the toast says it is saved, over what
+        // Forward says of a message deleted meanwhile or of a copy that failed.
+        final AirForwardTargets.Result result = AirForwardTargets.result(outcomes, plan.deleted);
+        final String more = AirForwardPicker.toastText(app, result.lines);
+        final String words = (result.open == null) ? more
+                             : app.getString(R.string.air_msg_saved_to_saved) + (more.isEmpty() ? "" : "\n" + more);
+        if (!words.isEmpty())
+        {
+            HelperGeneric.display_toast(words, false, 300);
+        }
+    }
+
+    /**
      * KHANDAQ (inbox #122, section 7): what a share from another app sends, read already (texts, or files copied into
      * the app while the share could read them), to each chat chosen as a forward sends it. Main thread.
      */

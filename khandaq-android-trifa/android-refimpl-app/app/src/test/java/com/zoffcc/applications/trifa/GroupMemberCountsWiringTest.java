@@ -38,7 +38,8 @@ public class GroupMemberCountsWiringTest
         final String members = bare(body(dossier, "private void showMembers()"));
         assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.current,words);"));
         assertTrue(members.contains("AirGroupModel.filtered(s.group.counts.old,words);"));
-        assertTrue(members.contains("setText(membersHeading,membersTitle(this,s.group,members.size(),writes));"));
+        assertTrue(members.contains("finalStringheading=membersTitle(this,s.group,members.size(),writes);"
+                                    + "setText(membersHeading,heading);"));
         assertTrue(bare(body(dossier, "static String membersTitle(")).contains(
                 "context.getString(R.string.air_group_members_seen_format,count)"));
         assertTrue(members.contains("note=noteText(this,s.group);"));

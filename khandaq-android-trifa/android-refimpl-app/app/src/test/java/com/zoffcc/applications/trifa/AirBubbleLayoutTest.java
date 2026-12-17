@@ -153,17 +153,17 @@ public class AirBubbleLayoutTest
     // ---- padding, gaps and width ----
 
     @Test
-    public void a_bubble_is_as_wide_as_its_content_with_12_at_its_sides_and_8_over_and_under_it()
+    public void a_bubble_is_as_wide_as_its_content_with_12_at_its_sides_and_9_over_and_under_it()
     {
         final AirBubbleLayout bubble = bubble();
         final Block words = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
         assertEquals(124, bubble.getWidth());
-        assertEquals(36, bubble.getHeight());
+        assertEquals(38, bubble.getHeight());
         assertEquals(12, words.getLeft());
-        assertEquals(8, words.getTop());
+        assertEquals(9, words.getTop());
         // What its ground fills is all of it.
-        assertEquals(new Rect(0, 0, 124, 36), bubble.groundBox());
+        assertEquals(new Rect(0, 0, 124, 38), bubble.groundBox());
     }
 
     @Test
@@ -177,7 +177,7 @@ public class AirBubbleLayoutTest
     }
 
     @Test
-    public void the_name_is_followed_by_2_and_a_note_a_forwarded_line_and_a_quote_by_4()
+    public void the_name_is_followed_by_4_and_a_note_a_forwarded_line_and_a_quote_by_4()
     {
         final AirBubbleLayout bubble = bubble();
         final Block name = add(bubble, R.id.air_entry_author, 80, 14);
@@ -186,12 +186,13 @@ public class AirBubbleLayoutTest
         final Block quote = add(bubble, R.id.chat_reply_quote_block, 90, 30);
         final Block words = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
-        assertEquals(8, name.getTop());
-        assertEquals(name.getBottom() + 2, note.getTop());
+        assertEquals(9, name.getTop());
+        // Redesign v2 (W1): the kit's .km-author, 4 under the name (2 before).
+        assertEquals(name.getBottom() + 4, note.getTop());
         assertEquals(note.getBottom() + 4, forward.getTop());
         assertEquals(forward.getBottom() + 4, quote.getTop());
         assertEquals(quote.getBottom() + 4, words.getTop());
-        assertEquals(words.getBottom() + 8, bubble.getHeight());
+        assertEquals(words.getBottom() + 9, bubble.getHeight());
         // A name is as wide as its words; the plate of a quote has the width of the bubble.
         assertEquals(80, name.getWidth());
         assertEquals(100, quote.getWidth());
@@ -202,7 +203,7 @@ public class AirBubbleLayoutTest
         forward.setVisibility(View.GONE);
         quote.setVisibility(View.GONE);
         layOut(bubble);
-        assertEquals(name.getBottom() + 2, words.getTop());
+        assertEquals(name.getBottom() + 4, words.getTop());
     }
 
     @Test
@@ -212,7 +213,7 @@ public class AirBubbleLayoutTest
         final Block name = add(bubble, R.id.air_file_author, 80, 14);
         final Block file = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
-        assertEquals(name.getBottom() + 2, file.getTop());
+        assertEquals(name.getBottom() + 4, file.getTop());
     }
 
     @Test
@@ -257,17 +258,32 @@ public class AirBubbleLayoutTest
 
     // ---- a picture ----
 
+    /**
+     * KHANDAQ (redesign v2, 16.12.2026, for dsg-media): a picture stands 4 in from every edge of its bubble with
+     * nothing over or under it, the bubble's fill around it; it filled the bubble from edge to edge before.
+     */
     @Test
-    public void a_picture_fills_its_bubble_from_edge_to_edge_and_says_its_width()
+    public void a_picture_stands_4_in_from_the_edges_of_its_bubble_and_says_its_width()
     {
         final AirBubbleLayout bubble = bubble();
         final View picture = new View(context);
-        pictured(bubble, picture, 200, 150, true);
+        final AirEntryMetaLayout frame = pictured(bubble, picture, 200, 150, true);
         layOut(bubble);
-        assertEquals(200, bubble.getWidth());
-        assertEquals(150, bubble.getHeight());
+        assertEquals(200 + 2 * 4, bubble.getWidth());
+        assertEquals(150 + 2 * 4, bubble.getHeight());
         assertEquals(200, picture.getWidth());
         assertEquals(150, picture.getHeight());
+        assertEquals(4, frame.getLeft());
+        assertEquals(4, frame.getTop());
+        assertEquals(new Rect(4, 4, 204, 154), bubble.pictureBox());
+        // In a right-to-left screen the same.
+        bubble.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        layOut(bubble);
+        assertEquals(4, frame.getLeft());
+        assertEquals(new Rect(0, 0, 208, 158), bubble.groundBox());
+        // The tokens: the inset is space 4, the corners the bubble's radius less it.
+        assertEquals(4, AirBubbleLayout.PICTURE_INSET_DP);
+        assertEquals(16 - 4, AirBubbleLayout.PICTURE_RADIUS_DP);
     }
 
     @Test
@@ -278,7 +294,9 @@ public class AirBubbleLayoutTest
         pictured(wide, picture, 300, 150, true);
         layOut(wide);
         assertEquals(WIDEST, wide.getWidth());
-        assertEquals(144, picture.getHeight());
+        // 280 of 300 wide, between the insets.
+        assertEquals(WIDEST - 8, picture.getWidth());
+        assertEquals(140, picture.getHeight());
 
         final AirBubbleLayout narrow = bubble();
         pictured(narrow, new View(context), 60, 200, true);
@@ -295,17 +313,58 @@ public class AirBubbleLayoutTest
         final AirEntryMetaLayout frame = pictured(bubble, new View(context), 200, 150, true);
         layOut(bubble);
         assertEquals(12, name.getLeft());
-        assertEquals(8, name.getTop());
+        assertEquals(9, name.getTop());
         assertEquals(12, quote.getLeft());
-        assertEquals(176, quote.getWidth());
-        assertEquals(0, frame.getLeft());
+        assertEquals(208 - 24, quote.getWidth());
+        assertEquals(4, frame.getLeft());
         assertEquals(200, frame.getWidth());
         assertEquals(quote.getBottom() + 4, frame.getTop());
-        assertEquals(frame.getBottom(), bubble.getHeight());
+        // Nothing under it: the inset is its bottom.
+        assertEquals(frame.getBottom() + 4, bubble.getHeight());
+    }
+
+    /** The kit: the picture 4 in, what stands under it 6 more, 10 from the bubble's edge on either side. */
+    @Test
+    public void what_stands_under_a_picture_stands_10_from_the_edge_of_the_bubble()
+    {
+        for (final boolean rtl : new boolean[]{false, true})
+        {
+            final AirBubbleLayout bubble = bubble();
+            bubble.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
+            final LinearLayout body = new LinearLayout(context);
+            body.setOrientation(LinearLayout.VERTICAL);
+            final View picture = new View(context);
+            body.addView(picture, new LinearLayout.LayoutParams(200, 150));
+            final Block state = new Block(context, 60, 20);
+            body.addView(state, wrap());
+            final AirEntryMetaLayout frame = new AirEntryMetaLayout(context);
+            frame.addView(body, wrap());
+            final TextView time = text("12:34", 12);
+            time.setId(R.id.date_time);
+            frame.addView(time, wrap());
+            frame.setPicture(picture, 200, 150);
+            frame.setRow(state);
+            frame.setPlace(AirEntryMetaLayout.Place.BY_BODY, false);
+            bubble.addView(frame, wrap());
+            layOut(bubble);
+            assertEquals(4, frame.getLeft());
+            assertEquals(4, frame.getTop());
+            final int stateLeft = frame.getLeft() + body.getLeft() + state.getLeft();
+            if (rtl)
+            {
+                assertEquals(bubble.getWidth() - 10, stateLeft + state.getWidth());
+            }
+            else
+            {
+                assertEquals(10, stateLeft);
+            }
+            // Something stands under the picture: its own padding is the bottom, no inset under it.
+            assertEquals(frame.getBottom(), bubble.getHeight());
+        }
     }
 
     @Test
-    public void a_map_is_as_wide_as_the_widest_bubble_and_its_words_keep_the_padding_under_it()
+    public void a_map_is_as_wide_as_the_widest_bubble_less_the_inset_and_its_words_keep_the_padding_under_it()
     {
         final AirBubbleLayout bubble = bubble();
         final android.widget.ImageView map = new android.widget.ImageView(context);
@@ -316,21 +375,23 @@ public class AirBubbleLayoutTest
         final AirEntryMetaLayout frame = frame(bubble, "41.00824, 28.97836");
         layOut(bubble);
         assertEquals(WIDEST, bubble.getWidth());
-        assertEquals(WIDEST, map.getWidth());
-        assertEquals(0, map.getTop());
+        assertEquals(WIDEST - 8, map.getWidth());
+        assertEquals(4, map.getLeft());
+        assertEquals(4, map.getTop());
         assertEquals(140, map.getHeight());
-        assertEquals(140 + 8, frame.getTop());
+        assertEquals(new Rect(4, 4, WIDEST - 4, 144), bubble.pictureBox());
+        assertEquals(map.getBottom() + 9, frame.getTop());
         assertEquals(12, frame.getLeft());
-        assertEquals(frame.getBottom() + 8, bubble.getHeight());
+        assertEquals(frame.getBottom() + 9, bubble.getHeight());
         // A map that is gone leaves a text.
         map.setVisibility(View.GONE);
         layOut(bubble);
-        assertEquals(8, frame.getTop());
+        assertEquals(9, frame.getTop());
         assertTrue(bubble.getWidth() < WIDEST);
     }
 
     @Test
-    public void the_corners_of_the_bubble_cut_its_picture()
+    public void the_corners_of_a_picture_are_cut_round_and_the_bubble_shows_around_it()
     {
         for (final boolean rtl : new boolean[]{false, true})
         {
@@ -340,32 +401,36 @@ public class AirBubbleLayoutTest
             picture.setBackgroundColor(Color.RED);
             final AirEntryMetaLayout frame = pictured(bubble, picture, 200, 150, true);
             frame.findViewById(R.id.date_time).setVisibility(View.GONE);
-            // Round at the top start and the bottom end, inner at the other two.
-            bubble.setCorners(16f, 6f, 16f, 6f);
+            // Round at the top start and the bottom end, the tail at the other two.
+            bubble.setCorners(16f, 4f, 16f, 4f);
             layOut(bubble);
-            // Task 16, stage 3: the log may stand on a wallpaper (a pattern, a gradient, a photo), so the tips of the
-            // corners are cut out of the picture, never painted in the conversation's ground: what lies under the
-            // bubble shows there. The bubble is drawn over a wallpaper of another colour than the ground.
+            // Task 16, stage 3: the log may stand on a wallpaper (a pattern, a gradient, a photo). What lies outside
+            // the bubble's shape shows it, never the conversation's ground.
             final Bitmap drawn = drawOver(bubble, WALLPAPER);
-            for (final int[] tip : new int[][]{{0, 0}, {199, 0}, {199, 149}, {0, 149}})
+            final int right = bubble.getWidth() - 1;
+            final int bottom = bubble.getHeight() - 1;
+            for (final int[] tip : new int[][]{{0, 0}, {right, 0}, {right, bottom}, {0, bottom}})
             {
                 assertEquals(WALLPAPER, drawn.getPixel(tip[0], tip[1]));
             }
-            // 3 inside the tips only the round corners still are cut.
-            assertEquals(rtl ? Color.RED : WALLPAPER, drawn.getPixel(3, 3));
-            assertEquals(rtl ? WALLPAPER : Color.RED, drawn.getPixel(196, 3));
-            assertEquals(rtl ? Color.RED : WALLPAPER, drawn.getPixel(196, 146));
-            assertEquals(rtl ? WALLPAPER : Color.RED, drawn.getPixel(3, 146));
-            // Over nothing the tips are clear, not the ground.
-            assertEquals(0, Color.alpha(draw(bubble).getPixel(0, 0)));
+            // The 4 around the picture is the bubble's fill.
+            assertEquals(FILL, drawn.getPixel(104, 1));
+            assertEquals(FILL, drawn.getPixel(1, 79));
+            assertEquals(FILL, drawn.getPixel(right - 1, 79));
+            assertEquals(FILL, drawn.getPixel(104, bottom - 1));
+            // The picture's own corners are round (12) whatever the bubble's: their tips show the fill, not red.
+            for (final int[] tip : new int[][]{{5, 5}, {right - 5, 5}, {right - 5, bottom - 5}, {5, bottom - 5}})
+            {
+                assertEquals(FILL, drawn.getPixel(tip[0], tip[1]));
+            }
             // The bubble of a picture draws in a hardware layer of its own, where the cut is made once per content.
             assertEquals(View.LAYER_TYPE_HARDWARE, bubble.getLayerType());
-            // All the rest is the picture.
-            assertEquals(Color.RED, drawn.getPixel(100, 0));
-            assertEquals(Color.RED, drawn.getPixel(100, 149));
-            assertEquals(Color.RED, drawn.getPixel(0, 75));
-            assertEquals(Color.RED, drawn.getPixel(199, 75));
-            assertEquals(Color.RED, drawn.getPixel(20, 20));
+            // All the rest of the picture is the picture.
+            assertEquals(Color.RED, drawn.getPixel(104, 4));
+            assertEquals(Color.RED, drawn.getPixel(104, 153));
+            assertEquals(Color.RED, drawn.getPixel(4, 79));
+            assertEquals(Color.RED, drawn.getPixel(203, 79));
+            assertEquals(Color.RED, drawn.getPixel(24, 24));
         }
     }
 
@@ -383,8 +448,8 @@ public class AirBubbleLayoutTest
         assertEquals(0, Color.alpha(drawn.getPixel(0, 0)));
         assertEquals(0, Color.alpha(drawn.getPixel(123, 0)));
         // No border and no shadow: the edge is the fill, what is outside is nothing.
-        assertEquals(FILL, drawn.getPixel(3, 56));
-        assertEquals(0, Color.alpha(drawn.getPixel(120, 56)));
+        assertEquals(FILL, drawn.getPixel(3, bubble.getHeight() - 4));
+        assertEquals(0, Color.alpha(drawn.getPixel(120, bubble.getHeight() - 4)));
     }
 
     private static Bitmap draw(final View view)
@@ -446,8 +511,8 @@ public class AirBubbleLayoutTest
         layOut(bubble);
         assertEquals(0, name.getLeft());
         assertEquals(0, name.getTop());
-        assertEquals(name.getBottom() + 2, frame.getTop());
-        assertEquals(new Rect(0, 16, 50, 76), bubble.groundBox());
+        assertEquals(name.getBottom() + 4, frame.getTop());
+        assertEquals(new Rect(0, 18, 50, 78), bubble.groundBox());
     }
 
     @Test
@@ -603,7 +668,7 @@ public class AirBubbleLayoutTest
         bubble.setBackgroundResource(0);
         layOut(bubble);
         assertEquals(124, bubble.getWidth());
-        assertEquals(36, bubble.getHeight());
+        assertEquals(38, bubble.getHeight());
         assertEquals(FILL, draw(bubble).getPixel(62, 4));
     }
 }

@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Mettre l’enregistrement en pause";
 
 "voice_recording_resume" = "Reprendre l’enregistrement";
+"voice_recording_lock" = "Verrouiller";
 
 "voice_recording_slide_hint" = "‹ annuler   ⌃ verrouiller";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Fermer";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Pointez l’appareil photo vers un QR code";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Fichier sortant :";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Oui, démarrer la vidéo";
 
-"group_video_join_decline" = "Non";
-
 "group_live_video_stream_unknown_peer" = "Inconnu";
 
 "group_live_media_not_connected" = "Le groupe n’est pas connecté. Attendez qu’il soit en ligne, puis réessayez.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Vocaux";
 
 "attachments_empty" = "Rien pour l’instant";
+"chat_gallery_tab_media" = "Photos et vidéos";
+"chat_gallery_tab_voice" = "Messages vocaux";
+"chat_gallery_read_failed" = "Impossible de lire les pièces jointes.";
+"chat_gallery_show_in_chat" = "Afficher dans la conversation";
 
 "attachments_not_downloaded" = "Ce fichier n’a pas encore été téléchargé.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Aucun favori pour l’instant";
 
 "air_empty_no_favorites_body" = "Marquez une conversation dans son menu et elle apparaîtra ici.";
+"air_empty_no_online_title" = "Personne en ligne";
+"air_empty_no_online_body" = "Les contacts apparaissent ici tant qu’ils sont en ligne.";
 
 "air_empty_show_all" = "Afficher toutes les conversations";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Effacer l’historique de cette conversation ?";
 
 "air_dossier_clear_history_message" = "Les messages et leurs fichiers sont supprimés de cet appareil uniquement ; l’autre personne garde les siens.";
+"air_dossier_page_title" = "Profil du contact";
 
 "air_group_settings" = "Paramètres du groupe";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Appel entrant";
 
+"air_call_outgoing" = "Appel sortant";
+
+"air_calls_empty" = "Aucun appel pour l’instant";
+"air_call_new" = "Nouvel appel";
+
 "air_call_ended" = "Appel terminé";
 
 "air_call_line_direct" = "Connexion directe";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Avec vidéo";
 
 "air_call_end" = "Raccrocher";
+"air_call_minimize" = "Réduire";
+"air_group_video_stop_name" = "Arrêter la vidéo de groupe";
+"air_group_video_next" = "Vidéo suivante";
 
 "air_call_mic" = "Micro";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "Votre ID est prêt";
 
 "air_first_id_body" = "Envoyez votre ID aux personnes à qui vous voulez écrire, ou montrez-leur le QR code.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Partager";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Lecture seule";
 
 "air_forward_files_away" = "Les fichiers qui ne sont pas encore sur cet appareil ne peuvent pas être transférés";
+
+"air_msg_save_to_saved" = "Enregistrer dans « Messages enregistrés »";
+
+"air_msg_saved_to_saved" = "Enregistré dans « Messages enregistrés »";
+"air_file_save" = "Enregistrer sur le téléphone";
+"air_file_export_title" = "Enregistrer une copie sur le téléphone ?";
+"air_file_export_message" = "La copie est conservée en dehors de Khandaq et n’est pas chiffrée.";
+"air_file_export_action" = "Enregistrer";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Saisissez votre mot de passe";

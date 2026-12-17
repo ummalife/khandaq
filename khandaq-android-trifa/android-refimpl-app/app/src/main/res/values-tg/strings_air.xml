@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Профили ман</string>
     <string name="air_you_qr_title">QR-коди ман</string>
     <string name="air_you_qr_scan">Барои илова кардани ман скан кунед</string>
+    <string name="air_you_qr_bigger">Калонтар кардан</string>
     <string name="air_you_qr_opens">Кодро дар тамоми экран мекушояд</string>
     <string name="air_you_more">Бештар</string>
     <string name="air_you_edit_name">Таҳрири ном</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">шабака нест: паёмҳо интизоранд</string>
     <string name="air_net_restricted">тавассути ин интернет алоқа нест</string>
     <string name="air_filter_all">Ҳама</string>
+    <string name="air_filter_online">Дар шабака</string>
     <string name="air_filter_requests">Дархостҳо</string>
     <string name="air_filter_transit">Дар роҳ</string>
     <string name="air_section_live">Ҳоло дар шабака</string>
@@ -99,6 +101,8 @@
     <string name="air_empty_no_transit_body">Паёмҳое, ки интизори ба шабака омадани касе ҳастанд, дар ин ҷо ҷамъ мешаванд.</string>
     <string name="air_empty_no_favorites_title">Ҳанӯз баргузида нест</string>
     <string name="air_empty_no_favorites_body">Чатро тавассути менюи он қайд кунед, то дар ин ҷо пайдо шавад.</string>
+    <string name="air_empty_no_online_title">Ҳеҷ кас дар шабака нест</string>
+    <string name="air_empty_no_online_body">Мухотабон то вақте ки дар шабака ҳастанд, дар ин ҷо намоён мешаванд.</string>
     <string name="air_empty_show_all">Нишон додани ҳамаи чатҳо</string>
     <string name="air_request_declined">Дархост рад карда шуд</string>
     <string name="air_undo">Баргардондан</string>
@@ -182,6 +186,8 @@
     <string name="air_dossier_rename">Иваз кардани ном</string>
     <string name="air_dossier_rename_title">Тахаллус</string>
     <string name="air_dossier_files_title">Файлҳо</string>
+    <string name="air_dossier_page_title">Профили мухотаб</string>
+    <string name="air_chat_call">Занг задан</string>
     <string name="air_dossier_files">Замимаҳо</string>
     <string name="air_dossier_block">Манъ кардан</string>
     <string name="air_dossier_block_title_format">%1$s манъ карда шавад?</string>
@@ -625,12 +631,16 @@
     <string name="air_chat_unpin">Ҷудо кардан</string>
     <string name="air_chat_pin_limit">Шумо метавонед то %1$d чатро часпонед</string>
     <string name="air_row_pinned">часпондашуда</string>
+    <string name="air_row_muted">бесадо</string>
+    <string name="air_search_close">Пӯшидан</string>
     <string name="air_msg_menu_title">Амалҳо бо паём</string>
     <string name="air_msg_copy_text">Нусха бардоштани матн</string>
     <string name="air_msg_copy_link">Нусха бардоштани пайванд</string>
     <string name="air_msg_copy_photo">Нусха бардоштани акс</string>
     <string name="air_msg_translate">Тарҷума кардан</string>
     <string name="air_msg_forward">Бозфиристодан</string>
+    <string name="air_msg_save_to_saved">Ба «Паёмҳои захирашуда» захира кардан</string>
+    <string name="air_msg_saved_to_saved">Ба «Паёмҳои захирашуда» захира шуд</string>
     <string name="air_msg_select">Интихоб кардан</string>
     <string name="air_msg_pinned_title">Паёми часпондашуда</string>
     <string name="air_msg_pinned_count_format">Паёми часпондашуда %1$d аз %2$d</string>
@@ -659,4 +669,16 @@
     <string name="air_badge_next_mention">Ёдоварии навбатӣ, %1$d</string>
     <string name="air_badge_next_reaction">Вокуниши навбатӣ, %1$d</string>
     <string name="air_badge_mark_all_read">Ҳамаро хондашуда қайд кардан</string>
+    <string name="air_join_title">Ҳамроҳ шудан ба гурӯҳ</string>
+    <string name="air_join_key_placeholder">Калиди 64-аломата</string>
+    <string name="air_join_key_hint">Калиди гурӯҳ дар маълумотномаи он аст: аз аъзо хоҳиш кунед, ки дар он ҷо «Нусха бардоштан»-ро пахш кунад ё QR-кодро нишон диҳад.</string>
+    <string name="air_join_key_partial_format">%1$d аз 64 аломат</string>
+    <string name="air_join_key_not_key">Ин калиди гурӯҳ нест: калид 64 аломат дорад, рақамҳо ва ҳарфҳои A то F.</string>
+    <string name="air_join_key_person">Ин ID-и шахс аст, на калиди гурӯҳ. Шахс тавассути «Мухотаби нав» илова карда мешавад.</string>
+    <string name="air_join_key_member">Шумо аллакай дар ин гурӯҳ ҳастед.</string>
+    <string name="air_join_open_group">Кушодани гурӯҳ</string>
+    <string name="air_join_password_placeholder">Агар асосгузор гузошта бошад</string>
+    <string name="air_join_password_note">Агар гурӯҳ парол надошта бошад, онро холӣ гузоред.</string>
+    <string name="air_join_how">Гурӯҳ вақте ёфт мешавад, ки яке аз аъзоёни он дар шабака бошад. Агар дар байни онҳо мухотаби шумо бошад, Khandaq аз ӯ хоҳиш мекунад, ки ба шумо даъватнома фиристад.</string>
+    <string name="air_join_why_key">Аввал калиди гурӯҳ</string>
 </resources>

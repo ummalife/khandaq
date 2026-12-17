@@ -405,13 +405,14 @@ final class AirSystemLineTests: XCTestCase {
         XCTAssertEqual(AirSystemLineMetrics.maximumLines(.accessibilityLarge), 0)
     }
 
-    /// A line stands 8 points from a bubble, as two runs do; two lines in a row stand 2 points apart.
+    /// A line stands 10 points from a bubble, as two runs do; two lines in a row stand 4 points apart (redesign v2,
+    /// `spacing.between` and `spacing.related`; they were 8 and 2).
     func testALineStandsCloseToAnotherAndAsFarFromABubbleAsTwoRunsDo() {
         let alone = AirSystemLineMetrics.insets(systemAbove: false, systemBelow: false)
-        XCTAssertEqual(alone.top + AirBubbleMetrics.rowInsets(.alone).bottom, 8)
-        XCTAssertEqual(alone.bottom + AirBubbleMetrics.rowInsets(.alone).top, 8)
+        XCTAssertEqual(alone.top + AirBubbleMetrics.rowInsets(.alone).bottom, 10)
+        XCTAssertEqual(alone.bottom + AirBubbleMetrics.rowInsets(.alone).top, 10)
         let between = AirSystemLineMetrics.insets(systemAbove: true, systemBelow: true)
-        XCTAssertEqual(between.top + between.bottom, 2)
+        XCTAssertEqual(between.top + between.bottom, 4)
         let first = AirSystemLineMetrics.insets(systemAbove: false, systemBelow: true)
         XCTAssertEqual(first.top, alone.top)
         XCTAssertEqual(first.bottom, between.bottom)

@@ -17,6 +17,12 @@
     <!-- KHANDAQ (calls stage, 26.11): the short word under the circle, its full name to TalkBack, and the two pictures of a video call with what a tap and a long press do to them. -->
     <string name="air_call_flip">Flip</string>
     <string name="air_call_flip_camera">Flip camera</string>
+    <!-- The call screen's minimise (the kit's chevron at the start of its top bar): picture in picture. -->
+    <string name="air_call_minimize">Minimise</string>
+    <string name="air_call_in_call">In call</string>
+    <string name="air_call_return">Return</string>
+    <string name="air_call_duration">Duration %1$s</string>
+    <string name="air_call_back_to_chat">Back to chat</string>
     <!-- KHANDAQ (task 33): the switch of our camera in a call, with the iOS keys and words (CallButton .video), and the
          word TalkBack says of its state. -->
     <string name="air_call_camera">Camera</string>
@@ -30,4 +36,22 @@
     <string name="air_call_line_direct">Direct link</string>
     <string name="air_call_line_relay">Via a relay</string>
     <string name="air_call_line_none">No link right now</string>
+    <!-- KHANDAQ (redesign v2, C07): the Calls tab, read from the call entries of the conversations
+         (AirCallHistory), with the iOS keys and words: an answered call of ours, and the tab with no entry. -->
+    <string name="air_call_outgoing">Outgoing call</string>
+    <string name="air_calls_empty">No calls yet</string>
+    <!-- The "+" of the Calls tab: the contact picker, then a call to the one chosen. -->
+    <string name="air_call_new">New call</string>
+    <!-- KHANDAQ (redesign v2, C07): the controls of a group's live video, the kit's group call (AirGroupVideoPanel):
+         the full name TalkBack says of End (it stops your group video, you stay in the group; its word under the
+         circle is the call's End), the switch to the next member who sends video, and the quality of your video
+         with the word TalkBack says of its state. -->
+    <string name="air_group_video_stop_name">Stop group video</string>
+    <string name="air_group_video_next">Next video</string>
+    <string name="air_group_video_quality">Video quality</string>
+    <string name="air_group_video_quality_high">high</string>
+    <string name="air_group_video_quality_low">low</string>
+    <!-- KHANDAQ (redesign v2, C07): the name TalkBack says of the volume slider of the old audio conference
+         (ConferenceAudioActivity). -->
+    <string name="air_conference_volume">Volume</string>
 </resources>

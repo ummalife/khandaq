@@ -6,8 +6,62 @@ import UIKit
 
 enum ThemeChrome {
     static let transitionDuration: TimeInterval = 0.35
-    /// KHANDAQ (decision X-8): the colour of the actions of an alert and of an action sheet.
-    static let dialogActionInk = KQColor.ink
+    /// KHANDAQ (redesign v2, 16.12.2026; replaces decision X-8, which drew them in ink): the colour of the actions of an
+    /// alert and of an action sheet is the action colour of the kit, as its own dialogs draw them.
+    static let dialogAction = KQColor.accent
+
+    /// KHANDAQ (redesign v2): the navigation bar of the kit on the system's own bar: the ground of the screen's surface
+    /// with a hairline under it, the title in Plex, the words of a text item (Done, Cancel) in the action colour. The
+    /// glyphs of the bar and the back chevron take the bar's tint, ink-2 (`barTint`). Bars keep their size whatever the
+    /// text size, as the system's do (design/DESIGN.md, Typography).
+    static func navigationBarAppearance(theme: Theme) -> UINavigationBarAppearance {
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = theme.colorForType(.NormalBackground)
+        appearance.shadowColor = KQColor.line
+        appearance.titleTextAttributes = [
+            .foregroundColor: theme.colorForType(.NormalText),
+            .font: KQFont.unscaled(.title),
+        ]
+        appearance.buttonAppearance = barItemAppearance(style: .plain, weight: 400)
+        appearance.doneButtonAppearance = barItemAppearance(style: .done, weight: 600)
+        return appearance
+    }
+
+    /// The tint of a navigation bar: its glyphs and the back chevron.
+    static let barTint = KQColor.ink2
+
+    private static func barItemAppearance(style: UIBarButtonItemStyle, weight: Int) -> UIBarButtonItemAppearance {
+        let item = UIBarButtonItemAppearance(style: style)
+        let font = KQFont.unscaled(.body, weight: weight)
+        item.normal.titleTextAttributes = [.foregroundColor: KQColor.accent, .font: font]
+        item.highlighted.titleTextAttributes = [.foregroundColor: KQColor.accent.withAlphaComponent(0.72), .font: font]
+        item.disabled.titleTextAttributes = [.foregroundColor: KQColor.ink3, .font: font]
+        return item
+    }
+
+    /// KHANDAQ (redesign v2, COORDINATION 13a): the look of the bottom tabs on the system's own tab bar: the surface with
+    /// a hairline over it, the tabs in ink-2 and the chosen one in the action colour, a count on the action colour. iOS 26
+    /// and later draw their floating glass bar whatever the ground (a recorded difference from the kit's flat bar).
+    static func tabBarAppearance(theme: Theme) -> UITabBarAppearance {
+        let appearance = UITabBarAppearance()
+        appearance.configureWithOpaqueBackground()
+        appearance.backgroundColor = theme.colorForType(.NormalBackground)
+        appearance.backgroundEffect = nil
+        appearance.shadowColor = KQColor.line
+        for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
+                       appearance.compactInlineLayoutAppearance] {
+            layout.normal.iconColor = KQColor.ink2
+            layout.normal.titleTextAttributes = [.foregroundColor: KQColor.ink2,
+                                                 .font: KQFont.unscaled(.navigation)]
+            layout.selected.iconColor = KQColor.accent
+            layout.selected.titleTextAttributes = [.foregroundColor: KQColor.accent,
+                                                   .font: KQFont.unscaled(.navigation, weight: 600)]
+            layout.normal.badgeBackgroundColor = KQColor.accent
+            layout.normal.badgeTextAttributes = [.foregroundColor: KQColor.onAccent]
+        }
+        return appearance
+    }
 
     static func themedTableFooter(for theme: Theme) -> UIView {
         let footer = UIView()
@@ -31,33 +85,30 @@ enum ThemeChrome {
         // their own they take their item's (the grey glyphs of a conversation's header, the colour of live media), or
         // the bar's, which is the link colour as well.
         UIButton.appearance(whenContainedInInstancesOf: [UINavigationBar.self]).tintColor = nil
-        // The link colour is ink, which turns near-white in the dark theme and swallows the white
-        // knob; the switch token keeps the knob readable in both themes.
+        // The switch token keeps the white knob readable in both themes (the kit's action colour, darker in the dark
+        // theme, where the light accent would swallow the knob).
         UISwitch.appearance().onTintColor = KQColor.switchOn
-        // KHANDAQ (decision X-8, 10.12.2026): the actions of an alert and of an action sheet in ink, as the desktop draws
-        // the actions of its dialogs, never the system blue; a destructive one keeps the system's
+        // KHANDAQ (redesign v2): the caret and the selection of a text field or a text view in the action colour.
+        UITextField.appearance().tintColor = KQColor.accent
+        UITextView.appearance().tintColor = KQColor.accent
+        // KHANDAQ (redesign v2, 16.12.2026; was decision X-8, ink): the actions of an alert and of an action sheet in the
+        // action colour, as the kit draws its dialogs, never the system blue; a destructive one keeps the system's
         // red, which UIKit draws whatever the tint.
-        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = ThemeChrome.dialogActionInk
-        UINavigationBar.appearance().tintColor = linkTextColor
+        UIView.appearance(whenContainedInInstancesOf: [UIAlertController.self]).tintColor = ThemeChrome.dialogAction
+        UINavigationBar.appearance().tintColor = barTint
         UINavigationBar.appearance().barTintColor = backgroundColor
         UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: textColor]
         UITabBar.appearance().barTintColor = backgroundColor
-        UITabBar.appearance().tintColor = theme.colorForType(.TabItemActive)
-        UITabBar.appearance().unselectedItemTintColor = theme.colorForType(.TabItemInactive)
+        UITabBar.appearance().tintColor = KQColor.accent
+        UITabBar.appearance().unselectedItemTintColor = KQColor.ink2
 
         if #available(iOS 13.0, *) {
-            let navigationAppearance = UINavigationBarAppearance()
-            navigationAppearance.configureWithOpaqueBackground()
-            navigationAppearance.backgroundColor = backgroundColor
-            navigationAppearance.titleTextAttributes = [.foregroundColor: textColor]
+            let navigationAppearance = navigationBarAppearance(theme: theme)
             UINavigationBar.appearance().standardAppearance = navigationAppearance
             UINavigationBar.appearance().scrollEdgeAppearance = navigationAppearance
             UINavigationBar.appearance().compactAppearance = navigationAppearance
 
-            let tabAppearance = UITabBarAppearance()
-            tabAppearance.configureWithOpaqueBackground()
-            tabAppearance.backgroundColor = backgroundColor
-            tabAppearance.backgroundEffect = nil
+            let tabAppearance = tabBarAppearance(theme: theme)
             UITabBar.appearance().standardAppearance = tabAppearance
             if #available(iOS 15.0, *) {
                 UITabBar.appearance().scrollEdgeAppearance = tabAppearance
@@ -102,18 +153,14 @@ enum ThemeChrome {
     static func apply(to navigation: UINavigationController, theme: Theme) {
         let backgroundColor = theme.colorForType(.NormalBackground)
         let textColor = theme.colorForType(.NormalText)
-        let linkTextColor = theme.colorForType(.LinkText)
 
         navigation.navigationBar.isTranslucent = false
-        navigation.navigationBar.tintColor = linkTextColor
+        navigation.navigationBar.tintColor = barTint
         navigation.navigationBar.barTintColor = backgroundColor
         navigation.navigationBar.titleTextAttributes = [.foregroundColor: textColor]
 
         if #available(iOS 13.0, *) {
-            let appearance = UINavigationBarAppearance()
-            appearance.configureWithOpaqueBackground()
-            appearance.backgroundColor = backgroundColor
-            appearance.titleTextAttributes = [.foregroundColor: textColor]
+            let appearance = navigationBarAppearance(theme: theme)
             navigation.navigationBar.standardAppearance = appearance
             navigation.navigationBar.scrollEdgeAppearance = appearance
             navigation.navigationBar.compactAppearance = appearance
@@ -127,15 +174,13 @@ enum ThemeChrome {
         let backgroundColor = theme.colorForType(.NormalBackground)
         tabBarController.view.backgroundColor = backgroundColor
 
-        if let themedTabBar = tabBarController as? TabBarController {
-            themedTabBar.applyTheme(theme)
-        } else {
-            let backgroundColor = theme.colorForType(.NormalBackground)
-            tabBarController.tabBar.isTranslucent = false
-            tabBarController.tabBar.barTintColor = backgroundColor
-            tabBarController.tabBar.tintColor = theme.colorForType(.TabItemActive)
-            tabBarController.tabBar.unselectedItemTintColor = theme.colorForType(.TabItemInactive)
-        }
+        tabBarController.tabBar.isTranslucent = false
+        tabBarController.tabBar.barTintColor = backgroundColor
+        tabBarController.tabBar.tintColor = KQColor.accent
+        tabBarController.tabBar.unselectedItemTintColor = KQColor.ink2
+        let appearance = tabBarAppearance(theme: theme)
+        tabBarController.tabBar.standardAppearance = appearance
+        tabBarController.tabBar.scrollEdgeAppearance = appearance
 
         tabBarController.viewControllers?.forEach { controller in
             apply(to: controller, theme: theme)

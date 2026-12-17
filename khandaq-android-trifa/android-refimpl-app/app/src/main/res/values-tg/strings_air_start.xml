@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Қадами %1$d аз %2$d</string>
     <string name="air_first_name_title">Шуморо чӣ ном гӯем</string>
+    <string name="air_first_new_profile">Профили нав</string>
     <string name="air_first_name_body">Ин номро танҳо одамоне мебинанд, ки шумо илова мекунед.</string>
     <string name="air_first_name_placeholder">Ном</string>
     <string name="air_first_name_first">Аввал ном нависед.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Профил сохта нашуд. Боз кӯшиш кунед.</string>
     <string name="air_first_id_title">ID-и шумо тайёр аст</string>
     <string name="air_first_id_body">ID-и худро ба одамоне, ки мехоҳед ба онҳо нависед, фиристед ё QR-кодро ба онҳо нишон диҳед.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Пайвандеро, ки ба шумо фиристоданд, гузоред: он ҳамин ки шумо ворид шавед, кушода мешавад.</string>
     <string name="air_first_share">Мубодила кардан</string>
     <string name="air_first_add_person">Илова кардани шахси аввал</string>
     <string name="air_field_show_password">Нишон додани парол</string>

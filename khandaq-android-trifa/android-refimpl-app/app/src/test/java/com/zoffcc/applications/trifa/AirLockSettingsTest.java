@@ -195,4 +195,48 @@ public class AirLockSettingsTest
         assertTrue(read(JAVA + "SettingsActivity.java").contains("R.string.air_pref_screenshots_lock_summary"));
         assertTrue(read(JAVA + "AirLockSettingsActivity.java").contains("AppLockHelper.turnedOn(prefs);"));
     }
+
+    /**
+     * KHANDAQ (redesign v2, C11): the kit's Password and PIN. The rows that open something carry a glyph (the kit's
+     * Set PIN its grid), the switches none, the danger rows theirs in the danger colour; Lock now, the kit's main
+     * button, under the first group while a lock with its PIN is on, does what the lock of the header does. The rows,
+     * their order and their groups stay the contract's (DESIGN-spaces.md 13.2).
+     */
+    @Test
+    public void the_lock_screen_takes_the_kits_glyphs_and_its_lock_now_button() throws IOException
+    {
+        final String screen = ChatPinsTest.bare(read(JAVA + "AirLockSettingsActivity.java"));
+        for (final String row : new String[]{
+                "timeoutRow=newAirSettingRow(this,getString(R.string.pd_timeout_title),true)"
+                + ".icon(R.drawable.kq_ic_timer);",
+                "formatRow=newAirSettingRow(this,getString(R.string.air_lock_format_row),true)"
+                + ".icon(R.drawable.kq_ic_keyboard);",
+                "changeRow=newAirSettingRow(this,getString(R.string.air_lock_change_pin),true)"
+                + ".icon(R.drawable.kq_ic_grid_3x3);",
+                ".icon(R.drawable.kq_ic_key).detail(getString(R.string.air_lock_new_recovery_detail));",
+                ".icon(R.drawable.kq_ic_user_round_plus).detail(getString(R.string.air_space_create_detail));",
+                ".danger().icon(R.drawable.kq_ic_trash_2)"
+                + ".detail(getString(R.string.air_lock_erase_everything_detail));",
+                ".danger().icon(R.drawable.kq_ic_trash_2).detail(getString(R.string.air_space_delete_detail));"})
+        {
+            assertTrue(row, screen.contains(row));
+        }
+        assertFalse("the switches carry no glyph", screen.contains("getString(R.string.pd_lock_title),false).icon("));
+        // The contract's first group, its note, then Lock now, then the key group.
+        assertTrue(screen.contains("AirScreenKit.plateOf(this,lockRow,timeoutRow,formatRow,changeRow,biometricRow(),"
+                                   + "levelRow()),recentsNote);"));
+        final int group = screen.indexOf("levelRow()),recentsNote);");
+        final int lockNow = screen.indexOf("lockNowGroup=AirScreenKit.addSection(column,null,null,lockNow);");
+        final int keys = screen.indexOf("keyGroup=AirScreenKit.addSection(");
+        assertTrue(group > 0 && lockNow > group && keys > lockNow);
+        assertTrue(screen.contains("finalAirGlyphButtonlockNow=AirScreenKit.accentButton(this,"
+                                   + "getString(R.string.air_lock_now),R.drawable.kq_ic_lock);"));
+        assertTrue(screen.contains(
+                "lockNow.setOnClickListener(v->AppLockHelper.lockNow(AirLockSettingsActivity.this));"));
+        assertTrue(screen.contains("lockNowGroup.setVisibility(lockSwitch.isChecked()&&AppLockHelper.hasPin(this)"
+                                   + "?View.VISIBLE:View.GONE);"));
+        // Not in the second space, whose lock ends its process (its rows are built apart).
+        final String second = screen.substring(screen.indexOf("privatevoidbuildSecondSpace(){"));
+        assertFalse(second.substring(0, second.indexOf("privatevoidmakeSpace(")).contains("lockNow"));
+    }
 }

@@ -14,11 +14,13 @@ enum KQColor {
     static let surface = dynamic(.surface)
     /// buttons, sheets, popovers
     static let raised = dynamic(.raised)
-    /// fields, tiles, command line
+    /// tiles, the command line, plates inside a surface; under a switch (its dark side stays a step below field-fill, design/contrast.json)
     static let sunken = dynamic(.sunken)
-    /// selected row, ground of a message that mentions you
+    /// ground of a text field, the search field and the composer (kit subtle)
+    static let fieldFill = dynamic(.fieldFill)
+    /// selected row, ground of a message that mentions you, the active tab's indicator
     static let selected = dynamic(.selected)
-    /// primary text, primary button
+    /// primary text, a quiet (ink) button
     static let ink = dynamic(.ink)
     /// secondary text
     static let ink2 = dynamic(.ink2)
@@ -26,16 +28,22 @@ enum KQColor {
     static let ink3 = dynamic(.ink3)
     /// text on an ink button
     static let onInk = dynamic(.onInk)
-    /// switch track when on, under a white knob
+    /// the action: a primary button's fill, links outside a bubble, the selected tab and item, progress, the caret, a row's leading icon, an unread counter; a theme's accent seed replaces it
+    static let accent = dynamic(.accent)
+    /// text and icons on an accent fill: a primary button's label, an unread counter's digits
+    static let onAccent = dynamic(.onAccent)
+    /// switch track when on, under a white knob: the action colour (the kit v2), its dark side darker than accent so the white knob keeps 4.5:1
     static let switchOn = dynamic(.switchOn)
     /// separators
     static let line = dynamic(.line)
-    /// button and field borders
+    /// the border of a field and of a quiet button (3:1 as a graphic), never a separator
     static let lineStrong = dynamic(.lineStrong)
     /// reachable now, leaves at once
     static let live = dynamic(.live)
     /// ground under live
     static let liveSoft = dynamic(.liveSoft)
+    /// the presence dot on a tile or before a status word, a graphic at 3:1 on every ground of a row (design/contrast.json)
+    static let liveDot = dynamic(.liveDot)
     /// on its way
     static let transit = dynamic(.transit)
     /// ground under transit
@@ -80,6 +88,24 @@ enum KQColor {
     static let lockTop = dynamic(.lockTop)
     /// ground of your own camera tile on a call, a step lighter than lock-top
     static let lockBottom = dynamic(.lockBottom)
+    /// ground of an active call, the same in both themes (kit call.surface)
+    static let callGround = dynamic(.callGround)
+    /// a round call control at rest (microphone, camera, speaker) on call-ground
+    static let callControl = dynamic(.callControl)
+    /// a round call control that is on; its icon is call-ground
+    static let callControlOn = dynamic(.callControlOn)
+    /// ground of a participant tile and of your own camera tile on a call (kit calls lock-bottom)
+    static let callTile = dynamic(.callTile)
+    /// the 2 dp ring of the person speaking on a call tile
+    static let callSpeaking = dynamic(.callSpeaking)
+    /// the name and the words of a call screen, on call-ground
+    static let callInk = dynamic(.callInk)
+    /// the state of a call under the name, on call-ground
+    static let callInk2 = dynamic(.callInk2)
+    /// the Khandaq mark in the top strip of a call, on call-ground
+    static let callMark = dynamic(.callMark)
+    /// the words of a call's connection (direct, through a relay), on call-ground
+    static let callLink = dynamic(.callLink)
     /// primary button under the pointer
     static let inkHover = dynamic(.inkHover)
     /// primary button while pressed
@@ -124,10 +150,10 @@ enum KQColor {
     static let mediaTransit = dynamic(.mediaTransit)
     /// mark of a message not sent over a picture, on media-shade
     static let mediaDanger = dynamic(.mediaDanger)
+    /// the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white
+    static let mediaInk2 = dynamic(.mediaInk2)
     /// shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements
     static let shadow = dynamic(.shadow)
-    /// links outside a bubble, the selected tab and item, progress, the caret; in Air it is the ink
-    static let accent = dynamic(.accent)
     /// ground of a conversation under any background
     static let chatGround = dynamic(.chatGround)
 
@@ -137,16 +163,20 @@ enum KQColor {
         ("surface", surface),
         ("raised", raised),
         ("sunken", sunken),
+        ("field-fill", fieldFill),
         ("selected", selected),
         ("ink", ink),
         ("ink-2", ink2),
         ("ink-3", ink3),
         ("on-ink", onInk),
+        ("accent", accent),
+        ("on-accent", onAccent),
         ("switch-on", switchOn),
         ("line", line),
         ("line-strong", lineStrong),
         ("live", live),
         ("live-soft", liveSoft),
+        ("live-dot", liveDot),
         ("transit", transit),
         ("transit-soft", transitSoft),
         ("danger", danger),
@@ -169,6 +199,15 @@ enum KQColor {
         ("media-shade", mediaShade),
         ("lock-top", lockTop),
         ("lock-bottom", lockBottom),
+        ("call-ground", callGround),
+        ("call-control", callControl),
+        ("call-control-on", callControlOn),
+        ("call-tile", callTile),
+        ("call-speaking", callSpeaking),
+        ("call-ink", callInk),
+        ("call-ink-2", callInk2),
+        ("call-mark", callMark),
+        ("call-link", callLink),
         ("ink-hover", inkHover),
         ("ink-pressed", inkPressed),
         ("ink-badge", inkBadge),
@@ -191,8 +230,8 @@ enum KQColor {
         ("media-seen", mediaSeen),
         ("media-transit", mediaTransit),
         ("media-danger", mediaDanger),
+        ("media-ink-2", mediaInk2),
         ("shadow", shadow),
-        ("accent", accent),
         ("chat-ground", chatGround),
     ]
 
@@ -213,22 +252,26 @@ enum KQColor {
 }
 
 /// Every colour role of a palette, in the order of its tables: the colours of tokens.json, then the roles
-/// derive.py adds (accent, chat-ground).
+/// derive.py adds (chat-ground).
 enum KQColorRole: Int, CaseIterable {
     case bg
     case surface
     case raised
     case sunken
+    case fieldFill
     case selected
     case ink
     case ink2
     case ink3
     case onInk
+    case accent
+    case onAccent
     case switchOn
     case line
     case lineStrong
     case live
     case liveSoft
+    case liveDot
     case transit
     case transitSoft
     case danger
@@ -251,6 +294,15 @@ enum KQColorRole: Int, CaseIterable {
     case mediaShade
     case lockTop
     case lockBottom
+    case callGround
+    case callControl
+    case callControlOn
+    case callTile
+    case callSpeaking
+    case callInk
+    case callInk2
+    case callMark
+    case callLink
     case inkHover
     case inkPressed
     case inkBadge
@@ -273,8 +325,8 @@ enum KQColorRole: Int, CaseIterable {
     case mediaSeen
     case mediaTransit
     case mediaDanger
+    case mediaInk2
     case shadow
-    case accent
     case chatGround
 
     /// The role's name in tokens.json.
@@ -282,7 +334,7 @@ enum KQColorRole: Int, CaseIterable {
         return KQColorRole.tokens[rawValue]
     }
 
-    private static let tokens = ["bg", "surface", "raised", "sunken", "selected", "ink", "ink-2", "ink-3", "on-ink", "switch-on", "line", "line-strong", "live", "live-soft", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "shadow", "accent", "chat-ground"]
+    private static let tokens = ["bg", "surface", "raised", "sunken", "field-fill", "selected", "ink", "ink-2", "ink-3", "on-ink", "accent", "on-accent", "switch-on", "line", "line-strong", "live", "live-soft", "live-dot", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "call-ground", "call-control", "call-control-on", "call-tile", "call-speaking", "call-ink", "call-ink-2", "call-mark", "call-link", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "media-ink-2", "shadow", "chat-ground"]
 }
 
 /// KHANDAQ (task 16, stage 2b): the colours the screens are drawn in, a theme's light side and its dark side,
@@ -384,16 +436,16 @@ struct KQPalette: Equatable {
         ("login-background", .surface),
         ("login-gradient", .surface),
         ("login-tox-logo", .ink),
-        ("login-button-text", .onInk),
-        ("login-button-background", .ink),
+        ("login-button-text", .onAccent),
+        ("login-button-background", .accent),
         ("login-description-label", .ink2),
         ("login-form-background", .surface),
         ("login-form-text", .ink),
-        ("login-link-color", .ink),
+        ("login-link-color", .accent),
         ("translucent-background", .scrim),
         ("normal-background", .surface),
         ("normal-text", .ink),
-        ("link-text", .ink),
+        ("link-text", .accent),
         ("connecting-background", .sunken),
         ("connecting-text", .ink2),
         ("separators-and-borders", .line),
@@ -406,17 +458,17 @@ struct KQPalette: Equatable {
         ("destructive-text", .danger),
         ("chat-list-cell-message", .ink2),
         ("chat-list-cell-unread-background", .surface),
-        ("chat-input-background", .sunken),
+        ("chat-input-background", .fieldFill),
         ("chat-background", .surface),
-        ("chat-incoming-bubble", .sunken),
-        ("chat-outgoing-bubble", .selected),
-        ("chat-outgoing-unread-bubble", .selected),
-        ("chat-outgoing-sentpush-bubble", .selected),
+        ("chat-incoming-bubble", .bubbleOther),
+        ("chat-outgoing-bubble", .bubbleOwn),
+        ("chat-outgoing-unread-bubble", .bubbleOwn),
+        ("chat-outgoing-sentpush-bubble", .bubbleOwn),
         ("chat-information-text", .ink3),
-        ("tab-badge-background", .ink),
-        ("tab-badge-text", .onInk),
-        ("tab-item-active", .ink),
-        ("tab-item-inactive", .ink3),
+        ("tab-badge-background", .accent),
+        ("tab-badge-text", .onAccent),
+        ("tab-item-active", .accent),
+        ("tab-item-inactive", .ink2),
         ("tab-selection", .sunken),
         ("tab-bar-capsule", .raised),
         ("notification-background", .mediaShade),
@@ -430,8 +482,8 @@ struct KQPalette: Equatable {
         ("call-button-icon-color", .fixedWhite),
         ("call-button-selected-icon-color", .fixedBlack),
         ("call-video-preview-background", .fixedBlack),
-        ("rounded-button-text", .onInk),
-        ("rounded-positive-button-background", .ink),
+        ("rounded-button-text", .onAccent),
+        ("rounded-positive-button-background", .accent),
         ("rounded-negative-button-background", .ink2),
         ("empty-screen-placeholder-text", .ink3),
         ("file-image-background-active", .mediaShade),
@@ -440,33 +492,37 @@ struct KQPalette: Equatable {
         ("file-image-cancel-button-tint", .ink),
         ("lock-gradient-top", .lockTop),
         ("lock-gradient-bottom", .lockBottom),
-        ("chat-list-cell-arrow-unread-background", .ink),
+        ("chat-list-cell-arrow-unread-background", .accent),
     ]
 
     /// air, light.
     private static let airLight: [UInt32] = [
-        0xF3F4F6FF, // bg
+        0xEDF3F1FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xECEEF2FF, // sunken
-        0xE8EBF0FF, // selected
-        0x0F1218FF, // ink
-        0x4A5160FF, // ink-2
-        0x5F6676FF, // ink-3
+        0xF1F5F4FF, // sunken
+        0xF1F5F4FF, // field-fill
+        0xDFF1EBFF, // selected
+        0x142321FF, // ink
+        0x49605DFF, // ink-2
+        0x4B605DFF, // ink-3
         0xFFFFFFFF, // on-ink
-        0x0F1218FF, // switch-on
-        0xE0E3E8FF, // line
-        0xC3C8D1FF, // line-strong
-        0x11804BFF, // live
+        0x00675AFF, // accent
+        0xFFFFFFFF, // on-accent
+        0x00675AFF, // switch-on
+        0xDCE7E4FF, // line
+        0x738481FF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x9C5A06FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xBF3329FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -481,57 +537,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x0F1218FF, // lock-top
         0x1C222AFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x35383DFF, // ink-hover
         0x525459FF, // ink-pressed
         0x44464BFF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
-        0xD9EFEAFF, // bubble-own
-        0x0F1218FF, // bubble-own-ink
-        0x4A6560FF, // bubble-own-meta
-        0x0F1218FF, // bubble-own-link
-        0xE9F6F3FF, // bubble-own-plate
-        0xC3E3DBFF, // bubble-own-selected
+        0xFFF0D4FF, // transit-tray
+        0xD4EEE5FF, // bubble-own
+        0x142321FF, // bubble-own-ink
+        0x49605DFF, // bubble-own-meta
+        0x142321FF, // bubble-own-link
+        0xE4F6EFFF, // bubble-own-plate
+        0xBDDED3FF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x0F1218FF, // bubble-other-ink
-        0x59606FFF, // bubble-other-meta
-        0x0F1218FF, // bubble-other-link
-        0xECEEF2FF, // bubble-other-plate
-        0xDDE2E9FF, // bubble-other-selected
-        0xE3E7ECFF, // service-plate
-        0x017D65FF, // mark-seen
+        0x142321FF, // bubble-other-ink
+        0x49605DFF, // bubble-other-meta
+        0x142321FF, // bubble-other-link
+        0xEAF0EEFF, // bubble-other-plate
+        0xDDE3E1FF, // bubble-other-selected
+        0xE0E6E4FF, // service-plate
+        0x006C69FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0x0F1218FF, // accent
-        0xF3F4F6FF, // chat-ground
+        0xEDF3F1FF, // chat-ground
     ]
 
     /// air, dark.
     private static let airDark: [UInt32] = [
-        0x0C0F13FF, // bg
-        0x12161BFF, // surface
-        0x171C22FF, // raised
+        0x151D26FF, // bg
+        0x1C252FFF, // surface
+        0x1C252FFF, // raised
         0x1C222AFF, // sunken
-        0x222A34FF, // selected
-        0xE7EAEFFF, // ink
-        0xA3AAB6FF, // ink-2
-        0x8A92A0FF, // ink-3
+        0x283541FF, // field-fill
+        0x293F52FF, // selected
+        0xF3F6FAFF, // ink
+        0xBBCBD7FF, // ink-2
+        0xB5C8D6FF, // ink-3
         0x12161BFF, // on-ink
-        0x6B7686FF, // switch-on
-        0x232A33FF, // line
-        0x353E4AFF, // line-strong
-        0x3FCF82FF, // live
+        0x94CBF7FF, // accent
+        0x12212BFF, // on-accent
+        0x42769EFF, // switch-on
+        0x344452FF, // line
+        0x8096AAFF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -546,57 +615,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x0C0F13FF, // lock-top
         0x171C22FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC5C8CDFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB8BBC0FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
-        0x163836FF, // bubble-own
-        0xE7EAEFFF, // bubble-own-ink
-        0x9FBDB6FF, // bubble-own-meta
-        0xE7EAEFFF, // bubble-own-link
-        0x0F2A28FF, // bubble-own-plate
-        0x1D4843FF, // bubble-own-selected
-        0x1C222AFF, // bubble-other
-        0xE7EAEFFF, // bubble-other-ink
-        0x959DABFF, // bubble-other-meta
-        0xE7EAEFFF, // bubble-other-link
-        0x12161BFF, // bubble-other-plate
-        0x2C3541FF, // bubble-other-selected
-        0x171C22FF, // service-plate
-        0x10B98FFF, // mark-seen
+        0x46341FFF, // transit-tray
+        0x244963FF, // bubble-own
+        0xF3F6FAFF, // bubble-own-ink
+        0xBBCBD7FF, // bubble-own-meta
+        0xF3F6FAFF, // bubble-own-link
+        0x223A4BFF, // bubble-own-plate
+        0x265779FF, // bubble-own-selected
+        0x26333FFF, // bubble-other
+        0xF3F6FAFF, // bubble-other-ink
+        0xBBCBD7FF, // bubble-other-meta
+        0xF3F6FAFF, // bubble-other-link
+        0x1A2632FF, // bubble-other-plate
+        0x2F4050FF, // bubble-other-selected
+        0x222B34FF, // service-plate
+        0x79ECE0FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0xE7EAEFFF, // accent
-        0x0C0F13FF, // chat-ground
+        0x151D26FF, // chat-ground
     ]
 
     /// air, black.
     private static let airBlack: [UInt32] = [
         0x000000FF, // bg
         0x000000FF, // surface
-        0x06090FFF, // raised
+        0x040A12FF, // raised
         0x0C1219FF, // sunken
-        0x141B25FF, // selected
-        0xE7EAEFFF, // ink
-        0xA3AAB6FF, // ink-2
-        0x8A92A0FF, // ink-3
+        0x14212CFF, // field-fill
+        0x071C2DFF, // selected
+        0xF3F6FAFF, // ink
+        0xBBCBD7FF, // ink-2
+        0xB5C8D6FF, // ink-3
         0x12161BFF, // on-ink
-        0x6B7686FF, // switch-on
-        0x121921FF, // line
-        0x28313DFF, // line-strong
-        0x3FCF82FF, // live
+        0x94CBF7FF, // accent
+        0x12212BFF, // on-accent
+        0x42769EFF, // switch-on
+        0x0B1A26FF, // line
+        0x1F3243FF, // line-strong
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -611,57 +693,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x090E13FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC5C8CDFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB8BBC0FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
-        0x163836FF, // bubble-own
-        0xE7EAEFFF, // bubble-own-ink
-        0x86BAB6FF, // bubble-own-meta
-        0xE7EAEFFF, // bubble-own-link
-        0x132827FF, // bubble-own-plate
-        0x1C4947FF, // bubble-own-selected
-        0x11161EFF, // bubble-other
-        0xE7EAEFFF, // bubble-other-ink
-        0x8190A6FF, // bubble-other-meta
-        0xE7EAEFFF, // bubble-other-link
-        0x05080DFF, // bubble-other-plate
-        0x202731FF, // bubble-other-selected
-        0x090E13FF, // service-plate
-        0x10B98FFF, // mark-seen
+        0x190C00FF, // transit-tray
+        0x244963FF, // bubble-own
+        0xF7FAFEFF, // bubble-own-ink
+        0xAAD2F0FF, // bubble-own-meta
+        0xF7FAFEFF, // bubble-own-link
+        0x223A4BFF, // bubble-own-plate
+        0x295A7CFF, // bubble-own-selected
+        0x0B1722FF, // bubble-other
+        0xF3F6FAFF, // bubble-other-ink
+        0x7592ADFF, // bubble-other-meta
+        0xF3F6FAFF, // bubble-other-link
+        0x03080FFF, // bubble-other-plate
+        0x182837FF, // bubble-other-selected
+        0x060E16FF, // service-plate
+        0x79ECE0FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0xE7EAEFFF, // accent
         0x000000FF, // chat-ground
     ]
 
     /// sand, light.
     private static let sandLight: [UInt32] = [
-        0xFAF3E8FF, // bg
+        0xF7F1E6FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xF4EDE2FF, // sunken
-        0xF1EADFFF, // selected
-        0x131210FF, // ink
-        0x53514DFF, // ink-2
-        0x686662FF, // ink-3
+        0xFAF3E8FF, // sunken
+        0xFAF3E8FF, // field-fill
+        0xF2EBE1FF, // selected
+        0x211F1EFF, // ink
+        0x5D5A56FF, // ink-2
+        0x5D5B57FF, // ink-3
         0xFFFFFFFF, // on-ink
+        0x4F7356FF, // accent
+        0xFFFFFFFF, // on-accent
         0x5A7F61FF, // switch-on
-        0xE7E2DAFF, // line
-        0xCCC7C0FF, // line-strong
-        0x11804BFF, // live
+        0xE9E3DBFF, // line
+        0x837F78FF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x9B5903FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xBF3329FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -676,57 +771,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x14120EFF, // lock-top
         0x24211DFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x393836FF, // ink-hover
         0x555452FF, // ink-pressed
         0x474644FF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
-        0xE3ECE4FF, // bubble-own
-        0x131210FF, // bubble-own-ink
-        0x506152FF, // bubble-own-meta
-        0x25492EFF, // bubble-own-link
-        0xEFF5EFFF, // bubble-own-plate
-        0xD0DBD1FF, // bubble-own-selected
+        0xFFF0D4FF, // transit-tray
+        0xE0E9E1FF, // bubble-own
+        0x211F1EFF, // bubble-own-ink
+        0x4F5F51FF, // bubble-own-meta
+        0x24472DFF, // bubble-own-link
+        0xECF2ECFF, // bubble-own-plate
+        0xCDD8CEFF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x131210FF, // bubble-other-ink
+        0x211F1EFF, // bubble-other-ink
         0x636363FF, // bubble-other-meta
         0x2D5035FF, // bubble-other-link
-        0xEEEEEEFF, // bubble-other-plate
+        0xEFEFEFFF, // bubble-other-plate
         0xE2E2E2FF, // bubble-other-selected
-        0xECE6DBFF, // service-plate
+        0xEAE4D9FF, // service-plate
         0x40704AFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0x4E7255FF, // accent
-        0xFAF3E8FF, // chat-ground
+        0xF7F1E6FF, // chat-ground
     ]
 
     /// sand, dark.
     private static let sandDark: [UInt32] = [
-        0x140D06FF, // bg
-        0x191510FF, // surface
-        0x1F1B16FF, // raised
+        0x221B12FF, // bg
+        0x28231EFF, // surface
+        0x28231EFF, // raised
         0x282017FF, // sunken
-        0x30281FFF, // selected
-        0xECE9E6FF, // ink
-        0xADA9A4FF, // ink-2
-        0x95918CFF, // ink-3
+        0x3A3228FF, // field-fill
+        0x443B31FF, // selected
+        0xF8F5F2FF, // ink
+        0xCCC8C2FF, // ink-2
+        0xC9C4BFFF, // ink-3
         0x171513FF, // on-ink
+        0x86B48CFF, // accent
+        0x12212BFF, // on-accent
         0x54805BFF, // switch-on
-        0x2F2821FF, // line
-        0x423C35FF, // line-strong
-        0x3FCF82FF, // live
+        0x484139FF, // line
+        0x99928AFF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -741,31 +849,40 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x120E0AFF, // lock-top
         0x1F1B17FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C4FF, // ink-hover
         0xB1AEABFF, // ink-pressed
         0xBDBAB7FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
-        0x2C392EFF, // bubble-own
-        0xECE9E6FF, // bubble-own-ink
-        0x9BBEA1FF, // bubble-own-meta
-        0xBBEBC0FF, // bubble-own-link
-        0x212A23FF, // bubble-own-plate
-        0x394A3BFF, // bubble-own-selected
-        0x25211BFF, // bubble-other
-        0xECE9E6FF, // bubble-other-ink
-        0xA99D8CFF, // bubble-other-meta
-        0xA0CFA6FF, // bubble-other-link
-        0x181511FF, // bubble-other-plate
-        0x39342CFF, // bubble-other-selected
-        0x221A11FF, // service-plate
+        0x46341FFF, // transit-tray
+        0x39463BFF, // bubble-own
+        0xF8F5F2FF, // bubble-own-ink
+        0xAFD2B5FF, // bubble-own-meta
+        0xD7FFDBFF, // bubble-own-link
+        0x2E362FFF, // bubble-own-plate
+        0x465749FF, // bubble-own-selected
+        0x36312BFF, // bubble-other
+        0xF8F5F2FF, // bubble-other-ink
+        0xB5A897FF, // bubble-other-meta
+        0xAEDDB4FF, // bubble-other-link
+        0x272420FF, // bubble-other-plate
+        0x433D35FF, // bubble-other-selected
+        0x31281FFF, // service-plate
         0x88B98FFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x86B48CFF, // accent
-        0x140D06FF, // chat-ground
+        0x221B12FF, // chat-ground
     ]
 
     /// sand, black.
@@ -774,24 +891,28 @@ struct KQPalette: Equatable {
         0x000000FF, // surface
         0x0C0805FF, // raised
         0x171008FF, // sunken
+        0x251E14FF, // field-fill
         0x211910FF, // selected
-        0xECE9E6FF, // ink
-        0xADA9A4FF, // ink-2
-        0x95918CFF, // ink-3
+        0xF8F5F2FF, // ink
+        0xCCC8C2FF, // ink-2
+        0xC9C4BFFF, // ink-3
         0x171513FF, // on-ink
+        0x86B48CFF, // accent
+        0x12212BFF, // on-accent
         0x54805BFF, // switch-on
         0x1D1710FF, // line
-        0x352F28FF, // line-strong
-        0x3FCF82FF, // live
+        0x352F29FF, // line-strong
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -806,57 +927,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x100D09FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C4FF, // ink-hover
         0xB1AEABFF, // ink-pressed
         0xBDBAB7FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
+        0x190C00FF, // transit-tray
         0x1E2A1FFF, // bubble-own
-        0xECE9E6FF, // bubble-own-ink
+        0xF8F5F2FF, // bubble-own-ink
         0x88AA8BFF, // bubble-own-meta
         0xA2D2A8FF, // bubble-own-link
         0x141C15FF, // bubble-own-plate
         0x2A3A2CFF, // bubble-own-selected
-        0x191510FF, // bubble-other
-        0xECE9E6FF, // bubble-other-ink
-        0x998D7EFF, // bubble-other-meta
-        0x8FBD95FF, // bubble-other-link
-        0x090705FF, // bubble-other-plate
-        0x2B261FFF, // bubble-other-selected
-        0x130C04FF, // service-plate
+        0x1A1510FF, // bubble-other
+        0xF8F5F2FF, // bubble-other-ink
+        0x9B8C7EFF, // bubble-other-meta
+        0x8DBC93FF, // bubble-other-link
+        0x090704FF, // bubble-other-plate
+        0x2C251EFF, // bubble-other-selected
+        0x130B05FF, // service-plate
         0x88B98FFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x86B48CFF, // accent
         0x000000FF, // chat-ground
     ]
 
     /// emerald, light.
     private static let emeraldLight: [UInt32] = [
-        0xEEF6F2FF, // bg
+        0xECF4F0FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xE8F0ECFF, // sunken
-        0xE5EDE9FF, // selected
-        0x111212FF, // ink
-        0x4F5250FF, // ink-2
-        0x646765FF, // ink-3
+        0xEEF6F2FF, // sunken
+        0xEEF6F2FF, // field-fill
+        0xE6EEEAFF, // selected
+        0x1F201FFF, // ink
+        0x585B5AFF, // ink-2
+        0x595C5AFF, // ink-3
         0xFFFFFFFF, // on-ink
+        0x007961FF, // accent
+        0xFFFFFFFF, // on-accent
         0x007961FF, // switch-on
-        0xDEE5E1FF, // line
-        0xC4C9C7FF, // line-strong
-        0x11804BFF, // live
+        0xE0E6E3FF, // line
+        0x7C817FFF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x9C5A06FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xBF3329FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -871,57 +1005,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x101311FF, // lock-top
         0x1F2221FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x373837FF, // ink-hover
         0x535454FF, // ink-pressed
         0x454646FF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
-        0xDAEFE8FF, // bubble-own
-        0x111212FF, // bubble-own-ink
-        0x396559FF, // bubble-own-meta
-        0x004B3CFF, // bubble-own-link
-        0xE9F7F2FF, // bubble-own-plate
-        0xC4DED6FF, // bubble-own-selected
+        0xFFF0D4FF, // transit-tray
+        0xD7ECE4FF, // bubble-own
+        0x1F201FFF, // bubble-own-ink
+        0x376354FF, // bubble-own-meta
+        0x004A3BFF, // bubble-own-link
+        0xE6F4EFFF, // bubble-own-plate
+        0xC1DBD2FF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x111212FF, // bubble-other-ink
+        0x1F201FFF, // bubble-other-ink
         0x636363FF, // bubble-other-meta
         0x005241FF, // bubble-other-link
-        0xEEEEEEFF, // bubble-other-plate
+        0xEFEFEFFF, // bubble-other-plate
         0xE2E2E2FF, // bubble-other-selected
-        0xE1E9E5FF, // service-plate
+        0xDFE7E3FF, // service-plate
         0x00755DFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0x007961FF, // accent
-        0xEEF6F2FF, // chat-ground
+        0xECF4F0FF, // chat-ground
     ]
 
     /// emerald, dark.
     private static let emeraldDark: [UInt32] = [
-        0x03120DFF, // bg
-        0x0F1814FF, // surface
-        0x141E1AFF, // raised
+        0x0F201AFF, // bg
+        0x1D2723FF, // surface
+        0x1D2723FF, // raised
         0x15261FFF, // sunken
-        0x1C2E27FF, // selected
-        0xE6EBE9FF, // ink
-        0xA3ACA8FF, // ink-2
-        0x8B9490FF, // ink-3
+        0x263831FF, // field-fill
+        0x2F413AFF, // selected
+        0xF2F7F5FF, // ink
+        0xC2CBC7FF, // ink-2
+        0xBEC7C3FF, // ink-3
         0x131715FF, // on-ink
+        0x33BD9BFF, // accent
+        0x12212BFF, // on-accent
         0x00866BFF, // switch-on
-        0x1F2D27FF, // line
-        0x34403BFF, // line-strong
-        0x3FCF82FF, // live
+        0x384640FF, // line
+        0x899791FF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -936,31 +1083,40 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x09110EFF, // lock-top
         0x161E1AFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C9C7FF, // ink-hover
         0xABB0AEFF, // ink-pressed
         0xB7BCBAFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
-        0x1B3D33FF, // bubble-own
-        0xE6EBE9FF, // bubble-own-ink
-        0x8EC2B1FF, // bubble-own-meta
-        0x78F7D2FF, // bubble-own-link
-        0x172D26FF, // bubble-own-plate
-        0x224F42FF, // bubble-own-selected
-        0x1A2420FF, // bubble-other
-        0xE6EBE9FF, // bubble-other-ink
-        0x89A599FF, // bubble-other-meta
-        0x58D9B6FF, // bubble-other-link
-        0x101714FF, // bubble-other-plate
-        0x2B3833FF, // bubble-other-selected
-        0x0F1F19FF, // service-plate
+        0x46341FFF, // transit-tray
+        0x284A40FF, // bubble-own
+        0xF2F7F5FF, // bubble-own-ink
+        0xA0D6C4FF, // bubble-own-meta
+        0xD8FFF1FF, // bubble-own-link
+        0x233932FF, // bubble-own-plate
+        0x2F5C4FFF, // bubble-own-selected
+        0x2A3430FF, // bubble-other
+        0xF2F7F5FF, // bubble-other-ink
+        0x96B2A6FF, // bubble-other-meta
+        0x69E9C5FF, // bubble-other-link
+        0x202724FF, // bubble-other-plate
+        0x35423DFF, // bubble-other-selected
+        0x1D2E27FF, // service-plate
         0x3EC4A2FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x00A786FF, // accent
-        0x03120DFF, // chat-ground
+        0x0F201AFF, // chat-ground
     ]
 
     /// emerald, black.
@@ -969,24 +1125,28 @@ struct KQPalette: Equatable {
         0x000000FF, // surface
         0x040B08FF, // raised
         0x05150FFF, // sunken
-        0x0D1F18FF, // selected
-        0xE6EBE9FF, // ink
-        0xA3ACA8FF, // ink-2
-        0x8B9490FF, // ink-3
+        0x12231DFF, // field-fill
+        0x0E1F18FF, // selected
+        0xF2F7F5FF, // ink
+        0xC2CBC7FF, // ink-2
+        0xBEC7C3FF, // ink-3
         0x131715FF, // on-ink
+        0x00A786FF, // accent
+        0x12212BFF, // on-accent
         0x00866BFF, // switch-on
-        0x0E1C16FF, // line
+        0x0F1B16FF, // line
         0x28332FFF, // line-strong
-        0x3FCF82FF, // live
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1001,57 +1161,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x080F0CFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C9C7FF, // ink-hover
         0xABB0AEFF, // ink-pressed
         0xB7BCBAFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
+        0x190C00FF, // transit-tray
         0x0A2D24FF, // bubble-own
-        0xE6EBE9FF, // bubble-own-ink
+        0xF2F7F5FF, // bubble-own-ink
         0x7FAB9DFF, // bubble-own-meta
         0x5BDCB9FF, // bubble-own-link
         0x081E18FF, // bubble-own-plate
         0x0F3E32FF, // bubble-own-selected
         0x0F1815FF, // bubble-other
-        0xE6EBE9FF, // bubble-other-ink
+        0xF2F7F5FF, // bubble-other-ink
         0x7C968DFF, // bubble-other-meta
         0x41C7A4FF, // bubble-other-link
         0x040807FF, // bubble-other-plate
-        0x1E2A26FF, // bubble-other-selected
+        0x1D2A25FF, // bubble-other-selected
         0x03110BFF, // service-plate
         0x3EC4A2FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x00A786FF, // accent
         0x000000FF, // chat-ground
     ]
 
     /// ink, light.
     private static let inkLight: [UInt32] = [
-        0xEFF5FBFF, // bg
+        0xECF2F8FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xE9EFF4FF, // sunken
-        0xE6ECF1FF, // selected
-        0x111213FF, // ink
-        0x4F5153FF, // ink-2
-        0x646668FF, // ink-3
+        0xEFF5FBFF, // sunken
+        0xEFF5FBFF, // field-fill
+        0xE7EDF3FF, // selected
+        0x1F2021FF, // ink
+        0x595B5DFF, // ink-2
+        0x595B5DFF, // ink-3
         0xFFFFFFFF, // on-ink
+        0x17699AFF, // accent
+        0xFFFFFFFF, // on-accent
         0x17699AFF, // switch-on
-        0xDFE4E8FF, // line
-        0xC4C8CCFF, // line-strong
-        0x11804BFF, // live
+        0xE0E5E9FF, // line
+        0x7C8084FF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x935400FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xB92D24FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -1066,57 +1239,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x101214FF, // lock-top
         0x202224FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x373839FF, // ink-hover
         0x535455FF, // ink-pressed
         0x454647FF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
+        0xFFF0D4FF, // transit-tray
         0xCFE2F3FF, // bubble-own
-        0x111213FF, // bubble-own-ink
+        0x1F2021FF, // bubble-own-ink
         0x3E5970FF, // bubble-own-meta
         0x003F61FF, // bubble-own-link
         0xDEEBF7FF, // bubble-own-plate
         0xB9D1E6FF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x111213FF, // bubble-other-ink
+        0x1F2021FF, // bubble-other-ink
         0x626262FF, // bubble-other-meta
         0x004C74FF, // bubble-other-link
         0xEEEEEEFF, // bubble-other-plate
         0xE1E1E1FF, // bubble-other-selected
-        0xE1E7EDFF, // service-plate
+        0xDFE5EBFF, // service-plate
         0x18699AFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0x17699AFF, // accent
-        0xEFF5FBFF, // chat-ground
+        0xECF2F8FF, // chat-ground
     ]
 
     /// ink, dark.
     private static let inkDark: [UInt32] = [
-        0x050F1EFF, // bg
-        0x10161FFF, // surface
-        0x151C26FF, // raised
+        0x111D2DFF, // bg
+        0x1E252FFF, // surface
+        0x1E252FFF, // raised
         0x172233FF, // sunken
-        0x1E2A3BFF, // selected
-        0xE6EAF0FF, // ink
-        0xA3AAB4FF, // ink-2
-        0x8C929CFF, // ink-3
+        0x283446FF, // field-fill
+        0x313D50FF, // selected
+        0xF2F6FCFF, // ink
+        0xC2C9D3FF, // ink-2
+        0xBFC6D0FF, // ink-3
         0x13161AFF, // on-ink
+        0x5DACF7FF, // accent
+        0x12212BFF, // on-accent
         0x287AC1FF, // switch-on
-        0x212A38FF, // line
-        0x353E4BFF, // line-strong
-        0x3FCF82FF, // live
+        0x394352FF, // line
+        0x8A94A3FF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1131,57 +1317,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x0A0F17FF, // lock-top
         0x161C24FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C8CEFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB7BBC1FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
-        0x22374DFF, // bubble-own
-        0xE6EAF0FF, // bubble-own-ink
-        0x98B8DAFF, // bubble-own-meta
-        0xC1E0FFFF, // bubble-own-link
-        0x1B2937FF, // bubble-own-plate
-        0x2C4764FF, // bubble-own-selected
-        0x1B222CFF, // bubble-other
-        0xE6EAF0FF, // bubble-other-ink
-        0x8CA1BDFF, // bubble-other-meta
-        0x90C8FFFF, // bubble-other-link
-        0x11161DFF, // bubble-other-plate
-        0x2C3542FF, // bubble-other-selected
-        0x111C2CFF, // service-plate
+        0x46341FFF, // transit-tray
+        0x2E445BFF, // bubble-own
+        0xF2F6FCFF, // bubble-own-ink
+        0xABCBEEFF, // bubble-own-meta
+        0xECF5FFFF, // bubble-own-link
+        0x273545FF, // bubble-own-plate
+        0x385572FF, // bubble-own-selected
+        0x2B323DFF, // bubble-other
+        0xF2F6FCFF, // bubble-other-ink
+        0x99ACC9FF, // bubble-other-meta
+        0xAED6FFFF, // bubble-other-link
+        0x20252CFF, // bubble-other-plate
+        0x363F4DFF, // bubble-other-selected
+        0x1F2A3CFF, // service-plate
         0x65B0F9FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x4594DDFF, // accent
-        0x050F1EFF, // chat-ground
+        0x111D2DFF, // chat-ground
     ]
 
     /// ink, black.
     private static let inkBlack: [UInt32] = [
         0x000000FF, // bg
         0x000000FF, // surface
-        0x040912FF, // raised
+        0x050912FF, // raised
         0x081221FF, // sunken
-        0x101B2BFF, // selected
-        0xE6EAF0FF, // ink
-        0xA3AAB4FF, // ink-2
-        0x8C929CFF, // ink-3
+        0x142030FF, // field-fill
+        0x101B2CFF, // selected
+        0xF2F6FCFF, // ink
+        0xC2C9D3FF, // ink-2
+        0xBFC6D0FF, // ink-3
         0x13161AFF, // on-ink
+        0x4594DDFF, // accent
+        0x12212BFF, // on-accent
         0x287AC1FF, // switch-on
         0x101926FF, // line
-        0x28313DFF, // line-strong
-        0x3FCF82FF, // live
+        0x29313DFF, // line-strong
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1196,57 +1395,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x080E15FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC4C8CEFF, // ink-hover
         0xABAFB4FF, // ink-pressed
         0xB7BBC1FF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
+        0x190C00FF, // transit-tray
         0x13283CFF, // bubble-own
-        0xE6EAF0FF, // bubble-own-ink
+        0xF2F6FCFF, // bubble-own-ink
         0x82A3C3FF, // bubble-own-meta
         0x93C9FFFF, // bubble-own-link
         0x0D1B28FF, // bubble-own-plate
         0x1C3752FF, // bubble-own-selected
         0x101620FF, // bubble-other
-        0xE6EAF0FF, // bubble-other-ink
+        0xF2F6FCFF, // bubble-other-ink
         0x7E90AEFF, // bubble-other-meta
         0x6EB8FFFF, // bubble-other-link
-        0x04070DFF, // bubble-other-plate
+        0x05070EFF, // bubble-other-plate
         0x1F2734FF, // bubble-other-selected
-        0x040D1CFF, // service-plate
+        0x050D1DFF, // service-plate
         0x65B0F9FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x4594DDFF, // accent
         0x000000FF, // chat-ground
     ]
 
     /// rose, light.
     private static let roseLight: [UInt32] = [
-        0xF8F2F5FF, // bg
+        0xF6EFF3FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xF2ECEFFF, // sunken
-        0xEFE9ECFF, // selected
-        0x131212FF, // ink
-        0x525051FF, // ink-2
-        0x686566FF, // ink-3
+        0xF8F2F5FF, // sunken
+        0xF8F2F5FF, // field-fill
+        0xF0EAEDFF, // selected
+        0x201F20FF, // ink
+        0x5C5A5BFF, // ink-2
+        0x5D5A5BFF, // ink-3
         0xFFFFFFFF, // on-ink
+        0xA94A71FF, // accent
+        0xFFFFFFFF, // on-accent
         0xB4547AFF, // switch-on
-        0xE6E1E4FF, // line
-        0xCBC6C8FF, // line-strong
-        0x11804BFF, // live
+        0xE7E2E5FF, // line
+        0x827E80FF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x905200FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xB82B23FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -1261,57 +1473,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x131112FF, // lock-top
         0x232122FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x393738FF, // ink-hover
         0x555454FF, // ink-pressed
         0x474646FF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
+        0xFFF0D4FF, // transit-tray
         0xF1D6E5FF, // bubble-own
-        0x131212FF, // bubble-own-ink
+        0x201F20FF, // bubble-own-ink
         0x6F495FFF, // bubble-own-meta
         0x6F123FFF, // bubble-own-link
         0xF6E2EDFF, // bubble-own-plate
         0xE3C2D5FF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x131212FF, // bubble-other-ink
+        0x201F20FF, // bubble-other-ink
         0x626262FF, // bubble-other-meta
         0x7F244DFF, // bubble-other-link
         0xEEEEEEFF, // bubble-other-plate
         0xE1E1E1FF, // bubble-other-selected
-        0xEBE5E8FF, // service-plate
+        0xE9E2E6FF, // service-plate
         0x9A3E64FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0xA84970FF, // accent
-        0xF8F2F5FF, // chat-ground
+        0xF6EFF3FF, // chat-ground
     ]
 
     /// rose, dark.
     private static let roseDark: [UInt32] = [
-        0x150C10FF, // bg
-        0x1A1416FF, // surface
-        0x201A1CFF, // raised
+        0x23191DFF, // bg
+        0x282225FF, // surface
+        0x282225FF, // raised
         0x281E23FF, // sunken
-        0x30262AFF, // selected
-        0xECE9EAFF, // ink
-        0xAEA8AAFF, // ink-2
-        0x969092FF, // ink-3
+        0x3B3035FF, // field-fill
+        0x44393EFF, // selected
+        0xF8F5F6FF, // ink
+        0xCDC6C9FF, // ink-2
+        0xC9C3C6FF, // ink-3
         0x171516FF, // on-ink
+        0xE58BADFF, // accent
+        0x12212BFF, // on-accent
         0xAF5B7DFF, // switch-on
-        0x2F272AFF, // line
-        0x433B3EFF, // line-strong
-        0x3FCF82FF, // live
+        0x483F43FF, // line
+        0x9A9094FF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1326,57 +1551,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x120D0FFF, // lock-top
         0x1F1A1CFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C8FF, // ink-hover
         0xB1ADAFFF, // ink-pressed
         0xBDBABBFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
-        0x462D36FF, // bubble-own
-        0xECE9EAFF, // bubble-own-ink
-        0xD5A5B5FF, // bubble-own-meta
-        0xFFCDDEFF, // bubble-own-link
-        0x332228FF, // bubble-own-plate
-        0x5B3A46FF, // bubble-own-selected
-        0x261F22FF, // bubble-other
-        0xECE9EAFF, // bubble-other-ink
-        0xAD99A2FF, // bubble-other-meta
-        0xFFACCAFF, // bubble-other-link
-        0x191416FF, // bubble-other-plate
-        0x3B3236FF, // bubble-other-selected
-        0x22181DFF, // service-plate
+        0x46341FFF, // transit-tray
+        0x543943FF, // bubble-own
+        0xF8F5F6FF, // bubble-own-ink
+        0xE7B7C7FF, // bubble-own-meta
+        0xFFEAF1FF, // bubble-own-link
+        0x402E34FF, // bubble-own-plate
+        0x694653FF, // bubble-own-selected
+        0x362F32FF, // bubble-other
+        0xF8F5F6FF, // bubble-other-ink
+        0xB8A5ADFF, // bubble-other-meta
+        0xFFBFD5FF, // bubble-other-link
+        0x282325FF, // bubble-other-plate
+        0x443B3FFF, // bubble-other-selected
+        0x31262BFF, // service-plate
         0xE58BADFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0xD27A9CFF, // accent
-        0x150C10FF, // chat-ground
+        0x23191DFF, // chat-ground
     ]
 
     /// rose, black.
     private static let roseBlack: [UInt32] = [
         0x000000FF, // bg
         0x000000FF, // surface
-        0x0D0809FF, // raised
+        0x0C080AFF, // raised
         0x180E13FF, // sunken
-        0x21181BFF, // selected
-        0xECE9EAFF, // ink
-        0xAEA8AAFF, // ink-2
-        0x969092FF, // ink-3
+        0x261C21FF, // field-fill
+        0x21171CFF, // selected
+        0xF8F5F6FF, // ink
+        0xCDC6C9FF, // ink-2
+        0xC9C3C6FF, // ink-3
         0x171516FF, // on-ink
+        0xD27A9CFF, // accent
+        0x12212BFF, // on-accent
         0xAF5B7DFF, // switch-on
         0x1D1619FF, // line
         0x362E31FF, // line-strong
-        0x3FCF82FF, // live
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1391,57 +1629,70 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x100C0EFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xCAC7C8FF, // ink-hover
         0xB1ADAFFF, // ink-pressed
         0xBDBABBFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
+        0x190C00FF, // transit-tray
         0x361E27FF, // bubble-own
-        0xECE9EAFF, // bubble-own-ink
+        0xF8F5F6FF, // bubble-own-ink
         0xBF91A0FF, // bubble-own-meta
         0xFFAAC9FF, // bubble-own-link
         0x24141AFF, // bubble-own-plate
         0x4A2A36FF, // bubble-own-selected
         0x1A1417FF, // bubble-other
-        0xECE9EAFF, // bubble-other-ink
+        0xF8F5F6FF, // bubble-other-ink
         0x9D8B94FF, // bubble-other-meta
         0xF196B9FF, // bubble-other-link
         0x0A0608FF, // bubble-other-plate
         0x2C2428FF, // bubble-other-selected
-        0x130A0FFF, // service-plate
+        0x130A0EFF, // service-plate
         0xE58BADFF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0xD27A9CFF, // accent
         0x000000FF, // chat-ground
     ]
 
     /// contrast, light.
     private static let contrastLight: [UInt32] = [
-        0xF4F4F4FF, // bg
+        0xF1F1F1FF, // bg
         0xFFFFFFFF, // surface
         0xFFFFFFFF, // raised
-        0xEEEEEEFF, // sunken
-        0xEBEBEBFF, // selected
-        0x121212FF, // ink
-        0x515151FF, // ink-2
-        0x666666FF, // ink-3
+        0xF4F4F4FF, // sunken
+        0xF4F4F4FF, // field-fill
+        0xECECECFF, // selected
+        0x202020FF, // ink
+        0x5A5A5AFF, // ink-2
+        0x5B5B5BFF, // ink-3
         0xFFFFFFFF, // on-ink
+        0x0B5C8AFF, // accent
+        0xFFFFFFFF, // on-accent
         0x0B5C8AFF, // switch-on
-        0xE3E3E3FF, // line
-        0xC8C8C8FF, // line-strong
-        0x11804BFF, // live
+        0xE4E4E4FF, // line
+        0x808080FF, // line-strong
+        0x18743DFF, // live
         0xE9F7EEFF, // live-soft
-        0x925300FF, // transit
-        0xFBEDD6FF, // transit-soft
-        0xB92D24FF, // danger
-        0xFBE4E1FF, // danger-soft
+        0x0C9569FF, // live-dot
+        0x884100FF, // transit
+        0xFFF0D4FF, // transit-soft
+        0xA62426FF, // danger
+        0xFDEBEBFF, // danger-soft
         0x5A3FB4FF, // private
         0xF0ECFBFF, // private-soft
         0x2456D6FF, // focus
-        0x0A0C1042, // scrim
+        0x0C181D88, // scrim
         0x0B6E4FFF, // tone-1
         0x3446A8FF, // tone-2
         0x8B3A7FFF, // tone-3
@@ -1456,57 +1707,70 @@ struct KQPalette: Equatable {
         0x0F1218EB, // media-shade
         0x121212FF, // lock-top
         0x212121FF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0x383838FF, // ink-hover
         0x545454FF, // ink-pressed
         0x464646FF, // ink-badge
         0x89BCA7FF, // live-cell
-        0xFDF5E8FF, // transit-tray
+        0xFFF0D4FF, // transit-tray
         0xCDE2F2FF, // bubble-own
-        0x121212FF, // bubble-own-ink
+        0x202020FF, // bubble-own-ink
         0x3A5A71FF, // bubble-own-meta
         0x003F61FF, // bubble-own-link
         0xDCEBF6FF, // bubble-own-plate
         0xB7D1E5FF, // bubble-own-selected
         0xFFFFFFFF, // bubble-other
-        0x121212FF, // bubble-other-ink
+        0x202020FF, // bubble-other-ink
         0x696969FF, // bubble-other-meta
         0x00527DFF, // bubble-other-link
         0xFFFFFFFF, // bubble-other-plate
         0xEDEDEDFF, // bubble-other-selected
-        0xE6E6E6FF, // service-plate
+        0xE4E4E4FF, // service-plate
         0x1F6998FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
-        0x0B5C8AFF, // accent
         0xE6E8ECFF, // chat-ground
     ]
 
     /// contrast, dark.
     private static let contrastDark: [UInt32] = [
-        0x0F0F0FFF, // bg
-        0x161616FF, // surface
-        0x1B1B1BFF, // raised
+        0x1C1C1CFF, // bg
+        0x242424FF, // surface
+        0x242424FF, // raised
         0x212121FF, // sunken
-        0x292929FF, // selected
-        0xEAEAEAFF, // ink
-        0xA9A9A9FF, // ink-2
-        0x919191FF, // ink-3
+        0x333333FF, // field-fill
+        0x3C3C3CFF, // selected
+        0xF6F6F6FF, // ink
+        0xC8C8C8FF, // ink-2
+        0xC5C5C5FF, // ink-3
         0x161616FF, // on-ink
+        0x6FB7E8FF, // accent
+        0x12212BFF, // on-accent
         0x337DABFF, // switch-on
-        0x292929FF, // line
-        0x3D3D3DFF, // line-strong
-        0x3FCF82FF, // live
+        0x424242FF, // line
+        0x939393FF, // line-strong
+        0x71E499FF, // live
         0x10301FFF, // live-soft
-        0xF0AA40FF, // transit
-        0x36270EFF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x3A1714FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x46341FFF, // transit-soft
+        0xFFADAAFF, // danger
+        0x492B35FF, // danger-soft
         0xB9A6FFFF, // private
         0x211B38FF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1521,30 +1785,39 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x0F0F0FFF, // lock-top
         0x1B1B1BFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC8C8C8FF, // ink-hover
         0xAEAEAEFF, // ink-pressed
         0xBBBBBBFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x261F14FF, // transit-tray
+        0x46341FFF, // transit-tray
         0x123A55FF, // bubble-own
-        0xEAEAEAFF, // bubble-own-ink
+        0xF6F6F6FF, // bubble-own-ink
         0x96BCDBFF, // bubble-own-meta
         0xC0E5FFFF, // bubble-own-link
         0x122B3DFF, // bubble-own-plate
         0x144B6EFF, // bubble-own-selected
         0x20242AFF, // bubble-other
-        0xEAEAEAFF, // bubble-other-ink
-        0x929DAEFF, // bubble-other-meta
-        0x81C9FBFF, // bubble-other-link
+        0xF6F6F6FF, // bubble-other-ink
+        0x9DA9BAFF, // bubble-other-meta
+        0x9CD6FFFF, // bubble-other-link
         0x14171BFF, // bubble-other-plate
         0x2E333BFF, // bubble-other-selected
-        0x1B1B1BFF, // service-plate
+        0x2A2A2AFF, // service-plate
         0x6BB3E4FF, // mark-seen
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x6FB7E8FF, // accent
         0x000000FF, // chat-ground
     ]
 
@@ -1554,24 +1827,28 @@ struct KQPalette: Equatable {
         0x000000FF, // surface
         0x090909FF, // raised
         0x121212FF, // sunken
+        0x1F1F1FFF, // field-fill
         0x1B1B1BFF, // selected
-        0xEAEAEAFF, // ink
-        0xA9A9A9FF, // ink-2
-        0x919191FF, // ink-3
+        0xF6F6F6FF, // ink
+        0xC8C8C8FF, // ink-2
+        0xC5C5C5FF, // ink-3
         0x161616FF, // on-ink
+        0x6FB7E8FF, // accent
+        0x12212BFF, // on-accent
         0x337DABFF, // switch-on
         0x181818FF, // line
         0x303030FF, // line-strong
-        0x3FCF82FF, // live
+        0x71E499FF, // live
         0x001A0CFF, // live-soft
-        0xF0AA40FF, // transit
-        0x201300FF, // transit-soft
-        0xFF8B7EFF, // danger
-        0x280706FF, // danger-soft
+        0x65CFADFF, // live-dot
+        0xFFCA80FF, // transit
+        0x221201FF, // transit-soft
+        0xFFADAAFF, // danger
+        0x240913FF, // danger-soft
         0xB9A6FFFF, // private
         0x150E2AFF, // private-soft
         0x86A8FFFF, // focus
-        0x00000073, // scrim
+        0x03080E99, // scrim
         0x5CCF9EFF, // tone-1
         0x9AA7F5FF, // tone-2
         0xDF98D3FF, // tone-3
@@ -1586,19 +1863,28 @@ struct KQPalette: Equatable {
         0x05070AEB, // media-shade
         0x000000FF, // lock-top
         0x0D0D0DFF, // lock-bottom
+        0x101820FF, // call-ground
+        0x293846FF, // call-control
+        0xEAF6FCFF, // call-control-on
+        0x23313DFF, // call-tile
+        0x99CDF7FF, // call-speaking
+        0xF6F9FDFF, // call-ink
+        0xD6E2F1FF, // call-ink-2
+        0x9CDBCCFF, // call-mark
+        0xA5ECD2FF, // call-link
         0xC8C8C8FF, // ink-hover
         0xAEAEAEFF, // ink-pressed
         0xBBBBBBFF, // ink-badge
         0x2C7052FF, // live-cell
-        0x150E05FF, // transit-tray
+        0x190C00FF, // transit-tray
         0x123A55FF, // bubble-own
-        0xEAEAEAFF, // bubble-own-ink
+        0xF6F6F6FF, // bubble-own-ink
         0x96BCDBFF, // bubble-own-meta
         0xC0E5FFFF, // bubble-own-link
         0x122B3DFF, // bubble-own-plate
         0x144B6EFF, // bubble-own-selected
         0x20242AFF, // bubble-other
-        0xEAEAEAFF, // bubble-other-ink
+        0xF6F6F6FF, // bubble-other-ink
         0x929DAEFF, // bubble-other-meta
         0x81C9FBFF, // bubble-other-link
         0x14171BFF, // bubble-other-plate
@@ -1608,8 +1894,8 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
-        0x6FB7E8FF, // accent
         0x000000FF, // chat-ground
     ]
 }
@@ -1622,15 +1908,15 @@ enum KQDeriveTokens {
     static let step = 0.004
     /// The rounds of fitting every colour of `fitted` to its rules.
     static let rounds = 3
-    static let fitted: [KQColorRole] = [.ink, .ink2, .ink3, .onInk, .switchOn, .live, .transit, .danger, .`private`, .focus, .tone1, .tone2, .tone3, .tone4, .tone5, .tone6, .markSeen, .accent]
+    static let fitted: [KQColorRole] = [.ink, .ink2, .ink3, .onInk, .switchOn, .live, .transit, .danger, .`private`, .focus, .tone1, .tone2, .tone3, .tone4, .tone5, .tone6, .markSeen, .accent, .onAccent, .liveDot]
     /// The greys a neutral tint reaches, each with its weight of the tint's chroma.
-    static let neutralWeight: [(role: KQColorRole, weight: Double)] = [(.bg, 1.0), (.surface, 0.6), (.raised, 0.6), (.sunken, 1.0), (.selected, 1.0), (.line, 0.8), (.lineStrong, 0.7), (.servicePlate, 1.0), (.bubbleOther, 0.6), (.bubbleOtherPlate, 1.0), (.bubbleOtherSelected, 1.0), (.ink, 0.25), (.ink2, 0.45), (.ink3, 0.45), (.onInk, 0.25), (.switchOn, 0.3), (.inkHover, 0.25), (.inkPressed, 0.25), (.inkBadge, 0.25), (.lockTop, 0.5), (.lockBottom, 0.5)]
+    static let neutralWeight: [(role: KQColorRole, weight: Double)] = [(.bg, 1.0), (.surface, 0.6), (.raised, 0.6), (.sunken, 1.0), (.fieldFill, 1.0), (.selected, 1.0), (.line, 0.8), (.lineStrong, 0.7), (.servicePlate, 1.0), (.bubbleOther, 0.6), (.bubbleOtherPlate, 1.0), (.bubbleOtherSelected, 1.0), (.ink, 0.25), (.ink2, 0.45), (.ink3, 0.45), (.onInk, 0.25), (.switchOn, 0.3), (.inkHover, 0.25), (.inkPressed, 0.25), (.inkBadge, 0.25), (.lockTop, 0.5), (.lockBottom, 0.5)]
     /// The grounds of the black side and their lightness.
-    static let blackLightness: [(role: KQColorRole, lightness: Double)] = [(.bg, 0.0), (.surface, 0.0), (.raised, 0.14), (.sunken, 0.18), (.selected, 0.22), (.line, 0.21), (.lineStrong, 0.31), (.servicePlate, 0.16), (.bubbleOther, 0.2), (.bubbleOtherPlate, 0.13), (.bubbleOtherSelected, 0.27), (.lockTop, 0.0), (.lockBottom, 0.16), (.transitTray, 0.17), (.liveSoft, 0.19), (.transitSoft, 0.2), (.dangerSoft, 0.19), (.privateSoft, 0.19)]
+    static let blackLightness: [(role: KQColorRole, lightness: Double)] = [(.bg, 0.0), (.surface, 0.0), (.raised, 0.14), (.sunken, 0.18), (.fieldFill, 0.24), (.selected, 0.22), (.line, 0.21), (.lineStrong, 0.31), (.servicePlate, 0.16), (.bubbleOther, 0.2), (.bubbleOtherPlate, 0.13), (.bubbleOtherSelected, 0.27), (.lockTop, 0.0), (.lockBottom, 0.16), (.transitTray, 0.17), (.liveSoft, 0.19), (.transitSoft, 0.2), (.dangerSoft, 0.19), (.privateSoft, 0.19)]
     /// The own bubble an accent makes, on the light, dark and black side (KQVariant order).
     static let ownBubble: [(lightness: Double, chroma: KQDeriveChroma)] = [
-        (0.935, KQDeriveChroma(factor: 0.24, low: 0.015, high: 0.045)),
-        (0.33, KQDeriveChroma(factor: 0.35, low: 0.015, high: 0.065)),
+        (0.925, KQDeriveChroma(factor: 0.24, low: 0.015, high: 0.045)),
+        (0.38, KQDeriveChroma(factor: 0.35, low: 0.015, high: 0.065)),
         (0.27, KQDeriveChroma(factor: 0.35, low: 0.015, high: 0.065)),
     ]
     /// The seen mark an accent makes: its lightness on the light and the dark side, its chroma within these.
@@ -1654,19 +1940,23 @@ enum KQDeriveTokens {
 
     /// Every contrast rule, tokens.json "contrast" then derive.contrast: an ink, its grounds, its least ratio.
     static let rules: [(fg: KQColorRole, on: [KQColorRole], min: Double)] = [
-        (.ink, [.bg, .surface, .raised, .sunken, .selected], 7.0),
-        (.ink2, [.bg, .surface, .raised, .sunken, .selected], 4.5),
-        (.ink3, [.bg, .surface, .raised, .sunken, .selected], 4.5),
+        (.ink, [.bg, .surface, .raised, .sunken, .fieldFill, .selected], 7.0),
+        (.ink2, [.bg, .surface, .raised, .sunken, .fieldFill, .selected], 4.5),
+        (.ink3, [.bg, .surface, .raised, .sunken, .fieldFill, .selected], 4.5),
         (.onInk, [.ink], 7.0),
         (.onInk, [.inkHover, .inkPressed, .inkBadge], 4.5),
+        (.onAccent, [.accent], 4.5),
         (.ink, [.transitTray], 7.0),
         (.ink2, [.transitTray], 4.5),
         (.ink3, [.transitTray], 4.5),
         (.transit, [.transitTray], 4.5),
         (.live, [.bg, .surface, .raised, .liveSoft], 4.5),
         (.live, [.selected], 3.0),
+        (.liveDot, [.bg, .surface, .raised, .sunken, .selected], 3.0),
         (.transit, [.bg, .surface, .raised, .transitSoft], 4.5),
         (.danger, [.bg, .surface, .raised, .dangerSoft], 4.5),
+        (.ink, [.dangerSoft], 7.0),
+        (.ink2, [.dangerSoft], 4.5),
         (.`private`, [.bg, .surface, .raised, .privateSoft], 4.5),
         (.ink, [.privateSoft], 7.0),
         (.ink2, [.privateSoft], 4.5),
@@ -1701,9 +1991,17 @@ enum KQDeriveTokens {
         (.mediaSeen, [.mediaShade], 4.5),
         (.mediaTransit, [.mediaShade], 4.5),
         (.mediaDanger, [.mediaShade], 4.5),
+        (.mediaInk2, [.mediaShade, .fixedBlack], 4.5),
         (.switchOn, [.bg, .surface, .raised, .sunken], 3.0),
         (.fixedWhite, [.liveFill, .dangerFill, .mediaShade, .lockTop, .lockBottom, .switchOn], 4.5),
-        (.accent, [.bg, .surface, .raised, .sunken, .selected], 4.5),
+        (.fixedWhite, [.callGround, .callControl, .callTile], 4.5),
+        (.callGround, [.callControlOn], 4.5),
+        (.callSpeaking, [.callGround, .callTile], 3.0),
+        (.callInk, [.callGround, .callControl, .callTile], 4.5),
+        (.callInk2, [.callGround, .callTile], 4.5),
+        (.callLink, [.callGround, .callTile], 4.5),
+        (.callMark, [.callGround], 3.0),
+        (.accent, [.bg, .surface, .raised, .sunken, .fieldFill, .selected], 4.5),
     ]
 
     /// Every separation rule: a fill, what it stands apart from, the least distance, measured in colour alone
@@ -1743,8 +2041,8 @@ enum KQDeriveTokens {
     static let swatchSpecs: [(seed: KQSeed, light: (lightness: Double, chroma: Double),
                               dark: (lightness: Double, chroma: Double), hues: [Double])] = [
         (.accent, (0.55, 0.13), (0.55, 0.13), [5.0, 100.0, 130.0, 180.0, 205.0, 235.0, 320.0, 345.0]),
-        (.bubbleOwn, (0.925, 0.04), (0.32, 0.05), [70.0, 95.0, 120.0, 145.0, 170.0, 195.0, 220.0, 245.0, 265.0, 290.0, 315.0, 340.0]),
-        (.bubbleOther, (0.87, 0.025), (0.22, 0.03), [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0]),
+        (.bubbleOwn, (0.925, 0.04), (0.39, 0.05), [70.0, 95.0, 120.0, 145.0, 170.0, 195.0, 220.0, 245.0, 265.0, 290.0, 315.0, 340.0]),
+        (.bubbleOther, (0.87, 0.025), (0.31, 0.03), [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0]),
         (.ground, (0.965, 0.018), (0.15, 0.02), [0.0, 30.0, 60.0, 90.0, 120.0, 150.0, 180.0, 210.0, 240.0, 270.0, 300.0, 330.0]),
     ]
 
@@ -1758,30 +2056,30 @@ enum KQDeriveTokens {
         (.accent, 235.0, 0x007BABFF, 0x007BABFF),
         (.accent, 320.0, 0x9256A0FF, 0x9256A0FF),
         (.accent, 345.0, 0xA54F83FF, 0xA54F83FF),
-        (.bubbleOwn, 70.0, 0xF8E2CAFF, 0x432E14FF),
-        (.bubbleOwn, 95.0, 0xEEE7C9FF, 0x3B3212FF),
-        (.bubbleOwn, 120.0, 0xE2EBCDFF, 0x2F3718FF),
-        (.bubbleOwn, 145.0, 0xD6EED6FF, 0x223A23FF),
-        (.bubbleOwn, 170.0, 0xCDEFE2FF, 0x133B2FFF),
-        (.bubbleOwn, 195.0, 0xC9EFEEFF, 0x093B3BFF),
-        (.bubbleOwn, 220.0, 0xCAEDF9FF, 0x0E3944FF),
-        (.bubbleOwn, 245.0, 0xD2EAFFFF, 0x1B354BFF),
-        (.bubbleOwn, 265.0, 0xDBE6FFFF, 0x26324DFF),
-        (.bubbleOwn, 290.0, 0xE5E2FFFF, 0x322E4BFF),
-        (.bubbleOwn, 315.0, 0xF1DFF9FF, 0x3C2B44FF),
-        (.bubbleOwn, 340.0, 0xFADCEFFF, 0x44283BFF),
-        (.bubbleOther, 0.0, 0xE3CED3FF, 0x26151AFF),
-        (.bubbleOther, 30.0, 0xE4CFCBFF, 0x271512FF),
-        (.bubbleOther, 60.0, 0xE1D1C4FF, 0x25170CFF),
-        (.bubbleOther, 90.0, 0xDAD4C2FF, 0x201A09FF),
-        (.bubbleOther, 120.0, 0xD2D7C5FF, 0x191D0CFF),
-        (.bubbleOther, 150.0, 0xC9D9CCFF, 0x101F13FF),
-        (.bubbleOther, 180.0, 0xC4DAD5FF, 0x081F1BFF),
-        (.bubbleOther, 210.0, 0xC2D9DDFF, 0x071E22FF),
-        (.bubbleOther, 240.0, 0xC6D7E3FF, 0x0D1C27FF),
-        (.bubbleOther, 270.0, 0xCED4E5FF, 0x151A29FF),
-        (.bubbleOther, 300.0, 0xD6D1E3FF, 0x1D1727FF),
-        (.bubbleOther, 330.0, 0xDECFDCFF, 0x231521FF),
+        (.bubbleOwn, 70.0, 0xF8E2CAFF, 0x564026FF),
+        (.bubbleOwn, 95.0, 0xEEE7C9FF, 0x4D4525FF),
+        (.bubbleOwn, 120.0, 0xE2EBCDFF, 0x41492AFF),
+        (.bubbleOwn, 145.0, 0xD6EED6FF, 0x344C34FF),
+        (.bubbleOwn, 170.0, 0xCDEFE2FF, 0x274E41FF),
+        (.bubbleOwn, 195.0, 0xC9EFEEFF, 0x1F4D4DFF),
+        (.bubbleOwn, 220.0, 0xCAEDF9FF, 0x234B58FF),
+        (.bubbleOwn, 245.0, 0xD2EAFFFF, 0x2D485EFF),
+        (.bubbleOwn, 265.0, 0xDBE6FFFF, 0x384560FF),
+        (.bubbleOwn, 290.0, 0xE5E2FFFF, 0x44405EFF),
+        (.bubbleOwn, 315.0, 0xF1DFF9FF, 0x4F3D58FF),
+        (.bubbleOwn, 340.0, 0xFADCEFFF, 0x573A4DFF),
+        (.bubbleOther, 0.0, 0xE3CED3FF, 0x3D2A30FF),
+        (.bubbleOther, 30.0, 0xE4CFCBFF, 0x3E2B27FF),
+        (.bubbleOther, 60.0, 0xE1D1C4FF, 0x3C2D21FF),
+        (.bubbleOther, 90.0, 0xDAD4C2FF, 0x36301FFF),
+        (.bubbleOther, 120.0, 0xD2D7C5FF, 0x2E3321FF),
+        (.bubbleOther, 150.0, 0xC9D9CCFF, 0x253528FF),
+        (.bubbleOther, 180.0, 0xC4DAD5FF, 0x1F3531FF),
+        (.bubbleOther, 210.0, 0xC2D9DDFF, 0x1D3539FF),
+        (.bubbleOther, 240.0, 0xC6D7E3FF, 0x22323EFF),
+        (.bubbleOther, 270.0, 0xCED4E5FF, 0x2A3040FF),
+        (.bubbleOther, 300.0, 0xD6D1E3FF, 0x322D3DFF),
+        (.bubbleOther, 330.0, 0xDECFDCFF, 0x392B38FF),
         (.ground, 0.0, 0xFFEFF3FF, 0x12080BFF),
         (.ground, 30.0, 0xFFEFEDFF, 0x130807FF),
         (.ground, 60.0, 0xFDF1E8FF, 0x110904FF),
@@ -1877,13 +2175,39 @@ enum KQSpace {
     static let x8: CGFloat = 8
     static let x10: CGFloat = 10
     static let x12: CGFloat = 12
+    static let x14: CGFloat = 14
     static let x16: CGFloat = 16
     static let x20: CGFloat = 20
     static let x24: CGFloat = 24
+    static let x28: CGFloat = 28
     static let x32: CGFloat = 32
     static let x40: CGFloat = 40
     static let x48: CGFloat = 48
     static let x64: CGFloat = 64
+}
+
+/// The named insets of the redesign v2 (tokens.json spacing).
+enum KQSpacing {
+    static let page: CGFloat = 16
+    static let chat: CGFloat = 12
+    static let rowBlock: CGFloat = 10
+    static let rowInline: CGFloat = 14
+    static let rowGap: CGFloat = 12
+    static let bubbleBlock: CGFloat = 9
+    static let bubbleInline: CGFloat = 12
+    static let related: CGFloat = 4
+    static let between: CGFloat = 10
+    static let section: CGFloat = 16
+    static let card: CGFloat = 15
+    static let mediaGap: CGFloat = 3
+}
+
+/// Shares of a side or a column (tokens.json ratio): a tile's corner, a bubble's widest.
+enum KQRatio {
+    static let avatarCorner: CGFloat = 0.34
+    static let bubbleWidth: CGFloat = 0.94
+    static let callPortrait: CGFloat = 0.48
+    static let callPortraitCorner: CGFloat = 0.28
 }
 
 enum KQRadius {
@@ -1896,20 +2220,37 @@ enum KQRadius {
     static let bubble: CGFloat = 16
     static let bubbleInner: CGFloat = 6
     static let round: CGFloat = 999
+    static let tail: CGFloat = 4
+    static let cardPhone: CGFloat = 16
+    static let sheetPhone: CGFloat = 24
+    static let buttonAndroid: CGFloat = 24
+    static let buttonIos: CGFloat = 14
+    static let fieldAndroid: CGFloat = 18
+    static let fieldIos: CGFloat = 16
+    static let composer: CGFloat = 20
+    static let callTile: CGFloat = 18
+    static let queryIos: CGFloat = 13
+    static let queryAndroid: CGFloat = 25
+    static let tray: CGFloat = 16
+    static let heroDisc: CGFloat = 27
+    static let callSelf: CGFloat = 14
+    static let stripThumb: CGFloat = 11
+    static let fileGlyph: CGFloat = 12
 }
 
 enum KQStroke {
     static let hairline: CGFloat = 1
     static let strong: CGFloat = 1.5
     static let focus: CGFloat = 2
-    static let icon: CGFloat = 1.7
+    static let icon: CGFloat = 1.8
     static let mark: CGFloat = 1.4
+    static let rule: CGFloat = 3
 }
 
 enum KQSize {
     static let targetIos: CGFloat = 44
     static let targetAndroid: CGFloat = 48
-    static let rowPhone: CGFloat = 68
+    static let rowPhone: CGFloat = 77
     static let rowPhoneCompact: CGFloat = 56
     static let rowDesk: CGFloat = 56
     static let rowDeskCompact: CGFloat = 44
@@ -1918,7 +2259,10 @@ enum KQSize {
     static let bubbleMeasure: CGFloat = 520
     static let bubbleMin: CGFloat = 120
     static let icon: CGFloat = 20
-    static let tilePhone: CGFloat = 40
+    static let tilePhone: CGFloat = 48
+    static let tileHeader: CGFloat = 40
+    static let tileRow: CGFloat = 44
+    static let tileSender: CGFloat = 32
     static let tileDesk: CGFloat = 32
     static let tileCompact: CGFloat = 28
     static let control: CGFloat = 36
@@ -1935,6 +2279,11 @@ enum KQSize {
     static let switchWidth: CGFloat = 40
     static let switchHeight: CGFloat = 24
     static let switchKnob: CGFloat = 18
+    static let switchIosWidth: CGFloat = 41
+    static let switchAndroidWidth: CGFloat = 49
+    static let switchAndroidHeight: CGFloat = 29
+    static let switchAndroidKnob: CGFloat = 20
+    static let switchAndroidInset: CGFloat = 5
     static let pinCell: CGFloat = 52
     static let idField: CGFloat = 92
     static let composeMax: CGFloat = 132
@@ -1954,6 +2303,34 @@ enum KQSize {
     static let qrMax: CGFloat = 400
     static let themeCard: CGFloat = 104
     static let themeCardHeight: CGFloat = 80
+    static let presenceDot: CGFloat = 12
+    static let barAndroid: CGFloat = 64
+    static let barIos: CGFloat = 56
+    static let tabsAndroid: CGFloat = 68
+    static let tabsIos: CGFloat = 52
+    static let callButton: CGFloat = 60
+    static let callButtonIncoming: CGFloat = 64
+    static let callTop: CGFloat = 54
+    static let iconComposer: CGFloat = 22
+    static let voicePlay: CGFloat = 48
+    static let menuRow: CGFloat = 54
+    static let heroDisc: CGFloat = 88
+    static let iconBar: CGFloat = 22
+    static let pageButton: CGFloat = 50
+    static let pageField: CGFloat = 52
+    static let settingsRow: CGFloat = 48
+    static let heroTile: CGFloat = 54
+    static let stateBadge: CGFloat = 72
+    static let stripThumb: CGFloat = 57
+    static let fileGlyphWidth: CGFloat = 40
+    static let fileGlyphHeight: CGFloat = 44
+    static let pinDot: CGFloat = 14
+    static let pinKey: CGFloat = 54
+    static let callPortrait: CGFloat = 190
+    static let callDetail: CGFloat = 310
+    static let qrPage: CGFloat = 268
+    static let youAction: CGFloat = 76
+    static let signinPortrait: CGFloat = 88
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.
@@ -1970,8 +2347,18 @@ enum KQMotion {
     static let layout: TimeInterval = 0.28
     static let reveal: TimeInterval = 0.44
     static let stagger: TimeInterval = 0.09
+    static let press: TimeInterval = 0.09
+    static let delivery: TimeInterval = 0.13
+    static let recordCancel: TimeInterval = 0.14
+    static let back: TimeInterval = 0.16
+    static let theme: TimeInterval = 0.16
+    static let tray: TimeInterval = 0.18
+    static let open: TimeInterval = 0.21
+    static let sheet: TimeInterval = 0.22
     static let easeOut = UICubicTimingParameters(controlPoint1: CGPoint(x: 0.2, y: 0.8), controlPoint2: CGPoint(x: 0.2, y: 1))
     static let easeStandard = UICubicTimingParameters(controlPoint1: CGPoint(x: 0.4, y: 0), controlPoint2: CGPoint(x: 0.2, y: 1))
+    static let easeEnter = UICubicTimingParameters(controlPoint1: CGPoint(x: 0.2, y: 0), controlPoint2: CGPoint(x: 0, y: 1))
+    static let easeExit = UICubicTimingParameters(controlPoint1: CGPoint(x: 0.4, y: 0), controlPoint2: CGPoint(x: 1, y: 1))
 
     /// The duration to use right now: capped when the person asked the system to reduce motion.
     static func duration(_ value: TimeInterval) -> TimeInterval {
@@ -1987,6 +2374,19 @@ enum KQFontRole: CaseIterable {
     case caption
     case mono
     case monoEntry
+    case title
+    case button
+    case time
+    case navigation
+    case message
+    case callName
+    case callState
+    case trayTitle
+    case quoteTitle
+    case quoteText
+    case authorName
+    case quoteName
+    case sectionLabel
 }
 
 enum KQFont {
@@ -2000,13 +2400,26 @@ enum KQFont {
 
     private static func spec(_ role: KQFontRole) -> Spec {
         switch role {
-            case .display: return Spec(family: "text", weight: 600, size: 24, lineHeight: 30, style: .title2)
-            case .heading: return Spec(family: "text", weight: 600, size: 17, lineHeight: 22, style: .headline)
-            case .body: return Spec(family: "text", weight: 400, size: 16, lineHeight: 22, style: .body)
-            case .label: return Spec(family: "text", weight: 500, size: 14, lineHeight: 18, style: .subheadline)
-            case .caption: return Spec(family: "text", weight: 400, size: 12.5, lineHeight: 16, style: .caption1)
-            case .mono: return Spec(family: "mono", weight: 500, size: 12.5, lineHeight: 16, style: .caption1)
+            case .display: return Spec(family: "text", weight: 600, size: 28, lineHeight: 32.2, style: .title2)
+            case .heading: return Spec(family: "text", weight: 600, size: 17, lineHeight: 21.42, style: .headline)
+            case .body: return Spec(family: "text", weight: 400, size: 17, lineHeight: 22.95, style: .body)
+            case .label: return Spec(family: "text", weight: 500, size: 15, lineHeight: 20.4, style: .subheadline)
+            case .caption: return Spec(family: "text", weight: 400, size: 13, lineHeight: 17.94, style: .caption1)
+            case .mono: return Spec(family: "mono", weight: 500, size: 13, lineHeight: 19.5, style: .caption1)
             case .monoEntry: return Spec(family: "mono", weight: 400, size: 16, lineHeight: 22, style: .body)
+            case .title: return Spec(family: "text", weight: 600, size: 20, lineHeight: 24, style: .title3)
+            case .button: return Spec(family: "text", weight: 600, size: 16, lineHeight: 20.8, style: .callout)
+            case .time: return Spec(family: "text", weight: 400, size: 12, lineHeight: 15.6, style: .caption1)
+            case .navigation: return Spec(family: "text", weight: 500, size: 11, lineHeight: 14.3, style: .caption2)
+            case .message: return Spec(family: "text", weight: 400, size: 16, lineHeight: 21.44, style: .body)
+            case .callName: return Spec(family: "text", weight: 600, size: 28, lineHeight: 32.48, style: .title1)
+            case .callState: return Spec(family: "text", weight: 400, size: 18, lineHeight: 24.3, style: .title3)
+            case .trayTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteText: return Spec(family: "text", weight: 400, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .authorName: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteName: return Spec(family: "text", weight: 500, size: 13, lineHeight: 17.55, style: .footnote)
+            case .sectionLabel: return Spec(family: "text", weight: 500, size: 14, lineHeight: 18.9, style: .subheadline)
         }
     }
 
@@ -2264,9 +2677,9 @@ enum KQTypeScaleTokens {
     static let lineRelaxed: CGFloat = 1.5
     static let heavier: [Int: Int] = [400: 500, 500: 600, 600: 600]
     /// The row phone: row-phone and its lines (body, label).
-    static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (68, [(points: 16, line: 22), (points: 14, line: 18)])
+    static let rowPhone: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (77, [(points: 17, line: 22.95), (points: 15, line: 20.4)])
     /// The row phone-compact: row-phone-compact and its lines (body, label).
-    static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 16, line: 22), (points: 14, line: 18)])
+    static let rowPhoneCompact: (height: CGFloat, lines: [(points: CGFloat, line: CGFloat)]) = (56, [(points: 17, line: 22.95), (points: 15, line: 20.4)])
 }
 
 /// What a client asks for (tokens.json "use-role", design/DESIGN.md "Type uses"): a role of the phone at a
@@ -2292,28 +2705,40 @@ enum KQTypeUse: CaseIterable {
     case settingsTitle
     case settingsExplanation
     case inAppBand
+    case dayMark
+    case personName
+    case personRole
+    case fileName
+    case counter
+    case reactionCount
 
     var role: KQFontRole {
         switch self {
-        case .messageText: return .body
-        case .composer: return .body
-        case .authorName: return .label
-        case .quoteName: return .label
+        case .messageText: return .message
+        case .composer: return .message
+        case .authorName: return .authorName
+        case .quoteName: return .quoteName
         case .quoteText: return .caption
         case .forwardLine: return .label
-        case .messageMeta: return .caption
+        case .messageMeta: return .time
         case .serviceLine: return .caption
-        case .chatTitle: return .body
+        case .chatTitle: return .heading
         case .conversationHeader: return .heading
         case .listSecondary: return .label
         case .presence: return .caption
-        case .screenTitle: return .display
+        case .screenTitle: return .title
         case .sectionHead: return .heading
-        case .button: return .label
+        case .button: return .button
         case .menuItem: return .body
         case .settingsTitle: return .body
         case .settingsExplanation: return .label
         case .inAppBand: return .label
+        case .dayMark: return .time
+        case .personName: return .body
+        case .personRole: return .caption
+        case .fileName: return .label
+        case .counter: return .time
+        case .reactionCount: return .caption
         }
     }
 
@@ -2322,7 +2747,7 @@ enum KQTypeUse: CaseIterable {
         case .messageText: return 400
         case .composer: return 400
         case .authorName: return 600
-        case .quoteName: return 600
+        case .quoteName: return 500
         case .quoteText: return 400
         case .forwardLine: return 500
         case .messageMeta: return 400
@@ -2333,11 +2758,17 @@ enum KQTypeUse: CaseIterable {
         case .presence: return 400
         case .screenTitle: return 600
         case .sectionHead: return 600
-        case .button: return 500
+        case .button: return 600
         case .menuItem: return 400
         case .settingsTitle: return 400
         case .settingsExplanation: return 400
         case .inAppBand: return 500
+        case .dayMark: return 500
+        case .personName: return 500
+        case .personRole: return 500
+        case .fileName: return 600
+        case .counter: return 600
+        case .reactionCount: return 600
         }
     }
 
@@ -2363,6 +2794,12 @@ enum KQTypeUse: CaseIterable {
         case .settingsTitle: return false
         case .settingsExplanation: return false
         case .inAppBand: return false
+        case .dayMark: return false
+        case .personName: return false
+        case .personRole: return false
+        case .fileName: return true
+        case .counter: return false
+        case .reactionCount: return true
         }
     }
 }

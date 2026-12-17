@@ -131,13 +131,15 @@ struct AirBubbleCorners: Hashable {
         self.init(topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius)
     }
 
-    /// The corners of a bubble: round at `KQRadius.bubble`, at most half its height; the two on its author's side that
-    /// face a neighbour of the run take `KQRadius.bubbleInner`, so a run reads as one shape that opens and closes round.
+    /// The corners of a bubble: round at `KQRadius.bubble`, at most half its height. On its author's side the
+    /// corners that face a neighbour of the run take `KQRadius.tail`, and so does the bottom one of the last bubble
+    /// of a run and of a bubble alone, so a run ends pointing at its author (redesign v2, design/DESIGN.md Bubbles;
+    /// no tail is drawn). A service line and a large emoji have no shape of their own here.
     static func of(side: AirBubbleSide, place: AirBubbleRunPlace, rightToLeft: Bool, height: CGFloat) -> AirBubbleCorners {
         let round = min(KQRadius.bubble, max(0, height) / 2)
-        let inner = min(KQRadius.bubbleInner, round)
-        let top = place.joinsAbove ? inner : round
-        let bottom = place.joinsBelow ? inner : round
+        let tail = min(KQRadius.tail, round)
+        let top = place.joinsAbove ? tail : round
+        let bottom = tail
         if side.standsAtRight(rightToLeft: rightToLeft) {
             return AirBubbleCorners(topLeft: round, topRight: top, bottomLeft: round, bottomRight: bottom)
         }
@@ -172,16 +174,33 @@ struct AirBubbleCorners: Hashable {
 
 // MARK: - Room
 
+/// KHANDAQ (17.12.2026): a jump of the log to one of its rows (Show in chat, a search hit, a message to go to).
+enum AirLogJump {
+    /// Puts the row at `indexPath` in the middle of `tableView` again when the animated scroll left it out of sight:
+    /// the scroll went by the estimated heights of the rows it had not laid out, which are measured now. A row the
+    /// log no longer has, or one in sight, is left as it is.
+    static func settle(_ tableView: UITableView, on indexPath: IndexPath) {
+        guard indexPath.section < tableView.numberOfSections,
+              indexPath.row < tableView.numberOfRows(inSection: indexPath.section),
+              !(tableView.indexPathsForVisibleRows ?? []).contains(indexPath) else {
+            return
+        }
+        tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
+        tableView.layoutIfNeeded()
+    }
+}
+
 /// The paddings and the gaps of the bubbles.
 enum AirBubbleMetrics {
     /// From the sides of a bubble to what it holds.
     static let paddingX: CGFloat = KQSpace.x12
-    /// From the top and the bottom of a bubble to what it holds.
-    static let paddingY: CGFloat = KQSpace.x8
-    /// Between two bubbles of one run.
-    static let gapInRun: CGFloat = KQSpace.x2
-    /// Between two runs, and around a day, the unread mark and a service line.
-    static let gapBetweenRuns: CGFloat = KQSpace.x8
+    /// From the top and the bottom of a bubble to what it holds (redesign v2: `spacing.bubble-block`, it was 8).
+    static let paddingY: CGFloat = KQSpacing.bubbleBlock
+    /// Between two bubbles of one run (redesign v2: `spacing.related`, it was 2).
+    static let gapInRun: CGFloat = KQSpacing.related
+    /// Between two runs, and around a day, the unread mark and a service line (redesign v2: `spacing.between`, it
+    /// was 8).
+    static let gapBetweenRuns: CGFloat = KQSpacing.between
     /// From a bubble to its reactions.
     static let reactionsGap: CGFloat = KQSpace.x4
     /// Under the name.
@@ -196,14 +215,20 @@ enum AirBubbleMetrics {
     /// From the bottom and the end edge of a picture to the plate of its meta, and from its top and start edge to the
     /// length of a video.
     static let mediaInset: CGFloat = KQSpace.x6
-    /// Between two service lines one after another.
-    static let gapBetweenLines: CGFloat = KQSpace.x2
-    /// The share of the column a bubble takes at most.
-    static let widestShare: CGFloat = 0.8
+    /// Between two service lines one after another (redesign v2: `spacing.related`, it was 2).
+    static let gapBetweenLines: CGFloat = KQSpacing.related
+    /// The share of the column a bubble takes at most (redesign v2: `ratio.bubble-width`, it was 0.8).
+    static let widestShare: CGFloat = KQRatio.bubbleWidth
+    /// The height the log guesses for a row it has not laid out yet: a one-line text at the default size, its line
+    /// (about 20), the padding above and below it and half the gap between runs on each side (20 + 2 x 9 + 2 x 5; the
+    /// old shell's 44 was 20 + 2 x 8 + 2 x 4). Far from the rows' heights, a jump to the newest message by its offset
+    /// lands where the rows laid out on the way push it, short of that message.
+    static let estimatedRowHeight: CGFloat = 20 + 2 * paddingY + gapBetweenRuns
 
-    /// From a bubble to the edge of its column.
+    /// From a bubble to the edge of its column: on a phone `spacing.chat` (redesign v2, main 17.12.2026: the kit's 12,
+    /// it was 8), on a tablet 16.
     static func margin(tablet: Bool) -> CGFloat {
-        return tablet ? KQSpace.x16 : KQSpace.x8
+        return tablet ? KQSpace.x16 : KQSpacing.chat
     }
 
     /// The room a row keeps above and below its bubble: half of the gap to the next one.
@@ -218,14 +243,17 @@ enum AirBubbleMetrics {
         return UIFontMetrics(forTextStyle: .body).scaledValue(for: KQSize.bubbleMeasure, compatibleWith: traits)
     }
 
-    /// The widest bubble of a column `column` wide: 0.8 of it, at most the measure; the whole column between its
-    /// margins at the accessibility text sizes.
+    /// The widest bubble of a column `column` wide: `widestShare` of the column between its margins (the kit's
+    /// `.log .bubble { max-width: 94% }` inside the log's padding, as Android's AirBubbleWidth), rounded down, at most
+    /// the measure; the whole column between its margins at the accessibility text sizes. The share is taken in
+    /// thousandths, as Android's integer one, so a product that is whole is not floored a point short.
     static func widestBubble(column: CGFloat, margin: CGFloat, category: UIContentSizeCategory) -> CGFloat {
         let between = max(0, column - 2 * margin)
         if category.isAccessibilityCategory {
             return between
         }
-        return min(between, min((column * widestShare).rounded(.down), measure(category).rounded(.down)))
+        let perMille = (widestShare * 1000).rounded()
+        return min((between * perMille / 1000).rounded(.down), measure(category).rounded(.down))
     }
 
     /// The column of a log `width` wide: the whole of it, at any width (inbox #138, owner 04.12.2026), so on an
@@ -257,7 +285,7 @@ struct AirBubbleRow: Equatable {
         columnWidth = column.width
         margin = AirBubbleMetrics.margin(tablet: tablet)
         // At the accessibility text sizes the bubble takes the whole column, and the name in it says whose it is.
-        tileColumn = hasTile && side == .other && !category.isAccessibilityCategory ? KQSize.tileCompact + KQSpace.x8 : 0
+        tileColumn = hasTile && side == .other && !category.isAccessibilityCategory ? KQSize.tileSender + KQSpace.x8 : 0
         let widestBubble = AirBubbleMetrics.widestBubble(column: column.width, margin: margin, category: category)
         widest = min(widestBubble, max(0, column.width - 2 * margin - tileColumn))
     }
@@ -272,7 +300,7 @@ struct AirBubbleRow: Equatable {
 
     /// The left edge of the author's tile.
     var tileX: CGFloat {
-        return rightToLeft ? columnX + columnWidth - margin - KQSize.tileCompact : columnX + margin
+        return rightToLeft ? columnX + columnWidth - margin - KQSize.tileSender : columnX + margin
     }
 }
 
@@ -283,6 +311,17 @@ struct AirBubbleBodySize: Equatable {
     var size: CGSize
     /// How wide its lowest line is: the meta stands beside it.
     var lastLine: CGFloat
+    /// A line of the body the meta ends where it has the room, nil for none (redesign v2, as Android's
+    /// AirEntryMetaLayout.setMetaAnchor): a file's head, whose time stands at the end of the line of its name.
+    var metaLine: AirBubbleMetaLine? = nil
+}
+
+/// A line inside a body that its meta may end, as the meta ends the last line of a text.
+struct AirBubbleMetaLine: Equatable {
+    /// From the body's start edge to the end of the line's words.
+    var end: CGFloat
+    /// From the top of the body to the line's baseline: the meta's baseline stands on it.
+    var baseline: CGFloat
 }
 
 /// The size of each part of a bubble, nil for a part it does not have. The text's holds the meta: the room for it ends
@@ -299,6 +338,8 @@ struct AirBubbleParts: Equatable {
     var text: CGSize?
     /// The meta where no text holds it: beside a body, or over a picture with nothing under it.
     var meta: CGSize?
+    /// From the top of the meta to its baseline, for the line of a body it ends (AirBubbleBodySize.metaLine).
+    var metaBaseline: CGFloat?
 }
 
 /// Where the parts of a bubble stand in it, and its size.
@@ -340,8 +381,16 @@ struct AirBubbleLayout: Equatable {
         }
         else {
             if let meta = free {
-                let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
-                words = max(words, beside.map { $0 <= widest - 2 * paddingX ? $0 : ceil(meta.width) } ?? ceil(meta.width))
+                let room = widest - 2 * paddingX
+                // On the line the body names when the widest bubble has the room for it, the bubble growing for it.
+                if let onLine = (parts.body?.metaLine).map({ $0.end + AirBubbleMetrics.metaGap + ceil(meta.width) }),
+                   onLine <= room {
+                    words = max(words, onLine)
+                }
+                else {
+                    let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
+                    words = max(words, beside.map { $0 <= room ? $0 : ceil(meta.width) } ?? ceil(meta.width))
+                }
             }
             width = min(ceil(words) + 2 * paddingX, widest)
         }
@@ -412,7 +461,15 @@ struct AirBubbleLayout: Equatable {
             }
             else {
                 let x = rightToLeft ? paddingX : max(paddingX, width - paddingX - metaWidth)
-                if let body = body, let lastLine = parts.body?.lastLine, lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
+                if let body = body, let line = parts.body?.metaLine,
+                   line.end + AirBubbleMetrics.metaGap + metaWidth <= inner {
+                    // At the end of the line the body names, its baseline on the line's, never above the body.
+                    let top = max(body.minY, body.minY + line.baseline - (parts.metaBaseline ?? size.height))
+                    meta = CGRect(x: x, y: top, width: metaWidth, height: size.height)
+                    y = max(body.maxY, top + size.height)
+                }
+                else if let body = body, let lastLine = parts.body?.lastLine,
+                        lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
                     // Level with the bottom of the body; a body shorter than the meta is the one that moves.
                     let lower = max(0, size.height - body.height)
                     self.body = body.offsetBy(dx: 0, dy: lower)

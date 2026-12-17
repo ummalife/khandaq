@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">nonaktif</string>
     <string name="air_call_flip">Balik</string>
     <string name="air_call_flip_camera">Balik kamera</string>
+    <string name="air_call_minimize">Perkecil</string>
+    <string name="air_call_in_call">Dalam panggilan</string>
+    <string name="air_call_return">Kembali</string>
+    <string name="air_call_duration">Durasi %1$s</string>
+    <string name="air_call_back_to_chat">Kembali ke chat</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">aktif</string>
     <string name="air_call_camera_off">nonaktif</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Koneksi langsung</string>
     <string name="air_call_line_relay">Lewat relay</string>
     <string name="air_call_line_none">Saat ini tidak ada koneksi</string>
+    <string name="air_call_outgoing">Panggilan keluar</string>
+    <string name="air_calls_empty">Belum ada panggilan</string>
+    <string name="air_call_new">Panggilan baru</string>
+    <string name="air_group_video_stop_name">Hentikan video grup</string>
+    <string name="air_group_video_next">Video berikutnya</string>
+    <string name="air_group_video_quality">Kualitas video</string>
+    <string name="air_group_video_quality_high">tinggi</string>
+    <string name="air_group_video_quality_low">rendah</string>
+    <string name="air_conference_volume">Volume</string>
 </resources>

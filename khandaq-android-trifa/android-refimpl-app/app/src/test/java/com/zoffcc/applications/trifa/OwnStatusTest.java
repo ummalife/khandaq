@@ -82,7 +82,7 @@ public class OwnStatusTest
     public void my_profile_shows_the_row_under_the_status_line_and_tox_gets_the_status_at_its_start()
     {
         final String page = java("AirYouScreen.java");
-        assertTrue(page.contains("statusCard(pad16), AirScreenKit.plateOf(context, ownStatusRow));"));
+        assertTrue(page.contains("statusRow, AirScreenKit.plateOf(context, ownStatusRow));"));
         assertTrue(page.contains("ownStatusRow.setOnClickListener(v -> actions.chooseStatus());"));
         assertTrue(body(page, "void bindOwnStatus(final int status)").contains("OwnStatus.words(status)"));
 
@@ -105,7 +105,7 @@ public class OwnStatusTest
         final String settings = java("SettingsTabFragment.java");
         assertTrue(settings.contains("OwnStatus.setBusySound(prefs, checked)"));
         assertTrue(settings.contains(
-                "AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound)"));
+                "AirScreenKit.plateOf(context, sound, busySound)"));
         final String sounds = java("KhandaqSounds.java");
         assertEquals(2, sounds.split("busyQuiet\\(OwnStatus\\.silencesMessages\\(context\\)\\)", -1).length - 1);
     }

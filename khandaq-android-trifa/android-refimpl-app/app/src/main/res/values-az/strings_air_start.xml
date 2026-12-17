@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Addım %1$d / %2$d</string>
     <string name="air_first_name_title">Sizə necə müraciət edək</string>
+    <string name="air_first_new_profile">Yeni profil</string>
     <string name="air_first_name_body">Bu adı yalnız əlavə etdiyiniz insanlar görəcək.</string>
     <string name="air_first_name_placeholder">Ad</string>
     <string name="air_first_name_first">Əvvəlcə ad yazın.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profili yaratmaq alınmadı. Yenidən cəhd edin.</string>
     <string name="air_first_id_title">ID-niz hazırdır</string>
     <string name="air_first_id_body">ID-nizi yazmaq istədiyiniz insanlara göndərin və ya onlara QR kodu göstərin.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Sizə göndərilən linki yapışdırın: daxil olan kimi açılacaq.</string>
     <string name="air_first_share">Paylaş</string>
     <string name="air_first_add_person">İlk şəxsi əlavə et</string>
     <string name="air_field_show_password">Parolu göstər</string>

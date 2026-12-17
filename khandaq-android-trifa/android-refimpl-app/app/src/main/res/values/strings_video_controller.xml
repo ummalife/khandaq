@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- KHANDAQ (redesign v2, C05 video): between the position and the length of a video in its play bar, as the kit
+         writes "0:14 / 0:38"; the same in every language, not read by TalkBack. -->
+    <string name="kq_video_time_separator" translatable="false">/</string>
+</resources>

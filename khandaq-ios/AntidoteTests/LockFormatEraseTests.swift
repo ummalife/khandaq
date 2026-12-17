@@ -449,6 +449,38 @@ final class LockFormatEraseTests: XCTestCase {
         XCTAssertEqual(button.title(for: .normal), String(localized: "air_lock_forgot_password"))
     }
 
+    /// KHANDAQ (redesign v2, C01 `pin`): the kit's pad: pill keys of 100 x 54 in their order whatever the language,
+    /// Delete as a glyph key that still says its word, and dots that fill for each digit, in the action colour in a
+    /// sheet and white on the lock.
+    func testThePadHasTheKitsPillKeysAndDots() throws {
+        for lock in [false, true] {
+            let controller = EnterPinController(theme: ThemeAppearance.resolvedTheme(), state: .setPin, lock: lock,
+                                                format: LockVault.formatFour)
+            controller.loadViewIfNeeded()
+            controller.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            controller.view.layoutIfNeeded()
+            let views = controller.view.formatEraseViews
+            let keys = views.compactMap { $0 as? AirPinKey }
+            XCTAssertEqual(keys.map { $0.digit }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0])
+            for key in keys {
+                XCTAssertEqual(key.bounds.size, AirPinKey.keySize, "key \(key.digit)")
+                XCTAssertEqual(key.layer.cornerRadius, AirPinKey.keySize.height / 2)
+            }
+            let delete = try XCTUnwrap(views.compactMap { $0 as? UIButton }.first { $0.accessibilityIdentifier == "air.pin.delete" })
+            XCTAssertEqual(delete.accessibilityLabel, String(localized: "pin_delete"))
+            XCTAssertNil(delete.title(for: .normal))
+            XCTAssertNotNil(delete.image(for: .normal))
+
+            let cells = views.compactMap { $0 as? AirPinCell }
+            XCTAssertEqual(cells.count, 4)
+            controller.pinInputView(PinInputView(pinLength: 4, ground: .sheet), numericButtonPressed: 1)
+            let fill = lock ? KQColor.fixedWhite : KQColor.accent
+            let dots = cells.map { $0.subviews.first?.backgroundColor?.resolvedColor(with: controller.traitCollection) }
+            XCTAssertEqual(dots.first, fill.resolvedColor(with: controller.traitCollection))
+            XCTAssertEqual(dots.last, UIColor.clear.resolvedColor(with: controller.traitCollection))
+        }
+    }
+
     // MARK: The profile's password at Forgot PIN
 
     /// The profile's password is tried on the one counter, as Android's attemptPassword and the desktop's: a wrong one

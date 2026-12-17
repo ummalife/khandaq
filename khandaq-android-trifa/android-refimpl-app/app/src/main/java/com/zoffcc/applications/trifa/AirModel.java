@@ -31,16 +31,19 @@ final class AirModel
     enum Filter
     {
         ALL("all"),
+        /** KHANDAQ (CNT-14, docs/DESIGN-chatlist-online-filter.md): the people online now, no groups. */
+        ONLINE("online"),
         REQUESTS("requests"),
         TRANSIT("transit"),
         FAVORITES("favorites");
 
         /**
          * The pills, in the order they stand on screen. KHANDAQ (0.2.65, tester feedback): everything has a pill of
-         * its own, first; without it the list a swipe or a second tap led to was a folder nobody could see.
+         * its own, first; without it the list a swipe or a second tap led to was a folder nobody could see. KHANDAQ
+         * (CNT-14, redesign v2): All, Online, In transit, Requests, Favorites, as the kit and every client.
          */
         static final List<Filter> PILLS = Collections.unmodifiableList(
-                java.util.Arrays.asList(ALL, REQUESTS, TRANSIT, FAVORITES));
+                java.util.Arrays.asList(ALL, ONLINE, TRANSIT, REQUESTS, FAVORITES));
 
         /** Order for the sideways swipe on the list: the pills from left to right. */
         static final List<Filter> SWIPE_ORDER = PILLS;
@@ -414,6 +417,18 @@ final class AirModel
         HINT
     }
 
+    /**
+     * KHANDAQ (redesign v2, C02): what a preview names when it names a photo, a video or a voice note by its kind
+     * (docs/PARITY.md MSG-26); the row draws the kind's glyph before the words, as the kit's list does.
+     */
+    enum PreviewMedia
+    {
+        NONE,
+        PHOTO,
+        VIDEO,
+        VOICE
+    }
+
     /** One row of the list: a conversation, or a contact who has no conversation yet. */
     static final class Entry
     {
@@ -424,6 +439,13 @@ final class AirModel
         final Reach reach;
         final String preview;
         final PreviewStyle previewStyle;
+        /**
+         * KHANDAQ (redesign v2, C02): who wrote the message a group's row shows, "" for our own and for any other row;
+         * {@link #preview} is then the message alone, and the row draws the name strong before it.
+         */
+        final String previewAuthor;
+        /** KHANDAQ (redesign v2, C02): the kind {@link #preview} names, drawn as its glyph. */
+        final PreviewMedia previewMedia;
         /** Null when the last message is not ours. */
         final Delivery lastDelivery;
         final String timeText;
@@ -461,6 +483,11 @@ final class AirModel
         final int reactionCount;
         final String reactionEmoji;
         final int mentionCount;
+        /**
+         * KHANDAQ (redesign v2, C02): the chat is muted now (ChatMute, its muted_until): the row shows the kit's bell
+         * off after its preview; its marks stay as they are (docs/DESIGN-chatlist-badges.md §3, f8).
+         */
+        final boolean muted;
 
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
@@ -477,21 +504,26 @@ final class AirModel
               final long activity, final int transitCount, final int unreadCount, final boolean isFavorite,
               final String photoKey, final int tone, final boolean pinned)
         {
-            this(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity, transitCount,
-                 unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0, "", 0);
+            this(id, kind, title, reach, preview, "", PreviewMedia.NONE, previewStyle, lastDelivery, timeText,
+                 activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0,
+                 "", 0, false);
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
-                      final String preview, final PreviewStyle previewStyle, final Delivery lastDelivery,
+                      final String preview, final String previewAuthor, final PreviewMedia previewMedia,
+                      final PreviewStyle previewStyle, final Delivery lastDelivery,
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
                       final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
-                      final int reactionCount, final String reactionEmoji, final int mentionCount)
+                      final int reactionCount, final String reactionEmoji, final int mentionCount,
+                      final boolean muted)
         {
             this.id = id;
             this.kind = kind;
             this.title = title == null ? "" : title;
             this.reach = reach;
             this.preview = preview == null ? "" : preview;
+            this.previewAuthor = previewAuthor == null ? "" : previewAuthor;
+            this.previewMedia = previewMedia == null ? PreviewMedia.NONE : previewMedia;
             this.previewStyle = previewStyle;
             this.lastDelivery = lastDelivery;
             this.timeText = timeText == null ? "" : timeText;
@@ -506,6 +538,7 @@ final class AirModel
             this.reactionCount = Math.max(0, reactionCount);
             this.reactionEmoji = (this.reactionCount > 0 && reactionEmoji != null) ? reactionEmoji : "";
             this.mentionCount = Math.max(0, mentionCount);
+            this.muted = muted;
         }
 
         /**
@@ -518,9 +551,26 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, rank, reactionCount, reactionEmoji,
-                             mentionCount);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, rank,
+                             reactionCount, reactionEmoji, mentionCount, muted);
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C02): the same row with the parts of its preview drawn apart: {@code author}, who wrote
+         * the group's message {@link #preview} holds alone ("" for none), and the kind of media it names.
+         */
+        Entry withPreview(final String author, final PreviewMedia media)
+        {
+            final String shownAuthor = author == null ? "" : author;
+            final PreviewMedia shownMedia = media == null ? PreviewMedia.NONE : media;
+            if (shownAuthor.equals(previewAuthor) && shownMedia == previewMedia)
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
@@ -533,9 +583,21 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactions, emoji,
-                             mentions);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactions, emoji, mentions, muted);
+        }
+
+        /** KHANDAQ (redesign v2, C02): the same row, muted now or not (ChatMute.isMuted of its muted_until). */
+        Entry withMuted(final boolean mutedNow)
+        {
+            if (mutedNow == muted)
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount, mutedNow);
         }
 
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
@@ -560,6 +622,18 @@ final class AirModel
         boolean pinMarkShows()
         {
             return showsPin() && unreadCount == 0 && reactionCount == 0 && mentionCount == 0;
+        }
+
+        /**
+         * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3, redesign v2): the online dot on the row's tile: a
+         * person (a conversation, or a contact without one) whose link is up, straight or through a relay. The reach
+         * of a row is already as known with our own node ({@link #known}), so none shows while our node is not online;
+         * never on a group, Khandaq Community, Saved Messages or a request not answered yet.
+         */
+        boolean presenceDot()
+        {
+            return (kind == EntryKind.DIRECT || kind == EntryKind.CONTACT)
+                   && (reach.kind == Reach.Kind.DIRECT || reach.kind == Reach.Kind.RELAY);
         }
 
         SectionKind section()
@@ -600,9 +674,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, shown, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
-                             reactionEmoji, mentionCount);
+            return new Entry(id, kind, title, shown, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         @Override
@@ -621,18 +695,19 @@ final class AirModel
                    && unreadCount == that.unreadCount && isFavorite == that.isFavorite && tone == that.tone
                    && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
                    && reach.equals(that.reach) && preview.equals(that.preview)
+                   && previewAuthor.equals(that.previewAuthor) && previewMedia == that.previewMedia
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
                    && reactionCount == that.reactionCount && mentionCount == that.mentionCount
-                   && reactionEmoji.equals(that.reactionEmoji);
+                   && reactionEmoji.equals(that.reactionEmoji) && muted == that.muted;
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                                transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
-                                reactionEmoji, mentionCount);
+            return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle,
+                                lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey,
+                                tone, pinRank, reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         @Override
@@ -742,15 +817,30 @@ final class AirModel
         final String title;
         final String snippet;
         final String timeText;
+        /** KHANDAQ (redesign v2, C02): who wrote a group's message, "" for our own and a person's (the kit's row). */
+        final String author;
 
         MessageHit(final String id, final String chatId, final String title, final String snippet,
                    final String timeText)
+        {
+            this(id, chatId, title, snippet, timeText, "");
+        }
+
+        private MessageHit(final String id, final String chatId, final String title, final String snippet,
+                           final String timeText, final String author)
         {
             this.id = id;
             this.chatId = chatId;
             this.title = title == null ? "" : title;
             this.snippet = snippet == null ? "" : snippet;
             this.timeText = timeText == null ? "" : timeText;
+            this.author = author == null ? "" : author;
+        }
+
+        /** The same hit written by {@code who} ("" for none). */
+        MessageHit by(final String who)
+        {
+            return new MessageHit(id, chatId, title, snippet, timeText, who);
         }
 
         @Override
@@ -766,13 +856,13 @@ final class AirModel
             }
             final MessageHit that = (MessageHit) other;
             return id.equals(that.id) && chatId.equals(that.chatId) && title.equals(that.title)
-                   && snippet.equals(that.snippet) && timeText.equals(that.timeText);
+                   && snippet.equals(that.snippet) && timeText.equals(that.timeText) && author.equals(that.author);
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, chatId, title, snippet, timeText);
+            return Objects.hash(id, chatId, title, snippet, timeText, author);
         }
     }
 
@@ -893,7 +983,14 @@ final class AirModel
         NO_REQUESTS,
         NO_TRANSIT,
         /** Nothing starred: only saved messages. */
-        NO_FAVORITES
+        NO_FAVORITES,
+        /** KHANDAQ (CNT-14): our node is online and no person is. */
+        NO_ONLINE,
+        /**
+         * KHANDAQ (CNT-14): under Online while our node is not online: nobody's presence is known, so the list says
+         * the state of our node, never "Nobody online".
+         */
+        PRESENCE_UNKNOWN
     }
 
     /** The numbers on the pills, counted over everything whatever the filter or the query. */
@@ -1065,7 +1162,7 @@ final class AirModel
             final List<Entry> visible = new ArrayList<>();
             for (final Entry entry : entries)
             {
-                if (!matches(entry, filter))
+                if (!matches(entry, filter, ownNode))
                 {
                     continue;
                 }
@@ -1124,14 +1221,20 @@ final class AirModel
                 }
             }
 
-            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching);
+            final EmptyState state = emptyState(sections, entries, visible, requests, filter, searching, byPresence);
             return new Snapshot(sections, counts, state);
         }
 
-        static boolean matches(final Entry entry, final Filter filter)
+        /**
+         * KHANDAQ (CNT-14): Online keeps exactly the rows whose tile carries the online dot ({@link
+         * Entry#presenceDot}), and none while our own node is not online.
+         */
+        static boolean matches(final Entry entry, final Filter filter, final NetworkState ownNode)
         {
             switch (filter)
             {
+                case ONLINE:
+                    return (ownNode == null || ownNode.isOnline()) && entry.presenceDot();
                 case REQUESTS:
                     return entry.reach.kind == Reach.Kind.PENDING;
                 case TRANSIT:
@@ -1216,7 +1319,7 @@ final class AirModel
 
         private static EmptyState emptyState(final List<Section> sections, final List<Entry> entries,
                                              final List<Entry> visible, final List<Request> requests,
-                                             final Filter filter, final boolean searching)
+                                             final Filter filter, final boolean searching, final boolean byPresence)
         {
             if (searching)
             {
@@ -1225,6 +1328,12 @@ final class AirModel
 
             switch (filter)
             {
+                case ONLINE:
+                    if (!sections.isEmpty())
+                    {
+                        return null;
+                    }
+                    return byPresence ? EmptyState.NO_ONLINE : EmptyState.PRESENCE_UNKNOWN;
                 case REQUESTS:
                     return sections.isEmpty() ? EmptyState.NO_REQUESTS : null;
                 case TRANSIT:
@@ -1550,6 +1659,12 @@ final class AirModel
             grouped.append(head, i, Math.min(i + 4, head.length()));
         }
         return grouped.toString();
+    }
+
+    /** What a tap on the pill {@code tapped} shows while {@code shown} shows: the pill that shows goes back to All. */
+    static Filter afterTap(final Filter shown, final Filter tapped)
+    {
+        return shown == tapped ? Filter.ALL : tapped;
     }
 
     /** Index of {@code filter} in {@link Filter#SWIPE_ORDER} moved by {@code step}, or null at either end. */

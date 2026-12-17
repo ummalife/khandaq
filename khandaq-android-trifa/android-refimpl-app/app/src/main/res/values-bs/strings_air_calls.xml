@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">isključeno</string>
     <string name="air_call_flip">Okreni</string>
     <string name="air_call_flip_camera">Okreni kameru</string>
+    <string name="air_call_minimize">Smanji</string>
+    <string name="air_call_in_call">U pozivu</string>
+    <string name="air_call_return">Vrati se</string>
+    <string name="air_call_duration">Trajanje %1$s</string>
+    <string name="air_call_back_to_chat">Nazad na razgovor</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">uključeno</string>
     <string name="air_call_camera_off">isključeno</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Direktna veza</string>
     <string name="air_call_line_relay">Preko releja</string>
     <string name="air_call_line_none">Trenutno nema veze</string>
+    <string name="air_call_outgoing">Odlazni poziv</string>
+    <string name="air_calls_empty">Još nema poziva</string>
+    <string name="air_call_new">Novi poziv</string>
+    <string name="air_group_video_stop_name">Zaustavi grupni video</string>
+    <string name="air_group_video_next">Sljedeći video</string>
+    <string name="air_group_video_quality">Kvalitet videa</string>
+    <string name="air_group_video_quality_high">visok</string>
+    <string name="air_group_video_quality_low">nizak</string>
+    <string name="air_conference_volume">Jačina zvuka</string>
 </resources>

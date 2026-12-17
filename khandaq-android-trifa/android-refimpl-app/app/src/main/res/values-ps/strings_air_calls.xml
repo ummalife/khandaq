@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">بند</string>
     <string name="air_call_flip">اړول</string>
     <string name="air_call_flip_camera">کمره اړول</string>
+    <string name="air_call_minimize">کوچنی کول</string>
+    <string name="air_call_in_call">په زنګ کې</string>
+    <string name="air_call_return">بېرته</string>
+    <string name="air_call_duration">موده %1$s</string>
+    <string name="air_call_back_to_chat">چټ ته بېرته</string>
     <string name="air_call_camera">کمره</string>
     <string name="air_call_camera_on">فعال</string>
     <string name="air_call_camera_off">بند</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">مستقیم نښلون</string>
     <string name="air_call_line_relay">د رېلې له لارې</string>
     <string name="air_call_line_none">همدا اوس نښلون نشته</string>
+    <string name="air_call_outgoing">وتونکی زنګ</string>
+    <string name="air_calls_empty">تر اوسه زنګونه نشته</string>
+    <string name="air_call_new">نوی زنګ</string>
+    <string name="air_group_video_stop_name">ګروپي ویډیو درول</string>
+    <string name="air_group_video_next">بله ویډیو</string>
+    <string name="air_group_video_quality">د ویډیو کیفیت</string>
+    <string name="air_group_video_quality_high">لوړ</string>
+    <string name="air_group_video_quality_low">ټیټ</string>
+    <string name="air_conference_volume">د غږ کچه</string>
 </resources>

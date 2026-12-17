@@ -45,6 +45,7 @@
     <string name="air_you_page_title">ملفي الشخصي</string>
     <string name="air_you_qr_title">رمز QR الخاص بي</string>
     <string name="air_you_qr_scan">امسح الرمز لإضافتي</string>
+    <string name="air_you_qr_bigger">تكبير</string>
     <string name="air_you_qr_opens">يفتح الرمز بملء الشاشة</string>
     <string name="air_you_more">المزيد</string>
     <string name="air_you_edit_name">تعديل الاسم</string>
@@ -58,6 +59,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">لا اتصال عبر هذا الإنترنت</string>
     <string name="air_filter_all">الكل</string>
+    <string name="air_filter_online">متصل</string>
     <string name="air_filter_requests">الطلبات</string>
     <string name="air_filter_transit">في الطريق</string>
     <string name="air_section_live">متصلون الآن</string>
@@ -117,6 +119,8 @@
     <string name="air_empty_no_transit_body">تتجمع هنا الرسائل التي تنتظر أن يتصل صاحبها.</string>
     <string name="air_empty_no_favorites_title">المفضلة فارغة</string>
     <string name="air_empty_no_favorites_body">ضع علامة على محادثة من قائمتها وستظهر هنا.</string>
+    <string name="air_empty_no_online_title">لا أحد متصل</string>
+    <string name="air_empty_no_online_body">تظهر هنا جهات الاتصال ما دامت متصلة.</string>
     <string name="air_empty_show_all">عرض كل المحادثات</string>
     <string name="air_request_declined">تم رفض الطلب</string>
     <string name="air_undo">تراجع</string>
@@ -239,6 +243,8 @@
     <string name="air_dossier_rename">إعادة تسمية</string>
     <string name="air_dossier_rename_title">اللقب</string>
     <string name="air_dossier_files_title">الملفات</string>
+    <string name="air_dossier_page_title">الملف الشخصي</string>
+    <string name="air_chat_call">اتصال</string>
     <string name="air_dossier_files">المرفقات</string>
     <string name="air_dossier_block">حظر</string>
     <string name="air_dossier_block_title_format">حظر %1$s؟</string>
@@ -733,6 +739,8 @@
     <string name="air_chat_unpin">إلغاء التثبيت</string>
     <string name="air_chat_pin_limit">يمكنك تثبيت %1$d محادثات كحد أقصى</string>
     <string name="air_row_pinned">مثبّتة</string>
+    <string name="air_row_muted">مكتوم</string>
+    <string name="air_search_close">إغلاق</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">إجراءات الرسالة</string>
     <string name="air_msg_copy_text">نسخ النص</string>
@@ -740,6 +748,8 @@
     <string name="air_msg_copy_photo">نسخ الصورة</string>
     <string name="air_msg_translate">ترجمة</string>
     <string name="air_msg_forward">إعادة توجيه</string>
+    <string name="air_msg_save_to_saved">حفظ في «الرسائل المحفوظة»</string>
+    <string name="air_msg_saved_to_saved">تم الحفظ في «الرسائل المحفوظة»</string>
     <string name="air_msg_select">تحديد</string>
     <string name="air_msg_pinned_title">رسالة مثبتة</string>
     <string name="air_msg_pinned_count_format">رسالة مثبتة %1$d من %2$d</string>
@@ -769,4 +779,17 @@
     <string name="air_badge_next_mention">الإشارة التالية، %1$d</string>
     <string name="air_badge_next_reaction">التفاعل التالي، %1$d</string>
     <string name="air_badge_mark_all_read">تعليم الكل كمقروء</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">الانضمام إلى مجموعة</string>
+    <string name="air_join_key_placeholder">مفتاح من 64 حرفًا</string>
+    <string name="air_join_key_hint">مفتاح المجموعة موجود في ملفها: اطلب من أحد الأعضاء أن ينقر «نسخ» هناك أو أن يعرض رمز QR.</string>
+    <string name="air_join_key_partial_format">%1$d من 64 حرفًا</string>
+    <string name="air_join_key_not_key">هذا ليس مفتاح مجموعة: المفتاح 64 حرفًا من الأرقام والحروف من A إلى F.</string>
+    <string name="air_join_key_person">هذا معرّف شخص وليس مفتاح مجموعة. يُضاف الشخص من «جهة اتصال جديدة».</string>
+    <string name="air_join_key_member">أنت في هذه المجموعة بالفعل.</string>
+    <string name="air_join_open_group">فتح المجموعة</string>
+    <string name="air_join_password_placeholder">إن عيّنها المؤسس</string>
+    <string name="air_join_password_note">اتركه فارغًا إن لم تكن للمجموعة كلمة مرور.</string>
+    <string name="air_join_how">يُعثر على المجموعة حين يكون أحد أعضائها متصلًا. وإن كان بينهم أحد جهات اتصالك، يطلب منه Khandaq أن يرسل إليك دعوة.</string>
+    <string name="air_join_why_key">مفتاح المجموعة أولًا</string>
 </resources>

@@ -693,7 +693,8 @@ final class AirMessageCell: UITableViewCell {
     }
 }
 
-/// A section heading with its count: "Online now 3". The count rolls when it changes.
+/// A section heading with its count: "Online now 3". The count rolls when it changes. KHANDAQ (redesign v2): the
+/// heading in the kit's section label (section-label, 14 at 500).
 final class AirSectionHeaderView: UITableViewHeaderFooterView {
     static let reuseIdentifier = "AirSectionHeaderView"
 
@@ -708,7 +709,7 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
         ground.backgroundColor = KQColor.surface
         backgroundView = ground
 
-        titleLabel.font = KQFont.font(.label)
+        titleLabel.font = KQFont.font(.sectionLabel)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = KQColor.ink3
 

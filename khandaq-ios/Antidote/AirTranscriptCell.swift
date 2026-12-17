@@ -35,7 +35,7 @@ enum AirEntryMetrics {
     /// text takes the whole width and the name over the first entry of the run says who wrote it.
     static func authorTileColumn(_ tile: AirAuthorTile?,
                                  category: UIContentSizeCategory = UIApplication.shared.preferredContentSizeCategory) -> CGFloat {
-        return tile != nil && !category.isAccessibilityCategory ? KQSize.tileCompact + KQSpace.x8 : 0
+        return tile != nil && !category.isAccessibilityCategory ? KQSize.tileSender + KQSpace.x8 : 0
     }
 
     /// Puts the author on its label: two lines at most, as a role in a group can make it long; at the
@@ -360,7 +360,7 @@ struct AirAuthorTile {
 /// passes it by: every entry says who wrote it, and the name over the first entry of the run is the member's
 /// button.
 final class AirAuthorTileView: UIView {
-    private let tile = AirTileView(side: KQSize.tileCompact)
+    private let tile = AirTileView(side: KQSize.tileSender)
     private let tap = UITapGestureRecognizer()
     private var onTap: ((UIView) -> Void)?
     /// What the tile shows while it shows.

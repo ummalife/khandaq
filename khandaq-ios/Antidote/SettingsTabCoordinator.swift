@@ -33,8 +33,15 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     fileprivate var backupPlace: AirBackupPlaceDelegate?
     /// KHANDAQ (task 18, I4): the sheets behind Settings > Privacy > Lock, while it is open.
     fileprivate var lockFlow: AirLockSettingsFlow?
+    /// KHANDAQ (redesign v2, C11 `settings`): My profile as the profile card opens it, on this tab's stack, so that Back
+    /// comes back to Settings; the session answers what it asks (Log out, Delete, a new name or photo).
+    fileprivate lazy var profileCoordinator: ProfileTabCoordinator = {
+        let coordinator = ProfileTabCoordinator(theme: theme, toxManager: toxManager, navigationController: navigationController)
+        coordinator.delegate = sessionCoordinator
+        return coordinator
+    }()
 
-    /// `navigationController`: on the phone the stack is shared with the Air screen at its root.
+    /// `navigationController`: on the phone the stack of the tab Settings, its main screen at the root.
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
         self.submanagerObjects = submanagerObjects
         self.toxManager = toxManager
@@ -51,11 +58,10 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
         pushStoredScreen(from: options)
     }
 
-    /// The phone has no tabs: Settings open above the Air screen in the shared stack, and a rebuilt
-    /// stack (a language change) comes back with the screen that asked for it.
+    /// KHANDAQ (redesign v2, the tabs): Settings is a tab, its main screen the root of its stack (startWithOptions):
+    /// it comes back to it, and a rebuilt stack (a language change) with the screen that asked for it.
     func pushSettings(options: CoordinatorOptions?, animated: Bool) {
-        navigationController.popToRootViewController(animated: false)
-        navigationController.pushViewController(makeMainController(), animated: animated)
+        navigationController.popToRootViewController(animated: animated)
         pushStoredScreen(from: options)
     }
 
@@ -84,7 +90,8 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
 
 private extension SettingsTabCoordinator {
     func makeMainController() -> SettingsMainController {
-        let controller = SettingsMainController(theme: theme, submanagerObjects: submanagerObjects)
+        let controller = SettingsMainController(theme: theme, submanagerObjects: submanagerObjects,
+                                                submanagerUser: toxManager.user)
         controller.delegate = self
         return controller
     }
@@ -126,8 +133,20 @@ private extension SettingsTabCoordinator {
 }
 
 extension SettingsTabCoordinator: SettingsMainControllerDelegate {
+    func settingsMainControllerShowProfile(_ controller: SettingsMainController) {
+        profileCoordinator.pushProfile(animated: true)
+    }
+
+    func settingsMainControllerShowNetworkState(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirNetworkController(theme: theme), animated: true)
+    }
+
     func settingsMainControllerShowAppearance(_ controller: SettingsMainController) {
         navigationController.pushViewController(AirAppearanceController(), animated: true)
+    }
+
+    func settingsMainControllerShowLanguage(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirLanguageController(), animated: true)
     }
 
     func settingsMainControllerShowNotifications(_ controller: SettingsMainController) {

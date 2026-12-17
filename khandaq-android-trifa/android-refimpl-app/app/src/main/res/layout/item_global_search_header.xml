@@ -8,5 +8,5 @@
     android:paddingEnd="16dp"
     android:paddingTop="14dp"
     android:paddingBottom="6dp"
-    android:textSize="15sp"
+    android:textAppearance="@style/TextAppearance.KQ.Section.Label"
     android:textColor="?android:attr/textColorSecondary" />

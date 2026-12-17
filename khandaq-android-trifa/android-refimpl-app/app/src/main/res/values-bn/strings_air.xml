@@ -43,6 +43,7 @@
     <string name="air_you_page_title">আমার প্রোফাইল</string>
     <string name="air_you_qr_title">আমার QR কোড</string>
     <string name="air_you_qr_scan">আমাকে যোগ করতে স্ক্যান করুন</string>
+    <string name="air_you_qr_bigger">বড় করুন</string>
     <string name="air_you_qr_opens">কোডটি পুরো স্ক্রিনে খোলে</string>
     <string name="air_you_more">আরও</string>
     <string name="air_you_edit_name">নাম সম্পাদনা করুন</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">নেটওয়ার্ক নেই: মেসেজ অপেক্ষা করছে</string>
     <string name="air_net_restricted">এই ইন্টারনেট দিয়ে সংযোগ হচ্ছে না</string>
     <string name="air_filter_all">সব</string>
+    <string name="air_filter_online">অনলাইন</string>
     <string name="air_filter_requests">অনুরোধ</string>
     <string name="air_filter_transit">পথে</string>
     <string name="air_section_live">এখন অনলাইনে</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">কারও অনলাইনে আসার অপেক্ষায় থাকা মেসেজ এখানে জমা হয়।</string>
     <string name="air_empty_no_favorites_title">এখনো কোনো প্রিয় নেই</string>
     <string name="air_empty_no_favorites_body">কোনো চ্যাটের মেনু থেকে সেটিকে চিহ্নিত করুন, তা এখানে দেখা যাবে।</string>
+    <string name="air_empty_no_online_title">কেউ অনলাইনে নেই</string>
+    <string name="air_empty_no_online_body">কন্টাক্টরা যতক্ষণ অনলাইনে থাকে, ততক্ষণ এখানে দেখা যায়।</string>
     <string name="air_empty_show_all">সব চ্যাট দেখান</string>
     <string name="air_request_declined">অনুরোধ প্রত্যাখ্যান করা হয়েছে</string>
     <string name="air_undo">পূর্বাবস্থায় ফেরান</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">নাম বদলান</string>
     <string name="air_dossier_rename_title">ডাকনাম</string>
     <string name="air_dossier_files_title">ফাইল</string>
+    <string name="air_dossier_page_title">কন্টাক্টের প্রোফাইল</string>
+    <string name="air_chat_call">কল করুন</string>
     <string name="air_dossier_files">অ্যাটাচমেন্ট</string>
     <string name="air_dossier_block">ব্লক করুন</string>
     <string name="air_dossier_block_title_format">%1$s-কে ব্লক করবেন?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">আনপিন করুন</string>
     <string name="air_chat_pin_limit">সর্বোচ্চ %1$dটি চ্যাট পিন করতে পারবেন</string>
     <string name="air_row_pinned">পিন করা</string>
+    <string name="air_row_muted">মিউট করা</string>
+    <string name="air_search_close">বন্ধ করুন</string>
     <string name="air_msg_menu_title">মেসেজের অপশন</string>
     <string name="air_msg_copy_text">লেখা কপি করুন</string>
     <string name="air_msg_copy_link">লিংক কপি করুন</string>
     <string name="air_msg_copy_photo">ছবি কপি করুন</string>
     <string name="air_msg_translate">অনুবাদ করুন</string>
     <string name="air_msg_forward">ফরওয়ার্ড করুন</string>
+    <string name="air_msg_save_to_saved">“সংরক্ষিত মেসেজ”-এ সেভ করুন</string>
+    <string name="air_msg_saved_to_saved">“সংরক্ষিত মেসেজ”-এ সেভ হয়েছে</string>
     <string name="air_msg_select">নির্বাচন করুন</string>
     <string name="air_msg_pinned_title">পিন করা মেসেজ</string>
     <string name="air_msg_pinned_count_format">পিন করা মেসেজ %1$d/%2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">পরের উল্লেখ, %1$d</string>
     <string name="air_badge_next_reaction">পরের প্রতিক্রিয়া, %1$d</string>
     <string name="air_badge_mark_all_read">সব পড়া হয়েছে হিসেবে চিহ্নিত করুন</string>
+    <string name="air_join_title">গ্রুপে যোগ দিন</string>
+    <string name="air_join_key_placeholder">64 অক্ষরের একটি গ্রুপ-কি</string>
+    <string name="air_join_key_hint">গ্রুপ-কি গ্রুপের তথ্য প্যানেলে থাকে: কোনো সদস্যকে সেখানে “কপি করুন” ট্যাপ করতে বা QR কোড দেখাতে বলুন।</string>
+    <string name="air_join_key_partial_format">64টির মধ্যে %1$dটি অক্ষর</string>
+    <string name="air_join_key_not_key">এটি গ্রুপ-কি নয়: কি-তে 64টি অক্ষর থাকে, সংখ্যা ও A থেকে F পর্যন্ত বর্ণ।</string>
+    <string name="air_join_key_person">এটি কোনো ব্যক্তির ID, গ্রুপ-কি নয়। ব্যক্তিকে যোগ করা হয় “নতুন কন্টাক্ট” দিয়ে।</string>
+    <string name="air_join_key_member">আপনি আগে থেকেই এই গ্রুপে আছেন।</string>
+    <string name="air_join_open_group">গ্রুপ খুলুন</string>
+    <string name="air_join_password_placeholder">প্রতিষ্ঠাতা সেট করে থাকলে</string>
+    <string name="air_join_password_note">গ্রুপের পাসওয়ার্ড না থাকলে খালি রাখুন।</string>
+    <string name="air_join_how">গ্রুপের কোনো সদস্য অনলাইনে এলেই গ্রুপটি পাওয়া যাবে। তাঁদের মধ্যে আপনার কোনো কন্টাক্ট থাকলে Khandaq তাঁকে আপনাকে আমন্ত্রণ পাঠাতে বলবে।</string>
+    <string name="air_join_why_key">আগে গ্রুপ-কি</string>
 </resources>

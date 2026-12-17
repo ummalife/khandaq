@@ -70,7 +70,8 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
     }
 
     /// A file on the way keeps Pause and Cancel side by side, alone, with a reply and in a cell that showed a reply
-    /// before: a quote kept hidden in the body left them laid out at a stale width, Cancel at the far end.
+    /// before: a quote kept hidden in the body left them laid out at a stale width, Cancel at the far end. KHANDAQ
+    /// (redesign v2, C05 files): they are the kit's glyph buttons now, 8 apart.
     func testPauseAndCancelStaySideBySideWithAndWithoutAReply() throws {
         let reused = ChatIncomingFileCell()
         for (cell, replies) in [(ChatIncomingFileCell(), [false]), (ChatIncomingFileCell(), [true]), (reused, [true, false])] {
@@ -89,7 +90,7 @@ class ChatIncomingFileCellSnapshotTest: CellSnapshotTest {
             let pauseFits = pause.sizeThatFits(CGSize(width: 200, height: 200)).width
             XCTAssertEqual(pause.bounds.width, pauseFits, accuracy: 0.5, "Pause hugs its word: \(what)")
             let gap = cancel.convert(cancel.bounds, to: cell).minX - pause.convert(pause.bounds, to: cell).maxX
-            XCTAssertEqual(gap, KQSpace.x16, accuracy: 0.5, "Cancel follows Pause: \(what)")
+            XCTAssertEqual(gap, KQSpace.x8, accuracy: 0.5, "Cancel follows Pause: \(what)")
             XCTAssertEqual(cancel.convert(cancel.bounds, to: cell).midY, pause.convert(pause.bounds, to: cell).midY, accuracy: 0.5,
                            "Cancel is beside Pause: \(what)")
         }

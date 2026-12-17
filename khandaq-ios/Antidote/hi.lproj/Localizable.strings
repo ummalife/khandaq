@@ -85,6 +85,7 @@
 "voice_recording_pause" = "रिकॉर्डिंग रोकें";
 
 "voice_recording_resume" = "रिकॉर्डिंग जारी रखें";
+"voice_recording_lock" = "लॉक करें";
 
 "voice_recording_slide_hint" = "‹ रद्द करें   ⌃ लॉक करें";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "बंद करें";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "कैमरा किसी QR कोड की ओर करें";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "भेजी जा रही फ़ाइल:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "हाँ, वीडियो शुरू करें";
 
-"group_video_join_decline" = "नहीं";
-
 "group_live_video_stream_unknown_peer" = "अज्ञात";
 
 "group_live_media_not_connected" = "ग्रुप कनेक्ट नहीं है। ग्रुप के ऑनलाइन होने तक रुकें, फिर कोशिश करें।";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "वॉइस";
 
 "attachments_empty" = "यहाँ अभी कुछ नहीं है";
+"chat_gallery_tab_media" = "फ़ोटो और वीडियो";
+"chat_gallery_tab_voice" = "वॉइस मैसेज";
+"chat_gallery_read_failed" = "अटैचमेंट पढ़े नहीं जा सके।";
+"chat_gallery_show_in_chat" = "चैट में दिखाएँ";
 
 "attachments_not_downloaded" = "यह फ़ाइल अभी डाउनलोड नहीं हुई है।";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "अभी कोई पसंदीदा नहीं";
 
 "air_empty_no_favorites_body" = "किसी चैट को उसके मेन्यू में मार्क करें, वह यहाँ दिखेगी।";
+"air_empty_no_online_title" = "कोई ऑनलाइन नहीं है";
+"air_empty_no_online_body" = "संपर्क जब तक ऑनलाइन रहते हैं, यहाँ दिखते हैं।";
 
 "air_empty_show_all" = "सारी चैट दिखाएँ";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "इस चैट की हिस्ट्री साफ़ करें?";
 
 "air_dossier_clear_history_message" = "मैसेज और उनकी फ़ाइलें सिर्फ़ इस डिवाइस से हटेंगी; सामने वाले के पास उनकी कॉपी रहेगी।";
+"air_dossier_page_title" = "संपर्क की प्रोफ़ाइल";
 
 "air_group_settings" = "ग्रुप सेटिंग्स";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "आने वाली कॉल";
 
+"air_call_outgoing" = "आउटगोइंग कॉल";
+
+"air_calls_empty" = "अभी कोई कॉल नहीं";
+"air_call_new" = "नई कॉल";
+
 "air_call_ended" = "कॉल ख़त्म हुई";
 
 "air_call_line_direct" = "सीधा कनेक्शन";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "वीडियो के साथ";
 
 "air_call_end" = "ख़त्म करें";
+"air_call_minimize" = "छोटा करें";
+"air_group_video_stop_name" = "ग्रुप वीडियो रोकें";
+"air_group_video_next" = "अगला वीडियो";
 
 "air_call_mic" = "माइक्रोफ़ोन";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "आपका ID तैयार है";
 
 "air_first_id_body" = "जिन लोगों को आप लिखना चाहते हैं, उन्हें अपना ID भेजें, या उन्हें QR कोड दिखाएँ।";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "शेयर करें";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "सिर्फ़ पढ़ने के लिए";
 
 "air_forward_files_away" = "जो फ़ाइलें अभी इस डिवाइस पर नहीं हैं, उन्हें फ़ॉरवर्ड नहीं किया जा सकता";
+
+"air_msg_save_to_saved" = "“सेव किए गए मैसेज” में सेव करें";
+
+"air_msg_saved_to_saved" = "“सेव किए गए मैसेज” में सेव हो गया";
+"air_file_save" = "फ़ोन पर सेव करें";
+"air_file_export_title" = "फ़ोन पर एक कॉपी सेव करें?";
+"air_file_export_message" = "यह कॉपी Khandaq के बाहर रखी जाती है और एन्क्रिप्टेड नहीं होती।";
+"air_file_export_action" = "सेव करें";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "अपना पासवर्ड डालें";

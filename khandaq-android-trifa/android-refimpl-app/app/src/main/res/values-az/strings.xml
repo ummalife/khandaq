@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Videonuz və səsiniz bu qrupdakı hər kəsə göndərilsin?</string>
     <string name="group_video_join_confirm">Bəli, videonu başlat</string>
     <string name="group_video_join_failed">Qrup videosunu başlatmaq alınmadı</string>
-    <string name="group_video_join_decline">Xeyr</string>
     <string name="call_start_failed">Zəngi başlatmaq alınmadı.</string>
     <string name="call_log_failed">Zəng alınmadı</string>
     <string name="add_group_activity_add">Qrup yarat</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Şikayət et</string>
     <string name="delete_for_me">Yalnız məndə sil</string>
     <string name="delete_for_everyone">Hər kəsdə sil</string>
+    <string name="air_delete_message_question">Bu mesaj silinsin?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d mesaj silinsin?</item>
+        <item quantity="other">%1$d mesaj silinsin?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">E-poçt tətbiqini başlatmaq alınmadı</string>
     <string name="MainActivity_no_email_app_found">E-poçt tətbiqi tapılmadı</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Səsli mesajı göndər</string>
     <string name="voice_recording_pause">Yazıya fasilə ver</string>
     <string name="voice_recording_resume">Yazını davam etdir</string>
+    <string name="voice_recording_lock">Kilidlə</string>
     <string name="voice_recording_too_short">Çox qısadır. Daha uzun basılı saxlayın və ya əllərsiz yazmaq üçün yuxarı sürüşdürün.</string>
     <string name="message_list_open_friend_profile">Kontaktın profilini aç</string>
     <string name="group_open_group_info">Qrup haqqında məlumatı aç</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fayl</string>
-    <string name="attach_option_title">Əlavə et</string>
     <string name="attach_option_gallery">Qalereya</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

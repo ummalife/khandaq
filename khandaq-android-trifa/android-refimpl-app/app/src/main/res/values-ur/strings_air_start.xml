@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">%2$d میں سے مرحلہ %1$d</string>
     <string name="air_first_name_title">ہم آپ کو کیا کہہ کر پکاریں</string>
+    <string name="air_first_new_profile">نئی پروفائل</string>
     <string name="air_first_name_body">یہ نام صرف وہ لوگ دیکھیں گے جنہیں آپ شامل کریں گے۔</string>
     <string name="air_first_name_placeholder">نام</string>
     <string name="air_first_name_first">پہلے نام لکھیں۔</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">پروفائل نہیں بنا۔ دوبارہ کوشش کریں۔</string>
     <string name="air_first_id_title">آپ کی ID تیار ہے</string>
     <string name="air_first_id_body">اپنی ID ان لوگوں کو بھیجیں جنہیں آپ لکھنا چاہتے ہیں، یا انہیں QR کوڈ دکھائیں۔</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">آپ کو بھیجا گیا لنک پیسٹ کریں: آپ کے اندر آتے ہی یہ کھل جائے گا۔</string>
     <string name="air_first_share">شیئر کریں</string>
     <string name="air_first_add_person">پہلا شخص شامل کریں</string>
     <string name="air_field_show_password">پاس ورڈ دکھائیں</string>

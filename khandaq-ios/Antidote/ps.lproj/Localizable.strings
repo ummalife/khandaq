@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ثبت ودروئ";
 
 "voice_recording_resume" = "ثبت ته دوام ورکړئ";
+"voice_recording_lock" = "قلف کړئ";
 
 "voice_recording_slide_hint" = "‹ لغوه   ⌃ قلف";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "بندول";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "کمره د QR کوډ پر لور ونیسئ";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "وتونکی فایل:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "هو، ویډیو پیل کړئ";
 
-"group_video_join_decline" = "نه";
-
 "group_live_video_stream_unknown_peer" = "نامعلوم";
 
 "group_live_media_not_connected" = "ګروپ نه دی نښلول شوی. انتظار وکړئ تر څو ګروپ آنلاین شي، بیا هڅه وکړئ.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "غږیز";
 
 "attachments_empty" = "دلته تر اوسه هېڅ نشته";
+"chat_gallery_tab_media" = "انځورونه او ویډیوګانې";
+"chat_gallery_tab_voice" = "غږیز پیغامونه";
+"chat_gallery_read_failed" = "ضمیمې ونه لوستل شوې.";
+"chat_gallery_show_in_chat" = "په چټ کې ښودل";
 
 "attachments_not_downloaded" = "دا فایل تر اوسه نه دی ډاونلوډ شوی.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "تر اوسه خوښې نشته";
 
 "air_empty_no_favorites_body" = "چټ د هغه په مینو کې نښه کړئ، او دلته به وي.";
+"air_empty_no_online_title" = "هېڅوک آنلاین نه دي";
+"air_empty_no_online_body" = "اړیکې تر هغه وخته دلته ښکاري چې آنلاین وي.";
 
 "air_empty_show_all" = "ټول چټونه ښودل";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "د دې چټ تاریخچه پاکه شي؟";
 
 "air_dossier_clear_history_message" = "پیغامونه او د هغوی فایلونه یوازې له دې وسیلې لرې کېږي؛ بل کس خپل ساتي.";
+"air_dossier_page_title" = "د اړیکې پروفایل";
 
 "air_group_settings" = "د ګروپ ترتیبات";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "راتلونکی زنګ";
 
+"air_call_outgoing" = "وتونکی زنګ";
+
+"air_calls_empty" = "تر اوسه زنګونه نشته";
+"air_call_new" = "نوی زنګ";
+
 "air_call_ended" = "زنګ پای ته ورسېد";
 
 "air_call_line_direct" = "مستقیم نښلون";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "له ویډیو سره";
 
 "air_call_end" = "پای";
+"air_call_minimize" = "کوچنی کول";
+"air_group_video_stop_name" = "ګروپي ویډیو درول";
+"air_group_video_next" = "بله ویډیو";
 
 "air_call_mic" = "مایکروفون";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ستاسو ID چمتو دی";
 
 "air_first_id_body" = "خپل ID هغو خلکو ته ولېږئ چې غواړئ ورته ولیکئ، یا هغوی ته QR کوډ وښیئ.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "شریکول";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "یوازې لوستل";
 
 "air_forward_files_away" = "هغه فایلونه چې لا په دې وسیله کې نه دي، وړاندې نشي لېږل کېدای";
+
+"air_msg_save_to_saved" = "«ساتل شوي پیغامونه» ته خوندي کړئ";
+
+"air_msg_saved_to_saved" = "«ساتل شوي پیغامونه» ته خوندي شو";
+"air_file_save" = "په تلیفون کې خوندي کول";
+"air_file_export_title" = "یوه کاپي په تلیفون کې خوندي شي؟";
+"air_file_export_message" = "کاپي له Khandaq بهر ساتل کېږي او کوډ شوې نه ده.";
+"air_file_export_action" = "خوندي کول";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "خپل پاسورډ ولیکئ";

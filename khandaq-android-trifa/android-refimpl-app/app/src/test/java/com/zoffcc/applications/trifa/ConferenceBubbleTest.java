@@ -33,6 +33,29 @@ public class ConferenceBubbleTest
         ground("conference_service_line", "kqServicePlate", "kqBubbleOtherSelected");
     }
 
+    /**
+     * Redesign v2 (C06-group): the radii of the shell (AirBubbles), 16 outside and the tail corner (4) at the author's
+     * bottom corner, a bubble alone: the end corner for ours, the start corner for theirs, mirrored right to left;
+     * a service line stays round.
+     */
+    @Test
+    public void ours_and_theirs_have_the_tail_corner_at_their_authors_bottom_corner()
+    {
+        tail("drawable/conference_bubble_own", "bottomRightRadius");
+        tail("drawable-ldrtl/conference_bubble_own", "bottomLeftRadius");
+        tail("drawable/conference_bubble_other", "bottomLeftRadius");
+        tail("drawable-ldrtl/conference_bubble_other", "bottomRightRadius");
+        assertEquals(3, BubbleTokens.read("src/main/res/drawable/conference_service_line.xml")
+                                    .split("<corners android:radius=\"@dimen/kq_radius_bubble\" />", -1).length);
+    }
+
+    private static void tail(final String name, final String corner)
+    {
+        final String xml = BubbleTokens.read("src/main/res/" + name + ".xml");
+        assertEquals(name, 3, xml.split("android:" + corner + "=\"@dimen/kq_radius_tail\"", -1).length);
+        assertEquals(name, 7, xml.split("Radius=\"@dimen/kq_radius_bubble\"", -1).length);
+    }
+
     private static void ground(final String name, final String fill, final String selected)
     {
         final String xml = BubbleTokens.read("src/main/res/drawable/" + name + ".xml");
@@ -41,7 +64,7 @@ public class ConferenceBubbleTest
         assertTrue(name, chosen > 0 && chosen < atRest);
         assertTrue(name, xml.substring(chosen, atRest).contains("\"?attr/" + selected + "\""));
         assertTrue(name, xml.substring(atRest).contains("\"?attr/" + fill + "\""));
-        assertEquals(name, 3, xml.split("<corners android:radius=\"@dimen/kq_radius_bubble\" />", -1).length);
+        assertTrue(name, xml.split("@dimen/kq_radius_bubble", -1).length >= 3);
     }
 
     @Test

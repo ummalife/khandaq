@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ihr Video und Audio an alle in dieser Gruppe senden?</string>
     <string name="group_video_join_confirm">Ja, Video starten</string>
     <string name="group_video_join_failed">Gruppenvideo konnte nicht gestartet werden</string>
-    <string name="group_video_join_decline">Nein</string>
     <string name="call_start_failed">Der Anruf konnte nicht gestartet werden.</string>
     <string name="call_log_failed">Anruf fehlgeschlagen</string>
     <string name="add_group_activity_add">Gruppe erstellen</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Melden</string>
     <string name="delete_for_me">Für mich löschen</string>
     <string name="delete_for_everyone">Für alle löschen</string>
+    <string name="air_delete_message_question">Diese Nachricht löschen?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d Nachricht löschen?</item>
+        <item quantity="other">%1$d Nachrichten löschen?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Fehler beim Starten der E-Mail-App</string>
     <string name="MainActivity_no_email_app_found">Keine E-Mail-App gefunden</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Sprachnachricht senden</string>
     <string name="voice_recording_pause">Aufnahme pausieren</string>
     <string name="voice_recording_resume">Aufnahme fortsetzen</string>
+    <string name="voice_recording_lock">Fixieren</string>
     <string name="voice_recording_too_short">Zu kurz. Halten Sie länger oder wischen Sie nach oben, um freihändig aufzunehmen.</string>
     <string name="message_list_open_friend_profile">Kontaktprofil öffnen</string>
     <string name="group_open_group_info">Gruppeninfo öffnen</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Datei</string>
-    <string name="attach_option_title">Anhängen</string>
     <string name="attach_option_gallery">Galerie</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

@@ -46,7 +46,9 @@ public class AirMessageMenuWiringTest
             // KHANDAQ (MSG-06): Copy Photo, iOS's and the desktop's words.
             "air_msg_copy_photo",
             // KHANDAQ (X-1): "read", never "seen", in the line under the menu.
-            "air_msg_read"};
+            "air_msg_read",
+            // KHANDAQ (docs/MESSAGE-MENU.md version 2): Save to Saved Messages and its toast.
+            "air_msg_save_to_saved", "air_msg_saved_to_saved"};
 
     @Test
     public void a_long_press_selects_the_message_then_opens_its_menu_and_select_starts_the_bar()
@@ -110,11 +112,10 @@ public class AirMessageMenuWiringTest
         assertFalse(act.contains("mode."));
         // Delete asks for me or for everyone, as before; let go, the bar stays and the menu lets the message go.
         final String scope = bare(body(mode, "private void showDeleteScopeFor1on1("));
-        assertTrue(scope.contains(".setNegativeButton(R.string.cancel,(d,which)->cancelled.run())"
-                                  + ".setOnCancelListener(d->cancelled.run()).create();"
-                                  + "AirUi.showDialog(context,scope,true);"));
-        assertTrue(scope.contains("delete_selected_messages(context,true,false,\"deletingMessages...\",which==0);"
-                                  + "end.run();"));
+        assertTrue(scope.contains("delete_selected_messages(context,true,false,\"deletingMessages...\","
+                                  + "answer==R.string.delete_for_everyone);end.run();},cancelled);"));
+        final String ask = bare(body(mode, "private void askDelete("));
+        assertTrue(ask.contains("sheet.cancel(cancelled);sheet.dialog.setOnCancelListener(d->cancelled.run());"));
     }
 
     /**
@@ -243,7 +244,24 @@ public class AirMessageMenuWiringTest
     public void the_menu_looks_and_moves_as_the_design_says()
     {
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
-        assertTrue(popup.contains("ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));"));
+        assertTrue(popup.contains("ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet_phone));"));
+        // KHANDAQ (redesign v2, C03 menu): the kit's rows, 14 by 10, the icon in the action colour 12 before the
+        // words, a hairline between each two and none round the box.
+        final String card = bare(body(read(JAVA + "AirMessagePopup.java"), "private LinearLayout card()"));
+        assertFalse(card.contains("card.setPadding("));
+        assertTrue(card.contains("if(!first){card.addView(hairline(),hairlineParams());}first=false;"
+                                 + "card.addView(itemRow(item),"));
+        final String row = bare(body(read(JAVA + "AirMessagePopup.java"), "private View itemRow("));
+        assertTrue(row.contains("finalintside=res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);"));
+        assertTrue(row.contains("finalintvertical=res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));
+        assertTrue(row.contains("finalinttint=danger?R.color.kq_danger:R.color.kq_accent;"));
+        // The kit's .row: 54 at least (menu-row), not the bare target of 48.
+        assertTrue(row.contains("row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_menu_row));"));
+        assertFalse(row.contains("kq_size_target_android"));
+        assertEquals(54f, BubbleTokens.dimension("kq_size_menu_row"), 0f);
+        assertTrue(row.contains("iconParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));"));
+        assertTrue(bare(body(read(JAVA + "AirMessagePopup.java"), "private View hairline()"))
+                           .contains("line.setBackgroundColor(AirUi.color(activity,R.color.kq_line));"));
         assertTrue(popup.contains("card.setElevation(res.getDimension(R.dimen.air_message_menu_elevation));"));
         assertTrue(popup.contains("finalbooleandanger=item==AirMessageMenu.Item.DELETE;"));
         assertTrue(popup.contains("danger?R.color.kq_danger:R.color.kq_ink"));
@@ -364,6 +382,43 @@ public class AirMessageMenuWiringTest
             assertTrue(LOCALES[i], read(RES + LOCALES[i] + "/strings_air.xml").contains(
                     "<string name=\"air_msg_copy_link\">" + copyLink[i] + "</string>"));
         }
+    }
+
+    /**
+     * KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md 2.2, version 2): Save to Saved Messages takes what Forward takes, keeps
+     * it as Send keeps it in Saved Messages, off the main thread and without the picker, and is not offered in Saved
+     * Messages.
+     */
+    @Test
+    public void save_to_saved_messages_keeps_what_forward_would_off_the_main_thread()
+    {
+        final String popup = read(JAVA + "AirMessagePopup.java");
+        assertInOrder(bare(body(popup, "static boolean openDirect(")),
+                      "finalbooleansaved=FavoritesChatHelper.isFavoritesChat(m.tox_friendpubkey);",
+                      "held.facts=facts(context,", "held.facts.saved=saved;");
+        assertFalse(bare(body(popup, "static boolean openGroup(")).contains("held.facts.saved"));
+        final String code = bare(popup);
+        assertTrue(code.contains("caseSAVE_TO_SAVED:returnR.drawable.kq_ic_bookmark;"));
+        assertTrue(code.contains("caseSAVE_TO_SAVED:returnR.string.air_msg_save_to_saved;"));
+        assertTrue(code.contains("caseSAVE_TO_SAVED:{finalAirForwardSend.Sourcesource=AirForwardSend.sourceOf(activity,"
+                                 + "held.group,Collections.singletonList(held.id));end.run();"
+                                 + "AirForwardSend.saveToSaved(activity,source);break;}"));
+
+        final String send = read(JAVA + "AirForwardSend.java");
+        final String save = bare(body(send, "static void saveToSaved("));
+        assertInOrder(save, "if(source.filesAway){HelperGeneric.display_toast(context.getString("
+                            + "R.string.air_forward_files_away),false,300);return;}",
+                      "finalThreadread=newThread(()->{", "ready.add(readyOf(app,pick,source.group));",
+                      "main.post(()->keepInSaved(app,ready));", "read.start();");
+        final String keep = bare(body(send, "private static void keepInSaved("));
+        assertInOrder(keep, "AirRepository.SAVED_ID,AirForwardTargets.Kind.SAVED,",
+                      "AirForwardTargets.plan(Collections.singletonList(saved),facts,null);",
+                      "each(plan,Collections.singletonMap(saved.id,saved),ready,", "newAppSink(app));",
+                      "AirForwardTargets.result(outcomes,plan.deleted);",
+                      "R.string.air_msg_saved_to_saved", "HelperGeneric.display_toast(words,false,300);");
+        // No sound and no chat opened, as a Forward to one chat would.
+        assertFalse(keep.contains("KhandaqSounds"));
+        assertFalse(keep.contains("openChat"));
     }
 
     /** KHANDAQ (owner task 1, copy link): Copy link of a message's menu, in a chat with a person and in a group. */

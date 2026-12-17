@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -31,7 +33,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
 import androidx.preference.PreferenceManager;
 
@@ -72,7 +73,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private static final int PAGE_NAME = 0;
     private static final int PAGE_PASSWORD = 1;
     private static final int PAGE_IMPORT = 2;
-    private static final int STEPS = 3;
+    /** The steps of making a profile: the name, the password. The ID page after them counts no step (the kit). */
+    private static final int STEPS = 2;
     /** A Tox save is a few kilobytes; a file far larger than this is no profile. */
     private static final long MAX_PROFILE_BYTES = 16L * 1024 * 1024;
     /** The new-password autofill hint (androidx.autofill HintConstants.AUTOFILL_HINT_NEW_PASSWORD). */
@@ -91,7 +93,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPhotoCropped);
 
     private AirStepKit.Progress progress;
-    private AirStepKit.MainBar bar;
+    /** KHANDAQ (redesign v2): each page has its main action under its fields, as the kit's pages. */
+    private final AirStepKit.MainBar[] bars = new AirStepKit.MainBar[3];
     private FrameLayout stage;
     private View[] pages;
 
@@ -102,11 +105,15 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private FrameLayout photoButton;
     private AirTileView photoTile;
     private TextView photoNote;
-    private TextView moveButton;
+    private AirSettingRow moveButton;
+    /** "Have an invitation link?" under Move a profile (the kit's start). */
+    private TextView inviteLink;
     private TextView moveNote;
 
-    private LinearLayout setRow;
-    private LinearLayout skipRow;
+    /** KHANDAQ (redesign v2): the link that turns the page to making the profile with no password, and back. */
+    private AirGlyphButton modeLink;
+    /** What the way chosen means, read before Create profile makes it so. */
+    private TextView modeNote;
     private LinearLayout passwordFields;
     private AirStepKit.UsernameText username;
     private AirStepKit.LineField passwordField;
@@ -114,7 +121,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private TextView passwordNote;
 
     private LinearLayout importColumn;
-    private TextView otherFileButton;
+    private AirGlyphButton otherFileButton;
     private TextView otherFileNote;
     @Nullable
     private ToxSaveSummary picked;
@@ -129,12 +136,6 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     protected int screenTitle()
     {
         return R.string.air_first_name_title;
-    }
-
-    @Override
-    protected boolean headerRule()
-    {
-        return false;
     }
 
     @Override
@@ -162,16 +163,19 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             AirFirstPhoto.forget(this);
         }
 
-        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        // KHANDAQ (redesign v2): the steps stand over the pages, which slide under them; the title is the bar's.
         progress = new AirStepKit.Progress(this, STEPS);
-        toolbar.addView(progress, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                           ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        column.addView(progress, AirScreenKit.matchWidth());
         // The pages slide across the whole width, past the column's margins.
         column.setClipToPadding(false);
         column.setClipChildren(false);
         stage = new FrameLayout(this);
         stage.setClipChildren(false);
-        column.addView(stage, AirScreenKit.matchWidth());
+        // The stage takes the rest of the window, so the name page keeps moving a profile in at the foot.
+        final LinearLayout.LayoutParams stageParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                                    0, 1f);
+        stageParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_16);
+        column.addView(stage, stageParams);
         pages = new View[]{buildNamePage(), buildPasswordPage(), buildImportPage()};
         // TalkBack says the title of each page as it comes in.
         ViewCompat.setAccessibilityPaneTitle(pages[PAGE_NAME], getString(R.string.air_first_name_title));
@@ -184,9 +188,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         {
             p.setVisibility(View.GONE);
             stage.addView(p, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
+                                                          ViewGroup.LayoutParams.MATCH_PARENT));
         }
-        bar = new AirStepKit.MainBar(this, getString(R.string.air_first_next), this::mainTapped);
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true)
         {
@@ -253,9 +256,36 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private View buildNamePage()
     {
         final LinearLayout page = pageColumn();
-        page.addView(AirStepKit.header(this, getString(R.string.air_first_name_title),
-                                       getString(R.string.air_first_name_body)), AirScreenKit.matchWidth());
+        // KHANDAQ (testers' ideas, 0.2.67): a photo can come with the name. Redesign v2: it stands over the title, as
+        // the kit's first page has it, with the camera that changes it; empty, the tile is a quiet plus and nothing
+        // waits on it (AirFirstPhoto).
+        photoTile = new AirTileView(this);
+        photoButton = new FrameLayout(this);
+        final int photoSide = getResources().getDimensionPixelSize(R.dimen.kq_size_avatar_large);
+        photoButton.addView(photoTile, new FrameLayout.LayoutParams(photoSide, photoSide, Gravity.TOP | Gravity.START));
+        final int action = getResources().getDimensionPixelSize(R.dimen.air_photo_action);
+        photoButton.addView(AirScreenKit.photoAction(this, R.drawable.kq_ic_camera),
+                            new FrameLayout.LayoutParams(action, action, Gravity.BOTTOM | Gravity.END));
+        AirScreenKit.veilPhoto(photoTile, photoSide);
+        photoButton.setClickable(true);
+        photoButton.setFocusable(true);
+        AirUi.markAsButton(photoButton);
+        photoButton.setOnClickListener(v -> offerPhoto());
+        // The camera stands a little past the photo's corner, as in the kit.
+        final int past = getResources().getDimensionPixelSize(R.dimen.kq_space_4);
+        page.addView(AirScreenKit.centred(photoButton, photoSide + past, photoSide + past), AirScreenKit.matchWidth());
+        // E21: a photo that could not be taken is said under it, until the next try.
+        photoNote = AirScreenKit.note(this, "");
+        photoNote.setGravity(Gravity.CENTER_HORIZONTAL);
+        photoNote.setVisibility(View.GONE);
+        page.addView(photoNote, spaced(R.dimen.kq_space_6));
+
+        page.addView(AirScreenKit.pageTitle(this, getString(R.string.air_first_name_title)),
+                     spaced(R.dimen.kq_space_16));
+        page.addView(AirScreenKit.pageBody(this, getString(R.string.air_first_name_body)), spaced(R.dimen.kq_space_8));
+
         nameField = new AirStepKit.LineField(this, getString(R.string.air_first_name_placeholder), false);
+        nameField.pageLook(R.drawable.kq_ic_pencil);
         nameField.limitBytes(ToxVars.TOX_MAX_NAME_LENGTH);
         // A name is not prose: no spell-check underlines and no suggestions. It is no account either,
         // so password managers leave this field alone; the password page carries the name for them.
@@ -279,26 +309,12 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             }
             return false;
         });
-        // KHANDAQ (testers' ideas, 0.2.67): a photo can come with the name, at its start as on You, both standing
-        // on the foot of the field. Empty, the tile is a quiet plus; nothing waits on it (AirFirstPhoto).
-        photoTile = new AirTileView(this);
-        photoButton = new FrameLayout(this);
-        final int photoSide = getResources().getDimensionPixelSize(R.dimen.kq_space_64);
-        photoButton.addView(photoTile, new FrameLayout.LayoutParams(photoSide, photoSide));
-        photoButton.setForeground(getDrawable(R.drawable.air_fg_press_veil));
-        photoButton.setClickable(true);
-        photoButton.setFocusable(true);
-        AirUi.markAsButton(photoButton);
-        photoButton.setOnClickListener(v -> offerPhoto());
-        final LinearLayout nameRow = new LinearLayout(this);
-        nameRow.setOrientation(LinearLayout.HORIZONTAL);
-        nameRow.setGravity(Gravity.BOTTOM);
-        nameRow.addView(photoButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                                   ViewGroup.LayoutParams.WRAP_CONTENT));
-        final LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nameParams.setMarginStart(getResources().getDimensionPixelSize(R.dimen.kq_space_12));
-        nameRow.addView(nameField, nameParams);
-        page.addView(nameRow, spaced(R.dimen.kq_space_24));
+        final TextView nameLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_first_name_placeholder),
+                                                           nameField.edit);
+        // The field says its name to TalkBack itself; the label over it is for the eye.
+        nameLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        page.addView(nameLabel, spaced(R.dimen.kq_space_24));
+        page.addView(nameField, spaced(R.dimen.kq_space_8));
         nameError = AirScreenKit.note(this, "");
         nameError.setVisibility(View.GONE);
         page.addView(nameError, spaced(R.dimen.kq_space_6));
@@ -313,7 +329,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             @Override
             public void onError(@Nullable final CharSequence error)
             {
-                // An empty field is said by the bar ("first a name"); the error of a name under its field.
+                // An empty field is said under Next ("first a name"); the error of a name under its field.
                 if (error == null || nameField.text().trim().isEmpty())
                 {
                     AirUi.endLine(nameError);
@@ -325,18 +341,59 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
                 }
             }
         });
-        // E21: a photo that could not be taken is said under it, until the next try.
-        photoNote = AirScreenKit.note(this, "");
-        photoNote.setVisibility(View.GONE);
-        page.addView(photoNote, spaced(R.dimen.kq_space_6));
         showPhoto();
+        bars[PAGE_NAME] = new AirStepKit.MainBar(page, getString(R.string.air_first_next),
+                                                 getResources().getDimensionPixelSize(R.dimen.kq_space_16),
+                                                 this::mainTapped);
 
-        moveButton = AirStepKit.quietButton(this, getString(R.string.air_first_move_profile));
+        // Moving a profile in waits at the foot of the page, under the form, as in the kit.
+        final View rest = new View(this);
+        final int least = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
+        page.addView(rest, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, least, 1f));
+        moveButton = new AirSettingRow(this, getString(R.string.air_first_move_profile), true);
+        moveButton.icon(R.drawable.kq_ic_arrow_left_right);
         moveButton.setOnClickListener(v -> pickFile());
-        page.addView(AirScreenKit.leading(moveButton), spaced(R.dimen.kq_space_16));
+        page.addView(AirScreenKit.cardOf(this, moveButton), AirScreenKit.matchWidth());
         moveNote = AirStepKit.fieldNote(this, null);
         page.addView(moveNote, spaced(R.dimen.kq_space_2));
+        // KHANDAQ (links, task 11; W3): "Have an invitation link?" under Move a profile, as the kit's start, the words
+        // the invitation page names (docs/LINKS.md §9.2). The link waits as pending until the profile is made
+        // (AirIdReadyActivity.keepInvitation); nothing is read before the tap.
+        inviteLink = AirScreenKit.linkButton(this, getString(R.string.link_paste_question), R.drawable.kq_ic_link);
+        inviteLink.setContentDescription(getString(R.string.link_paste_button));
+        inviteLink.setOnClickListener(v -> pasteInvitation());
+        final LinearLayout.LayoutParams inviteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inviteParams.gravity = Gravity.CENTER_HORIZONTAL;
+        inviteParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        page.addView(inviteLink, inviteParams);
         return page;
+    }
+
+    /**
+     * "Have an invitation link?": the first link in the clipboard, read in the tap's handler only, waits as pending
+     * and opens once the profile is made; said under the link, as is what is wrong with the text.
+     */
+    private void pasteInvitation()
+    {
+        CharSequence text = null;
+        try
+        {
+            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            final ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0)
+            {
+                text = clip.getItemAt(0).coerceToText(this);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
+        }
+        final KhandaqLink.Result found = AirIdReadyActivity.keepInvitation(this, text,
+                                                                           System.currentTimeMillis() / 1000L);
+        AirUi.sayUnder(inviteLink, found.ok ? getString(R.string.air_first_invite_note)
+                                            : getString(LinkCardActivity.errorText(found.message())), !found.ok);
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): the name as it is kept, normalized; "" while it is empty or breaks a rule. */
@@ -453,7 +510,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     /** The tile shows the photo that waits, or offers one; TalkBack hears which. */
     private void showPhoto()
     {
-        final Bitmap kept = AirFirstPhoto.preview(this, getResources().getDimensionPixelSize(R.dimen.kq_space_64));
+        final Bitmap kept = AirFirstPhoto.preview(this,
+                                                  getResources().getDimensionPixelSize(R.dimen.kq_size_avatar_large));
         if (kept == null)
         {
             photoTile.bind(AirTileView.Kind.ADD_PHOTO, "", 0);
@@ -486,15 +544,16 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private View buildPasswordPage()
     {
         final LinearLayout page = pageColumn();
-        page.addView(AirStepKit.header(this, getString(R.string.air_first_password_title),
-                                       getString(R.string.air_first_password_body)), AirScreenKit.matchWidth());
-        setRow = AirScreenKit.choiceRow(this, getString(R.string.air_first_password_set),
-                                        getString(R.string.air_first_password_set_detail));
-        skipRow = AirScreenKit.choiceRow(this, getString(R.string.air_first_password_skip),
-                                         getString(R.string.air_first_password_skip_detail));
-        setRow.setOnClickListener(v -> choose(true));
-        skipRow.setOnClickListener(v -> choose(false));
-        page.addView(AirScreenKit.plateOf(this, setRow, skipRow), spaced(R.dimen.kq_space_24));
+        // KHANDAQ (redesign v2): the kit's page: the lock over the title and the words that a password cannot be
+        // recovered, the two fields under their labels, the rule, Create profile, and the way without a password.
+        final int hero = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+        page.addView(AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_lock_keyhole, R.color.kq_sunken,
+                                                                R.color.kq_accent), hero, hero),
+                     AirScreenKit.matchWidth());
+        page.addView(AirScreenKit.pageTitle(this, getString(R.string.air_first_password_title)),
+                     spaced(R.dimen.kq_space_16));
+        page.addView(AirScreenKit.pageBody(this, getString(R.string.air_first_password_body)),
+                     spaced(R.dimen.kq_space_8));
 
         passwordFields = new LinearLayout(this);
         passwordFields.setOrientation(LinearLayout.VERTICAL);
@@ -509,16 +568,37 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
             field.edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
             field.edit.setSaveEnabled(false);
             field.edit.addTextChangedListener(new Watcher(this::passwordChanged));
+            field.pageLook(0);
         }
         passwordField.edit.setContentDescription(getString(R.string.air_first_password_placeholder));
         repeatField.edit.setContentDescription(getString(R.string.air_first_repeat_placeholder));
         AirStepKit.chain(passwordField.edit, repeatField.edit, this::mainTapped);
         AirStepKit.chain(repeatField.edit, null, this::mainTapped);
+        // The labels are for the eye: each field says its name to TalkBack itself.
+        final TextView passwordLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_first_password_placeholder),
+                                                               passwordField.edit);
+        passwordLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        passwordFields.addView(passwordLabel, spaced(R.dimen.kq_space_16));
         passwordFields.addView(passwordField, spaced(R.dimen.kq_space_8));
+        final TextView repeatLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_first_repeat_placeholder),
+                                                             repeatField.edit);
+        repeatLabel.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        passwordFields.addView(repeatLabel, spaced(R.dimen.kq_space_16));
         passwordFields.addView(repeatField, spaced(R.dimen.kq_space_8));
         passwordNote = AirStepKit.fieldNote(this, getString(R.string.air_first_password_rule));
         passwordFields.addView(passwordNote, spaced(R.dimen.kq_space_6));
-        page.addView(passwordFields, spaced(R.dimen.kq_space_24));
+        page.addView(passwordFields, spaced(R.dimen.kq_space_16));
+
+        // What the way chosen means stays in sight over Create profile (DESIGN.md: read before it is chosen).
+        modeNote = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+        ViewCompat.setAccessibilityLiveRegion(modeNote, ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
+        page.addView(modeNote, spaced(R.dimen.kq_space_8));
+        bars[PAGE_PASSWORD] = new AirStepKit.MainBar(page, getString(R.string.air_first_create),
+                                                     getResources().getDimensionPixelSize(R.dimen.kq_space_16),
+                                                     this::mainTapped);
+        modeLink = AirScreenKit.linkButton(this, getString(R.string.air_first_password_skip), 0);
+        modeLink.setOnClickListener(v -> choose(!withPassword));
+        page.addView(modeLink, spaced(R.dimen.kq_space_8));
         return page;
     }
 
@@ -542,8 +622,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
 
     private void updateChoice(final boolean animate)
     {
-        AirScreenKit.applyChoice(setRow, withPassword);
-        AirScreenKit.applyChoice(skipRow, !withPassword);
+        // The link offers the other way; the note says what the way taken means.
+        modeLink.setText(withPassword ? R.string.air_first_password_skip : R.string.air_first_password_set);
+        modeNote.setText(withPassword ? R.string.air_first_password_set_detail
+                                      : R.string.air_first_password_skip_detail);
         passwordFields.animate().cancel();
         if (!animate || AirUi.reducedMotion())
         {
@@ -614,8 +696,20 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
 
     private View buildImportPage()
     {
+        final LinearLayout page = pageColumn();
+        // What the picked file holds, filled in once it is read (fillImportPage); its actions under it.
         importColumn = pageColumn();
-        return importColumn;
+        page.addView(importColumn, AirScreenKit.matchWidth());
+        bars[PAGE_IMPORT] = new AirStepKit.MainBar(page, getString(R.string.air_import_confirm),
+                                                   getResources().getDimensionPixelSize(R.dimen.kq_space_24),
+                                                   this::mainTapped);
+        otherFileButton = AirScreenKit.linkButton(this, getString(R.string.air_import_other_file), 0);
+        otherFileButton.setOnClickListener(v -> pickFile());
+        page.addView(otherFileButton, spaced(R.dimen.kq_space_8));
+        otherFileNote = AirStepKit.fieldNote(this, null);
+        otherFileNote.setGravity(Gravity.CENTER_HORIZONTAL);
+        page.addView(otherFileNote, spaced(R.dimen.kq_space_2));
+        return page;
     }
 
     private void pickFile()
@@ -737,71 +831,61 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         return bytes;
     }
 
+    /**
+     * Redesign v2 (the kit's transferPreview): the profile in the file by its tile and name, what to check, its whole
+     * ID on one card, and that it opens here by a key kept on this phone; Move the profile and Choose another file
+     * follow.
+     */
     private void fillImportPage(final ToxSaveSummary summary)
     {
         importColumn.removeAllViews();
-        importColumn.addView(AirStepKit.header(this, getString(R.string.air_import_preview_title),
-                                               getString(R.string.air_import_preview_body)), AirScreenKit.matchWidth());
-        final LinearLayout plate = AirStepKit.idPlate(this, summary.toxId, null);
-        final LinearLayout namePart = new LinearLayout(this);
-        namePart.setOrientation(LinearLayout.VERTICAL);
-        final TextView caption = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-        caption.setText(R.string.air_import_name);
-        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        namePart.addView(caption, AirScreenKit.matchWidth());
-        final TextView name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
         final boolean named = !summary.name.isEmpty();
-        name.setText(named ? summary.name : getString(R.string.air_import_no_name));
+        if (named)
+        {
+            final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_signin_portrait);
+            final AirTileView portrait = new AirTileView(this);
+            portrait.bind(AirTileView.Kind.ME, summary.name, 0);
+            portrait.setLargeInitials(getResources().getDimension(R.dimen.kq_text_display));
+            portrait.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            importColumn.addView(AirScreenKit.centred(portrait, side, side), AirScreenKit.matchWidth());
+        }
+        final TextView name = AirScreenKit.pageTitle(this, named ? summary.name
+                                                                 : getString(R.string.air_import_no_name));
         if (!named)
         {
             name.setTextColor(AirUi.color(this, R.color.kq_ink_3));
         }
         name.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        final LinearLayout.LayoutParams nameParams = AirScreenKit.matchWidth();
-        nameParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_2);
-        namePart.addView(name, nameParams);
-        namePart.setContentDescription(getString(R.string.air_import_name) + ": " + name.getText());
-        ViewCompat.setScreenReaderFocusable(namePart, true);
-        final LinearLayout.LayoutParams namePartParams = AirScreenKit.matchWidth();
-        namePartParams.bottomMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        plate.addView(namePart, 0, namePartParams);
-        importColumn.addView(plate, spaced(R.dimen.kq_space_24));
+        name.setContentDescription(getString(R.string.air_import_name) + ": " + name.getText());
+        importColumn.addView(name, named ? spaced(R.dimen.kq_space_8) : AirScreenKit.matchWidth());
+        importColumn.addView(AirScreenKit.pageBody(this, getString(R.string.air_import_preview_body)),
+                             spaced(R.dimen.kq_space_8));
+        final String id = summary.toxId.substring(0, ToxSaveSummary.ID_HEX_LENGTH);
+        importColumn.addView(AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, null),
+                             spaced(R.dimen.kq_space_24));
 
         final TextView keyNote = AirScreenKit.note(this, getString(R.string.air_import_device_key));
         importColumn.addView(keyNote, spaced(R.dimen.kq_space_12));
-
-        otherFileButton = AirStepKit.quietButton(this, getString(R.string.air_import_other_file));
-        otherFileButton.setOnClickListener(v -> pickFile());
-        importColumn.addView(AirScreenKit.leading(otherFileButton), spaced(R.dimen.kq_space_16));
-        otherFileNote = AirStepKit.fieldNote(this, null);
-        importColumn.addView(otherFileNote, spaced(R.dimen.kq_space_2));
     }
 
     /** The words under the button that picked the file: reading it, or why it was refused. */
     private void sayUnderPicker(final CharSequence text, final boolean refused)
     {
-        final TextView note = page == PAGE_IMPORT && otherFileNote != null ? otherFileNote : moveNote;
+        final TextView note = page == PAGE_IMPORT ? otherFileNote : moveNote;
         AirUi.sayOnLine(note, text, refused);
     }
 
     private void endPickerNote()
     {
         AirStepKit.showHint(moveNote, null);
-        if (otherFileNote != null)
-        {
-            AirStepKit.showHint(otherFileNote, null);
-        }
+        AirStepKit.showHint(otherFileNote, null);
     }
 
     private void setPickerEnabled(final boolean enabled)
     {
         moveButton.setEnabled(enabled);
         moveButton.setAlpha(enabled ? 1f : 0.5f);
-        if (otherFileButton != null)
-        {
-            otherFileButton.setEnabled(enabled);
-            otherFileButton.setAlpha(enabled ? 1f : 0.5f);
-        }
+        otherFileButton.setEnabled(enabled);
     }
 
     private void moveProfileIn()
@@ -849,8 +933,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
                 {
                     setBusy(null);
                     picked = null;
-                    bar.button.setEnabled(false);
-                    bar.sayFailure(getString(R.string.air_import_failed_title));
+                    bars[PAGE_IMPORT].button.setEnabled(false);
+                    bars[PAGE_IMPORT].sayFailure(getString(R.string.air_import_failed_title));
                     return;
                 }
                 openApp();
@@ -995,9 +1079,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private void setBusy(@Nullable final CharSequence words)
     {
         busy = words != null;
-        bar.setBusy(words);
-        setRow.setEnabled(!busy);
-        skipRow.setEnabled(!busy);
+        bars[page].setBusy(words);
+        modeLink.setEnabled(!busy);
         passwordField.edit.setEnabled(!busy);
         repeatField.edit.setEnabled(!busy);
         nameField.edit.setEnabled(!busy);
@@ -1052,20 +1135,22 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         if (actionBar != null)
         {
             actionBar.setDisplayHomeAsUpEnabled(target != PAGE_NAME);
-            actionBar.setTitle(target == PAGE_IMPORT ? getString(R.string.air_import_title) : null);
+            // KHANDAQ (redesign v2): the bar names what is being done, as the kit's; the page says the step.
+            actionBar.setTitle(target == PAGE_NAME ? R.string.air_first_new_profile
+                               : target == PAGE_PASSWORD ? R.string.air_first_password_set
+                               : R.string.air_import_preview_title);
         }
         progress.setVisibility(target == PAGE_IMPORT ? View.GONE : View.VISIBLE);
         if (target != PAGE_IMPORT)
         {
             progress.show(target + 1, animate);
         }
+        // The window says the step; on the file's page the bar asks the question, as the kit's, and the window names
+        // what is done.
         final @StringRes int title = target == PAGE_NAME ? R.string.air_first_name_title
                                      : target == PAGE_PASSWORD ? R.string.air_first_password_title
-                                     : R.string.air_import_preview_title;
+                                     : R.string.air_import_title;
         setTitle(title);
-        bar.setLabel(getString(target == PAGE_NAME ? R.string.air_first_next
-                               : target == PAGE_PASSWORD ? R.string.air_first_create
-                               : R.string.air_import_confirm));
         if (target == PAGE_PASSWORD)
         {
             // A line that says whose password this is; password managers still get the bare name.
@@ -1080,26 +1165,22 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         updateWaiting();
         final ViewGroup scroll = findViewById(R.id.air_screen_scroll);
         scroll.scrollTo(0, 0);
-        if (target == PAGE_NAME && cleanName().isEmpty())
-        {
-            showKeyboard(nameField.edit);
-        }
-        else if (target != PAGE_NAME)
-        {
-            // The password page does not raise the keyboard by itself: the choices are read first.
-            hideKeyboard();
-        }
+        // Redesign v2 (W1): no page raises the keyboard by itself. The name page opens with its whole form in view,
+        // the import, sign-in and invitation links under it (the kit's start); a tap on the field brings the keyboard.
+        // The password page's choices are read first.
+        hideKeyboard();
     }
 
     private void updateWaiting()
     {
+        final AirStepKit.MainBar bar = bars[page];
         if (busy || bar == null)
         {
             return;
         }
         if (page == PAGE_NAME)
         {
-            // A name that breaks a rule is said under its field; the bar only waits for it.
+            // A name that breaks a rule is said under its field; Next only waits for it.
             bar.setWaiting(nameField.text().trim().isEmpty() ? getString(R.string.air_first_name_first)
                            : cleanName().isEmpty() ? "" : null);
         }

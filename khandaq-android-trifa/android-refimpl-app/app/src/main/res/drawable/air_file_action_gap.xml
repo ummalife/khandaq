@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 files): the gap between two actions of a file, across in a row and down when they stack
+     under large text. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size
+        android:width="@dimen/kq_space_6"
+        android:height="@dimen/kq_space_6" />
+    <solid android:color="@android:color/transparent" />
+</shape>

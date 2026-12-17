@@ -76,7 +76,10 @@ public class ListPeopleFacesTest
         final String adapter = java("AirAdapter.java");
         assertTrue(adapter.contains("peopleFace(name, KqType.SEMIBOLD); peopleFace(preview, KqType.REGULAR);"));
         assertTrue(adapter.contains("name.setText(peopleWords(context, next.title, KqType.SEMIBOLD));"));
-        assertTrue(adapter.contains("preview.setText(peopleWords(context, next.preview, KqType.REGULAR));"));
+        // Redesign v2 (C02): the preview's line has its sender and its glyph drawn; its words keep the cascade.
+        assertTrue(adapter.contains("preview.setText(AirRowPreview.line(context, next));"));
+        assertTrue(java("AirRowPreview.java").contains(
+                "line.append(AirAdapter.peopleWords(context, entry.preview, KqType.REGULAR));"));
         assertTrue(adapter.contains("peopleFace(title, KqType.SEMIBOLD); peopleFace(snippet, KqType.REGULAR);"));
         assertTrue(adapter.contains("title.setText(peopleWords(context, next.title, KqType.SEMIBOLD));"));
         // A request's line takes its style first, then the cascade, as the style would put its own face back.

@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">выключен</string>
     <string name="air_call_flip">Перевернуть</string>
     <string name="air_call_flip_camera">Перевернуть камеру</string>
+    <string name="air_call_minimize">Свернуть</string>
+    <string name="air_call_in_call">В звонке</string>
+    <string name="air_call_return">Вернуться</string>
+    <string name="air_call_duration">Длительность %1$s</string>
+    <string name="air_call_back_to_chat">Вернуться в чат</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">включена</string>
     <string name="air_call_camera_off">выключена</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Прямая связь</string>
     <string name="air_call_line_relay">Через ретранслятор</string>
     <string name="air_call_line_none">Связи сейчас нет</string>
+    <string name="air_call_outgoing">Исходящий звонок</string>
+    <string name="air_calls_empty">Звонков пока нет</string>
+    <string name="air_call_new">Новый звонок</string>
+    <string name="air_group_video_stop_name">Остановить групповое видео</string>
+    <string name="air_group_video_next">Следующее видео</string>
+    <string name="air_group_video_quality">Качество видео</string>
+    <string name="air_group_video_quality_high">высокое</string>
+    <string name="air_group_video_quality_low">низкое</string>
+    <string name="air_conference_volume">Громкость</string>
 </resources>

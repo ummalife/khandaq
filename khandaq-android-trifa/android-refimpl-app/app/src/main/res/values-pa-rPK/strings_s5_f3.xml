@@ -35,8 +35,6 @@
     <string name="air_gs_saved">سانبھیا گیا</string>
     <string name="air_gs_not_here">ایہہ ڈیوائس ہݨ گروپ وچ نہیں، ایس لئی ایہدیاں سیٹنگاں ایتھے نہیں بدل سکدیاں۔</string>
     <string name="air_gs_history_title">نویں ممبراں لئی ہسٹری</string>
-    <string name="air_gs_history_visible">دسدی اے</string>
-    <string name="air_gs_history_hidden">لکی ہوئی</string>
     <string name="air_gs_history_visible_note">نویں ممبراں نوں کسے آن لائن ممبر توں پچھلے %2$d دناں دے %1$d تک سنیہے ملدے نیں۔</string>
     <string name="air_gs_history_hidden_note_public">نویں ممبراں نوں صرف لگ بھگ پچھلے 2 گھنٹیاں دے سنیہے ملدے نیں۔</string>
     <string name="air_gs_history_hidden_note_private">نویں ممبراں نوں پہلاں والا کوئی سنیہا نہیں ملدا۔</string>

@@ -88,7 +88,7 @@ public class AirSendIconTest
         assertTrue(start >= 0);
         final String body = source.substring(start, source.indexOf("\n    }\n", start));
         final int mutated = body.indexOf("layers.mutate();");
-        final int coloured = body.indexOf("layers.getDrawable(1).setColorFilter(");
+        final int coloured = body.indexOf("layers.getDrawable(0).setColorFilter(");
         assertTrue(body, mutated >= 0 && coloured > mutated);
         assertFalse(body, body.contains("arrow.setColorFilter("));
         assertFalse(body, body.contains("setTint(arrow"));

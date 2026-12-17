@@ -32,8 +32,9 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Font settings"): the interface size on Android is the font scale every
  * activity is made in. The scale makes each role of the vectors ("type" role_px, with the cap of twice the default
- * unless the system draws it larger) and the rows of the list (row_px); every activity of the app takes it; message
- * text and its uses stay at the system's own scale; before a profile opens it is M.
+ * unless the system draws it larger) and the rows of the list (row_px_android, at the Android lines of the redesign
+ * v2); every activity of the app takes it; message text and its uses stay at the system's own scale; before a profile
+ * opens it is M.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -79,7 +80,7 @@ public class KqInterfaceSizeTest
         }
         assertTrue(roles > 0);
         int rows = 0;
-        for (final JsonElement element : type.getAsJsonArray("row_px"))
+        for (final JsonElement element : type.getAsJsonArray("row_px_android"))
         {
             final JsonObject row = element.getAsJsonObject();
             final float scale = KqInterfaceSize.fontScale(row.get("system").getAsFloat(), row.get("factor").getAsFloat());

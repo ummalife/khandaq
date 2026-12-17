@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profáìlì mi</string>
     <string name="air_you_qr_title">Kóòdù QR mi</string>
     <string name="air_you_qr_scan">Ẹ kà á láti fi mí kún un</string>
+    <string name="air_you_qr_bigger">Sọ ọ́ di ńlá</string>
     <string name="air_you_qr_opens">Ó ń ṣí kóòdù náà ní ojú ìbòjú kíkún</string>
     <string name="air_you_more">Púpọ̀ sí i</string>
     <string name="air_you_edit_name">Ṣàtúnṣe orúkọ</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">kò sí nẹ́tíwọ́ọ̀kì: àwọn ìfiránṣẹ́ ń dúró</string>
     <string name="air_net_restricted">kò sí ìsopọ̀ nípasẹ̀ íńtánẹ́ẹ̀tì yìí</string>
     <string name="air_filter_all">Gbogbo</string>
+    <string name="air_filter_online">Lórí ayélujára</string>
     <string name="air_filter_requests">Ìbéèrè</string>
     <string name="air_filter_transit">Lójú ọ̀nà</string>
     <string name="air_section_live">Lórí ayélujára báyìí</string>
@@ -99,6 +101,8 @@
     <string name="air_empty_no_transit_body">Àwọn ìfiránṣẹ́ tí ń dúró de ẹni tí yóò dé orí ayélujára ń kó jọ síbí.</string>
     <string name="air_empty_no_favorites_title">Kò tíì sí àyànfẹ́</string>
     <string name="air_empty_no_favorites_body">Ẹ sàmì sí ìjíròrò kan nínú mẹ́nù rẹ̀, yóò sì wà níbí.</string>
+    <string name="air_empty_no_online_title">Kò sí ẹnikẹ́ni lórí ayélujára</string>
+    <string name="air_empty_no_online_body">Àwọn olùbásọ̀rọ̀ máa ń hàn níbí nígbà tí wọ́n bá wà lórí ayélujára.</string>
     <string name="air_empty_show_all">Fi gbogbo ìjíròrò hàn</string>
     <string name="air_request_declined">A kò gba ìbéèrè náà</string>
     <string name="air_undo">Dá a padà</string>
@@ -182,6 +186,8 @@
     <string name="air_dossier_rename">Yí orúkọ padà</string>
     <string name="air_dossier_rename_title">Orúkọ ìnagijẹ</string>
     <string name="air_dossier_files_title">Àwọn fáìlì</string>
+    <string name="air_dossier_page_title">Profáìlì olùbásọ̀rọ̀</string>
+    <string name="air_chat_call">Pè</string>
     <string name="air_dossier_files">Àsomọ́</string>
     <string name="air_dossier_block">Dènà</string>
     <string name="air_dossier_block_title_format">Dènà %1$s?</string>
@@ -625,12 +631,16 @@
     <string name="air_chat_unpin">Yọ kúrò lókè</string>
     <string name="air_chat_pin_limit">Ẹ lè kan ìjíròrò %1$d mọ́ òkè ní púpọ̀ jùlọ</string>
     <string name="air_row_pinned">a kàn án mọ́ òkè</string>
+    <string name="air_row_muted">ó ti dákẹ́</string>
+    <string name="air_search_close">Pa dé</string>
     <string name="air_msg_menu_title">Àwọn ìgbésẹ̀ ìfiránṣẹ́</string>
     <string name="air_msg_copy_text">Ṣe ẹ̀dà ọ̀rọ̀</string>
     <string name="air_msg_copy_link">Ṣe ẹ̀dà ìjápọ̀</string>
     <string name="air_msg_copy_photo">Ṣe ẹ̀dà fọ́tò</string>
     <string name="air_msg_translate">Túmọ̀</string>
     <string name="air_msg_forward">Fi ránṣẹ́ síwájú</string>
+    <string name="air_msg_save_to_saved">Fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”</string>
+    <string name="air_msg_saved_to_saved">A ti fi pamọ́ sínú “Ìfiránṣẹ́ tí a fipamọ́”</string>
     <string name="air_msg_select">Yàn</string>
     <string name="air_msg_pinned_title">Ìfiránṣẹ́ tí a kàn mọ́ òkè</string>
     <string name="air_msg_pinned_count_format">Ìfiránṣẹ́ tí a kàn mọ́ òkè %1$d nínú %2$d</string>
@@ -659,4 +669,16 @@
     <string name="air_badge_next_mention">Ìdárúkọ tó kàn, %1$d</string>
     <string name="air_badge_next_reaction">Àmì ìmọ̀lára tó kàn, %1$d</string>
     <string name="air_badge_mark_all_read">Sàmì sí gbogbo rẹ̀ pé a ti kà á</string>
+    <string name="air_join_title">Dara pọ̀ mọ́ ẹgbẹ́ kan</string>
+    <string name="air_join_key_placeholder">Kọ́kọ́rọ́ tí ó ní àmì 64</string>
+    <string name="air_join_key_hint">Kọ́kọ́rọ́ ẹgbẹ́ wà nínú àlàyé rẹ̀: ẹ ní kí ọmọ ẹgbẹ́ kan tẹ “Ṣe ẹ̀dà” níbẹ̀ tàbí kí ó fi kóòdù QR hàn.</string>
+    <string name="air_join_key_partial_format">Àmì %1$d nínú 64</string>
+    <string name="air_join_key_not_key">Èyí kì í ṣe kọ́kọ́rọ́ ẹgbẹ́: kọ́kọ́rọ́ ní àmì 64, nọ́ńbà àti lẹ́tà A sí F.</string>
+    <string name="air_join_key_person">ID ènìyàn ni èyí, kì í ṣe kọ́kọ́rọ́ ẹgbẹ́. A ń fi ènìyàn kún un pẹ̀lú “Olùbásọ̀rọ̀ tuntun”.</string>
+    <string name="air_join_key_member">Ẹ ti wà nínú ẹgbẹ́ yìí tẹ́lẹ̀.</string>
+    <string name="air_join_open_group">Ṣí ẹgbẹ́ náà</string>
+    <string name="air_join_password_placeholder">Tí olùdásílẹ̀ bá ṣètò ọ̀kan</string>
+    <string name="air_join_password_note">Ẹ fi sílẹ̀ ní òfo tí ẹgbẹ́ náà kò bá ní.</string>
+    <string name="air_join_how">A ó rí ẹgbẹ́ náà ní kété tí ọ̀kan nínú àwọn ọmọ ẹgbẹ́ rẹ̀ bá wà lórí ayélujára. Tí olùbásọ̀rọ̀ yín kan bá wà lára wọn, Khandaq yóò ní kí ó fi ìkésíni ránṣẹ́ sí yín.</string>
+    <string name="air_join_why_key">Ẹ kọ́kọ́ tẹ kọ́kọ́rọ́ ẹgbẹ́</string>
 </resources>

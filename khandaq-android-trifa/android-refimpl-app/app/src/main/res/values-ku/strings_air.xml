@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profîla min</string>
     <string name="air_you_qr_title">Koda QR ya min</string>
     <string name="air_you_qr_scan">Ji bo ku min zêde bikin, bixwînin</string>
+    <string name="air_you_qr_bigger">Mezintir bikin</string>
     <string name="air_you_qr_opens">Kodê li ser tevahiya ekranê vedike</string>
     <string name="air_you_more">Bêtir</string>
     <string name="air_you_edit_name">Navê biguherînin</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">tor tune: peyam li bendê ne</string>
     <string name="air_net_restricted">bi vê înternetê pêwendî tune</string>
     <string name="air_filter_all">Hemû</string>
+    <string name="air_filter_online">Serhêl</string>
     <string name="air_filter_requests">Daxwaz</string>
     <string name="air_filter_transit">Di rê de</string>
     <string name="air_section_live">Niha serhêl</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Peyamên ku li benda serhêlbûna kesekî ne li vir kom dibin.</string>
     <string name="air_empty_no_favorites_title">Hîn bijare tune</string>
     <string name="air_empty_no_favorites_body">Sohbetekê di menûya wê de nîşan bikin û ew ê li vir be.</string>
+    <string name="air_empty_no_online_title">Kes serhêl tune</string>
+    <string name="air_empty_no_online_body">Têkilî dema ku serhêl in li vir xuya dibin.</string>
     <string name="air_empty_show_all">Hemû sohbetan nîşan bidin</string>
     <string name="air_request_declined">Daxwaz hate redkirin</string>
     <string name="air_undo">Vegerînin</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Navê biguherînin</string>
     <string name="air_dossier_rename_title">Nasnav</string>
     <string name="air_dossier_files_title">Pel</string>
+    <string name="air_dossier_page_title">Profîla têkiliyê</string>
+    <string name="air_chat_call">Bang bikin</string>
     <string name="air_dossier_files">Pêvek</string>
     <string name="air_dossier_block">Asteng bikin</string>
     <string name="air_dossier_block_title_format">%1$s asteng bikin?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Zeliqandinê rakin</string>
     <string name="air_chat_pin_limit">Hûn dikarin heta %1$d sohbetan bizeliqînin</string>
     <string name="air_row_pinned">zeliqandî</string>
+    <string name="air_row_muted">bêdeng</string>
+    <string name="air_search_close">Bigirin</string>
     <string name="air_msg_menu_title">Kiryarên peyamê</string>
     <string name="air_msg_copy_text">Nivîsê kopî bikin</string>
     <string name="air_msg_copy_link">Girêdanê kopî bikin</string>
     <string name="air_msg_copy_photo">Wêneyê kopî bikin</string>
     <string name="air_msg_translate">Wergerînin</string>
     <string name="air_msg_forward">Pêşve bişînin</string>
+    <string name="air_msg_save_to_saved">Di «Peyamên tomarkirî» de tomar bike</string>
+    <string name="air_msg_saved_to_saved">Di «Peyamên tomarkirî» de hate tomarkirin</string>
     <string name="air_msg_select">Hilbijêrin</string>
     <string name="air_msg_pinned_title">Peyama zeliqandî</string>
     <string name="air_msg_pinned_count_format">Peyama zeliqandî %1$d ji %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Behskirina din, %1$d</string>
     <string name="air_badge_next_reaction">Berteka din, %1$d</string>
     <string name="air_badge_mark_all_read">Hemûyan wek xwendî nîşan bikin</string>
+    <string name="air_join_title">Tevlî komekê bibin</string>
+    <string name="air_join_key_placeholder">Kilîleke 64 tîpî</string>
+    <string name="air_join_key_hint">Kilîla komê di rûpela wê de ye: ji endamekî bixwazin ku li wir li «Kopî bikin» bitikîne an koda QR nîşan bide.</string>
+    <string name="air_join_key_partial_format">%1$d ji 64 tîpan</string>
+    <string name="air_join_key_not_key">Ev ne kilîla komê ye: kilîl 64 nîşan e, reqem û tîpên A heta F.</string>
+    <string name="air_join_key_person">Ev ID-ya kesekî ye, ne kilîla komê. Kes bi «Têkiliya nû» tê zêdekirin.</string>
+    <string name="air_join_key_member">Hûn jixwe di vê komê de ne.</string>
+    <string name="air_join_open_group">Komê vekin</string>
+    <string name="air_join_password_placeholder">Heke damezrîner yek danîbe</string>
+    <string name="air_join_password_note">Heke şîfreya komê tune be, vala bihêlin.</string>
+    <string name="air_join_how">Gava yek ji endamên komê serhêl be, kom tê dîtin. Heke yek ji têkiliyên we di nav wan de be, Khandaq jê dixwaze ku vexwendinekê ji we re bişîne.</string>
+    <string name="air_join_why_key">Pêşî kilîla komê</string>
 </resources>

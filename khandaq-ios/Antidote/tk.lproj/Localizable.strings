@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Ýazgyny wagtlaýyn duruz";
 
 "voice_recording_resume" = "Ýazgyny dowam et";
+"voice_recording_lock" = "Gulpla";
 
 "voice_recording_slide_hint" = "‹ ýatyr   ⌃ gulpla";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Ýap";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Kamerany QR koda gönükdiriň";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Iberilýän faýl:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Hawa, wideony başla";
 
-"group_video_join_decline" = "Ýok";
-
 "group_live_video_stream_unknown_peer" = "Näbelli";
 
 "group_live_media_not_connected" = "Topar birikmedik. Topar onlaýn bolýança garaşyň, soňra täzeden synanyşyň.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Sesli habarlar";
 
 "attachments_empty" = "Bu ýerde entek hiç zat ýok";
+"chat_gallery_tab_media" = "Suratlar we wideolar";
+"chat_gallery_tab_voice" = "Sesli habarlar";
+"chat_gallery_read_failed" = "Goşundylary okap bolmady.";
+"chat_gallery_show_in_chat" = "Çatda görkez";
 
 "attachments_not_downloaded" = "Bu faýl entek ýükläp alynmady.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Entek saýlanan çat ýok";
 
 "air_empty_no_favorites_body" = "Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.";
+"air_empty_no_online_title" = "Hiç kim onlaýn däl";
+"air_empty_no_online_body" = "Kontaktlar onlaýn wagty şu ýerde görünýär.";
 
 "air_empty_show_all" = "Ähli çatlary görkez";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Bu çatyň taryhy arassalansynmy?";
 
 "air_dossier_clear_history_message" = "Habarlar we olaryň faýllary diňe bu enjamdan aýrylýar; beýleki adamyňky özünde galýar.";
+"air_dossier_page_title" = "Kontaktyň profili";
 
 "air_group_settings" = "Toparyň sazlamalary";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Gelýän jaň";
 
+"air_call_outgoing" = "Çykýan jaň";
+
+"air_calls_empty" = "Entek jaň ýok";
+"air_call_new" = "Täze jaň";
+
 "air_call_ended" = "Jaň tamamlandy";
 
 "air_call_line_direct" = "Göni baglanyşyk";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Wideo bilen";
 
 "air_call_end" = "Tamamla";
+"air_call_minimize" = "Kiçelt";
+"air_group_video_stop_name" = "Topar wideosyny duruz";
+"air_group_video_next" = "Indiki wideo";
 
 "air_call_mic" = "Mikrofon";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID-ňiz taýýar";
 
 "air_first_id_body" = "ID-ňizi ýazmak isleýän adamlaryňyza iberiň ýa-da olara QR kody görkeziň.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Paýlaş";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Diňe okamak üçin";
 
 "air_forward_files_away" = "Entek bu enjamda bolmadyk faýllary ugradyp bolmaýar";
+
+"air_msg_save_to_saved" = "“Saklanan habarlar” bölümine sakla";
+
+"air_msg_saved_to_saved" = "“Saklanan habarlar” bölümine saklandy";
+"air_file_save" = "Telefonda ýatda sakla";
+"air_file_export_title" = "Nusgasy telefonda ýatda saklansynmy?";
+"air_file_export_message" = "Nusga Khandaq-dan daşarda saklanýar we şifrlenmeýär.";
+"air_file_export_action" = "Ýatda sakla";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolyňyzy giriziň";

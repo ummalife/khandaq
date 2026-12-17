@@ -278,16 +278,31 @@ final class MediaAlbum
 
     /**
      * The cells of n items drawn {@code width} pixels wide, mirrored for a right-to-left layout: edges rounded, not
-     * sizes, so neighbours meet without a seam; a side that touches another cell gives up 1, for a gap of 2.
+     * sizes, so neighbours meet without a seam; a side that touches another cell gives up 1, for a gap of 2 (the
+     * desktop's gap, the vectors of section 7).
      */
     static Drawn drawnCells(final int n, final int width, final boolean mirrored)
     {
-        return draw(gridCells(n), canvasHeight(n), width, mirrored);
+        return drawnCells(n, width, mirrored, 1, 1);
+    }
+
+    /**
+     * As drawnCells, with the gap given as what a side that touches another cell gives up: {@code lead} on the
+     * cell's leading and top sides, {@code trail} on its trailing and bottom sides (section 4.1: the phones give up 1
+     * and 2, a gap of 3; the leading side is the right one when {@code mirrored}).
+     */
+    static Drawn drawnCells(final int n, final int width, final boolean mirrored, final int lead, final int trail)
+    {
+        return draw(gridCells(n), canvasHeight(n), width, mirrored, lead, trail);
     }
 
     /** The cells on a canvas {@code canvasHeight} high drawn {@code width} pixels wide, as drawnCells draws them. */
-    private static Drawn draw(final int[][] units, final int canvasHeight, final int width, final boolean mirrored)
+    private static Drawn draw(final int[][] units, final int canvasHeight, final int width, final boolean mirrored,
+                              final int lead, final int trail)
     {
+        // Mirrored, the leading side of a cell is its right one.
+        final int onLeft = mirrored ? trail : lead;
+        final int onRight = mirrored ? lead : trail;
         final int[][] drawn = new int[units.length][];
         for (int i = 0; i < units.length; i++)
         {
@@ -300,19 +315,19 @@ final class MediaAlbum
             int bottom = edgeAt(y + cell[3], width);
             if (x > 0)
             {
-                left++;
+                left += onLeft;
             }
             if (y > 0)
             {
-                top++;
+                top += lead;
             }
             if (x + cell[2] < CANVAS_WIDTH)
             {
-                right--;
+                right -= onRight;
             }
             if (y + cell[3] < canvasHeight)
             {
-                bottom--;
+                bottom -= trail;
             }
             drawn[i] = new int[]{left, top, right - left, bottom - top};
         }
@@ -437,8 +452,15 @@ final class MediaAlbum
     /** As drawnCells, for the cells of items with these shapes (shapedCells). */
     static Drawn drawnShapedCells(final int[] shapes, final int width, final boolean mirrored)
     {
+        return drawnShapedCells(shapes, width, mirrored, 1, 1);
+    }
+
+    /** As drawnShapedCells, with the gap of {@code lead} and {@code trail} (drawnCells). */
+    static Drawn drawnShapedCells(final int[] shapes, final int width, final boolean mirrored, final int lead,
+                                  final int trail)
+    {
         final Shaped shaped = shapedCells(shapes);
-        return draw(shaped.cells, shaped.height, width, mirrored);
+        return draw(shaped.cells, shaped.height, width, mirrored, lead, trail);
     }
 
     /**
@@ -447,15 +469,33 @@ final class MediaAlbum
      */
     static Drawn drawnFor(final int count, final int[] shapes, final int width, final boolean mirrored)
     {
+        return drawnFor(count, shapes, width, mirrored, 1, 1);
+    }
+
+    /** As drawnFor, with the gap of {@code lead} and {@code trail} (drawnCells); the phone's album draws so. */
+    static Drawn drawnFor(final int count, final int[] shapes, final int width, final boolean mirrored, final int lead,
+                          final int trail)
+    {
         if ((shapes != null) && (shapes.length == count))
         {
-            final Drawn shaped = drawnShapedCells(shapes, width, mirrored);
+            final Drawn shaped = drawnShapedCells(shapes, width, mirrored, lead, trail);
             if (shaped.cells.length == count)
             {
                 return shaped;
             }
         }
-        return drawnCells(count, width, mirrored);
+        return drawnCells(count, width, mirrored, lead, trail);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, 17.12.2026; DESIGN-media-albums.md section 4.1): the phones' gap of {@code gap} pixels
+     * (the kit's media gap) as {lead, trail}: the leading share 1 of its 3 parts rounded, at least 1, the trailing
+     * share the rest; {1, 2} for a gap of 3.
+     */
+    static int[] phoneGap(final int gap)
+    {
+        final int lead = Math.max(1, Math.round(gap / 3f));
+        return new int[]{lead, Math.max(0, gap - lead)};
     }
 
     // ---- sending (sections 2.5 and 6) ----

@@ -123,9 +123,37 @@ enum AirCallStage {
     static let releaseProjection: CGFloat = 0.15
     /// R7: the row of controls is four columns of 96 at most, in the middle of a wider stage.
     static let rowMaxWidth: CGFloat = 4 * 96
-    /// R9: the person's tile on a call without video.
-    static let avatarSidePhone: CGFloat = 112
-    static let avatarSideTablet: CGFloat = 128
+    /// C07 (the kit's large text): two rows of controls stand this far apart.
+    static let controlsRowGap = KQSpace.x10
+    /// Two to a line, the words of the first control keep this far from the circle of the second: twice the 6 from
+    /// their own circle, so they read as its words.
+    static let controlsColumnGap = KQSpace.x12
+
+    /// C07 (the kit's large text, controlsInTwoRows on Android): the controls of a call stand two to a row, each circle
+    /// at the tap size with its words beside it, when the widest words of the controls, at the smallest share R7 lets
+    /// them take, still do not fit the column each has in one row. A ringing call keeps its row of three, whose
+    /// circles stay large to answer.
+    static func controlsInTwoRows(ringing: Bool, widestWords: CGFloat, minShare: CGFloat, columnRoom: CGFloat) -> Bool {
+        return !ringing && widestWords > 0 && columnRoom > 0 && widestWords * minShare > columnRoom
+    }
+    /// R9, KHANDAQ (redesign v2, C07): the person's tile on a call without video takes this share of the stage's
+    /// width, up to the most (the kit's .km-portrait: ratio.call-portrait, size.call-portrait); with large text a
+    /// smaller share and most, so the words keep their room. Its corners are a share of its side
+    /// (ratio.call-portrait-corner), and its letters (AirCallStage on Android: the same numbers).
+    static let avatarWidthShare = KQRatio.callPortrait
+    static let avatarMax = KQSize.callPortrait
+    static let avatarLargeTextShare: CGFloat = 0.36
+    static let avatarLargeTextMax: CGFloat = 138
+    static let avatarCornerShare = KQRatio.callPortraitCorner
+    static let avatarInitialsShare: CGFloat = 0.36
+
+    /// R9: the side of the person's tile on a stage `stageWidth` wide. Short of height it gives way below this
+    /// (CallBaseController), so the name and the state are never cut off for it.
+    static func avatarSide(stageWidth: CGFloat, largeText: Bool) -> CGFloat {
+        let share = largeText ? avatarLargeTextShare : avatarWidthShare
+        let most = largeText ? avatarLargeTextMax : avatarMax
+        return max(0, min(most, (stageWidth * share).rounded()))
+    }
 
     /// Portrait is taller than wide; a square counts as landscape.
     static func isPortrait(_ size: CGSize) -> Bool {
@@ -169,6 +197,20 @@ enum AirCallStage {
         let short = min(max(share, ownShortSideMin), ownShortSideMax)
         let long = (short * max(shape.width, shape.height) / min(shape.width, shape.height)).rounded()
         return isPortrait(shape) ? CGSize(width: short, height: long) : CGSize(width: long, height: short)
+    }
+
+    /// R5, C07: your picture scaled down with its shape kept until it fits `room` (a small video card); never
+    /// scaled up (fitInside on Android).
+    static func fitInside(_ size: CGSize, room: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else {
+            return size
+        }
+        let factor = min(room.width / size.width, room.height / size.height)
+        guard factor < 1 else {
+            return size
+        }
+        // The small epsilon keeps a side that lands exactly on the limit from flooring a point short.
+        return CGSize(width: (size.width * factor + 1e-4).rounded(.down), height: (size.height * factor + 1e-4).rounded(.down))
     }
 
     /// R5: where your picture may stand: the stage within its safe edges (the notch, the status bar,
@@ -221,6 +263,27 @@ enum AirCallStage {
             nearest = corner
         }
         return nearest
+    }
+
+    /// C07: the video card stands this far in from the sides of the screen and this far above the row.
+    static let cardInset = KQSpace.x10
+    static let cardGapAboveRow = KQSpace.x20
+
+    /// C07 (the kit's .km-video, AirCallStage.videoCard on Android): with a picture on the stage the big picture is
+    /// a card, the room between the top bar and the row (the zone, inside the safe edges) `inset` in from its sides;
+    /// none with the person in the middle or where the zone leaves no room. The zone comes by its edges, so one
+    /// upside down (the row above the bar) is no room rather than a rect turned the right way.
+    static func videoCard(personInMiddle: Bool, zoneLeft: CGFloat, zoneTop: CGFloat, zoneRight: CGFloat, zoneBottom: CGFloat,
+                          inset: CGFloat) -> CGRect? {
+        guard !personInMiddle else {
+            return nil
+        }
+        let left = zoneLeft + inset
+        let right = zoneRight - inset
+        guard right > left, zoneBottom > zoneTop else {
+            return nil
+        }
+        return CGRect(x: left, y: zoneTop, width: right - left, height: zoneBottom - zoneTop)
     }
 
     /// R2, R6: which video takes the stage and which the box. Your picture stands in the box while it is
@@ -580,12 +643,16 @@ enum AirCallAccess {
 
 // MARK: - Views
 
-/// The ground of the call screens and of the PIN lock: one flat lock-top colour, dark in both themes, so
-/// the white words and the filled buttons read the same by day and by night. Flat, because the brief
-/// allows no gradients (it was lock-top to lock-bottom until stage 5).
+/// The ground of the call screens and of the PIN lock: one flat colour, dark in both themes, so the white
+/// words and the filled buttons read the same by day and by night. Flat, because the brief allows no
+/// gradients (it was lock-top to lock-bottom until stage 5). KHANDAQ (redesign v2, C07): the call screens
+/// stand on call-ground, the lock keeps lock-top.
 final class AirCallBackdropView: UIView {
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    private let ground: UIColor
+
+    init(ground: UIColor = KQColor.lockTop) {
+        self.ground = ground
+        super.init(frame: .zero)
         applyColors()
     }
 
@@ -599,14 +666,165 @@ final class AirCallBackdropView: UIView {
     }
 
     private func applyColors() {
-        backgroundColor = KQColor.lockTop
+        backgroundColor = ground
     }
 }
 
-/// A control of a call: the 64 pt circle and its word under it.
+/// KHANDAQ (redesign v2, C07): the top bar of a call screen, 54 high: the Khandaq mark and word in the middle, a
+/// decoration VoiceOver does not read, as the kit draws it.
+final class AirCallTopBar: UIView {
+    /// The mark and the word.
+    let brand = UIStackView()
+
+    /// A control of the screen at the start of the bar (the kit's minimise of a group call), its 44 pt target 10 in
+    /// from the start.
+    var startControl: UIView? {
+        didSet {
+            guard startControl !== oldValue else {
+                return
+            }
+            oldValue?.removeFromSuperview()
+            guard let control = startControl else {
+                return
+            }
+            addSubview(control)
+            control.snp.makeConstraints {
+                $0.centerY.equalToSuperview()
+                $0.leading.equalToSuperview().offset(KQSpace.x10)
+                $0.size.equalTo(KQSize.targetIos)
+            }
+        }
+    }
+
+    /// A control of the screen at the end of the bar (the switch of the camera on a video call), its 44 pt target
+    /// 10 in from the end.
+    var endControl: UIView? {
+        didSet {
+            guard endControl !== oldValue else {
+                return
+            }
+            oldValue?.removeFromSuperview()
+            guard let control = endControl else {
+                return
+            }
+            addSubview(control)
+            control.snp.makeConstraints {
+                $0.centerY.equalToSuperview()
+                $0.trailing.equalToSuperview().offset(-KQSpace.x10)
+                $0.size.equalTo(KQSize.targetIos)
+            }
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+
+        let mark = UIImageView(image: AirIcon.image("brand-mark"))
+        mark.tintColor = KQColor.callMark
+        mark.contentMode = .scaleAspectFit
+
+        let word = UILabel()
+        word.text = AirCallTopBar.word
+        // The words of a bar of fixed height keep their size, as its glyphs do.
+        word.font = KQFont.unscaled(.heading)
+        word.textColor = KQColor.callInk
+
+        brand.addArrangedSubview(mark)
+        brand.addArrangedSubview(word)
+        brand.axis = .horizontal
+        brand.alignment = .center
+        brand.spacing = KQSpace.x6
+        brand.isAccessibilityElement = false
+        brand.accessibilityElementsHidden = true
+        addSubview(brand)
+
+        snp.makeConstraints {
+            $0.height.equalTo(KQSize.callTop)
+        }
+        brand.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x10)
+            $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x10)
+        }
+        // The mark at the icon's width in its own shape (40 by 46).
+        mark.snp.makeConstraints {
+            $0.width.equalTo(KQSize.icon)
+            $0.height.equalTo(mark.snp.width).multipliedBy(46.0 / 40.0)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The name of the app, the same in every language.
+    static let word = "Khandaq"
+}
+
+/// KHANDAQ (redesign v2, C07): the ground under the head at the top of the video card, as wide as the card: call-ground
+/// at 92 % at its top, 81 % in its middle and gone at its bottom (the kit's video card; AirCallStageController on
+/// Android), with the card's top corners. It takes no touch.
+final class AirCallHeadGround: UIView {
+    /// The share of call-ground at the top, in the middle and at the bottom.
+    static let alphas: [CGFloat] = [0.92, 0.81, 0]
+
+    override class var layerClass: AnyClass {
+        return CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        layer.cornerRadius = KQRadius.callTile
+        layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        applyColors()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyColors()
+    }
+
+    private func applyColors() {
+        (layer as? CAGradientLayer)?.colors = AirCallHeadGround.alphas.map { airCGColor(KQColor.callGround.withAlphaComponent($0)) }
+    }
+}
+
+/// A control of a call: the circle and its word under it.
 final class AirCallControl: UIView {
+    /// R7: the words shrink to this share of their size before they would wrap.
+    static let captionMinShare: CGFloat = 0.8
+    /// Beside the circle the words shrink to this share of their size at most, so their longest word fits.
+    static let besideMinShare: CGFloat = 0.5
+
     let button: CallButton
     private let caption = UILabel()
+    private var belowConstraints: [Constraint] = []
+    private var besideConstraints: [Constraint] = []
+
+    /// C07 (the kit's large text): two to a row, the circle at the tap size with its words beside it, on up to two
+    /// lines; else the circle over its words.
+    var wordsBeside = false {
+        didSet {
+            guard wordsBeside != oldValue else {
+                return
+            }
+            applyArrangement()
+        }
+    }
+
+    /// The width of the words at their own size, before they shrink.
+    var wordsWidth: CGFloat {
+        guard let text = caption.text, !text.isEmpty else {
+            return 0
+        }
+        return AirCallControl.width(of: text, font: naturalFont())
+    }
 
     init(button: CallButton, title: String) {
         self.button = button
@@ -616,30 +834,53 @@ final class AirCallControl: UIView {
         addSubview(button)
 
         caption.text = title
-        // KHANDAQ (calls stage, 26.11): one line in the label style that shrinks to 80 % before it would
-        // wrap (R7); a second line ("Switch camera" in Russian on Android) pushed its circle out of line.
-        caption.font = KQFont.font(.label)
+        // KHANDAQ (calls stage, 26.11): one line that shrinks to 80 % before it would wrap (R7); a second
+        // line ("Switch camera" in Russian on Android) pushed its circle out of line. KHANDAQ (redesign v2,
+        // C07): the caption size at 500, as the kit writes the words of a call's controls.
+        caption.font = KQFont.font(.caption, weight: 500)
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = KQColor.fixedWhite
         caption.textAlignment = .center
         caption.numberOfLines = 1
         caption.adjustsFontSizeToFitWidth = true
-        caption.minimumScaleFactor = 0.8
+        caption.minimumScaleFactor = AirCallControl.captionMinShare
         caption.isAccessibilityElement = false
         addSubview(caption)
 
         button.snp.makeConstraints {
-            $0.top.centerX.equalToSuperview()
-            $0.size.equalTo(KQSpace.x64)
-            $0.leading.greaterThanOrEqualToSuperview()
-            $0.trailing.lessThanOrEqualToSuperview()
+            belowConstraints = [
+                $0.top.equalToSuperview().constraint,
+                $0.centerX.equalToSuperview().constraint,
+                $0.size.equalTo(button.side).constraint,
+                $0.leading.greaterThanOrEqualToSuperview().constraint,
+                $0.trailing.lessThanOrEqualToSuperview().constraint,
+            ]
         }
         caption.snp.makeConstraints {
-            $0.top.equalTo(button.snp.bottom).offset(KQSpace.x8)
-            $0.leading.trailing.bottom.equalToSuperview()
-            // The width it takes alone; a row of controls shares its width out equally instead, so four
-            // fit on a 320 pt screen.
-            $0.width.equalTo(KQSpace.x64 + KQSpace.x24).priority(.high)
+            belowConstraints += [
+                $0.top.equalTo(button.snp.bottom).offset(KQSpace.x8).constraint,
+                $0.leading.trailing.bottom.equalToSuperview().constraint,
+                // The width it takes alone; a row of controls shares its width out equally instead, so four
+                // fit on a 320 pt screen.
+                $0.width.equalTo(button.side + KQSpace.x24).priority(.high).constraint,
+            ]
+        }
+        // Beside: the circle at the tap size at the start, its words 6 after it, both in the middle of the height.
+        besideConstraints = button.snp.prepareConstraints {
+            $0.leading.equalToSuperview()
+            $0.centerY.equalToSuperview()
+            $0.size.equalTo(KQSize.targetIos)
+            $0.top.greaterThanOrEqualToSuperview()
+            $0.bottom.lessThanOrEqualToSuperview()
+        } + caption.snp.prepareConstraints {
+            $0.leading.equalTo(button.snp.trailing).offset(KQSpace.x6)
+            $0.trailing.lessThanOrEqualToSuperview()
+            $0.centerY.equalToSuperview()
+            $0.top.greaterThanOrEqualToSuperview()
+            $0.bottom.lessThanOrEqualToSuperview()
+        } + snp.prepareConstraints {
+            // As low as the circle or the words let it be.
+            $0.height.equalTo(0).priority(1)
         }
     }
 
@@ -655,6 +896,81 @@ final class AirCallControl: UIView {
             caption.text = newValue
             button.accessibilityLabel = newValue
         }
+    }
+
+    override func layoutSubviews() {
+        // Before the layout of the words, so it takes their size.
+        fitWordsBeside()
+        super.layoutSubviews()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if wordsBeside, traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory {
+            setNeedsLayout()
+        }
+    }
+
+    private func applyArrangement() {
+        if wordsBeside {
+            belowConstraints.forEach { $0.deactivate() }
+            besideConstraints.forEach { $0.activate() }
+        }
+        else {
+            besideConstraints.forEach { $0.deactivate() }
+            belowConstraints.forEach { $0.activate() }
+        }
+        // Beside, the control sizes the words itself (fitWordsBeside); under the circle they follow the text size
+        // and shrink on their one line, as R7 has them.
+        caption.adjustsFontForContentSizeCategory = !wordsBeside
+        caption.adjustsFontSizeToFitWidth = !wordsBeside
+        caption.font = naturalFont()
+        caption.textAlignment = wordsBeside ? .natural : .center
+        caption.numberOfLines = wordsBeside ? 2 : 1
+        caption.lineBreakMode = wordsBeside ? .byWordWrapping : .byTruncatingTail
+        button.setNeedsLayout()
+        setNeedsLayout()
+    }
+
+    /// Beside the circle the words take the room after it on up to two lines and a word is never cut in two: the
+    /// longest word shrinks them until it fits, to half their size at most.
+    private func fitWordsBeside() {
+        guard wordsBeside, let text = caption.text, !text.isEmpty else {
+            return
+        }
+        let natural = naturalFont()
+        let room = bounds.width - KQSize.targetIos - KQSpace.x6
+        let words = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).map(String.init)
+        let longest = words.max { AirCallControl.width(of: $0, font: natural) < AirCallControl.width(of: $1, font: natural) }
+        var font = natural
+        if room > 0, let word = longest, AirCallControl.width(of: word, font: natural) > room {
+            let least = ceil(natural.pointSize * AirCallControl.besideMinShare)
+            var size = max(least, floor(natural.pointSize * room / AirCallControl.width(of: word, font: natural)))
+            // The width is not quite in proportion to the size: a point less until the word fits, or the least size.
+            while size > least, AirCallControl.width(of: word, font: natural.withSize(size)) > room {
+                size -= 1
+            }
+            font = natural.withSize(size)
+        }
+        if caption.font != font {
+            caption.font = font
+        }
+    }
+
+    /// The caption role at 500 at the text size of this control's traits, as the words under the circle take it.
+    private func naturalFont() -> UIFont {
+        guard KQFont.interfaceSize == 1 else {
+            // An exact size; the session is made again when the system's text size changes.
+            return KQFont.font(.caption, weight: 500)
+        }
+        // Out of a window the traits have no text size: the app's, as the words under the circle take it then.
+        let traits = traitCollection.preferredContentSizeCategory == .unspecified ? nil : traitCollection
+        return UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
+            .scaledFont(for: KQFont.unscaled(.caption, weight: 500), compatibleWith: traits)
+    }
+
+    private static func width(of text: String, font: UIFont) -> CGFloat {
+        return ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 }
 
@@ -672,6 +988,17 @@ final class AirCallVideoSlot: UIView {
             }
             applyLook()
             setNeedsLayout()
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C07): the stage as the video card, with its corners and call-tile under a frame that
+    /// fits; the whole screen with black bars while the controls are hidden.
+    var isCard = false {
+        didSet {
+            guard isCard != oldValue else {
+                return
+            }
+            applyLook()
         }
     }
 
@@ -764,11 +1091,12 @@ final class AirCallVideoSlot: UIView {
         applyLook()
     }
 
-    /// R4: the box has the card's corners, a hairline of white at 20 % and the lock-bottom ground until
-    /// the first frame. R1: the stage shows black bars around a frame that fits.
+    /// R4: the box has a hairline of white at 20 % and its ground until the first frame. R1: the stage
+    /// shows black bars around a frame that fits. KHANDAQ (redesign v2, C07): the box has the call-self
+    /// corners on call-tile, the card the call-tile corners on call-tile.
     private func applyLook() {
-        backgroundColor = isBox ? KQColor.lockBottom : KQColor.fixedBlack
-        layer.cornerRadius = isBox ? KQRadius.card : 0
+        backgroundColor = isBox || isCard ? KQColor.callTile : KQColor.fixedBlack
+        layer.cornerRadius = isBox ? KQRadius.callSelf : isCard ? KQRadius.callTile : 0
         layer.borderWidth = isBox ? KQStroke.hairline : 0
         layer.borderColor = airCGColor(KQColor.fixedWhite.withAlphaComponent(0.2))
     }
@@ -780,13 +1108,24 @@ final class AirCallLinkChip: UIView {
     let label = UILabel()
     private let mark = AirLinkMarkView()
 
+    /// KHANDAQ (redesign v2, C07): bare, with no chip under it, in the middle of a call without video, as the kit
+    /// draws it; the chip on the dark scrim stays over video (R8).
+    var isBare = false {
+        didSet {
+            applyGround()
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = KQColor.scrim
+        applyGround()
 
-        label.font = KQFont.font(.label)
+        // KHANDAQ (redesign v2, C07): the mark and its words in the call's own colours, the words in the mark's.
+        mark.liveColor = KQColor.callLink
+        mark.noneColor = KQColor.callInk2
+        label.font = KQFont.font(.caption, weight: 500)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = KQColor.fixedWhite
+        label.textColor = mark.color
         label.numberOfLines = 0
         label.isAccessibilityElement = true
         // Short of room on the call screen the person's tile gives way before the words.
@@ -810,29 +1149,98 @@ final class AirCallLinkChip: UIView {
     func configure(_ link: AirLinkState) {
         mark.configure(link)
         label.text = AirCallText.line(link)
+        label.textColor = mark.color
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = min(KQRadius.round, bounds.height / 2)
     }
+
+    private func applyGround() {
+        backgroundColor = isBare ? .clear : KQColor.scrim
+    }
+}
+
+/// KHANDAQ (redesign v2, C07): a wide action on the call ground, the kit's .km-cancel: call-control with the iOS
+/// button corners, its words in the button type in call-ink, as high as the kit's action button at least
+/// (AirButton.height); pressed, it fades as AirButton does. At the large text sizes the words wrap whole instead of
+/// being cut.
+final class AirCallPillButton: UIControl {
+    static let minHeight = AirButton.height
+
+    let titleLabel = UILabel()
+
+    init(title: String) {
+        super.init(frame: .zero)
+        backgroundColor = KQColor.callControl
+        layer.cornerRadius = KQRadius.buttonIos
+        layer.cornerCurve = .continuous
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = title
+
+        titleLabel.text = title
+        titleLabel.font = KQFont.font(.button)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = KQColor.callInk
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 0
+        titleLabel.isAccessibilityElement = false
+        addSubview(titleLabel)
+        titleLabel.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x14)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirCallPillButton.minHeight)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        }
+    }
 }
 
 /// Waiting for someone who is offline before a call: their name, what the app is doing, and Cancel.
 /// The call starts on its own when they come online (ChatPrivateController watches for it). Nothing
 /// moves while it waits: the brief bans endless animation.
+/// KHANDAQ (redesign v2, C07): the kit's waiting screen, as on Android: on call-ground under the top bar, the person's
+/// tile at the call screen's size (their photo, else their initials), the name in Call.Name and call-ink, what the
+/// app waits for in Call.State and call-ink-2, what it does in the label size and ink-2, in the middle of the room
+/// and scrolling at the large text sizes; Cancel the wide pill where End stands on a call.
 final class AirCallWaitingController: UIViewController {
     var onCancel: (() -> Void)?
 
     private let name: String
     private let shortName: String
     private let hasPush: Bool
+    private let person: AirCallPerson?
+    private let topBar = AirCallTopBar()
+    private let tile: AirTileView = {
+        let tile = AirTileView(side: AirCallStage.avatarMax, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        tile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
+        return tile
+    }()
+    private var tileSideConstraint: Constraint?
+    private var appliedTileSide: CGFloat = AirCallStage.avatarMax
 
-    /// `name` heads the screen; `shortName` goes into "Waiting for Yusuf to come online".
-    init(name: String, shortName: String, hasPush: Bool) {
+    /// The detail under the state stays this narrow: the kit's .km-audio p (size.call-detail), as on Android.
+    static let detailWidth = KQSize.callDetail
+
+    /// `name` heads the screen; `shortName` goes into "Waiting for Yusuf to come online"; `person` gives the tile
+    /// their photo and tone (nil: the initials of `name`).
+    init(name: String, shortName: String, hasPush: Bool, person: AirCallPerson? = nil) {
         self.name = name
         self.shortName = shortName
         self.hasPush = hasPush
+        self.person = person
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
         modalTransitionStyle = .crossDissolve
@@ -848,28 +1256,30 @@ final class AirCallWaitingController: UIViewController {
     }
 
     override func loadView() {
-        view = AirCallBackdropView()
+        view = AirCallBackdropView(ground: KQColor.callGround)
         view.accessibilityViewIsModal = true
+        view.addSubview(topBar)
+
+        tile.isAccessibilityElement = false
+        tile.accessibilityElementsHidden = true
+        tile.configure(style: person?.tile ?? .person(initials: AirInitials.from(name), tone: AirTone.index(for: name)),
+                       photo: person?.photo)
 
         let nameLabel = UILabel()
         nameLabel.text = name
-        nameLabel.font = KQFont.font(.display)
+        nameLabel.font = KQFont.font(.callName)
         nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.textColor = KQColor.fixedWhite
+        nameLabel.textColor = KQColor.callInk
         nameLabel.textAlignment = .center
         nameLabel.numberOfLines = 2
+        nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.accessibilityTraits = UIAccessibilityTraitHeader
-
-        let clock = UIImageView(image: AirIcon.image("clock"))
-        clock.tintColor = KQColor.fixedWhite
-        clock.contentMode = .scaleAspectFit
-        clock.isAccessibilityElement = false
 
         let waitingLabel = UILabel()
         waitingLabel.text = AirCallText.waiting(name: shortName)
-        waitingLabel.font = KQFont.font(.body)
+        waitingLabel.font = KQFont.font(.callState)
         waitingLabel.adjustsFontForContentSizeCategory = true
-        waitingLabel.textColor = KQColor.fixedWhite
+        waitingLabel.textColor = KQColor.callInk2
         waitingLabel.textAlignment = .center
         waitingLabel.numberOfLines = 0
 
@@ -877,34 +1287,86 @@ final class AirCallWaitingController: UIViewController {
         detailLabel.text = AirCallText.waitingDetail(hasPush: hasPush)
         detailLabel.font = KQFont.font(.label)
         detailLabel.adjustsFontForContentSizeCategory = true
-        detailLabel.textColor = KQColor.fixedWhite
+        detailLabel.textColor = KQColor.ink2
         detailLabel.textAlignment = .center
         detailLabel.numberOfLines = 0
 
-        let head = UIStackView(arrangedSubviews: [nameLabel, clock, waitingLabel, detailLabel])
+        let head = UIStackView(arrangedSubviews: [tile, nameLabel, waitingLabel, detailLabel])
         head.axis = .vertical
         head.alignment = .center
-        head.spacing = KQSpace.x12
-        head.setCustomSpacing(KQSpace.x24, after: nameLabel)
-        view.addSubview(head)
+        head.spacing = KQSpace.x10
+        head.setCustomSpacing(KQSpace.x24, after: tile)
 
-        let cancel = AirCallControl(button: CallButton(theme: nil, type: .decline, buttonSize: .big),
-                                    title: String(localized: "air_call_cancel"))
-        cancel.button.accessibilityIdentifier = "air.call.waiting.cancel"
-        cancel.button.addTarget(self, action: #selector(cancelPressed), for: .touchUpInside)
+        // The head in the middle of the room between the top bar and Cancel, scrolling once it is taller.
+        let scroll = UIScrollView()
+        scroll.alwaysBounceVertical = false
+        let content = UIView()
+        scroll.addSubview(content)
+        content.addSubview(head)
+        view.addSubview(scroll)
+
+        let cancel = AirCallPillButton(title: String(localized: "air_call_cancel"))
+        cancel.accessibilityIdentifier = "air.call.waiting.cancel"
+        cancel.addTarget(self, action: #selector(cancelPressed), for: .touchUpInside)
         view.addSubview(cancel)
 
+        topBar.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+        }
+        scroll.snp.makeConstraints {
+            $0.top.equalTo(topBar.snp.bottom)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+            $0.bottom.equalTo(cancel.snp.top).offset(-KQSpace.x14)
+        }
+        content.snp.makeConstraints {
+            $0.edges.equalTo(scroll.contentLayoutGuide)
+            $0.width.equalTo(scroll.frameLayoutGuide)
+            $0.height.greaterThanOrEqualTo(scroll.frameLayoutGuide)
+        }
         head.snp.makeConstraints {
-            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x48)
+            $0.centerY.equalToSuperview().priority(.high)
+            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x24)
             $0.leading.trailing.equalToSuperview().inset(KQSpace.x24)
         }
-        clock.snp.makeConstraints {
-            $0.size.equalTo(KQSize.icon)
+        tile.snp.makeConstraints {
+            tileSideConstraint = $0.size.equalTo(AirCallStage.avatarMax).priority(700).constraint
+            $0.width.equalTo(tile.snp.height)
+        }
+        // The side the rule gives, under the side the tile was made with too (as on the call screens).
+        tile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        tile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for label in [nameLabel, waitingLabel] {
+            label.snp.makeConstraints {
+                $0.width.equalToSuperview()
+            }
+        }
+        detailLabel.snp.makeConstraints {
+            $0.width.lessThanOrEqualTo(AirCallWaitingController.detailWidth)
+            $0.width.lessThanOrEqualToSuperview()
         }
         cancel.snp.makeConstraints {
-            $0.centerX.equalToSuperview()
-            $0.top.greaterThanOrEqualTo(head.snp.bottom).offset(KQSpace.x24)
-            $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x32)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x32)
+            $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x28)
+        }
+    }
+
+    /// The tile at the call screen's size: min(48 % of the width, 190), with large text min(36 %, 138).
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let side = AirCallStage.avatarSide(stageWidth: view.bounds.width,
+                                           largeText: traitCollection.preferredContentSizeCategory > .large)
+        if side != appliedTileSide {
+            appliedTileSide = side
+            tileSideConstraint?.update(offset: side)
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory {
+            view.setNeedsLayout()
         }
     }
 

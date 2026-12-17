@@ -334,13 +334,15 @@ public class AirModelTest
     @Test
     public void swipe_order_steps_through_the_filters_and_stops_at_the_ends()
     {
-        assertEquals(Filter.REQUESTS, AirModel.neighbourFilter(Filter.ALL, 1));
-        assertEquals(Filter.FAVORITES, AirModel.neighbourFilter(Filter.TRANSIT, 1));
+        assertEquals(Filter.ONLINE, AirModel.neighbourFilter(Filter.ALL, 1));
+        assertEquals(Filter.REQUESTS, AirModel.neighbourFilter(Filter.TRANSIT, 1));
         assertNull(AirModel.neighbourFilter(Filter.FAVORITES, 1));
         assertNull(AirModel.neighbourFilter(Filter.ALL, -1));
-        assertEquals(Filter.TRANSIT, AirModel.neighbourFilter(Filter.FAVORITES, -1));
+        assertEquals(Filter.REQUESTS, AirModel.neighbourFilter(Filter.FAVORITES, -1));
         // KHANDAQ (0.2.65): everything has a pill of its own, first, and the swipe walks exactly the pills.
-        assertEquals(Arrays.asList(Filter.ALL, Filter.REQUESTS, Filter.TRANSIT, Filter.FAVORITES), Filter.PILLS);
+        // KHANDAQ (CNT-14): All, Online, In transit, Requests, Favorites (tools/chatlist-filter).
+        assertEquals(Arrays.asList(Filter.ALL, Filter.ONLINE, Filter.TRANSIT, Filter.REQUESTS, Filter.FAVORITES),
+                     Filter.PILLS);
         assertEquals(Filter.PILLS, Filter.SWIPE_ORDER);
         assertEquals(Filter.TRANSIT, Filter.fromName("transit"));
         assertEquals(Filter.ALL, Filter.fromName("nonsense"));

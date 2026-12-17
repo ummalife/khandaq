@@ -582,7 +582,8 @@ The four levels are the owner's, exactly (F9):
   Its setting says in one sentence that a text can itself tell who wrote it.
 - On the device's lock screen (Android visibility, iOS "show previews" of the system) the second space's
   notifications are private at every level, with the public version "Khandaq", "New message". The main space keeps
-  today's visibility.
+  today's visibility, except the notifications of messages on Android, which take the same public version (redesign
+  v2, C12, 17.12.2026: no name, photo, text or count; calls and requests as before; at Off nothing is posted).
 - The main space's level comes from today's setting: Android `notification_show_content` on → normal, off → no text;
   iOS "show message preview" the same. The desktop's `notifyHide` hides both the name and the text in the system
   notification while the in-app banner keeps the name: it maps to no text, with a migration flag that keeps the
@@ -820,6 +821,9 @@ password stays in You > Password and PIN.
 - Android: the PIN rows of `ProfileDetailsActivity` (App lock, Lock timeout) move to the Lock screen; the profile
   password stays where it is. The notification level in the notification settings. Done in A4
   (`AirLockSettingsActivity`), with Change the PIN of A3 and a note on what the lock keeps out of the recent apps.
+  Redesign v2 (C11, 17.12.2026): the rows that open something carry the kit's glyphs, and Lock now (the lock by hand
+  of the header of Chats) stands as the screen's main button under the first group while a lock with its PIN is on;
+  the rows, their order, their groups and their words stay as the table has them.
 - iOS: the PIN, Lock and Face ID rows of `ProfileDetailsController` move to the Lock screen; the password stays, and
   Export profile is no longer repeated there (it stays in Settings > Profile transfer). The level replaces "show
   message preview" in `AirSettingsScreens`. Done in I4 (`AirLockSettingsController`, Lock timeout with the list, a note

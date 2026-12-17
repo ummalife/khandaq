@@ -55,6 +55,10 @@ struct AirNetworkReport: Equatable {
 }
 
 /// Settings-like screen of the node's state; it follows the state while it is open.
+///
+/// KHANDAQ (redesign v2, C11 `networkPrefs`, the state screen): the kit's header, as Settings > Network draws it: the
+/// network's tile, its glyph in the colour of the state (live, quiet, or red without a network), over the state's
+/// title (red without a network) and what it means.
 final class AirNetworkController: AirScrollController {
     private let theme: Theme
     private let stateProvider: () -> AirNetworkState
@@ -62,9 +66,14 @@ final class AirNetworkController: AirScrollController {
     private let collectDiagnostics: (@escaping (String) -> Void) -> Void
     private let copyText: (String) -> Void
 
-    private let dot = UIView()
-    private let titleLabel = AirKit.label(.heading, color: KQColor.ink, lines: 0)
-    private let meaningLabel = AirKit.body("")
+    private let stateTile = AirHeroTile(icon: "network")
+    private var hero: AirHeroView!
+    private var titleLabel: UILabel {
+        return hero.titleLabel
+    }
+    private var meaningLabel: UILabel {
+        return hero.messageLabel
+    }
     private let internetRow = AirSettingRow(title: String(localized: "air_network_internet"), opens: false)
     private let linkRow = AirSettingRow(title: String(localized: "air_network_link"), opens: false)
     private let reconnectButton = AirButton(style: .normal, title: String(localized: "air_network_reconnect"))
@@ -102,26 +111,12 @@ final class AirNetworkController: AirScrollController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.network.screen"
 
-        dot.layer.cornerRadius = KQSize.dot / 2
-        dot.snp.makeConstraints {
-            $0.size.equalTo(KQSize.dot)
-        }
+        let first = AirNetworkReport(state: stateProvider())
+        hero = AirHeroView(top: stateTile, title: first.title, message: first.meaning)
+        stateTile.accessibilityIdentifier = "air.network.tile"
         titleLabel.accessibilityIdentifier = "air.network.title"
-        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
-        // The dot keeps to the first line of the title, which may wrap at the large text sizes.
-        let dotColumn = UIView()
-        dotColumn.addSubview(dot)
-        dot.snp.makeConstraints {
-            $0.leading.trailing.equalToSuperview()
-            $0.top.equalToSuperview().offset(max(0, (ceil(KQFont.lineHeight(.heading)) - KQSize.dot) / 2))
-            $0.bottom.lessThanOrEqualToSuperview()
-        }
-        let titleRow = UIStackView(arrangedSubviews: [dotColumn, titleLabel])
-        titleRow.axis = .horizontal
-        titleRow.alignment = .top
-        titleRow.spacing = KQSpace.x8
         meaningLabel.accessibilityIdentifier = "air.network.meaning"
-        addSection(nil, views: [titleRow, meaningLabel])
+        column.addArrangedSubview(hero)
 
         internetRow.accessibilityIdentifier = "air.network.internet"
         linkRow.accessibilityIdentifier = "air.network.link"
@@ -146,7 +141,7 @@ final class AirNetworkController: AirScrollController {
         refresh(animated: false)
     }
 
-    /// Shows the state now; a change cross-fades the words while the dot stays where it is.
+    /// Shows the state now; a change cross-fades the words while the tile stays where it is.
     func refresh(animated: Bool) {
         let next = AirNetworkReport(state: stateProvider())
         guard next != report else {
@@ -161,7 +156,7 @@ final class AirNetworkController: AirScrollController {
             self.linkRow.setValue(next.link)
             self.reconnectSection?.isHidden = !next.offersReconnect
         }
-        dot.backgroundColor = next.isAlarm ? KQColor.danger : (next.isLive ? KQColor.live : KQColor.ink3)
+        stateTile.iconView.tintColor = next.isAlarm ? KQColor.danger : (next.isLive ? KQColor.live : KQColor.ink3)
         if animated && view.window != nil {
             UIView.transition(with: view, duration: KQMotion.duration(KQMotion.state), options: .transitionCrossDissolve, animations: apply, completion: nil)
         }

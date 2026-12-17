@@ -66,6 +66,7 @@
 "voice_recording_send" = "Отправить голосовое сообщение";
 "voice_recording_pause" = "Приостановить запись";
 "voice_recording_resume" = "Продолжить запись";
+"voice_recording_lock" = "Закрепить";
 "voice_recording_slide_hint" = "‹ отмена   ⌃ закрепить";
 "voice_recording_release_to_cancel" = "Отпустите для отмены";
 "global_search_no_results" = "Ничего не найдено";
@@ -146,6 +147,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Закрыть";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Наведите камеру на QR-код";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Исходящий файл:";
@@ -537,7 +541,6 @@
 "group_video_join_title" = "Присоединиться к групповому видео?";
 "group_video_join_message" = "Отправить своё видео и аудио всем в группе?";
 "group_video_join_confirm" = "Да, начать видео";
-"group_video_join_decline" = "Нет";
 "group_live_video_stream_unknown_peer" = "Неизвестно";
 "group_live_media_not_connected" = "Группа не подключена. Дождитесь подключения и попробуйте снова.";
 "group_live_media_start_failed" = "Не удалось запустить live-медиа в этой группе.";
@@ -624,6 +627,10 @@
 "attachments_audio" = "Аудио";
 "attachments_voice" = "Голосовые";
 "attachments_empty" = "Здесь пока пусто";
+"chat_gallery_tab_media" = "Фото и видео";
+"chat_gallery_tab_voice" = "Голосовые";
+"chat_gallery_read_failed" = "Не удалось прочитать вложения.";
+"chat_gallery_show_in_chat" = "Показать в чате";
 "attachments_not_downloaded" = "Этот файл ещё не загружен.";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */
@@ -812,6 +819,8 @@
 "air_empty_no_transit_body" = "Сообщения, которые ждут, пока человек появится в сети, собираются здесь.";
 "air_empty_no_favorites_title" = "Нет избранных чатов";
 "air_empty_no_favorites_body" = "Отметьте чат в его меню, и он будет здесь.";
+"air_empty_no_online_title" = "Никого нет в сети";
+"air_empty_no_online_body" = "Здесь появляются контакты, пока они в сети.";
 "air_empty_show_all" = "Показать все чаты";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1040,6 +1049,7 @@
 "air_dossier_clear_history" = "Очистить историю";
 "air_dossier_clear_history_title" = "Очистить историю этого чата?";
 "air_dossier_clear_history_message" = "Сообщения и их файлы удалятся только с этого устройства, у собеседника они останутся.";
+"air_dossier_page_title" = "Профиль контакта";
 "air_group_settings" = "Настройки группы";
 "air_group_settings_detail" = "Ваше имя в группе, тема, кто входит и кто пишет";
 "air_group_settings_detail_group_name" = "Ваше имя в группе, название, кто входит и кто пишет";
@@ -1218,6 +1228,9 @@
 "air_call_audio_only" = "Позвонить без видео";
 "air_call_calling" = "Вызываем";
 "air_call_incoming" = "Входящий звонок";
+"air_call_outgoing" = "Исходящий звонок";
+"air_calls_empty" = "Звонков пока нет";
+"air_call_new" = "Новый звонок";
 "air_call_ended" = "Звонок окончен";
 "air_call_line_direct" = "Прямая связь";
 "air_call_line_relay" = "Через ретранслятор";
@@ -1226,6 +1239,9 @@
 "air_call_answer" = "Ответить";
 "air_call_answer_video" = "С видео";
 "air_call_end" = "Завершить";
+"air_call_minimize" = "Свернуть";
+"air_group_video_stop_name" = "Остановить групповое видео";
+"air_group_video_next" = "Следующее видео";
 "air_call_mic" = "Микрофон";
 "air_call_mic_on" = "включён";
 "air_call_mic_off" = "выключен";
@@ -1518,6 +1534,7 @@
 "air_first_keychain_failed" = "Связка ключей этого устройства не приняла ключ. Задайте пароль: с ним профиль создастся.";
 "air_first_id_title" = "Ваш ID готов";
 "air_first_id_body" = "Отправьте ID тем, с кем хотите переписываться, или покажите им QR-код.";
+"air_id_card_title" = "ID";
 "air_first_share" = "Поделиться";
 "air_first_add_person" = "Добавить первого человека";
 "air_first_invite_title" = "Есть ссылка-приглашение?";
@@ -1751,6 +1768,12 @@
 "air_forward_deleted" = "Удалённое сообщение не переслано";
 "air_forward_read_only" = "Только чтение";
 "air_forward_files_away" = "Файлы, которых ещё нет на этом устройстве, переслать нельзя";
+"air_msg_save_to_saved" = "В Избранное";
+"air_msg_saved_to_saved" = "Сохранено в «Избранное»";
+"air_file_save" = "Сохранить на телефон";
+"air_file_export_title" = "Сохранить копию на телефон?";
+"air_file_export_message" = "Копия хранится вне Khandaq и не зашифрована.";
+"air_file_export_action" = "Сохранить";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Введите пароль";

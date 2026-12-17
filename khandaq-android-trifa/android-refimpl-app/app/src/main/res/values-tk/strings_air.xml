@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Meniň profilim</string>
     <string name="air_you_qr_title">Meniň QR kodum</string>
     <string name="air_you_qr_scan">Meni goşmak üçin skanirläň</string>
+    <string name="air_you_qr_bigger">Ulalt</string>
     <string name="air_you_qr_opens">Kody doly ekranda açýar</string>
     <string name="air_you_more">Ýene</string>
     <string name="air_you_edit_name">Ady üýtget</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">tor ýok: habarlar garaşýar</string>
     <string name="air_net_restricted">bu internet arkaly baglanyşyk ýok</string>
     <string name="air_filter_all">Hemmesi</string>
+    <string name="air_filter_online">Onlaýn</string>
     <string name="air_filter_requests">Haýyşlar</string>
     <string name="air_filter_transit">Ýolda</string>
     <string name="air_section_live">Häzir onlaýn</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Kimdir biriniň onlaýn bolmagyna garaşýan habarlar şu ýerde ýygnanýar.</string>
     <string name="air_empty_no_favorites_title">Entek saýlanan çat ýok</string>
     <string name="air_empty_no_favorites_body">Çaty onuň menýusynda belläň, ol şu ýerde peýda bolar.</string>
+    <string name="air_empty_no_online_title">Hiç kim onlaýn däl</string>
+    <string name="air_empty_no_online_body">Kontaktlar onlaýn wagty şu ýerde görünýär.</string>
     <string name="air_empty_show_all">Ähli çatlary görkez</string>
     <string name="air_request_declined">Haýyş ret edildi</string>
     <string name="air_undo">Yzyna al</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Adyny üýtget</string>
     <string name="air_dossier_rename_title">Lakam</string>
     <string name="air_dossier_files_title">Faýllar</string>
+    <string name="air_dossier_page_title">Kontaktyň profili</string>
+    <string name="air_chat_call">Jaň et</string>
     <string name="air_dossier_files">Goşundylar</string>
     <string name="air_dossier_block">Petikle</string>
     <string name="air_dossier_block_title_format">%1$s petiklensinmi?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Berkitmäni aýyr</string>
     <string name="air_chat_pin_limit">Iň köp %1$d çat berkidip bilersiňiz</string>
     <string name="air_row_pinned">berkidilen</string>
+    <string name="air_row_muted">sessiz</string>
+    <string name="air_search_close">Ýap</string>
     <string name="air_msg_menu_title">Habar bilen amallar</string>
     <string name="air_msg_copy_text">Teksti göçür</string>
     <string name="air_msg_copy_link">Salgyny göçür</string>
     <string name="air_msg_copy_photo">Suraty göçür</string>
     <string name="air_msg_translate">Terjime et</string>
     <string name="air_msg_forward">Ugrat</string>
+    <string name="air_msg_save_to_saved">“Saklanan habarlar” bölümine sakla</string>
+    <string name="air_msg_saved_to_saved">“Saklanan habarlar” bölümine saklandy</string>
     <string name="air_msg_select">Saýla</string>
     <string name="air_msg_pinned_title">Berkidilen habar</string>
     <string name="air_msg_pinned_count_format">Berkidilen habar %1$d / %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Indiki agzalma, %1$d</string>
     <string name="air_badge_next_reaction">Indiki reaksiýa, %1$d</string>
     <string name="air_badge_mark_all_read">Hemmesini okaldy diýip belle</string>
+    <string name="air_join_title">Topara goşul</string>
+    <string name="air_join_key_placeholder">64 nyşanly açar</string>
+    <string name="air_join_key_hint">Toparyň açary onuň kartoçkasynda: agzadan şol ýerde “Göçür” düwmesine basmagyny ýa-da QR kody görkezmegini haýyş ediň.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 nyşan</string>
+    <string name="air_join_key_not_key">Bu toparyň açary däl: açar 64 nyşandan, sifrlerden we A, B, C, D, E, F harplaryndan ybarat.</string>
+    <string name="air_join_key_person">Bu toparyň açary däl-de, adamyň ID-si. Adam “Täze kontakt” arkaly goşulýar.</string>
+    <string name="air_join_key_member">Siz eýýäm bu toparda.</string>
+    <string name="air_join_open_group">Topary aç</string>
+    <string name="air_join_password_placeholder">Esaslandyryjy goýan bolsa</string>
+    <string name="air_join_password_note">Toparyň paroly ýok bolsa, boş goýuň.</string>
+    <string name="air_join_how">Topar onuň agzalarynyň biri onlaýn bolanda tapylýar. Olaryň arasynda kontaktyňyz bar bolsa, Khandaq ondan size çakylyk ibermegini soraýar.</string>
+    <string name="air_join_why_key">Ilki toparyň açary</string>
 </resources>

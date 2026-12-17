@@ -11,6 +11,10 @@ import androidx.annotation.Nullable;
  * line end it. Inside a run the corners on the author's side that face a neighbour are the inner ones, so a run reads
  * as one shape that opens and closes round, and the bubbles stand closer than two runs do. Pure: the rows only read
  * the answer, and it is worked out again whenever a neighbour comes or goes.
+ * <p>
+ * KHANDAQ (redesign v2, 16.12.2026, design/DESIGN.md "On the phones"): the corner on the author's side at the bottom
+ * of the last bubble of a run, and of a bubble alone, is the tail corner ({@code tail} 4), so the end of a run points
+ * at its author; no tail is drawn.
  */
 final class AirBubbleRun
 {
@@ -20,14 +24,17 @@ final class AirBubbleRun
         /** The corners of a bubble, and the ones that face a neighbour of the run. */
         final int round;
         final int inner;
+        /** The corner on the author's side at the bottom of the last bubble of a run (redesign v2). */
+        final int tail;
         /** Between the bubbles of a run (and two service lines), and between everything else. */
         final int tight;
         final int apart;
 
-        Sizes(final int round, final int inner, final int tight, final int apart)
+        Sizes(final int round, final int inner, final int tail, final int tight, final int apart)
         {
             this.round = round;
             this.inner = inner;
+            this.tail = tail;
             this.tight = tight;
             this.apart = apart;
         }
@@ -75,7 +82,8 @@ final class AirBubbleRun
         final boolean above = !markAbove && !AirConversationModel.startsRun(entry, previous, zone);
         final boolean below = !markBelow && !AirConversationModel.endsRun(entry, next, zone);
         final int top = above ? sizes.inner : sizes.round;
-        final int bottom = below ? sizes.inner : sizes.round;
+        // A service line is a plate of its own, round at every corner (AirBubbles.place draws it so anyway).
+        final int bottom = below ? sizes.inner : (entry.line ? sizes.round : sizes.tail);
         return new Answer(above, below,
                           ours ? sizes.round : top, ours ? top : sizes.round,
                           ours ? bottom : sizes.round, ours ? sizes.round : bottom,

@@ -1,0 +1,1141 @@
+{
+ "contract": "docs/CHAT-GALLERY.md",
+ "version": 1,
+ "tabs": [
+  "media",
+  "files",
+  "voice"
+ ],
+ "pending": {
+  "desktop": [
+   "tab",
+   "shown",
+   "order",
+   "state"
+  ]
+ },
+ "tab": [
+  {
+   "name": "a photo",
+   "file": "IMG_2041.jpg",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "the letters of a name in any case",
+   "file": "PHOTO.JPEG",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "a photo sent as media",
+   "file": "photo_5f2a9c1d.jpg",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "a HEIC photo: a photo where the client draws it",
+   "file": "IMG_0001.HEIC",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "an AVIF photo: a photo where the client decodes it",
+   "file": "photo_1.avif",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "a video",
+   "file": "clip.mov",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "a 3GPP video by its name",
+   "file": "old.3gpp",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "a WebM video",
+   "file": "screen.webm",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "a voice note",
+   "file": "voice_1a2b3c4d.file.m4a",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "voice",
+    "kind": "voice"
+   }
+  },
+  {
+   "name": "a voice note under the name Android keeps it when its own is taken",
+   "file": "voice_1a2b3c4d.file.m4a_Q2hhdEdhbGxlcnlWZWN0b3JzMDEyMzQ1Ng.m4a",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "voice",
+    "kind": "voice"
+   }
+  },
+  {
+   "name": "an audio file that is not a voice note",
+   "file": "lecture.m4a",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "music",
+   "file": "nasheed.mp3",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "a voice note's mark inside a name is no voice note",
+   "file": "photo.file.m4a.jpg",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "photo"
+   }
+  },
+  {
+   "name": "a circle: its tag, an MP4, under the cap",
+   "file": "circle_0a1b2c3d.mp4",
+   "size": 900000,
+   "fileId": "4b51560100002ee001e00000000102030405060708090a0b0c0d0e0f10111213",
+   "expect": {
+    "tab": "voice",
+    "kind": "circle"
+   }
+  },
+  {
+   "name": "a circle's tag on a file over the cap of a circle: a video",
+   "file": "circle_0a1b2c3d.mp4",
+   "size": 10485761,
+   "fileId": "4b51560100002ee001e00000000102030405060708090a0b0c0d0e0f10111213",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "a circle's tag on a file that is no MP4: a video",
+   "file": "circle_0a1b2c3d.mov",
+   "size": 900000,
+   "fileId": "4b51560100002ee001e00000000102030405060708090a0b0c0d0e0f10111213",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "an MP4 without the tag: a video",
+   "file": "circle_0a1b2c3d.mp4",
+   "size": 900000,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "media",
+    "kind": "video"
+   }
+  },
+  {
+   "name": "a document",
+   "file": "contract.pdf",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "an archive whose name holds a video's letters",
+   "file": "archive.mp4.zip",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "a name of an extension alone is a file",
+   "file": ".jpg",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "a name without a dot is a file",
+   "file": "noname",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  },
+  {
+   "name": "a file of no name (MED-27)",
+   "file": "",
+   "size": 1024,
+   "fileId": "0000000000000000000000000000000000000000000000000000000000000000",
+   "expect": {
+    "tab": "files",
+    "kind": "file"
+   }
+  }
+ ],
+ "shown": [
+  {
+   "name": "a chat without a timer shows every file",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": null
+    },
+    {
+     "id": 2,
+     "endMs": null
+    },
+    {
+     "id": 3,
+     "endMs": null
+    }
+   ],
+   "expect": {
+    "shown": [
+     1,
+     2,
+     3
+    ],
+    "nextEndMs": null
+   }
+  },
+  {
+   "name": "one past its end goes, one at its end goes, one before it stays",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": 1797497999999
+    },
+    {
+     "id": 2,
+     "endMs": 1797498000000
+    },
+    {
+     "id": 3,
+     "endMs": 1797498000001
+    },
+    {
+     "id": 4,
+     "endMs": null
+    }
+   ],
+   "expect": {
+    "shown": [
+     3,
+     4
+    ],
+    "nextEndMs": 1797498000001
+   }
+  },
+  {
+   "name": "the next end is the earliest still to come",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": 1797498300000
+    },
+    {
+     "id": 2,
+     "endMs": 1797498060000
+    },
+    {
+     "id": 3,
+     "endMs": null
+    },
+    {
+     "id": 4,
+     "endMs": 1797501600000
+    }
+   ],
+   "expect": {
+    "shown": [
+     1,
+     2,
+     3,
+     4
+    ],
+    "nextEndMs": 1797498060000
+   }
+  },
+  {
+   "name": "the files of a member hidden in the group are not shown",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": null
+    },
+    {
+     "id": 2,
+     "endMs": null,
+     "hiddenMember": true
+    }
+   ],
+   "expect": {
+    "shown": [
+     1
+    ],
+    "nextEndMs": null
+   }
+  },
+  {
+   "name": "a hidden member's end is not the next one",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": 1797501600000
+    },
+    {
+     "id": 2,
+     "endMs": 1797498060000,
+     "hiddenMember": true
+    }
+   ],
+   "expect": {
+    "shown": [
+     1
+    ],
+    "nextEndMs": 1797501600000
+   }
+  },
+  {
+   "name": "a file of ours in the In transit tray stands there, not in the log",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": null
+    },
+    {
+     "id": 2,
+     "endMs": null,
+     "tray": true
+    }
+   ],
+   "expect": {
+    "shown": [
+     1
+    ],
+    "nextEndMs": null
+   }
+  },
+  {
+   "name": "nothing left",
+   "nowMs": 1797498000000,
+   "rows": [
+    {
+     "id": 1,
+     "endMs": 1797494400000
+    }
+   ],
+   "expect": {
+    "shown": [],
+    "nextEndMs": null
+   }
+  }
+ ],
+ "order": [
+  {
+   "name": "today, yesterday and a day of this year, each newest first",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1796882400000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797433200000,
+     "album": null
+    },
+    {
+     "id": 3,
+     "timeMs": 1797445800000,
+     "album": null
+    },
+    {
+     "id": 4,
+     "timeMs": 1797483600000,
+     "album": null
+    },
+    {
+     "id": 5,
+     "timeMs": 1797497940000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       5,
+       4
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       3,
+       2
+      ]
+     },
+     {
+      "day": "2026-12-10",
+      "mark": "sameYear",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a day of last year carries its year, the first of this year does not",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1767211200000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1767216600000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-01-01",
+      "mark": "sameYear",
+      "items": [
+       2
+      ]
+     },
+     {
+      "day": "2025-12-31",
+      "mark": "otherYear",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "the day is the zone's, not UTC's: 23:30 in New York is yesterday there",
+   "zone": -300,
+   "nowMs": 1797487200000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797481800000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797484200000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       2
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "a zone half an hour off the hour: 23:59 and 00:01 in India",
+   "zone": 330,
+   "nowMs": 1797478200000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797445740000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797445860000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       2
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "fourteen hours east of UTC, a minute before midnight is yesterday",
+   "zone": 840,
+   "nowMs": 1797415500000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797415140000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797415260000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       2
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "three and a half hours west of UTC: the date before yesterday is a date",
+   "zone": -210,
+   "nowMs": 1797479100000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797388200000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797393600000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       2
+      ]
+     },
+     {
+      "day": "2026-12-15",
+      "mark": "sameYear",
+      "items": [
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an album stands together, in its order, where its earliest row stands",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797487200000,
+     "album": null
+    },
+    {
+     "id": 21,
+     "timeMs": 1797490800000,
+     "album": {
+      "key": "a",
+      "index": 1
+     }
+    },
+    {
+     "id": 20,
+     "timeMs": 1797490801000,
+     "album": {
+      "key": "a",
+      "index": 0
+     }
+    },
+    {
+     "id": 2,
+     "timeMs": 1797490802000,
+     "album": null
+    },
+    {
+     "id": 22,
+     "timeMs": 1797490803000,
+     "album": {
+      "key": "a",
+      "index": 2
+     }
+    },
+    {
+     "id": 3,
+     "timeMs": 1797494400000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       3,
+       2,
+       20,
+       21,
+       22,
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an album across midnight stands under the day of its earliest row",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 10,
+     "timeMs": 1797454799000,
+     "album": {
+      "key": "b",
+      "index": 0
+     }
+    },
+    {
+     "id": 11,
+     "timeMs": 1797454802000,
+     "album": {
+      "key": "b",
+      "index": 1
+     }
+    },
+    {
+     "id": 1,
+     "timeMs": 1797454860000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       1
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       10,
+       11
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "two albums and the items between them",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 30,
+     "timeMs": 1797487200000,
+     "album": {
+      "key": "c",
+      "index": 0
+     }
+    },
+    {
+     "id": 31,
+     "timeMs": 1797487201000,
+     "album": {
+      "key": "c",
+      "index": 1
+     }
+    },
+    {
+     "id": 1,
+     "timeMs": 1797487500000,
+     "album": null
+    },
+    {
+     "id": 41,
+     "timeMs": 1797487800000,
+     "album": {
+      "key": "d",
+      "index": 1
+     }
+    },
+    {
+     "id": 40,
+     "timeMs": 1797487801000,
+     "album": {
+      "key": "d",
+      "index": 0
+     }
+    },
+    {
+     "id": 42,
+     "timeMs": 1797487802000,
+     "album": {
+      "key": "d",
+      "index": 2
+     }
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       40,
+       41,
+       42,
+       1,
+       30,
+       31
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an album of which one item is here is one item",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 50,
+     "timeMs": 1797487200000,
+     "album": {
+      "key": "e",
+      "index": 3
+     }
+    },
+    {
+     "id": 1,
+     "timeMs": 1797489000000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       1,
+       50
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an item later in the log but dated a day before: under its own day, a day once, the log reversed",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797487200000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797447600000,
+     "album": null
+    },
+    {
+     "id": 3,
+     "timeMs": 1797490800000,
+     "album": null
+    },
+    {
+     "id": 4,
+     "timeMs": 1797397200000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       3,
+       1
+      ]
+     },
+     {
+      "day": "2026-12-16",
+      "mark": "yesterday",
+      "items": [
+       4,
+       2
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "the same second: the log's order decides",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [
+    {
+     "id": 1,
+     "timeMs": 1797487200000,
+     "album": null
+    },
+    {
+     "id": 2,
+     "timeMs": 1797487200000,
+     "album": null
+    },
+    {
+     "id": 3,
+     "timeMs": 1797487200000,
+     "album": null
+    }
+   ],
+   "expect": {
+    "sections": [
+     {
+      "day": "2026-12-17",
+      "mark": "today",
+      "items": [
+       3,
+       2,
+       1
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "an empty tab has no sections",
+   "zone": 180,
+   "nowMs": 1797498000000,
+   "items": [],
+   "expect": {
+    "sections": []
+   }
+  }
+ ],
+ "state": [
+  {
+   "name": "a photo of theirs that is here opens in the viewer",
+   "kind": "photo",
+   "ours": false,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "view"
+   }
+  },
+  {
+   "name": "a video of theirs that is here opens in the viewer",
+   "kind": "video",
+   "ours": false,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "view"
+   }
+  },
+  {
+   "name": "a document of theirs that is here opens as from the chat",
+   "kind": "file",
+   "ours": false,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "open"
+   }
+  },
+  {
+   "name": "a voice note of theirs that is here plays in its row",
+   "kind": "voice",
+   "ours": false,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "play"
+   }
+  },
+  {
+   "name": "a circle that is here goes to its message, where it plays",
+   "kind": "circle",
+   "ours": false,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a photo of theirs offered and waiting",
+   "kind": "photo",
+   "ours": false,
+   "transfer": "offered",
+   "expect": {
+    "state": "waiting",
+    "mark": "waiting",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a video of theirs under way",
+   "kind": "video",
+   "ours": false,
+   "transfer": "moving",
+   "expect": {
+    "state": "coming",
+    "mark": "coming",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a file of theirs that waits for its connection is under way",
+   "kind": "file",
+   "ours": false,
+   "transfer": "waitsConnection",
+   "expect": {
+    "state": "coming",
+    "mark": "coming",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a photo of theirs that stopped",
+   "kind": "photo",
+   "ours": false,
+   "transfer": "stopped",
+   "expect": {
+    "state": "stopped",
+    "mark": "stopped",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a file of theirs declined here",
+   "kind": "file",
+   "ours": false,
+   "transfer": "declined",
+   "expect": {
+    "state": "stopped",
+    "mark": "stopped",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a voice note of theirs not here yet",
+   "kind": "voice",
+   "ours": false,
+   "transfer": "offered",
+   "expect": {
+    "state": "waiting",
+    "mark": "waiting",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a circle of theirs under way",
+   "kind": "circle",
+   "ours": false,
+   "transfer": "moving",
+   "expect": {
+    "state": "coming",
+    "mark": "coming",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a photo of Khandaq Community held here and not shown yet",
+   "kind": "photo",
+   "ours": false,
+   "transfer": "done",
+   "unshown": true,
+   "expect": {
+    "state": "unshown",
+    "mark": "unshown",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a photo of ours while its copy for sending is made",
+   "kind": "photo",
+   "ours": true,
+   "transfer": "preparing",
+   "expect": {
+    "state": "preparing",
+    "mark": "preparing",
+    "tap": "message"
+   }
+  },
+  {
+   "name": "a photo of ours going is here",
+   "kind": "photo",
+   "ours": true,
+   "transfer": "moving",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "view"
+   }
+  },
+  {
+   "name": "a video of ours waiting for its Accept is here",
+   "kind": "video",
+   "ours": true,
+   "transfer": "offered",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "view"
+   }
+  },
+  {
+   "name": "a file of ours that did not go is here",
+   "kind": "file",
+   "ours": true,
+   "transfer": "stopped",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "open"
+   }
+  },
+  {
+   "name": "a voice note of ours sent",
+   "kind": "voice",
+   "ours": true,
+   "transfer": "done",
+   "expect": {
+    "state": "here",
+    "mark": null,
+    "tap": "play"
+   }
+  }
+ ]
+}

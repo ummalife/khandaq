@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Paso %1$d de %2$d</string>
     <string name="air_first_name_title">¿Cómo te llamamos?</string>
+    <string name="air_first_new_profile">Nuevo perfil</string>
     <string name="air_first_name_body">Solo las personas que añadas verán este nombre.</string>
     <string name="air_first_name_placeholder">Nombre</string>
     <string name="air_first_name_first">Primero escribe un nombre.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">No se ha creado el perfil. Inténtalo de nuevo.</string>
     <string name="air_first_id_title">Tu ID está listo</string>
     <string name="air_first_id_body">Envía tu ID a las personas a las que quieras escribir o muéstrales el código QR.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Pega el enlace que te han enviado: se abrirá en cuanto entres.</string>
     <string name="air_first_share">Compartir</string>
     <string name="air_first_add_person">Añadir a la primera persona</string>
     <string name="air_field_show_password">Mostrar contraseña</string>

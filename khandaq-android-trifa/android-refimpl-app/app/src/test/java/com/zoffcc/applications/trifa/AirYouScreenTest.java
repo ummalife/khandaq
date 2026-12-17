@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -199,6 +200,68 @@ public class AirYouScreenTest
         assertFalse(show.contains("getActivity().getWindow()") || show.contains("activity.getWindow()"));
     }
 
+    /**
+     * Redesign v2, the kit's "My QR code": the bar with the arrow that closes it (TalkBack: Close, the button it
+     * replaces) and the title; from My profile the whole ID, Copy ID and Copy link, and Share profile at the foot, the
+     * same clipboard words and the same link sent as My profile's tiles. Settings and the appearance keep the code
+     * alone.
+     */
+    @Test
+    public void the_full_screen_code_is_the_kit_s_page_with_my_profile_s_actions()
+    {
+        final String page = bare(code("AirQrFullScreen.java"));
+        final String bar = body(page, "private static View bar(final Activity activity, final Dialog dialog,");
+        assertTrue(bar.contains("back.setImageResource(R.drawable.kq_ic_arrow_left);"));
+        assertTrue(bar.contains("back.setContentDescription(activity.getString(R.string.air_you_qr_close));"));
+        assertTrue(bar.contains("back.setOnClickListener(v -> dialog.dismiss());"));
+        assertTrue(bar.contains("R.style.TextAppearance_KQ_Air_BarTitle"));
+        final String show = body(page, "static Dialog show(");
+        // Two branches of the one page: our own code (My profile) and the code alone (Settings, an appearance).
+        final int first = show.indexOf("if (ownId != null)");
+        final int second = show.indexOf("if (ownId != null)", first + 1);
+        assertTrue(first > 0 && second > first);
+        assertEquals("no third branch", -1, show.indexOf("if (ownId != null)", second + 1));
+        final String own = body(show.substring(first), "if (ownId != null)");
+        final int id = own.indexOf("AirStepKit.idCard(activity, activity.getString(R.string.profile_label_myid), "
+                                   + "ownId, null)");
+        final int copyId = own.indexOf("copy(root, ownId, R.string.profile_label_myid, R.string.air_you_copied)");
+        final int copyLink = own.indexOf("copy(root, link, R.string.link_copy, R.string.link_copied)");
+        assertTrue(id >= 0 && copyId > id && copyLink > copyId);
+        final String foot = body(show.substring(second), "if (ownId != null)");
+        assertTrue(foot.contains("share.setOnClickListener(v -> share(activity, link));"));
+        assertTrue(foot.contains("R.string.link_share_profile"));
+        // Nothing of ours outside the two branches: Share profile, the ID and the copies only with our own code.
+        assertEquals(1, show.split("R.string.link_share_profile", -1).length - 1);
+        assertEquals(1, show.split("AirStepKit.idCard\\(", -1).length - 1);
+        assertEquals(2, show.split("copy\\(root,", -1).length - 1);
+        assertEquals(2, own.split("copy\\(root,", -1).length - 1);
+        // My profile and Settings' profile card open our own code (W1); an appearance opens the code alone.
+        assertTrue(body(page, "static Dialog showOwn(final Activity activity, final String link,")
+                           .contains("AirQrView.LEVEL, toxId);"));
+        assertFalse(page.contains("static Dialog show(final Activity activity, final String link, "
+                                  + "@Nullable final String name)"));
+        assertTrue(body(page, "private static Dialog show(final Activity activity, final String link, "
+                              + "@StringRes final int titleText, @StringRes final int said, @Nullable final String "
+                              + "name, @StringRes final int caption, final ErrorCorrectionLevel level)")
+                           .contains("return show(activity, link, titleText, said, name, caption, level, null);"));
+        final String settings = bare(code("SettingsTabFragment.java"));
+        assertTrue(settings.contains("AirQrFullScreen.showOwn(activity, OwnLink.of(id, own), own, id);"));
+        assertFalse(settings.contains("AirQrFullScreen.show(activity,"));
+        assertTrue(show.contains("ViewCompat.setOnApplyWindowInsetsListener(root,"));
+        assertTrue(show.contains("ScreenshotGuard.mark(dialog);"));
+        // The same words to another app as My profile's Share profile.
+        final String send = body(page, "private static void share(final Activity activity, final String link)");
+        assertTrue(send.contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(activity, link));"));
+        assertTrue(send.contains("Intent.createChooser(send, activity.getString(R.string.link_share_profile))"));
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        assertTrue(body(fragment, "public void shareProfile()")
+                           .contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));"));
+        // The appearance's export keeps the code without our actions (Settings opens our own page since W1).
+        assertTrue(body(page, "static Dialog showAppearance(final Activity activity, final String link)")
+                           .contains("ErrorCorrectionLevel.M);"));
+        assertFalse(page.contains("air_you_qr_close), false)"));
+    }
+
     // ---- the wide place (2.2) ----
 
     /**
@@ -250,30 +313,69 @@ public class AirYouScreenTest
 
     // ---- the tiles (2.1, item 4; test 8) ----
 
+    /** Redesign v2: two a row as the kit's profile, however narrow the labels; one a row when one does not fit. */
     @Test
-    public void the_tiles_stand_four_two_or_one_a_row()
+    public void the_tiles_stand_two_or_one_a_row()
     {
-        final List<AirYouScreen.LabelFit> narrow = Arrays.asList(width -> width >= 60, width -> width >= 60,
-                                                                 width -> width >= 60, width -> width >= 60);
-        assertEquals(4, AirYouScreen.tileColumns(328, 8, 8, narrow));
-        final List<AirYouScreen.LabelFit> one = Arrays.asList(width -> width >= 60, width -> width >= 100,
+        final List<AirYouScreen.LabelFit> narrow = Collections.nCopies(4, width -> width >= 60);
+        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, narrow));
+        // (328 - 8) / 2 - 2 * 8 = 144: a label of 144 stands, one of 145 does not.
+        final List<AirYouScreen.LabelFit> edge = Arrays.asList(width -> width >= 60, width -> width >= 144,
+                                                               width -> width >= 60, width -> width >= 60);
+        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, edge));
+        final List<AirYouScreen.LabelFit> one = Arrays.asList(width -> width >= 60, width -> width >= 145,
                                                               width -> width >= 60, width -> width >= 60);
-        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, one));
-        final List<AirYouScreen.LabelFit> wide = Collections.nCopies(4, width -> width >= 200);
-        assertEquals(1, AirYouScreen.tileColumns(328, 8, 8, wide));
+        assertEquals(1, AirYouScreen.tileColumns(328, 8, 8, one));
+    }
+
+    /**
+     * Redesign v2, the kit's profile: the glyph over the label on a card at least 76 high, Share profile filled in the
+     * action colour, the others' glyphs in the action colour and Reset link's in the danger colour; the code's card
+     * says Make bigger while there is a code.
+     */
+    @Test
+    public void the_actions_and_the_code_s_card_are_the_kit_s()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String tile = body(screen, "Tile(final Context context, @DrawableRes final int icon, "
+                                         + "@StringRes final int words, final Tone tone)");
+        assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_button_accent);"));
+        assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_plate);"));
+        assertTrue(tile.contains("setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_you_action));"));
+        assertTrue("no circle under the glyph", !tile.contains("OVAL") && !tile.contains("kq_size_tile_phone"));
+        assertTrue(tile.contains("R.style.TextAppearance_KQ_Air_LabelStrong"));
+        final String tint = body(screen, "private void tint()");
+        assertTrue(tint.contains("tone == Tone.FILLED ? R.color.kq_on_accent"));
+        assertTrue(tint.contains("tone == Tone.DANGER ? R.color.kq_danger : R.color.kq_accent;"));
+        assertTrue("a tile waiting for the ID is quiet", tint.contains("!isEnabled() ? R.color.kq_ink_3"));
+        assertTrue(BubbleTokens.read("src/main/res/values/kq_dimens.xml")
+                           .contains("<dimen name=\"kq_size_you_action\">76dp</dimen>"));
+        assertTrue(body(screen, "private void bindReady(final boolean ready)")
+                           .contains("qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);"));
+        final String card = body(screen, "QrCard(final Context context)");
+        assertTrue(card.contains("bigger.setText(R.string.air_you_qr_bigger);"));
+        assertTrue(card.contains("context.getDrawable(R.drawable.kq_ic_maximize_2)"));
+        // The kit's words, and the ones the calls already say for Make bigger.
+        final String[] words = {"Make bigger", "Увеличить", "تكبير", "放大"};
+        for (int i = 0; i < LANGUAGES.length; i++)
+        {
+            assertEquals(words[i], string(LANGUAGES[i], "strings_air.xml", "air_you_qr_bigger"));
+            assertEquals(string(LANGUAGES[i], "strings_air_calls.xml", "air_call_view_bigger"),
+                         string(LANGUAGES[i], "strings_air.xml", "air_you_qr_bigger"));
+        }
     }
 
     @Test
     public void no_word_of_a_tile_is_broken_in_four_languages_at_large_text()
     {
-        final float caption = BubbleTokens.dimension("kq_text_caption");
+        final float label = BubbleTokens.dimension("kq_text_label");
         final int s8 = Math.round(BubbleTokens.dimension("kq_space_8"));
         final int s12 = Math.round(BubbleTokens.dimension("kq_space_12"));
         final int s16 = Math.round(BubbleTokens.dimension("kq_space_16"));
-        final int circle = Math.round(BubbleTokens.dimension("kq_size_tile_phone"));
+        final int glyph = Math.round(BubbleTokens.dimension("kq_size_icon"));
         for (final String language : LANGUAGES)
         {
-            final String[] labels = {string(language, "strings_links.xml", "link_share_profile"),
+            final String[] words = {string(language, "strings_links.xml", "link_share_profile"),
                                      string(language, "strings_links.xml", "link_copy"),
                                      string(language, "strings_air.xml", "air_you_copy"),
                                      string(language, "strings_links.xml", "link_reset")};
@@ -282,11 +384,11 @@ public class AirYouScreenTest
                 for (final int phone : new int[]{320, 360, 412})
                 {
                     final TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                    paint.setTextSize(caption * scale);
+                    paint.setTextSize(label * scale);
                     final List<AirYouScreen.LabelFit> fits = new ArrayList<>();
-                    for (final String label : labels)
+                    for (final String word : words)
                     {
-                        fits.add(width -> AirYouScreen.labelFits(label, paint, width, AirYouScreen.TILE_LINES));
+                        fits.add(width -> AirYouScreen.labelFits(word, paint, width, AirYouScreen.TILE_LINES));
                     }
                     // The column of the page has space-16 on either side; the tiles stand space-8 apart with
                     // space-8 inside.
@@ -295,20 +397,21 @@ public class AirYouScreenTest
                     if (columns > 1)
                     {
                         final int inner = (width - (columns - 1) * s8) / columns - 2 * s8;
-                        for (final String label : labels)
+                        for (final String word : words)
                         {
-                            assertTrue(language + " " + scale + " " + phone + " " + label,
-                                       AirYouScreen.labelFits(label, paint, inner, AirYouScreen.TILE_LINES));
+                            assertTrue(language + " " + scale + " " + phone + " " + word,
+                                       AirYouScreen.labelFits(word, paint, inner, AirYouScreen.TILE_LINES));
                         }
                     }
                     else
                     {
-                        // One a row: the label beside the glyph has the width less the tile, the circle and gaps.
-                        final int beside = width - s12 - circle - s12 - s12;
-                        for (final String label : labels)
+                        // One a row: the label beside the glyph has the width less the tile's padding, the glyph and
+                        // the gap.
+                        final int beside = width - s12 - glyph - s12 - s12;
+                        for (final String word : words)
                         {
-                            assertTrue(language + " " + scale + " " + phone + " " + label,
-                                       AirYouScreen.labelFits(label, paint, beside, Integer.MAX_VALUE));
+                            assertTrue(language + " " + scale + " " + phone + " " + word,
+                                       AirYouScreen.labelFits(word, paint, beside, Integer.MAX_VALUE));
                         }
                     }
                 }
@@ -337,8 +440,9 @@ public class AirYouScreenTest
         final int photo = build.indexOf("photo = new AirTileView(context);");
         final int name = build.indexOf("new HugRow(context, nameField,");
         final int presence = build.indexOf("presenceButton = presencePill(presenceDot, presence);");
-        final int status = build.indexOf("statusCard(pad16)");
-        final int share = build.indexOf("new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, false)");
+        final int status = build.indexOf("new HugRow(context, statusField,");
+        final int share = build.indexOf("new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, "
+                                        + "Tile.Tone.FILLED)");
         final int qr = build.indexOf("qrCard = new QrCard(context);");
         final int details = build.indexOf("detailsRow = detailsRow(detailsChevron);");
         final int[] order = {photo, name, presence, status, share, qr, details};
@@ -347,10 +451,44 @@ public class AirYouScreenTest
             assertTrue("element " + i, order[i] >= 0);
             assertTrue("element " + i, i == 0 || order[i - 1] < order[i]);
         }
-        // The photo at avatar-large with the radius sheet, the code at qr-compact (AirQrView's own side).
+        // The photo at avatar-large in the kit's corners, the code at qr-compact (AirQrView's own side).
         assertTrue(build.contains("getDimensionPixelSize(R.dimen.kq_size_avatar_large)"));
-        assertTrue(build.contains("photo.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));"));
+        assertFalse(build.contains("photo.setCornerRadius("));
         assertTrue(bare(code("AirQrView.java")).contains("side = res.getDimensionPixelSize(R.dimen.kq_size_qr_compact);"));
+    }
+
+    /**
+     * Redesign v2, the kit's profile: the camera at the photo's corner, the state of the node in words after its dot
+     * under the name, the status a quiet line with the pencil after it, the Status row with its glyph.
+     */
+    @Test
+    public void the_head_is_the_kit_s_photo_with_its_camera_the_state_in_words_and_the_status_line()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String build = body(screen, "AirYouScreen(final LinearLayout column, final Actions actions,");
+        assertTrue(build.contains("photoButton.addView(AirScreenKit.photoAction(context, R.drawable.kq_ic_camera),"));
+        assertTrue(build.contains("AirScreenKit.veilPhoto(photo, photoSide);"));
+        // The dot of the node is no longer on the photo: the camera is there; the dot stands before the words.
+        assertFalse(screen.contains("photoDot"));
+        assertTrue(body(screen, "void bindNetwork(final AirModel.NetworkState network)")
+                           .contains("presence.setTextColor(AirUi.color(context, wordsColor(network)));"));
+        assertEquals(R.color.kq_live, AirYouScreen.wordsColor(AirModel.NetworkState.DIRECT));
+        assertEquals(R.color.kq_live, AirYouScreen.wordsColor(AirModel.NetworkState.RELAY));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.CONNECTING));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.RESTRICTED));
+        assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.OFFLINE));
+        final String pill = body(screen, "private LinearLayout presencePill(final View dot, final TextView words)");
+        assertFalse("on no ground", pill.contains("setBackground("));
+        assertTrue("a target's height", pill.contains("pill.setMinimumHeight(res.getDimensionPixelSize("
+                                                      + "R.dimen.kq_size_target_android));"));
+        // The status line: no card, no quote; the pencil after it as after the name.
+        assertFalse(screen.contains("statusCard") || screen.contains("QUOTE_"));
+        assertTrue(build.contains("new HugRow(context, statusField, editGlyph(R.string.air_you_edit_status, "
+                                  + "v -> editStatus()));"));
+        assertTrue(build.contains("statusField.setTextColor(AirUi.color(context, R.color.kq_ink_2));"));
+        assertTrue(body(screen, "private ImageView editGlyph(@StringRes final int said,")
+                           .contains("glyph.setImageResource(R.drawable.kq_ic_pencil);"));
+        assertTrue(build.contains(".icon(R.drawable.kq_ic_circle_dot);"));
     }
 
     @Test
@@ -358,9 +496,10 @@ public class AirYouScreenTest
     {
         final String screen = bare(code("AirYouScreen.java"));
         // The four tiles and what they do.
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, false)"));
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, false)"));
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, true)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, Tile.Tone.PLAIN)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, Tile.Tone.PLAIN)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, "
+                                   + "Tile.Tone.DANGER)"));
         assertTrue(screen.contains("tiles[0].setOnClickListener(v -> actions.shareProfile());"));
         assertTrue(screen.contains("tiles[1].setOnClickListener(v -> actions.copyLink());"));
         assertTrue(screen.contains("tiles[2].setOnClickListener(v -> actions.copyId());"));
@@ -393,6 +532,136 @@ public class AirYouScreenTest
         assertFalse(BubbleTokens.read("src/main/res/layout/fragment_profile_content.xml").contains("mytoxid_imageview"));
     }
 
+    /**
+     * Redesign v2, the kit's profile: Details, its parts and Password and PIN on one plate, Log out and deleting the
+     * profile on another at the bottom; each row with its glyph, Log out with what it means under its words, Delete in
+     * the danger colour.
+     */
+    @Test
+    public void details_and_leaving_are_the_kit_s_rows()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String build = body(screen, "AirYouScreen(final LinearLayout column, final Actions actions,");
+        assertTrue(build.contains("AirScreenKit.addSection(column, null, null, "
+                                  + "AirScreenKit.plateOf(context, detailsRow, parts, security));"));
+        assertTrue(build.contains("R.string.air_you_security), true) .icon(R.drawable.kq_ic_key_round);"));
+        assertTrue(build.contains("R.string.air_you_logout), true) .icon(R.drawable.kq_ic_log_out) "
+                                  + ".detail(context.getString(logoutMeaning(passwordSet)));"));
+        assertTrue(build.contains("R.string.air_you_delete), true) .icon(R.drawable.kq_ic_trash) .danger();"));
+        assertTrue(build.indexOf("logout.setOnClickListener(v -> actions.logOut());")
+                   < build.indexOf("delete.setOnClickListener(v -> actions.deleteProfile());"));
+        assertFalse("no more plain buttons for them", build.contains("AirScreenKit.button("));
+        final String row = body(screen, "private View detailsRow(final ImageView chevron)");
+        assertTrue(row.contains("glyph.setImageResource(R.drawable.kq_ic_id_card);"));
+        assertTrue(row.contains("chevron.setImageResource(R.drawable.kq_ic_chevron_down);"));
+        assertTrue("it still opens and closes for TalkBack",
+                   row.contains("ACTION_EXPAND") && row.contains("ACTION_COLLAPSE"));
+    }
+
+    /**
+     * Redesign v2, the kit's question cards: Reset link?, Log out? and Delete the profile from this device? stand under
+     * their hero, centred, with the verb filled and Cancel as a link, the same words and verbs and the same work after
+     * them. Only the new ways in (AirSheet.card, AirQuestion.confirm) draw the card, from My profile alone: every
+     * other question and sheet is as it was, and the second space keeps its own question.
+     */
+    @Test
+    public void the_profile_s_questions_are_the_kit_s_cards_with_the_same_words_and_answers()
+    {
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        final String logOut = body(fragment, "public void logOut()");
+        final int leave = logOut.indexOf("AirQuestion.confirm(requireContext(), "
+                                         + "AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_log_out), "
+                                         + "getString(R.string.air_you_logout_title), "
+                                         + "getString(AirYouScreen.logoutMeaning(passwordSet)), "
+                                         + "getString(R.string.air_you_logout), 0, false, () -> performLogout());");
+        assertTrue(leave > logOut.indexOf("SpaceKeeper.close(requireActivity(), true);"));
+        final String delete = body(fragment, "public void deleteProfile()");
+        final int space = delete.indexOf("AirQuestion.ask(requireContext(), "
+                                         + "getString(R.string.air_space_delete_question), "
+                                         + "getString(R.string.air_space_delete_warning), "
+                                         + "getString(R.string.air_space_delete_verb), true, () -> {");
+        final int own = delete.indexOf("AirQuestion.confirm(requireContext(), hero, "
+                                       + "getString(R.string.air_you_delete_title), "
+                                       + "getString(R.string.air_you_delete_message_format, NameRules.isolate(name)), "
+                                       + "getString(R.string.air_you_delete_action), R.drawable.kq_ic_trash, true, "
+                                       + "() -> {");
+        assertTrue(space > 0 && own > space);
+        assertTrue(delete.indexOf("delete.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_DELETE);") < own);
+        assertTrue(delete.indexOf("ProfileDetailsActivity.wipeProfile(activity);") > own);
+        assertTrue(delete.contains("final View hero = screen != null ? screen.photoHero(name) "
+                                   + ": AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_trash);"));
+        final String hero = body(bare(code("AirYouScreen.java")), "View photoHero(final String name)");
+        assertTrue(hero.contains("hero.bind(AirTileView.Kind.ME, name, 0);"));
+        assertTrue(hero.contains("ProfileTabAvatarHelper.loadOwnPhotoInto(hero.photoView(), context, shownPhoto);"));
+        assertTrue(hero.contains("View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
+
+        // The card is My profile's alone: three questions, nothing else asks through it.
+        int cards = 0;
+        for (final File file : sourceFiles())
+        {
+            final String text = code(file.getName());
+            final int found = text.split("AirQuestion\\.confirm\\(", -1).length - 1;
+            if (file.getName().equals("ProfileContentFragment.java"))
+            {
+                cards += found;
+            }
+            else if (file.getName().equals("AirChatPanel.java"))
+            {
+                // C08: Block, asked from a contact's dossier (AirBlockCardTest).
+                assertEquals(file.getName(), 1, found);
+            }
+            else
+            {
+                assertEquals(file.getName(), 0, found);
+                if (file.getName().equals("LockEraseQuestion.java"))
+                {
+                    // Redesign v2, C01 (as iOS): Erase everything is the kit's card too, with its own verb that waits
+                    // for the hold (IosParityGlyphsTest).
+                    assertEquals(file.getName(), 2, text.split("AirSheet\\.card\\(", -1).length);
+                }
+                else if (!file.getName().equals("AirQuestion.java"))
+                {
+                    assertFalse(file.getName(), text.contains("AirSheet.card("));
+                }
+            }
+        }
+        assertEquals(3, cards);
+        // Every other question is the sheet it was: its heading, its words, its verb and Cancel.
+        final String question = bare(code("AirQuestion.java"));
+        assertTrue(body(question, "static BottomSheetDialog ask(")
+                           .contains("final AirSheet sheet = AirSheet.create(context, question, consequence);"));
+        assertTrue(body(question, "static BottomSheetDialog ask(")
+                           .contains("sheet.verbThen(verb, danger, onVerb); sheet.cancel(null);"));
+        assertTrue(body(question, "static BottomSheetDialog confirm(")
+                           .contains("sheet.fillVerbThen(verb, glyph, danger, onVerb); sheet.cancelLink();"));
+        final String sheet = bare(code("AirSheet.java"));
+        assertTrue(body(sheet, "static AirSheet create(")
+                           .contains("return new AirSheet(activity, null, title, words);"));
+        final String built = body(sheet, "private AirSheet(final Activity activity, @Nullable final View hero,");
+        assertTrue(built.contains("if (hero == null) { titleView = AirScreenKit.text(context, "
+                                  + "R.style.TextAppearance_KQ_Heading, R.color.kq_ink);"));
+        // Centred words only under a hero: the other sheets keep theirs at the start.
+        assertTrue(body(sheet, "TextView words(")
+                           .contains("if (centred) { view.setGravity(Gravity.CENTER_HORIZONTAL);"));
+        assertTrue(built.contains("centred = hero != null;"));
+    }
+
+    /** The app's Java sources, from the module directory (Gradle) or the project root (an IDE). */
+    private static File[] sourceFiles()
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File folder = new File(root + JAVA);
+            if (folder.isDirectory())
+            {
+                final File[] files = folder.listFiles((dir, name) -> name.endsWith(".java"));
+                assertTrue(files != null && files.length > 0);
+                return files;
+            }
+        }
+        throw new AssertionError("no sources at " + JAVA);
+    }
+
     @Test
     public void reset_link_asks_first_and_names_the_old_id()
     {
@@ -400,10 +669,13 @@ public class AirYouScreenTest
         final String reset = body(fragment, "public void resetLink()");
         assertTrue(reset.contains("askNewAntispam(R.string.link_reset_title, R.string.link_reset_message, "
                                   + "R.string.link_reset_action, R.string.link_reset_done);"));
-        // Asked from below, the verb in the danger colour, nothing changed before it.
+        // Asked from below (redesign v2: the kit's card under the link tile's refresh), the verb in the danger colour,
+        // nothing changed before it.
         final String ask = body(fragment, "private void askNewAntispam(");
-        assertTrue(ask.indexOf("AirQuestion.ask(requireContext(), getString(title), getString(message), "
-                               + "getString(verb), true, () -> {") < ask.indexOf("set_new_random_nospam_value();"));
+        final int asked = ask.indexOf("AirQuestion.confirm(requireContext(), AirScreenKit.heroDisc(requireContext(), "
+                                      + "R.drawable.kq_ic_refresh), getString(title), getString(message), "
+                                      + "getString(verb), 0, true, () -> {");
+        assertTrue(asked >= 0 && asked < ask.indexOf("set_new_random_nospam_value();"));
         // F2: the question says what stops working, the old ID too, in the four languages.
         final String[] words = {"old ID", "прежний ID", "معرّفك القديم", "旧 ID"};
         for (int i = 0; i < LANGUAGES.length; i++)
@@ -473,7 +745,7 @@ public class AirYouScreenTest
         assertTrue(fragment.contains("you.bindNetwork(AirNetworkActivity.stateNow());"));
         // The card opens the code full screen.
         assertTrue(body(fragment, "public void showQr(final String link, @Nullable final String name)")
-                           .contains("AirQrFullScreen.show(activity, link, name);"));
+                           .contains("AirQrFullScreen.showOwn(activity, link, name, id);"));
     }
 
     /**

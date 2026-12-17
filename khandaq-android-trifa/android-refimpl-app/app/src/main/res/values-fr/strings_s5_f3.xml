@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Enregistré</string>
     <string name="air_gs_not_here">Cet appareil n’est pas dans le groupe en ce moment : ses paramètres ne peuvent donc pas être modifiés ici.</string>
     <string name="air_gs_history_title">Historique pour les nouveaux membres</string>
-    <string name="air_gs_history_visible">Visible</string>
-    <string name="air_gs_history_hidden">Masqué</string>
     <string name="air_gs_history_visible_note">Les nouveaux membres reçoivent jusqu’à %1$d messages des %2$d derniers jours de la part d’un membre en ligne.</string>
     <string name="air_gs_history_hidden_note_public">Les nouveaux membres ne reçoivent que les messages des 2 dernières heures environ.</string>
     <string name="air_gs_history_hidden_note_private">Les nouveaux membres ne reçoivent aucun message antérieur.</string>

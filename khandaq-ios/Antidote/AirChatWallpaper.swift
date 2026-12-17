@@ -285,8 +285,9 @@ final class AirWallpaperTile: UIControl {
 
     let kind: AirWallpaperTileKind
     let wallpaper = ChatWallpaperView()
-    /// Its name under it; a test measures the names of every language in it.
-    let nameLabel = AirKit.label(.label, weight: 500, color: KQColor.ink2)
+    /// Its name under it; a test measures the names of every language in it. KHANDAQ (redesign v2): the caption size
+    /// of the kit's tile names (.id-theme); at the label size, 15 since the kit v2, "グラデーション" no longer fit its tile.
+    let nameLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2)
     private let ring = CAShapeLayer()
     /// KHANDAQ (task 16, stage 3, part 3): Your photo before a photo is chosen, or without its file: `sunken` with the
     /// plus in `ink-3`; and the ring of the work on a picture.
@@ -380,7 +381,7 @@ final class AirWallpaperTile: UIControl {
     }
 
     private func showMark() {
-        nameLabel.font = KQFont.font(.label, weight: isMarked ? 600 : 500)
+        nameLabel.font = KQFont.font(.caption, weight: isMarked ? 600 : 500)
         nameLabel.textColor = isMarked ? KQColor.ink : KQColor.ink2
         ring.isHidden = !isMarked
         accessibilityTraits = isMarked ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected
@@ -547,6 +548,100 @@ final class AirWallpaperPreview: UIView {
     }
 }
 
+/// KHANDAQ (redesign v2, C11 `wallpaper`; Android 084ec4ee0): Your photo as the kit's row with the image glyph, on a card
+/// of its own under the tiles, in place of the last tile. Before a photo, or without its file, it opens the picker (its
+/// chevron); with a photo it is an answer of the choice: its check while chosen, a tap marks it. The ring of the work
+/// stands at its end while the picture is being decoded, blurred or written.
+final class AirWallpaperPhotoRow: UIControl {
+    private let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+    private let chevron = UIImageView(image: AirIcon.image("chevron-right"))
+    private let check = UIImageView(image: AirIcon.image("check"))
+    let progress = UIActivityIndicatorView(activityIndicatorStyle: .medium)
+    /// Whether a photo is held (chosen here or written with its file).
+    private(set) var hasPhoto = false
+    /// Whether the photo is the choice of the screen now.
+    private(set) var isChosen = false
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = true
+        accessibilityIdentifier = "settings.wallpaper.photo"
+        accessibilityLabel = String(localized: "settings_wallpaper_photo")
+        let glyph = UIImageView(image: AirIcon.image("image"))
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        titleLabel.text = String(localized: "settings_wallpaper_photo")
+        chevron.tintColor = KQColor.ink2
+        chevron.contentMode = .scaleAspectFit
+        check.tintColor = KQColor.accent
+        check.contentMode = .scaleAspectFit
+        progress.hidesWhenStopped = true
+        progress.color = KQColor.ink2
+        let row = UIStackView(arrangedSubviews: [glyph, titleLabel, progress, check, chevron])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x8
+        row.isUserInteractionEnabled = false
+        addSubview(row)
+        glyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
+        }
+        for mark in [check, chevron] {
+            mark.snp.makeConstraints {
+                $0.size.equalTo(mark === check ? KQSize.icon : KQSize.iconSmall)
+            }
+        }
+        for view in [glyph, progress, check, chevron] as [UIView] {
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
+        row.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
+        }
+        show(hasPhoto: false, chosen: false, working: false)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func show(hasPhoto: Bool, chosen: Bool, working: Bool) {
+        self.hasPhoto = hasPhoto
+        isChosen = hasPhoto && chosen
+        chevron.isHidden = hasPhoto || working
+        check.isHidden = !isChosen || working
+        if working {
+            progress.startAnimating()
+        }
+        else {
+            progress.stopAnimating()
+        }
+        accessibilityTraits = isChosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
+        applyDirection()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyDirection()
+    }
+
+    /// The chevron points to the trailing side in either direction.
+    private func applyDirection() {
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        chevron.transform = rightToLeft ? CGAffineTransform(scaleX: -1, y: 1) : .identity
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            backgroundColor = isHighlighted ? KQColor.selected : UIColor.clear
+        }
+    }
+}
+
 /// A setting of the wallpaper chosen: its name at the start of the row and its value at the end, the slider under
 /// them, moving by the setting's step.
 final class AirWallpaperSlider: UIView {
@@ -574,6 +669,11 @@ final class AirWallpaperSlider: UIView {
         slider.isContinuous = false
         slider.minimumTrackTintColor = KQColor.switchOn
         slider.maximumTrackTintColor = KQColor.line
+        // KHANDAQ (redesign v2, C11 `wallpaper`; Android 084ec4ee0): the kit's minus and plus at the ends of the slider,
+        // the low end at the start in either direction; pictures only, the slider says its value.
+        slider.minimumValueImage = AirIcon.image("minus", side: KQSize.iconSmall)
+        slider.maximumValueImage = AirIcon.image("plus", side: KQSize.iconSmall)
+        slider.tintColor = KQColor.ink2
         slider.accessibilityIdentifier = "settings.wallpaper.\(setting.rawValue).slider"
         slider.accessibilityLabel = setting.title
         slider.addTarget(self, action: #selector(moved), for: .valueChanged)
@@ -752,9 +852,11 @@ final class AirChatWallpaperController: AirScrollController {
     let warningLabel = AirKit.label(.label, weight: 400, color: KQColor.ink, lines: 0)
     /// A solid colour's warnings, a row per side it blends on, each with Fix when there is a fix.
     let solidWarnings = AirKit.column([], spacing: KQSpace.x8)
-    private(set) lazy var tiles: [AirWallpaperTile] = (chat == nil ? AirWallpaperTileKind.all : AirWallpaperTileKind.forChat).map {
-        AirWallpaperTile(kind: $0, tiles: tileBitmaps)
-    }
+    /// KHANDAQ (redesign v2, C11 `wallpaper`): every tile but Your photo, which is the row under them (photoRow).
+    private(set) lazy var tiles: [AirWallpaperTile] = (chat == nil ? AirWallpaperTileKind.all : AirWallpaperTileKind.forChat)
+        .filter { $0 != .photo }
+        .map { AirWallpaperTile(kind: $0, tiles: tileBitmaps) }
+    let photoRow = AirWallpaperPhotoRow()
     private(set) lazy var grid = AirWallpaperTileGrid(tiles: tiles)
     /// The ground swatches of Your colours and Other colour, for the Solid colour of a chat.
     let solidGroup = AirColourGroup(seed: .ground, offersThemes: false)
@@ -797,6 +899,8 @@ final class AirChatWallpaperController: AirScrollController {
         for tile in tiles {
             tile.addTarget(self, action: #selector(tileChosen(_:)), for: .touchUpInside)
         }
+        photoRow.addTarget(self, action: #selector(photoRowChosen), for: .touchUpInside)
+        addSection(nil, rows: [photoRow])
         solidGroup.accessibilityIdentifier = "settings.wallpaper.solid"
         for chip in solidGroup.swatchChips {
             chip.addTarget(self, action: #selector(swatchChosen(_:)), for: .touchUpInside)
@@ -1461,10 +1565,8 @@ final class AirChatWallpaperController: AirScrollController {
         for tileView in tiles {
             tileView.wallpaper.shown = tileView.kind.background(carried, solid: solid, photo: heldPhoto)
             tileView.isMarked = tileView.kind == tile
-            if tileView.kind == .photo {
-                tileView.showPhoto(photo == nil ? nil : photoPreview, working: working)
-            }
         }
+        photoRow.show(hasPhoto: photo != nil, chosen: tile == .photo, working: working)
         let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
         fitList.arrangedSubviews.forEach { $0.removeFromSuperview() }
         for (index, move) in moves.enumerated() {
@@ -1565,6 +1667,11 @@ final class AirChatWallpaperController: AirScrollController {
 
     @objc private func tileChosen(_ sender: AirWallpaperTile) {
         choose(sender.kind)
+    }
+
+    /// Your photo's row: the picker before a photo, else the photo chosen.
+    @objc private func photoRowChosen() {
+        choose(.photo)
     }
 
     @objc private func swatchChosen(_ sender: AirColourChip) {

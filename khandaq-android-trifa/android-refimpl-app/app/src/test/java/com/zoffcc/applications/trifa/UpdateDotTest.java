@@ -114,11 +114,43 @@ public class UpdateDotTest
     }
 
     @Test
-    public void isPutOnTheButtonInTheHeaderOfTheMainScreen() throws IOException
+    public void isPutOnTheSettingsTabOfTheMainScreen() throws IOException
     {
         final String flow = new String(Files.readAllBytes(Paths.get(
                 "src/main/java/com/zoffcc/applications/trifa/UpdateFlow.java")), StandardCharsets.UTF_8);
-        assertTrue(flow.contains("main.findViewById(R.id.air_settings)"));
+        assertTrue(flow.contains("final AirTabBar tabs = main.findViewById(R.id.air_tab_bar);"));
+        assertTrue(flow.contains("tabs.markOffer(AirTabs.Tab.SETTINGS, offer ?"));
         assertFalse("the bottom navigation is never shown", flow.contains("bottom_nav"));
+        // On the icon of the tab, the offer said by the tab, kept over a new set of tabs.
+        final String bar = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/com/zoffcc/applications/trifa/AirTabBar.java")), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(bar.contains("UpdateFlow.markSettings(pill, label.getText(), offer, AirUi.color(getContext(), "
+                                + "R.color.kq_ink),"));
+        assertTrue(bar.contains("res.getDimensionPixelSize(R.dimen.air_tabs_icon));"));
+        assertTrue(bar.contains("setContentDescription(offer == null ? null : label.getText() + \". \" + offer);"));
+        assertTrue(bar.contains("final CharSequence offer = offers.get(tab);"));
+    }
+
+    @Test
+    public void atTheLargestTextItStandsAfterTheLabel() throws IOException
+    {
+        // At 200 % the tabs hide their icons (the kit's .huge), so the dot leaves the pill for the label.
+        assertTrue(AirTabBar.dotByLabel(true, true));
+        assertFalse(AirTabBar.dotByLabel(true, false));
+        assertFalse(AirTabBar.dotByLabel(false, true));
+        assertFalse(AirTabBar.dotByLabel(false, false));
+        final String bar = new String(Files.readAllBytes(Paths.get(
+                "src/main/java/com/zoffcc/applications/trifa/AirTabBar.java")), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertTrue(bar.contains("label.setCompoundDrawablesRelative(null, null, dotByLabel(offered, huge) ? labelDot() "
+                                + ": null, null);"));
+        assertTrue("the offer moves it", bar.contains("offered = offer != null;\n            showLabelDot();"));
+        assertTrue("the size of the bar moves it", bar.contains("this.huge = huge;"));
+        assertTrue(bar.contains("            }\n            showLabelDot();\n        }\n    }\n}"));
+        // The same dot as on the icon: ink, the size of a dot.
+        assertTrue(bar.contains("labelDot.setShape(GradientDrawable.OVAL);"));
+        assertTrue(bar.contains("labelDot.setColor(AirUi.color(getContext(), R.color.kq_ink));"));
+        assertTrue(bar.contains("final int side = res.getDimensionPixelSize(R.dimen.kq_size_dot);"));
     }
 }

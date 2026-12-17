@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Jeda rekaman";
 
 "voice_recording_resume" = "Lanjutkan rekaman";
+"voice_recording_lock" = "Kunci";
 
 "voice_recording_slide_hint" = "‹ batal   ⌃ kunci";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Tutup";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Arahkan kamera ke kode QR";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "File keluar:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Ya, mulai video";
 
-"group_video_join_decline" = "Tidak";
-
 "group_live_video_stream_unknown_peer" = "Tidak dikenal";
 
 "group_live_media_not_connected" = "Grup tidak terhubung. Tunggu sampai grup online, lalu coba lagi.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Pesan suara";
 
 "attachments_empty" = "Belum ada apa-apa di sini";
+"chat_gallery_tab_media" = "Foto dan video";
+"chat_gallery_tab_voice" = "Pesan suara";
+"chat_gallery_read_failed" = "Lampiran tidak dapat dibaca.";
+"chat_gallery_show_in_chat" = "Tampilkan di chat";
 
 "attachments_not_downloaded" = "File ini belum diunduh.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Belum ada favorit";
 
 "air_empty_no_favorites_body" = "Tandai chat lewat menunya, dan chat itu akan muncul di sini.";
+"air_empty_no_online_title" = "Tidak ada yang online";
+"air_empty_no_online_body" = "Kontak muncul di sini selama mereka online.";
 
 "air_empty_show_all" = "Tampilkan semua chat";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Hapus riwayat chat ini?";
 
 "air_dossier_clear_history_message" = "Pesan dan file-nya hanya dihapus dari perangkat ini; lawan bicara tetap menyimpan miliknya.";
+"air_dossier_page_title" = "Profil kontak";
 
 "air_group_settings" = "Pengaturan grup";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Panggilan masuk";
 
+"air_call_outgoing" = "Panggilan keluar";
+
+"air_calls_empty" = "Belum ada panggilan";
+"air_call_new" = "Panggilan baru";
+
 "air_call_ended" = "Panggilan berakhir";
 
 "air_call_line_direct" = "Koneksi langsung";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Dengan video";
 
 "air_call_end" = "Akhiri";
+"air_call_minimize" = "Perkecil";
+"air_group_video_stop_name" = "Hentikan video grup";
+"air_group_video_next" = "Video berikutnya";
 
 "air_call_mic" = "Mikrofon";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID Anda sudah siap";
 
 "air_first_id_body" = "Kirim ID Anda ke orang yang ingin Anda ajak berkirim pesan, atau tunjukkan kode QR kepada mereka.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Bagikan";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Hanya baca";
 
 "air_forward_files_away" = "File yang belum ada di perangkat ini tidak dapat diteruskan";
+
+"air_msg_save_to_saved" = "Simpan ke Pesan Tersimpan";
+
+"air_msg_saved_to_saved" = "Tersimpan di Pesan Tersimpan";
+"air_file_save" = "Simpan ke ponsel";
+"air_file_export_title" = "Simpan salinan ke ponsel?";
+"air_file_export_message" = "Salinan disimpan di luar Khandaq dan tidak terenkripsi.";
+"air_file_export_action" = "Simpan";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Masukkan kata sandi Anda";

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">قدم %2$d وچوں %1$d</string>
     <string name="air_first_name_title">اسیں تہانوں کی آکھیے</string>
+    <string name="air_first_new_profile">نواں پروفائل</string>
     <string name="air_first_name_body">ایہہ ناں صرف اوہ لوک ویکھݨ گے جنہاں نوں تسیں جوڑو گے۔</string>
     <string name="air_first_name_placeholder">ناں</string>
     <string name="air_first_name_first">پہلاں ناں لکھو۔</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">پروفائل نہیں بݨیا۔ فیر کوشش کرو۔</string>
     <string name="air_first_id_title">تہاڈی ID تیار اے</string>
     <string name="air_first_id_body">اپݨی ID اوہناں لوکاں نوں گھلو جنہاں نوں تسیں لکھݨا چاہندے او، یا اوہناں نوں QR کوڈ وکھاؤ۔</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">جیہڑا لنک تہانوں گھلیا گیا، اوہ پیسٹ کرو: تہاڈے اندر آوندیاں ای ایہہ کھل جاوے گا۔</string>
     <string name="air_first_share">سانجھا کرو</string>
     <string name="air_first_add_person">پہلا بندہ جوڑو</string>
     <string name="air_field_show_password">پاس ورڈ وکھاؤ</string>

@@ -1,31 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 preview): a thumbnail of the strip, rounded (it clips to air_bg_media_thumb); the
+     one on screen ringed in the action colour; a video with its length on the media plate at the bottom start,
+     as an album's cell shows it (narrow plate: the play glyph, gap 2, sides 4). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="56dp"
-    android:layout_height="56dp"
-    android:layout_marginEnd="6dp">
+    android:layout_width="@dimen/kq_size_strip_thumb"
+    android:layout_height="@dimen/kq_size_strip_thumb"
+    android:layout_marginEnd="@dimen/kq_space_6"
+    android:background="@drawable/air_bg_media_thumb">
 
     <ImageView
         android:id="@+id/media_preview_thumb_image"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#333333"
+        android:importantForAccessibility="no"
         android:scaleType="centerCrop" />
+
+    <TextView
+        android:id="@+id/media_preview_thumb_length"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_margin="@dimen/kq_space_2"
+        android:background="@drawable/air_bg_media_plate"
+        android:drawablePadding="@dimen/kq_space_2"
+        android:drawableStart="@drawable/air_media_length_play"
+        android:drawableTint="?attr/kqFixedWhite"
+        android:fontFeatureSettings="tnum"
+        android:importantForAccessibility="no"
+        android:layoutDirection="ltr"
+        android:maxLines="1"
+        android:paddingStart="@dimen/kq_space_4"
+        android:paddingTop="@dimen/kq_space_2"
+        android:paddingEnd="@dimen/kq_space_4"
+        android:paddingBottom="@dimen/kq_space_2"
+        android:textAppearance="@style/TextAppearance.KQ.Time"
+        android:textColor="?attr/kqFixedWhite"
+        android:textDirection="ltr"
+        android:visibility="gone" />
 
     <View
         android:id="@+id/media_preview_thumb_selected"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#66FFFFFF"
+        android:background="@drawable/air_media_thumb_ring"
+        android:importantForAccessibility="no"
         android:visibility="gone" />
-
-    <ImageView
-        android:id="@+id/media_preview_thumb_video_icon"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
-        android:layout_gravity="center"
-        android:src="@android:drawable/ic_media_play"
-        android:visibility="gone"
-        app:tint="@android:color/white" />
 
 </FrameLayout>

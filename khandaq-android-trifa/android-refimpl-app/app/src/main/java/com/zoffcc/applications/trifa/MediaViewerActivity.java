@@ -26,11 +26,20 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.TimeBar;
 
+import java.util.function.Supplier;
+
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
 public class MediaViewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.MediaViewerActy";
+
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
 
     private PhotoView photoView;
     private PlayerView playerView;
@@ -110,8 +119,13 @@ public class MediaViewerActivity extends KqActivity
         final String exportPath = getIntent().getStringExtra(ChatMediaHelper.EXTRA_EXPORT_PATH);
         final boolean storageFramework = "1".equals(getIntent().getStringExtra(ChatMediaHelper.EXTRA_STORAGE_FRAMEWORK));
         final String mimeType = getIntent().getStringExtra(ChatMediaHelper.EXTRA_MIME_TYPE);
-        ChatFileShare.bindMoreButton(this, () -> shareSource(vfsPath, exportPath, storageFramework, mimeType),
-                                     loadingView, () -> MediaAlbumViewer.saveOf(this));
+        final Supplier<ChatFileShare.Source> shared = () -> shareSource(vfsPath, exportPath, storageFramework,
+                                                                       mimeType);
+        ChatFileShare.bindMoreButton(this, shared, loadingView, () -> MediaAlbumViewer.saveOf(this));
+        // KHANDAQ (redesign v2, C05 viewer): Share and Save in the bottom bar too; the player stands above it.
+        ChatFileShare.bindBottomBar(this, shared, loadingView, MediaAlbumViewer.maySave(this),
+                                    () -> MediaAlbumViewer.saveOf(this));
+        keepPlayerAboveBottomBar();
 
         if (ChatMediaHelper.MODE_VIDEO.equals(mode))
         {
@@ -122,6 +136,27 @@ public class MediaViewerActivity extends KqActivity
             showImage(vfsPath, exportPath, storageFramework);
             sayIfPreview();
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05 viewer): the picture of a video and its controls end where the bottom bar begins, so
+     * the bar hides neither the seek bar nor the time; the padding follows the bar's height.
+     */
+    private void keepPlayerAboveBottomBar()
+    {
+        final View bar = findViewById(R.id.media_viewer_bottom_bar);
+        if ((bar == null) || (playerView == null))
+        {
+            return;
+        }
+        bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            final int height = b - t;
+            if (playerView.getPaddingBottom() != height)
+            {
+                // Not inside this layout pass: the player is laid out again on the next one.
+                playerView.post(() -> playerView.setPadding(0, 0, 0, height));
+            }
+        });
     }
 
     /**

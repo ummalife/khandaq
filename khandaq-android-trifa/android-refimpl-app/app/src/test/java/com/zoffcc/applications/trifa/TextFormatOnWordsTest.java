@@ -200,8 +200,9 @@ public class TextFormatOnWordsTest
         final String main = read("MainActivity.java");
         assertEquals(2, main.split("ChatWordsLook\\.read\\(settings\\);", -1).length - 1);
         final String settings = read("SettingsTabFragment.java");
-        final int living = settings.indexOf("AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));");
-        final int rows = settings.indexOf("AirScreenKit.plateOf(context, textFormattingRow(context, prefs),\n"
+        // Redesign v2 (C11 Chats): the three on one card, Text formatting between the other two (the contract's order).
+        final int living = settings.indexOf("AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),\n");
+        final int rows = settings.indexOf("textFormattingRow(context, prefs),\n"
                                           + "                                                             coloredNamesRow(context, prefs)));");
         assertTrue(living > 0 && rows > living);
     }

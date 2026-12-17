@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Korak %1$d od %2$d</string>
     <string name="air_first_name_title">Kako da vas zovemo</string>
+    <string name="air_first_new_profile">Novi profil</string>
     <string name="air_first_name_body">Ovo ime će vidjeti samo ljudi koje dodate.</string>
     <string name="air_first_name_placeholder">Ime</string>
     <string name="air_first_name_first">Prvo upišite ime.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profil nije napravljen. Pokušajte ponovo.</string>
     <string name="air_first_id_title">Vaš ID je spreman</string>
     <string name="air_first_id_body">Pošaljite svoj ID ljudima kojima želite pisati ili im pokažite QR kod.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Zalijepite link koji ste dobili: otvorit će se čim uđete.</string>
     <string name="air_first_share">Podijeli</string>
     <string name="air_first_add_person">Dodaj prvu osobu</string>
     <string name="air_field_show_password">Prikaži lozinku</string>

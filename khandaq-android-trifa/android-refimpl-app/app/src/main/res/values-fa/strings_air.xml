@@ -43,6 +43,7 @@
     <string name="air_you_page_title">پروفایل من</string>
     <string name="air_you_qr_title">کد QR من</string>
     <string name="air_you_qr_scan">برای افزودن من اسکن کنید</string>
+    <string name="air_you_qr_bigger">بزرگ‌تر کردن</string>
     <string name="air_you_qr_opens">کد را تمام‌صفحه باز می‌کند</string>
     <string name="air_you_more">بیشتر</string>
     <string name="air_you_edit_name">ویرایش نام</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">بدون شبکه: پیام‌ها منتظر می‌مانند</string>
     <string name="air_net_restricted">اتصالی از طریق این اینترنت نیست</string>
     <string name="air_filter_all">همه</string>
+    <string name="air_filter_online">آنلاین</string>
     <string name="air_filter_requests">درخواست‌ها</string>
     <string name="air_filter_transit">در راه</string>
     <string name="air_section_live">اکنون آنلاین</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">پیام‌هایی که منتظر آنلاین شدن کسی هستند اینجا جمع می‌شوند.</string>
     <string name="air_empty_no_favorites_title">هنوز برگزیده‌ای نیست</string>
     <string name="air_empty_no_favorites_body">گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.</string>
+    <string name="air_empty_no_online_title">هیچ‌کس آنلاین نیست</string>
+    <string name="air_empty_no_online_body">مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.</string>
     <string name="air_empty_show_all">نمایش همهٔ گفت‌وگوها</string>
     <string name="air_request_declined">درخواست رد شد</string>
     <string name="air_undo">واگرد</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">تغییر نام</string>
     <string name="air_dossier_rename_title">نام مستعار</string>
     <string name="air_dossier_files_title">فایل‌ها</string>
+    <string name="air_dossier_page_title">پروفایل مخاطب</string>
+    <string name="air_chat_call">تماس</string>
     <string name="air_dossier_files">پیوست‌ها</string>
     <string name="air_dossier_block">مسدود کردن</string>
     <string name="air_dossier_block_title_format">%1$s مسدود شود؟</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">برداشتن سنجاق</string>
     <string name="air_chat_pin_limit">حداکثر %1$d گفت‌وگو را می‌توانید سنجاق کنید</string>
     <string name="air_row_pinned">سنجاق‌شده</string>
+    <string name="air_row_muted">بی‌صدا</string>
+    <string name="air_search_close">بستن</string>
     <string name="air_msg_menu_title">کارهای پیام</string>
     <string name="air_msg_copy_text">کپی متن</string>
     <string name="air_msg_copy_link">کپی لینک</string>
     <string name="air_msg_copy_photo">کپی عکس</string>
     <string name="air_msg_translate">ترجمه</string>
     <string name="air_msg_forward">بازارسال</string>
+    <string name="air_msg_save_to_saved">ذخیره در «پیام‌های ذخیره‌شده»</string>
+    <string name="air_msg_saved_to_saved">در «پیام‌های ذخیره‌شده» ذخیره شد</string>
     <string name="air_msg_select">انتخاب</string>
     <string name="air_msg_pinned_title">پیام سنجاق‌شده</string>
     <string name="air_msg_pinned_count_format">پیام سنجاق‌شده %1$d از %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">اشارهٔ بعدی، %1$d</string>
     <string name="air_badge_next_reaction">واکنش بعدی، %1$d</string>
     <string name="air_badge_mark_all_read">علامت‌گذاری همه به‌عنوان خوانده‌شده</string>
+    <string name="air_join_title">پیوستن به گروه</string>
+    <string name="air_join_key_placeholder">کلیدی 64 کاراکتری</string>
+    <string name="air_join_key_hint">کلید گروه در پروندهٔ آن است: از یکی از اعضا بخواهید آنجا روی «کپی» بزند یا کد QR را نشان دهد.</string>
+    <string name="air_join_key_partial_format">%1$d از 64 کاراکتر</string>
+    <string name="air_join_key_not_key">این کلید گروه نیست: کلید 64 کاراکتر دارد، شامل رقم‌ها و حروف A تا F.</string>
+    <string name="air_join_key_person">این ID یک شخص است، نه کلید گروه. افراد با «مخاطب جدید» اضافه می‌شوند.</string>
+    <string name="air_join_key_member">شما از قبل در این گروه هستید.</string>
+    <string name="air_join_open_group">باز کردن گروه</string>
+    <string name="air_join_password_placeholder">اگر بنیان‌گذار تنظیم کرده باشد</string>
+    <string name="air_join_password_note">اگر گروه رمز عبور ندارد، خالی بگذارید.</string>
+    <string name="air_join_how">گروه وقتی پیدا می‌شود که یکی از اعضایش آنلاین باشد. اگر یکی از مخاطبان شما در میان آن‌ها باشد، Khandaq از او می‌خواهد برایتان دعوت‌نامه بفرستد.</string>
+    <string name="air_join_why_key">اول کلید گروه</string>
 </resources>

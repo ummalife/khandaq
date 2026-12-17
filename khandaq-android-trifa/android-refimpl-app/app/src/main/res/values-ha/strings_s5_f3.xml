@@ -35,8 +35,6 @@
     <string name="air_gs_saved">An ajiye</string>
     <string name="air_gs_not_here">Wannan naʼura ba ta cikin rukunin yanzu, don haka ba za a iya canza saitunansa a nan ba.</string>
     <string name="air_gs_history_title">Tarihi ga sababbin membobi</string>
-    <string name="air_gs_history_visible">Ana gani</string>
-    <string name="air_gs_history_hidden">A ɓoye</string>
     <string name="air_gs_history_visible_note">Sababbin membobi suna samun saƙonni har %1$d na kwanaki %2$d na ƙarshe daga memban da ke kan layi.</string>
     <string name="air_gs_history_hidden_note_public">Sababbin membobi suna samun saƙonnin kimanin awa 2 na ƙarshe kawai.</string>
     <string name="air_gs_history_hidden_note_private">Sababbin membobi ba sa samun saƙonnin da suka gabata.</string>

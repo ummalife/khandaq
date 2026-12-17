@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profili im</string>
     <string name="air_you_qr_title">Kodi im QR</string>
     <string name="air_you_qr_scan">Skanojeni për të më shtuar</string>
+    <string name="air_you_qr_bigger">Zmadho</string>
     <string name="air_you_qr_opens">Hap kodin në ekran të plotë</string>
     <string name="air_you_more">Më shumë</string>
     <string name="air_you_edit_name">Ndrysho emrin</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">pa rrjet: mesazhet presin</string>
     <string name="air_net_restricted">pa lidhje përmes këtij interneti</string>
     <string name="air_filter_all">Të gjitha</string>
+    <string name="air_filter_online">Në linjë</string>
     <string name="air_filter_requests">Kërkesat</string>
     <string name="air_filter_transit">Në tranzit</string>
     <string name="air_section_live">Në linjë tani</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Këtu mblidhen mesazhet që presin që dikush të vijë në linjë.</string>
     <string name="air_empty_no_favorites_title">Ende pa të preferuara</string>
     <string name="air_empty_no_favorites_body">Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.</string>
+    <string name="air_empty_no_online_title">Askush në linjë</string>
+    <string name="air_empty_no_online_body">Kontaktet shfaqen këtu sa kohë që janë në linjë.</string>
     <string name="air_empty_show_all">Shfaq të gjitha bisedat</string>
     <string name="air_request_declined">Kërkesa u refuzua</string>
     <string name="air_undo">Zhbëj</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Riemërto</string>
     <string name="air_dossier_rename_title">Pseudonimi</string>
     <string name="air_dossier_files_title">Skedarët</string>
+    <string name="air_dossier_page_title">Profili i kontaktit</string>
+    <string name="air_chat_call">Thirr</string>
     <string name="air_dossier_files">Bashkëngjitjet</string>
     <string name="air_dossier_block">Blloko</string>
     <string name="air_dossier_block_title_format">Të bllokohet %1$s?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Hiq fiksimin</string>
     <string name="air_chat_pin_limit">Mund të fiksoni deri në %1$d biseda</string>
     <string name="air_row_pinned">e fiksuar</string>
+    <string name="air_row_muted">në heshtje</string>
+    <string name="air_search_close">Mbyll</string>
     <string name="air_msg_menu_title">Veprimet e mesazhit</string>
     <string name="air_msg_copy_text">Kopjo tekstin</string>
     <string name="air_msg_copy_link">Kopjo lidhjen</string>
     <string name="air_msg_copy_photo">Kopjo foton</string>
     <string name="air_msg_translate">Përkthe</string>
     <string name="air_msg_forward">Përcill</string>
+    <string name="air_msg_save_to_saved">Ruaje te „Mesazhet e ruajtura“</string>
+    <string name="air_msg_saved_to_saved">U ruajt te „Mesazhet e ruajtura“</string>
     <string name="air_msg_select">Përzgjidh</string>
     <string name="air_msg_pinned_title">Mesazh i fiksuar</string>
     <string name="air_msg_pinned_count_format">Mesazh i fiksuar %1$d nga %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Përmendja tjetër, %1$d</string>
     <string name="air_badge_next_reaction">Reagimi tjetër, %1$d</string>
     <string name="air_badge_mark_all_read">Shëno të gjitha si të lexuara</string>
+    <string name="air_join_title">Bashkohu me një grup</string>
+    <string name="air_join_key_placeholder">Një çelës me 64 karaktere</string>
+    <string name="air_join_key_hint">Çelësi i grupit gjendet në kartelën e tij: kërkojini një anëtari të prekë „Kopjo“ aty ose të tregojë kodin QR.</string>
+    <string name="air_join_key_partial_format">%1$d nga 64 karaktere</string>
+    <string name="air_join_key_not_key">Ky nuk është çelës grupi: një çelës ka 64 karaktere, shifra dhe shkronjat nga A te F.</string>
+    <string name="air_join_key_person">Kjo është ID e një personi, jo çelës grupi. Një person shtohet me „Kontakt i ri“.</string>
+    <string name="air_join_key_member">Jeni tashmë në këtë grup.</string>
+    <string name="air_join_open_group">Hap grupin</string>
+    <string name="air_join_password_placeholder">Nëse themeluesi ka vendosur një</string>
+    <string name="air_join_password_note">Lëreni bosh nëse grupi nuk ka.</string>
+    <string name="air_join_how">Grupi gjendet sapo një nga anëtarët e tij të jetë në linjë. Nëse mes tyre është një kontakt i juaji, Khandaq i kërkon t’ju dërgojë një ftesë.</string>
+    <string name="air_join_why_key">Më parë çelësi i grupit</string>
 </resources>

@@ -288,6 +288,10 @@ final class PlayNextChain {
     /// When the conversation last stopped being open (left, or the app in the background): what played since before
     /// then did not play with it open all the while.
     private var closedAt: Date?
+    /// KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 3): when the conversation last came on the
+    /// screen (shown): what started before then started away from it (in the chat's gallery, with the one player), and
+    /// nothing follows it, though the conversation is back before its end.
+    private var shownAt: Date?
 
     init(screen: PlayNextScreen) {
         self.screen = screen
@@ -323,6 +327,11 @@ final class PlayNextChain {
         closed()
     }
 
+    /// The conversation came on the screen (viewDidAppear): only what starts from now on plays with it open.
+    func shown() {
+        shownAt = Date()
+    }
+
     private func closed() {
         closedAt = Date()
         endWait()
@@ -338,6 +347,7 @@ final class PlayNextChain {
         let how = screen.playNextHeld ?? (PlayNextChain.callIsOn() ? .call : .end)
         let since = info["since"] as? Date ?? .distantPast
         let stayedOpen = screen.playNextShown && (closedAt.map { $0 < since } ?? true)
+            && (shownAt.map { $0 <= since } ?? true)
         guard PlayNext.goesOn(how: how, seekLeftMs: info["seekLeftMs"] as? Int, stayedOpen: stayedOpen) else {
             return
         }

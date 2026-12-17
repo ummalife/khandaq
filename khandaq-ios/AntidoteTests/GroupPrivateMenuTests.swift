@@ -50,12 +50,14 @@ final class GroupPrivateMenuTests: XCTestCase {
     func testTheMembersMessageHasTheItemsOfAPrivateMessageWithReport() throws {
         let (screen, message) = try thread(with: "Salam, see https://khandaq.org", ours: false)
         XCTAssertEqual(try titles(of: message, in: screen),
-                       titles([.reply, .pin, .copyText, .copyLink] + translate + [.forward, .delete, .report]))
+                       titles([.reply, .pin, .copyText, .copyLink] + translate
+                              + [.forward, .saveToSaved, .delete, .report]))
     }
 
     func testOurMessageHasNoEditAndNoReport() throws {
         let (screen, message) = try thread(with: "Wa alaikum salam", ours: true)
-        XCTAssertEqual(try titles(of: message, in: screen), titles([.reply, .pin, .copyText] + translate + [.forward, .delete]))
+        XCTAssertEqual(try titles(of: message, in: screen), titles([.reply, .pin, .copyText] + translate
+                                                                          + [.forward, .saveToSaved, .delete]))
     }
 
     func testNoReplyWhereWeMayNotWritePrivately() throws {

@@ -52,6 +52,21 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertTrue(title.isExpanded, "the title in the menu did not open the dossier")
     }
 
+    /// KHANDAQ (redesign v2, C09; Android 73e5da23e): Saved Messages say where they are kept under their name, in the
+    /// presence line's place, and VoiceOver hears it with the name; no dossier, no calls (Files and Search stay).
+    func testSavedMessagesSayWhereTheyAreKeptUnderTheirName() throws {
+        let screen = try screens.openSavedMessages()
+        settle(0.3)
+        let title = try titleView(of: screen)
+        XCTAssertEqual(title.name, String(localized: "saved_messages_title"))
+        XCTAssertEqual(title.presence, String(localized: "air_hint_saved"))
+        XCTAssertEqual(title.accessibilityValue, String(localized: "air_hint_saved"))
+        XCTAssertFalse(title.opensDossier, "Saved Messages have a dossier")
+        XCTAssertNotNil(label(in: title, text: String(localized: "air_hint_saved")), "the line is not drawn")
+        let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems).compactMap { $0.accessibilityIdentifier }
+        XCTAssertEqual(items, ["air.chat.files", "air.chat.search"])
+    }
+
     /// The glyphs take the colour of their items: grey at rest, the colour of a state (live media on, a video coming
     /// in) when the item has one; the global tint of the app's buttons does not reach the bar's own buttons.
     func testTheGlyphsOfAHeaderTakeTheColourOfTheirItems() throws {
@@ -447,6 +462,27 @@ final class HeaderScreens {
                                            submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
                                            delegate: delegate)
         try show(screen, over: list, style: style)
+        return screen
+    }
+
+    /// Saved Messages, the chat for yourself, in the test's profile.
+    func openSavedMessages(style: UIUserInterfaceStyle = .unspecified) throws -> ChatPrivateController {
+        let realmManager = try profile()
+        let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        chat.uniqueIdentifier = "header-bar-saved"
+        chat.isSavedMessages = true
+        realmManager.add(chat)
+        let realm: RLMRealm = realmManager.realm
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = PersonScreenRecorder()
+        kept += [chats, objects, files, user, delegate]
+        let screen = ChatPrivateController(theme: theme(style), chat: chat, submanagerChats: chats,
+                                           submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                           delegate: delegate)
+        try show(screen, over: "Chats", style: style)
         return screen
     }
 

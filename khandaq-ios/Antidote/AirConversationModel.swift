@@ -64,7 +64,8 @@ enum AirEntryStatus: Equatable {
             case .none:
                 return nil
             case .transit, .sending:
-                return "clock"
+                // Redesign v2: the kit's clock-3 (ICONS.md), as on Android; which mark shows when is unchanged.
+                return "clock-3"
             case .sent:
                 return "check"
             case .delivered, .seen:

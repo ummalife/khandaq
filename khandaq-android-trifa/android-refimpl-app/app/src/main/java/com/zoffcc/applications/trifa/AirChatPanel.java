@@ -14,8 +14,6 @@ import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.Handler;
@@ -28,7 +26,6 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.format.DateFormat;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -49,9 +46,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
@@ -131,6 +130,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private static final long TICK_MS = 30_000L;
     /** The tray's list stops growing at this share of the screen and scrolls, as on iOS. */
     private static final float TRAY_MAX_SCREEN_SHARE = 0.28f;
+    /**
+     * KHANDAQ (redesign v2, queue): from this text size the tray's reason goes under its count and each entry takes
+     * its time and pencil on a line above its text (the kit's large text, as the dossier and a file's actions stack).
+     */
+    static final float TRAY_STACK_FONT_SCALE = 1.3f;
     /** A guard on the tray's query, which normally returns a handful of rows. */
     private static final int TRAY_ROWS_MAX = 200;
     private static final int KEY_LENGTH = 64;
@@ -342,7 +346,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     /** KHANDAQ (task 31): the small timer at the picture while the chat's auto-delete timer is on. */
     private final ImageView autoDeleteMark;
     private final TextView name;
-    private final View chevron;
     private final ImageButton phone;
     private final ImageButton video;
     /** The line under the name: "online", "typing", "offline for 25 minutes". */
@@ -350,7 +353,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private final View conversation;
     private final LinearLayout tray;
     private final View trayHead;
-    private final ImageView trayClock;
     private final TextView trayTitle;
     private final ImageView trayChevron;
     private final TextView trayDetail;
@@ -379,17 +381,19 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private boolean dossierOnFirstShow = false;
     /** Whether the header opens the dossier, as last set; null before the first bind. */
     private Boolean headerOpens = null;
-    /** Set by the activity when the header leaves the name too little room for the chevron as well. */
-    private boolean chevronDropped = false;
     private String trayHeadAction = null;
     private boolean resumed = false;
     private boolean destroyed = false;
     private String headerTileTitle = null;
     private String headerPhotoKey = null;
+    /** The header said the person's presence once: a later change of the dot fades (AirTileView.setPresence). */
+    private boolean presenceBound = false;
     private List<Long> trayIds = new ArrayList<>();
     private final Map<Long, TrayItem> trayItemsById = new HashMap<>();
     private final Map<Long, View> trayRows = new HashMap<>();
-    private String trayDetailText = "";
+    /** The reason under the tray's heading: folded, the one sentence; open, with the push's when it has one. */
+    private String trayReasonFolded = "";
+    private String trayReasonOpen = "";
     private boolean trayExpanded = false;
     private boolean trayDeparting = false;
     private ValueAnimator trayHeight = null;
@@ -462,14 +466,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // One line that ends in an ellipsis: with maxLines alone a name cut at a space shows its first word
         // and nothing after it, as if that were the whole name.
         name.setSingleLine(true);
-        chevron = activity.findViewById(R.id.air_chat_chevron);
         phone = activity.findViewById(R.id.ml_phone_icon);
         video = activity.findViewById(R.id.ml_video_icon);
         presence = activity.findViewById(R.id.ml_presence_status);
         conversation = activity.findViewById(R.id.air_chat_conversation);
         tray = activity.findViewById(R.id.air_tray);
         trayHead = activity.findViewById(R.id.air_tray_head);
-        trayClock = activity.findViewById(R.id.air_tray_clock);
         trayTitle = activity.findViewById(R.id.air_tray_title);
         trayChevron = activity.findViewById(R.id.air_tray_chevron);
         trayDetail = activity.findViewById(R.id.air_tray_detail);
@@ -487,7 +489,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
         final View replyBar = activity.findViewById(R.id.chat_reply_preview_bar);
         if (replyBar != null)
         {
@@ -549,6 +551,21 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
         AirUi.markAsButton(trayHead);
         trayHead.setOnClickListener(v -> setTrayExpanded(!trayExpanded, true));
+        // KHANDAQ (redesign v2, queue): what is pressed in the tray keeps its round corners.
+        tray.setClipToOutline(true);
+        if (trayStacked())
+        {
+            // At large text the reason goes under the count, and each entry takes two lines, a hairline between.
+            final LinearLayout words = activity.findViewById(R.id.air_tray_words);
+            words.setOrientation(LinearLayout.VERTICAL);
+            final LinearLayout.LayoutParams under = (LinearLayout.LayoutParams) trayDetail.getLayoutParams();
+            under.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            under.weight = 0f;
+            under.setMarginStart(0);
+            trayDetail.setLayoutParams(under);
+            trayItems.setDividerDrawable(ContextCompat.getDrawable(activity, R.drawable.air_tray_rule));
+            trayItems.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        }
         trayScroll.setMaxHeight(Math.round(activity.getResources().getDisplayMetrics().heightPixels
                                            * TRAY_MAX_SCREEN_SHARE));
         field.addTextChangedListener(fieldWatcher);
@@ -713,13 +730,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     boolean hasDossier()
     {
         return dossier != null && (shown == null ? friendExists : shown.exists);
-    }
-
-    /** The name still opens the dossier without its chevron (MessageListActivity.fitHeaderToName). */
-    void setChevronDropped(final boolean dropped)
-    {
-        chevronDropped = dropped;
-        chevron.setVisibility(hasDossier() && !dropped ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -1183,8 +1193,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String title = saved ? FavoritesChatHelper.displayName(activity) : AirTranscript.personName;
         setText(name, title);
         tile.bind(saved ? AirTileView.Kind.SAVED : AirTileView.Kind.PERSON, title, AirModel.Tone.index(publicKey));
-        chevron.setVisibility(hasDossier() && !chevronDropped ? View.VISIBLE : View.GONE);
-        presence.setVisibility(View.GONE);
+        if (saved)
+        {
+            // KHANDAQ (redesign v2, C09): Saved Messages say where they are kept, in the presence line's place.
+            setText(presence, activity.getString(R.string.air_hint_saved));
+            presence.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+            presence.setVisibility(View.VISIBLE);
+        }
+        else
+        {
+            presence.setVisibility(View.GONE);
+        }
+        tile.setPresence(false, AirUi.color(activity, R.color.kq_surface), false);
     }
 
     private void bindHeader(final Snapshot s)
@@ -1229,9 +1249,23 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
 
         // KHANDAQ (task 19A, MSG-22): the person's presence, in this one line under the name.
-        final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());
+        final AirModel.NetworkState own = AirNetworkActivity.stateNow();
+        final AirConversationModel.PresenceLine line = presenceLine(s, own);
+        // KHANDAQ (redesign v2, C09): Saved Messages have no presence; the line says where they are kept, as the kit's
+        // saved ("only on this device", the words of their row in the list).
+        final String spokenPresence = saved ? activity.getString(R.string.air_hint_saved) : presenceText(s, own, line);
         setText(presence, spokenPresence);
         presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
+        // KHANDAQ (redesign v2, PRS-01, docs/DESIGN-online-badge.md section 3): "online" in live, every other line in
+        // ink-2; and while the person is online (typing too) the dot on the photo, with the words. The tile is hidden
+        // from TalkBack, so the presence is said once, in the title.
+        final AirConversationModel.PresenceLine.Kind kind = line == null ? null : line.kind;
+        presence.setTextColor(AirUi.color(activity, kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                                                    ? R.color.kq_live : R.color.kq_ink_2));
+        tile.setPresence(kind == AirConversationModel.PresenceLine.Kind.ONLINE
+                         || kind == AirConversationModel.PresenceLine.Kind.TYPING,
+                         AirUi.color(activity, R.color.kq_surface), presenceBound);
+        presenceBound = true;
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): a small timer at the picture while the chat's
         // auto-delete timer is on; a screen reader says it after the presence.
         final long autoDelete = saved || publicKey == null ? 0L : AutoDeleteFriend.held(publicKey).timer.period;
@@ -1259,9 +1293,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (headerOpens == null || headerOpens != opens)
         {
             // Notes to yourself, and a contact removed meanwhile: the name is a heading, not a button. KHANDAQ (task
-            // 19A, APP-09): not even in what TalkBack says of it, and with no chevron.
+            // 19A, APP-09): not even in what TalkBack says of it. KHANDAQ (redesign v2, W1): no chevron for any, as the
+            // kit's header: a tap on the name opens the dossier.
             headerOpens = opens;
-            chevron.setVisibility(opens && !chevronDropped ? View.VISIBLE : View.GONE);
             profileTap.setClickable(opens);
             if (opens)
             {
@@ -1290,10 +1324,30 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * "online", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own node is not online, the
-     * title of the Network screen in their place ("No network", "Connecting").
+     * The kind of the person's line under the name; null for notes to yourself, a contact removed meanwhile, and while
+     * our own node is not online (then nothing of the person is known).
      */
-    private String presenceText(final Snapshot s, final AirModel.NetworkState own)
+    @Nullable
+    private AirConversationModel.PresenceLine presenceLine(final Snapshot s, final AirModel.NetworkState own)
+    {
+        if (saved || !s.exists || !AirConversationModel.nodeOnline(own))
+        {
+            return null;
+        }
+        // KHANDAQ (task 28): the person's typing as the list keeps it, by key. The flag the callback set for the open
+        // chat was cleared at every pause and set only by a change, so a chat opened, or back on the screen, while the
+        // person typed said "online".
+        return AirConversationModel.PresenceLine.of(
+                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);
+    }
+
+    /**
+     * "online", "offline for 25 minutes", "typing"; empty for notes to yourself. While our own node is not online, the
+     * title of the Network screen in their place ("No network", "Connecting"). {@code line} is
+     * {@link #presenceLine}'s.
+     */
+    private String presenceText(final Snapshot s, final AirModel.NetworkState own,
+                                @Nullable final AirConversationModel.PresenceLine line)
     {
         if (saved || !s.exists)
         {
@@ -1303,11 +1357,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return activity.getString(AirNetworkActivity.titleOf(own));
         }
-        // KHANDAQ (task 28): the person's typing as the list keeps it, by key. The flag the callback set for the open
-        // chat was cleared at every pause and set only by a change, so a chat opened, or back on the screen, while the
-        // person typed said "online".
-        final AirConversationModel.PresenceLine line = AirConversationModel.PresenceLine.of(
-                s.reach, AirRepository.isTyping(publicKey), s.groupSeen);
+        if (line == null)
+        {
+            return "";
+        }
         switch (line.kind)
         {
             case TYPING:
@@ -1645,7 +1698,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             return true;
         }
 
-        trayDetailText = trayDetail(s);
+        trayReasonFolded = trayReason(s, false);
+        trayReasonOpen = trayReason(s, true);
         final Set<Long> before = new HashSet<>(trayIds);
         final boolean idsChanged = !ids.equals(trayIds);
         trayIds = ids;
@@ -1670,14 +1724,25 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return false;
     }
 
-    private String trayDetail(final Snapshot s)
+    /**
+     * Why the texts wait: "They go on their own once Amina comes online."; open, with what the push adds when the
+     * person has one (the folded heading keeps to the one sentence, as the kit's).
+     */
+    private String trayReason(final Snapshot s, final boolean open)
     {
         if (saved || !s.exists)
         {
             return "";
         }
-        return activity.getString(s.hasPush ? R.string.air_tray_wait_push_format : R.string.air_tray_wait_format,
+        return activity.getString(open && s.hasPush ? R.string.air_tray_wait_push_format
+                                                     : R.string.air_tray_wait_format,
                                   AirConversationModel.shortName(s.name));
+    }
+
+    /** KHANDAQ (redesign v2, queue): at large text the tray stacks its heading and its entries. */
+    private boolean trayStacked()
+    {
+        return activity.getResources().getConfiguration().fontScale >= TRAY_STACK_FONT_SCALE;
     }
 
     private void fillTrayRows(final List<TrayItem> items, final boolean riseNew, final Set<Long> before)
@@ -1713,10 +1778,19 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
 
     private View newTrayRow(final long id)
     {
-        final View row = LayoutInflater.from(activity).inflate(R.layout.air_tray_item, trayItems, false);
+        final View row = LayoutInflater.from(activity).inflate(trayStacked() ? R.layout.air_tray_item_stacked
+                                                                            : R.layout.air_tray_item, trayItems, false);
         row.findViewById(R.id.air_tray_item_picture).setClipToOutline(true);
         AirUi.markAsButton(row);
         row.setOnClickListener(v -> showTrayActions(id));
+        // KHANDAQ (redesign v2, queue): the pencil of an entry that can be edited opens its edit at once.
+        row.findViewById(R.id.air_tray_item_edit).setOnClickListener(v -> {
+            final TrayItem current = trayItemsById.get(id);
+            if (current != null && current.editable && !trayDeparting)
+            {
+                editTrayItem(current);
+            }
+        });
         return row;
     }
 
@@ -1724,7 +1798,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     {
         final TextView time = row.findViewById(R.id.air_tray_item_time);
         final TextView text = row.findViewById(R.id.air_tray_item_text);
-        final ImageView mark = row.findViewById(R.id.air_tray_item_mark);
         setText(time, AirUi.localDigits(activity, item.time));
         final int column = AirTranscript.timeColumnWidth(time);
         final ViewGroup.LayoutParams timeParams = time.getLayoutParams();
@@ -1735,8 +1808,8 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
         setText(text, item.text);
         bindTrayPicture(row.findViewById(R.id.air_tray_item_picture), item);
-        AirTranscript.setMarkIcon(mark, AirConversationModel.EntryStatus.TRANSIT);
-        mark.setAlpha(AirTranscript.markAlpha(AirConversationModel.EntryStatus.TRANSIT));
+        // No clock on the row (the heading says it once); the status is still said, below.
+        row.findViewById(R.id.air_tray_item_edit).setVisibility(item.editable ? View.VISIBLE : View.GONE);
 
         final StringBuilder spoken = new StringBuilder();
         appendPart(spoken, (item.spoken != null) ? item.spoken : item.text);
@@ -1838,11 +1911,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String title = trayExpanded ? quantity(R.plurals.air_tray_head_format, count)
                                           : activity.getString(R.string.air_transit_format, count);
         setText(trayTitle, title);
-        trayClock.setVisibility(trayExpanded ? View.GONE : View.VISIBLE);
-        setText(trayDetail, trayDetailText);
-        trayDetail.setVisibility(trayExpanded && !keyboardUp && !trayDetailText.isEmpty() ? View.VISIBLE : View.GONE);
+        // KHANDAQ (redesign v2, queue): the heading as the kit's, folded and open: the clock, the count, the reason
+        // (stepping aside while the keyboard is up), the chevron up to open, down to fold.
+        final String reason = trayExpanded ? trayReasonOpen : trayReasonFolded;
+        final boolean reasonShown = !keyboardUp && !reason.isEmpty();
+        setText(trayDetail, reason);
+        trayDetail.setVisibility(reasonShown ? View.VISIBLE : View.GONE);
         trayScroll.setVisibility(trayExpanded && count > 0 ? View.VISIBLE : View.GONE);
-        final float rotation = trayExpanded ? 180f : 0f;
+        final float rotation = trayExpanded ? 0f : 180f;
         trayChevron.animate().cancel();
         if (turnChevron && !AirUi.reducedMotion())
         {
@@ -1853,7 +1929,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             trayChevron.setRotation(rotation);
         }
-        setDescription(trayHead, trayExpanded && !trayDetailText.isEmpty() ? title + ". " + trayDetailText : title);
+        setDescription(trayHead, reasonShown ? title + ". " + reason : title);
         final String action = activity.getString(trayExpanded ? R.string.air_tray_collapse_hint
                                                               : R.string.air_tray_expand_hint);
         if (!action.equals(trayHeadAction))
@@ -2422,19 +2498,23 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     }
 
     /**
-     * The send button: the ink plate with the arrow, as tall as the field. The arrow keeps its own size,
-     * the size of the microphone it replaces, and sits in the middle of the plate.
+     * KHANDAQ (redesign v2, C04): the plate of the button that records or sends, the round 48 of the action colour
+     * (kit `accent`), in the layouts and wherever the conversation puts the button back.
+     */
+    static final int MIC_SEND_PLATE = R.drawable.air_bg_accent_round;
+
+    /**
+     * The send button's glyph, in the colour on the action plate (MIC_SEND_PLATE) it stands on, the size of the
+     * microphone it replaces, in the middle of the button. KHANDAQ (redesign v2, C04): the kit's paper plane of
+     * Android (send-horizontal; was the arrow up), pointing the way the words run: mirrored right to left, as the
+     * preview's Send.
      */
     static Drawable sendIcon(final Context context)
     {
-        final int side = context.getResources().getDimensionPixelSize(R.dimen.kq_size_field);
-        final GradientDrawable plate = inkPlate(context);
-        plate.setSize(side, side);
-        final Drawable arrow = Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.kq_ic_arrow_up))
-                                      .mutate();
-        final LayerDrawable layers = new LayerDrawable(new Drawable[]{plate, arrow});
-        layers.setLayerSize(1, Math.min(side, arrow.getIntrinsicWidth()), Math.min(side, arrow.getIntrinsicHeight()));
-        layers.setLayerGravity(1, Gravity.CENTER);
+        final Drawable arrow = Objects.requireNonNull(
+                ContextCompat.getDrawable(context, R.drawable.kq_ic_send_horizontal)).mutate();
+        final LayerDrawable layers = new LayerDrawable(new Drawable[]{arrow});
+        layers.setAutoMirrored(true);
         // KHANDAQ (0.2.60): the arrow drew in its own black, a black square on the ink plate. In send mode
         // ChatInputBarHelper clears the button's image tint (setImageTintList(null)); the ImageView mutates the
         // drawable and hands the cleared tint to every layer, so a tint on the arrow went. A colour filter outlives
@@ -2442,7 +2522,7 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // constant states, and a colour filter is not part of one. Mutated here first, the layers stay the ones the
         // filter is set on (AirSendIconTest).
         layers.mutate();
-        layers.getDrawable(1).setColorFilter(new PorterDuffColorFilter(AirUi.color(context, R.color.kq_on_ink),
+        layers.getDrawable(0).setColorFilter(new PorterDuffColorFilter(AirUi.color(context, R.color.kq_on_accent),
                                                                        PorterDuff.Mode.SRC_IN));
         return layers;
     }
@@ -2453,13 +2533,14 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         return Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.kq_ic_mic)).mutate();
     }
 
-    private static GradientDrawable inkPlate(final Context context)
+    /**
+     * KHANDAQ (redesign v2, C04): the glyph of the emoji button inside the field, the kit's smile, or the keyboard
+     * while the emoji panel stands in the keyboard's place; its colour comes from the button's tint.
+     */
+    static Drawable emojiGlyph(final Context context, final boolean panelOpen)
     {
-        final GradientDrawable plate = new GradientDrawable();
-        plate.setShape(GradientDrawable.RECTANGLE);
-        plate.setColor(AirUi.color(context, R.color.kq_ink));
-        plate.setCornerRadius(context.getResources().getDimension(R.dimen.kq_radius_control));
-        return plate;
+        return Objects.requireNonNull(ContextCompat.getDrawable(
+                context, panelOpen ? R.drawable.kq_ic_keyboard : R.drawable.kq_ic_smile)).mutate();
     }
 
     // ---- the look of the parts the activity binds ----
@@ -2529,15 +2610,31 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             final Paint.FontMetrics metrics = field.getPaint().getFontMetrics();
             ((com.vanniktech.emoji.EmojiEditText) field).setEmojiSize(Math.round(metrics.descent - metrics.ascent));
         }
-        micSend.setBackgroundResource(R.drawable.air_bg_composer_button);
+        micSend.setBackgroundResource(MIC_SEND_PLATE);
         final View emoji = activity.findViewById(R.id.insert_emoji);
         if (emoji != null)
         {
             emoji.setContentDescription(activity.getString(R.string.emoji));
         }
+        // KHANDAQ (redesign v2, C04): the composer's glyphs are the kit's 22 (icon-composer), centred in their 48.
+        final Resources res = activity.getResources();
+        final int inset = (res.getDimensionPixelSize(R.dimen.kq_size_target_android)
+                           - res.getDimensionPixelSize(R.dimen.kq_size_icon_composer)) / 2;
+        for (final View button : new View[]{activity.findViewById(R.id.ml_button_01), emoji, micSend})
+        {
+            if (button instanceof ImageView)
+            {
+                ((ImageView) button).setScaleType(ImageView.ScaleType.FIT_CENTER);
+                button.setPaddingRelative(inset, inset, inset, inset);
+            }
+        }
     }
 
-    /** No coloured stripe at the side: a sunken plate with the design's words and close button. */
+    /**
+     * KHANDAQ (redesign v2, C03 reply and edit): the kit's quote over the field (chat_reply_preview_bar.xml): the glyph
+     * of what the field does and the stripe in the action colour, the name in it and the words in the second ink, the X
+     * a round 48. Its colours read in the palette in force; ChatReplyPreviewController keeps the bar's and the words'.
+     */
     static void styleReplyBar(final Activity activity)
     {
         final View bar = activity.findViewById(R.id.chat_reply_preview_bar);
@@ -2545,39 +2642,39 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        final Resources res = activity.getResources();
-        bar.setPaddingRelative(res.getDimensionPixelSize(R.dimen.kq_space_16), res.getDimensionPixelSize(R.dimen.kq_space_6),
-                               res.getDimensionPixelSize(R.dimen.kq_space_4), res.getDimensionPixelSize(R.dimen.kq_space_6));
-        final View accent = activity.findViewById(R.id.chat_reply_accent_bar);
-        if (accent != null)
+        final int accent = AirUi.color(activity, R.color.kq_accent);
+        final View stripe = activity.findViewById(R.id.chat_reply_accent_bar);
+        if (stripe != null)
         {
-            accent.setVisibility(View.GONE);
+            stripe.setBackgroundColor(accent);
+        }
+        final ImageView glyph = activity.findViewById(R.id.chat_reply_glyph);
+        if (glyph != null)
+        {
+            ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(accent));
         }
         final TextView header = activity.findViewById(R.id.chat_reply_header);
         if (header != null)
         {
-            TextViewCompat.setTextAppearance(header, R.style.TextAppearance_KQ_Label);
-            header.setTextColor(AirUi.color(activity, R.color.kq_ink));
+            header.setTextColor(accent);
         }
         final TextView preview = activity.findViewById(R.id.chat_reply_preview_text);
         if (preview != null)
         {
-            TextViewCompat.setTextAppearance(preview, R.style.TextAppearance_KQ_Caption);
             preview.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
         }
         final ImageButton close = activity.findViewById(R.id.chat_reply_cancel);
         if (close != null)
         {
-            close.setImageResource(R.drawable.kq_ic_x);
-            close.setBackgroundResource(R.drawable.air_bg_icon_button);
-            close.setScaleType(ImageView.ScaleType.CENTER);
-            close.setPadding(0, 0, 0, 0);
             ImageViewCompat.setImageTintList(close, ContextCompat.getColorStateList(activity,
                                                                                   R.color.air_icon_button_tint));
         }
     }
 
-    /** The recording bar: a still red dot, the time in ink, "Cancel" in the second ink, the ink plate. */
+    /**
+     * The recording bar: a still red dot, the time in ink, "Cancel" in the second ink, the microphone on the action
+     * plate as the composer's.
+     */
     static void styleVoiceBar(final Activity activity, final ChatVoiceRecordingUiHelper helper)
     {
         if (helper != null)
@@ -2609,9 +2706,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final TextView timer = activity.findViewById(R.id.voice_recording_timer);
         if (timer != null)
         {
+            // KHANDAQ (redesign v2, C04): the kit's record: the timer in the action colour, as the wave beside it.
             TextViewCompat.setTextAppearance(timer, R.style.TextAppearance_KQ_Body);
             timer.setFontFeatureSettings("tnum");
-            timer.setTextColor(AirUi.color(activity, R.color.kq_ink));
+            timer.setTextColor(AirUi.color(activity, R.color.kq_accent));
         }
         final TextView cancel = activity.findViewById(R.id.voice_recording_cancel);
         if (cancel != null)
@@ -2619,19 +2717,29 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             TextViewCompat.setTextAppearance(cancel, R.style.TextAppearance_KQ_Label);
             cancel.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
             cancel.setBackgroundResource(R.drawable.air_bg_icon_button);
+            // The kit's chevrons toward the start edge, where the slide that cancels goes (mirrored right to left).
+            barGlyphs(cancel, R.drawable.kq_ic_chevrons_left, 0);
+        }
+        final TextView lock = activity.findViewById(R.id.voice_recording_lock);
+        if (lock != null)
+        {
+            // KHANDAQ (redesign v2, C04): the kit's Lock: the chevron up the slide that locks goes, and the lock.
+            TextViewCompat.setTextAppearance(lock, R.style.TextAppearance_KQ_Label);
+            lock.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+            lock.setBackgroundResource(R.drawable.air_bg_icon_button);
+            barGlyphs(lock, R.drawable.kq_ic_chevron_up, R.drawable.kq_ic_lock_keyhole);
         }
         final ImageButton send = activity.findViewById(R.id.voice_recording_send);
         if (send != null)
         {
-            // A 48dp touch target around the plate the height of the field, as the send button.
+            // The round 48 of the action colour over the button it stands for (MIC_SEND_PLATE), as the composer's.
             final Resources res = activity.getResources();
             final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
-            final int inset = Math.max(0, (target - res.getDimensionPixelSize(R.dimen.kq_size_field)) / 2);
-            send.setBackground(new InsetDrawable(inkPlate(activity), inset));
+            send.setBackgroundResource(MIC_SEND_PLATE);
             send.setImageResource(R.drawable.kq_ic_mic);
             send.setScaleType(ImageView.ScaleType.CENTER);
             send.setPadding(0, 0, 0, 0);
-            ImageViewCompat.setImageTintList(send, ColorStateList.valueOf(AirUi.color(activity, R.color.kq_on_ink)));
+            ImageViewCompat.setImageTintList(send, AirGlyphButton.words(activity, R.color.kq_on_accent));
             final ViewGroup.LayoutParams params = send.getLayoutParams();
             params.width = target;
             params.height = target;
@@ -2641,6 +2749,33 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 ((View) send.getParent()).setBackground(null);
             }
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04): the small glyphs of the recording bar's words, {@code start} before them and
+     * {@code end} after them (0 for none), in their ink, 4 apart; mirrored in a right-to-left interface.
+     */
+    private static void barGlyphs(final TextView words, @DrawableRes final int start, @DrawableRes final int end)
+    {
+        final Context context = words.getContext();
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        final Drawable[] glyphs = new Drawable[2];
+        final int[] ids = {start, end};
+        for (int i = 0; i < ids.length; i++)
+        {
+            final Drawable glyph = (ids[i] == 0) ? null : AppCompatResources.getDrawable(context, ids[i]);
+            if (glyph != null)
+            {
+                final Drawable tinted = DrawableCompat.wrap(glyph.mutate());
+                DrawableCompat.setTint(tinted, words.getCurrentTextColor());
+                tinted.setAutoMirrored(true);
+                tinted.setBounds(0, 0, size, size);
+                glyphs[i] = tinted;
+            }
+        }
+        TextViewCompat.setCompoundDrawablesRelative(words, glyphs[0], null, glyphs[1], null);
+        words.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_4));
     }
 
     // ---- the dossier ----
@@ -3054,11 +3189,26 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                                                                        : s.name));
     }
 
+    /** Redesign v2 (C08): Call on the contact's profile page, the same call as the header's phone. */
+    @Override
+    public void onDossierCall()
+    {
+        activity.start_audio_call_to_friend(null);
+    }
+
+    /** Redesign v2 (C08): Video call on the contact's profile page, the same call as the header's camera. */
+    @Override
+    public void onDossierVideoCall()
+    {
+        activity.start_call_to_friend(null);
+    }
+
     @Override
     public void onDossierFiles()
     {
         closeDossier(true);
-        activity.show_all_attachments();
+        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the chat's gallery, opened for a result.
+        ChatGalleryReturn.open(activity, activity.get_friend_pubkey(), false);
     }
 
     @Override
@@ -3114,10 +3264,22 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
-                        activity.getString(R.string.air_dossier_block_message),
-                        activity.getString(R.string.air_dossier_block), true, () -> {
+        // E21: asked from below, the verb on the button in the danger colour. Redesign v2 (the kit's block, C08): the
+        // card with their tile over the question, the verb with the ban glyph; the same words and the same answer.
+        final AirTileView hero = new AirTileView(activity);
+        hero.setLargeInitials(activity.getResources().getDimension(R.dimen.kq_text_display));
+        hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));
+        if (s.photo != null && s.photo.loadable)
+        {
+            hero.showPhoto(true);
+            ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView());
+        }
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = activity.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        AirQuestion.confirm(activity, AirScreenKit.centred(hero, side, side),
+                            activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
+                            activity.getString(R.string.air_dossier_block_message),
+                            activity.getString(R.string.air_dossier_block), R.drawable.kq_ic_ban, true, () -> {
                     // The key goes on the list first, so a request that lands while the contact is being
                     // removed is already dropped; then the contact goes the way Remove takes it.
                     AirBlockList.block(key, System.currentTimeMillis());

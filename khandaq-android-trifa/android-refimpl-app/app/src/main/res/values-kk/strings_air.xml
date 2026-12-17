@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Менің профилім</string>
     <string name="air_you_qr_title">Менің QR-кодым</string>
     <string name="air_you_qr_scan">Мені қосу үшін сканерлеңіз</string>
+    <string name="air_you_qr_bigger">Үлкейту</string>
     <string name="air_you_qr_opens">Кодты толық экранда ашады</string>
     <string name="air_you_more">Тағы</string>
     <string name="air_you_edit_name">Атты өзгерту</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">желі жоқ: хабарлар күтуде</string>
     <string name="air_net_restricted">бұл интернет арқылы байланыс жоқ</string>
     <string name="air_filter_all">Барлығы</string>
+    <string name="air_filter_online">Желіде</string>
     <string name="air_filter_requests">Сұраулар</string>
     <string name="air_filter_transit">Жолда</string>
     <string name="air_section_live">Қазір желіде</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Біреудің желіге қосылуын күтіп тұрған хабарлар осында жиналады.</string>
     <string name="air_empty_no_favorites_title">Әзірге таңдаулылар жоқ</string>
     <string name="air_empty_no_favorites_body">Чатты оның мәзірінде белгілеңіз, сонда ол осында болады.</string>
+    <string name="air_empty_no_online_title">Желіде ешкім жоқ</string>
+    <string name="air_empty_no_online_body">Контактілер желіде тұрған кезде осында көрінеді.</string>
     <string name="air_empty_show_all">Барлық чаттарды көрсету</string>
     <string name="air_request_declined">Сұрау қабылданбады</string>
     <string name="air_undo">Болдырмау</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Атын өзгерту</string>
     <string name="air_dossier_rename_title">Лақап ат</string>
     <string name="air_dossier_files_title">Файлдар</string>
+    <string name="air_dossier_page_title">Контакт профилі</string>
+    <string name="air_chat_call">Қоңырау шалу</string>
     <string name="air_dossier_files">Тіркемелер</string>
     <string name="air_dossier_block">Бұғаттау</string>
     <string name="air_dossier_block_title_format">%1$s бұғатталсын ба?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Бекітуді алу</string>
     <string name="air_chat_pin_limit">%1$d чатқа дейін бекітуге болады</string>
     <string name="air_row_pinned">бекітілген</string>
+    <string name="air_row_muted">үнсіз</string>
+    <string name="air_search_close">Жабу</string>
     <string name="air_msg_menu_title">Хабар әрекеттері</string>
     <string name="air_msg_copy_text">Мәтінді көшіру</string>
     <string name="air_msg_copy_link">Сілтемені көшіру</string>
     <string name="air_msg_copy_photo">Фотоны көшіру</string>
     <string name="air_msg_translate">Аудару</string>
     <string name="air_msg_forward">Қайта жіберу</string>
+    <string name="air_msg_save_to_saved">«Сақталған хабарлар» бөліміне сақтау</string>
+    <string name="air_msg_saved_to_saved">«Сақталған хабарлар» бөліміне сақталды</string>
     <string name="air_msg_select">Таңдау</string>
     <string name="air_msg_pinned_title">Бекітілген хабар</string>
     <string name="air_msg_pinned_count_format">Бекітілген хабар %1$d / %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Келесі белгілеу, %1$d</string>
     <string name="air_badge_next_reaction">Келесі реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Барлығын оқылды деп белгілеу</string>
+    <string name="air_join_title">Топқа қосылу</string>
+    <string name="air_join_key_placeholder">64 таңбалы кілт</string>
+    <string name="air_join_key_hint">Топ кілті оның карточкасында: қатысушыдан сол жерде «Көшіру» түймесін түртуін немесе QR-кодты көрсетуін сұраңыз.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 таңба</string>
+    <string name="air_join_key_not_key">Бұл топ кілті емес: кілт 64 таңбадан тұрады, сандар және A-дан F-ке дейінгі әріптер.</string>
+    <string name="air_join_key_person">Бұл топ кілті емес, адамның ID-і. Адам «Жаңа контакт» арқылы қосылады.</string>
+    <string name="air_join_key_member">Сіз бұл топта бұрыннан барсыз.</string>
+    <string name="air_join_open_group">Топты ашу</string>
+    <string name="air_join_password_placeholder">Егер құрушы оны орнатса</string>
+    <string name="air_join_password_note">Топта құпиясөз болмаса, бос қалдырыңыз.</string>
+    <string name="air_join_how">Топ оның қатысушыларының бірі желіге қосылғанда табылады. Олардың арасында контактіңіз болса, Khandaq одан сізге шақыру жіберуін сұрайды.</string>
+    <string name="air_join_why_key">Алдымен топ кілті</string>
 </resources>

@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Sitisha kurekodi";
 
 "voice_recording_resume" = "Endelea kurekodi";
+"voice_recording_lock" = "Funga";
 
 "voice_recording_slide_hint" = "‹ ghairi   ⌃ funga";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Funga";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Elekeza kamera kwenye msimbo wa QR";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Faili inayotumwa:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Ndiyo, anzisha video";
 
-"group_video_join_decline" = "Hapana";
-
 "group_live_video_stream_unknown_peer" = "Asiyejulikana";
 
 "group_live_media_not_connected" = "Kikundi hakijaunganishwa. Subiri hadi kikundi kiwe mtandaoni, kisha ujaribu tena.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Jumbe za sauti";
 
 "attachments_empty" = "Bado hakuna kitu hapa";
+"chat_gallery_tab_media" = "Picha na video";
+"chat_gallery_tab_voice" = "Jumbe za sauti";
+"chat_gallery_read_failed" = "Viambatisho havikuweza kusomwa.";
+"chat_gallery_show_in_chat" = "Onyesha kwenye gumzo";
 
 "attachments_not_downloaded" = "Faili hii bado haijapakuliwa.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Bado hakuna vipendwa";
 
 "air_empty_no_favorites_body" = "Weka alama kwenye gumzo kupitia menyu yake nalo litaonekana hapa.";
+"air_empty_no_online_title" = "Hakuna aliye mtandaoni";
+"air_empty_no_online_body" = "Waasiliani huonekana hapa wakiwa mtandaoni.";
 
 "air_empty_show_all" = "Onyesha gumzo zote";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Ungependa kufuta historia ya gumzo hili?";
 
 "air_dossier_clear_history_message" = "Jumbe na faili zake zitaondolewa kwenye kifaa hiki tu; mtu mwingine anabaki na zake.";
+"air_dossier_page_title" = "Wasifu wa mwasiliani";
 
 "air_group_settings" = "Mipangilio ya kikundi";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Simu inayoingia";
 
+"air_call_outgoing" = "Simu inayotoka";
+
+"air_calls_empty" = "Bado hakuna simu";
+"air_call_new" = "Simu mpya";
+
 "air_call_ended" = "Simu imeisha";
 
 "air_call_line_direct" = "Moja kwa moja";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Kwa video";
 
 "air_call_end" = "Kata simu";
+"air_call_minimize" = "Punguza";
+"air_group_video_stop_name" = "Simamisha video ya kikundi";
+"air_group_video_next" = "Video inayofuata";
 
 "air_call_mic" = "Maikrofoni";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID yako iko tayari";
 
 "air_first_id_body" = "Tuma ID yako kwa watu unaotaka kuwaandikia, au waonyeshe msimbo wa QR.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Shiriki";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Kusoma tu";
 
 "air_forward_files_away" = "Faili ambazo bado hazipo kwenye kifaa hiki haziwezi kusambazwa";
+
+"air_msg_save_to_saved" = "Hifadhi kwenye Ujumbe Uliohifadhiwa";
+
+"air_msg_saved_to_saved" = "Imehifadhiwa kwenye Ujumbe Uliohifadhiwa";
+"air_file_save" = "Hifadhi kwenye simu";
+"air_file_export_title" = "Ungependa kuhifadhi nakala kwenye simu?";
+"air_file_export_message" = "Nakala huhifadhiwa nje ya Khandaq na haijasimbwa.";
+"air_file_export_action" = "Hifadhi";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Weka nenosiri lako";

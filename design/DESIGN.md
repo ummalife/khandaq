@@ -77,9 +77,44 @@ Rules on top of the generated palette below:
 - Hover, pressed and derived grounds are tokens too (`ink-hover`, `ink-pressed`, `ink-badge`,
   `live-cell`, `transit-tray`); no `color-mix` or opacity tricks in client code.
 - Shadows only under overlays (`elevation-*` in `shadow`): toast, dialog, sheet, a row while it moves.
-- On a `selected` row the status word is `ink-2` and only the dot stays `live`: `live` text is
+- On a `selected` row the status word is `ink-2` and only the dot stays green: `live` text is
   guaranteed on `bg`, `surface`, `raised` and `live-soft`, while on `selected` it holds just the 3:1
-  a graphic needs (4.17:1 in the light theme, short of the 4.5:1 for text).
+  a graphic needs. The dot itself is `live-dot`, a graphic at 3:1 on every ground of a row.
+- **Redesign v2 (16.12.2026, the kit of that day).** Air takes the kit's palette: a mint-grey `bg` with
+  white `surface` in the light theme, slate blues in the dark one, the teal own bubble. The action has a
+  colour of its own: `accent` with `on-accent` on it is the primary button, the send and microphone
+  buttons, the selected tab, a row's leading icon, an unread counter, links outside a bubble, progress
+  and the caret; `ink` stays the text and the quiet button. `accent` was a role of `derive` equal to the
+  ink until then; it is a colour now, and a theme's accent seed still replaces it. The switch track
+  `switch-on` is the action colour too: `accent` in the light theme, a darker `#42769e` in the dark one,
+  where the white knob keeps 4.5:1 (the kit's `#94cbf7` gave it less than 3:1). Icons are drawn at the
+  kit's line of 1.8 (`stroke.icon`, 1.7 before). A text field, the
+  search field and the composer stand on `field-fill`; `sunken` keeps its darker dark side, where a
+  switch is drawn (the kit's seven contrast conflicts and their resolution are in the kit's
+  `design/contrast.json`). A message that was not sent may stand on `danger-soft` with `ink` and
+  `ink-2`. The call screens stand on `call-ground` in both themes with `call-control`,
+  `call-control-on` (its icon in `call-ground`), `call-tile` and the `call-speaking` ring; answer and
+  end stay `live-fill` and `danger-fill`, which hold 4.5:1 under white. Their words are `call-ink`, the
+  state under the name `call-ink-2`, the words of the connection `call-link`, and the mark in the top
+  strip (`call-top`, 54) `call-mark`; the name is the type role `call-name` (28 at 600, line 1.16) and
+  the state `call-state` (18), on Android and iOS alike. One's own video in its corner has the radius
+  `call-self` 14. The portrait of the other side while a call rings or waits is `call-portrait` (0.48) of
+  the width and never above `size.call-portrait` 190, its corner `call-portrait-corner` (0.28) of its side
+  (the kit's `.km-portrait`), and the words of a call that waits stop at `call-detail` 310. The labels under
+  the round buttons stand 8 under them (the kit's 9). The header of the On its way tray is `tray-title` on
+  Android and iOS (14 at 600, the kit's `.tray b`), and the icons of the composer are `icon-composer` 22.
+  The round Play of a voice note in its bubble is `voice-play` 48 on both phones (the kit's
+  `.mm-voice .mm-mic`, the hit of the screen: 48 on Android, 44 on iOS, where the bubble takes 48 too).
+  The reply plate over the composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and
+  the words in `quote-text` (14), on Android and iOS. Inside a bubble the author's name over a message is
+  the role `author-name` (14 at 600, the kit's `.km-author`) and the name over a quote `quote-name` (13 at
+  500, the kit's `.km-quote b`), on Android and iOS; both stay uses of the message size, and their colours
+  are those of before. Where the kit and a rule of this
+  file disagreed, the rule won by the least step: the light `accent` is the kit's teal turned 5 degrees
+  of hue (`#00675a`, the separation `accent-meaning` from `live`), `live` keeps the green of its hue at
+  the kit's lightness (Emerald and Sand keep their accent apart from it), and the selected fills of the
+  dark bubbles are a step closer to their bubble than `derive` would make them, so their inks keep 7:1
+  and the tones 4.5:1.
 
 ## Typography
 
@@ -90,6 +125,25 @@ Rules on top of the generated palette below:
 - Chinese falls back to the system face (PingFang SC, Noto Sans CJK).
 - The face of a character is chosen by its script, not by the interface language (Appearance, the font cascade).
 - Weights 400, 500, 600. Normal case everywhere, no italics for emphasis.
+- **Android sizes (redesign v2).** Android draws the kit's own sizes in sp: a role's `android` pair
+  where it has one (a screen title 22, a name 16, body 16, a list's second line 15, a caption 13, an ID
+  13), and three roles only Android has (`font.android-role`): `button` 16 at 600, `navigation` 12 at 500
+  for the labels of the bottom tabs, `time` 12 for the time and the marks inside a bubble.
+- **iOS sizes (redesign v2).** iOS draws the kit's own sizes in points: a role's `ios` pair (a large
+  title 28, a name 17, body 17, a list's second line 15, a caption 13, an ID 13) and five roles of its
+  own (`font.ios-role`): `title` 20 at 600 for a bar or a page, `button` 16 at 600, `time` 12,
+  `navigation` 11 at 500 for the tabs, `message` 16 for message text and the composer. The uses of
+  iOS (`use-role`, their `phone` variant) take them: a chat's title the heading, message text and the
+  composer `message`, its time `time`, a screen's title `title`, a button `button`. The desktop keeps
+  its `desk` pairs until its stage of the redesign.
+- **The kit's other weights (redesign v2).** The label over a section of a list is the role
+  `section-label`, 14 at 500, on Android and iOS (the kit's `.sec-cap`). The kit's other words are roles
+  at another weight, each a use of `use-role` so that no screen picks one by hand: `day-mark` the day and
+  the unread mark of a conversation (`time` at 500 on the phones), `person-name` a person's name in a
+  list (`body` at 500, `.km-name`), `person-role` the role or meta at the end of that row (`caption` at
+  500), `file-name` the name of a file (`label` at 600, `.mm-file-name strong`), `counter` a count of
+  unread (`time` at 600 on the phones) and `reaction-count` the count on a reaction (`caption` at 600,
+  `.km-heart`).
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle. The words of
   a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row, the
@@ -121,17 +175,68 @@ Rules on top of the generated palette below:
 
 ## Layout
 
-- **Phone.** No tab bar. Air on top: the "you" block (your name and how your node reaches the
-  network) with Settings and Create, the command line "Find a chat or paste an ID", the pills
-  All, Requests, In transit, Favorites with their counts (All has a pill of its own since 0.2.65:
-  without one, the list a swipe led to was a folder nobody could see). The list: Requests, Online now, Offline, Just
-  for you; while searching, Messages. The conversation is bubbles on the ground (see Bubbles): ours at the
-  end edge, tinted, the time and the delivery mark inside, the On its way tray above the composer. New
+- **Phone.** Tabs at the bottom since the redesign v2 (the owner's decision of 16.12.2026; before it, no
+  tab bar): Chats, Contacts, Calls and Settings, their labels always shown (see "Air on the phone",
+  Tabs). Chats is Air: on top the kit's top bar (the Khandaq mark and word, Lock while a PIN lock is on,
+  your photo with the dot of your node, opening My profile, and Compose, opening the create sheet; on
+  Android since 17.12.2026, before it the "you" block with Settings and Create), with your name and the
+  state of your node on the profile card at the top of Settings, then the command line "Find a chat or
+  paste an ID", the pills
+  All, Online, In transit, Requests, Favorites; In transit and Requests carry their counts (All has a
+  pill of its own since 0.2.65: without one, the list a swipe led to was a folder nobody could see; Online
+  is the people online now, no groups, and has no count:
+  [DESIGN-chatlist-online-filter.md](../docs/DESIGN-chatlist-online-filter.md)). The list: Requests,
+  Online now, Offline, Just for you; while searching, Messages. The conversation is bubbles on the
+  ground (see Bubbles): ours at the end edge, tinted, the time and the delivery mark inside, the On its
+  way tray above the composer. New
   contact is a bottom sheet with the ID field and its ruler. Touch targets are at least 44 pt; small
   marks (filter pills, inline Retry) keep their drawn size and get a 44 pt touch area around them.
 - **Desktop.** The list column is `list-column` wide, the column of a conversation is the whole log at any
   width, and a bubble in it stops at `bubble-measure`. The dossier opens from the conversation header over the log; the
   list stays. The command line takes `/`.
+- **On the phones (redesign v2)** a card and the On its way tray take `card-phone` 16, a bottom sheet
+  `sheet-phone` 24, a button `button-android` 24 (`button-ios` 14), a field `field-android` 18
+  (`field-ios` 16), the composer `composer` 20, the corner of a bubble by its author `tail` 4, a call tile
+  `call-tile` 18, and a tile (an avatar) is a rounded square whose corner is `avatar-corner` (0.34) of
+  its side. A bubble is at most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
+  the page 16, a conversation 12, a row 10 by 14, a bubble 9 by 12, 4 between the messages of one run
+  and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
+  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. The tile of a row
+  in the kit's lists is `tile-row` 44: a member of a group (`.km-person`), the group's own row at the top
+  of its settings, a contact to invite (`.km-check`) and the in-app band of a message from another chat
+  (`.km-banner`). The tile of the sender beside a bubble in a group is `tile-sender` 32 (the kit's 31 at
+  `.km-line`, the next even step). On a page of the
+  kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
+  (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
+  below the touch target of either. A card's own inset is `spacing.card` 15 (`.id-fill`); the tile with
+  a glyph over a page's title is `hero-tile` 54 (`.id-lock`) and the badge of an empty or failed state
+  `state-badge` 72 (`.vbadge`), both with the corner of `avatar-corner`; the PIN's dots are `pin-dot` 14
+  and its keys `pin-key` 54 high (`.id-dots`, `.id-keys`); the QR card of a page of its own is
+  `qr-page` 268 at most (`.id-qr-frame.big`), an action of My profile `you-action` 76 high
+  (`.id-vertical .id-act`) and the profile's photo on the sign-in page `signin-portrait` 88. The pictures
+  of a grid stand `media-gap` 3 apart wherever the kit draws one (`.mm-grid`): an album in a bubble, the
+  gallery of a chat and the photos of the attachment sheet; the album's cells of
+  DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
+  a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
+  the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius
+  `file-glyph` 12 (`.mm-file-name i`). The header of a viewer (a photo, a video, a PDF) names the author in
+  `fixed-white` and under it the date and time, or the page of a PDF, in `media-ink-2` (the kit's
+  `.mm-owner span`, `#c9d6db`), over the picture or its black. One line of `stroke.rule` 3 in the accent
+  marks what is chosen or quoted: the line under the filter shown, the rule of the reply plate, the ring of
+  the thumbnail shown and the ring of the camera on a photo. Where the kit steps between the named insets
+  the next step is taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9
+  becomes 8, 7 becomes 6 and 5 becomes 4. Android draws the kit's own switch (`.phone.android .id-switch`): a
+  track `switch-android-width` 49 by `switch-android-height` 29 and a knob `switch-android-knob` 20 that stands
+  `switch-android-inset` 5 in from either end; iOS draws the kit's shared one, `switch-ios-width` 41 by
+  `switch-height` 24 with a knob `switch-knob` 18, and the desktop keeps `switch-width` 40.
+- **Media screens (redesign v2).** The viewers of a photo, a video and a PDF, the preview of a send and
+  the camera are drawn in the dark side of the theme in force whatever the app's mode, as the kit draws them
+  (`.mm-theater`, in its dark palette): their accent, on-accent and every other role are those of the dark
+  side, black when the black background is on, with the person's dark colours. There the accent holds 4.5:1
+  on `fixed-black` and `media-shade` and `on-accent` 4.5:1 on the accent, in every dark and black palette of
+  the vectors (at the least 6.53, 5.41 and 5.11:1; KqDeriveTest, KQDeriveTests); the light side's accent
+  would not (2.13:1 on `media-shade` at the least, the pale round button of a send). No role of its own is
+  needed, and the desktop is not part of it.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 
@@ -145,6 +250,10 @@ Rules on top of the generated palette below:
   moment is `momentAccept`, the dossier is `toggleDossier`.
 - **Reduced motion:** nothing travels; states change with a fade of at most 120 ms. Nothing in the
   product animates without end: waiting is said in words next to a still dot.
+- **Redesign v2 timings:** a press 90 ms, a delivery mark 130, cancelling a recording 140, going back and
+  a theme change 160, the tray 180, going forward 210, a sheet 220 (`press`, `delivery`, `record-cancel`,
+  `back`, `theme`, `tray`, `open`, `sheet`); going forward and a sheet ease with `enter`, going back and
+  cancelling with `exit`. With reduced motion none of them moves; a fade stays within the 120 ms above.
 
 ## Components
 
@@ -232,7 +341,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Screen | Decision | State |
 | --- | --- | --- |
 | Theme choice on iOS | System, light or dark in Settings; colours resolve per trait collection | in the iOS client |
-| Main screen Air (E1, E2) | One screen instead of four tabs, sections by reachability | in the iOS client; next Android, then desktop |
+| Main screen (E1, E2) | Air, one list with sections by reachability, as the Chats tab; since the redesign v2 (owner, 16.12.2026) tabs at the bottom: Chats, Contacts, Calls, Settings | Air in the iOS and Android clients; the tabs on Android since 16.12.2026 (Chats and Settings, Contacts and Calls as their screens land), iOS next; the desktop keeps its columns |
 | Conversation with one person (E5, E6, E7, E10, E16) | Bubbles since 01.12.2026 (a transcript before; see Bubbles), the In transit tray, the composer with its delivery hint, the dossier from the header | the transcript in every client; bubbles for 0.2.99 in all three |
 | Block (contract for every client) | A local block list of public keys: Block in the dossier, the list in Settings > Privacy > Blocked | in the iOS client; next Android, then desktop |
 | New contact and the command line (E11, E3) | The ID ruler with a real check, Send request above the keyboard, the start of an ID in the command line | in the iOS client; next Android, then desktop |
@@ -241,22 +350,45 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
-| Network state (E4) | A quiet line under your name that opens the Network screen in words; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | in the iOS client; next Android, then desktop |
+| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS client; on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026; on the card of Settings on iOS too since 17.12.2026 (its Chats keeps the "you" block until it takes the kit's top bar) |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
 
 ### Air on the phone
 
 Decided while building it in the iOS client (11.11.2026); Android and desktop follow the same rules.
 
-- **No tabs.** Air is the root of one navigation stack. Settings opens from its button, the profile
-  from the "you" block, New contact from Create; each is pushed over Air. After a theme or language
-  change the same screen comes back over Air. The iPad takes the same stack at its own size, in every
+- **Tabs** (redesign v2, the owner's decision of 16.12.2026; until then no tabs, Air the root of one
+  navigation stack). Chats (Air), Contacts, Calls and Settings at the bottom, in that order, mirrored right
+  to left, each the root of its own screens; a client shows a tab once its screen is there, never an
+  empty one. A screen pushed over a tab (a conversation, My profile, a section of Settings, New contact)
+  has no tab bar, as the kit's subpages have none, and neither has the keyboard. Tapping the tab on
+  screen takes it back to its start (the top of the list, the list of Settings); Back on another tab
+  goes to Chats, and on Chats it ends a search, a choice or a filter first, then leaves as before. The
+  tab on screen is kept across a theme or language change and a rebuild, by its name. On Android the
+  bar is the kit's: 68 high on the field fill under a hairline, the icon of the tab on screen in a pill
+  of the selected tint, icon and label in the accent; at 200 % text (175 % or more, or a label too long
+  for its column) the tabs stand in two rows of two, each at least 48 high, without their icons, the
+  tab on screen on the tint. On iOS the system's `UITabBar` keeps one row at the accessibility sizes and
+  shows a tab in the Large Content Viewer on a long press instead of two rows. TalkBack and VoiceOver
+  say each as a tab with its place and whether it is the one on screen. Before the tabs Settings opened
+  from its button, the profile from the "you" block, New contact from Create, each pushed over Air; the
+  profile and New contact still are. The iPad takes the same stack at its own size, in every
   orientation and in windows of any width (task 23, 06.12.2026): the split of the old iPad layout held the
   screens from before the redesign and was never shipped; a two-column iPad is a design of its own, not yet made.
   On a screen wider than `text-measure` (760) and its 16-point edges, Air, Settings, You and every screen of
   sections stand in a column of `text-measure` in the middle; a phone keeps them edge to edge. A conversation
   takes the whole width, and its bubbles keep the widest-bubble rule below (0.8 of the column, at most
   `bubble-measure`).
+- **Contacts** (redesign v2, Android since 17.12.2026, the kit's `contacts`): under the bar (the title, New
+  contact) the search, Requests with their count and New contact on a plate, then the people by name on
+  theirs, a hairline between two rows: the persons of the chat list, with a conversation or without one,
+  no group and no Saved messages. A row has the chat list's tile with its online dot, the name, and the
+  reach in words under it (Online with the live dot before it in the live colour, by either link, how
+  long ago, waiting for reply; nothing while our own node is not online; whether the link is direct or
+  through a relay is in their profile, not on this list); a tap opens the conversation. The search reads the name as the chat list's
+  does, and while it has words the plate gives its place to what it finds; Back empties it first.
+  Requests open the chat list's Requests; nothing is read or stored for the page, it shows the chat
+  list's people.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,
@@ -279,7 +411,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   `savedUnpinned`); a deleted chat drops out of them. The iPad list keeps the same order.
 - **Reach in a few words**, not a status: "online", "online, relay", "connecting", "waiting for
   reply", "5 min ago", "3 h ago", "2 d ago", "a while ago"; for a group, "4 online". The words come
-  from the link the app really has, not from the status the person set.
+  from the link the app really has, not from the status the person set. Since the redesign v2 (the
+  kit's chat row; Android 16.12.2026, iOS next) a row shows a person's presence only as the online dot
+  on the tile (docs/DESIGN-online-badge.md section 3, decision O1), and the words stay in what a screen
+  reader says of the row; the time stands at the end of the name's line, in the accent while the chat
+  has unread messages, and the unread count is on-accent on the accent.
 - **In transit** counts our own messages that have not left yet: texts not delivered to a person
   who is offline (while they are online the same texts are leaving or sent, as in the conversation),
   files queued for a person who is offline, group messages still pending. The pill shows the count in
@@ -293,10 +429,16 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   dashed outline.
 - **Command line.** Typing filters the list and, while it has focus, finds messages too. A whole Tox
   ID pasted into it opens New contact with the ID filled in; the start of one shows a New contact row
-  (below, New contact and requests).
+  (below, New contact and requests). On Android since the redesign v2 it is the kit's search field, the
+  shared AirQueryField (`field-fill` at `query-android` 25, the search glyph in `ink-2`, the X while it holds
+  words), ending in Scan QR while it holds none (AirQueryField.action); Paste ID, Cancel and the line of a
+  refusal stay; it takes no suggestions and the keyboard learns nothing from it. A message it finds is the
+  kit's row (C02): the chat's tile and name, its time in `ink-2` as a chat's row, a group's message after
+  who wrote it and a dot, named as the chat's row names them, and the match strong in `ink` on `selected`
+  (the kit's tint).
 - **Select** is in the row menu, not in a header Edit button: the header stays the same on every
   visit. While selecting, the navigation bar shows the count and Delete.
-- **Sideways swipe on the list** moves between the pills: All, Requests, In transit, Favorites.
+- **Sideways swipe on the list** moves between the pills: All, Online, In transit, Requests, Favorites.
   The active pill pressed again returns to All. A swipe on a row also opens the row's actions, which
   the change of filter closes again, so Delete is in the row menu as well (iOS, 0.2.65).
 - **Leaving a conversation** (iOS, 0.2.65): besides the system swipe from the edge, a flick toward
@@ -340,22 +482,26 @@ or what a message can do.
   a screen reader still says the author of every message first. In Saved Messages everything is ours but a
   forward of a message of somebody else: it stands at the start edge on `bubble-other` under its forwarded
   line, with no name and no tile (02.12.2026, inbox #113; "A forwarded message" below).
-- **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop.
+- **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop. On the phones
+  since the redesign v2 it is `spacing.chat`, 12 (17.12.2026, the kit's `.log`).
 - **The column** is the width of the log inside the safe area, at any width: on a tablet, a phone on its side
   and a wide window too, ours stand at the end edge of the log and theirs at its start edge, as in Telegram
   (owner, 04.12.2026, inbox #138). Until then it stopped at `text-measure` (760) in the middle of the ground,
   and in a wide window both sides stood in the middle. The widest bubble below keeps the lines short.
 - **Widest bubble:** the smaller of 0.8 of the column, rounded down, and `bubble-measure` (520 at the default
-  message size, in proportion with a larger or smaller one), the tile beside it not counted. At the
+  message size, in proportion with a larger or smaller one), the tile beside it not counted. On Android and iOS
+  since the redesign v2 the share is `bubble-width` (0.94) instead of 0.8, of the column between its margins (the
+  kit's 94% of the log inside its padding); the desktop keeps 0.8 until its stage. At the
   accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
   A bubble is as wide as its content needs up to that, never stretched to it.
-- **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28), 8. The
-  tile stands once in a run, at its last bubble, its bottom level with the bottom of the bubble (never with
-  the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
+- **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28; on Android
+  since W1 and on iOS since 17.12.2026 the kit's `tile-sender`, 32), 8. The tile stands once in a run, at its last bubble, its bottom
+  level with the bottom of the bubble (never with the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
   as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
 - **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
-  600 in the author's tone, with the role of the founder and the moderators as today, at most two lines, whole
-  at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
+  600 (on the phones `author-name`, 14 at 600) in the author's tone, with the role of the founder and the
+  moderators (on Android since W1 the name alone, as the kit's; TalkBack still hears the role), at most two
+  lines, whole at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
   (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
   there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.
 
@@ -371,9 +517,17 @@ or what a message can do.
   when a bubble of the run stands above, the bottom one when one stands below. The other two stay 16. So a
   run reads as one shape that opens and closes round. Reactions between two bubbles change no corner.
 - **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
-  line; 4 from a bubble to its reactions.
+  line; 4 from a bubble to its reactions where they stand under it.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
-  after the name, 4 after a quote, a note or a forwarded line.
+  after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
+- **Android and iOS since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side
+  inside a run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and
+  of a bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps
+  are `spacing.related` (4) inside a run and between two service lines, `spacing.between` (10) between runs
+  and around a day, an unread mark and a service line. The padding is `spacing.bubble-block` 9 by
+  `spacing.bubble-inline` 12, and the meta (the time, the edited word) is the `time` role, 12/15.6 (Android's
+  own role; on iOS `messageMeta`). The marks On its way and sending are the kit's `clock-3`. The desktop keeps
+  the rules above until its stage.
 - **No tail.** The side, the tint and the rounded end of a run already say whose a bubble is and where the run
   ends, and the tile stands exactly there in a group. The owner turned the tail down when it was the sign of
   a direction (B Tail, above); a drawn one would need its own path in three clients, in the mask of every
@@ -414,7 +568,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **A message that mentions you** keeps the `selected` ground it has today, now as its fill, with the inks of
   the other side.
 - **A private message in the group feed** has the `private-soft` fill on either side, its lock and note in
-  `private` as the first line (after the name), and the inks of the other side. A mention of you in it changes
+  `private` as the first line (after the name; on Android since the redesign v2 the lock the kit's small glyph,
+  16, 4 before the note), and the inks of the other side. A mention of you in it changes
   nothing: it is yours anyway.
 - **Marks** at the end of ours, the same in every conversation: amber clock in transit (`transit`); faint
   clock while leaving (meta at the 0.45 it has today); one check when sent and two when delivered in
@@ -430,7 +585,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 #### Text and its meta
 
 - **Order inside a bubble:** the name; the private note; the forwarded line; the quote; a picture; the text;
-  Read more and Retry; the meta. Reactions stand under the bubble.
+  Read more and Retry; the meta. Reactions stand under the bubble; on the phones since the redesign v2 they are
+  the first piece of the meta, inside the bubble (Replies, forwards, reactions).
 - **Meta** is "edited" when it was, the time (caption, tabular figures, the digits of the app's language) and
   our mark, 4 between them, in the bubble's meta colour, at the end edge of the bubble's bottom.
 - **It ends the last line of the text** when that line leaves 8 and the meta free within the widest bubble: a
@@ -463,6 +619,13 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   keeps the padding and the picture's top corners are square; the same at the bottom over a caption. The box
   of a picture is what each client gives it today, at most as wide as the widest bubble and at least
   `bubble-min` (120): a narrower picture is centred on the plate. The bubble is as wide as the picture.
+- **Android since the redesign v2** (the kit's `.photo-msg`, for dsg-media; owner's choice through main 16.12.2026):
+  a photo, a video, an album and a map stand `space-4` (4) in from the sides of the bubble, from its top where
+  nothing stands above and from its bottom where nothing stands under, with every corner round at `bubble` less 4
+  (12), cut out of the picture so the bubble's fill shows around it; a name, a quote or a forwarded line above
+  keeps its padding. The bubble is the picture plus 4 on each side, at least `bubble-min` (120). A caption, a
+  file's state and the meta under a picture stand 10 from the bubble's edge (4 and the kit's 6). The box of a photo
+  and the width of its caption follow docs/MEDIA-BOX.md. iOS and the desktop keep the rule above until their stage.
 - **Meta over a picture** with nothing under it: a plate of `media-shade` with radius `round`, 6 from the
   bottom and the end edge of the picture, 2 and 6 of padding, the words and checks in `fixed-white` (15.37 /
   17.40), `media-seen` (6.11 / 6.92), `media-transit` (7.70 / 8.72) and `media-danger` (6.76 / 7.66). An album
@@ -484,8 +647,10 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 #### Replies, forwards, reactions
 
 - **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
-  `small`, padding 4 and 8, the name (`label`, 600) in the tone of the quoted person ("You" in `tone-5`; meta
-  when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. A
+  `small`, padding 4 and 8, the name (`label`, 600; on the phones `quote-name`, 13 at 500) in the tone of
+  the quoted person ("You" in `tone-5`; meta when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. On
+  Android since the redesign v2 (the kit's `.km-quote`) its radius is `field` 8 and the reply glyph, small (16),
+  stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
   The caption is the one the client shows under the picture. A quote of the picture or of its caption leads
@@ -501,6 +666,12 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   (01.12.2026, inbox #115; the cases are the "heads" of the same file). The head carries the time its message was
   sent, by which the device of its author finds it: for a message that came by the history of a group, the time of its
   record, never when it came here (14.12.2026, inbox #162).
+- **The bar over the field on Android since the redesign v2** (C03 reply and edit, 17.12.2026) is the kit's quote:
+  on the surface, 12 in from its sides and 8 over it; the reply glyph, or the pencil of an edit, in `accent`;
+  then the quote, a stripe of `accent` 3 wide as tall as its words, the head in `accent` and the words in `ink-2`
+  (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Since W1 its head is the
+  author alone, as the kit's (the name isolated, "You" over ours, "Reply to a message" for none); TalkBack
+  still hears "In reply to" and the name, and an edit says "Editing"; what it does stays.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
   file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line
@@ -523,7 +694,45 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   become ours; no other client has such rows.
 - **Reactions** are chips under the bubble, 4 below, starting at its start edge for theirs and ending at its
   end edge for ours, 4 apart, wrapping within the widest bubble. A chip is a pill (`round`, padding 4 and 8,
-  caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`.
+  caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`. On
+  Android since the redesign v2 (the kit's `.km-heart`) a chip is padded 4 and 10 with the count at 600,
+  theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`.
+- **Reactions inside the bubble (the phones, redesign v2, C03).** On the phones (Android since 17.12.2026, iOS in
+  its pair) the chips are no longer under the bubble but inside it, as the kit's `.km-heart` stands in `.km-msg`
+  before `.km-clock`: they are one more piece of the meta, the first one. Everything below is what a client needs
+  to repeat it.
+  - **Order** from the start of the meta to the end edge: the chips, "edited", the time, our mark, 4 between
+    each two (between the chips 4 too). In a right-to-left interface the same order from the end edge, mirrored:
+    the mark at the left edge, then the time, then "edited", then the chips.
+  - **A chip inside** has the size and the words of a chip under a bubble (padding 4 and 10, `caption` at 600,
+    tabular count, radius `round`; 24 high on a phone). One that holds our reaction is on `selected` in
+    `accent`, as under a bubble. One that does not is on `field-fill` (the kit's `subtle`) in
+    `bubble-other-meta`: `bubble-other` would vanish on their bubble.
+  - **Vertically** the line of chips is centred on the line of the time (on "edited" without a time; on the
+    baseline without both); the text's baseline, the time's and "edited"'s stay one. The meta is as tall as its
+    tallest piece, so a chip makes the line of the meta 24 high.
+  - **Where the meta goes** follows the rule of the meta above, with the chips counted in its width: it ends the
+    last line of the text (or of a caption, or the line of a file's kind and size, or the line of Read more and
+    Retry) when that line leaves 8 and the whole meta, chips included, free within the widest bubble; a narrower
+    bubble grows for it; otherwise the meta takes a line of its own under the text, at the end edge. A bubble is
+    as wide as its widest line and its meta with the chips.
+  - **Too many chips** for one line with the rest of the meta: they wrap, 4 apart, in the width the widest
+    bubble leaves after the rest of the meta and the 4 before it; their last line stands on the line of the time
+    and the lines before it go up. Such a meta never shares a line with words (the lines over it would climb
+    into the text): it always takes a line of its own, as tall as all its lines.
+  - **Exceptions: under the bubble, as before** (4 below, at the author's side): a photo, a video, a round
+    video message or an album without a caption (their meta is on a plate over the picture, or ends the line of
+    the file's actions under it) and a large emoji (its meta is on a plate under it). With a caption the chips
+    are inside, on the caption's last line or the line under it. Nothing else changes: the corners of a bubble
+    still go by its place in its run, the gaps between bubbles by the run (2 inside a run, 8 between runs), the
+    group tile stays level with the bottom of the bubble, and a tap on a chip still toggles that reaction.
+  - **The desktop keeps the chips under the bubble** for every message: the phones come first in the redesign
+    (owner, 15.12.2026), and the desktop takes this when its bubbles take the v2 kit. Until then this is a
+    known difference of layout only (PARITY MSG-07), not of what the reactions are or do.
+  - **Android:** `AirEntryMetaLayout.adoptReactions` (the row hands it `reactions_row` from under the bubble,
+    `AirBubbleRow.findParts`), `setReactionsUnder` (`AirFileEntry.stand`, `CircleEntry`), the drawable
+    `air_bg_reaction_inside`; tests `AirEntryMetaLayoutTest` (the cases above) and `AirBubbleRowTest` (corners,
+    run gap and tile with the chips inside).
 
 #### Days, the unread mark, service lines
 
@@ -534,6 +743,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - Until now the day and the unread mark stood at the margin without a plate, and a service line was centred
   without one (`ink-3` on iOS, `ink-2` on Android and the desktop).
 - Service lines one after another stand 2 apart, each on its own plate.
+- **Android since the redesign v2** (C03 chat, 17.12.2026): the day over a message and the unread mark are
+  the kit's plain words, no plate: 12 medium (`time` at 500) in `ink-2`, 12 over them and 12 under them (the
+  kit's 7 between and 5 around a day); the unread mark keeps its own words. The day that floats over a
+  scrolled log keeps its plate, since bubbles pass under it, in the same 12 medium. A service line is not in
+  the kit and keeps its plate. iOS and the desktop keep the rules above until their stage.
 
 #### The menu, the choice, the light on a message
 
@@ -628,7 +842,14 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   and size. The rows a message is kept in all leave the log while it waits there. Folded it reads
   "2 in transit"; unfolded the heading says "In transit: 2 messages" and it adds the line about the
   wake signal and the entries (at most 28% of the screen, then it scrolls); while the keyboard is up
-  the wake line steps aside, the hint under the field says the same. An entry can be edited (texts
+  the wake line steps aside, the hint under the field says the same. On Android since the redesign v2
+  (the kit's queue) the tray stands 12 from the edges at radius 16, and its heading is one 48 toggle in
+  the colour of transit: the clock, the count, the reason after it (folded the one sentence, open with
+  the wake line; under the count from 130 % text) and a chevron up to open, down to fold. An entry has
+  its time in transit, its text 15 in `ink` on up to two lines and a pencil at its end when it can be
+  edited, which opens the edit at once; no clock of its own, the heading says it. From 130 % text
+  an entry puts its time and pencil on a line above its text, which takes the whole width, a hairline
+  between entries. An entry can be edited (texts
   with a msgV3 hash, not replies) or cancelled while it waits. Cancel takes the whole message, never
   a part of it, because it went as one: every file of an album or of a picture, and its caption. The
   files stay in the log as "Not sent" with "Send again", as a cancelled file does; the caption is
@@ -668,7 +889,15 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   in groups of four with Copy key and QR code, the only place the key shows; Files; Clear history,
   which takes the messages and their files from this device only and keeps the contact (task 19C,
   CNT-12); then Block and Remove. All three ask first, the verb in the danger colour. Last day (the
-  strip and "usually") went with task 19A.
+  strip and "usually") went with task 19A. On Android since the redesign v2 (C08, W1) it is the kit's
+  contact profile, a page over the whole conversation with its bar (the way back, "Contact profile",
+  Rename as the pencil): the photo or initials, the name, their words, Online with the live dot; Open
+  chat (which closes the page), Call, Video call and Files two by two; Link in words on its card (the
+  path picture went; the kind of link stays in those words); Notifications, Auto-delete and Wallpaper
+  as rows of a card; Key with its check, Copy and Verify, and the key's QR code; Clear history, Block
+  and Remove as rows in the danger colour. It slides in from the end, and appears with reduced motion.
+  It stands in the window's content, which already clears the bars and the keyboard, so it takes no
+  insets of its own (W5: taken twice, they left a band over its bar).
 - **Local only:** mute and the verification date stay on this device. Mute silences this device's
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).
@@ -736,8 +965,12 @@ what differs from iOS, or is particular to Android, is listed here.
   clients (docs/APP-LANGUAGES.md, 2.5; coordinator 07.12.2026): Extended Arabic-Indic in Persian, Pashto and Punjabi
   in Shahmukhi, Arabic-Indic in Sindhi, 0 to 9 in Bengali, Urdu, Uyghur, Hindi and every other language; Arabic,
   against CLDR, keeps Arabic-Indic, which the apps show already.
-- **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
-  track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
+- **Mute switch** is `kq-switch`. On the phones (redesign v2) it is the kit's: a knob in `surface` on an
+  `ink-2` track, `accent` when on, in every theme and side. The rules `ink-2` on `surface` and `accent` on
+  `surface` (4.5:1) hold the knob on both tracks and both tracks on the grounds of a row; over the 18
+  authored palettes and a person's colours of the vectors the least is 6.74:1 off and 5.32:1 on (17.12.2026).
+  The desktop keeps a white knob in both states on a `line-strong` track, `switch-on` when on: there a knob in
+  the surface colour vanished on the dark theme, which on `ink-2` it does not (9.33:1).
 - **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,
   one JSON value under a hash of the contact's key; nothing goes over the wire. Mute is the existing
   `FriendList.notification_silent`, so no schema changes. Since task 19A (MSG-22) no hours online are
@@ -760,8 +993,37 @@ what differs from iOS, or is particular to Android, is listed here.
 - **Composer:** the field and the plates beside it are `size-field` (40 dp) tall; each button is a
   `size-target-android` (48 dp) touch target around its plate. The send button is the ink plate and
   replaces the microphone while there is text. The voice bar no longer blinks.
+  Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it, 10 in from
+  the sides and the top and 2 over the hint; the paperclip, the write field 48 high at `composer` 20 on
+  `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
+  open), no ring while it has the focus (W1; the action colour ringed it before), and the microphone or
+  Send (the kit's paper plane on Android, send-horizontal, mirrored right to left; the locked recording's
+  Send too) in
+  `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
+  too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
+  (`icon-composer`, AirChatPanel.styleComposer).
+  The recording bar (redesign v2, C04, the kit's record; Android first) is two rows. Over the composer,
+  outside it, Cancel with its chevrons at the start edge (mirrored right to left) and, while the microphone
+  is held, "Lock" with the chevron up and the lock at the end edge (what the slide up does); the log above
+  gives up the height, so the input row and the microphone under the finger do not move. In the composer,
+  at the height of the input row: the timer in `accent`, the live wave (bars 2 wide and 2 apart in
+  `accent`, each as tall as the level the recorder read on the timer's tick, linear in decibels from -50
+  dBFS, the newest at the end edge; it stands still while paused and is no accessibility node; the still
+  dot where fewer than 8 bars fit), the pause once locked, and the round microphone.
+  The attach sheet (C04, the kit's attachments) is on `surface` with the phone's sheet radius (24): the grip,
+  "Attachments" with the close (x, "Cancel") at the end of its title, a group's file limit, the recent media
+  where the phone already lets the app read them (nothing asks for the photos as the sheet opens: Gallery's
+  own picker needs no permission) as the kit's row, three square cells across, one row in sight and the
+  others under it, its corners rounded (14), then the options in their order, each a round 48 plate of
+  `selected` with the kit's glyph in `accent` and its word under it. While photos are chosen, "Chosen: N of
+  20" takes the title's place and "Send (N)" in `accent` stands before the close.
+  The emoji panel (C04, W1) is the kit's: the emoji above, 8 across on a phone (the column by the width,
+  air_emoji_grid.xml), the categories at the bottom with the backspace at their end, on `bg`, the
+  categories in `ink-2` and the open one in `accent`; the emoji, their categories and the rules' filters
+  are as before.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
+  The Android page of the redesign v2 closes by its way back, Open chat, Back or Esc.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole
   log back. Block follows the contract below (stage 3).
   Dialogs keep their buttons in normal case. A dialog with a field (Rename, editing a tray entry)
@@ -793,6 +1055,20 @@ what differs from iOS, or is particular to Android, is listed here.
   system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
+  On Android since the redesign v2 (C03 menu, 17.12.2026) the card is the kit's box: radius `sheet-phone` 24,
+  its rows filling it with a hairline between each two, each 54 at least (`menu-row`, the kit's `.row`), 14 in
+  from the sides and 10 over and under, the icon in `accent` 12 before the words (Delete all in `danger`); the
+  line of delivery and of auto-delete stand 14 in too. The terms of a chat's auto-delete are the kit's sheet from
+  below (W2): its title, the terms as choice rows (48, `settings-row`, 10 by 14, the check and `accent` on the
+  one held) with a hairline between each two, scrolling when long, the notes under them and Cancel; Other
+  period opens the longer list the same way.
+  It still opens beside the message (under it where there is room, the log never scrolled for it), and the
+  items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
+  which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.
+  Forward's choice of chats (AirForwardPicker, the sheet Share and the choice of a chat use too) searches in the
+  kit's search field (AirQueryField: `field-fill` at `query-android` 25, the search glyph, the X that clears it)
+  and its rows are the kit's, 10 over and under with a tile of 40 (`tile-header`), a hairline between each two
+  (AirRowHairline); what it lists, marks and sends is as before.
 - **Pinned messages** (wave 1; several in a chat since inbox #110, 04.12.2026). On this device only, as before:
   nobody else learns of a pin.
   - Pin adds the message to the pins of its chat, after the others. The menu of a pinned message offers Unpin in
@@ -803,7 +1079,10 @@ what differs from iOS, or is particular to Android, is listed here.
     Its title is "Pinned Message" when the chat has one pin and "Pinned Message N of M" when it has several, the
     numbers in the digits of the app's language (CNT-10); the words under it are the start of that message, as
     before; of a photo, a video or an album with a caption, the start of its caption, as the bubble shows it
-    (14.12.2026, inbox #153: the plate named the file of the photo).
+    (14.12.2026, inbox #153: the plate named the file of the photo). On Android since the redesign v2 the plate is
+    the kit's pinned line, 48 high and 12 in: the pin glyph and the title (at 500) in `accent`, the words after the
+    title on the same line in `ink-2`, the cross kept at its end; at the large text sizes the words stand under the
+    title, as the kit's line wraps.
   - A tap on the plate brings its message to the middle of the log and makes it glow, as before, and the plate
     moves on to the pin before it (N - 1); after the earliest it shows the latest again. A message the log has not
     loaded says so, as before, and the plate still moves on.
@@ -846,7 +1125,18 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   its faces for Arabic script, in the direction of the interface and at its start edge; only the ID
   typed or pasted in is mono and runs left to right. A key field (Join a group) does the same. In
   mono, which has no Arabic, a Sindhi, Urdu or Arabic hint fell back letter by letter into
-  monospaced cells, its letters not joined (the 0.2.104 smoke, 09.12.2026).
+  monospaced cells, its letters not joined (the 0.2.104 smoke, 09.12.2026). On Android since the
+  redesign v2 (the kit's newContact) Paste or Clear stands at the end of the field's name, which takes
+  the heading face; the fields are the kit's fields of a page (surface, the form radius, the accent edge
+  with the focus), the verdict has the check or the alert before it in its colour, and Scan QR and QR
+  from a photo stand side by side, each with its glyph. Send request is the kit's filled action with
+  its glyph, and My QR code at the end of the bar (the kit's qr-code glyph) opens our own code full
+  screen as My profile does; the sent state's bar has no such action.
+  Scan QR on Android is the kit's scanQR (redesign v2): the bar with the way back (read as Close
+  scanner) and "Scan QR", the camera in a square window of at most 320dp with rounded corners and the
+  kit's four focus corners in the fixed white over it, the hint under it. It still answers with the
+  first code it reads; the kit's card of the ID read and its Next are not taken, as the code goes
+  straight back to New contact, where the verdict is.
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the
   ID itself, and one under the other at the accessibility text sizes. The proportions give way to a
@@ -864,10 +1154,12 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   never a checksum that New contact had found good (12.12.2026).
 - **Send request** sits on a bar above the keyboard with one line that says why it is off; the field
   being typed in scrolls clear of the bar. The message may stay empty: the greeting in the field is
-  sent then. After sending, "Request on its way" draws the path from you to them with running dashes
-  (standing still with reduced motion) and turns to "Request accepted" when they come online. Until
-  then a request they have accepted still reads as waiting for an answer: objcTox does not tell it
-  from one not answered yet.
+  sent then. After sending, "Request on its way" stands under an amber clock (the kit's requestSent,
+  the transit pair), over the card of the ID it went to, with Done at the foot; it turns to "Request
+  accepted" when they come online, the clock to their tile with the dot of someone online. How the
+  link goes, direct or through a relay, is in their profile, not here (redesign v2, both phones; the
+  path with running dashes stood here before). Until then a request they have accepted still reads as
+  waiting for an answer: objcTox does not tell it from one not answered yet.
 - **Command line (E3):** 12 to 76 hex characters with at least one digit, spaces and a "tox:" prefix
   aside, read as the start of an ID. A "New contact with this ID" row above the matches says how many
   characters are missing or what is wrong and opens New contact with them. Its note, short and in lower
@@ -948,12 +1240,16 @@ shows.
 - **The dossier** is a screen pushed from the title, not the folding panel of a person: the members
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with
-  role and presence, with a search from 20 members (those this device has not seen for 30 days stand at
+  role and presence (on Android since the redesign v2 the kit's row: the presence under the name, the
+  role at the row's end, since W4 the kit's chevron on a member who opens something), with a search from 20 members (those this device has not seen for 30 days stand at
   the end under "Not seen for a long time" and are in no total; in a public group the list is headed
   "Members this device has seen: 153"); the group key in groups of four with Copy, Invite,
   QR and who can join; Notifications; History (files, service messages, clearing it from this
   device); the group settings (topic, password, member limit, who may write); Leave the group with its
-  consequence.
+  consequence. On Android since W4 the members stand on a screen of their own, as the kit's Members: the
+  dossier has the row Members with how many there are; Members has the counts under its title, Invite
+  and Group settings in its bar, the search from 20 (the kit's field always is kit-only), the rows, and
+  who they are and who gets a message now in a note under them.
 - **Your role** (GRP-05, 2 December 2026): a member of a group where only the moderators and the founder write, or
   only the founder, reads there the words of the bar in place of the field ("Read only. Here only the moderators and
   the founder write."), not that they write in the group. The founder, a moderator and an observer keep their
@@ -971,7 +1267,11 @@ shows.
   with reduced motion). Removing has no undo: the member needs a new invitation.
 - **Invite** lists your contacts, those who can be invited first: an invitation goes over the
   connection with the contact, so only contacts online now can be invited; members read "already in
-  the group". The choice goes by public key.
+  the group". The choice goes by public key. On Android since the redesign v2 the list is the kit's
+  invite (`.km-check`): the search field over it ("Find a contact"; the forward picker's search over the
+  names, "No chat by that name" when it finds none), the rows on the page's plate with a hairline between
+  them, each the tile of a row (`tile-row` 44), the name at 500 over its presence, and a member muted with
+  the group glyph at the end; one tap still invites one contact.
 - **Write privately** opens the member's private messages drawn as the conversation with one person:
   the member's tile and name in the header, under it the role and whether they are online, at the
   start a note that only the two of you see these messages, then the bubbles and the field
@@ -990,7 +1290,14 @@ shows.
   everyone else reads them with "The group's founder changes this.", and a topic they may not change
   reads who changes it. Each value opens a page of its own with the field, what it does and Save; a
   refusal or a failure takes the place of that line, a failure with Details. The calls to toxcore are
-  the ones the old screen made.
+  the ones the old screen made. On Android since W4 in the kit's cards and order: the group's card (its
+  tile, name and counts, which opens Members) with Invite; your name in the group and its name on one card,
+  each a label over its value, what both do under it; Who can join and Who can write as the kit's selects
+  (the chevron down), the password and the member limit, History for new members and the topic lock as
+  switches, on one card with what each means under it; Notifications as a switch (on, or muted for good; a
+  mute for a time shows until when, and the dossier keeps the times and the sounds); the timer of your own
+  messages; Leave the group with what it means. Every change still lands as it is made, so the kit's Save
+  at the foot is kit-only.
 - **New group** is one sheet instead of two steps: the name (one line, up to 48 bytes, no
   autocorrection, not changeable later), who can join (By invitation only, chosen at first, or Open
   to anyone with the group key), each with its consequence, the contacts online to invite, and Create
@@ -1029,6 +1336,16 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   online" while he is offline. While it moves, a 6 pt bar and "1.2 MB left", with Pause and Resume; a
   stopped transfer says which way it went ("The download stopped" with Download again, "Not sent"
   with Send again); a finished one of ours takes the delivered mark.
+  The redesign v2 draws it as the kit's file row (C05 files; iOS first): the glyph of its kind (a
+  document, an archive, a sheet or any other file, by the type its name ends in) on a plate
+  `file-glyph-width` 40 by `file-glyph-height` 44 with the radius `file-glyph` 12, in the bubble's plate
+  and link colours; the name at 15/600, cut in its middle; under it the type in Latin capitals and the
+  size, two words with a gap and no glyph between them. A file not here yet takes the width of its
+  bubble, or of the picture it is under: the bar in the bubble's link colour on its plate, under it
+  what is left or what went wrong (red, after the alert glyph) with Pause or Resume and Cancel as
+  square glyph buttons of 44 at the end edge, 8 apart; under the rest, Accept and Show filled in the
+  action colour, Decline, Cancel, Download again and Send again tinted on the bubble's plate, 44 high
+  with the corners of an iOS button. VoiceOver hears the same entry and the same actions as before.
 - **A file of Khandaq Community that is here already** (it comes whole, and the client holds it
   until asked) says Show, not Accept, which told of a file still to come (#106, 0.2.99). Nothing of
   it is decoded or shown before that tap, in the log or in a notification; a screen reader hears
@@ -1098,7 +1415,9 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   on; a tap says "Yusuf is offline: the call will not get through", whether a wake signal (with no
   text) goes to the phone, and offers Wait and call. The wait is a screen of its own: the name,
   "Waiting for Yusuf to come online", what the app did, and Cancel; the call starts by itself once the
-  person is online. Nothing on it moves.
+  person is online. Nothing on it moves. On Android since the redesign v2 (C07) it is the kit's
+  `waiting`: the call screen's ground, top bar and person tile, the name and the words in the call's
+  type, and Cancel one wide pill at the bottom where End stands on a call.
 - **Access is asked before a call, never assumed.** Without the microphone a call does not start: an
   alert says so with Open Settings (it used to crash the app). An incoming call answered without the
   microphone is declined and explained the same way instead of going on in silence. Without the
@@ -1122,24 +1441,32 @@ The page about yourself, titled You until task 20. The contract is
 [docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md) (agreed 03.12.2026): the order, the widths, the QR sizes and
 the test that decodes the code the page draws. The owner's words: "You open it and half the page is a QR code."
 
-- **"My profile" opens from the "you" block** of the Air screen. On iOS your tile flies to the head of the page and
+- **"My profile" opens from the "you" block** of the Air screen (on Android since the redesign v2 from your photo
+  in the top bar of Chats and from the profile card of Settings; on iOS from the profile card of Settings too, on the
+  Settings tab's own stack, so that Back comes back to Settings). On iOS your tile flies to the head of the page and
   grows into your photo as it fades (transform and opacity only; with reduced motion the page fades in). Going back
   is the usual edge swipe.
 - **Who you are first:** your photo at `avatar-large` with the dot of your node, the name in `display`, and a pill
   with the state of your node in short words: Online, Connecting (the Network screen's title, for a restricted
   network too) or Offline; how the node is linked stays off the first screen, in Details. The pill opens the
   Network screen, as the line under your name on Air does. A tap on the photo offers a new one or removing it.
+  On Android since the redesign v2 (the kit's profile) the photo has the kit's corners and the camera at its corner,
+  the dot stands only before the words, which are on no ground and in `live` while online, and the status is a quiet
+  line under them with the pencil after it.
 - **Name and status are edited where they stand.** At rest they carry no frame, only the `edit` glyph; a tap puts
   the caret in them and frames them. They save when editing ends (Done or a tap elsewhere), within the bytes Tox
   carries; an emptied name takes the old one back; a name the rules refuse stays in its field with its error.
 - **Four actions** as tiles: Share profile, Copy link, Copy ID, Reset link. Reset link carries the `refresh` glyph in
   `danger` on `danger-soft` and asks first: "Old links, QR codes and your old ID will stop taking new requests.
   Your contacts stay." It is the one place that changes the antispam; Change antispam is no longer a second
-  button. Until the node has an ID the tiles are off and the QR card says "Loading your ID".
+  button. Until the node has an ID the tiles are off and the QR card says "Loading your ID". On Android since the
+  redesign v2 the tiles stand two a row, the glyph over the label without a circle, Share profile filled in `accent`;
+  the QR card adds the kit's "Make bigger" under its words.
 - **The QR card** "My QR code" comes after them: "Scan to add me" beside the code at `qr-compact`, black on
   `fixed-white` in every theme, whole device pixels to a module and never under `qr-module-min`. A tap shows the
   code full screen up to `qr-max`; the phones turn the screen to full brightness while it is shown and give it back
-  when it closes or the app leaves the screen.
+  when it closes or the app leaves the screen. On Android since the redesign v2 the full screen is the kit's page:
+  a bar with the arrow and the title, and from My profile the whole ID, Copy ID, Copy link and Share profile.
 - **More** (the `more` glyph) holds Edit name, Edit status, Change photo, Show QR code and Log out.
 - **Details** is closed when the page opens: first Connection, the Network screen's Link row (Direct, Via a relay,
   Not yet) in the language's direction, then the ID in its three named parts (key, antispam, check) in groups of
@@ -1151,7 +1478,9 @@ the test that decodes the code the page draws. The owner's words: "You open it a
   Log out sets and a login with the password clears decides.
 - **Delete the profile from this device** stands apart at the very bottom in the danger style and is
   asked once with what it erases: "Samir: the profile, its contacts and history are erased from this
-  phone. Without an exported copy they cannot be brought back."
+  phone. Without an exported copy they cannot be brought back." On Android since the redesign v2 Details and
+  Password and PIN share a plate and Log out and Delete share the last one, as the kit's rows with their glyphs;
+  what Log out means is its row's quiet line.
 - **Where there is room** (at least 576 for the column), the QR card stands beside your photo, name and status;
   the desktop, the iPad and Android tablets follow the same width rule.
 
@@ -1164,9 +1493,22 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **The header's glyph (redesign v2, C11, Android):** a screen's header may carry one action as a glyph at its end
+  (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
+  screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the
+  contract's row 9 of Appearance (PARITY-settings.md) is on every client.
+- **Groups and glyphs (redesign v2, C11):** under the profile card the list stands in the kit's
+  groups, flat on the page with no card under their rows since the shots of W1 (a row is shaded while pressed),
+  12 apart: Appearance and Language | Notifications, Sounds | Privacy, Chats, Data
+  and storage, Calls | Profile transfer, Network, Startup (Android) | Help, About; Debugging alone after them. Each
+  row has the kit's glyph at the leading side in the accent (palette, languages, bell, volume-2,
+  lock-keyhole, message-circle, hard-drive, phone, arrow-left-right, network, power, circle-help, info;
+  code-xml for Debugging), a picture only: the title says what it opens.
 - **Language** is a row of the list itself, right after Appearance, with the language in use as its
   value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
-  language named in itself. A new language rebuilds the interface and comes back to the list.
+  language named in itself. A new language rebuilds the interface and comes back to the list. On Android
+  (redesign v2, C11) the row opens the kit's page of its own in place of the dialog: a search field (by a
+  language's own name or its code), then the check rows, each name in its own direction at the start.
 - **Appearance:** the mode as a segment, Match system, Light and Dark, in this order and under these
   names on every client (Android said "As in system" until 04.12.2026; the segment was named Theme until the
   themes came, "Themes on the clients"), the system by default; then, in this order on every client
@@ -1242,6 +1584,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   chat's tile as on the Air screen (the person's photo when they chose one), the sender, then the text
   when previews are on, otherwise "New message". A tap opens the chat; a swipe up or the VoiceOver
   escape puts it away; it leaves by itself after 4.5 seconds.
+- **Its look (redesign v2, C12, Android):** the kit's banner: the raised surface with the phone's card
+  radius (16) and a hairline round it, which holds on the dark grounds where the shadow does not show,
+  and a visible close on the end (the x icon in a 48 target, "Put away") that does what the swipe up does;
+  the chat's tile is `tile-row` 44. It stands under the screen's top bar, which stays in sight, as the
+  kit's banner under the conversation's bar (main, 17.12.2026); under the safe area where no bar shows.
 - **A request is a kind of its own:** the dashed tile, "Incoming contact request" and its message; the
   tap opens the request.
 - **An invitation to a group** names who invites, then the group ("Invites you to the group Saturday
@@ -1267,6 +1614,10 @@ Decided while building it in the iOS client (12.11.2026); Android and desktop fo
 - **A dangerous action asks from below,** in reach of the thumb: the consequence in one sentence, the
   verb on the button, Cancel apart. Block, a role change, removing a member, deleting or clearing a
   conversation, leaving a group, changing the antispam, logging out, deleting and importing a profile.
+  On Android since the redesign v2, My profile's three (Reset link, Log out, Delete the profile from
+  this device) are the kit's question card: their hero over the question, the words centred, the verb
+  filled and Cancel as a link under it (docs/DESIGN-my-profile.md, item 8). Block, from a contact's
+  dossier, is the same card with their tile (photo or initials) and the ban glyph on the verb (C08).
 - **A toast only confirms** what is done, with one action at most (Undo), above the composer when
   there is one; it leaves by itself and VoiceOver hears it. Errors never come as toasts.
 
@@ -1394,7 +1745,8 @@ particular to Android, is listed here.
   01.12.2026. The line under the group's name says who is here ("128 members, 37 online"; a band under
   the bar until task 19A) and the line under the field only what keeps a message from going (no
   connection, alone, nobody online), by `docs/MEMBERS.md` (GRP-14). The overflow menu has the four
-  filters and Mute notifications, with Search and video when the header has no room for them
+  filters and Mute notifications, with Search (always, since the redesign v2) and video when the header has
+  no room for it
   (`GroupChatOverflow`, APP-09); Information in a group's menu in the list opens the group dossier.
   The group dossier
   (`AirGroupDossierActivity`) is drawn as the dossier of a person: the members with presence and roles
@@ -1504,7 +1856,12 @@ particular to Android, is listed here.
   network (`NetworkConnectivityMonitor`, `registerDefaultNetworkCallback`): about 2.5 s after flight
   mode is switched on, where they waited about 25 s for Tox before. When a network is back, Tox's own
   state takes the line again (4.2 s in the same test); Tox alone tells connecting, direct and through
-  a node.
+  a node. On Android since the redesign v2 (C02) the band of no network (AirNoNetworkBand) is the kit's
+  `.netstrip`: over the header of the chat list, at the top of the screen (a chat keeps it under its
+  header), 10 over and under, the title strong in `ink` and what the messages do after it in `ink-2` on
+  the same lines at 13; TalkBack still hears the title once. Until the database has answered, the list
+  shows the kit's five still rows (`.skeleton`: a tile of 48 at 16, bars of 12 at 6 on `line`), nothing
+  moving and nothing said; no words over them, as the app has none for it.
 - **Language change:** a change in Settings keeps the process, so whatever was formatted once at the
   start follows the new language where it is shown: the times in the old bubbles of a group take the
   digits of the app's language (build s3-21 on; before, Chinese after Arabic still had Arabic digits).
@@ -1522,9 +1879,15 @@ particular to Android, is listed here.
   المفضلة, 收藏) and the conversation with yourself is Saved Messages (Избранное, الرسائل المحفوظة,
   收藏夹) in every string that names it. Its title is always the string of the app's language, whatever
   name an older build stored for it.
-- **The conversation header** gives the name its room first (3b, `AirHeaderFit`): when the name would
-  show fewer than ten characters (a large font, a narrow screen), Search moves into the overflow menu,
-  then the chevron goes, since tapping the name opens the dossier anyway.
+- **The conversation header** gave the name its room first (3b, `AirHeaderFit`) until the redesign v2;
+  since W1 (17.12.2026) Android's is the kit's: a person's has the call and the menu, its Search and video
+  call always in the menu; a group's (W4) has the live video (the call on the whole screen; none in a group
+  we left) and the menu at every width, and Search from 380 dp at a font scale below 1.3 as the kit's large
+  phone (412) has it and its small one (360) has not, else in the menu; no chevron (a tap on the name opens the dossier), so
+  nothing steps aside for a long name any more. Under a group's name "N members, M online" where the count
+  of members is known (a private group); a public group says who is online (#105). The search of a
+  conversation opens in the header as the kit's search field (AirQueryField through ChatSearchField, in
+  place of the platform's SearchView): its X empties the words, and with none closes the search, as before.
 - **Theme** in Settings is a segment whose parts keep one line each, sized to their words; when the
   three do not fit (a large font, a long translation) the same choice is three radio rows (3b).
 - **New contact** sets its hint in the body face; only the typed ID is in mono (3b). **You:** the name
@@ -1837,7 +2200,7 @@ Deferred and left out on Android, stage 5:
 | Codes for support where iOS has them on Join from an invitation card, Leave, and the first launch (ProfileOpening 3, 6 and 7: a file to move in that cannot be read, a key the phone would not keep) | Join from the card is the toast above; Leave does not read the result of toxcore; the first launch says these failures without a code | after the release |
 | The PIN is not asked in the run after Log out of a profile with a password and a PIN; the sign-in page takes the password | when the lock runs is a security mechanism; the brief forbids new ones | owner |
 | A password manager is checked by `AirAutofillFormTest` only | the emulator has no autofill service | none |
-| Sharing into Khandaq from another app: the list of chats (`ShareActivity`, `FriendSelectSingleActivity`) keeps its old rows, round coloured tiles and Saved Messages first | only its words were in this stage (four languages, its own line for an empty list); iOS has no list to follow, it asks with the choice of Forward (above) | after the release |
+| Sharing into Khandaq from another app: the list of chats (`ShareActivity`, `FriendSelectSingleActivity`) keeps its round coloured tiles and Saved Messages first (since the redesign v2 its rows and its search are those of Invite, above) | only its words were in this stage (four languages, its own line for an empty list); iOS has no list to follow, it asks with the choice of Forward (above) | after the release |
 | Only a member's private message in a read-only group, sent through "Write to a moderator", picks the moderator from a list dialog when there are several (`AirGroupPanel`) | the rest of the member's actions are sheets; this choice is reached only in a read-only group with more than one moderator | after the release |
 | The group "QA roles" stays on the test profile Bilal | made by the stage 3 checks; it is never in store or site frames | none |
 
@@ -2516,7 +2879,8 @@ calls) stay those of the side in every theme.
   repaints, as a mode does today, and `palette.ini` of the old screens follows it. The window is not made again.
 
 **Settings > Appearance** (every client, in this order): **Mode**, the segment of today (Match system, Light, Dark);
-**Theme**, a row of six cards that scrolls sideways on a phone; under it **Black background in the dark theme**;
+**Theme**, six cards, on a phone in the kit's grid of three to a row (redesign v2); under it **Black background in
+the dark theme**;
 **Your colours** (part 3); the text settings of stage 4; **Export appearance** and **Import appearance** (stage 5);
 at the bottom **Restore default appearance**. From part 2
 the segment is named Mode, since Theme names the cards (a screen reader says "Mode: Light"), and the Appearance row
@@ -2536,9 +2900,11 @@ of Settings on the phones shows the name of the theme in use (Air, Sand).
   cut by the conversation's edge. The name is 4 under it, `label` in `ink-2` (in `ink` at 600 for the marked card),
   centred, on one line, cut with an ellipsis at the end. The mark is a ring of 2 (`stroke.focus`) in the screen's
   `ink`, 2 outside the conversation and round with it; during a preview it is on the card previewed. The cards
-  stand in the order of tokens.json, 8 apart; on a phone the row starts at the screen's side inset and scrolls, on
-  the desktop the cards wrap to the width of the page, 8 apart both ways. The card and its name together are the
-  button.
+  stand in the order of tokens.json, 8 apart; on a phone they stand on the page under their heading, with no card
+  under them, as many to a row as fit 8 apart (three on the kit's phone, so 3 x 2, two on a narrow one), the first at
+  the side inset, the last at the other, the spare width shared between them, the rows 8 apart (Android since the
+  redesign v2, 17.12.2026; they scrolled sideways in one row before); on the desktop the cards wrap to the width of
+  the page, 8 apart both ways. The card and its name together are the button.
 - **Preview.** A tap on another card draws the whole Appearance screen, its cards, its text preview and its controls
   in that theme, and shows a bar at the bottom: **Apply** (the primary button) and **Cancel**. Apply writes `theme`
   and remakes the app under the cross-fade; Cancel, Back, leaving the screen or the app going to the background put
@@ -2907,7 +3273,10 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
 - **The tile.** Before a photo is chosen, or without its file: `sunken` with the `plus` glyph (as on Other colour) in
   `ink-3` in its middle and "Your photo" under it, as the other tiles; a tap opens the picker. With a photo: the picture
   aspect-filled into the tile, blurred and dimmed as the side in force draws it, the label under it; a tap marks it,
-  and **Choose another photo** under the controls opens the picker again.
+  and **Choose another photo** under the controls opens the picker again. Android since the redesign v2 (17.12.2026):
+  Your photo is the kit's row on a card of its own under the tiles, the image glyph at its start; before a photo it
+  opens the picker (its chevron), with one it is an answer of the choice (its check while chosen), the ring of the
+  work at its end.
 - **Nothing leaves the device and nothing is logged.** In part 3 a photo never leaves the device: no upload, no share,
   no export (the `.tox` export and the encrypted backup carry neither the files nor, for the `.tox`, the document),
   no clipboard. Logs, crash reports and test output name no path, no file name, no URI, no id and no pixel or sample
@@ -3589,77 +3958,125 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 
 | Token | Light | Dark | Use | Lowest contrast as text (light / dark) |
 | --- | --- | --- | --- | --- |
-| `bg` | `#f3f4f6` | `#0c0f13` | app background | ground for text |
-| `surface` | `#ffffff` | `#12161b` | main surface: list, conversation | ground for text |
-| `raised` | `#ffffff` | `#171c22` | buttons, sheets, popovers | ground for text |
-| `sunken` | `#eceef2` | `#1c222a` | fields, tiles, command line | ground for text |
-| `selected` | `#e8ebf0` | `#222a34` | selected row, ground of a message that mentions you | ground for text |
-| `ink` | `#0f1218` | `#e7eaef` | primary text, primary button | 15.10:1 on `service-plate` / 12.02:1 on `selected` |
-| `ink-2` | `#4a5160` | `#a3aab6` | secondary text | 6.41:1 on `service-plate` / 6.20:1 on `selected` |
-| `ink-3` | `#5f6676` | `#8a92a0` | service text: time, captions | 4.82:1 on `selected` / 4.62:1 on `selected` |
+| `bg` | `#edf3f1` | `#151d26` | app background | ground for text |
+| `surface` | `#ffffff` | `#1c252f` | main surface: list, conversation | ground for text |
+| `raised` | `#ffffff` | `#1c252f` | buttons, sheets, popovers | ground for text |
+| `sunken` | `#f1f5f4` | `#1c222a` | tiles, the command line, plates inside a surface; under a switch (its dark side stays a step below field-fill, design/contrast.json) | ground for text |
+| `field-fill` | `#f1f5f4` | `#283541` | ground of a text field, the search field and the composer (kit subtle) | ground for text |
+| `selected` | `#dff1eb` | `#293f52` | selected row, ground of a message that mentions you, the active tab's indicator | ground for text |
+| `ink` | `#142321` | `#f3f6fa` | primary text, a quiet (ink) button | 12.85:1 on `service-plate` / 10.05:1 on `selected` |
+| `ink-2` | `#49605d` | `#bbcbd7` | secondary text | 5.33:1 on `service-plate` / 6.56:1 on `selected` |
+| `ink-3` | `#4b605d` | `#b5c8d6` | service text: time, captions | 5.72:1 on `selected` / 6.33:1 on `selected` |
 | `on-ink` | `#ffffff` | `#12161b` | text on an ink button | 7.58:1 on `ink-pressed` / 8.24:1 on `ink-pressed` |
-| `switch-on` | `#0f1218` | `#6b7686` | switch track when on, under a white knob | 16.14:1 on `sunken` / 3.48:1 on `sunken` |
-| `line` | `#e0e3e8` | `#232a33` | separators | not used for text |
-| `line-strong` | `#c3c8d1` | `#353e4a` | button and field borders | not used for text |
-| `live` | `#11804b` | `#3fcf82` | reachable now, leaves at once | 4.17:1 on `selected` / 7.14:1 on `live-soft` |
+| `accent` | `#00675a` | `#94cbf7` | the action: a primary button's fill, links outside a bubble, the selected tab and item, progress, the caret, a row's leading icon, an unread counter; a theme's accent seed replaces it | ground for text |
+| `on-accent` | `#ffffff` | `#12212b` | text and icons on an accent fill: a primary button's label, an unread counter's digits | 6.80:1 on `accent` / 9.50:1 on `accent` |
+| `switch-on` | `#00675a` | `#42769e` | switch track when on, under a white knob: the action colour (the kit v2), its dark side darker than accent so the white knob keeps 4.5:1 | 6.05:1 on `bg` / 3.19:1 on `surface` |
+| `line` | `#dce7e4` | `#344452` | separators | not used for text |
+| `line-strong` | `#738481` | `#8096aa` | the border of a field and of a quiet button (3:1 as a graphic), never a separator | not used for text |
+| `live` | `#18743d` | `#71e499` | reachable now, leaves at once | 4.97:1 on `selected` / 6.88:1 on `selected` |
 | `live-soft` | `#e9f7ee` | `#10301f` | ground under live | ground for text |
-| `transit` | `#9c5a06` | `#f0aa40` | on its way | 3.95:1 on `bubble-own-selected` / 5.11:1 on `bubble-own-selected` |
-| `transit-soft` | `#fbedd6` | `#36270e` | ground under transit | ground for text |
-| `danger` | `#bf3329` | `#ff8b7e` | broken, blocked, not sent | 4.12:1 on `bubble-own-selected` / 4.49:1 on `bubble-own-selected` |
-| `danger-soft` | `#fbe4e1` | `#3a1714` | ground under danger | ground for text |
-| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 5.75:1 on `bubble-other-selected` / 5.89:1 on `bubble-other-selected` |
+| `live-dot` | `#0c9569` | `#65cfad` | the presence dot on a tile or before a status word, a graphic at 3:1 on every ground of a row (design/contrast.json) | 3.25:1 on `selected` / 5.75:1 on `selected` |
+| `transit` | `#884100` | `#ffca80` | on its way | 5.19:1 on `bubble-own-selected` / 5.15:1 on `bubble-own-selected` |
+| `transit-soft` | `#fff0d4` | `#46341f` | ground under transit | ground for text |
+| `danger` | `#a62426` | `#ffadaa` | broken, blocked, not sent | 5.02:1 on `bubble-own-selected` / 4.34:1 on `bubble-own-selected` |
+| `danger-soft` | `#fdebeb` | `#492b35` | ground under danger | ground for text |
+| `private` | `#5a3fb4` | `#b9a6ff` | a private message in a group: its lock and the words who sees it | 5.76:1 on `bubble-other-selected` / 5.06:1 on `bubble-other-selected` |
 | `private-soft` | `#f0ecfb` | `#211b38` | ground under a private message in a group | ground for text |
-| `focus` | `#2456d6` | `#86a8ff` | keyboard focus ring only | 5.65:1 on `bg` / 7.39:1 on `raised` |
-| `scrim` | `#0a0c1042` | `#00000073` | dimmed background under sheets | not used for text |
-| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 4.80:1 on `bubble-other-selected` / 6.42:1 on `bubble-other-selected` |
-| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.23:1 on `bubble-other-selected` / 5.45:1 on `bubble-other-selected` |
-| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 5.36:1 on `bubble-other-selected` / 5.65:1 on `bubble-other-selected` |
-| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.13:1 on `bubble-other-selected` / 6.40:1 on `bubble-other-selected` |
-| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.75:1 on `bubble-other-selected` / 6.66:1 on `bubble-other-selected` |
-| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.28:1 on `bubble-other-selected` / 5.69:1 on `bubble-other-selected` |
-| `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.60:1 on `switch-on` |
-| `fixed-black` | `#000000` | `#000000` | video background | not used for text |
+| `focus` | `#2456d6` | `#86a8ff` | keyboard focus ring only | 5.53:1 on `bg` / 6.69:1 on `surface` |
+| `scrim` | `#0c181d88` | `#03080e99` | dimmed background under sheets | not used for text |
+| `tone-1` | `#0b6e4f` | `#5ccf9e` | author name in groups, initials on a tile | 4.81:1 on `bubble-other-selected` / 5.52:1 on `bubble-other-selected` |
+| `tone-2` | `#3446a8` | `#9aa7f5` | author name in groups, initials on a tile | 6.24:1 on `bubble-other-selected` / 4.68:1 on `bubble-other-selected` |
+| `tone-3` | `#8b3a7f` | `#df98d3` | author name in groups, initials on a tile | 5.37:1 on `bubble-other-selected` / 4.86:1 on `bubble-other-selected` |
+| `tone-4` | `#7f530e` | `#e0b36a` | author name in groups, initials on a tile | 5.13:1 on `bubble-other-selected` / 5.50:1 on `bubble-other-selected` |
+| `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.76:1 on `bubble-other-selected` / 5.73:1 on `bubble-other-selected` |
+| `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.29:1 on `bubble-other-selected` / 4.89:1 on `bubble-other-selected` |
+| `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.86:1 on `switch-on` |
+| `fixed-black` | `#000000` | `#000000` | video background | ground for text |
 | `live-fill` | `#11804b` | `#15784a` | filled green button with a white icon (answer a call) | ground for text |
 | `danger-fill` | `#bf3329` | `#b8352b` | filled red button with a white icon (decline a call) | ground for text |
 | `media-control` | `#ffffff33` | `#ffffff33` | translucent control over media and calls | not used for text |
 | `media-shade` | `#0f1218eb` | `#05070aeb` | in-app banner, dark shade over media | ground for text |
 | `lock-top` | `#0f1218` | `#0c0f13` | flat ground of the call screens and the PIN lock, dark in both themes | ground for text |
 | `lock-bottom` | `#1c222a` | `#171c22` | ground of your own camera tile on a call, a step lighter than lock-top | ground for text |
+| `call-ground` | `#101820` | `#101820` | ground of an active call, the same in both themes (kit call.surface) | 16.26:1 on `call-control-on` / 16.26:1 on `call-control-on` |
+| `call-control` | `#293846` | `#293846` | a round call control at rest (microphone, camera, speaker) on call-ground | ground for text |
+| `call-control-on` | `#eaf6fc` | `#eaf6fc` | a round call control that is on; its icon is call-ground | ground for text |
+| `call-tile` | `#23313d` | `#23313d` | ground of a participant tile and of your own camera tile on a call (kit calls lock-bottom) | ground for text |
+| `call-speaking` | `#99cdf7` | `#99cdf7` | the 2 dp ring of the person speaking on a call tile | 7.88:1 on `call-tile` / 7.88:1 on `call-tile` |
+| `call-ink` | `#f6f9fd` | `#f6f9fd` | the name and the words of a call screen, on call-ground | 11.37:1 on `call-control` / 11.37:1 on `call-control` |
+| `call-ink-2` | `#d6e2f1` | `#d6e2f1` | the state of a call under the name, on call-ground | 10.14:1 on `call-tile` / 10.14:1 on `call-tile` |
+| `call-mark` | `#9cdbcc` | `#9cdbcc` | the Khandaq mark in the top strip of a call, on call-ground | 11.43:1 on `call-ground` / 11.43:1 on `call-ground` |
+| `call-link` | `#a5ecd2` | `#a5ecd2` | the words of a call's connection (direct, through a relay), on call-ground | 9.84:1 on `call-tile` / 9.84:1 on `call-tile` |
 | `ink-hover` | `#35383d` | `#c5c8cd` | primary button under the pointer | ground for text |
 | `ink-pressed` | `#525459` | `#abafb4` | primary button while pressed | ground for text |
 | `ink-badge` | `#44464b` | `#b8bbc0` | counter ground inside a pressed ink pill | ground for text |
 | `live-cell` | `#89bca7` | `#2c7052` | hour the contact was online, in the day strip | not used for text |
-| `transit-tray` | `#fdf5e8` | `#261f14` | ground of the On its way tray | ground for text |
-| `bubble-own` | `#d9efea` | `#163836` | own bubble, tinted from the brand teal | ground for text |
-| `bubble-own-ink` | `#0f1218` | `#e7eaef` | text in an own bubble | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
-| `bubble-own-meta` | `#4a6560` | `#9fbdb6` | time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble | 4.62:1 on `bubble-own-selected` / 5.06:1 on `bubble-own-selected` |
-| `bubble-own-link` | `#0f1218` | `#e7eaef` | link in an own bubble, underlined | 13.69:1 on `bubble-own-selected` / 8.45:1 on `bubble-own-selected` |
-| `bubble-own-plate` | `#e9f6f3` | `#0f2a28` | plate inside an own bubble: reply quote, file glyph, Play, call glyph | ground for text |
-| `bubble-own-selected` | `#c3e3db` | `#1d4843` | own bubble while its menu is open, chosen in a selection, or glowing | ground for text |
-| `bubble-other` | `#ffffff` | `#1c222a` | bubble of another person | ground for text |
-| `bubble-other-ink` | `#0f1218` | `#e7eaef` | text in another person's bubble | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
-| `bubble-other-meta` | `#59606f` | `#959dab` | time, edited, sizes and other secondary text in another person's bubble, and in a private one | 4.85:1 on `bubble-other-selected` / 4.54:1 on `bubble-other-selected` |
-| `bubble-other-link` | `#0f1218` | `#e7eaef` | link in another person's bubble, underlined | 14.40:1 on `bubble-other-selected` / 10.29:1 on `bubble-other-selected` |
-| `bubble-other-plate` | `#eceef2` | `#12161b` | plate inside another person's bubble: reply quote, file glyph, Play, call glyph | ground for text |
-| `bubble-other-selected` | `#dde2e9` | `#2c3541` | another person's bubble while its menu is open, chosen in a selection, or glowing | ground for text |
-| `service-plate` | `#e3e7ec` | `#171c22` | plate under a day, the unread mark, a service line, the time of a large emoji | ground for text |
-| `mark-seen` | `#017d65` | `#10b98f` | two checks of a message that was seen | 3.72:1 on `bubble-own-selected` / 4.06:1 on `bubble-own-selected` |
+| `transit-tray` | `#fff0d4` | `#46341f` | ground of the On its way tray | ground for text |
+| `bubble-own` | `#d4eee5` | `#244963` | own bubble, tinted from the brand teal | ground for text |
+| `bubble-own-ink` | `#142321` | `#f3f6fa` | text in an own bubble | 11.26:1 on `bubble-own-selected` / 7.12:1 on `bubble-own-selected` |
+| `bubble-own-meta` | `#49605d` | `#bbcbd7` | time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble | 4.67:1 on `bubble-own-selected` / 4.64:1 on `bubble-own-selected` |
+| `bubble-own-link` | `#142321` | `#f3f6fa` | link in an own bubble, underlined | 11.26:1 on `bubble-own-selected` / 7.12:1 on `bubble-own-selected` |
+| `bubble-own-plate` | `#e4f6ef` | `#223a4b` | plate inside an own bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-own-selected` | `#bdded3` | `#265779` | own bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `bubble-other` | `#ffffff` | `#26333f` | bubble of another person | ground for text |
+| `bubble-other-ink` | `#142321` | `#f3f6fa` | text in another person's bubble | 12.50:1 on `bubble-other-selected` / 9.83:1 on `bubble-other-selected` |
+| `bubble-other-meta` | `#49605d` | `#bbcbd7` | time, edited, sizes and other secondary text in another person's bubble, and in a private one | 5.19:1 on `bubble-other-selected` / 6.41:1 on `bubble-other-selected` |
+| `bubble-other-link` | `#142321` | `#f3f6fa` | link in another person's bubble, underlined | 12.50:1 on `bubble-other-selected` / 9.83:1 on `bubble-other-selected` |
+| `bubble-other-plate` | `#eaf0ee` | `#1a2632` | plate inside another person's bubble: reply quote, file glyph, Play, call glyph | ground for text |
+| `bubble-other-selected` | `#dde3e1` | `#2f4050` | another person's bubble while its menu is open, chosen in a selection, or glowing | ground for text |
+| `service-plate` | `#e0e6e4` | `#222b34` | plate under a day, the unread mark, a service line, the time of a large emoji | ground for text |
+| `mark-seen` | `#006c69` | `#79ece0` | two checks of a message that was seen | 4.35:1 on `bubble-own-selected` / 5.47:1 on `bubble-own-selected` |
 | `media-seen` | `#10b98f` | `#10b98f` | two checks of a seen message over a picture, on media-shade | 6.12:1 on `media-shade` / 6.93:1 on `media-shade` |
 | `media-transit` | `#f0aa40` | `#f0aa40` | clock of a waiting message over a picture, on media-shade | 7.71:1 on `media-shade` / 8.72:1 on `media-shade` |
 | `media-danger` | `#ff8b7e` | `#ff8b7e` | mark of a message not sent over a picture, on media-shade | 6.77:1 on `media-shade` / 7.66:1 on `media-shade` |
+| `media-ink-2` | `#c9d6db` | `#c9d6db` | the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white | 10.34:1 on `media-shade` / 11.70:1 on `media-shade` |
 | `shadow` | `#0f121847` | `#00000099` | shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements | not used for text |
 
 ### Type roles
 
-| Role | Family | Weight | Desktop px | Phone px | iOS style | Use |
-| --- | --- | --- | --- | --- | --- | --- |
-| `display` | text | 600 | 22/28 | 24/30 | title2 | screen titles |
-| `heading` | text | 600 | 15/20 | 17/22 | headline | names, section heads |
-| `body` | text | 400 | 14.5/21 | 16/22 | body | message text, paragraphs |
-| `label` | text | 500 | 13.5/18 | 14/18 | subheadline | buttons, field labels, list secondary lines |
-| `caption` | text | 400 | 12/16 | 12.5/16 | caption1 | service text: time, sizes, counters, hints |
-| `mono` | mono | 500 | 12/16 | 12.5/16 | caption1 | Tox IDs and public keys only, never times or counters |
-| `mono-entry` | mono | 400 | 14/20 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
+| Role | Family | Weight | Desktop px | Phone px | Android sp | iOS pt | iOS style | Use |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `display` | text | 600 | 22/28 | 24/30 | 22/26.4 | 28/32.2 | title2 | screen titles |
+| `heading` | text | 600 | 15/20 | 17/22 | 16/20.16 | 17/21.42 | headline | names, section heads |
+| `body` | text | 400 | 14.5/21 | 16/22 | 16/21.6 | 17/22.95 | body | message text, paragraphs |
+| `label` | text | 500 | 13.5/18 | 14/18 | 15/20.4 | 15/20.4 | subheadline | buttons, field labels, list secondary lines |
+| `caption` | text | 400 | 12/16 | 12.5/16 | 13/17.94 | 13/17.94 | caption1 | service text: time, sizes, counters, hints |
+| `mono` | mono | 500 | 12/16 | 12.5/16 | 13/19.5 | 13/19.5 | caption1 | Tox IDs and public keys only, never times or counters |
+| `mono-entry` | mono | 400 | 14/20 | 16/22 | 16/22 | 16/22 | body | a Tox ID typed or pasted into a field, at reading size |
+
+Only on Android (`font.android-role`):
+
+| Role | Family | Weight | Android sp | Use |
+| --- | --- | --- | --- | --- |
+| `button` | text | 600 | 16/20.8 | the label of a button |
+| `navigation` | text | 500 | 12/15.6 | the label of a bottom tab |
+| `time` | text | 400 | 12/15.6 | the time and the marks inside a bubble |
+| `call-name` | text | 600 | 28/32.48 | the name of the other side on a call screen |
+| `call-state` | text | 400 | 18/24.3 | the state of a call under the name |
+| `tray-title` | text | 600 | 14/18.9 | the header of the On its way tray over the composer |
+| `quote-title` | text | 600 | 14/18.9 | the author on the reply plate over the composer |
+| `quote-text` | text | 400 | 14/18.9 | the words quoted on the reply plate over the composer |
+| `author-name` | text | 600 | 14/18.9 | the author's name over a message in a bubble |
+| `quote-name` | text | 500 | 13/17.55 | the name over a quote inside a bubble |
+| `section-label` | text | 500 | 14/18.9 | the label over a section of a list |
+
+Only on iOS (`font.ios-role`):
+
+| Role | Family | Weight | iOS pt | iOS style | Use |
+| --- | --- | --- | --- | --- | --- |
+| `title` | text | 600 | 20/24 | title3 | the title of a bar or a page |
+| `button` | text | 600 | 16/20.8 | callout | the label of a button |
+| `time` | text | 400 | 12/15.6 | caption1 | the time and the marks inside a bubble |
+| `navigation` | text | 500 | 11/14.3 | caption2 | the label of a bottom tab |
+| `message` | text | 400 | 16/21.44 | body | message text and the composer |
+| `call-name` | text | 600 | 28/32.48 | title1 | the name of the other side on a call screen |
+| `call-state` | text | 400 | 18/24.3 | title3 | the state of a call under the name |
+| `tray-title` | text | 600 | 14/18.9 | subheadline | the header of the On its way tray over the composer |
+| `quote-title` | text | 600 | 14/18.9 | subheadline | the author on the reply plate over the composer |
+| `quote-text` | text | 400 | 14/18.9 | subheadline | the words quoted on the reply plate over the composer |
+| `author-name` | text | 600 | 14/18.9 | subheadline | the author's name over a message in a bubble |
+| `quote-name` | text | 500 | 13/17.55 | footnote | the name over a quote inside a bubble |
+| `section-label` | text | 500 | 14/18.9 | subheadline | the label over a section of a list |
 
 ### Font files
 
@@ -3689,24 +4106,24 @@ Derived by `tools/appearance/derive.py` from the seeds in `tokens.json`; every p
 
 | Theme | Side | Ground | Own bubble | Own ink | Other bubble | Accent | Switch | Seen |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Air (Воздух) | light | `#f3f4f6` | `#d9efea` | `#0f1218` | `#ffffff` | `#0f1218` | `#0f1218` | `#017d65` |
-|  | dark | `#0c0f13` | `#163836` | `#e7eaef` | `#1c222a` | `#e7eaef` | `#6b7686` | `#10b98f` |
-|  | black | `#000000` | `#163836` | `#e7eaef` | `#11161e` | `#e7eaef` | `#6b7686` | `#10b98f` |
-| Sand (Песок) | light | `#faf3e8` | `#e3ece4` | `#131210` | `#ffffff` | `#4e7255` | `#5a7f61` | `#40704a` |
-|  | dark | `#140d06` | `#2c392e` | `#ece9e6` | `#25211b` | `#86b48c` | `#54805b` | `#88b98f` |
-|  | black | `#000000` | `#1e2a1f` | `#ece9e6` | `#191510` | `#86b48c` | `#54805b` | `#88b98f` |
-| Emerald (Изумруд) | light | `#eef6f2` | `#daefe8` | `#111212` | `#ffffff` | `#007961` | `#007961` | `#00755d` |
-|  | dark | `#03120d` | `#1b3d33` | `#e6ebe9` | `#1a2420` | `#00a786` | `#00866b` | `#3ec4a2` |
-|  | black | `#000000` | `#0a2d24` | `#e6ebe9` | `#0f1815` | `#00a786` | `#00866b` | `#3ec4a2` |
-| Ink (Чернила) | light | `#eff5fb` | `#cfe2f3` | `#111213` | `#ffffff` | `#17699a` | `#17699a` | `#18699a` |
-|  | dark | `#050f1e` | `#22374d` | `#e6eaf0` | `#1b222c` | `#4594dd` | `#287ac1` | `#65b0f9` |
-|  | black | `#000000` | `#13283c` | `#e6eaf0` | `#101620` | `#4594dd` | `#287ac1` | `#65b0f9` |
-| Rose (Роза) | light | `#f8f2f5` | `#f1d6e5` | `#131212` | `#ffffff` | `#a84970` | `#b4547a` | `#9a3e64` |
-|  | dark | `#150c10` | `#462d36` | `#ece9ea` | `#261f22` | `#d27a9c` | `#af5b7d` | `#e58bad` |
-|  | black | `#000000` | `#361e27` | `#ece9ea` | `#1a1417` | `#d27a9c` | `#af5b7d` | `#e58bad` |
-| High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#121212` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
-|  | dark | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
-|  | black | `#000000` | `#123a55` | `#eaeaea` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+| Air (Воздух) | light | `#edf3f1` | `#d4eee5` | `#142321` | `#ffffff` | `#00675a` | `#00675a` | `#006c69` |
+|  | dark | `#151d26` | `#244963` | `#f3f6fa` | `#26333f` | `#94cbf7` | `#42769e` | `#79ece0` |
+|  | black | `#000000` | `#244963` | `#f7fafe` | `#0b1722` | `#94cbf7` | `#42769e` | `#79ece0` |
+| Sand (Песок) | light | `#f7f1e6` | `#e0e9e1` | `#211f1e` | `#ffffff` | `#4f7356` | `#5a7f61` | `#40704a` |
+|  | dark | `#221b12` | `#39463b` | `#f8f5f2` | `#36312b` | `#86b48c` | `#54805b` | `#88b98f` |
+|  | black | `#000000` | `#1e2a1f` | `#f8f5f2` | `#1a1510` | `#86b48c` | `#54805b` | `#88b98f` |
+| Emerald (Изумруд) | light | `#ecf4f0` | `#d7ece4` | `#1f201f` | `#ffffff` | `#007961` | `#007961` | `#00755d` |
+|  | dark | `#0f201a` | `#284a40` | `#f2f7f5` | `#2a3430` | `#33bd9b` | `#00866b` | `#3ec4a2` |
+|  | black | `#000000` | `#0a2d24` | `#f2f7f5` | `#0f1815` | `#00a786` | `#00866b` | `#3ec4a2` |
+| Ink (Чернила) | light | `#ecf2f8` | `#cfe2f3` | `#1f2021` | `#ffffff` | `#17699a` | `#17699a` | `#18699a` |
+|  | dark | `#111d2d` | `#2e445b` | `#f2f6fc` | `#2b323d` | `#5dacf7` | `#287ac1` | `#65b0f9` |
+|  | black | `#000000` | `#13283c` | `#f2f6fc` | `#101620` | `#4594dd` | `#287ac1` | `#65b0f9` |
+| Rose (Роза) | light | `#f6eff3` | `#f1d6e5` | `#201f20` | `#ffffff` | `#a94a71` | `#b4547a` | `#9a3e64` |
+|  | dark | `#23191d` | `#543943` | `#f8f5f6` | `#362f32` | `#e58bad` | `#af5b7d` | `#e58bad` |
+|  | black | `#000000` | `#361e27` | `#f8f5f6` | `#1a1417` | `#d27a9c` | `#af5b7d` | `#e58bad` |
+| High contrast (Контрастная) | light | `#e6e8ec` | `#cde2f2` | `#202020` | `#ffffff` | `#0b5c8a` | `#0b5c8a` | `#1f6998` |
+|  | dark | `#000000` | `#123a55` | `#f6f6f6` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
+|  | black | `#000000` | `#123a55` | `#f6f6f6` | `#20242a` | `#6fb7e8` | `#337dab` | `#6bb3e4` |
 
 Swatches of Your colours (`derive.swatches`): each derives with no warning over every theme above on its side; a swatch is the pair of its light and dark colours at one hue, the accent the same on both.
 
@@ -3714,9 +4131,9 @@ Swatches of Your colours (`derive.swatches`): each derives with no warning over 
 | --- | --- | --- | --- |
 | `accent` | both | 0.55, 0.13 | `#ae4c67` `#817200` `#588021` `#008474` `#00818c` `#007bab` `#9256a0` `#a54f83` |
 | `bubble-own` | light | 0.925, 0.04 | `#f8e2ca` `#eee7c9` `#e2ebcd` `#d6eed6` `#cdefe2` `#c9efee` `#caedf9` `#d2eaff` `#dbe6ff` `#e5e2ff` `#f1dff9` `#fadcef` |
-| `bubble-own` | dark | 0.32, 0.05 | `#432e14` `#3b3212` `#2f3718` `#223a23` `#133b2f` `#093b3b` `#0e3944` `#1b354b` `#26324d` `#322e4b` `#3c2b44` `#44283b` |
+| `bubble-own` | dark | 0.39, 0.05 | `#564026` `#4d4525` `#41492a` `#344c34` `#274e41` `#1f4d4d` `#234b58` `#2d485e` `#384560` `#44405e` `#4f3d58` `#573a4d` |
 | `bubble-other` | light | 0.87, 0.025 | `#e3ced3` `#e4cfcb` `#e1d1c4` `#dad4c2` `#d2d7c5` `#c9d9cc` `#c4dad5` `#c2d9dd` `#c6d7e3` `#ced4e5` `#d6d1e3` `#decfdc` |
-| `bubble-other` | dark | 0.22, 0.03 | `#26151a` `#271512` `#25170c` `#201a09` `#191d0c` `#101f13` `#081f1b` `#071e22` `#0d1c27` `#151a29` `#1d1727` `#231521` |
+| `bubble-other` | dark | 0.31, 0.03 | `#3d2a30` `#3e2b27` `#3c2d21` `#36301f` `#2e3321` `#253528` `#1f3531` `#1d3539` `#22323e` `#2a3040` `#322d3d` `#392b38` |
 | `ground` | light | 0.965, 0.018 | `#ffeff3` `#ffefed` `#fdf1e8` `#f8f3e6` `#f2f5e8` `#ebf7ed` `#e7f8f4` `#e6f7fa` `#e9f5ff` `#eff3ff` `#f5f1fe` `#fbeff9` |
 | `ground` | dark | 0.15, 0.02 | `#12080b` `#130807` `#110904` `#0e0b03` `#0a0c04` `#060e07` `#030e0b` `#020d10` `#040c13` `#080b14` `#0c0912` `#10080f` |
 
@@ -3735,26 +4152,32 @@ Separation (OKLab distance; `colour` leaves lightness out):
 
 | Use | Role, weight | Scales with |
 | --- | --- | --- |
-| `message-text` | `body` 400 | message |
-| `composer` | `body` 400 | message |
-| `author-name` | `label` 600 | message |
-| `quote-name` | `label` 600 | message |
+| `message-text` | `body` 400 (phone: `message` 400) | message |
+| `composer` | `body` 400 (phone: `message` 400) | message |
+| `author-name` | `label` 600 (phone: `author-name` 600) | message |
+| `quote-name` | `label` 600 (phone: `quote-name` 500) | message |
 | `quote-text` | `caption` 400 | message |
 | `forward-line` | `label` 500 | message |
-| `message-meta` | `caption` 400 | message |
+| `message-meta` | `caption` 400 (phone: `time` 400) | message |
 | `large-emoji` | `emoji-phone`, `emoji-desk` | message |
 | `service-line` | `caption` 500 | interface |
-| `chat-title` | `body` 600 | interface |
+| `chat-title` | `body` 600 (phone: `heading` 600) | interface |
 | `conversation-header` | `heading` 600 | interface |
 | `list-secondary` | `label` 400 | interface |
 | `presence` | `caption` 400 | interface |
-| `screen-title` | `display` 600 | interface |
+| `screen-title` | `display` 600 (phone: `title` 600) | interface |
 | `section-head` | `heading` 600 | interface |
-| `button` | `label` 500 | interface |
+| `button` | `label` 500 (phone: `button` 600) | interface |
 | `menu-item` | `label` 500 (phone: `body` 400) | interface |
 | `settings-title` | `body` 400 | interface |
 | `settings-explanation` | `label` 400 | interface |
 | `in-app-band` | `label` 500 | interface |
+| `day-mark` | `caption` 500 (phone: `time` 500) | interface |
+| `person-name` | `body` 500 | interface |
+| `person-role` | `caption` 500 | interface |
+| `file-name` | `label` 600 | message |
+| `counter` | `caption` 600 (phone: `time` 600) | interface |
+| `reaction-count` | `caption` 600 | message |
 
 ### Type scale
 
@@ -3780,7 +4203,22 @@ The first face of the chain that has a character draws it. Arabic-first interfac
 
 ### Spacing, radius, stroke
 
-Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64.
+Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 28, 32, 40, 48, 64.
+
+| Spacing | px |
+| --- | --- |
+| `page` | 16 |
+| `chat` | 12 |
+| `row-block` | 10 |
+| `row-inline` | 14 |
+| `row-gap` | 12 |
+| `bubble-block` | 9 |
+| `bubble-inline` | 12 |
+| `related` | 4 |
+| `between` | 10 |
+| `section` | 16 |
+| `card` | 15 |
+| `media-gap` | 3 |
 
 | Radius | px |
 | --- | --- |
@@ -3793,14 +4231,38 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 16, 20, 24
 | `bubble` | 16 |
 | `bubble-inner` | 6 |
 | `round` | 999 |
+| `tail` | 4 |
+| `card-phone` | 16 |
+| `sheet-phone` | 24 |
+| `button-android` | 24 |
+| `button-ios` | 14 |
+| `field-android` | 18 |
+| `field-ios` | 16 |
+| `composer` | 20 |
+| `call-tile` | 18 |
+| `query-ios` | 13 |
+| `query-android` | 25 |
+| `tray` | 16 |
+| `hero-disc` | 27 |
+| `call-self` | 14 |
+| `strip-thumb` | 11 |
+| `file-glyph` | 12 |
+
+| Ratio | share |
+| --- | --- |
+| `avatar-corner` | 0.34 |
+| `bubble-width` | 0.94 |
+| `call-portrait` | 0.48 |
+| `call-portrait-corner` | 0.28 |
 
 | Stroke | px |
 | --- | --- |
 | `hairline` | 1 |
 | `strong` | 1.5 |
 | `focus` | 2 |
-| `icon` | 1.7 |
+| `icon` | 1.8 |
 | `mark` | 1.4 |
+| `rule` | 3 |
 
 ### Elevation
 
@@ -3819,7 +4281,7 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | --- | --- |
 | `target-ios` | 44 |
 | `target-android` | 48 |
-| `row-phone` | 68 |
+| `row-phone` | 77 |
 | `row-phone-compact` | 56 |
 | `row-desk` | 56 |
 | `row-desk-compact` | 44 |
@@ -3828,7 +4290,10 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `bubble-measure` | 520 |
 | `bubble-min` | 120 |
 | `icon` | 20 |
-| `tile-phone` | 40 |
+| `tile-phone` | 48 |
+| `tile-header` | 40 |
+| `tile-row` | 44 |
+| `tile-sender` | 32 |
 | `tile-desk` | 32 |
 | `tile-compact` | 28 |
 | `control` | 36 |
@@ -3845,6 +4310,11 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `switch-width` | 40 |
 | `switch-height` | 24 |
 | `switch-knob` | 18 |
+| `switch-ios-width` | 41 |
+| `switch-android-width` | 49 |
+| `switch-android-height` | 29 |
+| `switch-android-knob` | 20 |
+| `switch-android-inset` | 5 |
 | `pin-cell` | 52 |
 | `id-field` | 92 |
 | `compose-max` | 132 |
@@ -3864,6 +4334,34 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `qr-max` | 400 |
 | `theme-card` | 104 |
 | `theme-card-height` | 80 |
+| `presence-dot` | 12 |
+| `bar-android` | 64 |
+| `bar-ios` | 56 |
+| `tabs-android` | 68 |
+| `tabs-ios` | 52 |
+| `call-button` | 60 |
+| `call-button-incoming` | 64 |
+| `call-top` | 54 |
+| `icon-composer` | 22 |
+| `voice-play` | 48 |
+| `menu-row` | 54 |
+| `hero-disc` | 88 |
+| `icon-bar` | 22 |
+| `page-button` | 50 |
+| `page-field` | 52 |
+| `settings-row` | 48 |
+| `hero-tile` | 54 |
+| `state-badge` | 72 |
+| `strip-thumb` | 57 |
+| `file-glyph-width` | 40 |
+| `file-glyph-height` | 44 |
+| `pin-dot` | 14 |
+| `pin-key` | 54 |
+| `call-portrait` | 190 |
+| `call-detail` | 310 |
+| `qr-page` | 268 |
+| `you-action` | 76 |
+| `signin-portrait` | 88 |
 
 | Breakpoint | max-width px |
 | --- | --- |
@@ -3879,11 +4377,21 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `layout` | 280 |
 | `reveal` | 440 |
 | `stagger` | 90 |
+| `press` | 90 |
+| `delivery` | 130 |
+| `record-cancel` | 140 |
+| `back` | 160 |
+| `theme` | 160 |
+| `tray` | 180 |
+| `open` | 210 |
+| `sheet` | 220 |
 
 | Easing | cubic-bezier |
 | --- | --- |
 | `out` | 0.2, 0.8, 0.2, 1 |
 | `standard` | 0.4, 0, 0.2, 1 |
+| `enter` | 0.2, 0, 0, 1 |
+| `exit` | 0.4, 0, 1, 1 |
 
 With reduced motion every duration is capped at 120 ms and the stagger is 0.
 

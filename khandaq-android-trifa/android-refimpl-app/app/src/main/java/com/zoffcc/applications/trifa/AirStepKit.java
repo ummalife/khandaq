@@ -27,6 +27,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.AppCompatEditText;
 import androidx.core.view.ViewCompat;
@@ -53,13 +54,15 @@ final class AirStepKit
     // ---- the steps ----
 
     /**
-     * The three short bars in the header; the bars before the current one are filled, and the current one
-     * fills when its page has come in. TalkBack reads "Step 2 of 3".
+     * The short bars of the steps over a page, and beside them the words "Step 1 of 2" (redesign v2, as the kit's
+     * pages show them); the bars before the current one are filled, and the current one fills when its page has
+     * come in. TalkBack reads the words once, for the whole.
      */
     @SuppressLint("ViewConstructor")
     static final class Progress extends LinearLayout
     {
         private final View[] fills;
+        private final TextView words;
         private final int steps;
         private int shownStep = 0;
 
@@ -77,9 +80,9 @@ final class AirStepKit
             for (int i = 0; i < steps; i++)
             {
                 final android.widget.FrameLayout track = new android.widget.FrameLayout(context);
-                track.setBackground(bar(context, R.color.kq_line_strong));
+                track.setBackground(bar(context, R.color.kq_line));
                 final View fill = new View(context);
-                fill.setBackground(bar(context, R.color.kq_ink));
+                fill.setBackground(bar(context, R.color.kq_accent));
                 fill.setPivotX(0f);
                 track.addView(fill, new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -91,6 +94,13 @@ final class AirStepKit
                 addView(track, params);
                 fills[i] = fill;
             }
+            words = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_CaptionMedium, R.color.kq_accent);
+            words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final LayoutParams wordsParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
+            wordsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            addView(words, wordsParams);
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_space_24));
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
 
@@ -102,7 +112,9 @@ final class AirStepKit
         {
             final boolean grow = animate && step > shownStep;
             shownStep = step;
-            setContentDescription(getContext().getString(R.string.air_first_step_format, step, steps));
+            final String said = getContext().getString(R.string.air_first_step_format, step, steps);
+            words.setText(said);
+            setContentDescription(said);
             for (int i = 0; i < steps; i++)
             {
                 final View fill = fills[i];
@@ -199,6 +211,33 @@ final class AirStepKit
             {
                 toggle = null;
             }
+        }
+
+        /**
+         * KHANDAQ (redesign v2): the field of a page as the kit draws it, a surface of the form radius at least 52dp
+         * high, an accent edge while it is typed in; a quiet glyph at its end for a field that is not a password
+         * (the pencil of a name), a picture only. The field of a sheet keeps the input frame.
+         */
+        LineField pageLook(@DrawableRes final int endGlyph)
+        {
+            final Resources res = getResources();
+            setBackgroundResource(R.drawable.air_bg_page_field);
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_page_field));
+            final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
+            edit.setPaddingRelative(side, edit.getPaddingTop(), toggle == null ? side : 0, edit.getPaddingBottom());
+            if (toggle == null && endGlyph != 0)
+            {
+                final ImageView glyph = new ImageView(getContext());
+                glyph.setImageResource(endGlyph);
+                ImageViewCompat.setImageTintList(glyph, android.content.res.ColorStateList.valueOf(
+                        AirUi.color(getContext(), R.color.kq_ink_2)));
+                glyph.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+                final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+                final LayoutParams params = new LayoutParams(size, size);
+                params.setMarginEnd(side);
+                addView(glyph, params);
+            }
+            return this;
         }
 
         String text()
@@ -323,8 +362,37 @@ final class AirStepKit
         MainBar(final Activity activity, final CharSequence label, final Runnable onTap)
         {
             this(AirScreenKit.button(activity, label, true), AirScreenKit.note(activity, ""), label);
-            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
             button.setMaxLines(2);
+            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
+            place(bottom, 0, onTap);
+            bottom.setVisibility(View.VISIBLE);
+        }
+
+        /**
+         * KHANDAQ (redesign v2): the main action on the bar above the keyboard as the kit's foot draws it, the accent
+         * button with its glyph before the words (0 for none).
+         */
+        MainBar(final Activity activity, final CharSequence label, @DrawableRes final int glyph, final Runnable onTap)
+        {
+            this(AirScreenKit.accentButton(activity, label, glyph), AirScreenKit.note(activity, ""), label);
+            final LinearLayout bottom = activity.findViewById(R.id.air_screen_bottom);
+            place(bottom, 0, onTap);
+            bottom.setVisibility(View.VISIBLE);
+        }
+
+        /**
+         * KHANDAQ (redesign v2): the main action inside a page, under its fields as the kit's pages have it: the
+         * accent button, and under it why it waits. It joins the page's column after what is there already.
+         */
+        MainBar(final LinearLayout page, final CharSequence label, final int topMargin, final Runnable onTap)
+        {
+            this(AirScreenKit.accentButton(page.getContext(), label, 0), AirScreenKit.note(page.getContext(), ""),
+                 label);
+            place(page, topMargin, onTap);
+        }
+
+        private void place(final LinearLayout column, final int topMargin, final Runnable onTap)
+        {
             button.setOnClickListener(v -> {
                 if (!busy)
                 {
@@ -332,11 +400,12 @@ final class AirStepKit
                 }
             });
             why.setGravity(Gravity.CENTER_HORIZONTAL);
-            bottom.addView(button, AirScreenKit.matchWidth());
+            final LinearLayout.LayoutParams buttonParams = AirScreenKit.matchWidth();
+            buttonParams.topMargin = topMargin;
+            column.addView(button, buttonParams);
             final LinearLayout.LayoutParams whyParams = AirScreenKit.matchWidth();
-            whyParams.topMargin = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
-            bottom.addView(why, whyParams);
-            bottom.setVisibility(View.VISIBLE);
+            whyParams.topMargin = column.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
+            column.addView(why, whyParams);
             ViewCompat.setAccessibilityDelegate(button, new androidx.core.view.AccessibilityDelegateCompat()
             {
                 @Override
@@ -494,44 +563,29 @@ final class AirStepKit
         }
     }
 
+    /** The groups to a line on a card that holds the whole ID, as the kit's ID card. */
+    private static final int CARD_GROUPS = 8;
+
     /**
-     * An ID in its three named parts, key, antispam and check, on a surface plate: the groups of four
-     * left to right in every language, four to a line or fewer when a large font leaves no room. The
-     * group views are added to {@code groupsOut} so a page can bring them in one after another.
+     * KHANDAQ (redesign v2): the whole ID on the kit's card, its title over the groups of four, eight to a line,
+     * fewer when a large font leaves no room (the columns kept), left to right in every language. TalkBack reads the
+     * title and the groups as one. Each group lands in {@code groupsOut} for {@link #assemble}.
      */
-    static LinearLayout idPlate(final Context context, final String toxId, @Nullable final List<View> groupsOut)
+    static LinearLayout idCard(final Context context, final CharSequence title, final String toxId,
+                               @Nullable final List<View> groupsOut)
     {
         final Resources res = context.getResources();
-        final LinearLayout plate = AirScreenKit.plate(context);
-        final int pad = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        plate.setPaddingRelative(pad, pad, pad, pad);
+        final LinearLayout card = AirScreenKit.card(context, true);
         final String id = toxId.toUpperCase(Locale.ROOT);
-        addIdPart(plate, R.string.air_you_part_key, id.substring(0, KEY_DIGITS), groupsOut);
-        addIdPart(plate, R.string.air_you_part_antispam, id.substring(KEY_DIGITS, KEY_DIGITS + ANTISPAM_DIGITS), groupsOut);
-        addIdPart(plate, R.string.air_you_part_check, id.substring(KEY_DIGITS + ANTISPAM_DIGITS, ToxSaveSummary.ID_HEX_LENGTH), groupsOut);
-        return plate;
-    }
-
-    private static final int KEY_DIGITS = 64;
-    private static final int ANTISPAM_DIGITS = 8;
-
-    private static void addIdPart(final LinearLayout plate, final int title, final String digits,
-                                  @Nullable final List<View> groupsOut)
-    {
-        final Context context = plate.getContext();
-        final Resources res = context.getResources();
-        final LinearLayout part = new LinearLayout(context);
-        part.setOrientation(LinearLayout.VERTICAL);
-        // TalkBack reads the name of the part and its digits as one, as in the You screen.
-        ViewCompat.setScreenReaderFocusable(part, true);
-        part.setContentDescription(context.getString(title) + ": " + AirConversationModel.keyLines(digits, 0));
-        final TextView caption = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
-        caption.setText(title);
-        caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        part.addView(caption, AirScreenKit.matchWidth());
-        final IdGroups line = new IdGroups(context);
+        ViewCompat.setScreenReaderFocusable(card, true);
+        card.setContentDescription(title + ": " + AirConversationModel.keyLines(id, 0));
+        final TextView heading = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        heading.setText(title);
+        heading.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        card.addView(heading, AirScreenKit.matchWidth());
+        final IdGroups line = new IdGroups(context, CARD_GROUPS);
         line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        for (final String group : AirConversationModel.keyGroups(digits))
+        for (final String group : AirConversationModel.keyGroups(id))
         {
             final TextView view = AirScreenKit.text(context, R.style.TextAppearance_KQ_Mono, R.color.kq_ink);
             view.setText(group);
@@ -543,30 +597,31 @@ final class AirStepKit
             }
         }
         final LinearLayout.LayoutParams lineParams = AirScreenKit.matchWidth();
-        lineParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        part.addView(line, lineParams);
-        final LinearLayout.LayoutParams partParams = AirScreenKit.matchWidth();
-        partParams.topMargin = plate.getChildCount() == 0 ? 0 : res.getDimensionPixelSize(R.dimen.kq_space_12);
-        plate.addView(part, partParams);
+        lineParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        card.addView(line, lineParams);
+        return card;
     }
 
     /**
-     * The groups of one part of an ID: four to a line, two or one when a large font leaves no room for
-     * four, so the groups keep their columns. Always left to right.
+     * The groups of an ID: up to a number to a line, half as many again and again when a large font leaves no room,
+     * so the groups keep their columns. Always left to right.
      */
     @SuppressLint("ViewConstructor")
     static final class IdGroups extends ViewGroup
     {
-        private static final int MOST = 4;
+        private final int most;
         private final int gap;
         private final int lineGap;
-        private int perLine = MOST;
+        private int perLine;
         private int cellWidth;
         private int cellHeight;
 
-        IdGroups(final Context context)
+        /** Groups up to {@code most} to a line (a power of two, so a narrower line keeps the columns). */
+        IdGroups(final Context context, final int most)
         {
             super(context);
+            this.most = most;
+            perLine = most;
             gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
             lineGap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
             setLayoutDirection(LAYOUT_DIRECTION_LTR);
@@ -589,7 +644,7 @@ final class AirStepKit
             final int horizontal = getPaddingLeft() + getPaddingRight();
             final int available = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
                                   ? Integer.MAX_VALUE : MeasureSpec.getSize(widthMeasureSpec) - horizontal;
-            perLine = MOST;
+            perLine = most;
             while (perLine > 1 && perLine * cellWidth + (perLine - 1) * gap > available)
             {
                 perLine /= 2;

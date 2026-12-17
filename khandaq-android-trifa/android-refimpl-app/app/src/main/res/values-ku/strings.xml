@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Vîdyo û dengê xwe ji her kesê di vê komê de re bişînin?</string>
     <string name="group_video_join_confirm">Erê, vîdyoyê dest pê bikin</string>
     <string name="group_video_join_failed">Vîdyoya komê dest pê nekir</string>
-    <string name="group_video_join_decline">Na</string>
     <string name="call_start_failed">Bang dest pê nekir.</string>
     <string name="call_log_failed">Bang bi ser neket</string>
     <string name="add_group_activity_add">Komê çêkin</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Gilî bikin</string>
     <string name="delete_for_me">Tenê ji bo min jê bibin</string>
     <string name="delete_for_everyone">Ji bo her kesî jê bibin</string>
+    <string name="air_delete_message_question">Vê peyamê jê bibin?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d peyam jê bibin?</item>
+        <item quantity="other">%1$d peyam jê bibin?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Baş e</string>
     <string name="MainActivity_error_starting_email_app">Sepana e-nameyê dest pê nekir</string>
     <string name="MainActivity_no_email_app_found">Sepana e-nameyê nehat dîtin</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Peyama dengî bişînin</string>
     <string name="voice_recording_pause">Tomarkirinê rawestînin</string>
     <string name="voice_recording_resume">Tomarkirinê bidomînin</string>
+    <string name="voice_recording_lock">Kilît bike</string>
     <string name="voice_recording_too_short">Pir kurt e. Dirêjtir bigirin, an ji bo tomarkirina bê dest ber bi jor ve bikişînin.</string>
     <string name="message_list_open_friend_profile">Profîla têkiliyê vekin</string>
     <string name="group_open_group_info">Agahiyên komê vekin</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Vîdyo</string>
     <string name="media_label_audio">Deng</string>
     <string name="chat_ft_generic_file">Pel</string>
-    <string name="attach_option_title">Pêvek zêde bikin</string>
     <string name="attach_option_gallery">Galerî</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Vîdyo</string>

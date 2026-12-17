@@ -51,7 +51,8 @@ final class MediaGalleryViewController: UIViewController {
     private var currentIndex: Int
 
     private static let brandTeal = UIColor(red: 0.01, green: 0.61, blue: 0.49, alpha: 1)
-    private static let thumbSize: CGFloat = 48
+    /// KHANDAQ (redesign v2, C05 viewer): a thumbnail of the strip, the kit's strip-thumb.
+    private static let thumbSize: CGFloat = KQSize.stripThumb
 
     private let collectionView: UICollectionView
     private let topBar = UIView()
@@ -127,6 +128,9 @@ final class MediaGalleryViewController: UIViewController {
 
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
+        // KHANDAQ (redesign v2, DESIGN.md "Media screens", c3b08921a): drawn in the dark side of the theme in force,
+        // black with the black background, with the person's dark colours.
+        overrideUserInterfaceStyle = .dark
     }
 
     required init?(coder: NSCoder) {
@@ -240,7 +244,8 @@ final class MediaGalleryViewController: UIViewController {
         titleLabel.textColor = .white
         titleLabel.font = KQFont.unscaled(.body, weight: 600)
         titleLabel.textAlignment = .center
-        dateLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+        // KHANDAQ (redesign v2, C05 viewer, cb85e04ce): the second line on the media ground.
+        dateLabel.textColor = KQColor.mediaInk2
         dateLabel.font = KQFont.unscaled(.caption)
         dateLabel.textAlignment = .center
 
@@ -249,7 +254,7 @@ final class MediaGalleryViewController: UIViewController {
         titleStack.spacing = 1
         titleStack.addArrangedSubview(titleLabel)
         titleStack.addArrangedSubview(dateLabel)
-        albumCounterLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+        albumCounterLabel.textColor = KQColor.mediaInk2
         albumCounterLabel.font = KQFont.tabular(KQFont.unscaled(.caption, weight: 500))
         albumCounterLabel.textAlignment = .center
         albumCounterLabel.accessibilityIdentifier = "media.gallery.album.counter"
@@ -388,7 +393,7 @@ final class MediaGalleryViewController: UIViewController {
         let item = items[currentIndex]
         titleLabel.text = item.senderName
         titleLabel.isHidden = item.senderName.isEmpty
-        dateLabel.text = DateFormatter.galleryFormatter.string(from: item.date)
+        dateLabel.text = MediaGalleryViewController.when(item.date)
         if let album = item.album, album.count > 1 {
             albumCounterLabel.text = String(localized: "media_album_counter_format", album.place, album.count)
             albumCounterLabel.isHidden = false
@@ -1035,14 +1040,18 @@ final class MediaPositionView: UIView {
     }
 }
 
-private extension DateFormatter {
-    // Built per use, not cached: the app language can change while the process lives.
-    static var galleryFormatter: DateFormatter {
-        let f = DateFormatter()
-        f.locale = AppLanguage.locale
-        // KHANDAQ (13.12.2026, MSG-31): the time of the message on the system's clock (MessageClock).
-        let clock = MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours())
-        f.setLocalizedDateFormatFromTemplate("yMMMd" + clock)
-        return f
+extension MediaGalleryViewController {
+    /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): the line under the sender, the day as the log marks
+    /// it (AirDayMark) and the time of day as the bubble writes it (MessageClock, the system's clock), apart by the app's
+    /// dot (ForwardHeaders.dot): "Today", the dot, "08:12", in the digits of the language. Built per use: the app's
+    /// language can change while the process lives.
+    static func when(_ date: Date, now: Date = Date(), locale: Locale = AppLanguage.locale,
+                     calendar: Calendar = Calendar.current,
+                     twentyFourHours: Bool = MessageClock.twentyFourHours()) -> String {
+        let day = AirDayMark.text(for: date, now: now, locale: locale, calendar: calendar)
+        let clock = MessageClock.formatter(language: locale, twentyFourHours: twentyFourHours)
+        clock.timeZone = calendar.timeZone
+        let time = clock.string(from: date)
+        return day.isEmpty ? time : day + ForwardHeaders.dot + time
     }
 }

@@ -112,11 +112,7 @@ final class ChatFileBubbleHelper
         if (playOverlay != null)
         {
             playOverlay.setVisibility(View.VISIBLE);
-            playOverlay.setImageDrawable(new IconicsDrawable(context).
-                    icon(GoogleMaterial.Icon.gmd_play_circle_filled).
-                    backgroundColor(android.graphics.Color.TRANSPARENT).
-                    color(android.graphics.Color.parseColor("#CCFFFFFF")).
-                    sizeDp(48));
+            playOverlay.setImageDrawable(ChatMediaHelper.glyphOnMediaPlate(context, R.drawable.kq_ic_play_filled));
         }
     }
 

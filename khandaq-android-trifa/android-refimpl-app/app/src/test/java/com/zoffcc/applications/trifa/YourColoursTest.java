@@ -266,9 +266,9 @@ public class YourColoursTest
         assertNull("nothing more to work out", colours.job());
         final AirColours.Line fixable = colours.lines().get(0);
         assertTrue(fixable.canFix());
-        assertEquals("#a6a6a6", KqDerive.hex(fixable.light.fix));
+        assertEquals("#ababab", KqDerive.hex(fixable.light.fix));
         colours.fix(fixable);
-        assertEquals("#a6a6a6", colours.light().get(KqDerive.SEED_OWN));
+        assertEquals("#ababab", colours.light().get(KqDerive.SEED_OWN));
         assertFalse(colours.applyWaits());
         assertTrue(colours.lines().isEmpty());
         assertTrue(colours.apply());
@@ -334,7 +334,7 @@ public class YourColoursTest
         final AirColours.Line both = colours.lines().get(0);
         assertTrue(both.both());
         colours.fix(both);
-        assertEquals("#1072da", colours.light().get(KqDerive.SEED_ACCENT));
+        assertEquals("#0272d9", colours.light().get(KqDerive.SEED_ACCENT));
         assertEquals("#0078c8", colours.dark().get(KqDerive.SEED_ACCENT));
     }
 
@@ -516,9 +516,10 @@ public class YourColoursTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("under the black switch (Chat wallpaper of stage 3 under it)", tab.contains(
-                "AirScreenKit.plateOf(context, themeCards(context), blackRow(context),\n"
-                + "                                                             coloursRow(context), "
-                + "wallpaperRow(context)));"));
+                "themeCards(context),\n"
+                + "                                        AirScreenKit.plateOf(context, blackRow(context), "
+                + "coloursRow(context),\n"
+                + "                                                             wallpaperRow(context)));"));
         assertTrue("On while the colours are the theme", tab.contains(
                 "if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))"));
         assertTrue(tab.contains("row.setValue(getString(R.string.air_colours_on));"));
@@ -528,7 +529,7 @@ public class YourColoursTest
                                 + "            return context.getString(R.string.air_colours_title);"));
         assertTrue(tab.contains("activity.startActivity(new Intent(activity, AirColoursActivity.class));"));
         // No card has the ring while the colours are the theme: the cards are marked with the theme chosen.
-        assertTrue(tab.contains("return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),"));
+        assertTrue(tab.contains("return AirThemeCards.grid(context, preview != null ? preview : ProfileAppearance.theme(),"));
         assertEquals(-1, AirThemeCards.indexOf(AppearanceDocument.THEME_CUSTOM));
         assertTrue(BubbleTokens.read("src/main/AndroidManifest.xml").contains(
                 "android:name=\"com.zoffcc.applications.trifa.AirColoursActivity\""));
@@ -546,6 +547,9 @@ public class YourColoursTest
         assertTrue("the chosen chip is said selected", screen.contains("target.setSelected(ringed);"));
         assertTrue(screen.contains("bar.setVisibility(model.changed() ? View.VISIBLE : View.GONE);"));
         assertTrue(screen.contains("applyButton.setEnabled(!waiting);"));
+        // KHANDAQ (redesign v2, C11): the kit's main button, in the accent with its check.
+        assertTrue(screen.contains("applyButton = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply), "
+                                   + "R.drawable.kq_ic_check);"));
         assertTrue("Fix the warning first stands before Apply, at the end of the bar",
                    screen.contains("waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);"));
         assertTrue("its description for a screen reader", screen.contains(

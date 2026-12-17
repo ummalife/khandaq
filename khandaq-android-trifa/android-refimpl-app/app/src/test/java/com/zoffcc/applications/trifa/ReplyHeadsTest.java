@@ -155,6 +155,7 @@ public class ReplyHeadsTest
             assertNotNull(says, read);
             assertGoesOut(says, one.getAsJsonObject("goesOut"), read);
             assertEquals(says, over(one), ChatReplyPreviewController.barTitle(context, read));
+            assertEquals(says, spokenOver(one), ChatReplyPreviewController.barSpoken(context, read));
         }
     }
 
@@ -743,6 +744,7 @@ public class ReplyHeadsTest
             assertNotNull(says, begun);
             assertGoesOut(says, ask, begun);
             assertEquals(says, over(ask), ChatReplyPreviewController.barTitle(context, begun));
+            assertEquals(says, spokenOver(ask), ChatReplyPreviewController.barSpoken(context, begun));
             if (ask.has("ms"))
             {
                 // KHANDAQ (inbox #162): the time it carries, when it was sent, never when it came here.
@@ -856,7 +858,23 @@ public class ReplyHeadsTest
     }
 
     /** What stands over the field, in words. */
+    /** KHANDAQ (redesign v2, W1): what the bar shows, the author alone, as the kit's quote. */
     private static String over(final JsonObject ask)
+    {
+        switch (ask.get("over").getAsString())
+        {
+            case "you":
+                return NameRules.isolate(value("chat_reply_self_name"));
+            case "name":
+                final JsonObject head = ask.has("goesOut") ? ask.getAsJsonObject("goesOut") : ask;
+                return NameRules.isolate(head.get("name").getAsString());
+            default:
+                return value("chat_reply_header_message");
+        }
+    }
+
+    /** What TalkBack hears of it: the words of before. */
+    private static String spokenOver(final JsonObject ask)
     {
         switch (ask.get("over").getAsString())
         {

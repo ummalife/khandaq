@@ -14,7 +14,7 @@
     android:id="@+id/calling_activity_top_viewgroup"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kqLockTop"
+    android:background="?attr/kqCallGround"
     tools:context="com.zoffcc.applications.trifa.CallingActivity">
 
     <!-- The other person, full bleed under the header and the controls (R1). -->
@@ -358,7 +358,7 @@
             android:layout_marginTop="2dp"
             android:layout_marginRight="2dp"
             android:layout_marginBottom="2dp"
-            android:background="?attr/kqLockTop"
+            android:background="?attr/kqCallGround"
             android:elevation="20dp"
             android:importantForAccessibility="no"
             android:visibility="gone" />
@@ -397,6 +397,83 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
+        <!-- KHANDAQ (redesign v2, C07): the kit's top bar of a call, 54 high: the mark and the word in the middle,
+             a decoration TalkBack does not read; at its end Flip camera on a video call, the glyph alone: its word,
+             the one it had under the circle, on a long press, and "Flip camera" to TalkBack. The column keeps its
+             id: CallingActivity shows it by the same rule as in the row before. -->
+        <FrameLayout
+            android:id="@+id/air_call_top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="@dimen/kq_size_call_top"
+            android:paddingStart="@dimen/kq_space_10"
+            android:paddingEnd="@dimen/kq_space_10">
+
+            <!-- KHANDAQ (redesign v2, C07): the kit's minimise at the start of the bar: the call goes on in picture
+                 in picture. Gone where the device has none. -->
+            <ImageButton
+                android:id="@+id/air_call_minimize_button"
+                android:layout_width="@dimen/kq_size_target_android"
+                android:layout_height="@dimen/kq_size_target_android"
+                android:layout_gravity="start|center_vertical"
+                android:background="@null"
+                android:contentDescription="@string/air_call_minimize"
+                android:foreground="@drawable/air_ripple_on_lock"
+                android:scaleType="center"
+                android:src="@drawable/kq_ic_chevron_down"
+                app:tint="?attr/kqCallInk2"
+                android:tooltipText="@string/air_call_minimize" />
+
+            <LinearLayout
+                android:id="@+id/air_call_brand"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_vertical"
+                android:importantForAccessibility="noHideDescendants"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="@dimen/kq_size_icon"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/kq_brand_mark"
+                    app:tint="?attr/kqCallMark" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_6"
+                    android:importantForAccessibility="no"
+                    android:maxLines="1"
+                    android:text="@string/app_name"
+                    android:textAppearance="@style/TextAppearance.KQ.Heading"
+                    android:textColor="?attr/kqCallInk" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/air_call_camera_column"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical">
+
+                <ImageButton
+                    android:id="@+id/camera_toggle_button"
+                    android:layout_width="@dimen/kq_size_target_android"
+                    android:layout_height="@dimen/kq_size_target_android"
+                    android:background="@null"
+                    android:contentDescription="@string/air_call_flip_camera"
+                    android:foreground="@drawable/air_ripple_on_lock"
+                    android:keepScreenOn="true"
+                    android:scaleType="center"
+                    android:src="@drawable/air_call_ic_switch_camera"
+                    app:tint="?attr/kqCallInk2"
+                    android:tooltipText="@string/air_call_flip" />
+            </FrameLayout>
+        </FrameLayout>
+
         <FrameLayout
             android:id="@+id/air_call_head_zone"
             android:layout_width="match_parent"
@@ -412,46 +489,59 @@
                 android:layout_gravity="top"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:paddingStart="@dimen/kq_space_24"
-                android:paddingTop="@dimen/kq_space_16"
-                android:paddingEnd="@dimen/kq_space_24"
-                android:paddingBottom="@dimen/kq_space_16">
+                android:paddingStart="@dimen/kq_space_16"
+                android:paddingTop="@dimen/kq_space_12"
+                android:paddingEnd="@dimen/kq_space_16"
+                android:paddingBottom="@dimen/kq_space_20">
 
                 <!-- The person's tile of an audio call; AirCallStageController puts it in (R9). -->
                 <FrameLayout
                     android:id="@+id/air_call_avatar_slot"
                     android:layout_width="112dp"
                     android:layout_height="112dp"
-                    android:layout_marginBottom="@dimen/kq_space_16"
+                    android:layout_marginBottom="@dimen/kq_space_24"
                     android:importantForAccessibility="no"
                     android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/air_call_name"
+                <!-- KHANDAQ (redesign v2, C07): the name and the state, two lines in the middle of an audio call,
+                     one line at the start of the video card (AirCallStageController.placeTitle). -->
+                <LinearLayout
+                    android:id="@+id/air_call_title_line"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:maxLines="2"
-                    android:textAppearance="@style/TextAppearance.KQ.Display"
-                    android:textColor="?attr/kqFixedWhite" />
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
 
-                <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
-                <TextView
-                    android:id="@+id/right_left_text_1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/kq_space_6"
-                    android:gravity="center"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqFixedWhite" />
+                    <TextView
+                        android:id="@+id/air_call_name"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:letterSpacing="-0.025"
+                        android:maxLines="2"
+                        android:textAppearance="@style/TextAppearance.KQ.Call.Name"
+                        android:textColor="?attr/kqCallInk" />
 
-                <!-- The link as a chip on the dark scrim, its mark and its words (R8). -->
+                    <!-- The state of the call: "Incoming call", "Calling", the timer, "Call ended". -->
+                    <TextView
+                        android:id="@+id/right_left_text_1"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/kq_space_10"
+                        android:gravity="center"
+                        android:textAppearance="@style/TextAppearance.KQ.Call.State"
+                        android:textColor="?attr/kqCallInk2" />
+                </LinearLayout>
+
+                <!-- The link, its mark and its words; a chip on the dark scrim over video (R8), bare in the middle
+                     of an audio call as the kit draws it (AirCallStageController.placeHeader), under the line of the
+                     name on the video card. -->
                 <LinearLayout
                     android:id="@+id/air_call_link_row"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/kq_space_12"
+                    android:layout_marginTop="@dimen/kq_space_14"
                     android:background="@drawable/air_call_link_chip"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
@@ -469,8 +559,8 @@
                         android:id="@+id/air_call_link_text"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/kq_space_6"
-                        android:textAppearance="@style/TextAppearance.KQ.Label"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                         android:textColor="?attr/kqFixedWhite" />
                 </LinearLayout>
             </LinearLayout>
@@ -481,7 +571,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginBottom="@dimen/kq_space_4"
             android:orientation="vertical">
 
             <LinearLayout
@@ -551,35 +641,35 @@
         </LinearLayout>
 
 
-        <!-- The controls in the thumb zone, each a column of the same width: Microphone, Speaker, Flip and
-             End on a call; Decline, With video and Answer while it rings (the Decline column moves to the
-             start then). The words under the circles stay on one line, smaller where a language needs it
-             (calls stage, R7), and TalkBack reads each button by the same words. -->
-        <LinearLayout
+        <!-- The controls in the thumb zone, each a column of the same width: Microphone, Speaker, Camera and End
+             on a call, 60 circles (Flip is in the top bar); Decline, With video and Answer while it rings, 64 circles (the Decline
+             column moves to the start then; the circles follow the state in AirCallStageController). The words
+             under the circles stay on one line, smaller where a language needs it (calls stage, R7), and TalkBack
+             reads each button by the same words. KHANDAQ (redesign v2, C07): the kit's call controls, call-control
+             at rest; where large text leaves the words no room even so, the controls of a call stand two to a row,
+             each circle at the tap size with its words beside it (AirCallControlRow). -->
+        <com.zoffcc.applications.trifa.AirCallControlRow
             android:id="@+id/bottom"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:baselineAligned="false"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/kq_space_16"
-            android:paddingTop="@dimen/kq_space_16"
-            android:paddingEnd="@dimen/kq_space_16"
-            android:paddingBottom="@dimen/kq_space_24">
+            android:paddingStart="@dimen/kq_space_8"
+            android:paddingTop="@dimen/kq_space_20"
+            android:paddingEnd="@dimen/kq_space_8"
+            android:paddingBottom="@dimen/kq_space_14">
 
             <LinearLayout
                 android:id="@+id/air_call_mic_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <ImageButton
                     android:id="@+id/mute_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_mic"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -596,15 +686,14 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_mic"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/air_call_speaker_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
@@ -613,8 +702,8 @@
                 <ImageButton
                     android:id="@+id/audio_speaker_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_speaker"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -631,7 +720,7 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_speaker"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
@@ -639,9 +728,8 @@
                  our picture in a call that goes with sound alone and stops it in a video call. -->
             <LinearLayout
                 android:id="@+id/air_call_camera_switch_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
@@ -649,8 +737,8 @@
                 <ImageButton
                     android:id="@+id/camera_switch_button"
                     style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_camera"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -667,57 +755,23 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_camera"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="?attr/kqFixedWhite" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/air_call_camera_column"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <ImageButton
-                    android:id="@+id/camera_toggle_button"
-                    style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
-                    android:background="@drawable/air_call_bg_switch"
-                    android:contentDescription="@string/air_call_flip_camera"
-                    android:foreground="@drawable/air_ripple_on_lock"
-                    android:keepScreenOn="true"
-                    android:scaleType="center"
-                    android:src="@drawable/air_call_ic_switch_camera" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/kq_space_8"
-                    android:ellipsize="end"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:maxLines="1"
-                    android:text="@string/air_call_flip"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <!-- The expert "misc" button (Settings, X_misc_button_enabled); off by default. -->
             <LinearLayout
                 android:id="@+id/air_call_misc_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <ImageButton
                     android:id="@+id/misc_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_call_bg_switch"
                     android:clickable="true"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -734,18 +788,17 @@
 
             <LinearLayout
                 android:id="@+id/air_call_video_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <ImageButton
                     android:id="@+id/air_call_answer_video_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
-                    android:background="@drawable/air_call_bg_answer"
+                    android:layout_width="@dimen/kq_size_call_button_incoming"
+                    android:layout_height="@dimen/kq_size_call_button_incoming"
+                    android:background="@drawable/air_call_bg_switch"
                     android:contentDescription="@string/air_call_answer_video"
                     android:foreground="@drawable/air_ripple_on_lock"
                     android:keepScreenOn="true"
@@ -762,22 +815,21 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_answer_video"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/air_call_answer_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <ImageButton
                     android:id="@+id/accept_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button_incoming"
+                    android:layout_height="@dimen/kq_size_call_button_incoming"
                     android:background="@drawable/air_call_bg_answer"
                     android:contentDescription="@string/air_call_answer"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -795,23 +847,22 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_answer"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/air_call_decline_column"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <!-- Decline while it rings, End on a call: CallingActivity.apply_call_controls sets the word. -->
                 <ImageButton
                     android:id="@+id/decline_button"
-                    android:layout_width="@dimen/kq_space_64"
-                    android:layout_height="@dimen/kq_space_64"
+                    android:layout_width="@dimen/kq_size_call_button"
+                    android:layout_height="@dimen/kq_size_call_button"
                     android:background="@drawable/air_bg_call_decline"
                     android:contentDescription="@string/air_call_end"
                     android:foreground="@drawable/air_ripple_on_lock"
@@ -830,9 +881,9 @@
                     android:importantForAccessibility="no"
                     android:maxLines="1"
                     android:text="@string/air_call_end"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqFixedWhite" />
             </LinearLayout>
-        </LinearLayout>
+        </com.zoffcc.applications.trifa.AirCallControlRow>
     </LinearLayout>
 </FrameLayout>

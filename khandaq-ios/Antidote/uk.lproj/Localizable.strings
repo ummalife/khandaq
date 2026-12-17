@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Призупинити запис";
 
 "voice_recording_resume" = "Продовжити запис";
+"voice_recording_lock" = "Закріпити";
 
 "voice_recording_slide_hint" = "‹ скасувати   ⌃ закріпити";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Закрити";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Наведіть камеру на QR-код";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Вихідний файл:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Так, почати відео";
 
-"group_video_join_decline" = "Ні";
-
 "group_live_video_stream_unknown_peer" = "Невідомо";
 
 "group_live_media_not_connected" = "Група не підключена. Зачекайте, доки група з’явиться в мережі, і спробуйте ще раз.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Голосові";
 
 "attachments_empty" = "Тут поки нічого немає";
+"chat_gallery_tab_media" = "Фото і відео";
+"chat_gallery_tab_voice" = "Голосові повідомлення";
+"chat_gallery_read_failed" = "Не вдалося прочитати вкладення.";
+"chat_gallery_show_in_chat" = "Показати в чаті";
 
 "attachments_not_downloaded" = "Цей файл ще не завантажено.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Обраних поки немає";
 
 "air_empty_no_favorites_body" = "Позначте чат у його меню, і він з’явиться тут.";
+"air_empty_no_online_title" = "Нікого немає в мережі";
+"air_empty_no_online_body" = "Тут з’являються контакти, поки вони в мережі.";
 
 "air_empty_show_all" = "Показати всі чати";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Очистити історію цього чату?";
 
 "air_dossier_clear_history_message" = "Повідомлення та їхні файли видаляються лише з цього пристрою; у співрозмовника вони залишаються.";
+"air_dossier_page_title" = "Профіль контакту";
 
 "air_group_settings" = "Налаштування групи";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Вхідний дзвінок";
 
+"air_call_outgoing" = "Вихідний дзвінок";
+
+"air_calls_empty" = "Дзвінків поки немає";
+"air_call_new" = "Новий дзвінок";
+
 "air_call_ended" = "Дзвінок завершено";
 
 "air_call_line_direct" = "Пряме з’єднання";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "З відео";
 
 "air_call_end" = "Завершити";
+"air_call_minimize" = "Згорнути";
+"air_group_video_stop_name" = "Зупинити групове відео";
+"air_group_video_next" = "Наступне відео";
 
 "air_call_mic" = "Мікрофон";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "Ваш ID готовий";
 
 "air_first_id_body" = "Надішліть свій ID людям, яким хочете писати, або покажіть їм QR-код.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Поділитися";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Лише читання";
 
 "air_forward_files_away" = "Файли, яких ще немає на цьому пристрої, не можна переслати";
+
+"air_msg_save_to_saved" = "Зберегти в «Збережені повідомлення»";
+
+"air_msg_saved_to_saved" = "Збережено в «Збережені повідомлення»";
+"air_file_save" = "Зберегти на телефон";
+"air_file_export_title" = "Зберегти копію на телефон?";
+"air_file_export_message" = "Копія зберігається поза Khandaq і не зашифрована.";
+"air_file_export_action" = "Зберегти";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Введіть пароль";

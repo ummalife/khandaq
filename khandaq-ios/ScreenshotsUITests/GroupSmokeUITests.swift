@@ -37,8 +37,12 @@ class GroupSmokeUITests: XCTestCase {
         nameField.tap()
         nameField.typeText("QA NGC Group")
 
-        let open = app.descendants(matching: .any)["air.newGroup.privacy.open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "Privacy choice missing")
+        // Who can join is the kit's option row (redesign v2, C06): its menu offers the answers.
+        let privacy = app.descendants(matching: .any)["air.newGroup.privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5), "Privacy choice missing")
+        privacy.tap()
+        let open = app.buttons.matching(NSPredicate(format: "label == %@", appText("air_group_privacy_open"))).firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the menu of who can join did not open")
         open.tap()
 
         let create = app.buttons["air.newGroup.create"]
@@ -82,5 +86,15 @@ private extension GroupSmokeUITests {
         }
         XCTAssertTrue(app.createFirstProfile(name: profileName, password: "qa_pass_1"),
                       "Main UI did not appear after signup")
+    }
+
+    /// A text of the app in English, from the copy of its strings the test bundle carries: the items of a menu are
+    /// found by their words, as the identifier of a UIAction does not reach the tests.
+    private func appText(_ key: String) -> String {
+        let bundle = Bundle(for: GroupSmokeUITests.self)
+        guard let path = bundle.path(forResource: "en", ofType: "lproj"), let table = Bundle(path: path) else {
+            return key
+        }
+        return table.localizedString(forKey: key, value: key, table: nil)
     }
 }

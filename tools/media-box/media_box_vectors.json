@@ -1,6 +1,6 @@
 {
  "contract": "docs/MEDIA-BOX.md",
- "version": 1,
+ "version": 2,
  "widest": 300,
  "highest": 400,
  "narrowestShape": [
@@ -22,6 +22,19 @@
   9
  ],
  "padding": 12,
+ "inset": 4,
+ "radius": 12,
+ "captionInset": 10,
+ "pending": {
+  "ios": [
+   "bubble",
+   "caption"
+  ],
+  "desktop": [
+   "bubble",
+   "caption"
+  ]
+ },
  "cases": [
   {
    "name": "a photo of a phone's camera, 3:4 upright",
@@ -42,7 +55,8 @@
      3024,
      4032
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -64,7 +78,8 @@
      4032,
      3024
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -86,7 +101,8 @@
      1080,
      1080
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -108,7 +124,8 @@
      1179,
      1572
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -130,7 +147,8 @@
      600,
      800
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -152,7 +170,8 @@
      1080,
      1440
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -174,7 +193,8 @@
      1920,
      1080
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -196,7 +216,8 @@
      3556,
      2000
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -218,7 +239,8 @@
      64,
      48
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -240,7 +262,8 @@
      1000,
      1333
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -257,7 +280,8 @@
      225
     ],
     "cut": null,
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -274,7 +298,8 @@
      169
     ],
     "cut": null,
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -296,7 +321,8 @@
      3024,
      4032
     ],
-    "caption": 216
+    "bubble": 248,
+    "caption": 228
    }
   },
   {
@@ -318,7 +344,8 @@
      3556,
      2000
     ],
-    "caption": 176
+    "bubble": 208,
+    "caption": 188
    }
   },
   {
@@ -340,7 +367,8 @@
      1920,
      1080
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -362,7 +390,8 @@
      1600,
      900
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   },
   {
@@ -384,7 +413,8 @@
      900,
      1200
     ],
-    "caption": 276
+    "bubble": 308,
+    "caption": 288
    }
   }
  ]

@@ -230,6 +230,10 @@ public class NamesDisplayTest
             assertEquals(one[1],
                          context.getString(R.string.chat_list_preview_sender, NameRules.isolate(shown), "Salam"),
                          ChatListUiHelper.air_group_preview(context, m));
+            // Redesign v2 (C02): the row draws the same name strong before the words (AirRowPreview).
+            final ChatListUiHelper.Preview parts = ChatListUiHelper.air_group_preview_parts(context, m);
+            assertEquals(one[1], shown, parts.author);
+            assertEquals(one[1], "Salam", parts.text);
             // The notification (HelperMsgNotification.show_msg_notification names the member so).
             assertEquals(one[1], shown, HelperGroup.tox_group_peer_get_name__wrapper(gid, key));
         }
@@ -367,7 +371,8 @@ public class NamesDisplayTest
                 "String display_name = NameRules.sanitizeIncomingName(global_my_name);"));
         final String group = source(dir + "GroupInfoActivity.java");
         assertTrue(group.contains("final String shownName = NameRules.sanitizeIncomingName(s.selfName);"));
-        assertTrue(group.contains(".detail(shownName);"));
+        // KHANDAQ (redesign v2, W4): the kit's label over the value.
+        assertTrue(group.contains(".labelOver(shownName);"));
         assertTrue(group.contains("staticRow(name, nameTitle, shownName);"));
     }
 

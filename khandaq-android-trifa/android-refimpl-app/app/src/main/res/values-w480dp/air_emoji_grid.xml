@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C04; W1): the column of the emoji panel (vanniktech's EmojiGridView fits as many columns as
+     (width - 6) / (column + 6) holds), so that a phone shows the kit's 8 across: 480 dp and wider (the library's own: as many as fit). -->
+<resources>
+    <dimen name="emoji_grid_view_column_width">36dp</dimen>
+</resources>

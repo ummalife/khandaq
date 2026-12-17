@@ -48,7 +48,7 @@ public class KqTypeScaleTest
     public void the_rows_of_the_list_grow_as_the_vectors_say() throws Exception
     {
         final JsonArray rows =
-                json("tools/appearance/theme_vectors.json").getAsJsonObject("type").getAsJsonArray("row_px");
+                json("tools/appearance/theme_vectors.json").getAsJsonObject("type").getAsJsonArray("row_px_android");
         assertTrue(rows.size() > 0);
         for (final JsonElement element : rows)
         {

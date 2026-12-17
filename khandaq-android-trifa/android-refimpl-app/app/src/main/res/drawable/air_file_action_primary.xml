@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 files): the first offer of a file (Accept, Show), a 48dp pill filled in the accent with
+     its words in on-accent (AirFileEntry); the theme's ripple under a finger and the focus ring under a keyboard. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+    <item>
+        <selector>
+            <item android:state_focused="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/kq_radius_button_android" />
+                    <solid android:color="?attr/kqAccent" />
+                    <stroke
+                        android:width="@dimen/kq_stroke_focus"
+                        android:color="?attr/kqFocus" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/kq_radius_button_android" />
+                    <solid android:color="?attr/kqAccent" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</ripple>

@@ -191,8 +191,9 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertTrue(own.hasOwnEntry)
         XCTAssertTrue(isShown(own.resetButton), "Reset for this chat while the chat has its own entry")
         XCTAssertTrue(own.bar.isHidden)
-        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all.filter { $0 != .photo } + [.solid, .photo],
-                       "Solid colour, then Your photo last")
+        // KHANDAQ (redesign v2, C11 `wallpaper`): Solid colour is the last tile; Your photo is the row under them.
+        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all.filter { $0 != .photo } + [.solid],
+                       "Solid colour last of the tiles")
 
         let other = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal"))
         XCTAssertEqual(other.title, "Bilal")
@@ -646,11 +647,14 @@ final class ChatOwnWallpaperTests: XCTestCase {
                 window.layoutIfNeeded()
                 let dossier = try XCTUnwrap(firstView(AirDossierView.self, in: screen.view), "no dossier")
                 XCTAssertEqual(dossier.wallpaperRow.accessibilityValue, ChatOwnWallpaperTests.same(code))
-                try assertRenameAtTheEnd(of: dossier, rightToLeft: code == "ar", "\(code), opened")
+                try assertRenameInTheBar(of: screen, "\(code), opened")
+                // KHANDAQ (redesign v2, C08 `contact`): the kit's order of the card: Notifications, Auto-delete,
+                // Wallpaper.
                 let rows = try XCTUnwrap(dossier.notifyRow.superview as? UIStackView)
-                XCTAssertEqual(rows.arrangedSubviews.firstIndex(of: dossier.wallpaperRow),
-                               rows.arrangedSubviews.firstIndex(of: dossier.notifyRow).map { $0 + 1 },
-                               "Wallpaper right under Notifications")
+                let notifyAt = try XCTUnwrap(rows.arrangedSubviews.firstIndex(of: dossier.notifyRow))
+                let wallpaperAt = try XCTUnwrap(rows.arrangedSubviews.firstIndex(of: dossier.wallpaperRow))
+                XCTAssertGreaterThan(wallpaperAt, notifyAt, "Wallpaper not after Notifications")
+                XCTAssertEqual(wallpaperAt, rows.arrangedSubviews.count - 1, "Wallpaper not last of the card")
                 if let folder = shots {
                     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
                     try write(render(window), to: folder.appendingPathComponent("dossier-same-\(code).png"))
@@ -692,10 +696,9 @@ final class ChatOwnWallpaperTests: XCTestCase {
                 XCTAssertTrue(navigation.topViewController === screen,
                               "Back returns to the conversation: \(navigation.viewControllers)")
                 XCTAssertTrue(dossier.superview != nil, "with its dossier open")
-                // Updated while the conversation was under the chat's screen, the head of the dossier keeps Rename at
-                // the end of the name's line, as wide as its word.
+                // Updated while the conversation was under the chat's screen, the page keeps its bar with Rename.
                 window.layoutIfNeeded()
-                try assertRenameAtTheEnd(of: dossier, rightToLeft: code == "ar", "\(code), after Apply and Back")
+                try assertRenameInTheBar(of: screen, "\(code), after Apply and Back")
                 if let folder = shots {
                     RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
                     try write(render(window), to: folder.appendingPathComponent("dossier-own-\(code).png"))
@@ -1147,23 +1150,16 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertNil(ChatWallpaperTarget.key(of: amina.chat))
     }
 
-    /// Rename stands at the end of the line of the name in the head of the dossier (the right left to right, the left
-    /// right to left), as wide as its word; the name takes the room between them.
-    private func assertRenameAtTheEnd(of dossier: AirDossierView, rightToLeft: Bool, _ message: String,
+    /// KHANDAQ (redesign v2, C08 `contact`): Rename is the pencil at the trailing end of the bar the contact profile
+    /// takes from the conversation, said by its word.
+    private func assertRenameInTheBar(of screen: UIViewController, _ message: String,
                                       file: StaticString = #filePath, line: UInt = #line) throws {
-        let rename = try XCTUnwrap(ChatOwnWallpaperTests.find("air.chat.dossier.rename", in: dossier) as? UIControl,
-                                   "\(message): no Rename", file: file, line: line)
-        let row = try XCTUnwrap(rename.superview, "\(message): Rename in no row", file: file, line: line)
-        let word = rename.systemLayoutSizeFitting(UILayoutFittingCompressedSize).width
-        XCTAssertLessThanOrEqual(rename.frame.width, word + 1, "\(message): Rename wider than its word", file: file, line: line)
-        if rightToLeft {
-            XCTAssertEqual(rename.frame.minX, row.bounds.minX, accuracy: 1, "\(message): Rename not at the left end",
-                           file: file, line: line)
-        }
-        else {
-            XCTAssertEqual(rename.frame.maxX, row.bounds.maxX, accuracy: 1, "\(message): Rename not at the right end",
-                           file: file, line: line)
-        }
+        let rename = try XCTUnwrap(screen.navigationItem.rightBarButtonItems?.first, "\(message): no Rename",
+                                   file: file, line: line)
+        XCTAssertEqual(rename.accessibilityIdentifier, "air.chat.dossier.rename", message, file: file, line: line)
+        XCTAssertEqual(rename.accessibilityLabel, String(localized: "air_dossier_rename"), message, file: file, line: line)
+        XCTAssertEqual((screen.navigationItem.titleView as? AirBarTitle)?.text, String(localized: "air_dossier_page_title"),
+                       message, file: file, line: line)
     }
 
     private static func find(_ identifier: String, in view: UIView) -> UIView? {

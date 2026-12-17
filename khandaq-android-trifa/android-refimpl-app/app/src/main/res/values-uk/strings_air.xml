@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Мій профіль</string>
     <string name="air_you_qr_title">Мій QR-код</string>
     <string name="air_you_qr_scan">Відскануйте, щоб додати мене</string>
+    <string name="air_you_qr_bigger">Збільшити</string>
     <string name="air_you_qr_opens">Відкриває код на весь екран</string>
     <string name="air_you_more">Більше</string>
     <string name="air_you_edit_name">Змінити ім’я</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">немає мережі: повідомлення чекають</string>
     <string name="air_net_restricted">немає з’єднання через цей інтернет</string>
     <string name="air_filter_all">Усі</string>
+    <string name="air_filter_online">У мережі</string>
     <string name="air_filter_requests">Запити</string>
     <string name="air_filter_transit">У дорозі</string>
     <string name="air_section_live">Зараз у мережі</string>
@@ -108,6 +110,8 @@
     <string name="air_empty_no_transit_body">Тут збираються повідомлення, які чекають, поки людина з’явиться в мережі.</string>
     <string name="air_empty_no_favorites_title">Обраних поки немає</string>
     <string name="air_empty_no_favorites_body">Позначте чат у його меню, і він з’явиться тут.</string>
+    <string name="air_empty_no_online_title">Нікого немає в мережі</string>
+    <string name="air_empty_no_online_body">Тут з’являються контакти, поки вони в мережі.</string>
     <string name="air_empty_show_all">Показати всі чати</string>
     <string name="air_request_declined">Запит відхилено</string>
     <string name="air_undo">Скасувати</string>
@@ -212,6 +216,8 @@
     <string name="air_dossier_rename">Перейменувати</string>
     <string name="air_dossier_rename_title">Псевдонім</string>
     <string name="air_dossier_files_title">Файли</string>
+    <string name="air_dossier_page_title">Профіль контакту</string>
+    <string name="air_chat_call">Подзвонити</string>
     <string name="air_dossier_files">Вкладення</string>
     <string name="air_dossier_block">Заблокувати</string>
     <string name="air_dossier_block_title_format">Заблокувати %1$s?</string>
@@ -667,12 +673,16 @@
     <string name="air_chat_unpin">Відкріпити</string>
     <string name="air_chat_pin_limit">Ліміт закріплених чатів: %1$d</string>
     <string name="air_row_pinned">закріплено</string>
+    <string name="air_row_muted">сповіщення вимкнено</string>
+    <string name="air_search_close">Закрити</string>
     <string name="air_msg_menu_title">Дії з повідомленням</string>
     <string name="air_msg_copy_text">Копіювати текст</string>
     <string name="air_msg_copy_link">Копіювати посилання</string>
     <string name="air_msg_copy_photo">Копіювати фото</string>
     <string name="air_msg_translate">Перекласти</string>
     <string name="air_msg_forward">Переслати</string>
+    <string name="air_msg_save_to_saved">Зберегти в «Збережені повідомлення»</string>
+    <string name="air_msg_saved_to_saved">Збережено в «Збережені повідомлення»</string>
     <string name="air_msg_select">Вибрати</string>
     <string name="air_msg_pinned_title">Закріплене повідомлення</string>
     <string name="air_msg_pinned_count_format">Закріплене повідомлення %1$d з %2$d</string>
@@ -701,4 +711,16 @@
     <string name="air_badge_next_mention">Наступна згадка, %1$d</string>
     <string name="air_badge_next_reaction">Наступна реакція, %1$d</string>
     <string name="air_badge_mark_all_read">Позначити все як прочитане</string>
+    <string name="air_join_title">Приєднатися до групи</string>
+    <string name="air_join_key_placeholder">Ключ із 64 символів</string>
+    <string name="air_join_key_hint">Ключ групи є в її картці: попросіть учасника натиснути там «Копіювати» або показати QR-код.</string>
+    <string name="air_join_key_partial_format">%1$d з 64 символів</string>
+    <string name="air_join_key_not_key">Це не ключ групи: ключ має 64 символи, цифри й літери від A до F.</string>
+    <string name="air_join_key_person">Це ID людини, а не ключ групи. Людину додають через «Новий контакт».</string>
+    <string name="air_join_key_member">Ви вже в цій групі.</string>
+    <string name="air_join_open_group">Відкрити групу</string>
+    <string name="air_join_password_placeholder">Якщо засновник його встановив</string>
+    <string name="air_join_password_note">Залиште порожнім, якщо в групи немає пароля.</string>
+    <string name="air_join_how">Групу буде знайдено, щойно хтось із її учасників з’явиться в мережі. Якщо серед них є ваш контакт, Khandaq попросить його надіслати вам запрошення.</string>
+    <string name="air_join_why_key">Спершу ключ групи</string>
 </resources>

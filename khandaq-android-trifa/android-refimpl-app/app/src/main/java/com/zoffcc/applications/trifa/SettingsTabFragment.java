@@ -29,8 +29,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.text.BidiFormatter;
-import androidx.core.text.TextDirectionHeuristicsCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
@@ -45,7 +43,7 @@ import com.zoffcc.applications.trifa.ToxProfileImportHelper.ImportMode;
  * (AirScreenKit), built in code; every switch and picker reads and writes the same prefs as before.
  */
 public class SettingsTabFragment extends Fragment
-        implements AirBlockList.Listener, AirBlockList.SnapshotCallback
+        implements AirBlockList.Listener, AirBlockList.SnapshotCallback, AirTabPage
 {
     private static final String TAG = "trifa.SettingsTab";
 
@@ -85,8 +83,15 @@ public class SettingsTabFragment extends Fragment
     private AirSettingRow blockedRow;
     /** KHANDAQ (redesign, E18): the network state in words, opening the Network screen. */
     private AirSettingRow connectionRow;
-    /** The title the Connection row shows now, so the poll writes the row only when the state moves. */
-    private int shownConnectionTitle = 0;
+    /** The state the Connection row and the block over it show now, so the poll writes them only when it moves. */
+    @Nullable
+    private AirModel.NetworkState shownConnectionState;
+    /** KHANDAQ (redesign v2, C11 Network): the state in the kit's block at the top of Network ("Online"). */
+    @Nullable
+    private TextView networkState;
+    /** KHANDAQ (redesign v2, E4): your tile, name and node at the top of the list of sections. */
+    @Nullable
+    private AirProfileCard profileCard;
     private boolean viewGone = true;
 
     // KHANDAQ (#2): profile export/import run their own SAF pickers from Settings directly, so the
@@ -290,35 +295,61 @@ public class SettingsTabFragment extends Fragment
         // (design/DESIGN.md, "Settings on the phone"); Help and About on a plate of their own, as on iOS, and
         // Debugging only in a debug build. The language is a row of this list, after Appearance, as on every
         // client, and stands in no section.
-        final List<View> tasks = new ArrayList<>();
-        final List<View> help = new ArrayList<>();
-        AirSettingRow debugging = null;
-        for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))
+        // KHANDAQ (redesign v2, the kit's Settings): the profile card first, where your name and the state of your
+        // node stand since the top bar of Chats took their place (E4).
+        profileCard = AirProfileCard.inflate(LayoutInflater.from(context), column, new AirProfileCard.Actions()
         {
-            final AirSettingRow row = sectionRow(context, section);
-            if (section == SettingsSection.DEBUGGING)
+            @Override
+            public void openProfile()
             {
-                debugging = row;
+                final Activity activity = getActivity();
+                if (activity instanceof MainActivity)
+                {
+                    ((MainActivity) activity).open_profile_activity();
+                }
             }
-            else if (section == SettingsSection.HELP || section == SettingsSection.ABOUT)
+
+            @Override
+            public void openNetwork()
             {
-                help.add(row);
+                AirNetworkActivity.open(requireContext());
             }
-            else
+
+            @Override
+            public void showQr()
             {
-                tasks.add(row);
+                // The code full screen, as My profile shows it (task 20, D2): with our ID, the copies and Share (W1).
+                final Activity activity = getActivity();
+                final String id = ProfileContentFragment.myIdNow();
+                if (activity != null && id != null)
+                {
+                    final String own = TRIFAGlobals.global_my_name;
+                    AirQrFullScreen.showOwn(activity, OwnLink.of(id, own), own, id);
+                }
             }
-            if (section == SettingsSection.APPEARANCE)
-            {
-                appearanceRow = row;
-                tasks.add(languageRow(context));
-            }
-        }
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, tasks.toArray(new View[0])));
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, help.toArray(new View[0])));
-        if (debugging != null)
+        });
+        showProfileCard(false);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, profileCard.view()));
+
+        // KHANDAQ (redesign v2, C11): the kit's groups, set apart by a gap smaller than between sections of a screen,
+        // so that the list reads as one; every row with its glyph. Since the shots of W1 the rows lie flat on the
+        // page, as the kit's, with no card under them (a row is still sunken while pressed).
+        final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        for (final List<SettingsSection> group : SettingsSection.groups(BuildConfig.DEBUG))
         {
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, debugging));
+            final List<View> rows = new ArrayList<>();
+            for (final SettingsSection section : group)
+            {
+                final AirSettingRow row = sectionRow(context, section);
+                rows.add(row);
+                if (section == SettingsSection.APPEARANCE)
+                {
+                    appearanceRow = row;
+                    rows.add(languageRow(context));
+                }
+            }
+            final View plate = AirScreenKit.addSection(column, null, null, flatRows(context, rows));
+            ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;
         }
         showAppearanceValue();
 
@@ -350,6 +381,18 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
+    /** The rows of a group of the list, flat on the page as the kit's, with no card under them. */
+    private static View flatRows(final Context context, final List<View> rows)
+    {
+        final LinearLayout group = new LinearLayout(context);
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (final View row : rows)
+        {
+            group.addView(row, AirScreenKit.matchWidth());
+        }
+        return group;
+    }
+
     /** A row of the list of Settings: it opens its section, About its own screen. */
     private AirSettingRow sectionRow(final Context context, final SettingsSection section)
     {
@@ -361,9 +404,9 @@ public class SettingsTabFragment extends Fragment
                 {
                     activity.startActivity(new Intent(activity, Aboutpage.class));
                 }
-            });
+            }).icon(section.icon);
         }
-        final AirSettingRow row = new AirSettingRow(context, getString(section.title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(section.title), true).icon(section.icon);
         row.setOnClickListener(v -> openSection(section));
         return row;
     }
@@ -405,21 +448,28 @@ public class SettingsTabFragment extends Fragment
             case APPEARANCE:
                 // KHANDAQ (task 16, stage 2b, part 2): Mode, then the theme cards with Black under them, the text
                 // settings, the chat list, and Restore at the bottom (design/DESIGN.md "Themes on the clients").
-                AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));
+                // KHANDAQ (redesign v2, C11): the kit's Appearance: the Mode segment under its heading with no card;
+                // the theme cards under theirs in the kit's grid, no card either; Black background, Your colours and
+                // Chat wallpaper on a card after them.
+                AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null,
+                                        modeSegment(context));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_theme), null,
-                                        AirScreenKit.plateOf(context, themeCards(context), blackRow(context),
-                                                             coloursRow(context), wallpaperRow(context)));
+                                        themeCards(context),
+                                        AirScreenKit.plateOf(context, blackRow(context), coloursRow(context),
+                                                             wallpaperRow(context)));
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
+                // KHANDAQ (redesign v2, C11): each size's presets under its heading with no card, as the kit; the
+                // preview between the presets of the message size and its card.
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
-                                        text.preview(), text.messagePlate());
+                                        text.messagePresets(), text.preview(), text.messagePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_interface_size), null,
-                                        text.interfacePlate());
+                                        text.interfacePresets(), text.interfacePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
                                         AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
-                                        text.spacingPlate());
+                                        text.spacingSegment(), text.spacingPlate());
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));
                 // KHANDAQ (task 16, stage 5): Export and Import appearance, above Restore default appearance.
                 AirScreenKit.addSection(sectionBottom, null, null,
@@ -438,17 +488,20 @@ public class SettingsTabFragment extends Fragment
                 addPrivacyRows(context, prefs);
                 break;
             case CHATS:
-                AirScreenKit.addSection(sectionBottom, null, null,
-                                        AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));
-                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): after Hide emoji of living beings, with no line
-                // under either, as on the desktop.
-                AirScreenKit.addSection(sectionBottom, null, null,
-                                        AirScreenKit.plateOf(context, textFormattingRow(context, prefs),
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting after Hide emoji of living beings,
+                // with no line under either, as on the desktop. KHANDAQ (redesign v2, C11 Chats; main, 17.12.2026):
+                // the kit's group of Hide emoji and Colored names on one card, Text formatting between them in the
+                // contract's order, and the line of Hide emoji as the group's one footnote under it.
+                AirScreenKit.addSection(sectionBottom, null, getString(R.string.settings_hide_living_emoji_hint),
+                                        AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),
+                                                             textFormattingRow(context, prefs),
                                                              coloredNamesRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
-                AirScreenKit.addSection(sectionTop, null, null,
-                                        AirScreenKit.plateOf(context, attachmentDownloadRow(context, prefs)));
+                // KHANDAQ (redesign v2, C11): under its heading, its line under the choices as the kit's footnote.
+                AirScreenKit.addSection(sectionTop, getString(R.string.settings_attachment_download),
+                                        getString(R.string.air_settings_attachments_note),
+                                        attachmentDownloadChoices(context, prefs));
                 break;
             case PROFILE_TRANSFER:
                 addTransferRows(context);
@@ -554,7 +607,8 @@ public class SettingsTabFragment extends Fragment
         dropPreviewBar();
         blockedRow = null;
         connectionRow = null;
-        shownConnectionTitle = 0;
+        shownConnectionState = null;
+        networkState = null;
         transferPlate = null;
         notificationsPlate = null;
         soundSetRow = null;
@@ -595,12 +649,38 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11): the action the header shows as a glyph for the open section (AirScreenKit.BarAction),
+     * null for none: on Appearance the kit's reset, which asks first as its row did.
+     */
+    @Nullable
+    AirScreenKit.BarAction barAction()
+    {
+        if (shownSection == SettingsSection.APPEARANCE)
+        {
+            return new AirScreenKit.BarAction(R.drawable.kq_ic_rotate_ccw, R.string.air_settings_restore_appearance,
+                                              () -> {
+                                                  final Context context = getContext();
+                                                  if (isAdded() && context != null)
+                                                  {
+                                                      askRestoreAppearance(context);
+                                                  }
+                                              });
+        }
+        return null;
+    }
+
     /** The header names the open section, while Settings is on screen. */
     private void showTitle()
     {
         if (!isHidden() && getActivity() instanceof AppCompatActivity)
         {
             MainHeaderBrandingHelper.setTitle((AppCompatActivity) getActivity(), titleRes());
+        }
+        // KHANDAQ (redesign v2): a section is a screen of its own, with the up arrow and without the tabs.
+        if (getActivity() instanceof MainActivity)
+        {
+            ((MainActivity) getActivity()).onSettingsSectionChanged();
         }
     }
 
@@ -664,7 +744,8 @@ public class SettingsTabFragment extends Fragment
                           });
         // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): Notification content, the four levels, in place of Show message
         // text and in the desktop's words; its note says that the words themselves can tell who wrote them.
-        final AirSettingRow preview = notificationLevelRow(context, prefs);
+        // KHANDAQ (redesign v2, C11): inline, the kit's check rows under their heading, the note under them.
+        final View preview = notificationLevelChoices(context, prefs);
         final AirSettingRow sound = new AirSettingRow(context, getString(R.string.air_settings_notification_sound),
                                                       false);
         sound.withSwitch(MainActivity.PREF__notification_sound,
@@ -685,8 +766,11 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);
+        notificationsPlate = AirScreenKit.plateOf(context, allow, notify);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
+        AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_notify_level),
+                                getString(R.string.air_settings_notify_level_note), preview);
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, sound, busySound));
         // KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 2): Groups, with the desktop's switch.
         final AirSettingRow mentionsOnly = new AirSettingRow(context, getString(R.string.air_settings_mentions_only),
                                                              false);
@@ -723,15 +807,17 @@ public class SettingsTabFragment extends Fragment
         // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
         // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
         final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
-        chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
         chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
         // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rules 9 and 12): the set this device plays, the
         // vibration, then Sounds in chat.
         soundSetRow = navigationRow(context, R.string.air_sound_set,
                                     () -> startActivity(new Intent(context, AirSoundSetActivity.class)));
         soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        // KHANDAQ (redesign v2, C11): the kit's cards: Sounds in chat on its own, its note under it as a footnote.
         AirScreenKit.addSection(sectionTop, null, null,
-                                AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), chatSounds));
+                                AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs)));
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.air_settings_chat_sounds_note),
+                                AirScreenKit.plateOf(context, chatSounds));
     }
 
     private void addPrivacyRows(final Context context, final SharedPreferences prefs)
@@ -740,14 +826,15 @@ public class SettingsTabFragment extends Fragment
         // preferences), then the keys blocked on this device (design/DESIGN.md, "Block, on every client"), whose note
         // closes the section under their plate.
         final AirSettingRow readReceipts = new AirSettingRow(context, getString(R.string.air_privacy_read_receipts), false);
-        readReceipts.detail(getString(R.string.air_privacy_read_receipts_note));
         readReceipts.withSwitch(PrivacyPreference.sendsSeenReceipts,
                                 (button, checked) -> PrivacyPreference.setSeenReceipts(prefs, checked));
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): the default timer of new chats, after Show that I'm
         // typing.
-        final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true);
+        // KHANDAQ (redesign v2, C11): a client row with the timer, as iOS has it (the kit has no such row).
+        final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true)
+                .icon(R.drawable.kq_ic_timer);
         autoDelete.detail(getString(R.string.air_autodelete_default_note));
         autoDelete.setValue(AutoDeleteWords.name(context, AutoDeleteFriend.defaultPeriod()));
         // Under the choices, always, the note of older apps (section 11, rule 3; the audit of MSG-34, 2e).
@@ -762,19 +849,26 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow applyToChats = new AirSettingRow(context, getString(R.string.air_autodelete_apply), true);
         applyToChats.setId(R.id.air_autodelete_apply_row);
         applyToChats.setOnClickListener(v -> AutoDeleteWords.applyToChats(context));
-        AirScreenKit.addSection(sectionTop, null, null,
-                                AirScreenKit.plateOf(context, readReceipts, typing, autoDelete, applyToChats));
+        // KHANDAQ (redesign v2, C11): the kit's card of the two switches with the note of the receipts under it, as a
+        // footnote; the default timer and Apply to chats, client rows, on a card of their own after it.
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.air_privacy_read_receipts_note),
+                                AirScreenKit.plateOf(context, readReceipts, typing));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, autoDelete, applyToChats));
         // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);
-        final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen));
+        // KHANDAQ (redesign v2, C11): the kit's glyphs of Password and PIN and of Blocked; Hidden in groups, a client
+        // row, the eye, as iOS has it (main, 17.12.2026: one glyph on both phones).
+        final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen))
+                .icon(R.drawable.kq_ic_key_round);
         AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, lock));
-        blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true);
+        blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true).icon(R.drawable.kq_ic_ban);
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),
                                 AirScreenKit.plateOf(context, blockedRow));
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): Hidden in groups, after Blocked.
-        hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true);
+        hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true)
+                .icon(R.drawable.kq_ic_eye);
         hiddenMembersRow.setOnClickListener(v -> startActivity(new Intent(context, AirHiddenMembersActivity.class)));
         showHiddenMembersCount();
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_hidden_section_note),
@@ -794,24 +888,36 @@ public class SettingsTabFragment extends Fragment
 
     private void addTransferRows(final Context context)
     {
+        // KHANDAQ (redesign v2, C11, no mockup; as iOS): Export and Import with the upload and download glyphs, as
+        // the export and import of an appearance have them.
         transferPlate = AirScreenKit.plateOf(context,
                                              navigationRow(context, R.string.settings_export_profile,
-                                                           this::startProfileExport),
+                                                           this::startProfileExport).icon(R.drawable.kq_ic_upload),
                                              navigationRow(context, R.string.settings_import_profile,
-                                                           this::startProfileImport));
+                                                           this::startProfileImport).icon(R.drawable.kq_ic_download));
         AirScreenKit.addSection(sectionTop, null, getString(R.string.settings_import_subtitle), transferPlate);
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11 Network; DIFFS.md W1, main's decisions 17.12.2026): the kit's block on top, the network
+     * glyph on its disc over the state of our node ("Online" as the card of Settings says it), then Connection with
+     * the kit's glyph and the link as its value; the switches, the proxies and the log stand under them
+     * (SettingsActivity), Restore at the bottom.
+     */
     private void addNetworkRows(final Context context)
     {
-        shownConnectionTitle = 0;
+        shownConnectionState = null;
+        networkState = AirScreenKit.pageTitle(context, AirProfileCard.stateWords(context,
+                                                                                 AirNetworkActivity.stateNow()));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.heroDisc(context, R.drawable.kq_ic_network),
+                                networkState);
         connectionRow = navigationRow(context, R.string.air_settings_connection, () -> {
             final Activity activity = getActivity();
             if (activity != null)
             {
                 AirNetworkActivity.open(activity);
             }
-        });
+        }).icon(R.drawable.kq_ic_network);
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, connectionRow));
         // KHANDAQ (task 19C, NET-06): Restore default network settings, under the switches, as on iOS and the desktop.
         final AirSettingRow restore = new AirSettingRow(context, getString(R.string.air_settings_restore_network), false)
@@ -933,24 +1039,60 @@ public class SettingsTabFragment extends Fragment
 
     private final android.os.Handler connectionHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
+    /**
+     * KHANDAQ (redesign v2, C11 Network): the value of Connection under the block that says the state, as the kit's:
+     * the link while online ("Direct", "Via a relay"), else the state itself ("Connecting", "No network").
+     */
+    static String connectionValue(final Context context, final AirModel.NetworkState state)
+    {
+        return state == AirModel.NetworkState.DIRECT || state == AirModel.NetworkState.RELAY
+               ? context.getString(AirNetworkActivity.linkOf(state)) : AirProfileCard.stateWords(context, state);
+    }
+
     private final Runnable connectionPoll = new Runnable()
     {
         @Override
         public void run()
         {
-            if (connectionRow == null || !isAdded())
+            if (!isAdded())
             {
                 return;
             }
-            final int title = AirNetworkActivity.titleOf(AirNetworkActivity.stateNow());
-            if (title != shownConnectionTitle)
+            showProfileCard(true);
+            if (connectionRow != null)
             {
-                shownConnectionTitle = title;
-                connectionRow.setValue(getString(title));
+                final AirModel.NetworkState state = AirNetworkActivity.stateNow();
+                if (state != shownConnectionState)
+                {
+                    shownConnectionState = state;
+                    final Context context = requireContext();
+                    connectionRow.setValue(connectionValue(context, state));
+                    if (networkState != null)
+                    {
+                        networkState.setText(AirProfileCard.stateWords(context, state));
+                    }
+                }
             }
             connectionHandler.postDelayed(this, AirNetworkActivity.POLL_MS);
         }
     };
+
+    /**
+     * The profile card from what the list of chats holds in memory (your name cleaned and your photo, worked out off
+     * the main thread by AirRepository) and the state of the node as the Network screen reads it: no database read.
+     */
+    private void showProfileCard(final boolean animated)
+    {
+        final AirProfileCard card = profileCard;
+        if (card == null)
+        {
+            return;
+        }
+        final AirRepository.Data data = AirRepository.snapshot();
+        final String name = data.loaded ? data.selfName : NameRules.sanitizeIncomingName(TRIFAGlobals.global_my_name);
+        card.bind(name, data.loaded ? data.selfPhoto : null, AirNetworkActivity.stateNow(),
+                  ProfileContentFragment.myIdNow() != null, animated);
+    }
 
     @Override
     public void onDestroyView()
@@ -960,6 +1102,7 @@ public class SettingsTabFragment extends Fragment
         AirBlockList.removeListener(this);
         dropSectionRows();
         appearanceRow = null;
+        profileCard = null;
         settingsContent = null;
         sectionScreen = null;
         sectionTop = null;
@@ -1003,7 +1146,7 @@ public class SettingsTabFragment extends Fragment
      * cross-fades into the new mode without a restart. KHANDAQ (task 16, stage 2b, part 2): named Mode, as Theme names
      * the cards; it keeps a preview that is open.
      */
-    private View themeRow(final Context context, final SharedPreferences prefs)
+    private View modeSegment(final Context context)
     {
         final String current = ProfileAppearance.choice();
         int selected = 0;
@@ -1016,9 +1159,10 @@ public class SettingsTabFragment extends Fragment
         }
         final CharSequence[] labels = {getString(R.string.air_theme_system), getString(R.string.air_theme_light),
                                        getString(R.string.air_theme_dark)};
-        return segmentRow(context, getString(R.string.air_settings_mode), labels, selected, index -> {
+        // The heading over it names it; the segment says its name to TalkBack itself, as in a titled row.
+        return AirScreenKit.segment(context, getString(R.string.air_settings_mode), labels, labels, selected, index -> {
             final Activity activity = getActivity();
-            if (activity != null)
+            if (activity != null && Callstate.state == 0)
             {
                 ThemeTransitionHelper.applyThemeChoice(activity, THEME_VALUES[index]);
             }
@@ -1037,7 +1181,7 @@ public class SettingsTabFragment extends Fragment
     private View themeCards(final Context context)
     {
         final String preview = ProfileAppearance.preview();
-        return AirThemeCards.row(context, preview != null ? preview : ProfileAppearance.theme(),
+        return AirThemeCards.grid(context, preview != null ? preview : ProfileAppearance.theme(),
                                  AirThemeCards.sideOf(screenIsNight(context), ProfileAppearance.black()),
                                  this::themeTapped);
     }
@@ -1080,7 +1224,8 @@ public class SettingsTabFragment extends Fragment
      */
     private View coloursRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_colours_title), true)
+                .icon(R.drawable.kq_ic_palette);
         if (AppearanceDocument.THEME_CUSTOM.equals(ProfileAppearance.theme()))
         {
             row.setValue(getString(R.string.air_colours_on));
@@ -1104,7 +1249,8 @@ public class SettingsTabFragment extends Fragment
      */
     private View wallpaperRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_wallpaper_title), true)
+                .icon(R.drawable.kq_ic_image);
         row.setValue(AirWallpapers.value(context, ProfileAppearance.background()));
         row.setOnClickListener(v -> {
             final Activity activity = getActivity();
@@ -1181,7 +1327,8 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 5): Export appearance, which opens its sheet. */
     private View exportAppearanceRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_export), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_export), true)
+                .icon(R.drawable.kq_ic_upload);
         row.setOnClickListener(v -> AirAppearanceExchange.showExport(context, appearanceHost, row));
         exportAppearanceRow = row;
         return row;
@@ -1190,7 +1337,8 @@ public class SettingsTabFragment extends Fragment
     /** KHANDAQ (task 16, stage 5): Import appearance, which opens its sheet. */
     private View importAppearanceRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_import), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_appearance_import), true)
+                .icon(R.drawable.kq_ic_download);
         row.setOnClickListener(v -> AirAppearanceExchange.showImport(context, appearanceHost));
         importAppearanceRow = row;
         return row;
@@ -1386,37 +1534,20 @@ public class SettingsTabFragment extends Fragment
 
     private AirSettingRow languageRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_language), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_language), true)
+                .icon(R.drawable.kq_ic_languages);
         final String[] choices = languageChoices();
         row.setValue(choices[currentLanguageChoice()]);
 
+        // KHANDAQ (redesign v2, C11): the kit's page of its own with the languages as check rows (AirLanguageActivity),
+        // in place of the dialog; nothing opens during a call, as the dialog did not.
         row.setOnClickListener(v ->
         {
             if (Callstate.state != 0)
             {
                 return; // never restart the UI mid-call
             }
-            final int current = currentLanguageChoice();
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.settings_language_title)
-                    .setSingleChoiceItems(choices, current, (d, which) ->
-                    {
-                        d.dismiss();
-                        if (which == current)
-                        {
-                            return;
-                        }
-                        final androidx.appcompat.app.AppCompatActivity a =
-                                (androidx.appcompat.app.AppCompatActivity) getActivity();
-                        if (a != null)
-                        {
-                            // The app comes back on the list of Settings, already in the new language.
-                            AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);
-                        }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
+            startActivity(new Intent(context, AirLanguageActivity.class));
         });
         return row;
     }
@@ -1458,36 +1589,31 @@ public class SettingsTabFragment extends Fragment
      * KHANDAQ (task 18, A6; docs/DESIGN-spaces.md 9.2): Notification content: Off, No text, No sender name or Normal,
      * kept at once and counted for the next notification (NotificationPreference.setLevel).
      */
-    private AirSettingRow notificationLevelRow(final Context context, final SharedPreferences prefs)
+    /**
+     * KHANDAQ (redesign v2, C11): Notification content as the kit's check rows, the four levels in the contract's order
+     * (Off, No text, No sender name, Normal), the one in force strong in the action colour with its check. A tap writes
+     * the level as the list of the dialog before it did (NotificationPreference.setLevel) and the switch of Groups
+     * follows it.
+     */
+    private View notificationLevelChoices(final Context context, final SharedPreferences prefs)
     {
         final int[] levels = {NotifyLevel.OFF, NotifyLevel.NO_TEXT, NotifyLevel.NO_SENDER, NotifyLevel.NORMAL};
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_settings_notify_level), true);
-        row.detail(getString(R.string.air_settings_notify_level_note));
-        row.setValue(getString(notificationLevelWord(MainActivity.PREF__notification_level)));
-        row.setOnClickListener(v -> {
-            final CharSequence[] items = new CharSequence[levels.length];
-            int current = levels.length - 1;
-            for (int i = 0; i < levels.length; i++)
-            {
-                items[i] = getString(notificationLevelWord(levels[i]));
-                if (levels[i] == MainActivity.PREF__notification_level)
+        final AirSettingRow[] rows = new AirSettingRow[levels.length];
+        for (int i = 0; i < levels.length; i++)
+        {
+            rows[i] = new AirSettingRow(context, getString(notificationLevelWord(levels[i])), false).asChoice();
+            rows[i].setChosen(levels[i] == MainActivity.PREF__notification_level);
+            final int level = levels[i];
+            rows[i].setOnClickListener(v -> {
+                NotificationPreference.setLevel(prefs, level);
+                for (int j = 0; j < levels.length; j++)
                 {
-                    current = i;
+                    rows[j].setChosen(levels[j] == level);
                 }
-            }
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.air_settings_notify_level)
-                    .setSingleChoiceItems(items, current, (d, which) -> {
-                        d.dismiss();
-                        NotificationPreference.setLevel(prefs, levels[which]);
-                        row.setValue(getString(notificationLevelWord(levels[which])));
-                        showMentionsOnlyEnabled();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
-        });
-        return row;
+                showMentionsOnlyEnabled();
+            });
+        }
+        return AirScreenKit.plateOf(context, rows);
     }
 
     /**
@@ -1532,36 +1658,35 @@ public class SettingsTabFragment extends Fragment
         return row;
     }
 
-    private AirSettingRow attachmentDownloadRow(final Context context, final SharedPreferences prefs)
+    /**
+     * Download attachments (parity X-2; docs/LARGE-FILES.md section 2). KHANDAQ (redesign v2, C11): inline, the kit's
+     * check rows Never, Wi-Fi only and Always over the same stored values (0, 1, 2, Always by default); a tap writes
+     * what the list of the dialog wrote, and does nothing during a call, as the dialog did not open then.
+     */
+    private View attachmentDownloadChoices(final Context context, final SharedPreferences prefs)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_attachment_download), true);
-        // KHANDAQ (parity X-2; docs/LARGE-FILES.md section 2): what becomes of a file that does not come by itself.
-        row.detail(getString(R.string.air_settings_attachments_note));
         final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, R.string.settings_dl_always};
-        row.setValue(getString(modeLabels[clampDownloadMode(prefs.getInt("attachment_download_mode", 2))]));
-        row.setOnClickListener(v ->
+        final int current = clampDownloadMode(prefs.getInt("attachment_download_mode", 2));
+        final AirSettingRow[] rows = new AirSettingRow[modeLabels.length];
+        for (int i = 0; i < modeLabels.length; i++)
         {
-            if (Callstate.state != 0)
-            {
-                return;
-            }
-            final int current = clampDownloadMode(prefs.getInt("attachment_download_mode", 2));
-            final CharSequence[] items = {getString(R.string.settings_dl_never), getString(R.string.settings_dl_wifi),
-                                          getString(R.string.settings_dl_always)};
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.settings_attachment_download)
-                    .setSingleChoiceItems(items, current, (d, which) ->
-                    {
-                        prefs.edit().putInt("attachment_download_mode", which).apply();
-                        MainActivity.PREF__attachment_download_mode = which;
-                        row.setValue(getString(modeLabels[which]));
-                        d.dismiss();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
-        });
-        return row;
+            rows[i] = new AirSettingRow(context, getString(modeLabels[i]), false).asChoice();
+            rows[i].setChosen(i == current);
+            final int which = i;
+            rows[i].setOnClickListener(v -> {
+                if (Callstate.state != 0)
+                {
+                    return;
+                }
+                prefs.edit().putInt("attachment_download_mode", which).apply();
+                MainActivity.PREF__attachment_download_mode = which;
+                for (int j = 0; j < rows.length; j++)
+                {
+                    rows[j].setChosen(j == which);
+                }
+            });
+        }
+        return AirScreenKit.plateOf(context, rows);
     }
 
     /**
@@ -1603,8 +1728,8 @@ public class SettingsTabFragment extends Fragment
      */
     private AirSettingRow livingBeingEmojiRow(final Context context, final SharedPreferences prefs)
     {
+        // Its line stands under the card of its group (openSection, CHATS).
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_hide_living_emoji), false);
-        row.detail(getString(R.string.settings_hide_living_emoji_hint));
         row.withSwitch(prefs.getBoolean("hide_living_being_emoji", false), (buttonView, isChecked) ->
         {
             prefs.edit().putBoolean("hide_living_being_emoji", isChecked).apply();
@@ -1702,12 +1827,18 @@ public class SettingsTabFragment extends Fragment
      * was without them; the address stands under it. The report and the logs hand over to another app and carry the
      * chevron, copying stays here and has none.
      */
+    /**
+     * KHANDAQ (redesign v2, C11 Help; DIFFS.md W1): the kit's two cards of glyph rows, questions and a report, then
+     * what support reads; each row by its title alone, as the kit's (the address is in the mail, and in what is copied
+     * without a mail app). What the logs and the diagnostics hold is said in the kit's footnote under their card, a
+     * line for each in the order of the rows (main, 17.12.2026).
+     */
     private void addHelpRows(final Context context)
     {
-        final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq);
+        final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq)
+                .icon(R.drawable.kq_ic_circle_help);
         final AirSettingRow report = new AirSettingRow(context, getString(R.string.air_settings_report_problem), true)
-                .detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.SUPPORT_EMAIL,
-                                                                TextDirectionHeuristicsCompat.LTR));
+                .icon(R.drawable.kq_ic_message_square);
         report.setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (activity != null)
@@ -1716,7 +1847,7 @@ public class SettingsTabFragment extends Fragment
             }
         });
         final AirSettingRow crash = new AirSettingRow(context, getString(R.string.Aboutpage_2), true)
-                .detail(getString(R.string.about_crash_report_subtitle));
+                .icon(R.drawable.kq_ic_notebook_text);
         crash.setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (activity != null)
@@ -1725,9 +1856,12 @@ public class SettingsTabFragment extends Fragment
             }
         });
         final AirSettingRow diagnostics = new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)
-                .detail(getString(R.string.about_copy_diagnostics_subtitle));
+                .icon(R.drawable.kq_ic_copy);
         diagnostics.setOnClickListener(v -> SupportActions.copyDiagnostics(v.getContext()));
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, report, crash, diagnostics));
+        final String sent = getString(R.string.about_crash_report_subtitle) + "\n"
+                            + getString(R.string.about_copy_diagnostics_subtitle);
+        AirScreenKit.addSection(sectionTop, null, sent, AirScreenKit.plateOf(context, faq, report),
+                                AirScreenKit.plateOf(context, crash, diagnostics));
     }
 
     private void openFaq()
@@ -1739,6 +1873,34 @@ public class SettingsTabFragment extends Fragment
         catch (Exception ignored)
         {
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the page of the Settings tab. Left for another tab it opens on its list again
+     * (onHiddenChanged); nothing else waits on it being shown.
+     */
+    @Override
+    public void onTabShown()
+    {
+    }
+
+    @Override
+    public void onTabHidden()
+    {
+    }
+
+    /** Settings tapped while it shows: from a section back to the list of sections. */
+    @Override
+    public void onTabReselected()
+    {
+        handleBackPress();
+    }
+
+    /** Back while Settings shows: from a section to the list; on the list the host goes to Chats. */
+    @Override
+    public boolean onTabBack()
+    {
+        return handleBackPress();
     }
 
     /** Back from a section's screen goes to the list of sections. */

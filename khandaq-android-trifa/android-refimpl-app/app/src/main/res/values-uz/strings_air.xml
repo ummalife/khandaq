@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mening profilim</string>
     <string name="air_you_qr_title">Mening QR-kodim</string>
     <string name="air_you_qr_scan">Meni qoʻshish uchun skanerlang</string>
+    <string name="air_you_qr_bigger">Kattalashtirish</string>
     <string name="air_you_qr_opens">Kodni toʻliq ekranda ochadi</string>
     <string name="air_you_more">Yana</string>
     <string name="air_you_edit_name">Ismni tahrirlash</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">tarmoq yoʻq: xabarlar kutib turadi</string>
     <string name="air_net_restricted">bu internet orqali aloqa yoʻq</string>
     <string name="air_filter_all">Hammasi</string>
+    <string name="air_filter_online">Onlayn</string>
     <string name="air_filter_requests">Soʻrovlar</string>
     <string name="air_filter_transit">Yoʻlda</string>
     <string name="air_section_live">Hozir onlayn</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Kimdir onlayn boʻlishini kutayotgan xabarlar shu yerda yigʻiladi.</string>
     <string name="air_empty_no_favorites_title">Hozircha sevimlilar yoʻq</string>
     <string name="air_empty_no_favorites_body">Chatni uning menyusida belgilang, u shu yerda paydo boʻladi.</string>
+    <string name="air_empty_no_online_title">Hech kim onlayn emas</string>
+    <string name="air_empty_no_online_body">Kontaktlar onlayn boʻlgan vaqtda shu yerda koʻrinadi.</string>
     <string name="air_empty_show_all">Barcha chatlarni koʻrsatish</string>
     <string name="air_request_declined">Soʻrov rad etildi</string>
     <string name="air_undo">Ortga qaytarish</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Nomini oʻzgartirish</string>
     <string name="air_dossier_rename_title">Taxallus</string>
     <string name="air_dossier_files_title">Fayllar</string>
+    <string name="air_dossier_page_title">Kontakt profili</string>
+    <string name="air_chat_call">Qoʻngʻiroq qilish</string>
     <string name="air_dossier_files">Biriktirmalar</string>
     <string name="air_dossier_block">Bloklash</string>
     <string name="air_dossier_block_title_format">%1$s bloklansinmi?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Qadashni bekor qilish</string>
     <string name="air_chat_pin_limit">%1$d tagacha chatni qadash mumkin</string>
     <string name="air_row_pinned">qadalgan</string>
+    <string name="air_row_muted">ovozsiz</string>
+    <string name="air_search_close">Yopish</string>
     <string name="air_msg_menu_title">Xabar amallari</string>
     <string name="air_msg_copy_text">Matnni nusxalash</string>
     <string name="air_msg_copy_link">Havolani nusxalash</string>
     <string name="air_msg_copy_photo">Rasmni nusxalash</string>
     <string name="air_msg_translate">Tarjima qilish</string>
     <string name="air_msg_forward">Uzatish</string>
+    <string name="air_msg_save_to_saved">«Saqlangan xabarlar»ga saqlash</string>
+    <string name="air_msg_saved_to_saved">«Saqlangan xabarlar»ga saqlandi</string>
     <string name="air_msg_select">Tanlash</string>
     <string name="air_msg_pinned_title">Qadalgan xabar</string>
     <string name="air_msg_pinned_count_format">Qadalgan xabar %1$d / %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Keyingi eslatib oʻtish, %1$d</string>
     <string name="air_badge_next_reaction">Keyingi reaksiya, %1$d</string>
     <string name="air_badge_mark_all_read">Hammasini oʻqilgan deb belgilash</string>
+    <string name="air_join_title">Guruhga qoʻshilish</string>
+    <string name="air_join_key_placeholder">64 ta belgidan iborat kalit</string>
+    <string name="air_join_key_hint">Guruh kaliti uning kartochkasida: a’zodan u yerda «Nusxalash»ni bosishini yoki QR-kodni koʻrsatishini soʻrang.</string>
+    <string name="air_join_key_partial_format">64 ta belgidan %1$d tasi</string>
+    <string name="air_join_key_not_key">Bu guruh kaliti emas: kalit 64 ta belgidan, raqamlar va A dan F gacha harflardan iborat.</string>
+    <string name="air_join_key_person">Bu guruh kaliti emas, odamning ID’si. Odam «Yangi kontakt» orqali qoʻshiladi.</string>
+    <string name="air_join_key_member">Siz allaqachon bu guruhdasiz.</string>
+    <string name="air_join_open_group">Guruhni ochish</string>
+    <string name="air_join_password_placeholder">Agar asoschi oʻrnatgan boʻlsa</string>
+    <string name="air_join_password_note">Guruhda parol boʻlmasa, boʻsh qoldiring.</string>
+    <string name="air_join_how">Guruh uning a’zolaridan biri onlayn boʻlganda topiladi. Agar ular orasida kontaktingiz boʻlsa, Khandaq undan sizga taklif yuborishni soʻraydi.</string>
+    <string name="air_join_why_key">Avval guruh kaliti</string>
 </resources>

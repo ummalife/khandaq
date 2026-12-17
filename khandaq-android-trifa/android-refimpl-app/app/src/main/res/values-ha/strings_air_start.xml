@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Mataki %1$d cikin %2$d</string>
     <string name="air_first_name_title">Da wane suna za mu kira ku</string>
+    <string name="air_first_new_profile">Sabon bayanan martaba</string>
     <string name="air_first_name_body">Mutanen da kuka ƙara ne kaɗai za su ga wannan suna.</string>
     <string name="air_first_name_placeholder">Suna</string>
     <string name="air_first_name_first">Ku fara rubuta suna.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Ba a ƙirƙiri bayanan martaba ba. Ku sake gwadawa.</string>
     <string name="air_first_id_title">ID ɗinku ya shirya</string>
     <string name="air_first_id_body">Ku aika ID ɗinku ga mutanen da kuke son rubuta musu, ko ku nuna musu QR code.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Ku liƙa mahaɗin da aka aiko muku: zai buɗe da zarar kun shiga.</string>
     <string name="air_first_share">Raba</string>
     <string name="air_first_add_person">Ƙara mutum na farko</string>
     <string name="air_field_show_password">Nuna kalmar sirri</string>

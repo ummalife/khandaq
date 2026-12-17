@@ -101,6 +101,20 @@ accepts font files only.
 
 ---
 
+## Icons (all clients)
+
+| Component | License | Copies |
+|-----------|---------|--------|
+| Lucide 1.93.0 (Copyright (c) 2026 Lucide Icons and Contributors), the icon set of the design kit v2 | ISC | `design/system/icons/lucide/*.svg` (183, unchanged), made into Android `app/src/main/res/drawable/kq_ic_*.xml` by `design/system/build.py` with `tools/icons/kit_icons.py` |
+| The Lucide icons derived from Feather (Copyright (c) 2013-present Cole Bemis), listed in the licence file | MIT | among the copies above |
+
+The license texts, with the list of the icons derived from Feather, ship next to the sources in
+`design/system/icons/lucide/LICENSE.txt`, and the Android app shows them in Settings > About > Licenses
+(`app/src/main/assets/licenses.txt`). Each source SVG keeps its `@license` comment, and each generated
+drawable names Lucide and its license in its header.
+
+---
+
 ## Flags (the site)
 
 | Component | License | Copies |

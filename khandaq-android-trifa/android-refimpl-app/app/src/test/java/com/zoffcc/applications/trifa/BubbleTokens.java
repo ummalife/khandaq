@@ -5,6 +5,7 @@ import android.content.ContextWrapper;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.content.res.XmlResourceParser;
+import android.util.TypedValue;
 
 import org.khandaq.messenger.R;
 
@@ -26,6 +27,9 @@ import java.util.regex.Pattern;
 final class BubbleTokens
 {
     private static final Pattern VALUE = Pattern.compile("<(?:dimen|color|integer) name=\"([^\"]+)\">([^<]+)</");
+    /** A ratio of the tokens (tokens.json ratio): a float dimension, as build.py writes it. */
+    private static final Pattern FLOAT = Pattern.compile(
+            "<item name=\"([^\"]+)\" format=\"float\" type=\"dimen\">([^<]+)</item>");
 
     private BubbleTokens()
     {
@@ -38,6 +42,18 @@ final class BubbleTokens
     {
         final Map<String, String> values = new HashMap<>();
         final Matcher matcher = VALUE.matcher(read("src/main/res/" + name));
+        while (matcher.find())
+        {
+            values.put(matcher.group(1), matcher.group(2).trim());
+        }
+        return values;
+    }
+
+    /** The ratios of the tokens (kq_dimens.xml, float dimensions), by name. */
+    static Map<String, String> ratios()
+    {
+        final Map<String, String> values = new HashMap<>();
+        final Matcher matcher = FLOAT.matcher(read("src/main/res/values/kq_dimens.xml"));
         while (matcher.find())
         {
             values.put(matcher.group(1), matcher.group(2).trim());
@@ -138,6 +154,30 @@ final class BubbleTokens
             {
                 final String name = colorName(id);
                 return name == null ? super.getColor(id, theme) : BubbleTokens.color(name, false);
+            }
+
+            @Override
+            public void getValue(final int id, final TypedValue outValue, final boolean resolveRefs)
+            {
+                final String name = name(R.dimen.class, id);
+                final String ratio = name == null ? null : ratios().get(name);
+                if (ratio == null)
+                {
+                    super.getValue(id, outValue, resolveRefs);
+                    return;
+                }
+                // A ratio (AirTileView's corners): read by ResourcesCompat.getFloat.
+                outValue.type = TypedValue.TYPE_FLOAT;
+                outValue.data = Float.floatToIntBits(Float.parseFloat(ratio));
+            }
+
+            @Override
+            public float getFloat(final int id)
+            {
+                // Android 10 and later: ResourcesCompat.getFloat reads here, not through getValue.
+                final String name = name(R.dimen.class, id);
+                final String ratio = name == null ? null : ratios().get(name);
+                return ratio == null ? super.getFloat(id) : Float.parseFloat(ratio);
             }
 
             @Override

@@ -22,7 +22,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/kqSurface"
-        android:minHeight="?attr/actionBarSize"
+        android:minHeight="@dimen/kq_size_bar_android"
         app:contentInsetStartWithNavigation="0dp"
         app:popupTheme="@style/KhandaqPopupOverlay"
         app:theme="@style/ThemeOverlay.KQ.Air.ChatBar">
@@ -31,7 +31,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:minHeight="?attr/actionBarSize"
+            android:minHeight="@dimen/kq_size_bar_android"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -78,12 +78,13 @@
                         android:layout_height="@dimen/air_header_tile" />
 
                     <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9 rule 3): the chat's auto-delete timer is on.
-                         What a screen reader says of it goes with the name (AirChatPanel.bindHeader). -->
+                         What a screen reader says of it goes with the name (AirChatPanel.bindHeader). At the top end
+                         corner since the redesign v2: the bottom end one is the presence dot's (PRS-01). -->
                     <ImageView
                         android:id="@+id/air_chat_autodelete"
                         android:layout_width="@dimen/kq_size_icon_small"
                         android:layout_height="@dimen/kq_size_icon_small"
-                        android:layout_gravity="bottom|end"
+                        android:layout_gravity="top|end"
                         android:background="@drawable/air_bg_header_timer"
                         android:importantForAccessibility="no"
                         android:padding="@dimen/kq_space_2"
@@ -95,7 +96,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginStart="@dimen/kq_space_8"
+                    android:layout_marginStart="@dimen/kq_space_10"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -116,20 +117,11 @@
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Heading"
                             android:textColor="?attr/kqInk" />
-
-                        <ImageView
-                            android:id="@+id/air_chat_chevron"
-                            android:layout_width="@dimen/kq_size_icon_small"
-                            android:layout_height="@dimen/kq_size_icon_small"
-                            android:layout_marginStart="@dimen/kq_space_4"
-                            android:contentDescription="@null"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/kq_ic_chevron_down"
-                            app:tint="?attr/kqInk3" />
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, MSG-22): the person's presence, the one place it is said
-                         ("online", "typing", "offline for 25 minutes"); the title reads it with the name. -->
+                         ("online", "typing", "offline for 25 minutes"); the title reads it with the name. Redesign
+                         v2: 12 in ink-2, "online" in live (AirChatPanel.bindHeader). -->
                     <TextView
                         android:id="@+id/ml_presence_status"
                         android:layout_width="match_parent"
@@ -140,25 +132,14 @@
                         android:maxLines="1"
                         android:text=""
                         android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="?attr/kqInk3"
+                        android:textAppearance="@style/TextAppearance.KQ.Time"
+                        android:textColor="?attr/kqInk2"
                         android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- As on iOS: search, video and call are icons in the header, the call at the trailing edge.
-                 Below 400dp the video call moves to the overflow so the name keeps about ten characters. -->
-            <ImageButton
-                android:id="@+id/ml_search_icon"
-                android:layout_width="@dimen/kq_size_target_android"
-                android:layout_height="@dimen/kq_size_target_android"
-                android:layout_gravity="center_vertical"
-                android:background="@drawable/air_bg_icon_button"
-                android:contentDescription="@string/chat_action_search"
-                android:scaleType="center"
-                android:src="@drawable/kq_ic_search"
-                app:tint="@color/air_icon_button_tint" />
-
+            <!-- KHANDAQ (redesign v2, W1): the kit's header: the call and the menu at the trailing edge; Search and the
+                 video call are in the menu, and a tap on the name opens the dossier (no chevron). -->
             <ImageButton
                 android:id="@+id/ml_video_icon"
                 android:layout_width="@dimen/kq_size_target_android"
@@ -186,15 +167,17 @@
                 android:src="@drawable/kq_ic_phone"
                 app:tint="@color/air_icon_button_tint" />
 
-            <!-- Search opens from its icon and fills the row while it is open. -->
-            <androidx.appcompat.widget.SearchView
+            <!-- Search opens from the menu and fills the row while it is open. -->
+            <!-- KHANDAQ (redesign v2, C03): the kit's search field (air_query_field, ChatSearchField): the glyph,
+                 the words, the X that empties them, and with no words the X that closes the search. -->
+            <include
                 android:id="@+id/search_view_messages"
+                layout="@layout/air_query_field"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:focusable="false"
-                android:visibility="gone"
-                app:iconifiedByDefault="false" />
+                android:layout_marginEnd="@dimen/kq_space_8"
+                android:visibility="gone" />
 
             <!-- The message filter runs from the overflow menu; the spinner keeps its selection logic. -->
             <com.zoffcc.applications.trifa.CustomSpinner
@@ -259,75 +242,90 @@
 
             <include layout="@layout/chat_reply_preview_bar" />
 
-            <!-- The "In transit" tray: what waits on this device while the person is offline. -->
+            <!-- The "In transit" tray: what waits on this device while the person is offline. KHANDAQ (redesign
+                 v2, queue): the kit's tray, 12 from the edges, radius 16 on transit-tray, clipped to it. -->
             <LinearLayout
                 android:id="@+id/air_tray"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/kq_space_12"
                 android:layout_marginEnd="@dimen/kq_space_12"
-                android:layout_marginBottom="@dimen/kq_space_10"
+                android:layout_marginBottom="@dimen/kq_space_12"
                 android:background="@drawable/air_bg_tray"
                 android:orientation="vertical"
-                android:paddingStart="@dimen/kq_space_12"
-                android:paddingTop="@dimen/kq_space_8"
-                android:paddingEnd="@dimen/kq_space_12"
-                android:paddingBottom="@dimen/kq_space_6"
+                android:paddingTop="@dimen/kq_space_2"
+                android:paddingBottom="@dimen/kq_space_2"
                 android:visibility="gone">
 
+                <!-- The heading, the one 48 toggle: the clock and the count, the reason after them (under them at
+                     large text, AirChatPanel), the chevron at the end; all in the colour of transit. -->
                 <LinearLayout
                     android:id="@+id/air_tray_head"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/air_bg_icon_button"
+                    android:background="@drawable/air_bg_row"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
-                    android:minHeight="@dimen/kq_size_control"
-                    android:orientation="horizontal">
+                    android:minHeight="@dimen/kq_size_target_android"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/kq_space_12"
+                    android:paddingTop="@dimen/kq_space_6"
+                    android:paddingEnd="@dimen/kq_space_12"
+                    android:paddingBottom="@dimen/kq_space_6">
 
                     <ImageView
                         android:id="@+id/air_tray_clock"
                         android:layout_width="@dimen/kq_size_icon_small"
                         android:layout_height="@dimen/kq_size_icon_small"
-                        android:layout_marginEnd="@dimen/kq_space_8"
+                        android:layout_marginEnd="@dimen/kq_space_4"
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/kq_ic_clock"
+                        android:src="@drawable/kq_ic_clock_3"
                         app:tint="?attr/kqTransit" />
 
-                    <TextView
-                        android:id="@+id/air_tray_title"
+                    <LinearLayout
+                        android:id="@+id/air_tray_words"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:ellipsize="end"
-                        android:fontFeatureSettings="tnum"
-                        android:importantForAccessibility="no"
-                        android:maxLines="1"
-                        android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Label"
-                        android:textColor="?attr/kqTransit" />
+                        android:baselineAligned="true"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/air_tray_title"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:textAlignment="viewStart"
+                            android:textAppearance="@style/TextAppearance.KQ.Tray.Title"
+                            android:textColor="?attr/kqTransit" />
+
+                        <TextView
+                            android:id="@+id/air_tray_detail"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/kq_space_8"
+                            android:layout_weight="1"
+                            android:importantForAccessibility="no"
+                            android:textAlignment="viewStart"
+                            android:textAppearance="@style/TextAppearance.KQ.Caption"
+                            android:textColor="?attr/kqTransit"
+                            android:visibility="gone" />
+                    </LinearLayout>
 
                     <ImageView
                         android:id="@+id/air_tray_chevron"
                         android:layout_width="@dimen/kq_size_icon_small"
                         android:layout_height="@dimen/kq_size_icon_small"
+                        android:layout_marginStart="@dimen/kq_space_8"
                         android:contentDescription="@null"
                         android:importantForAccessibility="no"
                         android:src="@drawable/kq_ic_chevron_down"
-                        app:tint="?attr/kqInk3" />
+                        app:tint="?attr/kqTransit" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/air_tray_detail"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="@dimen/kq_space_4"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
-                    android:textColor="?attr/kqInk2"
-                    android:visibility="gone" />
 
                 <com.zoffcc.applications.trifa.AirCappedScrollView
                     android:id="@+id/air_tray_scroll"
@@ -344,16 +342,22 @@
                 </com.zoffcc.applications.trifa.AirCappedScrollView>
             </LinearLayout>
 
-            <!-- The buttons are 48dp touch targets whose plates (air_bg_composer_button, the send plate) are
-                 as tall as the 40dp field; the field's 4dp margins line it up with those plates. -->
+            <!-- KHANDAQ (redesign v2, C04): Cancel and Lock over the recording bar, outside the composer. -->
+            <include layout="@layout/chat_voice_recording_hints" />
+
+            <!-- KHANDAQ (redesign v2, C04): the kit's composer, 10 in from the sides and the top, 2 over the hint:
+                 the paperclip, the write field 48 high (radius 20 on field-fill) with the emoji button inside at its
+                 end, and the microphone or send on the round plate of the action colour, 4 apart. Every button is
+                 its 48dp target, round. -->
             <FrameLayout
                 android:id="@+id/emoji_bar"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/air_bg_composer"
-                android:paddingStart="@dimen/kq_space_4"
-                android:paddingTop="@dimen/kq_space_4"
-                android:paddingEnd="@dimen/kq_space_4">
+                android:paddingStart="@dimen/kq_space_10"
+                android:paddingTop="@dimen/kq_space_10"
+                android:paddingEnd="@dimen/kq_space_10"
+                android:paddingBottom="@dimen/kq_space_2">
 
                 <!-- KHANDAQ (inbox #20, 27.11): not baseline-aligned. None of the row's views has a baseline, and
                      to look for one the row measured the input field a second time at the width its text wants:
@@ -370,29 +374,31 @@
                         android:id="@+id/ml_button_01"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
+                        android:layout_marginEnd="@dimen/kq_space_4"
                         android:background="@drawable/air_bg_composer_button"
                         android:clickable="true"
                         android:contentDescription="@string/air_compose_attach"
                         android:scaleType="center"
-                        android:src="@drawable/kq_ic_plus"
+                        android:src="@drawable/kq_ic_paperclip"
                         app:tint="@color/air_icon_button_tint" />
 
-                    <FrameLayout
+                    <LinearLayout
                         android:id="@+id/air_compose_field"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/kq_space_4"
-                        android:layout_marginBottom="@dimen/kq_space_4"
                         android:layout_weight="1"
                         android:addStatesFromChildren="true"
-                        android:background="@drawable/air_bg_field"
-                        android:minHeight="@dimen/kq_size_field">
+                        android:background="@drawable/air_bg_composer_field"
+                        android:baselineAligned="false"
+                        android:gravity="center_vertical"
+                        android:minHeight="@dimen/kq_size_target_android"
+                        android:orientation="horizontal">
 
                         <com.vanniktech.emoji.EmojiEditText
                             android:id="@+id/ml_new_message"
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center_vertical"
+                            android:layout_weight="1"
                             android:background="@android:color/transparent"
                             android:backgroundTint="@null"
                             android:cursorVisible="true"
@@ -402,38 +408,39 @@
                             android:inputType="textCapSentences|textMultiLine"
                             android:maxLines="5"
                             android:paddingStart="@dimen/kq_space_12"
-                            android:paddingTop="@dimen/kq_space_8"
-                            android:paddingEnd="@dimen/kq_space_12"
-                            android:paddingBottom="@dimen/kq_space_8"
+                            android:paddingTop="@dimen/kq_space_12"
+                            android:paddingEnd="0dp"
+                            android:paddingBottom="@dimen/kq_space_12"
                             android:includeFontPadding="false"
-                            android:minHeight="@dimen/kq_size_field"
+                            android:minHeight="@dimen/kq_size_target_android"
                             android:singleLine="false"
                             android:text=""
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Body"
                             android:textColor="?attr/kqInk"
                             android:textColorHint="?attr/kqInk3" />
-                    </FrameLayout>
 
-                    <ImageButton
-                        android:id="@+id/insert_emoji"
-                        android:layout_width="@dimen/kq_size_target_android"
-                        android:layout_height="@dimen/kq_size_target_android"
-                        android:background="@drawable/air_bg_composer_button"
-                        android:scaleType="center"
-                        app:srcCompat="@drawable/i_emoji_google_category_people"
-                        app:tint="@color/air_icon_button_tint"
-                        tools:ignore="ContentDescription" />
+                        <ImageButton
+                            android:id="@+id/insert_emoji"
+                            android:layout_width="@dimen/kq_size_target_android"
+                            android:layout_height="@dimen/kq_size_target_android"
+                            android:background="@drawable/air_bg_composer_button"
+                            android:scaleType="center"
+                            app:srcCompat="@drawable/kq_ic_smile"
+                            app:tint="@color/air_icon_button_tint"
+                            tools:ignore="ContentDescription" />
+                    </LinearLayout>
 
                     <ImageButton
                         android:id="@+id/ml_button_recaudio"
                         android:layout_width="@dimen/kq_size_target_android"
                         android:layout_height="@dimen/kq_size_target_android"
-                        android:background="@drawable/air_bg_composer_button"
+                        android:layout_marginStart="@dimen/kq_space_4"
+                        android:background="@drawable/air_bg_accent_round"
                         android:contentDescription="@string/circle_record_voice"
                         android:scaleType="center"
                         android:src="@drawable/kq_ic_mic"
-                        app:tint="?attr/kqInk2" />
+                        app:tint="?attr/kqOnAccent" />
                 </LinearLayout>
 
                 <include layout="@layout/chat_voice_recording_bar" />
@@ -488,17 +495,5 @@
             <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
             <include layout="@layout/chat_search_steps" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/air_dossier_scrim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="?attr/kqScrim"
-            android:clickable="true"
-            android:contentDescription="@string/air_dossier_close_hint"
-            android:focusable="false"
-            android:visibility="gone" />
-
-        <include layout="@layout/air_dossier" />
     </FrameLayout>
 </LinearLayout>

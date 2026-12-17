@@ -109,6 +109,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -659,6 +660,26 @@ public class MainActivity extends KqActivity
     // fragments: they still receive every toxcore change, and each change tells Air to refresh.
     private AirFragment airFragment = null;
     private int currentMainTab = R.id.main_screen_air;
+    /**
+     * KHANDAQ (redesign v2, W7): the tab My profile was opened from, where its Back and up arrow go back to
+     * (AirTabs.backFromProfile); null for none. It went to Chats from Settings too.
+     */
+    @Nullable
+    private AirTabs.Tab profileOpenedFrom = null;
+    /** The name the tab My profile was opened from is kept by across a rebuild of the activity. */
+    static final String STATE_PROFILE_FROM = "air_profile_from";
+    /**
+     * KHANDAQ (redesign v2, the owner's decision of 16.12.2026): the bottom tabs, the page of each tab that has one
+     * (AirTabs.create; Chats is Air, Settings the Settings fragment), and the page last told it is on screen, so each
+     * page hears AirTabPage.onTabShown and onTabHidden in turn.
+     */
+    private AirTabBar airTabBar = null;
+    private final EnumMap<AirTabs.Tab, androidx.fragment.app.Fragment> tabPages = new EnumMap<>(AirTabs.Tab.class);
+    @Nullable
+    private AirTabPage pageOnScreen = null;
+    /** Whether the keyboard is up: the tab bar steps out of its way. */
+    private boolean keyboardShown = false;
+    static final String STATE_MAIN_TAB = "air_main_tab";
     /**
      * KHANDAQ (0.2.56): Back on the main screen. Android 16 does not call onBackPressed for an app that
      * targets it, so Back goes through the dispatcher; this is on only while there is something to step
@@ -3092,7 +3113,7 @@ public class MainActivity extends KqActivity
                 {
                     break;
                 }
-                switchMainTab(R.id.main_screen_air);
+                switchMainTab(upFrom(currentMainTab));
                 break;
             case R.id.item_addfriend:
                 open_add_friend(null);
@@ -3883,6 +3904,8 @@ public class MainActivity extends KqActivity
     {
         HelperGeneric.logI(TAG, "onPause");
         main_activity_resumed = false;
+        // KHANDAQ (redesign v2): the page on screen hears the host left the foreground.
+        tellTabPages();
         super.onPause();
     }
 
@@ -3911,6 +3934,8 @@ public class MainActivity extends KqActivity
         refreshFriendListFragmentReferences();
         // A filter Air restored with its state did not pass through applyFilter.
         updateMainBackCallback();
+        // KHANDAQ (redesign v2): the page on screen hears the host is in the foreground again.
+        tellTabPages();
         ProfileTabConnectionIndicator.updateAsync();
         MainHeaderBrandingHelper.update(this);
         // Read before Air resumes and takes it: Add the first person puts the command line in focus.
@@ -4541,18 +4566,30 @@ public class MainActivity extends KqActivity
     /** True when Back was used here (see mainBackCallback). */
     private boolean handleMainBack()
     {
-        if (currentMainTab == R.id.bottom_nav_settings && settingsFragment != null && settingsFragment.handleBackPress())
+        // KHANDAQ (redesign v2): the page of the tab on screen steps back first (a section of Settings to its list,
+        // a search to close: AirTabPage.onTabBack).
+        final AirTabPage page = currentMainTab == R.id.main_screen_air ? null : tabPage(currentMainTab);
+        if (page != null && page.onTabBack())
         {
             return true;
         }
-        // KHANDAQ (redesign, Air): Back from settings or the profile returns to Air; on Air it first
-        // ends a search or a filter, the way Cancel does.
+        // KHANDAQ (redesign, Air): Back from another tab returns to Air; on Air it first ends a search or a filter, the
+        // way Cancel does. KHANDAQ (redesign v2, W7): Back from My profile returns to the tab it was opened from.
         if (airFragment != null && currentMainTab != R.id.main_screen_air)
         {
-            switchMainTab(R.id.main_screen_air);
+            switchMainTab(upFrom(currentMainTab));
             return true;
         }
         return airFragment != null && airFragment.isVisible() && airFragment.handleBackPress();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W7): where Back and the up arrow go from {@code tabId}: from My profile the tab it was opened
+     * from (AirTabs.backFromProfile), from any other tab Air.
+     */
+    private int upFrom(final int tabId)
+    {
+        return tabId == R.id.bottom_nav_profile ? AirTabs.backFromProfile(profileOpenedFrom) : R.id.main_screen_air;
     }
 
     /** On whenever handleMainBack has something to do; called when the tab or Air's search or filter changes. */
@@ -10707,11 +10744,6 @@ public class MainActivity extends KqActivity
         AirNewGroupActivity.open(this, false);
     }
 
-    void open_settings_screen()
-    {
-        switchMainTab(R.id.bottom_nav_settings);
-    }
-
     /** KHANDAQ (redesign, E15): New group, with "By invitation only" chosen. */
     public void show_create_private_group(@Nullable View view)
     {
@@ -10727,6 +10759,11 @@ public class MainActivity extends KqActivity
                 return;
             }
 
+            // KHANDAQ (redesign v2, W7): Back comes back to the tab it is opened from.
+            if (currentMainTab != R.id.bottom_nav_profile)
+            {
+                profileOpenedFrom = AirTabs.Tab.ofId(currentMainTab);
+            }
             switchMainTab(R.id.bottom_nav_profile);
         }
         catch (Exception e)
@@ -10796,7 +10833,7 @@ public class MainActivity extends KqActivity
             profileFragment = new ProfileTabFragment();
             airFragment = new AirFragment();
 
-            getSupportFragmentManager().beginTransaction()
+            final FragmentTransaction screens = getSupportFragmentManager().beginTransaction()
                     .add(R.id.main_fragment_container, contactsFragment, "tab_contacts")
                     .add(R.id.main_fragment_container, chatsFragment, "tab_chats")
                     .add(R.id.main_fragment_container, settingsFragment, "tab_settings")
@@ -10805,12 +10842,13 @@ public class MainActivity extends KqActivity
                     .hide(contactsFragment)
                     .hide(chatsFragment)
                     .hide(settingsFragment)
-                    .hide(profileFragment)
-                    // KHANDAQ: onCreateContinue() may run from the async DB-init callback AFTER the
-                    // activity already saved its state (e.g. screen locked during startup), where a
-                    // plain commit() throws "Can not perform this action after onSaveInstanceState".
-                    // This is the initial tab setup (no back stack), so allowing state loss is safe.
-                    .commitAllowingStateLoss();
+                    .hide(profileFragment);
+            addTabPages(screens, false);
+            // KHANDAQ: onCreateContinue() may run from the async DB-init callback AFTER the
+            // activity already saved its state (e.g. screen locked during startup), where a
+            // plain commit() throws "Can not perform this action after onSaveInstanceState".
+            // This is the initial tab setup (no back stack), so allowing state loss is safe.
+            screens.commitAllowingStateLoss();
             bindChatFilterPagerListener();
         }
         else
@@ -10820,14 +10858,20 @@ public class MainActivity extends KqActivity
             settingsFragment = (SettingsTabFragment) getSupportFragmentManager().findFragmentByTag("tab_settings");
             profileFragment = (ProfileTabFragment) getSupportFragmentManager().findFragmentByTag("tab_profile");
             airFragment = (AirFragment) getSupportFragmentManager().findFragmentByTag("tab_air");
+            final FragmentTransaction screens = getSupportFragmentManager().beginTransaction();
             if (airFragment == null)
             {
                 airFragment = new AirFragment();
-                getSupportFragmentManager().beginTransaction()
-                        .add(R.id.main_fragment_container, airFragment, "tab_air")
-                        .commitAllowingStateLoss();
+                screens.add(R.id.main_fragment_container, airFragment, "tab_air");
             }
-            currentMainTab = savedInstanceState.getInt("current_main_tab", R.id.main_screen_air);
+            addTabPages(screens, true);
+            screens.commitAllowingStateLoss();
+            // KHANDAQ (redesign v2): the tab kept by its name; a state without one (My profile, an older build) by
+            // the screen's id, as before.
+            final AirTabs.Tab kept = AirTabs.Tab.named(savedInstanceState.getString(STATE_MAIN_TAB));
+            currentMainTab = kept != null ? kept.id
+                                          : savedInstanceState.getInt("current_main_tab", R.id.main_screen_air);
+            profileOpenedFrom = AirTabs.Tab.named(savedInstanceState.getString(STATE_PROFILE_FROM));
             bindChatFilterPagerListener();
         }
 
@@ -10835,9 +10879,9 @@ public class MainActivity extends KqActivity
             switchMainTab(item.getItemId());
             return true;
         });
-        // KHANDAQ (redesign, Air): no tab bar. Air is the main screen; settings and the profile open from
-        // its header and come back with the up arrow or Back.
+        // KHANDAQ (redesign, Air): the old tab bar stays gone; the bottom tabs of the redesign v2 are AirTabBar's.
         bottomNavigationView.setVisibility(View.GONE);
+        setUpTabBar();
 
         if (savedInstanceState == null && getIntent() != null
             && getIntent().getBooleanExtra(EXTRA_OPEN_SETTINGS, false))
@@ -11026,10 +11070,12 @@ public class MainActivity extends KqActivity
             return;
         }
 
-        // KHANDAQ (redesign, Air): chats and contacts are one list now. Settings and the profile are the only
-        // other screens; anything else (the old tabs, a state saved by an older build) lands on Air.
-        final int tabId = (requestedTabId == R.id.bottom_nav_settings || requestedTabId == R.id.bottom_nav_profile)
-                          ? requestedTabId : R.id.main_screen_air;
+        // KHANDAQ (redesign, Air): chats and contacts are one list now. The tabs whose page is there (AirTabs) and
+        // the profile are the other screens; anything else (the old tabs, a tab whose page this build has not, a
+        // state saved by an older build) lands on Air.
+        final AirTabs.Tab asked = AirTabs.Tab.ofId(requestedTabId);
+        final int tabId = requestedTabId == R.id.bottom_nav_profile
+                          || (asked != null && tabPages.get(asked) != null) ? requestedTabId : R.id.main_screen_air;
         currentMainTab = tabId;
         final FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         transaction.hide(contactsFragment);
@@ -11037,10 +11083,21 @@ public class MainActivity extends KqActivity
         transaction.hide(settingsFragment);
         transaction.hide(profileFragment);
         transaction.hide(airFragment);
+        for (final Map.Entry<AirTabs.Tab, androidx.fragment.app.Fragment> page : tabPages.entrySet())
+        {
+            if (page.getValue() != airFragment && page.getValue() != settingsFragment)
+            {
+                transaction.hide(page.getValue());
+            }
+        }
 
         if (tabId == R.id.main_screen_air)
         {
             transaction.show(airFragment);
+        }
+        else if (tabId == R.id.air_tab_contacts || tabId == R.id.air_tab_calls)
+        {
+            transaction.show(tabPages.get(asked));
         }
         else if (tabId == R.id.bottom_nav_contacts)
         {
@@ -11061,6 +11118,8 @@ public class MainActivity extends KqActivity
             transaction.show(profileFragment);
         }
 
+        // KHANDAQ (redesign v2): the pages hear the switch once it is done, their views shown or hidden.
+        transaction.runOnCommit(this::tellTabPages);
         // KHANDAQ: tab switches (incl. the initial one during async startup) must survive a
         // state-saved activity — show/hide of tabs has no back stack, so state loss is safe.
         transaction.commitAllowingStateLoss();
@@ -11068,11 +11127,193 @@ public class MainActivity extends KqActivity
         updateMainBackCallback();
     }
 
+    /**
+     * KHANDAQ (redesign v2): the pages of the tabs besides Chats and Settings (AirTabs.create), each added once and
+     * hidden in {@code transaction}; after a rebuild the FragmentManager gives them back by their tags, and a page
+     * that came with this build since is added.
+     */
+    private void addTabPages(@NonNull final FragmentTransaction transaction, final boolean restoring)
+    {
+        tabPages.clear();
+        if (airFragment != null)
+        {
+            tabPages.put(AirTabs.Tab.CHATS, airFragment);
+        }
+        if (settingsFragment != null)
+        {
+            tabPages.put(AirTabs.Tab.SETTINGS, settingsFragment);
+        }
+        for (final AirTabs.Tab tab : AirTabs.Tab.values())
+        {
+            if (tab == AirTabs.Tab.CHATS || tab == AirTabs.Tab.SETTINGS)
+            {
+                continue;
+            }
+            androidx.fragment.app.Fragment page = restoring ? getSupportFragmentManager().findFragmentByTag(tab.tag)
+                                                            : null;
+            if (page == null)
+            {
+                page = AirTabs.create(tab);
+                if (page == null)
+                {
+                    continue;
+                }
+                transaction.add(R.id.main_fragment_container, page, tab.tag).hide(page);
+            }
+            tabPages.put(tab, page);
+        }
+    }
+
+    /** KHANDAQ (redesign v2): the bar with the tabs that have a page, in their order; a tap switches or reselects. */
+    private void setUpTabBar()
+    {
+        airTabBar = findViewById(R.id.air_tab_bar);
+        if (airTabBar == null)
+        {
+            return;
+        }
+        final List<AirTabs.Tab> shown = new ArrayList<>(tabPages.keySet());
+        airTabBar.setTabs(shown);
+        airTabBar.setListener(this::onTabChosen);
+        // The keyboard up (a search of a page): the bar steps out of its way, as it does not belong over it.
+        airTabBar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            final androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(
+                    airTabBar);
+            final boolean keyboard = insets != null && insets.isVisible(
+                    androidx.core.view.WindowInsetsCompat.Type.ime());
+            if (keyboard != keyboardShown)
+            {
+                keyboardShown = keyboard;
+                showTabBar(currentMainTab);
+            }
+        });
+    }
+
+    /** KHANDAQ (redesign v2): a tab tapped: its page, or, for the tab on screen, back to the page's start. */
+    private void onTabChosen(@NonNull final AirTabs.Tab tab)
+    {
+        if (tab.id == currentMainTab)
+        {
+            final AirTabPage page = tabPage(currentMainTab);
+            if (page != null)
+            {
+                page.onTabReselected();
+            }
+            return;
+        }
+        switchMainTab(tab.id);
+    }
+
+    /** The page of the tab of that main-screen id, null for a screen that is no tab or a page that is no AirTabPage. */
+    @Nullable
+    private AirTabPage tabPage(final int tabId)
+    {
+        final AirTabs.Tab tab = AirTabs.Tab.ofId(tabId);
+        final androidx.fragment.app.Fragment page = tab == null ? null : tabPages.get(tab);
+        return page instanceof AirTabPage ? (AirTabPage) page : null;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): tells the pages what is on screen: the page of the current tab while the activity is in
+     * the foreground and its view shows, none otherwise; the one before hears it is hidden first.
+     */
+    private void tellTabPages()
+    {
+        AirTabPage now = main_activity_resumed ? tabPage(currentMainTab) : null;
+        if (now != null)
+        {
+            final androidx.fragment.app.Fragment page = (androidx.fragment.app.Fragment) now;
+            if (!page.isAdded() || page.isHidden() || page.getView() == null)
+            {
+                // Not shown yet: the switch that shows it tells it once it is done.
+                now = null;
+            }
+        }
+        if (now == pageOnScreen)
+        {
+            return;
+        }
+        final AirTabPage before = pageOnScreen;
+        pageOnScreen = now;
+        if (before != null)
+        {
+            before.onTabHidden();
+        }
+        if (now != null)
+        {
+            now.onTabShown();
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the tab bar shows over the pages of the tabs, not over My profile or a section of
+     * Settings (screens of their own, with an up arrow, as the kit's subpages have no tabs) and not over the
+     * keyboard; the navigation bar under it takes its ground.
+     */
+    private void showTabBar(final int tabId)
+    {
+        final AirTabs.Tab tab = AirTabs.Tab.ofId(tabId);
+        final boolean section = tabId == R.id.bottom_nav_settings && settingsFragment != null
+                                && settingsFragment.shownSection() != null;
+        final boolean shown = airTabBar != null && tab != null && tabPages.get(tab) != null && !section
+                              && !keyboardShown;
+        if (airTabBar != null)
+        {
+            airTabBar.setSelected(tab);
+            airTabBar.setVisibility(shown ? View.VISIBLE : View.GONE);
+        }
+        if (getSupportActionBar() != null)
+        {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(tabId == R.id.bottom_nav_profile || section);
+        }
+        final android.view.Window window = getWindow();
+        if (shown && window != null)
+        {
+            window.setNavigationBarColor(AirUi.color(this, R.color.kq_field_fill));
+        }
+    }
+
+    /** KHANDAQ (redesign v2): a section of Settings opened or closed: the up arrow and the tab bar follow. */
+    void onSettingsSectionChanged()
+    {
+        if (currentMainTab == R.id.bottom_nav_settings)
+        {
+            applyMainSystemBars(false);
+            showTabBar(currentMainTab);
+            updateMainBackCallback();
+            showMainBarAction(currentMainTab);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C11): the action of the header as a glyph, which only the open section of Settings asks
+     * for (SettingsTabFragment.barAction: the reset of Appearance); every other tab has none.
+     */
+    private void showMainBarAction(final int tabId)
+    {
+        final Toolbar toolbar = findViewById(R.id.toolbar);
+        if (toolbar == null)
+        {
+            return;
+        }
+        final AirScreenKit.BarAction action = tabId == R.id.bottom_nav_settings && settingsFragment != null
+                                              ? settingsFragment.barAction() : null;
+        if (action == null)
+        {
+            AirScreenKit.dropBarIcon(toolbar);
+        }
+        else
+        {
+            AirScreenKit.putBarIcon(toolbar, action);
+        }
+    }
+
     private void updateMainToolbarForTab(final int tabId)
     {
         // KHANDAQ (redesign, Air): Air draws its own header, so the toolbar shows only over settings and
-        // the profile, with an up arrow back to Air.
-        final boolean air = tabId == R.id.main_screen_air;
+        // the profile; the pages of Contacts and Calls draw their own top bars as well (AirTabPage).
+        final boolean air = tabId == R.id.main_screen_air || tabId == R.id.air_tab_contacts
+                            || tabId == R.id.air_tab_calls;
         final View header = findViewById(R.id.main_header_container);
         if (header != null)
         {
@@ -11088,10 +11329,12 @@ public class MainActivity extends KqActivity
         }
         if (getSupportActionBar() != null)
         {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(!air);
             apply_main_header_icon_tint(findViewById(R.id.toolbar));
         }
         applyMainSystemBars(air);
+        // KHANDAQ (redesign v2): the up arrow only over My profile and a section of Settings; the tabs elsewhere.
+        showTabBar(tabId);
+        showMainBarAction(tabId);
 
         // KHANDAQ: header title = current tab name (Figma). The connection state is said in words on Air,
         // on the Network screen and in the Connection row of Settings, not in this header.
@@ -11110,6 +11353,10 @@ public class MainActivity extends KqActivity
             // KHANDAQ (redesign, E17; task 20, F4): the profile tab is My profile, titled as on iOS and the
             // desktop; the "you" block that opens it keeps "You".
             tabTitleRes = R.string.air_you_page_title;
+        }
+        else if (AirTabs.Tab.ofId(tabId) != null)
+        {
+            tabTitleRes = AirTabs.Tab.ofId(tabId).label;
         }
         else
         {
@@ -11216,6 +11463,17 @@ public class MainActivity extends KqActivity
     {
         super.onSaveInstanceState(outState);
         outState.putInt("current_main_tab", currentMainTab);
+        // KHANDAQ (redesign v2): the tab by its name too, which another build reads the same.
+        final AirTabs.Tab tab = AirTabs.Tab.ofId(currentMainTab);
+        if (tab != null)
+        {
+            outState.putString(STATE_MAIN_TAB, tab.key);
+        }
+        // KHANDAQ (redesign v2, W7): and the tab My profile goes back to.
+        if (profileOpenedFrom != null)
+        {
+            outState.putString(STATE_PROFILE_FROM, profileOpenedFrom.key);
+        }
     }
 
     static void update_main_profile_bar()

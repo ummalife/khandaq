@@ -20,13 +20,17 @@ public class NotificationSwitchRowsTest
     public void the_plate_holds_notify_then_message_text_then_sound()
     {
         final String settings = java("SettingsTabFragment.java");
-        assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);"));
+        // KHANDAQ (redesign v2, C11): Allow and Notify on the first card, the levels inline under their heading, the
+        // sounds on the next card.
+        assertTrue(settings.contains("notificationsPlate = AirScreenKit.plateOf(context, allow, notify);"));
+        assertTrue(settings.contains("getString(R.string.air_settings_notify_level_note), preview); "
+                                     + "AirScreenKit.addSection(sectionTop, null, null, "
+                                     + "AirScreenKit.plateOf(context, sound, busySound));"));
         // KHANDAQ (10.12.2026): Allow notifications first, shown only while Android does not show them
         // (NotificationPermissionTest).
         final int notify = settings.indexOf("new AirSettingRow(context, getString(R.string.air_settings_notify), false);");
         // KHANDAQ (task 18, A6): Notification content stands where Show message text stood.
-        final int preview = settings.indexOf("final AirSettingRow preview = notificationLevelRow(context, prefs);");
+        final int preview = settings.indexOf("final View preview = notificationLevelChoices(context, prefs);");
         final int sound = settings.indexOf(
                 "new AirSettingRow(context, getString(R.string.air_settings_notification_sound), false);");
         assertTrue(notify > 0 && preview > notify && sound > preview);
@@ -45,7 +49,15 @@ public class NotificationSwitchRowsTest
                                      + "showMentionsOnlyEnabled(); });"));
         assertTrue(settings.contains("mentionsOnly.withSwitch(GroupAttention.mentionsOnly, (button, checked) -> "
                                      + "NotificationPreference.set(prefs, GroupAttention.PREF_MENTIONS_ONLY, checked));"));
-        assertTrue(settings.contains("NotificationPreference.setLevel(prefs, levels[which]);"));
+        // KHANDAQ (redesign v2, C11): the levels inline, each check row writes its level as the dialog's list did.
+        assertTrue(settings.contains("rows[i] = new AirSettingRow(context, getString(notificationLevelWord(levels[i])), "
+                                     + "false).asChoice(); "
+                                     + "rows[i].setChosen(levels[i] == MainActivity.PREF__notification_level);"));
+        assertTrue(settings.contains("rows[i].setOnClickListener(v -> { NotificationPreference.setLevel(prefs, level); "
+                                     + "for (int j = 0; j < levels.length; j++) { rows[j].setChosen(levels[j] == level); "
+                                     + "} showMentionsOnlyEnabled(); });"));
+        assertTrue(settings.contains("final int[] levels = {NotifyLevel.OFF, NotifyLevel.NO_TEXT, NotifyLevel.NO_SENDER, "
+                                     + "NotifyLevel.NORMAL};"));
         assertTrue(settings.contains("sound.withSwitch(MainActivity.PREF__notification_sound, (button, checked) -> "
                                      + "NotificationPreference.set(prefs, NotificationPreference.KEY_SOUND, checked));"));
     }

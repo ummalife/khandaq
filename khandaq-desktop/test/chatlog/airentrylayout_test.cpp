@@ -5030,7 +5030,7 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
             <= 1.0);
 
     // In both themes the two inks and every tone of a member read on the plate at AA, 4.5:1 and
-    // more, and so do the inks on what is chosen of a row.
+    // more, and what is chosen of a row reads on the ground it is painted on.
     const auto luminance = [](const QColor& color) {
         const auto channel = [](qreal value) {
             return value <= 0.03928 ? value / 12.92 : std::pow((value + 0.055) / 1.055, 2.4);
@@ -5047,10 +5047,71 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
         settings->setThemeMode(dark ? Settings::ThemeMode::Dark : Settings::ThemeMode::Light);
         AirStyle::instance().follow(*settings, style, nullptr);
         const QColor plate = AirStyle::instance().color(Color::ServicePlate);
-        for (const QColor& under : {plate, AirStyle::instance().color(Color::LineStrong)}) {
-            QVERIFY(contrast(AirStyle::instance().color(Color::Ink), under) >= 4.5);
-            QVERIFY(contrast(AirStyle::instance().color(Color::Ink2), under) >= 4.5);
-        }
+        QVERIFY(contrast(AirStyle::instance().color(Color::Ink), plate) >= 4.5);
+        QVERIFY(contrast(AirStyle::instance().color(Color::Ink2), plate) >= 4.5);
+        // What is chosen stands as a selection does (#102, the redesign v2): on the accent in its own
+        // ink while the row has the focus, else on the chosen ground of our bubble in the ink; never on
+        // line-strong, a border's colour. The row is painted at twice its size with all of it chosen:
+        // how much of it is the ground, and the inkiest pixel of what stands on that ground.
+        const QColor accent = AirStyle::instance().color(Color::Accent);
+        const QColor onAccent = AirStyle::instance().color(Color::OnAccent);
+        const QColor chosenGround = AirStyle::instance().color(Color::BubbleOwnSelected);
+        const QColor border = AirStyle::instance().color(Color::LineStrong);
+        const QColor inkOfTheme = AirStyle::instance().color(Color::Ink);
+        QVERIFY(contrast(onAccent, accent) >= 4.5);
+        QVERIFY(contrast(inkOfTheme, chosenGround) >= 4.5);
+        AirSystemLine chosen(rowOf(2)->getRow());
+        chosen.setWidth(400);
+        chosen.selectionTripleClick(QPointF());
+        QCOMPARE(chosen.getSelectedText(), chosen.getText());
+        struct Painted
+        {
+            int groundPixels = 0;
+            int borderPixels = 0;
+            QColor inkiest;
+        };
+        const auto paintedOn = [&chosen, &border](const QColor& ground) {
+            const qreal scale = 2;
+            const QRectF area = chosen.boundingRect();
+            QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale), QImage::Format_ARGB32);
+            image.setDevicePixelRatio(scale);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::TextAntialiasing);
+            painter.translate(-area.topLeft());
+            chosen.paint(&painter, nullptr, nullptr);
+            painter.end();
+            Painted painted;
+            int farthest = -1;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const QRgb pixel = image.pixel(x, y);
+                    painted.groundPixels += pixel == ground.rgb() ? 1 : 0;
+                    painted.borderPixels += pixel == border.rgb() ? 1 : 0;
+                    if (qAlpha(pixel) != 255) {
+                        continue;
+                    }
+                    const int distance = std::abs(qRed(pixel) - ground.red())
+                                         + std::abs(qGreen(pixel) - ground.green())
+                                         + std::abs(qBlue(pixel) - ground.blue());
+                    if (distance > farthest) {
+                        farthest = distance;
+                        painted.inkiest = QColor(pixel);
+                    }
+                }
+            }
+            return painted;
+        };
+        const Painted focused = paintedOn(accent);
+        QVERIFY(focused.groundPixels > 400);
+        QCOMPARE(focused.borderPixels, 0);
+        QVERIFY2(near(focused.inkiest, onAccent), qPrintable(focused.inkiest.name()));
+        chosen.selectionFocusChanged(false);
+        const Painted unfocused = paintedOn(chosenGround);
+        QVERIFY(unfocused.groundPixels > 400);
+        QCOMPARE(unfocused.borderPixels, 0);
+        QVERIFY2(near(unfocused.inkiest, inkOfTheme), qPrintable(unfocused.inkiest.name()));
+        QCOMPARE(paintedOn(accent).groundPixels, 0);
         for (int tone = 0; tone < AirTokens::toneCount; ++tone) {
             const qreal ratio = contrast(AirStyle::instance().tone(tone), plate);
             QVERIFY2(ratio >= 4.5, qPrintable(QStringLiteral("tone %1 at %2:1 in the %3 theme")

@@ -23,6 +23,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.media3.ui.PlayerView;
 
+import org.khandaq.messenger.R;
+
 /**
  * KHANDAQ (inbox #92): the photo or the video of a viewer follows a finger dragged up or down. Let go past
  * DISMISS_FRACTION of the height, or thrown faster than DISMISS_VELOCITY_DP the way it was dragged, it leaves the
@@ -106,7 +108,8 @@ public class MediaSwipeDismissLayout extends FrameLayout
 
     /**
      * Ties the layout to its viewer. The black behind the media is the background of the layout's parent, the
-     * screen's root, which lies under the system bars as well; it fades with bars, the top bar, as the media moves.
+     * screen's root, which lies under the system bars as well; it fades with bars, the top bar, and with the bottom bar
+     * of the viewer where it has one (redesign v2, C05 viewer), as the media moves.
      * The photo, shown and zoomed in, keeps the finger (it pans), and so does the seek bar of the player while its
      * controls show; the controls hide when a drag starts. The media thrown away closes the activity without an exit
      * animation: it has left already.
@@ -119,6 +122,7 @@ public class MediaSwipeDismissLayout extends FrameLayout
         final Drawable background = (parent instanceof View) ? ((View) parent).getBackground() : null;
         // A drawable from a resource shares its state with every other drawn from it: fade this one alone.
         final Drawable black = (background == null) ? null : background.mutate();
+        final View bottom = activity.findViewById(R.id.media_viewer_bottom_bar);
         layout.setListener(new Listener()
         {
             @Override
@@ -152,6 +156,10 @@ public class MediaSwipeDismissLayout extends FrameLayout
                 if (bars != null)
                 {
                     bars.setAlpha(backdropAlpha);
+                }
+                if (bottom != null)
+                {
+                    bottom.setAlpha(backdropAlpha);
                 }
             }
 

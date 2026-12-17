@@ -46,6 +46,13 @@ public class PdfViewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.PdfViewerActy";
 
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
+
     /** A page is drawn twice as wide as the screen, so that it stays sharp when zoomed. */
     private static final int RENDER_SCALE = 2;
     /** 16 MB for one page at most. */

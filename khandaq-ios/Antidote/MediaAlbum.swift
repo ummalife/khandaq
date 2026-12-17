@@ -193,30 +193,56 @@ enum MediaAlbum {
         return (2 * units * width + canvasWidth) / (2 * canvasWidth)
     }
 
-    /// The cells of `n` items drawn at `width`: each edge at `edge`, then every side that touches another cell inset by
-    /// 1, for a gap of 2. `mirrored`: for a language written from the right, x becomes 600 - x - w.
-    static func drawnCells(_ n: Int, width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
-        return draw(gridCells(n), width: width, mirrored: mirrored)
+    /// KHANDAQ (redesign v2, DESIGN-media-albums.md 4.1, "The gap on the phones"): how two cells that meet share the gap
+    /// between them: a cell's leading or top side gives up `lead`, its trailing or bottom side `trail` (the leading side
+    /// is the right one in a language written from the right).
+    struct Gap: Equatable {
+        let lead: Int
+        let trail: Int
+    }
+
+    /// The desktop's gap of 2, 1 on every side: the frozen vectors of section 7 are drawn with it.
+    static let desktopGap = Gap(lead: 1, trail: 1)
+
+    /// The phones' gap, the kit's media gap (KQSpacing.mediaGap, 3 points): a third of it, rounded, on the leading and
+    /// top sides and the rest on the trailing and bottom ones, 1 and 2, as Android shares its dp (7cca5be21).
+    static let phoneGap: Gap = {
+        let whole = Int(KQSpacing.mediaGap.rounded())
+        let lead = Int((Double(whole) / 3).rounded())
+        return Gap(lead: lead, trail: whole - lead)
+    }()
+
+    /// The cells of `n` items drawn at `width`: each edge at `edge`, then every side that touches another cell gives up
+    /// its share of `gap` (the phones' 3 by default, the desktop's 2 for its vectors). `mirrored`: for a language written
+    /// from the right, x becomes 600 - x - w and the leading side is the right one.
+    static func drawnCells(_ n: Int, width: Int, mirrored: Bool, gap: Gap = phoneGap) -> (cells: [Cell], height: Int) {
+        return draw(gridCells(n), width: width, mirrored: mirrored, gap: gap)
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of `n` items drawn at `width` by the shapes of their
     /// pictures once every one of them has its shape, as section 4.1 draws them while one has none.
-    static func drawnCells(_ n: Int, shapes: [Int?], width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
+    static func drawnCells(_ n: Int, shapes: [Int?], width: Int, mirrored: Bool,
+                           gap: Gap = phoneGap) -> (cells: [Cell], height: Int) {
         let known = shapes.compactMap { $0 }
         guard known.count == n, shapes.count == n else {
-            return drawnCells(n, width: width, mirrored: mirrored)
+            return drawnCells(n, width: width, mirrored: mirrored, gap: gap)
         }
-        return drawnShapedCells(known, width: width, mirrored: mirrored)
+        return drawnShapedCells(known, width: width, mirrored: mirrored, gap: gap)
     }
 
     /// KHANDAQ (task 14, DESIGN-media-albums.md 4.3): the cells of items with `shapes` drawn at `width`, as drawnCells
     /// draws the cells of section 4.1.
-    static func drawnShapedCells(_ shapes: [Int], width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
-        return draw(shapedCells(shapes), width: width, mirrored: mirrored)
+    static func drawnShapedCells(_ shapes: [Int], width: Int, mirrored: Bool,
+                                 gap: Gap = phoneGap) -> (cells: [Cell], height: Int) {
+        return draw(shapedCells(shapes), width: width, mirrored: mirrored, gap: gap)
     }
 
     /// The cells of `grid` drawn at `width` (drawnCells).
-    private static func draw(_ grid: (cells: [Cell], height: Int), width: Int, mirrored: Bool) -> (cells: [Cell], height: Int) {
+    private static func draw(_ grid: (cells: [Cell], height: Int), width: Int, mirrored: Bool,
+                             gap: Gap) -> (cells: [Cell], height: Int) {
+        // Mirrored, the leading side of a cell is its right one.
+        let onLeft = mirrored ? gap.trail : gap.lead
+        let onRight = mirrored ? gap.lead : gap.trail
         var out: [Cell] = []
         for cell in grid.cells {
             let x = mirrored ? canvasWidth - cell.x - cell.w : cell.x
@@ -224,17 +250,18 @@ enum MediaAlbum {
             var top = edge(cell.y, width: width)
             var right = edge(x + cell.w, width: width)
             var bottom = edge(cell.y + cell.h, width: width)
+            // A side that touches another cell gives up its share of the gap.
             if x > 0 {
-                left += 1
+                left += onLeft
             }
             if cell.y > 0 {
-                top += 1
+                top += gap.lead
             }
             if x + cell.w < canvasWidth {
-                right -= 1
+                right -= onRight
             }
             if cell.y + cell.h < grid.height {
-                bottom -= 1
+                bottom -= gap.trail
             }
             out.append(Cell(x: left, y: top, w: right - left, h: bottom - top))
         }

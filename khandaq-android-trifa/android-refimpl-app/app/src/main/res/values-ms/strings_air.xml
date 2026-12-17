@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profil saya</string>
     <string name="air_you_qr_title">Kod QR saya</string>
     <string name="air_you_qr_scan">Imbas untuk menambah saya</string>
+    <string name="air_you_qr_bigger">Besarkan</string>
     <string name="air_you_qr_opens">Membuka kod dalam skrin penuh</string>
     <string name="air_you_more">Lagi</string>
     <string name="air_you_edit_name">Sunting nama</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">tiada rangkaian: mesej menunggu</string>
     <string name="air_net_restricted">tiada sambungan melalui internet ini</string>
     <string name="air_filter_all">Semua</string>
+    <string name="air_filter_online">Dalam talian</string>
     <string name="air_filter_requests">Permintaan</string>
     <string name="air_filter_transit">Dalam perjalanan</string>
     <string name="air_section_live">Dalam talian sekarang</string>
@@ -99,6 +101,8 @@
     <string name="air_empty_no_transit_body">Mesej yang menunggu seseorang kembali dalam talian dikumpulkan di sini.</string>
     <string name="air_empty_no_favorites_title">Belum ada kegemaran</string>
     <string name="air_empty_no_favorites_body">Tandai sembang dalam menunya dan ia akan berada di sini.</string>
+    <string name="air_empty_no_online_title">Tiada sesiapa dalam talian</string>
+    <string name="air_empty_no_online_body">Kenalan dipaparkan di sini semasa mereka dalam talian.</string>
     <string name="air_empty_show_all">Tunjukkan semua sembang</string>
     <string name="air_request_declined">Permintaan ditolak</string>
     <string name="air_undo">Buat asal</string>
@@ -182,6 +186,8 @@
     <string name="air_dossier_rename">Namakan semula</string>
     <string name="air_dossier_rename_title">Nama panggilan</string>
     <string name="air_dossier_files_title">Fail</string>
+    <string name="air_dossier_page_title">Profil kenalan</string>
+    <string name="air_chat_call">Panggil</string>
     <string name="air_dossier_files">Lampiran</string>
     <string name="air_dossier_block">Sekat</string>
     <string name="air_dossier_block_title_format">Sekat %1$s?</string>
@@ -625,12 +631,16 @@
     <string name="air_chat_unpin">Nyahsemat</string>
     <string name="air_chat_pin_limit">Anda boleh menyemat sehingga %1$d sembang</string>
     <string name="air_row_pinned">disemat</string>
+    <string name="air_row_muted">disenyapkan</string>
+    <string name="air_search_close">Tutup</string>
     <string name="air_msg_menu_title">Tindakan mesej</string>
     <string name="air_msg_copy_text">Salin teks</string>
     <string name="air_msg_copy_link">Salin pautan</string>
     <string name="air_msg_copy_photo">Salin foto</string>
     <string name="air_msg_translate">Terjemah</string>
     <string name="air_msg_forward">Majukan</string>
+    <string name="air_msg_save_to_saved">Simpan ke Mesej Disimpan</string>
+    <string name="air_msg_saved_to_saved">Disimpan ke Mesej Disimpan</string>
     <string name="air_msg_select">Pilih</string>
     <string name="air_msg_pinned_title">Mesej disemat</string>
     <string name="air_msg_pinned_count_format">Mesej disemat %1$d daripada %2$d</string>
@@ -659,4 +669,16 @@
     <string name="air_badge_next_mention">Sebutan seterusnya, %1$d</string>
     <string name="air_badge_next_reaction">Reaksi seterusnya, %1$d</string>
     <string name="air_badge_mark_all_read">Tandai semua sebagai dibaca</string>
+    <string name="air_join_title">Sertai kumpulan</string>
+    <string name="air_join_key_placeholder">Kunci 64 aksara</string>
+    <string name="air_join_key_hint">Kunci kumpulan ada dalam dosiernya: minta ahli mengetik “Salin” di sana atau menunjukkan kod QR.</string>
+    <string name="air_join_key_partial_format">%1$d daripada 64 aksara</string>
+    <string name="air_join_key_not_key">Ini bukan kunci kumpulan: kunci mempunyai 64 aksara, digit dan huruf A hingga F.</string>
+    <string name="air_join_key_person">Ini ID seseorang, bukan kunci kumpulan. Orang ditambah melalui “Kenalan baharu”.</string>
+    <string name="air_join_key_member">Anda sudah berada dalam kumpulan ini.</string>
+    <string name="air_join_open_group">Buka kumpulan</string>
+    <string name="air_join_password_placeholder">Jika pengasas menetapkannya</string>
+    <string name="air_join_password_note">Biarkan kosong jika kumpulan tiada kata laluan.</string>
+    <string name="air_join_how">Kumpulan akan ditemui sebaik sahaja salah seorang ahlinya dalam talian. Jika kenalan anda salah seorang daripada mereka, Khandaq meminta mereka menghantar jemputan kepada anda.</string>
+    <string name="air_join_why_key">Kunci kumpulan dahulu</string>
 </resources>

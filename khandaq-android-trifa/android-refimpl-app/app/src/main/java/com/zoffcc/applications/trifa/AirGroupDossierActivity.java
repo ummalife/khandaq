@@ -13,15 +13,13 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,17 +28,14 @@ import androidx.annotation.StringRes;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.widget.TextViewCompat;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 import org.khandaq.messenger.R;
 
@@ -56,6 +51,11 @@ import org.khandaq.messenger.R;
  *
  * <p>Files and Leave are answered by the conversation under the dossier, through the result
  * ({@link #EXTRA_ACTION}).
+ *
+ * <p>KHANDAQ (redesign v2, W4): the members stand on a screen of their own, as the kit's Members: the dossier has the
+ * row Members with how many there are, which opens this screen again with {@link #EXTRA_MEMBERS} (openMembers). There
+ * it is the members alone, under the bar's title Members and the line of the counts, with Invite and Group settings in
+ * the bar; who they are, their search, their actions and what an action could not do are the dossier's as before.
  */
 public final class AirGroupDossierActivity extends AirScreenActivity
 {
@@ -66,6 +66,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     static final String ACTION_FILES = "files";
     /** This device left the group: the conversation closes too. */
     static final String ACTION_LEFT = "left";
+    /** KHANDAQ (redesign v2, W4): open as the group's Members, the kit's screen of its own (openMembers). */
+    static final String EXTRA_MEMBERS = "air_group_dossier_members";
+    /** KHANDAQ (W4): Members opened from the group settings: its Group settings goes back to them. */
+    static final String EXTRA_FROM_SETTINGS = "air_group_dossier_from_settings";
 
     private static final String TAG = "trifa.AirGroupDossier";
     /**
@@ -92,6 +96,13 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             }
         }
     };
+    /** KHANDAQ (redesign v2, C06): the photo of this group changed here (on the main thread): the head shows it. */
+    private final GroupPhotos.Listener photoChanged = changedId -> {
+        if (changedId != null && changedId.equalsIgnoreCase(this.groupId) && !this.destroyed && !isFinishing())
+        {
+            refresh();
+        }
+    };
     private final Runnable poll = new Runnable()
     {
         @Override
@@ -106,6 +117,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
 
     private String groupId = "";
     private boolean destroyed = false;
+    /** KHANDAQ (redesign v2, W4): this screen is the group's Members, not its dossier (EXTRA_MEMBERS). */
+    private boolean membersOnly = false;
+    /** KHANDAQ (W4): the dossier's row Members, which says how many there are and opens them. */
+    @Nullable
+    private AirSettingRow membersRow = null;
+    /** KHANDAQ (W4): the line of the counts under the title of Members, as it shows now. */
+    @Nullable
+    private CharSequence subtitleShown = null;
     @Nullable
     private State shown = null;
     private String query = "";
@@ -115,6 +134,11 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private String membersShown = null;
 
     private TextView name;
+    /** KHANDAQ (redesign v2, C06): the group's tile at the head, its photo or its initials. */
+    private AirTileView headTile;
+    /** What the head's tile shows, so a read that changed nothing loads nothing (AirGroupPhoto.identity). */
+    @Nullable
+    private String headTileShows;
     /** KHANDAQ (inbox #13 on iOS, parity 12.12): "Originally “Book club”" under a name the group goes by now. */
     private TextView originalName;
     private TextView counts;
@@ -122,9 +146,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     /** KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): what Khandaq Community is, while we are in it. */
     private View communitySection;
     private TextView roleText;
+    @Nullable
     private TextView membersHeading;
+    @Nullable
     private TextView membersNote;
-    private EditText search;
+    /** The kit's search of the members (.km-find): the shared field, shown as AirGroupModel.offersSearch says. */
+    @Nullable
+    private View search;
+    /** The member rows; null on the dossier, whose members are on Members (W4). */
+    @Nullable
     private LinearLayout membersHolder;
     /** E21: what a member's action could not do (a role, a removal, adding them), under the members. */
     @Nullable
@@ -139,6 +169,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private View copyButton;
     @Nullable
     private View qrLine;
+    /** The card the key, what it lets in, Copy, Invite and the QR code stand on; gone with nothing on it. */
+    @Nullable
+    private View keyCard;
     private View invite;
     @Nullable
     private TextView inviteNote;
@@ -190,6 +223,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
          * yet: its privacy is not known, Who can join says Connecting, and the key is not shown.
          */
         boolean unsynced;
+        /** KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rule 34): the group's photo, null for its initials. */
+        @Nullable
+        ChatBubbleUiHelper.AvatarMeta photo;
 
         State(final AirGroupPanel.Snapshot group, final boolean inTox, final int selfRole, final int privacy,
               final long mutedUntil, final String chatSound, final boolean left, final int systemCount)
@@ -215,10 +251,25 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         activity.startActivityForResult(intent, REQUEST_CODE, null);
     }
 
+    /**
+     * KHANDAQ (redesign v2, W4): the group's Members over {@code activity}, the kit's screen of its own; a Leave from
+     * its Group settings comes back as the dossier's ({@link #ACTION_LEFT}). {@code fromSettings}: Members opened from
+     * the group settings, whose Group settings in the bar goes back to them.
+     */
+    static void openMembers(final Activity activity, final String groupId, final boolean fromSettings)
+    {
+        final Intent intent = new Intent(activity, AirGroupDossierActivity.class);
+        intent.putExtra(EXTRA_GROUP_ID, groupId);
+        intent.putExtra(EXTRA_MEMBERS, true);
+        intent.putExtra(EXTRA_FROM_SETTINGS, fromSettings);
+        activity.startActivityForResult(intent, REQUEST_CODE, null);
+    }
+
     @Override
     protected int screenTitle()
     {
-        return R.string.air_group_dossier_title;
+        return getIntent().getBooleanExtra(EXTRA_MEMBERS, false) ? R.string.air_group_members
+                                                                  : R.string.air_group_dossier_title;
     }
 
     @Override
@@ -232,7 +283,24 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             return;
         }
         groupId = id;
+        membersOnly = getIntent().getBooleanExtra(EXTRA_MEMBERS, false);
+        if (membersOnly)
+        {
+            barOfMembers();
+        }
         refresh();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the bar of Members, as the kit's: the counts under the title, then Invite and Group
+     * settings at its end (Invite gone in a group we left, as on the dossier).
+     */
+    private void barOfMembers()
+    {
+        // The first one added stands at the very end.
+        addBarIcon(R.drawable.kq_ic_settings, R.string.air_group_settings, this::openSettings, R.id.air_members_settings);
+        invite = addBarIcon(R.drawable.kq_ic_user_plus, R.string.air_group_invite, this::invite, R.id.air_members_invite);
+        invite.setVisibility(View.GONE);
     }
 
     /**
@@ -288,6 +356,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         main.removeCallbacks(poll);
         main.postDelayed(poll, POLL_MS);
         AirMemberContacts.addListener(memberPhotosChanged);
+        GroupPhotos.addListener(photoChanged);
         if (shown != null)
         {
             // KHANDAQ (0.2.56): back from the group settings, where the founder may have opened the group to
@@ -309,6 +378,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         main.removeCallbacks(poll);
         AirMemberContacts.removeListener(memberPhotosChanged);
+        GroupPhotos.removeListener(photoChanged);
         super.onPause();
     }
 
@@ -324,27 +394,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     protected void onActivityResult(final int requestCode, final int resultCode, @Nullable final Intent data)
     {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != MainActivity.SelectFriendSingleActivity_ID || resultCode != RESULT_OK || data == null
-            || data.getData() == null)
+        // KHANDAQ (redesign v2, W4): this device left the group from Members or the group settings above: the dossier
+        // and the conversation under it go too.
+        if ((requestCode == REQUEST_CODE || requestCode == GroupInfoActivity.REQUEST_CODE) && resultCode == RESULT_OK
+            && data != null && ACTION_LEFT.equals(data.getStringExtra(EXTRA_ACTION)))
         {
+            finishWith(ACTION_LEFT);
             return;
         }
-        // "0:" and the key: a contact. The picker lists groups too only when asked to, which it is not here.
-        final String picked = data.getData().toString();
-        if (!picked.startsWith("0:"))
-        {
-            return;
-        }
-        final String key = picked.substring(2);
-        if (key.length() != ToxVars.TOX_PUBLIC_KEY_SIZE * 2)
-        {
-            return;
-        }
-        final String id = groupId;
-        worker().post(() -> {
-            HelperGroup.invite_friend_to_group(id, key, text -> main.post(() -> sayAtInvite(text, true)));
-            main.post(this::refresh);
-        });
+        GroupInvite.picked(requestCode, resultCode, data, groupId, worker(), main, this::sayAtInvite, this::refresh);
     }
 
     // ---- reading ----
@@ -456,6 +514,15 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                 Log.i(TAG, "read:name:EE:" + e.getMessage());
             }
         }
+        try
+        {
+            // The database and the encrypted store: here, off the main thread (GroupPhotos.photo).
+            state.photo = GroupPhotos.photo(groupId);
+        }
+        catch (Throwable e)
+        {
+            Log.i(TAG, "read:photo:EE:" + e.getClass().getSimpleName());
+        }
         return state;
     }
 
@@ -472,7 +539,13 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             build(s);
         }
         shown = s;
+        if (membersOnly)
+        {
+            showMembersScreen(s);
+            return;
+        }
         name.setText(s.group.title);
+        showHeadTile(s);
         // KHANDAQ (parity with iOS): the name the group was made with, under the name it goes by now, says what it is.
         final String original = originalLine(s.originalName, s.group.title);
         originalName.setVisibility(original == null ? View.GONE : View.VISIBLE);
@@ -482,6 +555,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                              NameRules.isolate(original)));
         }
         counts.setText(AirGroupPanel.headerLine(this, s.group));
+        if (membersRow != null)
+        {
+            membersRow.setValue(AppDigits.integerFormat(AirUi.locale(this)).format(s.group.members.size()));
+        }
 
         final int role = roleWords(s.selfRole, s.group.right);
         roleSection.setVisibility(role == 0 ? View.GONE : View.VISIBLE);
@@ -522,6 +599,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             invite.setVisibility(s.left ? View.GONE : View.VISIBLE);
         }
+        showKeyCard();
         if (s.left)
         {
             endInviteNote();
@@ -547,6 +625,28 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                     KhandaqCommunity.showsSection(KhandaqCommunity.explainsItself(groupId), !s.left) ? View.VISIBLE
                                                                                                    : View.GONE);
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): Members: the line of the counts under the title, as the conversation's header says it
+     * (who is online in live), Invite while we are in the group, and the members.
+     */
+    private void showMembersScreen(final State s)
+    {
+        final CharSequence line = AirGroupPanel.liveHeaderLine(this, s.group);
+        if (!TextUtils.equals(line, subtitleShown))
+        {
+            subtitleShown = line;
+            setBarSubtitle(line);
+        }
+        if (invite != null)
+        {
+            invite.setVisibility(s.left ? View.GONE : View.VISIBLE);
+        }
+        if (s.left)
+        {
+            endInviteNote();
+        }
         showMembers();
     }
 
@@ -554,11 +654,24 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private void build(final State s)
     {
         column.removeAllViews();
+        if (membersOnly)
+        {
+            buildMembers();
+            return;
+        }
         final Resources res = getResources();
 
         // The group, and how many are here.
         final LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
+        // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 34 and 35): the group's tile first, 96, its photo or
+        // its initials; a tap on a photo opens it whole. A single tile, as the kit's (X3): nothing peeks out above it.
+        headTile = new AirTileView(this);
+        headTileShows = null;
+        final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_avatar_large);
+        final LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(tileSide, tileSide);
+        tileParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        head.addView(headTile, tileParams);
         name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         ViewCompat.setAccessibilityHeading(name, true);
         head.addView(name, AirScreenKit.matchWidth());
@@ -580,23 +693,21 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                           NameRules.isolate(KhandaqCommunity.DISPLAY_NAME)));
         communityWords.setId(R.id.air_community_hint_section);
         communitySection = AirScreenKit.addSection(column, getString(R.string.air_community_hint_title), null,
-                                                   communityWords);
+                                                   card(communityWords));
         communitySection.setVisibility(View.GONE);
 
         // Your role and what it allows.
         roleText = AirScreenKit.body(this, "");
-        roleSection = AirScreenKit.addSection(column, getString(R.string.air_group_your_role), null, roleText);
+        roleSection = AirScreenKit.addSection(column, getString(R.string.air_group_your_role), null, card(roleText));
 
-        // Who gets a message now, or the members of a group this phone only reads.
-        membersHeading = AirScreenKit.heading(this, "");
-        membersNote = AirScreenKit.note(this, "");
-        search = searchField();
-        membersHolder = new LinearLayout(this);
-        membersHolder.setOrientation(LinearLayout.VERTICAL);
-        memberActionNote = AirScreenKit.note(this, "");
-        memberActionNote.setVisibility(View.GONE);
-        AirScreenKit.addSection(column, null, null, membersHeading, membersNote, search, membersHolder,
-                                memberActionNote);
+        // KHANDAQ (redesign v2, W4): the members on a screen of their own, as the kit's Members; here the row that
+        // opens it, with how many there are.
+        final AirSettingRow members = new AirSettingRow(this, getString(R.string.air_group_members), true)
+                .icon(R.drawable.kq_ic_users);
+        members.setId(R.id.air_group_members_row);
+        members.setOnClickListener(v -> openMembers(this, groupId, false));
+        membersRow = members;
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, members));
 
         // The key, and who can join with it; show() hides the key of a group open by invitation only.
         final String key = s.group.groupId.toUpperCase(Locale.ROOT);
@@ -618,10 +729,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             // E21: what stopped an invitation stands under the Invite button.
             inviteNote = AirScreenKit.note(this, "");
             inviteNote.setVisibility(View.GONE);
+            final View keyParts = card(keyLines, privacyNote, AirScreenKit.buttonRow(this, copy, invite), qrLine);
+            keyCard = keyParts;
             final LinearLayout keySection = AirScreenKit.addSection(column, getString(R.string.air_group_key), null,
-                                                                    keyLines, privacyNote,
-                                                                    AirScreenKit.buttonRow(this, copy, invite),
-                                                                    inviteNote, qrLine);
+                                                                    keyParts, inviteNote);
             // addSection puts the heading first when it is given one.
             keyHeading = (TextView) keySection.getChildAt(0);
         }
@@ -691,24 +802,83 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         deleteSection.setVisibility(View.GONE);
     }
 
-    private EditText searchField()
+    /**
+     * KHANDAQ (redesign v2, W4): Members, as the kit's: what stopped an invitation (E21, under the bar's Invite), the
+     * search from 20 members (AirGroupModel.offersSearch), the rows, then who they are and who gets a message now under
+     * them (the kit's note under its list), and what a member's action could not do.
+     */
+    private void buildMembers()
     {
-        final EditText field = new EditText(this);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        field.setSingleLine(true);
-        TextViewCompat.setTextAppearance(field, R.style.TextAppearance_KQ_Body);
-        field.setTextColor(AirUi.color(this, R.color.kq_ink));
-        field.setHintTextColor(AirUi.color(this, R.color.kq_ink_3));
-        field.setHint(R.string.air_group_search_members);
-        field.setBackgroundResource(R.drawable.air_bg_input);
-        final int pad = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        field.setPaddingRelative(pad, pad, pad, pad);
-        field.setMinHeight(getResources().getDimensionPixelSize(R.dimen.kq_size_target_android));
-        field.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        field.setVisibility(View.GONE);
-        field.addTextChangedListener(new TextWatcher()
+        inviteNote = AirScreenKit.note(this, "");
+        inviteNote.setVisibility(View.GONE);
+        search = searchField();
+        membersHolder = new LinearLayout(this);
+        membersHolder.setOrientation(LinearLayout.VERTICAL);
+        membersHeading = AirScreenKit.note(this, "");
+        membersNote = AirScreenKit.note(this, "");
+        memberActionNote = AirScreenKit.note(this, "");
+        memberActionNote.setVisibility(View.GONE);
+        AirScreenKit.addSection(column, null, null, inviteNote, search, membersHolder, membersHeading, membersNote,
+                                memberActionNote);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C06): a section of the dossier that has no mockup of its own, in the style of the kit's
+     * cards: its parts on a padded card under its heading, 8 apart.
+     */
+    private LinearLayout card(final View... parts)
+    {
+        final LinearLayout card = AirScreenKit.card(this, true);
+        final int gap = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        for (final View part : parts)
+        {
+            if (part == null)
+            {
+                continue;
+            }
+            final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+            params.topMargin = card.getChildCount() == 0 ? 0 : gap;
+            card.addView(part, params);
+        }
+        return card;
+    }
+
+    /** The key's card stands while something on it shows; an empty card goes. */
+    private void showKeyCard()
+    {
+        if (!(keyCard instanceof ViewGroup))
+        {
+            return;
+        }
+        final ViewGroup card = (ViewGroup) keyCard;
+        boolean any = false;
+        for (int i = 0; i < card.getChildCount() && !any; i++)
+        {
+            final View part = card.getChildAt(i);
+            any = part.getVisibility() == View.VISIBLE && !(part instanceof ViewGroup && emptyRow((ViewGroup) part));
+        }
+        card.setVisibility(any ? View.VISIBLE : View.GONE);
+    }
+
+    /** A row of buttons none of which shows. */
+    private static boolean emptyRow(final ViewGroup row)
+    {
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            if (row.getChildAt(i).getVisibility() == View.VISIBLE)
+            {
+                return false;
+            }
+        }
+        return row.getChildCount() > 0;
+    }
+
+    /** The kit's search of the members (.km-find): the shared field, with the same filter by name as before. */
+    private View searchField()
+    {
+        final AirQueryField field = AirQueryField.inflate(this, R.string.air_group_search_members);
+        field.root.setVisibility(View.GONE);
+        field.input.addTextChangedListener(new TextWatcher()
         {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after)
@@ -727,14 +897,14 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                 showMembers();
             }
         });
-        return field;
+        return field.root;
     }
 
-    /** The members as the last read found them, filtered by the search. */
+    /** The members as the last read found them, filtered by the search; on Members only (W4). */
     private void showMembers()
     {
         final State s = shown;
-        if (s == null)
+        if (s == null || membersHolder == null || membersHeading == null || membersNote == null || search == null)
         {
             return;
         }
@@ -746,7 +916,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final boolean searchable = searchOffered;
         search.setVisibility(searchable ? View.VISIBLE : View.GONE);
         final boolean writes = s.group.right == AirGroupModel.ComposeRight.WRITE;
-        setText(membersHeading, membersTitle(this, s.group, members.size(), writes));
+        // Under the rows, as the kit's note; not "Members" again under the title Members (W4).
+        final String heading = membersTitle(this, s.group, members.size(), writes);
+        setText(membersHeading, heading);
+        membersHeading.setVisibility(heading.equals(getString(R.string.air_group_members)) ? View.GONE : View.VISIBLE);
 
         // KHANDAQ (inbox #105): the current members, then those not seen for a long time under a heading of their own.
         final String words = searchable ? query : "";
@@ -870,7 +1043,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        // KHANDAQ (redesign v2, C06): the kit's member row (.km-person), 14 at the sides around a tile of 44.
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
         row.setPaddingRelative(side, vertical, side, vertical);
         row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
@@ -881,19 +1055,23 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                   AirModel.Tone.index(member.toneKey()));
         ChatBubbleUiHelper.show_member_photo(tile, photo);
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
         row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
 
         final LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         final String title = member.self ? getString(R.string.air_group_member_you_format, NameRules.isolate(member.name)) : member.name;
-        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyStrong, R.color.kq_ink);
+        // Redesign v2: the name of a person in a row at 500 (person-name), the kit's .km-name.
+        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyMedium, R.color.kq_ink);
         nameView.setText(title);
         nameView.setMaxLines(2);
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(nameView, AirScreenKit.matchWidth());
 
+        // Redesign v2 (the kit's km-person): the second line says the presence only; the role stands at the row's end.
+        // TalkBack still hears both, as the line said them before (status).
         final String status = AirGroupPanel.statusLine(this, member, now);
+        final String presence = AirGroupPanel.presenceLine(this, member, now);
         final LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -910,7 +1088,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         final TextView statusView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
         statusView.setFontFeatureSettings("tnum");
-        statusView.setText(status);
+        statusView.setText(presence);
         statusView.setMaxLines(2);
         statusView.setEllipsize(TextUtils.TruncateAt.END);
         statusRow.addView(statusView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -923,6 +1101,29 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                                     1f);
         textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
         row.addView(texts, textsParams);
+        // The role at the end of the row (the kit's km-role: 13 at 500 in the second ink, at most 40% of the row);
+        // none when toxcore did not say.
+        final String role = AirGroupModel.isKnownRole(member.role) ? AirGroupPanel.roleName(this, member.role) : "";
+        if (!role.isEmpty())
+        {
+            final TextView roleView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_CaptionMedium,
+                                                        R.color.kq_ink_2);
+            roleView.setText(role);
+            roleView.setMaxLines(2);
+            roleView.setEllipsize(TextUtils.TruncateAt.END);
+            roleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
+            roleView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            roleView.setMaxWidth(res.getDisplayMetrics().widthPixels * 2 / 5);
+            final LinearLayout.LayoutParams roleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            roleParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+            row.addView(roleView, roleParams);
+        }
+        if (opens)
+        {
+            // KHANDAQ (redesign v2, W4): the kit's chevron at the end of a member who opens something.
+            row.addView(AirScreenKit.rowChevron(this));
+        }
         // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
         row.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
         row.setFocusable(true);
@@ -958,7 +1159,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         historySystemCount = systemCount;
         historyPlate.removeAllViews();
-        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files_title), true);
+        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 1): Attachments, as the person's dossier says it; the
+        // conversation opens the gallery of the chat on ACTION_FILES.
+        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files), true);
         files.setOnClickListener(v -> finishWith(ACTION_FILES));
         historyPlate.addView(files, AirScreenKit.matchWidth());
         if (systemCount > 0)
@@ -1056,61 +1259,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             return;
         }
-        final Set<String> members = new HashSet<>();
-        for (final AirGroupModel.Member member : s.group.members)
-        {
-            members.add(member.publicKey);
-        }
-        // The picker lists the contacts who are not in the group yet; with none it has nothing to offer,
-        // and that is said here, at the button, instead of in a toast from an empty picker.
-        worker().post(() -> {
-            final boolean anyone = anyoneToInvite(members);
-            main.post(() -> {
-                if (destroyed || isFinishing())
-                {
-                    return;
-                }
-                if (!anyone)
-                {
-                    sayAtInvite(getString(R.string.group_invite_no_friends_available), false);
-                    return;
-                }
-                final Intent intent = new Intent(this, FriendSelectSingleActivity.class);
-                intent.putExtra("group_id", groupId);
-                intent.putExtra("offline", 1);
-                startActivityForResult(intent, MainActivity.SelectFriendSingleActivity_ID);
-            });
-        });
-    }
-
-    /** True when a contact outside the group is there to invite: the picker's own list, read the same way. */
-    private static boolean anyoneToInvite(final Set<String> memberKeys)
-    {
-        try
-        {
-            final List<com.zoffcc.applications.sorm.FriendList> friends = TrifaToxService.orma.selectFromFriendList()
-                    .is_relayNotEq(true).toList();
-            if (friends == null)
-            {
-                return false;
-            }
-            for (final com.zoffcc.applications.sorm.FriendList friend : friends)
-            {
-                final String key = friend.tox_public_key_string;
-                if (key != null && !memberKeys.contains(key.toUpperCase(Locale.ROOT))
-                    && !FavoritesChatHelper.isFavoritesChat(key))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (Throwable e)
-        {
-            Log.i(TAG, "invite:friends:EE:" + e.getMessage());
-            // Unknown: let the picker decide, as before.
-            return true;
-        }
-        return false;
+        GroupInvite.start(this, groupId, s.group.members, worker(), main, () -> !destroyed && !isFinishing(),
+                          this::sayAtInvite);
     }
 
     /** E21: what stopped an invitation, under the Invite button: a rule in the second ink, a failure in red. */
@@ -1289,11 +1439,48 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
     }
 
+    /** The head's tile, loaded again only when the title or the photo changed; a photo opens whole on a tap. */
+    private void showHeadTile(final State s)
+    {
+        final String shows = s.group.title + "\n" + AirGroupPhoto.identity(s.photo);
+        if (headTile == null || shows.equals(headTileShows))
+        {
+            return;
+        }
+        headTileShows = shows;
+        AirGroupPhoto.showOnTile(this, headTile, groupId, s.group.title, s.photo);
+        final ChatBubbleUiHelper.AvatarMeta photo = s.photo;
+        final boolean opens = photo != null && photo.loadable && !KhandaqCommunity.isCommunity(groupId);
+        if (opens)
+        {
+            final String title = s.group.title;
+            headTile.setOnClickListener(v -> AirGroupPhoto.open(this, title, photo));
+            headTile.setContentDescription(getString(R.string.air_group_photo));
+            headTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        }
+        else
+        {
+            headTile.setOnClickListener(null);
+            headTile.setClickable(false);
+            headTile.setContentDescription(null);
+            // The name under it says the group: the initials are not read.
+            headTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+    }
+
     private void openSettings()
     {
+        // KHANDAQ (redesign v2, W4): Members opened from the group settings goes back to them.
+        if (membersOnly && getIntent().getBooleanExtra(EXTRA_FROM_SETTINGS, false))
+        {
+            finish();
+            return;
+        }
         final Intent intent = new Intent(this, GroupInfoActivity.class);
         intent.putExtra("group_id", groupId);
-        startActivity(intent);
+        intent.putExtra(GroupInfoActivity.EXTRA_FROM_MEMBERS, membersOnly);
+        // A Leave there comes back here (onActivityResult); the three-argument form, as open's.
+        startActivityForResult(intent, GroupInfoActivity.REQUEST_CODE, null);
     }
 
     private void askLeave()

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ګام %1$d له %2$d څخه</string>
     <string name="air_first_name_title">تاسو ته په کوم نوم غږ وکړو</string>
+    <string name="air_first_new_profile">نوی پروفایل</string>
     <string name="air_first_name_body">دا نوم به یوازې هغه خلک وویني چې تاسو یې زیاتوئ.</string>
     <string name="air_first_name_placeholder">نوم</string>
     <string name="air_first_name_first">لومړی یو نوم ولیکئ.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">پروفایل جوړ نشو. بیا هڅه وکړئ.</string>
     <string name="air_first_id_title">ستاسو ID چمتو دی</string>
     <string name="air_first_id_body">خپل ID هغو خلکو ته ولېږئ چې غواړئ ورته ولیکئ، یا هغوی ته QR کوډ وښیئ.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">هغه لینک پېسټ کړئ چې درته لېږل شوی: کله چې ننوځئ، سمدستي پرانیستل کېږي.</string>
     <string name="air_first_share">شریکول</string>
     <string name="air_first_add_person">لومړی کس زیات کړئ</string>
     <string name="air_field_show_password">پاسورډ ښودل</string>

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Менин профилим</string>
     <string name="air_you_qr_title">Менин QR-кодум</string>
     <string name="air_you_qr_scan">Мени кошуу үчүн скандаңыз</string>
+    <string name="air_you_qr_bigger">Чоңойтуу</string>
     <string name="air_you_qr_opens">Кодду толук экранда ачат</string>
     <string name="air_you_more">Дагы</string>
     <string name="air_you_edit_name">Атты өзгөртүү</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">тармак жок: билдирүүлөр күтүп турат</string>
     <string name="air_net_restricted">бул интернет аркылуу байланыш жок</string>
     <string name="air_filter_all">Баары</string>
+    <string name="air_filter_online">Онлайн</string>
     <string name="air_filter_requests">Сурамдар</string>
     <string name="air_filter_transit">Жолдо</string>
     <string name="air_section_live">Азыр онлайн</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Кимдир бирөөнүн онлайн болушун күткөн билдирүүлөр бул жерге чогулат.</string>
     <string name="air_empty_no_favorites_title">Азырынча тандалмалар жок</string>
     <string name="air_empty_no_favorites_body">Маекти анын менюсунан белгилесеңиз, ал бул жерде болот.</string>
+    <string name="air_empty_no_online_title">Онлайн эч ким жок</string>
+    <string name="air_empty_no_online_body">Контакттар онлайн болуп турганда ушул жерде көрүнөт.</string>
     <string name="air_empty_show_all">Бардык маектерди көрсөтүү</string>
     <string name="air_request_declined">Сурамдан баш тартылды</string>
     <string name="air_undo">Артка кайтаруу</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Атын өзгөртүү</string>
     <string name="air_dossier_rename_title">Лакап аты</string>
     <string name="air_dossier_files_title">Файлдар</string>
+    <string name="air_dossier_page_title">Контакттын профили</string>
+    <string name="air_chat_call">Чалуу</string>
     <string name="air_dossier_files">Тиркемелер</string>
     <string name="air_dossier_block">Бөгөттөө</string>
     <string name="air_dossier_block_title_format">%1$s бөгөттөлсүнбү?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Кадоодон алуу</string>
     <string name="air_chat_pin_limit">Эң көп %1$d маекти кадай аласыз</string>
     <string name="air_row_pinned">кадалган</string>
+    <string name="air_row_muted">үнсүз</string>
+    <string name="air_search_close">Жабуу</string>
     <string name="air_msg_menu_title">Билдирүү менен аракеттер</string>
     <string name="air_msg_copy_text">Текстти көчүрүү</string>
     <string name="air_msg_copy_link">Шилтемени көчүрүү</string>
     <string name="air_msg_copy_photo">Сүрөттү көчүрүү</string>
     <string name="air_msg_translate">Которуу</string>
     <string name="air_msg_forward">Узатуу</string>
+    <string name="air_msg_save_to_saved">«Сакталган билдирүүлөргө» сактоо</string>
+    <string name="air_msg_saved_to_saved">«Сакталган билдирүүлөргө» сакталды</string>
     <string name="air_msg_select">Тандоо</string>
     <string name="air_msg_pinned_title">Кадалган билдирүү</string>
     <string name="air_msg_pinned_count_format">Кадалган билдирүү: %2$d ичинен %1$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Кийинки эскерүү, %1$d</string>
     <string name="air_badge_next_reaction">Кийинки реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Баарын окулду деп белгилөө</string>
+    <string name="air_join_title">Топко кошулуу</string>
+    <string name="air_join_key_placeholder">64 белгиден турган ачкыч</string>
+    <string name="air_join_key_hint">Топтун ачкычы анын маалымат барагында: мүчөдөн ал жерден «Көчүрүү» баскычын басуусун же QR-кодду көрсөтүүсүн сураныңыз.</string>
+    <string name="air_join_key_partial_format">64 ичинен %1$d белги</string>
+    <string name="air_join_key_not_key">Бул топтун ачкычы эмес: ачкыч 64 белгиден турат, сандар жана A’дан F’ке чейинки тамгалар.</string>
+    <string name="air_join_key_person">Бул топтун ачкычы эмес, адамдын ID’си. Адам «Жаңы контакт» аркылуу кошулат.</string>
+    <string name="air_join_key_member">Сиз бул топто мурунтан эле барсыз.</string>
+    <string name="air_join_open_group">Топту ачуу</string>
+    <string name="air_join_password_placeholder">Эгер негиздөөчү аны койгон болсо</string>
+    <string name="air_join_password_note">Топтун сырсөзү жок болсо, бош калтырыңыз.</string>
+    <string name="air_join_how">Топ анын мүчөлөрүнүн бири онлайн болгондо табылат. Алардын арасында сиздин контактыңыз болсо, Khandaq андан сизге чакыруу жөнөтүүнү суранат.</string>
+    <string name="air_join_why_key">Адегенде топтун ачкычы</string>
 </resources>

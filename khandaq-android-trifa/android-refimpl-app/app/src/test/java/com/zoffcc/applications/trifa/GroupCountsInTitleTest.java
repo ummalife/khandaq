@@ -42,7 +42,7 @@ public class GroupCountsInTitleTest
         assertFalse(panel.contains("R.id.air_group_band"));
         // One tap opens the dossier: the title's.
         assertFalse(panel.contains("band.setOnClickListener"));
-        assertTrue(panel.contains("setText(counts, header);"));
+        assertTrue(panel.contains("setText(counts, s.left || !nodeOnline ? header"));
     }
 
     @Test

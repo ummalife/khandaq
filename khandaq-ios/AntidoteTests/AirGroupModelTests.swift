@@ -99,6 +99,89 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupRoster.statusLine(for: member(2, "Хамза", .user, online: false, lastSeen: 0), now: now), "участник, не в сети")
     }
 
+    /// KHANDAQ (redesign v2, C06): the kit's member row: the tile of a row 14 in, the name, the presence alone under it
+    /// (online in the live colour) and the role at the end; VoiceOver hears the whole status line as before.
+    func testTheMemberRowHasTheRoleAtItsEnd() throws {
+        let amina = member(1, "Amina", .moderator, online: true)
+        let row = AirGroupMemberRow(member: amina, status: AirGroupRoster.statusLine(for: amina, now: now),
+                                    presence: AirGroupRoster.presenceLine(for: amina, now: now), opens: true)
+        row.frame = CGRect(x: 0, y: 0, width: 358, height: 66)
+        row.layoutIfNeeded()
+        let labels = subviews(of: row).compactMap { $0 as? UILabel }.filter { !$0.isHidden }
+        let role = try XCTUnwrap(labels.first { $0.accessibilityIdentifier == "air.group.member.role" })
+        XCTAssertEqual(role.text, "Moderator")
+        let presence = try XCTUnwrap(labels.first { $0.text == "online" })
+        XCTAssertEqual(presence.textColor, KQColor.live)
+        let name = try XCTUnwrap(labels.first { $0.text == "Amina" })
+        XCTAssertGreaterThan(role.convert(role.bounds, to: row).minX, name.convert(name.bounds, to: row).maxX,
+                             "the role stands after the name")
+        let tile = try XCTUnwrap(subviews(of: row).first { $0 is AirTileView })
+        XCTAssertEqual(tile.bounds.size, CGSize(width: KQSize.tileRow, height: KQSize.tileRow))
+        XCTAssertEqual(tile.convert(tile.bounds, to: row).minX, KQSpacing.rowInline, accuracy: 0.5)
+        XCTAssertEqual(row.accessibilityLabel, "Amina")
+        XCTAssertEqual(row.accessibilityValue, "moderator, online")
+
+        let hamza = member(2, "Hamza", .user, online: false, lastSeen: now - 25 * 60)
+        row.update(member: hamza, status: AirGroupRoster.statusLine(for: hamza, now: now),
+                   presence: AirGroupRoster.presenceLine(for: hamza, now: now))
+        XCTAssertEqual(role.text, "Member")
+        XCTAssertEqual(presence.text, "offline for 25 minutes")
+        XCTAssertEqual(presence.textColor, KQColor.ink2)
+    }
+
+    /// KHANDAQ (redesign v2, C06): the round mark of an invitation row is a circle in any frame (the square of its shorter
+    /// side in the middle), never an ellipse; the row gives it a square of the icon's side.
+    func testTheRoundMarkIsACircleInAnyFrame() {
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 20, height: 20)), CGRect(x: 0, y: 0, width: 20, height: 20))
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 30, height: 20)), CGRect(x: 5, y: 0, width: 20, height: 20))
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 20, height: 26)), CGRect(x: 0, y: 3, width: 20, height: 20))
+
+        let candidate = AirInviteCandidate(friendNumber: 1, publicKey: key(1), name: "Amina", isOnline: true, isMember: false)
+        let row = AirInviteRow(candidate: candidate)
+        row.frame = CGRect(x: 0, y: 0, width: 358, height: 66)
+        row.layoutIfNeeded()
+        let mark = subviews(of: row).compactMap { $0 as? AirRoundMark }.first
+        XCTAssertEqual(mark?.bounds.size, CGSize(width: KQSize.icon, height: KQSize.icon))
+        row.isSelected = true
+        XCTAssertEqual(mark?.isOn, true)
+    }
+
+    /// The sheet of a member's row in the dossier offers each item of rule 2 once, then Cancel; the UI walks found two
+    /// "Write privately" and two "Make moderator" in it (17.12), the words of one action the system showed twice: the
+    /// sheet adds every action once, by its own identifier. An observer gets no Write privately (toxcore refuses an
+    /// observer's private message).
+    func testTheSheetOfAMemberOffersEachItemOnce() throws {
+        for role in [OCTToxGroupRole.founder, .observer] {
+            let groups = OCTSubmanagerGroupsMock()
+            let world = try dossierWorld(privacy: .public, role: role, groups: groups)
+            try addMember(1, to: world)
+            // A member, not the founder a new peer row holds (role 0).
+            let realm: RLMRealm = world.realmManager.realm
+            let peers = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).objects(in: realm, with: NSPredicate(format: "peerId == 1"))
+            realm.beginWriteTransaction()
+            (peers.firstObject() as? OCTGroupPeer)?.peerRole = Int32(OCTToxGroupRole.user.rawValue)
+            try realm.commitWriteTransaction()
+            let host = try KeyWindowHost(world.dossier)
+            defer {
+                world.dossier.presentedViewController?.dismiss(animated: false, completion: nil)
+                host.close()
+            }
+            world.dossier.viewWillAppear(false)
+            world.dossier.view.layoutIfNeeded()
+            let row = try XCTUnwrap(memberRowsByName(world.dossier)[memberName(1)], "no row of \(memberName(1))")
+            row.sendActions(for: .touchUpInside)
+            runMainQueue()
+            let sheet = try XCTUnwrap(world.dossier.presentedViewController as? UIAlertController, "the row opened no sheet")
+            let titles = sheet.actions.map { $0.title ?? "" }
+            XCTAssertEqual(titles.count, Set(titles).count, "an item twice in the sheet: \(titles), role \(role.rawValue)")
+            let identifiers = sheet.actions.compactMap { $0.accessibilityIdentifier }
+            XCTAssertEqual(identifiers.count, Set(identifiers).count, "\(identifiers)")
+            XCTAssertEqual(titles.last, String(localized: "alert_cancel"))
+            let write = String(localized: "air_group_write_privately")
+            XCTAssertEqual(titles.filter { $0 == write }.count, role == .observer ? 0 : 1, "role \(role.rawValue)")
+        }
+    }
+
     func testToneFollowsTheGroupKeyWhenKnown() {
         XCTAssertEqual(member(1, "Amina", .user, key: "ABC").toneKey, "ABC")
         XCTAssertEqual(member(1, "Amina", .user).toneKey, "Amina")
@@ -443,6 +526,17 @@ class AirGroupModelTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C06): the bar stands on the composer's surface with no rule over it, as the kit draws no
+    /// rule over the composer (Android 900a682da).
+    func testTheReadOnlyBarStandsOnTheComposersSurfaceWithoutARule() {
+        let bar = AirGroupReadOnlyBar(frame: CGRect(x: 0, y: 0, width: 390, height: 120))
+        bar.configure(text: "Only moderators write here.", askTitle: "Write to a moderator", canAsk: true)
+        bar.layoutIfNeeded()
+        XCTAssertEqual(bar.backgroundColor, KQColor.surface)
+        let rules = subviews(of: bar).filter { $0.backgroundColor == KQColor.line }
+        XCTAssertEqual(rules, [], "a rule over the bar")
+    }
+
     // MARK: - Roles
 
     func testFounderAndModeratorsChangeRolesWithinTheirRights() {
@@ -767,6 +861,11 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(line.text, String(localized: "air_group_member_kept_link"))
         XCTAssertNotNil(shown("air.group.memberPage.key", on: amina), "the key as for anyone who is not a contact")
         XCTAssertNotNil(shown("air.group.memberPage.copyKey", on: amina))
+        // KHANDAQ (redesign v2, C06): the key, its sentence and Copy key on one card of the kit under their heading.
+        let keyCard = try XCTUnwrap(shown("air.group.memberPage.key", on: amina)?.superview?.superview)
+        XCTAssertEqual(keyCard.layer.cornerRadius, KQRadius.cardPhone)
+        XCTAssertEqual(keyCard.backgroundColor, KQColor.surface)
+        XCTAssertTrue(try XCTUnwrap(shown("air.group.memberPage.copyKey", on: amina)).isDescendant(of: keyCard))
         let texts = subviews(of: amina.view).compactMap { ($0 as? UILabel)?.text }
         XCTAssertFalse(texts.contains { $0.contains("Bilal") }, "the page names a contact")
         // A contact's page: no key and no line.
@@ -852,13 +951,17 @@ class AirGroupModelTests: XCTestCase {
         }
         sheet.loadViewIfNeeded()
 
-        let rows = subviews(of: sheet.view).compactMap { $0 as? AirChoiceRow }
-        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" }, ["air.newGroup.privacy.open", "air.newGroup.privacy.inviteOnly"],
+        // KHANDAQ (redesign v2, C06): Who can join is the kit's option row; its menu offers the open answer first.
+        let row = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.privacy" } as? AirOptionRow)
+        XCTAssertEqual(row.choices.map { $0.identifier }, ["air.newGroup.privacy.open", "air.newGroup.privacy.inviteOnly"],
                        "the open answer comes first")
-        let open = try XCTUnwrap(rows.first)
-        let closed = try XCTUnwrap(rows.last)
-        XCTAssertTrue(open.isSelected)
-        XCTAssertFalse(closed.isSelected)
+        XCTAssertEqual(row.chosen, 0)
+        XCTAssertEqual(row.valueLabel.text, AirGroupPrivacy.openById.title)
+        let note = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.privacy.note" } as? UILabel)
+        XCTAssertEqual(note.text, AirGroupPrivacy.openById.consequence)
+        XCTAssertFalse(subviews(of: sheet.view).compactMap { $0 as? UILabel }
+                           .contains { $0.text == "Who can join" && $0.accessibilityTraits & UIAccessibilityTraitHeader != 0 },
+                       "a heading over Who can join")
 
         let name = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.name" } as? UITextView)
         name.text = "Book club"
@@ -866,9 +969,9 @@ class AirGroupModelTests: XCTestCase {
         let create = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.create" } as? UIControl)
         create.sendActions(for: .touchUpInside)
 
-        closed.sendActions(for: .touchUpInside)
-        XCTAssertTrue(closed.isSelected)
-        XCTAssertFalse(open.isSelected)
+        row.pick(1)
+        XCTAssertEqual(row.chosen, 1)
+        XCTAssertEqual(note.text, AirGroupPrivacy.inviteOnly.consequence)
         create.sendActions(for: .touchUpInside)
         XCTAssertEqual(created, [false, true])
     }
@@ -949,7 +1052,7 @@ class AirGroupModelTests: XCTestCase {
             XCTAssertEqual(groups.callsInsideAWrite, [], "role \(role.rawValue)")
             XCTAssertEqual(groups.refreshes, 1, "an unchanged state rebuilt the screen, role \(role.rawValue)")
             if role == .founder {
-                XCTAssertEqual((view(in: settings, "air.group.settings.open") as? UIControl)?.isSelected, true)
+                XCTAssertEqual((view(in: settings, "air.group.settings.join") as? AirOptionRow)?.chosen, 1, "open by its key")
             }
 
             // The founder closes the group elsewhere: the screen follows, once.
@@ -963,7 +1066,7 @@ class AirGroupModelTests: XCTestCase {
             XCTAssertEqual(groups.refreshes, 2, "role \(role.rawValue)")
             XCTAssertEqual(groups.callsInsideAWrite, [], "role \(role.rawValue)")
             if role == .founder {
-                XCTAssertEqual((view(in: settings, "air.group.settings.inviteOnly") as? UIControl)?.isSelected, true)
+                XCTAssertEqual((view(in: settings, "air.group.settings.join") as? AirOptionRow)?.chosen, 0, "by invitation only")
             }
         }
     }

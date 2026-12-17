@@ -76,6 +76,11 @@ class ChatGroupInputViewManager: NSObject {
 
         inputView.delegate = self
         inputView.text = chat.enteredText ?? ""
+        // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
+        // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
+        inputView.recordingLevel = { [weak self] in
+            return self?.voiceRecorder.currentLevel()
+        }
         inputView.cameraButtonEnabled = true
         inputView.voiceButtonEnabled = true
         // KHANDAQ (task 26): circles go into a group as any group file.

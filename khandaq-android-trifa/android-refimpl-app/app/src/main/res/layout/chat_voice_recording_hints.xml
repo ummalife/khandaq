@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C04, the kit's record): the row of words over the recording bar, while a voice note records:
+     Cancel with its chevrons at the start edge, and Lock with the chevron up and the lock at the end while the
+     microphone is held (the slide up as a button). It stands over the composer, outside it, so that the input row and
+     the microphone under the finger do not move as it shows: the log above gives up its height. ChatVoiceRecordingUiHelper
+     shows it with the bar; AirChatPanel.styleVoiceBar gives the words and glyphs their look. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/voice_recording_hints"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/kqSurface"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_4"
+    android:paddingEnd="@dimen/kq_space_4"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/voice_recording_cancel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:paddingStart="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/kq_space_8"
+        android:text="@string/voice_recording_cancel"
+        android:textColor="?attr/kqInk2" />
+
+    <View
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <TextView
+        android:id="@+id/voice_recording_lock"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/voice_recording_lock"
+        android:gravity="center_vertical"
+        android:maxLines="1"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:paddingStart="@dimen/kq_space_8"
+        android:paddingEnd="@dimen/kq_space_8"
+        android:text="@string/voice_recording_lock"
+        android:textColor="?attr/kqInk2"
+        android:visibility="gone" />
+</LinearLayout>

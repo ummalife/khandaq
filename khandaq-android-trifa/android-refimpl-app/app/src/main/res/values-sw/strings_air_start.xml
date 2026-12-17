@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Hatua %1$d kati ya %2$d</string>
     <string name="air_first_name_title">Tukuite jina gani</string>
+    <string name="air_first_new_profile">Wasifu mpya</string>
     <string name="air_first_name_body">Watu utakaowaongeza pekee ndio wataona jina hili.</string>
     <string name="air_first_name_placeholder">Jina</string>
     <string name="air_first_name_first">Andika jina kwanza.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Wasifu haukuundwa. Jaribu tena.</string>
     <string name="air_first_id_title">ID yako iko tayari</string>
     <string name="air_first_id_body">Tuma ID yako kwa watu unaotaka kuwaandikia, au waonyeshe msimbo wa QR.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Bandika kiungo ulichotumiwa: kitafunguka mara utakapoingia.</string>
     <string name="air_first_share">Shiriki</string>
     <string name="air_first_add_person">Ongeza mtu wa kwanza</string>
     <string name="air_field_show_password">Onyesha nenosiri</string>

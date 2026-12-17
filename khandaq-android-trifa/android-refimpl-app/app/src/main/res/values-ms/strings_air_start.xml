@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Langkah %1$d daripada %2$d</string>
     <string name="air_first_name_title">Apakah nama panggilan anda</string>
+    <string name="air_first_new_profile">Profil baharu</string>
     <string name="air_first_name_body">Hanya orang yang anda tambah akan melihat nama ini.</string>
     <string name="air_first_name_placeholder">Nama</string>
     <string name="air_first_name_first">Taip nama dahulu.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profil tidak dapat dicipta. Cuba lagi.</string>
     <string name="air_first_id_title">ID anda sudah sedia</string>
     <string name="air_first_id_body">Hantar ID anda kepada orang yang anda ingin hubungi, atau tunjukkan kod QR kepada mereka.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Tampal pautan yang dihantar kepada anda: pautan akan dibuka sebaik sahaja anda masuk.</string>
     <string name="air_first_share">Kongsi</string>
     <string name="air_first_add_person">Tambah orang pertama</string>
     <string name="air_field_show_password">Tunjukkan kata laluan</string>

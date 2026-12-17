@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What the list says when it has nothing to show, with the one action that helps. -->
+<!-- What the list says when it has nothing to show, with the one action that helps. KHANDAQ (redesign v2, C02; main,
+     17.12.2026): the kit's empty state: the glyph of the state on a badge of the soft accent (state-badge 72, the
+     corners at avatar-corner of its side, AirAdapter.EmptyFooter), the title, the words under it, the main button. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -10,29 +12,46 @@
     android:paddingEnd="@dimen/kq_space_20"
     android:paddingBottom="@dimen/kq_space_32">
 
+    <FrameLayout
+        android:id="@+id/air_empty_badge"
+        android:layout_width="@dimen/kq_size_state_badge"
+        android:layout_height="@dimen/kq_size_state_badge"
+        android:importantForAccessibility="noHideDescendants">
+
+        <ImageView
+            android:id="@+id/air_empty_glyph"
+            android:layout_width="@dimen/air_hero_disc_glyph"
+            android:layout_height="@dimen/air_hero_disc_glyph"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:tint="?attr/kqAccent" />
+    </FrameLayout>
+
     <TextView
         android:id="@+id/air_empty_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/kq_space_16"
         android:accessibilityHeading="true"
         android:gravity="center"
-        android:textAppearance="@style/TextAppearance.KQ.Heading"
+        android:textAppearance="@style/TextAppearance.KQ.Display"
         android:textColor="?attr/kqInk" />
 
     <TextView
         android:id="@+id/air_empty_body"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/kq_space_8"
+        android:layout_marginTop="@dimen/kq_space_12"
         android:gravity="center"
         android:maxWidth="@dimen/kq_size_dialog"
-        android:textAppearance="@style/TextAppearance.KQ.Caption"
+        android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
         android:textColor="?attr/kqInk2" />
 
     <TextView
         android:id="@+id/air_empty_action"
-        style="@style/Widget.KQ.Air.Button"
+        style="@style/Widget.KQ.Air.Button.Accent"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp" />
+        android:layout_marginTop="@dimen/kq_space_20"
+        android:textColor="?attr/kqOnAccent" />
 </LinearLayout>

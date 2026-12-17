@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">ጠፍቷል</string>
     <string name="air_call_flip">ገልብጥ</string>
     <string name="air_call_flip_camera">ካሜራ ገልብጥ</string>
+    <string name="air_call_minimize">አሳንስ</string>
+    <string name="air_call_in_call">በጥሪ ላይ</string>
+    <string name="air_call_return">ተመለስ</string>
+    <string name="air_call_duration">ቆይታ %1$s</string>
+    <string name="air_call_back_to_chat">ወደ ውይይቱ ተመለስ</string>
     <string name="air_call_camera">ካሜራ</string>
     <string name="air_call_camera_on">በርቷል</string>
     <string name="air_call_camera_off">ጠፍቷል</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">ቀጥተኛ ግንኙነት</string>
     <string name="air_call_line_relay">በአስተላላፊ በኩል</string>
     <string name="air_call_line_none">አሁን ግንኙነት የለም</string>
+    <string name="air_call_outgoing">ወጪ ጥሪ</string>
+    <string name="air_calls_empty">እስካሁን ጥሪዎች የሉም</string>
+    <string name="air_call_new">አዲስ ጥሪ</string>
+    <string name="air_group_video_stop_name">የቡድን ቪዲዮ አቁም</string>
+    <string name="air_group_video_next">ቀጣይ ቪዲዮ</string>
+    <string name="air_group_video_quality">የቪዲዮ ጥራት</string>
+    <string name="air_group_video_quality_high">ከፍተኛ</string>
+    <string name="air_group_video_quality_low">ዝቅተኛ</string>
+    <string name="air_conference_volume">የድምፅ መጠን</string>
 </resources>

@@ -603,7 +603,7 @@ def backgrounds_lines(tokens, languages, all_names):
 
 
 def header_text(tokens, icons, faces, optional):
-    # The colours, and the roles derive.py adds to them (accent, chat-ground), which are an Air colour in Air.
+    # The colours, and the roles derive.py adds to them (chat-ground), which are an Air colour in Air.
     colors = {**tokens["color"], **tokens["derive"]["roles"]}
     names = sorted(colors)
     lines = [

@@ -199,7 +199,6 @@
     <string name="group_video_join_message">إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟</string>
     <string name="group_video_join_confirm">نعم، بدء الفيديو</string>
     <string name="group_video_join_failed">تعذّر بدء الفيديو الجماعي</string>
-    <string name="group_video_join_decline">لا</string>
     <string name="group_peer_unknown">غير معروف</string>
     <string name="group_file_send_failed">فشل إرسال الملف إلى المجموعة.</string>
     <string name="group_image_shrink_failed">تعذّر تحضير الصورة للإرسال.</string>
@@ -417,7 +416,7 @@
     <string name="file_transfer_sender_offline">المرسل غير متصل. سيتم تنزيل الملف عند عودته.</string>
     <string name="file_transfer_connection_issue">مشكلة في الاتصال. يمكن إعادة محاولة النقل.</string>
     <string name="file_transfer_downloading">جاري التنزيل</string>
-    <string name="tab_contacts">جهات الاتصال</string>
+    <string name="tab_contacts">الجهات</string>
     <string name="tab_chats">المحادثات</string>
     <string name="chat_filter_groups">المجموعات</string>
     <string name="chat_filter_favorites">المفضلة</string>
@@ -479,10 +478,20 @@
     <string name="chat_report_action">إبلاغ</string>
     <string name="delete_for_me">حذف لدي</string>
     <string name="delete_for_everyone">حذف لدى الجميع</string>
+    <string name="air_delete_message_question">حذف هذه الرسالة؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="zero">حذف %1$d رسالة؟</item>
+        <item quantity="one">حذف %1$d رسالة؟</item>
+        <item quantity="two">حذف %1$d رسالتين؟</item>
+        <item quantity="few">حذف %1$d رسائل؟</item>
+        <item quantity="many">حذف %1$d رسالة؟</item>
+        <item quantity="other">حذف %1$d رسالة؟</item>
+    </plurals>
     <string name="voice_recording_cancel">إلغاء</string>
     <string name="voice_recording_send">إرسال رسالة صوتية</string>
     <string name="voice_recording_pause">إيقاف التسجيل مؤقتًا</string>
     <string name="voice_recording_resume">متابعة التسجيل</string>
+    <string name="voice_recording_lock">قفل</string>
     <string name="voice_recording_too_short">قصير جدًا. اضغط مع الاستمرار لمدة أطول، أو اسحب لأعلى للتسجيل دون إمساك الزر.</string>
     <string name="message_list_open_friend_profile">فتح ملف جهة الاتصال</string>
     <string name="group_open_group_info">فتح معلومات المجموعة</string>
@@ -652,7 +661,6 @@
     <string name="media_label_video">فيديو</string>
     <string name="media_label_audio">صوت</string>
     <string name="chat_ft_generic_file">ملف</string>
-    <string name="attach_option_title">إرفاق</string>
     <string name="attach_option_gallery">المعرض</string>
     <string name="attach_chip_camera">كاميرا</string>
     <string name="attach_chip_video">فيديو</string>

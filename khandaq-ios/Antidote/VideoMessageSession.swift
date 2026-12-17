@@ -380,15 +380,80 @@ final class VideoMessageSession {
     }
 }
 
+/// KHANDAQ (redesign v2, C04; Android b0be0b1a4): a button of a circle's recording in the look of the kit's icon button
+/// (.ib; AirIconButton, Android's Widget.KQ.Air.IconButton), as no mockup draws a circle's recording: its glyph in the
+/// button's ink and nothing under it at rest, the selected ground and the ink while pressed, at 40 percent while it
+/// waits. Over the dimmed conversation (`onMedia`, the circle's own buttons) it is the kit's icon button over media
+/// (.km-pop .ib): white, on the media control's ground while pressed. A UIButton, as the bar's and the circle's buttons
+/// were, so what they do and what a screen reader says of them stay. `iconLook` off (as it starts) leaves it as its
+/// owner draws it: the bar's Send and Cancel of a voice note keep their plate and their words.
+final class VideoMessageIconButton: UIButton {
+    var iconLook = false {
+        didSet {
+            refresh()
+        }
+    }
+
+    var onMedia = false {
+        didSet {
+            refresh()
+        }
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            refresh()
+        }
+    }
+
+    override var isEnabled: Bool {
+        didSet {
+            refresh()
+        }
+    }
+
+    /// Stop of a circle, the glyph Android draws (circle_ic_stop): a rounded square of the line icons' weight, 12 of
+    /// the 24 of an icon with its corners at 2.5, drawn at `side`, tinted where it is shown.
+    static func stopGlyph(side: CGFloat = KQSize.icon) -> UIImage {
+        let scale = side / 24
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            let box = CGRect(x: 6 * scale, y: 6 * scale, width: 12 * scale, height: 12 * scale)
+            let square = UIBezierPath(roundedRect: box, cornerRadius: 2.5 * scale)
+            square.lineWidth = KQStroke.icon * scale
+            square.lineCapStyle = .round
+            square.lineJoinStyle = .round
+            KQColor.ink.setStroke()
+            square.stroke()
+        }.withRenderingMode(.alwaysTemplate)
+    }
+
+    private func refresh() {
+        guard iconLook else {
+            return
+        }
+        layer.cornerRadius = KQRadius.control
+        if onMedia {
+            backgroundColor = isHighlighted ? KQColor.mediaControl : .clear
+            tintColor = KQColor.fixedWhite
+        }
+        else {
+            backgroundColor = isHighlighted ? KQColor.selected : .clear
+            tintColor = isHighlighted ? KQColor.ink : KQColor.ink2
+        }
+        alpha = isEnabled ? 1 : 0.4
+    }
+}
+
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the live circle while a circle records: the picture in a circle
 /// in the middle, as large as fits (at most 320 across) over the dimmed conversation, the ring that fills in a minute in
 /// `accent`, 3 wide, and Switch camera. The front camera's picture is mirrored, as a mirror is (the source's layer).
+/// KHANDAQ (redesign v2, C04): Switch camera is the kit's icon button over media, the glyph of the call's switch.
 final class VideoMessageRecordingView: UIView {
     static let largest: CGFloat = 320
 
     let circle = UIView()
     let ring = CAShapeLayer()
-    let switchButton = UIButton(type: .custom)
+    let switchButton = VideoMessageIconButton(type: .custom)
     private let source: CALayer
     var onSwitchCamera: (() -> Void)?
 
@@ -420,9 +485,9 @@ final class VideoMessageRecordingView: UIView {
         ring.lineCap = kCALineCapRound
         ring.strokeEnd = 0
         layer.addSublayer(ring)
-        switchButton.setImage(UIImage(systemName: "arrow.triangle.2.circlepath.camera"), for: .normal)
-        switchButton.tintColor = KQColor.fixedWhite
-        switchButton.backgroundColor = KQColor.mediaControl
+        switchButton.setImage(AirIcon.image("switch-camera", side: KQSize.icon), for: .normal)
+        switchButton.onMedia = true
+        switchButton.iconLook = true
         switchButton.accessibilityLabel = String(localized: "video_message_switch_camera")
         switchButton.addTarget(self, action: #selector(VideoMessageRecordingView.switchTapped), for: .touchUpInside)
         addSubview(switchButton)
@@ -455,7 +520,6 @@ final class VideoMessageRecordingView: UIView {
                                  startAngle: -CGFloat.pi / 2, endAngle: 3 * CGFloat.pi / 2, clockwise: true).cgPath
         let button = KQSize.targetIos
         switchButton.frame = CGRect(x: (bounds.width - button) / 2, y: circle.frame.maxY + KQSpace.x16, width: button, height: button)
-        switchButton.layer.cornerRadius = button / 2
     }
 
     @objc private func switchTapped() {
@@ -464,11 +528,12 @@ final class VideoMessageRecordingView: UIView {
 }
 
 /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 1): the preview of a locked recording: the circle plays with sound,
-/// looping, in the middle of the screen; Send and Delete. Nothing goes until Send.
+/// looping, in the middle of the screen; Send and Delete. Nothing goes until Send. KHANDAQ (redesign v2, C04; Android
+/// b0be0b1a4): Delete is the kit's icon button over media (it was white on the danger fill); Send keeps its plate.
 final class VideoMessagePreviewView: UIView {
     let circle = UIView()
     let sendButton = UIButton(type: .custom)
-    let deleteButton = UIButton(type: .custom)
+    let deleteButton = VideoMessageIconButton(type: .custom)
     private let playerLayer = AVPlayerLayer()
     private(set) var player: AVQueuePlayer?
     private var looper: AVPlayerLooper?
@@ -487,8 +552,8 @@ final class VideoMessagePreviewView: UIView {
         addSubview(circle)
 
         deleteButton.setImage(AirIcon.image("trash", side: KQSize.icon), for: .normal)
-        deleteButton.tintColor = KQColor.fixedWhite
-        deleteButton.backgroundColor = KQColor.dangerFill
+        deleteButton.onMedia = true
+        deleteButton.iconLook = true
         deleteButton.accessibilityLabel = String(localized: "alert_delete")
         deleteButton.addTarget(self, action: #selector(VideoMessagePreviewView.deleteTapped), for: .touchUpInside)
         addSubview(deleteButton)
@@ -556,7 +621,7 @@ final class VideoMessagePreviewView: UIView {
         let end = CGRect(x: circle.frame.maxX - button, y: y, width: button, height: button)
         deleteButton.frame = rightToLeft ? end : start
         sendButton.frame = rightToLeft ? start : end
-        [deleteButton, sendButton].forEach { $0.layer.cornerRadius = button / 2 }
+        sendButton.layer.cornerRadius = button / 2
     }
 
     @objc private func sendTapped() {

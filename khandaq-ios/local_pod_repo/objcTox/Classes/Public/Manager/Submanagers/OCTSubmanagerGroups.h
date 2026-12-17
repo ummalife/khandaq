@@ -553,6 +553,31 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 - (BOOL)isGroupLiveVideoHighQuality;
 
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Flip of the group call: our camera turns to the other side, front or
+ * back, on the capture queue. Nothing while no video goes.
+ */
+- (void)switchGroupLiveVideoCamera;
+
+/// Whether our picture in the group call comes from the front camera.
+- (BOOL)isGroupLiveVideoFrontCamera;
+
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Camera of the group call: off, our camera stops and no picture of ours
+ * goes while the others' video goes on coming; on, it starts again. Nothing while no video goes.
+ */
+- (void)setGroupLiveVideoCameraEnabled:(BOOL)enabled;
+
+/// Whether our camera sends in the group call.
+- (BOOL)isGroupLiveVideoCameraEnabled;
+
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Next of the group call: the next member who sends video in `chat` is
+ * shown from their next frame, in the order of their keys; the name of the one shown follows
+ * (primaryRecentIncomingGroupLiveVideoPeerNameForChat). Nothing with no other sender.
+ */
+- (void)showNextGroupLiveVideoSenderForChat:(OCTChat *)chat;
+
 - (OCTGroupLiveVideoIconState)groupLiveVideoIconStateForChat:(OCTChat *)chat;
 
 - (NSUInteger)recentIncomingGroupLiveVideoPeerCountForChat:(OCTChat *)chat;

@@ -720,8 +720,9 @@ public class HelperMessageSeenTest
         final String marks = bare(method(read(JAVA + "AirTranscript.java"),
                                          "    private static void setMarkIcon(final ImageView mark, final "
                                          + "AirConversationModel.EntryStatus status,\n"));
-        assertTrue(marks.contains(bare("case TRANSIT: icon = R.drawable.kq_ic_clock; tint = transit;")));
-        assertTrue(marks.contains(bare("case SENDING: icon = R.drawable.kq_ic_clock; tint = checks;")));
+        // Redesign v2 (16.12.2026, ICONS.md): the kit's clock-3.
+        assertTrue(marks.contains(bare("case TRANSIT: icon = R.drawable.kq_ic_clock_3; tint = transit;")));
+        assertTrue(marks.contains(bare("case SENDING: icon = R.drawable.kq_ic_clock_3; tint = checks;")));
         assertTrue(marks.contains(bare("case SENT: icon = R.drawable.kq_ic_check; tint = checks;")));
         assertTrue(marks.contains(bare("case DELIVERED: icon = R.drawable.kq_ic_check_double; tint = checks;")));
         assertTrue(marks.contains(bare("case SEEN: icon = R.drawable.kq_ic_check_double; tint = seen;")));
@@ -741,7 +742,8 @@ public class HelperMessageSeenTest
             assertEquals(layout, "?attr/kqBubbleOtherMeta", colorOf(read(RES + "layout/" + layout),
                                                                         "@+id/date_time"));
         }
-        assertEquals("?attr/kqInk3", colorOf(read(RES + "layout/air_row.xml"), "@+id/air_row_time"));
+        // Redesign v2: the kit's time of a row is ink-2, the accent while the chat has unread (AirAdapter).
+        assertEquals("?attr/kqInk2", colorOf(read(RES + "layout/air_row.xml"), "@+id/air_row_time"));
 
         // In the list of chats: its seen mark alone changes.
         final String adapter = read(JAVA + "AirAdapter.java");
@@ -754,9 +756,10 @@ public class HelperMessageSeenTest
         // stage 2b, part 2), no colour of its own.
         assertFalse(BubbleTokens.values("values/tg_chat_bubbles.xml").containsKey("msg_status_read"));
         assertTrue(read(RES + "drawable/msg_status_check_two_read.xml").contains("?attr/kqMarkSeen"));
-        // The hex all three clients match: #017D65 light, #10B98F dark; the brand teal stays the brand's.
-        assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#017D65</color>"));
-        assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#10B98F</color>"));
+        // The hex all three clients match: #006C69 light, #79ECE0 dark, the kit v2's (16.12.2026; #017D65 and #10B98F
+        // before); the brand teal stays the brand's.
+        assertTrue(read(RES + "values/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#006C69</color>"));
+        assertTrue(read(RES + "values-night/kq_colors.xml").contains("<color name=\"kq_mark_seen\">#79ECE0</color>"));
         assertTrue(read(RES + "values/colors.xml").contains("<color name=\"khandaq_teal\">#029B7D</color>"));
         assertTrue(read(RES + "values-night/colors.xml").contains("<color name=\"khandaq_teal\">#10B98F</color>"));
     }

@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">ステップ%1$d/%2$d</string>
     <string name="air_first_name_title">お名前を教えてください</string>
+    <string name="air_first_new_profile">新しいプロファイル</string>
     <string name="air_first_name_body">この名前は、あなたが追加した人にだけ表示されます。</string>
     <string name="air_first_name_placeholder">名前</string>
     <string name="air_first_name_first">まず名前を入力してください。</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">プロファイルを作成できませんでした。もう一度お試しください。</string>
     <string name="air_first_id_title">IDの準備ができました</string>
     <string name="air_first_id_body">メッセージを送りたい相手にIDを送るか、QRコードを見せてください。</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">受け取ったリンクを貼り付けてください。準備が整いしだい開きます。</string>
     <string name="air_first_share">共有</string>
     <string name="air_first_add_person">最初の相手を追加</string>
     <string name="air_field_show_password">パスワードを表示</string>

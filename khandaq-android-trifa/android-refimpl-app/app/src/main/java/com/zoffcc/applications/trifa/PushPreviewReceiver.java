@@ -342,7 +342,9 @@ public final class PushPreviewReceiver
                 context, nm, HelperMsgNotification.message_channel_id(context, nm, sound, vibrate, chatKey, shown.title,
                                                                       chatSound));
         b.setContentIntent(HelperMsgNotification.open_chat_pending_intent(context, chatKey));
-        b.setSmallIcon(R.drawable.circle_orange);
+        // KHANDAQ (redesign v2, C12): the app's mark in the accent, as the notification the app shows itself.
+        b.setSmallIcon(R.drawable.ic_stat_khandaq);
+        b.setColor(AirUi.color(context, R.color.kq_accent));
         b.setPriority(NotificationCompat.PRIORITY_HIGH);
         b.setCategory(NotificationCompat.CATEGORY_MESSAGE);
         b.setLights(Color.parseColor("#ffce00"), 500, 500);

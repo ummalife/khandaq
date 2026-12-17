@@ -268,7 +268,6 @@
     <string name="group_video_join_message">A aika bidiyo da sautinku ga kowa a wannan rukuni?</string>
     <string name="group_video_join_confirm">I, fara bidiyo</string>
     <string name="group_video_join_failed">Ba a iya fara bidiyon rukuni ba</string>
-    <string name="group_video_join_decline">Aʼa</string>
     <string name="call_start_failed">Fara kira ya gaza.</string>
     <string name="call_log_failed">Kira ya gaza</string>
     <string name="add_group_activity_add">Ƙirƙiri rukuni</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Kai rahoto</string>
     <string name="delete_for_me">Goge a wurina</string>
     <string name="delete_for_everyone">Goge a wurin kowa</string>
+    <string name="air_delete_message_question">A goge wannan saƙo?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">A goge saƙo %1$d?</item>
+        <item quantity="other">A goge saƙonni %1$d?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Kuskure wajen buɗe manhajar imel</string>
     <string name="MainActivity_no_email_app_found">Ba a sami manhajar imel ba</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Aika saƙon murya</string>
     <string name="voice_recording_pause">Dakatar da naɗi</string>
     <string name="voice_recording_resume">Ci gaba da naɗi</string>
+    <string name="voice_recording_lock">Kulle</string>
     <string name="voice_recording_too_short">Ya yi gajere sosai. Ku riƙe da tsawo, ko ku ja sama don naɗa ba tare da riƙewa ba.</string>
     <string name="message_list_open_friend_profile">Buɗe bayanan martabar abokin hulɗa</string>
     <string name="group_open_group_info">Buɗe bayanin rukuni</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Bidiyo</string>
     <string name="media_label_audio">Sauti</string>
     <string name="chat_ft_generic_file">Fayil</string>
-    <string name="attach_option_title">Haɗa</string>
     <string name="attach_option_gallery">Kundin hotuna</string>
     <string name="attach_chip_camera">Kyamara</string>
     <string name="attach_chip_video">Bidiyo</string>

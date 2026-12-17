@@ -278,12 +278,13 @@ void TestAirWallpaper::gradientStopsAreTheVectors()
         }
     }
     // The chroma comes down 0.005 at a time: the vectors' stops stand at 0.03 or 0.02, which a step of 0.01
-    // reaches too. Rose, light, brightness -4% stops at 0.015 (derive.gradient_stops: #ebe5e8, #efe3ea).
+    // reaches too. Rose, light, brightness -3% stops at 0.015 on the tokens of the kit v2
+    // (derive.gradient_stops: #ece5e9, #efe4ea).
     const AirTokens::Theme rose = AirTokens::Theme::Rose;
     const std::array<QRgb, 2> stops =
-        Wallpaper::gradientStops(paletteOf(static_cast<int>(rose), Side::Light), -0.04);
-    QVERIFY2(near(stops[0], rgba(QStringLiteral("#ebe5e8")), tolerance()), qPrintable(hex(stops[0])));
-    QVERIFY2(near(stops[1], rgba(QStringLiteral("#efe3ea")), tolerance()), qPrintable(hex(stops[1])));
+        Wallpaper::gradientStops(paletteOf(static_cast<int>(rose), Side::Light), -0.03);
+    QVERIFY2(near(stops[0], rgba(QStringLiteral("#ece5e9")), tolerance()), qPrintable(hex(stops[0])));
+    QVERIFY2(near(stops[1], rgba(QStringLiteral("#efe4ea")), tolerance()), qPrintable(hex(stops[1])));
 }
 
 /** backgrounds.inks: a pattern's ink at its alpha, and the colours it shows, within the tolerance. */
@@ -359,7 +360,8 @@ void TestAirWallpaper::theFitOfOneSideIsTheVector()
             }
         }
     }
-    QVERIFY(movedSome >= 3);
+    // Some fits move a setting: 2 of the 9 of the kit v2's vectors.
+    QVERIFY(movedSome >= 2);
 }
 
 /**
@@ -818,8 +820,9 @@ void TestAirWallpaper::gradientsAtEveryBrightnessAreTheVectors()
 /**
  * A solid colour of a chat (design/DESIGN.md, "The document"): {"light", "dark"} or one colour for
  * both, a bad side taking the other's; it shows the colour of the side drawn (black the dark one),
- * written always as {"light", "dark"}; its fit and Fix are per side (derive.fit_both, Air: white by
- * day blends and is fixed to #f4f4f4, #2c392e by night to #2d3a2f; over Sand's seeds to #243126).
+ * written always as {"light", "dark"}; its fit and Fix are per side (derive.fit_both on the tokens of
+ * the kit v2: on Air white by day blends and is fixed to #f4f4f4, while #2c392e by night stands apart;
+ * on Sand both blend, white to #f4f4f4 and #2c392e to #2d3a2f).
  */
 void TestAirWallpaper::aSolidColourHasAColourForEachSide()
 {
@@ -853,11 +856,23 @@ void TestAirWallpaper::aSolidColourHasAColourForEachSide()
     QCOMPARE(Wallpaper::samples(paletteOf(air, Side::Black), two, Side::Black),
              QVector<QRgb>{rgba(QStringLiteral("#2c392e"))});
 
-    // The fit and Fix by side.
+    // The fit and Fix by side, over each theme's seeds: on Air only the light side blends.
     const Air::Derive::Seeds airLight = Air::Derive::themeSeeds(AirTokens::Theme::Air, Side::Light);
     const Air::Derive::Seeds airDark = Air::Derive::themeSeeds(AirTokens::Theme::Air, Side::Dark);
-    const Wallpaper::Fit fit = Wallpaper::fitBoth(paletteOf(air, Side::Light), paletteOf(air, Side::Dark),
-                                                  Side::Dark, two, QVector<QRgb>(), &airLight, &airDark);
+    const Wallpaper::Fit onAir = Wallpaper::fitBoth(paletteOf(air, Side::Light), paletteOf(air, Side::Dark),
+                                                    Side::Dark, two, QVector<QRgb>(), &airLight, &airDark);
+    QVERIFY(onAir.drawn == two);
+    QCOMPARE(onAir.blending.size(), 1);
+    QCOMPARE(onAir.blending.at(0).side, Side::Light);
+    QVERIFY(onAir.blending.at(0).hasFix);
+    QVERIFY2(near(onAir.blending.at(0).fix, rgba(QStringLiteral("#f4f4f4")), tolerance()),
+             qPrintable(hex(onAir.blending.at(0).fix)));
+    // On Sand both sides blend, each with its fix.
+    const int sandTheme = static_cast<int>(AirTokens::Theme::Sand);
+    const Air::Derive::Seeds sandLight = Air::Derive::themeSeeds(AirTokens::Theme::Sand, Side::Light);
+    const Air::Derive::Seeds sandDark = Air::Derive::themeSeeds(AirTokens::Theme::Sand, Side::Dark);
+    const Wallpaper::Fit fit = Wallpaper::fitBoth(paletteOf(sandTheme, Side::Light), paletteOf(sandTheme, Side::Dark),
+                                                  Side::Dark, two, QVector<QRgb>(), &sandLight, &sandDark);
     QVERIFY(fit.drawn == two);
     QCOMPARE(fit.blending.size(), 2);
     QCOMPARE(fit.blending.at(0).side, Side::Light);
@@ -869,11 +884,8 @@ void TestAirWallpaper::aSolidColourHasAColourForEachSide()
     QVERIFY2(near(fit.blending.at(1).fix, rgba(QStringLiteral("#2d3a2f")), tolerance()),
              qPrintable(hex(fit.blending.at(1).fix)));
     QRgb fix = 0;
-    QVERIFY(Wallpaper::solidFix(two, Side::Dark, &airDark, &fix));
-    QCOMPARE(fix, fit.blending.at(1).fix);
-    const Air::Derive::Seeds sandDark = Air::Derive::themeSeeds(AirTokens::Theme::Sand, Side::Dark);
     QVERIFY(Wallpaper::solidFix(two, Side::Dark, &sandDark, &fix));
-    QVERIFY2(near(fix, rgba(QStringLiteral("#243126")), tolerance()), qPrintable(hex(fix)));
+    QCOMPARE(fix, fit.blending.at(1).fix);
     // The other way round neither side blends: the dark side's white stands apart from Air's dark bubbles.
     const Wallpaper::Entry swapped =
         readOf(R"({"kind":"solid","colour":{"light":"#f4e9dc","dark":"#ffffff"}})");
@@ -908,8 +920,8 @@ void TestAirWallpaper::auroraStartsFainterAtTheSoftShare()
     QVERIFY(fit.blending.isEmpty());
     // derive.background_samples, Air light, aurora at the defaults: the ground, then its colours.
     const QVector<QRgb> samples = Wallpaper::samples(paletteOf(air, Side::Light), tile, Side::Light);
-    const QStringList want{QStringLiteral("#f3f4f6"), QStringLiteral("#f3f4f6"),
-                           QStringLiteral("#eff2f4")};
+    const QStringList want{QStringLiteral("#edf3f1"), QStringLiteral("#edf3f1"),
+                           QStringLiteral("#e9f1ef")};
     QCOMPARE(samples.size(), want.size());
     for (int index = 0; index < want.size(); ++index) {
         QVERIFY2(near(samples.at(index), rgba(want.at(index)), tolerance()),

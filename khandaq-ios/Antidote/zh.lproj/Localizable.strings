@@ -110,6 +110,9 @@
 /* QR code screen button */
 "qr_close_button" = "关闭";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "将摄像头对准 QR 码";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "发送的文件：";
 /* Chats screen message text */
@@ -308,7 +311,6 @@
 "group_video_join_title" = "加入群组视频？";
 "group_video_join_message" = "向群组中的所有人发送您的视频和音频？";
 "group_video_join_confirm" = "是，开始视频";
-"group_video_join_decline" = "否";
 "group_live_video_stream_unknown_peer" = "未知";
 
 "microphone_access_denied_message" = "麦克风访问已关闭。请在设置中允许麦克风以使用此功能。";
@@ -333,6 +335,7 @@
 "voice_recording_send" = "发送语音消息";
 "voice_recording_pause" = "暂停录音";
 "voice_recording_resume" = "继续录音";
+"voice_recording_lock" = "锁定";
 "voice_recording_slide_hint" = "‹ 取消   ⌃ 锁定";
 "voice_recording_release_to_cancel" = "松开取消";
 "global_search_no_results" = "未找到结果";
@@ -608,6 +611,10 @@
 "attachments_audio" = "音频";
 "attachments_voice" = "语音";
 "attachments_empty" = "这里还没有内容";
+"chat_gallery_tab_media" = "照片和视频";
+"chat_gallery_tab_voice" = "语音消息";
+"chat_gallery_read_failed" = "无法读取附件。";
+"chat_gallery_show_in_chat" = "在聊天中显示";
 "attachments_not_downloaded" = "此文件尚未下载。";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */
@@ -796,6 +803,8 @@
 "air_empty_no_transit_body" = "等待对方上线的消息会集中在这里。";
 "air_empty_no_favorites_title" = "收藏为空";
 "air_empty_no_favorites_body" = "在聊天的菜单中标记它，它就会出现在这里。";
+"air_empty_no_online_title" = "无人在线";
+"air_empty_no_online_body" = "联系人在线时会显示在这里。";
 "air_empty_show_all" = "显示全部聊天";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1024,6 +1033,7 @@
 "air_dossier_clear_history" = "清空历史";
 "air_dossier_clear_history_title" = "清空此聊天的历史？";
 "air_dossier_clear_history_message" = "消息及其文件只会从本设备删除，对方那里仍会保留。";
+"air_dossier_page_title" = "联系人资料";
 "air_group_settings" = "群组设置";
 "air_group_settings_detail" = "你在群组中的名字、主题、谁能加入、谁能发言";
 "air_group_settings_detail_group_name" = "你在群组中的名字、群组名称、谁能加入、谁能发言";
@@ -1202,6 +1212,9 @@
 "air_call_audio_only" = "不开视频呼叫";
 "air_call_calling" = "正在呼叫";
 "air_call_incoming" = "来电";
+"air_call_outgoing" = "呼出通话";
+"air_calls_empty" = "暂无通话";
+"air_call_new" = "新通话";
 "air_call_ended" = "通话已结束";
 "air_call_line_direct" = "直连";
 "air_call_line_relay" = "经中继连接";
@@ -1210,6 +1223,9 @@
 "air_call_answer" = "接听";
 "air_call_answer_video" = "视频接听";
 "air_call_end" = "挂断";
+"air_call_minimize" = "最小化";
+"air_group_video_stop_name" = "停止群组视频";
+"air_group_video_next" = "下一个视频";
 "air_call_mic" = "麦克风";
 "air_call_mic_on" = "已开启";
 "air_call_mic_off" = "已关闭";
@@ -1502,6 +1518,7 @@
 "air_first_keychain_failed" = "这台设备的钥匙串没有接受密钥。请设置密码，用密码即可创建档案。";
 "air_first_id_title" = "你的 ID 已准备好";
 "air_first_id_body" = "把 ID 发给想联系的人，或者让他们扫描二维码。";
+"air_id_card_title" = "ID";
 "air_first_share" = "分享";
 "air_first_add_person" = "添加第一个人";
 "air_first_invite_title" = "有邀请链接吗？";
@@ -1735,6 +1752,12 @@
 "air_forward_deleted" = "已删除的消息未转发";
 "air_forward_read_only" = "只读";
 "air_forward_files_away" = "尚未下载到此设备的文件无法转发";
+"air_msg_save_to_saved" = "保存到收藏夹";
+"air_msg_saved_to_saved" = "已保存到收藏夹";
+"air_file_save" = "保存到手机";
+"air_file_export_title" = "将副本保存到手机？";
+"air_file_export_message" = "副本存放在 Khandaq 之外，未加密。";
+"air_file_export_action" = "保存";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "输入密码";

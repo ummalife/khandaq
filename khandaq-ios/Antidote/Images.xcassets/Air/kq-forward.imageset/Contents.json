@@ -1,0 +1,17 @@
+{
+  "images": [
+    {
+      "filename": "kq-forward.svg",
+      "idiom": "universal",
+      "language-direction": "left-to-right"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  },
+  "properties": {
+    "preserves-vector-representation": true,
+    "template-rendering-intent": "template"
+  }
+}

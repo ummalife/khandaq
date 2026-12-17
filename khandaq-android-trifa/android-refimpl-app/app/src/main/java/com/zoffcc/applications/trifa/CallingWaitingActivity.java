@@ -22,13 +22,17 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.util.Log;
-import android.widget.ImageButton;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -44,8 +48,21 @@ public class CallingWaitingActivity extends KqActivity
     static boolean running = false;
     static boolean got_online = false;
     static Thread CallWThread = null;
-    ImageButton decline_waiting_button = null;
+    TextView decline_waiting_button = null;
     TextView call_waiting_friend_name = null;
+    /** KHANDAQ (redesign v2, C07): the person's tile, as on the call screen. */
+    private AirTileView person = null;
+
+    /**
+     * KHANDAQ (redesign v2, C07): the wait is drawn as the call screen is, dark in both app themes and the same in
+     * both: it takes the night resources whatever the app's theme is (CallingActivity.attachBaseContext).
+     */
+    @Override
+    protected void attachBaseContext(final Context newBase)
+    {
+        getDelegate().setLocalNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        super.attachBaseContext(newBase);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState)
@@ -73,9 +90,9 @@ public class CallingWaitingActivity extends KqActivity
         call_waiting_friend_name.setText("");
         ViewCompat.setAccessibilityHeading(call_waiting_friend_name, true);
 
-        // KHANDAQ (redesign, stage 3b; stage 5): the call screens stand on the flat lock ground (lock-top),
-        // dark in both themes as on iOS, so the bars take its colour and keep light icons.
-        final int ground = ContextCompat.getColor(this, R.color.kq_lock_top);
+        // KHANDAQ (redesign, stage 3b; stage 5): the call screens stand on a flat dark ground in both themes as on
+        // iOS, so the bars take its colour and keep light icons. KHANDAQ (redesign v2, C07): the call's ground.
+        final int ground = AirUi.color(this, R.color.kq_call_ground);
         getWindow().setStatusBarColor(ground);
         getWindow().setNavigationBarColor(ground);
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(),
@@ -84,7 +101,8 @@ public class CallingWaitingActivity extends KqActivity
         bars.setAppearanceLightNavigationBars(false);
 
         // Cancel is a click, so TalkBack can press it too: the old touch listener acted on ACTION_DOWN,
-        // which TalkBack's double tap never sends.
+        // which TalkBack's double tap never sends. KHANDAQ (redesign v2, C07): a pill with its words, a button.
+        AirUi.markAsButton(decline_waiting_button);
         decline_waiting_button.setOnClickListener(v -> {
             Log.i(TAG, "decline_button_pressed:stop_me()");
             stop_me();
@@ -112,6 +130,7 @@ public class CallingWaitingActivity extends KqActivity
                 name = calling_friend_pk.substring(0, Math.min(8, calling_friend_pk.length()));
             }
             call_waiting_friend_name.setText(name);
+            showPerson(name, calling_friend_pk);
             ((TextView) findViewById(R.id.call_waiting_text)).setText(
                     getString(R.string.air_call_waiting_format, NameRules.isolate(AirConversationModel.shortName(name))));
             // What the app did: the thread below sends the wake signal at once when one can go.
@@ -174,6 +193,53 @@ public class CallingWaitingActivity extends KqActivity
         }
 
         Log.i(TAG, "onCreate:99");
+    }
+
+    /** KHANDAQ (redesign v2, C07): the person's tile, its initials at once and its photo once read. */
+    private void showPerson(final String name, final String key)
+    {
+        final FrameLayout slot = findViewById(R.id.call_waiting_person);
+        person = new AirTileView(AirCallStageController.darkContext(this));
+        person.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(key));
+        slot.addView(person, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                          ViewGroup.LayoutParams.MATCH_PARENT));
+        sizePerson();
+        final AirTileView tile = person;
+        AirCallStageController.loadPersonPhoto(this, tile, key, () -> tile == person);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): the tile at the call screen's size (AirCallStage.avatarDp): min(48 % of the width,
+     * 190) by the call-portrait tokens, min(36 %, 138) with large text, its corners kq_ratio_call_portrait_corner of its
+     * side (AirCallStageController.sizePersonTile). The screen keeps itself through a turn and a change of
+     * text size (the manifest), so it sizes again then.
+     */
+    private void sizePerson()
+    {
+        if (person == null)
+        {
+            return;
+        }
+        final Configuration configuration = getResources().getConfiguration();
+        final float density = getResources().getDisplayMetrics().density;
+        final int side = Math.round(AirCallStage.avatarDp(configuration.screenWidthDp, configuration.fontScale > 1f)
+                                    * density);
+        final ViewGroup slot = (ViewGroup) person.getParent();
+        final ViewGroup.LayoutParams lp = slot.getLayoutParams();
+        if ((lp.width != side) || (lp.height != side))
+        {
+            lp.width = side;
+            lp.height = side;
+            slot.setLayoutParams(lp);
+        }
+        AirCallStageController.sizePersonTile(person, side);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull final Configuration newConfig)
+    {
+        super.onConfigurationChanged(newConfig);
+        sizePerson();
     }
 
     @Override

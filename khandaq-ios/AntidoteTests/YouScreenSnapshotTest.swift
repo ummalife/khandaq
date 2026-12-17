@@ -113,8 +113,56 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(frame("air.you.qr", in: view).width, KQSize.qrCompact, accuracy: 0.5)
         // The status bar and the navigation bar of a 390 x 844 phone take 47 + 44 points.
         XCTAssertLessThanOrEqual(card.maxY, 844 - 47 - 44)
-        XCTAssertEqual(tiles(of: controller).columns, 4)
+        // KHANDAQ (redesign v2, C10): two a row on a phone, as the kit draws them.
+        XCTAssertEqual(tiles(of: controller).columns, 2)
         XCTAssertEqual(controller.qrCard.shown, .beside)
+    }
+
+    /// KHANDAQ (redesign v2, C10 `profile`): the kit's page: the camera badge on the photo opens its menu, the state
+    /// in words with no dot on the photo, the status a plain line, the actions two a row with Share profile filled,
+    /// Details with Password and PIN in one card, Log out and Delete as rows of the last card.
+    func testMyProfileIsDrawnAsTheKitsPage() throws {
+        let controller = makeController()
+        try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+        let view: UIView = controller.view
+
+        let badge = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.photo.badge") as? UIControl)
+        let photo = frame("air.you.photo", in: view)
+        let badgeFrame = badge.convert(badge.bounds, to: view)
+        XCTAssertTrue(photo.contains(CGPoint(x: badgeFrame.midX, y: badgeFrame.midY)))
+        XCTAssertFalse(badge.isAccessibilityElement)
+        let hit = view.hitTest(CGPoint(x: badgeFrame.maxX - 2, y: badgeFrame.maxY - 2), with: nil)
+        XCTAssertTrue(hit === badge, "the badge's corner out of the photo takes no taps")
+        badge.sendActions(for: .touchUpInside)
+        XCTAssertTrue(controller.presentedViewController is UIAlertController)
+        dismissPresented(by: controller)
+        XCTAssertNotNil(controller.photoButton.network)
+
+        let statusCard = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.statusCard"))
+        XCTAssertEqual(statusCard.backgroundColor, UIColor.clear)
+        XCTAssertEqual(controller.presence.backgroundColor, UIColor.clear)
+
+        XCTAssertEqual(frame("air.you.share", in: view).minY, frame("air.you.copyLink", in: view).minY, accuracy: 0.5)
+        XCTAssertEqual(frame("air.you.copy", in: view).minY, frame("air.you.resetLink", in: view).minY, accuracy: 0.5)
+        XCTAssertGreaterThan(frame("air.you.copy", in: view).minY, frame("air.you.share", in: view).maxY)
+        XCTAssertEqual(controller.shareTile.backgroundColor, KQColor.accent)
+        XCTAssertEqual(controller.copyTile.backgroundColor, KQColor.surface)
+
+        func card(of identifier: String) -> UIView? {
+            var found = view.firstSubview(withAccessibilityIdentifier: identifier)
+            while let next = found, next.layer.cornerRadius == 0 || next.backgroundColor == nil || next.backgroundColor == UIColor.clear {
+                found = next.superview
+            }
+            return found
+        }
+        XCTAssertNotNil(card(of: "air.you.details"))
+        XCTAssertTrue(card(of: "air.you.details") === card(of: "air.you.security"))
+        XCTAssertTrue(card(of: "air.you.logout") === card(of: "air.you.delete"))
+        XCTAssertFalse(card(of: "air.you.details") === card(of: "air.you.logout"))
+        XCTAssertTrue(view.firstSubview(withAccessibilityIdentifier: "air.you.delete") is AirSettingRow)
+        XCTAssertGreaterThan(frame("air.you.delete", in: view).minY, frame("air.you.logout", in: view).maxY - 0.5)
+        window?.isHidden = true
+        window = nil
     }
 
     /// KHANDAQ (task 19C, CNT-11): Status, under the status card and above the actions, says Online, Away or Busy and
@@ -179,17 +227,20 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
     }
 
     /// D5: Reset link asks first, in the danger colours, with the whole truth (F2); the antispam is the same until
-    /// the verb; a new one after it, and the code is drawn again.
+    /// the verb; a new one after it, and the code is drawn again. KHANDAQ (redesign v2, C10): on the kit's card.
     func testResetLinkAsksFirst() throws {
         let controller = makeController()
         host(controller, size: CGSize(width: 390, height: 1500), style: .light)
         let before = OCTManagerMock.demoOwnAntispam
         controller.resetTile.sendActions(for: .touchUpInside)
-        let sheet = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-        XCTAssertEqual(sheet.title, String(localized: "air_you_reset_link_title"))
-        XCTAssertEqual(sheet.message, String(localized: "air_you_reset_link_message"))
-        XCTAssertEqual(sheet.actions.map { $0.title }, [String(localized: "air_you_reset_link_action"), String(localized: "alert_cancel")])
-        XCTAssertEqual(sheet.actions.first?.style, .destructive)
+        let card = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        card.loadViewIfNeeded()
+        let words = card.view.labels().compactMap { $0.text }
+        XCTAssertTrue(words.contains(String(localized: "air_you_reset_link_title")))
+        XCTAssertTrue(words.contains(String(localized: "air_you_reset_link_message")))
+        XCTAssertEqual(card.verbButton.accessibilityLabel, String(localized: "air_you_reset_link_action"))
+        XCTAssertEqual(card.cancelButton.accessibilityLabel, String(localized: "alert_cancel"))
+        XCTAssertEqual(card.verbButton.backgroundColor, KQColor.danger)
         XCTAssertEqual(user?.nospam, before)
         let qr = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.qr") as? AirQRView)
         let oldCode = qr.text
@@ -255,8 +306,23 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(brightness.brightness, 0.3)
 
         item(controller, "air.you.more.logout").perform()
-        let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-        XCTAssertEqual(logout.title, String(localized: "air_you_logout_title"))
+        let logout = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        logout.loadViewIfNeeded()
+        XCTAssertTrue(logout.view.labels().contains { $0.text == String(localized: "air_you_logout_title") })
+        XCTAssertEqual(logout.verbButton.accessibilityLabel, String(localized: "air_you_logout"))
+        dismissPresented(by: controller)
+
+        // Delete asks on the card with the profile's face, its words and the red verb; Cancel keeps it.
+        let deleteButton = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.delete") as? UIControl)
+        deleteButton.sendActions(for: .touchUpInside)
+        let delete = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        delete.loadViewIfNeeded()
+        let deleteWords = delete.view.labels().compactMap { $0.text }
+        XCTAssertTrue(deleteWords.contains(String(localized: "air_you_delete_title")))
+        XCTAssertTrue(deleteWords.contains { $0.hasSuffix(String(localized: "air_you_delete_message_format", "").trimmingCharacters(in: .whitespaces)) })
+        XCTAssertNotNil(delete.view.firstSubview(withAccessibilityIdentifier: "air.confirm.face") as? AirTileView)
+        XCTAssertEqual(delete.verbButton.accessibilityLabel, String(localized: "air_you_delete_action"))
+        XCTAssertEqual(delete.verbButton.backgroundColor, KQColor.danger)
         dismissPresented(by: controller)
     }
 
@@ -272,12 +338,56 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
             XCTAssertTrue(notes.contains(expected), "the note under Log out, key \(hasDeviceKey)")
 
             item(controller, "air.you.more.logout").perform()
-            let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-            XCTAssertEqual(logout.message, expected, "the question of Log out, key \(hasDeviceKey)")
+            let logout = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+            logout.loadViewIfNeeded()
+            XCTAssertTrue(logout.view.labels().contains { $0.text == expected }, "the question of Log out, key \(hasDeviceKey)")
             dismissPresented(by: controller)
             window?.isHidden = true
             window = nil
         }
+    }
+
+    /// KHANDAQ (redesign v2, C10 qr): your own code full screen is the kit's page: the code at the top with whole
+    /// modules in the kit's share of the column, the name and the scan line under it, the ID card, Copy ID and Copy
+    /// link with what they copy, and Share profile at the bottom.
+    func testYourCodeCarriesTheIdCopyAndShare() throws {
+        let controller = makeController()
+        var copied = [String]()
+        controller.copyText = { copied.append($0) }
+        try host(controller, size: CGSize(width: 390, height: 844), style: .light, inScene: true)
+        controller.qrCard.sendActions(for: .touchUpInside)
+        let navigation = try XCTUnwrap(controller.presentedViewController as? UINavigationController)
+        let viewer = try XCTUnwrap(navigation.viewControllers.first as? QRViewerController)
+        viewer.view.layoutIfNeeded()
+
+        let scale = viewer.view.contentScaleFactor
+        let span = CGFloat(viewer.codeView.moduleCount + 2 * AirQRView.quietModules)
+        XCTAssertEqual((viewer.codeView.side * scale).truncatingRemainder(dividingBy: span), 0, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(viewer.codeView.side, KQSize.qrPage)
+        XCTAssertGreaterThan(viewer.codeView.side, KQSize.qrCompact)
+
+        let words = viewer.view.labels().compactMap { $0.text }
+        XCTAssertTrue(words.contains("Samir Valiev"))
+        XCTAssertTrue(words.contains(String(localized: "air_you_qr_scan")))
+        let heading = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.heading"))
+        XCTAssertGreaterThan(heading.convert(heading.bounds, to: viewer.view).minY,
+                             viewer.codeView.convert(viewer.codeView.bounds, to: viewer.view).maxY)
+
+        let card = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.id") as? AirIdCard)
+        XCTAssertEqual(card.keyLabel.text?.components(separatedBy: .whitespacesAndNewlines).joined(), OCTManagerMock.demoOwnAddress)
+        for id in ["air.qr.copyId", "air.qr.copyLink"] {
+            let button = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: id) as? UIControl, id)
+            button.sendActions(for: .touchUpInside)
+        }
+        XCTAssertEqual(copied, [OCTManagerMock.demoOwnAddress,
+                                KhandaqLink.ownLink(address: OCTManagerMock.demoOwnAddress, name: "Samir Valiev")])
+        let share = try XCTUnwrap(viewer.shareButton)
+        XCTAssertEqual(share.accessibilityLabel, String(localized: "air_you_share"))
+        XCTAssertGreaterThan(share.convert(share.bounds, to: viewer.view).minY,
+                             card.convert(card.bounds, to: viewer.view).maxY)
+
+        viewer.closeButtonPressed()
+        waitUntil { controller.presentedViewController == nil }
     }
 
     /// D2, F7: the card opens the code full screen at full brightness; the earlier brightness comes back in the

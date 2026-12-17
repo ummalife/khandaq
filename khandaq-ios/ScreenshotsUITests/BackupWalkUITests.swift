@@ -52,6 +52,9 @@ final class BackupWalkUITests: XCTestCase {
         let wrong = env["KHANDAQ_WALK_WRONG"] ?? "Wrong 2026 word"
         let profilePassword = env["KHANDAQ_WALK_PROFILE_PASSWORD"] ?? "Restored 2026 here"
         let exportPassword = env["KHANDAQ_WALK_EXPORT_PASSWORD"] ?? "Export 2026 walk"
+        // The real messenger (a backup is a real profile), as a UI test of it runs: the restored profile joins neither
+        // Khandaq Community nor anything else by itself, and the local network stays off (UI_TESTING_REAL).
+        app.launchArguments.append("UI_TESTING_REAL")
         app.launchArguments += ["-kq-backup-import", backup, "-kq-backup-export", out]
         // A question of the system (notifications) is answered so it stands in front of nothing.
         addUIInterruptionMonitor(withDescription: "system") { alert in
@@ -99,7 +102,13 @@ final class BackupWalkUITests: XCTestCase {
         shot("chats")
 
         // Export profile: the backup first, the .tox file under it (W1 to W4).
-        element("air.settings").tap()
+        // KHANDAQ (redesign v2, the tabs): Settings is a tab; the gear of the Air screen is hidden while its command
+        // line holds the focus, as it does when a profile first opens.
+        // The keyboard of the command line stands over the bar of the tabs: the command line is left first.
+        app.leaveCommandLine()
+        let settingsTab = app.tabBars.buttons["air.tab.settings"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "no tab Settings")
+        settingsTab.tap()
         let transfer = element("settings.transfer")
         XCTAssertTrue(transfer.waitForExistence(timeout: 20), "no Profile transfer")
         transfer.tap()

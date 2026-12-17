@@ -154,6 +154,27 @@ final class PlayNextChainTests: XCTestCase {
         try waitFor("open all the while, the next one follows") { voice.activeMessageId == world.id(1) && voice.isPlaying }
     }
 
+    /// KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 3): a voice note started while the
+    /// conversation stood away (in the chat's gallery, with the one player) starts nothing at its end, though the
+    /// conversation came back before it ended; one started there again chains on.
+    func testANoteStartedAwayStartsNothingThoughTheConversationCameBack() throws {
+        let world = try open([.voice(ours: false, here: true, seconds: 1), .voice(ours: false, here: true, seconds: 1)])
+        let voice = ChatVoiceMessagePlayer.shared
+        let path = try XCTUnwrap(world.rows[0].messageFile?.filePath())
+        world.leave()
+        XCTAssertTrue(voice.togglePlayback(messageId: world.id(0), filePath: path))
+        world.comeBack()
+        try waitFor("it ends", timeout: 2) { !voice.isPlaying }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(voice.activeMessageId, world.id(0),
+                       "a note started away chained on once the conversation was back")
+
+        try world.tapVoice(0)
+        try waitFor("started in the conversation, the next one follows") {
+            voice.activeMessageId == world.id(1) && voice.isPlaying
+        }
+    }
+
     /// A call, a recording, another sound taking the audio or the headphones gone: what plays pauses (the call aside,
     /// which the chain hears at the end) and nothing follows.
     func testACallARecordingAnotherSoundOrTheHeadphonesGoneEndTheChain() throws {

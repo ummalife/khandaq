@@ -310,7 +310,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "알 수 없음";
 
 "microphone_access_denied_message" = "마이크 접근이 비활성화되어 있습니다. 설정에서 마이크를 허용하면 이 기능을 사용할 수 있습니다.";

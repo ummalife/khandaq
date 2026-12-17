@@ -556,11 +556,11 @@ Palette derivePalette(const Seeds& seeds, Side side, QVector<Failure>* failures)
                         : ink;
     }
 
+    // Without an accent seed the accent is Air's own, a colour of tokens.json since the redesign v2 (16.12.2026),
+    // fitted by its rules like any other; before, it was the ink (derive.py derive_palette).
     applyRules(p);
     if (accent != 0) {
         p[at(Color::SwitchOn)] = switchTrack(p, accent);
-    } else {
-        p[at(Color::Accent)] = p[at(Color::Ink)];
     }
     if (failures) {
         *failures = ruleFailures(p);

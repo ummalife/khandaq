@@ -105,24 +105,44 @@ public final class AirHiddenMembersActivity extends AirScreenActivity implements
         }
         AirScreenKit.addSection(column, null, null,
                                 AirScreenKit.body(this, getString(R.string.air_hidden_section_note)));
-        final android.view.View[] cards = new android.view.View[shown.size()];
+        // KHANDAQ (redesign v2, C06): the members' rows of the group's dossier (the kit's .km-person) on one card.
+        final android.view.View[] rows = new android.view.View[shown.size()];
         for (int i = 0; i < shown.size(); i++)
         {
-            cards[i] = card(shown.get(i));
+            rows[i] = row(shown.get(i));
         }
-        AirScreenKit.addSection(column, null, null, cards);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.cardOf(this, rows));
     }
 
-    /** The member's name, the group under it, the key, and Show their messages. */
-    private LinearLayout card(final Shown shown)
+    /**
+     * A member's row: their tile (the tile of a row, 44) at the start; their name, the group under it, the key and
+     * Show their messages beside it.
+     */
+    private LinearLayout row(final Shown shown)
     {
-        final LinearLayout plate = AirScreenKit.plate(this);
-        final int inset = getResources().getDimensionPixelSize(R.dimen.kq_space_16);
-        plate.setPaddingRelative(inset, inset, inset, inset);
+        final android.content.res.Resources res = getResources();
+        final LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        row.setPaddingRelative(side, vertical, side, vertical);
+        final AirTileView tile = new AirTileView(this);
+        tile.bind(AirTileView.Kind.PERSON, TextUtils.isEmpty(shown.memberName) ? shown.entry.memberKey
+                                                                               : shown.memberName,
+                  AirModel.Tone.index(shown.entry.memberKey));
+        tile.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
+        row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
+        final LinearLayout plate = new LinearLayout(this);
+        plate.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout.LayoutParams plateParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                                                                                    1f);
+        plateParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+        row.addView(plate, plateParams);
         if (!TextUtils.isEmpty(shown.memberName))
         {
-            final TextView name = AirScreenKit.body(this, shown.memberName);
-            name.setTextColor(AirUi.color(this, R.color.kq_ink));
+            final TextView name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyStrong, R.color.kq_ink);
+            name.setText(shown.memberName);
             plate.addView(name, AirScreenKit.matchWidth());
         }
         if (!TextUtils.isEmpty(shown.groupName))
@@ -130,7 +150,7 @@ public final class AirHiddenMembersActivity extends AirScreenActivity implements
             plate.addView(AirScreenKit.note(this, shown.groupName), AirScreenKit.matchWidth());
         }
         final LinearLayout.LayoutParams keyParams = AirScreenKit.matchWidth();
-        keyParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        keyParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         plate.addView(AirScreenKit.keyText(this, shown.entry.memberKey), keyParams);
         final TextView show = AirScreenKit.button(this, getString(R.string.air_group_member_show), false);
         show.setOnClickListener(v -> {
@@ -141,9 +161,9 @@ public final class AirHiddenMembersActivity extends AirScreenActivity implements
             }
         });
         final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
-        params.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        params.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
         plate.addView(AirScreenKit.leading(show), params);
-        return plate;
+        return row;
     }
 
     /** The member's name as this phone keeps it (docs/NAMES.md), isolated; empty when none. */

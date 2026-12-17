@@ -410,9 +410,11 @@ Invariants every client MUST keep (and test):
   browser leaves for the store or the download; `navigator.clipboard.writeText` is the fallback. The
   page's own "Copy link" button tries `writeText` first, then the textarea, then shows the link in a
   field to copy by hand.
-- First screen after the profile (iOS `AirIdReadyController`, Android `AirIdReadyActivity`,
-  desktop the login screen's "ID ready" page, loginscreen.cpp:971): «Есть ссылка-приглашение?» /
-  “Have an invitation link?” with Paste. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the
+- First screen after the profile (iOS `AirIdReadyController`, desktop the login screen's "ID ready"
+  page, loginscreen.cpp:971): «Есть ссылка-приглашение?» / “Have an invitation link?” with Paste.
+  Android since the redesign v2 (W3, the kit's start) offers it on the first page instead, a link
+  under "Move a profile from another device": the link waits as pending until the profile is made
+  (`AirIdReadyActivity.keepInvitation`), and the ID page no longer offers it; iOS follows. iOS 16+: `UIPasteControl` (no system prompt); iOS 15 (the
   deployment target, project.pbxproj:2784): a plain button reading `UIPasteboard.general.string` in
   its action. The text goes through `find_link`.
 - **Names the page uses.** The invitation page tells people where to go by name, so every client

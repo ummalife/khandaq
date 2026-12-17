@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2): a round action in the action colour (the camera on a photo, send and the microphone of a
+     composer): kit `accent` under an `on-accent` glyph; the scrim while pressed, the focus ring under a keyboard. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="@integer/kq_dur_tap">
+    <item android:state_enabled="false">
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqSunken" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="?attr/kqAccent" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="oval">
+                    <solid android:color="?attr/kqScrim" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqAccent" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqAccent" />
+        </shape>
+    </item>
+</selector>

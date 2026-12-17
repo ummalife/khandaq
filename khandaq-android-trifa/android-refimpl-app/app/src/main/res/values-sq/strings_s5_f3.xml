@@ -35,8 +35,6 @@
     <string name="air_gs_saved">U ruajt</string>
     <string name="air_gs_not_here">Kjo pajisje nuk është tani në grup, ndaj cilësimet e tij nuk mund të ndryshohen këtu.</string>
     <string name="air_gs_history_title">Historiku për anëtarët e rinj</string>
-    <string name="air_gs_history_visible">I dukshëm</string>
-    <string name="air_gs_history_hidden">I fshehur</string>
     <string name="air_gs_history_visible_note">Anëtarët e rinj marrin deri në %1$d mesazhe të %2$d ditëve të fundit nga një anëtar që është në linjë.</string>
     <string name="air_gs_history_hidden_note_public">Anëtarët e rinj marrin vetëm mesazhet e rreth 2 orëve të fundit.</string>
     <string name="air_gs_history_hidden_note_private">Anëtarët e rinj nuk marrin mesazhe të mëparshme.</string>

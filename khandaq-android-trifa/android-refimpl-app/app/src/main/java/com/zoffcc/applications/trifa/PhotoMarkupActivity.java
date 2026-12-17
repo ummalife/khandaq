@@ -44,6 +44,13 @@ public class PhotoMarkupActivity extends KqActivity
 {
     private static final String TAG = "trifa.PhotoMarkupActy";
 
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
+
     /** Where the copy goes: a file path of the send screen's cache. The photo is the intent's data. */
     static final String EXTRA_OUTPUT_PATH = "markup_output_path";
     /** On an OK result: the file URI of the copy, as an extra, as uCrop gives its own. */

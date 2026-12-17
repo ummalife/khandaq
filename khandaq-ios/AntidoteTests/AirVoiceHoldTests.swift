@@ -171,6 +171,42 @@ final class AirVoiceHoldTests: XCTestCase {
         XCTAssertEqual(told.steps, ["start", "drop"])
     }
 
+    /// KHANDAQ (redesign v2, C04, as Android's 556a2757e): a held voice note shows the row over the composer, Cancel at
+    /// the start and Lock at the end; Lock does what the slide up does and the row goes; the bar shows the live wave,
+    /// which takes the recorder's levels on the timer's tick and nothing while there is none.
+    func testAHeldVoiceNoteShowsTheRowWithLockAndTheWave() throws {
+        let (input, told, _) = try composer()
+        var levels: [Float?] = [0.5, 0.9]
+        input.recordingLevel = {
+            return levels.isEmpty ? nil : levels.removeFirst()
+        }
+        try play(input, .began, x: 360, y: 20)
+        input.layoutIfNeeded()
+        let lock = try XCTUnwrap(find("air.chat.recording.lock", in: input) as? UIButton)
+        let row = try XCTUnwrap(lock.superview)
+        XCTAssertFalse(row.isHidden, "no row over a held voice note")
+        XCTAssertEqual(lock.accessibilityLabel, String(localized: "voice_recording_lock"))
+        XCTAssertNotNil(find("air.chat.recording.hint.cancel", in: input))
+        let wave = try XCTUnwrap(find("air.chat.recording.wave", in: input) as? VoiceRecordingWaveView)
+        XCTAssertFalse(wave.isHidden, "no wave in the bar of a voice note")
+        XCTAssertFalse(wave.isAccessibilityElement)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.7))
+        XCTAssertEqual(wave.ring.levels.prefix(2), [0.5, 0.9], "the wave did not take the recorder's levels")
+        let drawn = wave.ring.levels.count
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))
+        XCTAssertEqual(wave.ring.levels.count, drawn, "a level that did not come drew a bar")
+
+        lock.sendActions(for: .touchUpInside)
+        XCTAssertTrue(input.isRecordingLocked, "Lock did not lock")
+        XCTAssertTrue(row.isHidden, "the row stayed over a locked recording")
+        now += 1
+        try play(input, .ended, x: 360, y: 20)
+        XCTAssertEqual(told.steps, ["start"], "lifting the finger ended a recording locked by Lock")
+        try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? UIButton).sendActions(for: .touchUpInside)
+        XCTAssertEqual(told.steps, ["start", "drop"])
+        XCTAssertTrue(row.isHidden)
+    }
+
     func testTheAxisTheFingerWentFurtherAlongWins() {
         XCTAssertEqual(VoiceHoldGeometry.slide(dx: -30, dy: -81, isRightToLeft: false), .lock)
         XCTAssertEqual(VoiceHoldGeometry.slide(dx: -100, dy: -85, isRightToLeft: false), .cancel)

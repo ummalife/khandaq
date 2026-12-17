@@ -43,6 +43,7 @@
     <string name="air_you_page_title">マイプロファイル</string>
     <string name="air_you_qr_title">マイQRコード</string>
     <string name="air_you_qr_scan">スキャンして追加</string>
+    <string name="air_you_qr_bigger">大きくする</string>
     <string name="air_you_qr_opens">コードを全画面で表示します</string>
     <string name="air_you_more">その他</string>
     <string name="air_you_edit_name">名前を編集</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">ネットワークなし：メッセージは待機中</string>
     <string name="air_net_restricted">このインターネット回線では接続できません</string>
     <string name="air_filter_all">すべて</string>
+    <string name="air_filter_online">オンライン</string>
     <string name="air_filter_requests">リクエスト</string>
     <string name="air_filter_transit">送信待ち</string>
     <string name="air_section_live">現在オンライン</string>
@@ -99,6 +101,8 @@
     <string name="air_empty_no_transit_body">相手のオンラインを待っているメッセージがここに集まります。</string>
     <string name="air_empty_no_favorites_title">お気に入りはまだありません</string>
     <string name="air_empty_no_favorites_body">チャットのメニューでお気に入りに追加すると、ここに表示されます。</string>
+    <string name="air_empty_no_online_title">オンラインの人はいません</string>
+    <string name="air_empty_no_online_body">連絡先はオンラインの間ここに表示されます。</string>
     <string name="air_empty_show_all">すべてのチャットを表示</string>
     <string name="air_request_declined">リクエストを拒否しました</string>
     <string name="air_undo">取り消す</string>
@@ -182,6 +186,8 @@
     <string name="air_dossier_rename">名前を変更</string>
     <string name="air_dossier_rename_title">ニックネーム</string>
     <string name="air_dossier_files_title">ファイル</string>
+    <string name="air_dossier_page_title">連絡先のプロファイル</string>
+    <string name="air_chat_call">通話</string>
     <string name="air_dossier_files">添付ファイル</string>
     <string name="air_dossier_block">ブロック</string>
     <string name="air_dossier_block_title_format">%1$sをブロックしますか？</string>
@@ -625,12 +631,16 @@
     <string name="air_chat_unpin">ピン留めを解除</string>
     <string name="air_chat_pin_limit">ピン留めできるチャットは%1$d件までです</string>
     <string name="air_row_pinned">ピン留め済み</string>
+    <string name="air_row_muted">ミュート中</string>
+    <string name="air_search_close">閉じる</string>
     <string name="air_msg_menu_title">メッセージの操作</string>
     <string name="air_msg_copy_text">テキストをコピー</string>
     <string name="air_msg_copy_link">リンクをコピー</string>
     <string name="air_msg_copy_photo">写真をコピー</string>
     <string name="air_msg_translate">翻訳</string>
     <string name="air_msg_forward">転送</string>
+    <string name="air_msg_save_to_saved">「保存済みメッセージ」に保存</string>
+    <string name="air_msg_saved_to_saved">「保存済みメッセージ」に保存しました</string>
     <string name="air_msg_select">選択</string>
     <string name="air_msg_pinned_title">ピン留めされたメッセージ</string>
     <string name="air_msg_pinned_count_format">ピン留めされたメッセージ%1$d/%2$d</string>
@@ -659,4 +669,16 @@
     <string name="air_badge_next_mention">次のメンション、%1$d</string>
     <string name="air_badge_next_reaction">次のリアクション、%1$d</string>
     <string name="air_badge_mark_all_read">すべて既読にする</string>
+    <string name="air_join_title">グループに参加</string>
+    <string name="air_join_key_placeholder">64文字の公開鍵</string>
+    <string name="air_join_key_hint">グループの公開鍵はグループ情報にあります。メンバーに、そこで「コピー」をタップするか、QRコードを見せてもらってください。</string>
+    <string name="air_join_key_partial_format">64文字中%1$d文字</string>
+    <string name="air_join_key_not_key">グループの公開鍵ではありません。公開鍵は64文字で、数字とAからFの英字でできています。</string>
+    <string name="air_join_key_person">これはグループの公開鍵ではなく、個人のIDです。個人は「新しい連絡先」で追加します。</string>
+    <string name="air_join_key_member">すでにこのグループに参加しています。</string>
+    <string name="air_join_open_group">グループを開く</string>
+    <string name="air_join_password_placeholder">創設者が設定している場合</string>
+    <string name="air_join_password_note">グループにパスワードがない場合は、空欄のままにしてください。</string>
+    <string name="air_join_how">グループは、メンバーの誰かがオンラインになると見つかります。その中にあなたの連絡先がいれば、Khandaqがその人に招待を送るよう依頼します。</string>
+    <string name="air_join_why_key">まずグループの公開鍵を入力</string>
 </resources>

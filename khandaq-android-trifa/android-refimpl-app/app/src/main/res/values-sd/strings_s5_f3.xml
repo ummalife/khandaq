@@ -35,8 +35,6 @@
     <string name="air_gs_saved">محفوظ ٿي ويو</string>
     <string name="air_gs_not_here">هيءَ ڊيوائس هن وقت گروپ ۾ ناهي، تنهنڪري ان جون سيٽنگون هتي بدلجي نٿيون سگھن.</string>
     <string name="air_gs_history_title">نون ميمبرن لاءِ رڪارڊ</string>
-    <string name="air_gs_history_visible">ظاهر</string>
-    <string name="air_gs_history_hidden">لڪيل</string>
     <string name="air_gs_history_visible_note">نوان ميمبر ڪنهن آن لائين ميمبر کان آخري %2$d ڏينهن جا %1$d تائين پيغام حاصل ڪن ٿا.</string>
     <string name="air_gs_history_hidden_note_public">نوان ميمبر صرف لڳ ڀڳ آخري 2 ڪلاڪن جا پيغام حاصل ڪن ٿا.</string>
     <string name="air_gs_history_hidden_note_private">نوان ميمبر اڳوڻا پيغام حاصل نٿا ڪن.</string>

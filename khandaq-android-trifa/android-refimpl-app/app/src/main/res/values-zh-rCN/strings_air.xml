@@ -45,6 +45,7 @@
     <string name="air_you_page_title">我的资料</string>
     <string name="air_you_qr_title">我的二维码</string>
     <string name="air_you_qr_scan">扫码添加我</string>
+    <string name="air_you_qr_bigger">放大</string>
     <string name="air_you_qr_opens">全屏显示二维码</string>
     <string name="air_you_more">更多</string>
     <string name="air_you_edit_name">编辑名字</string>
@@ -58,6 +59,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">无法通过此网络连接</string>
     <string name="air_filter_all">全部</string>
+    <string name="air_filter_online">在线</string>
     <string name="air_filter_requests">请求</string>
     <string name="air_filter_transit">传送中</string>
     <string name="air_section_live">当前在线</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">等待对方上线的消息会集中在这里。</string>
     <string name="air_empty_no_favorites_title">收藏为空</string>
     <string name="air_empty_no_favorites_body">在聊天的菜单中标记它，它就会出现在这里。</string>
+    <string name="air_empty_no_online_title">无人在线</string>
+    <string name="air_empty_no_online_body">联系人在线时会显示在这里。</string>
     <string name="air_empty_show_all">显示全部聊天</string>
     <string name="air_request_declined">已拒绝请求</string>
     <string name="air_undo">撤销</string>
@@ -189,6 +193,8 @@
     <string name="air_dossier_rename">重命名</string>
     <string name="air_dossier_rename_title">昵称</string>
     <string name="air_dossier_files_title">文件</string>
+    <string name="air_dossier_page_title">联系人资料</string>
+    <string name="air_chat_call">语音通话</string>
     <string name="air_dossier_files">附件</string>
     <string name="air_dossier_block">屏蔽</string>
     <string name="air_dossier_block_title_format">屏蔽 %1$s？</string>
@@ -663,6 +669,8 @@
     <string name="air_chat_unpin">取消置顶</string>
     <string name="air_chat_pin_limit">最多可以置顶 %1$d 个聊天</string>
     <string name="air_row_pinned">已置顶</string>
+    <string name="air_row_muted">已静音</string>
+    <string name="air_search_close">关闭</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">消息操作</string>
     <string name="air_msg_copy_text">复制文本</string>
@@ -670,6 +678,8 @@
     <string name="air_msg_copy_photo">复制照片</string>
     <string name="air_msg_translate">翻译</string>
     <string name="air_msg_forward">转发</string>
+    <string name="air_msg_save_to_saved">保存到收藏夹</string>
+    <string name="air_msg_saved_to_saved">已保存到收藏夹</string>
     <string name="air_msg_select">选择</string>
     <string name="air_msg_pinned_title">置顶消息</string>
     <string name="air_msg_pinned_count_format">置顶消息 %1$d/%2$d</string>
@@ -699,4 +709,17 @@
     <string name="air_badge_next_mention">下一个提及，%1$d</string>
     <string name="air_badge_next_reaction">下一个表情回应，%1$d</string>
     <string name="air_badge_mark_all_read">全部标为已读</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">加入群组</string>
+    <string name="air_join_key_placeholder">64 个字符的密钥</string>
+    <string name="air_join_key_hint">群组密钥在群组资料中：请成员在那里点“复制”或出示二维码。</string>
+    <string name="air_join_key_partial_format">已输入 %1$d/64 个字符</string>
+    <string name="air_join_key_not_key">这不是群组密钥：密钥共 64 个字符，只含数字和字母 A 到 F。</string>
+    <string name="air_join_key_person">这是个人 ID，不是群组密钥。添加联系人请用“新联系人”。</string>
+    <string name="air_join_key_member">你已经在这个群组中。</string>
+    <string name="air_join_open_group">打开群组</string>
+    <string name="air_join_password_placeholder">如果创建者设置了密码</string>
+    <string name="air_join_password_note">如果群组没有密码，请留空。</string>
+    <string name="air_join_how">只要有群组成员在线，就能找到这个群组。如果其中有你的联系人，Khandaq 会请对方给你发送邀请。</string>
+    <string name="air_join_why_key">请先输入群组密钥</string>
 </resources>

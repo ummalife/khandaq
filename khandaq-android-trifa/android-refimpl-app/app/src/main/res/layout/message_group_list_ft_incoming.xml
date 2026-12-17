@@ -14,7 +14,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <!-- The day over the first message of it: 8 over its plate, and 8 under it are the message's own. -->
+    <!-- The day over the first message of it (redesign v2: the kit's plain words, no plate): 12 over its words,
+         2 under them and the 10 over the message's run, as the kit's 7 between and 5 around a day. -->
     <LinearLayout
         android:id="@+id/message_text_date"
         android:layout_width="match_parent"
@@ -31,13 +32,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
-            android:background="@drawable/air_bg_service_plate"
             android:gravity="center"
-            android:paddingStart="@dimen/kq_space_10"
             android:paddingTop="@dimen/kq_space_4"
-            android:paddingEnd="@dimen/kq_space_10"
-            android:paddingBottom="@dimen/kq_space_4"
-            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
+            android:paddingBottom="@dimen/kq_space_2"
+            android:textAppearance="@style/TextAppearance.KQ.Air.TimeMedium"
             android:textColor="?attr/kqInk2" />
     </LinearLayout>
 
@@ -50,8 +48,8 @@
              last bubble of their run, as beside a text (air_entry_text, AirTranscript.bindAuthorTile). -->
         <com.zoffcc.applications.trifa.AirTileView
             android:id="@+id/air_file_tile"
-            android:layout_width="@dimen/kq_size_tile_compact"
-            android:layout_height="@dimen/kq_size_tile_compact"
+            android:layout_width="@dimen/kq_size_tile_sender"
+            android:layout_height="@dimen/kq_size_tile_sender"
             android:importantForAccessibility="no"
             android:visibility="gone" />
 
@@ -110,7 +108,7 @@
                         android:importantForAccessibility="no"
                         android:maxLines="2"
                         android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                        android:textAppearance="@style/TextAppearance.KQ.Author.Name"
                         android:visibility="gone" />
 
                     <!-- KHANDAQ (15.12.2026, inbox #171): whom a forwarded file came from, over it as over a
@@ -250,14 +248,18 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/air_bg_media_plate"
+                            android:drawablePadding="@dimen/kq_space_4"
+                            android:drawableStart="@drawable/air_media_length_play"
+                            android:drawableTint="?attr/kqFixedWhite"
                             android:fontFeatureSettings="tnum"
                             android:importantForAccessibility="no"
+                            android:layoutDirection="ltr"
                             android:maxLines="1"
                             android:paddingStart="@dimen/kq_space_6"
                             android:paddingTop="@dimen/kq_space_2"
                             android:paddingEnd="@dimen/kq_space_6"
                             android:paddingBottom="@dimen/kq_space_2"
-                            android:textAppearance="@style/TextAppearance.KQ.Caption"
+                            android:textAppearance="@style/TextAppearance.KQ.Time"
                             android:textColor="?attr/kqFixedWhite"
                             android:textDirection="ltr"
                             android:visibility="gone" />

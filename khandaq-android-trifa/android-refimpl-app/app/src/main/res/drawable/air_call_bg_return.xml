@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07; W7): the kit's Back to chat on the call ground (frame `ended`): call-control-on, the
+     card's corners, and the focus ring under a keyboard. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="@integer/kq_dur_tap">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_card" />
+            <solid android:color="?attr/kqCallControlOn" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/kq_radius_card" />
+            <solid android:color="?attr/kqCallControlOn" />
+        </shape>
+    </item>
+</selector>

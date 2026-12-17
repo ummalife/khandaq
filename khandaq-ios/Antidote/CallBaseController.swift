@@ -7,7 +7,9 @@ import SnapKit
 
 /// The ground and the head of the call screens (redesign stage 3, E9): dark in both themes; at the top
 /// the person, the state of the call (a word, or the timer in tabular figures) and the link; the
-/// controls of the subclasses sit at the bottom, in the thumb zone.
+/// controls of the subclasses sit at the bottom, in the thumb zone. KHANDAQ (redesign v2, C07): on
+/// call-ground, under a top bar with the Khandaq mark; the name in the call's name style, the state in
+/// its state style, the link bare in the middle of a call without video.
 class CallBaseController: UIViewController {
     let theme: Theme
 
@@ -67,13 +69,20 @@ class CallBaseController: UIViewController {
     /// bottom to with `pinHeadArea(above:)` (the safe bottom until it does).
     let headArea = UILayoutGuide()
 
-    /// The link as a chip under the state (R8).
+    /// The link under the state: a chip over video (R8), bare in the middle.
     let linkChip = AirCallLinkChip()
 
+    /// KHANDAQ (redesign v2, C07): the bar at the top with the Khandaq mark, hidden with the head.
+    let topBar = AirCallTopBar()
+
     fileprivate var topContainerTopConstraint: Constraint!
+    fileprivate var topBarTopConstraint: Constraint!
+    fileprivate var appliedPersonTileSide: CGFloat = 0
     fileprivate var headCentreConstraints: [Constraint] = []
     fileprivate var headAreaBottomConstraint: Constraint!
     fileprivate var personTile: AirTileView!
+    /// The name and the state: two lines in the middle, one at the start of the video card (C07).
+    fileprivate var titleLine: UIStackView!
     fileprivate var personTileSideConstraint: Constraint!
     fileprivate var infoIsTimer = false
     fileprivate var infoFontCategory = UIApplication.shared.preferredContentSizeCategory
@@ -107,7 +116,7 @@ class CallBaseController: UIViewController {
     }
 
     override func loadView() {
-        view = AirCallBackdropView()
+        view = AirCallBackdropView(ground: KQColor.callGround)
 
         createTopViews()
         installConstraints()
@@ -130,10 +139,15 @@ class CallBaseController: UIViewController {
             infoFontCategory = category
             applyInfoFont()
         }
-        if traitCollection.userInterfaceIdiom != previousTraitCollection?.userInterfaceIdiom {
-            personTileSideConstraint.update(offset: personTileSide)
+        if traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory {
+            view.setNeedsLayout()
         }
         applyHeadShadow()
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        applyPersonTileSide()
     }
 
     /**
@@ -146,9 +160,12 @@ class CallBaseController: UIViewController {
 
     func toggleTopContainer(hidden: Bool) {
         // KHANDAQ (calls stage, 26.11): hidden, the head goes above the screen whole; moved up by its own
-        // height only, the chip stayed in sight under the status bar.
-        let offset = hidden ? -(topContainer.frame.size.height + KQSpace.x40 + view.safeAreaInsets.top) : 0.0
-        topContainerTopConstraint.update(offset: KQSpace.x40 + offset)
+        // height only, the chip stayed in sight under the status bar. KHANDAQ (redesign v2, C07): the top
+        // bar goes with it.
+        let headTop = CallBaseController.headTopOffset
+        let offset = hidden ? -(topContainer.frame.size.height + headTop + view.safeAreaInsets.top) : 0.0
+        topContainerTopConstraint.update(offset: headTop + offset)
+        topBarTopConstraint.update(offset: hidden ? -(KQSize.callTop + view.safeAreaInsets.top) : 0.0)
     }
 
     /// KHANDAQ (calls stage, 26.11): the bottom of `headArea` at the top of the controls. A required pin,
@@ -172,6 +189,13 @@ class CallBaseController: UIViewController {
         return frame.isNull ? .zero : frame
     }
 
+    /// KHANDAQ (redesign v2, C07): what of the top bar is on the screen, in the coordinates of `view`, for
+    /// the picture in picture to keep clear of as it does the head.
+    func topBarContentFrame() -> CGRect {
+        topBar.layoutIfNeeded()
+        return topBar.brand.convert(topBar.brand.bounds, to: view)
+    }
+
     /// The state of the call: a word, or the timer in tabular figures so its width does not jump.
     func setInfo(_ text: String?, isTimer: Bool) {
         if isTimer != infoIsTimer {
@@ -183,9 +207,26 @@ class CallBaseController: UIViewController {
 }
 
 private extension CallBaseController {
-    /// R9: the person's tile is 112 pt on phones and 128 pt on tablets.
+    /// KHANDAQ (redesign v2, C07): the head over video stands at the top start of the video card, which
+    /// starts under the top bar: 16 down and (the card 10 in, the head 14 in it) 24 in.
+    static let headTopOffset = KQSize.callTop + KQSpace.x16
+
+    /// R9, KHANDAQ (redesign v2, C07): the person's tile takes min(48 % of the width, 190), with large
+    /// text min(36 %, 138).
     var personTileSide: CGFloat {
-        return traitCollection.userInterfaceIdiom == .pad ? AirCallStage.avatarSideTablet : AirCallStage.avatarSidePhone
+        let largeText = traitCollection.preferredContentSizeCategory > .large
+        return AirCallStage.avatarSide(stageWidth: view.bounds.width, largeText: largeText)
+    }
+
+    func applyPersonTileSide() {
+        guard personTileSideConstraint != nil else {
+            return
+        }
+        let side = personTileSide
+        if side != appliedPersonTileSide {
+            appliedPersonTileSide = side
+            personTileSideConstraint.update(offset: side)
+        }
     }
 
     func createTopViews() {
@@ -196,76 +237,89 @@ private extension CallBaseController {
         head.alignment = .center
         topContainer = head
         view.addSubview(topContainer)
+        view.addSubview(topBar)
         view.addLayoutGuide(headArea)
 
-        // The tile of a row, at the size of the call screen: the display letters and the sheet corners.
-        personTile = AirTileView(side: AirCallStage.avatarSidePhone, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        // The tile of a row, at the size of the call screen: its corners and its letters as shares of the
+        // side it has (C07).
+        personTile = AirTileView(side: AirCallStage.avatarMax, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        personTile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
         head.addArrangedSubview(personTile)
 
         callerLabel = UILabel()
         callerLabel.text = callerName
-        callerLabel.textColor = KQColor.fixedWhite
+        callerLabel.textColor = KQColor.callInk
         callerLabel.textAlignment = .center
-        callerLabel.font = KQFont.font(.display)
+        callerLabel.font = KQFont.font(.callName)
         callerLabel.adjustsFontForContentSizeCategory = true
         callerLabel.numberOfLines = 2
         callerLabel.accessibilityTraits = UIAccessibilityTraitHeader
-        head.addArrangedSubview(callerLabel)
 
         infoLabel = UILabel()
-        infoLabel.textColor = KQColor.fixedWhite
+        infoLabel.textColor = KQColor.callInk2
         infoLabel.textAlignment = .center
         infoLabel.numberOfLines = 0
         applyInfoFont()
-        head.addArrangedSubview(infoLabel)
 
+        titleLine = UIStackView(arrangedSubviews: [callerLabel, infoLabel])
+        head.addArrangedSubview(titleLine)
         head.addArrangedSubview(linkChip)
 
-        // R9: 16 between the tile and the name, 6 between the name and the state, 12 before the chip.
-        head.setCustomSpacing(KQSpace.x16, after: personTile)
-        head.setCustomSpacing(KQSpace.x6, after: callerLabel)
-        head.setCustomSpacing(KQSpace.x12, after: infoLabel)
+        // R9, KHANDAQ (redesign v2, C07): 24 between the tile and the name, as the kit spaces them; the
+        // others follow the place of the head (applyHeadStyle).
+        head.setCustomSpacing(KQSpace.x24, after: personTile)
     }
 
     func installConstraints() {
+        topBar.snp.makeConstraints {
+            // The stored constraint hides the bar with the head during a video call.
+            topBarTopConstraint = $0.top.equalTo(view.safeAreaLayoutGuide).constraint
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+        }
         topContainer.snp.makeConstraints {
-            // Under the notch and the Dynamic Island; the stored constraint hides the head during a video
-            // call by moving it above the screen.
-            topContainerTopConstraint = $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x40).constraint
+            // Under the top bar; the stored constraint hides the head during a video call by moving it above
+            // the screen.
+            topContainerTopConstraint = $0.top.equalTo(view.safeAreaLayoutGuide).offset(CallBaseController.headTopOffset).constraint
             $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x24)
         }
         // On a phone on its side the group needs nearly all the height above the row: it may reach the
-        // safe top and keeps 16 above the row. Short of room it leaves the middle first; then the tile
+        // top bar and keeps 16 above the row. Short of room it leaves the middle first; then the tile
         // gives way, not the words.
         headCentreConstraints = topContainer.snp.prepareConstraints {
             $0.centerY.equalTo(headArea).priority(.medium)
-            $0.top.greaterThanOrEqualTo(view.safeAreaLayoutGuide)
+            $0.top.greaterThanOrEqualTo(headArea)
             $0.bottom.lessThanOrEqualTo(headArea).offset(-KQSpace.x16)
         }
 
         headArea.snp.makeConstraints {
-            $0.top.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+            $0.top.equalTo(topBar.snp.bottom)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
             headAreaBottomConstraint = $0.bottom.equalTo(view.safeAreaLayoutGuide).constraint
         }
 
         personTile.snp.makeConstraints {
-            personTileSideConstraint = $0.size.equalTo(personTileSide).priority(700).constraint
+            personTileSideConstraint = $0.size.equalTo(AirCallStage.avatarMax).priority(700).constraint
             $0.width.equalTo(personTile.snp.height)
         }
         personTile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         personTile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        for part in [callerLabel!, infoLabel!, linkChip] as [UIView] {
+        for part in [titleLine!, callerLabel!, infoLabel!, linkChip] as [UIView] {
             part.snp.makeConstraints {
                 $0.width.lessThanOrEqualToSuperview()
             }
         }
         callerLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 999), for: .vertical)
         infoLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 999), for: .vertical)
+        // On one line the name gives way first, so the timer keeps its room beside it.
+        callerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        infoLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        infoLabel.setContentHuggingPriority(.required, for: .horizontal)
     }
 
     func applyHeadPlacement() {
         personTile.isHidden = !centresHead
+        linkChip.isBare = centresHead
         if centresHead {
             topContainerTopConstraint.deactivate()
             headCentreConstraints.forEach { $0.activate() }
@@ -274,6 +328,30 @@ private extension CallBaseController {
             headCentreConstraints.forEach { $0.deactivate() }
             topContainerTopConstraint.activate()
         }
+        applyHeadStyle()
+    }
+
+    /// KHANDAQ (redesign v2, C07): in the middle the name and the state on two lines in the call's own
+    /// styles, centred, the link 14 under them; at the top start of the video card the name in the body
+    /// size at 600 and the state in the body size, call-ink, on one line 6 apart, the link 6 under them.
+    func applyHeadStyle() {
+        guard let head = topContainer as? UIStackView else {
+            return
+        }
+        let onCard = !centresHead
+        head.alignment = onCard ? .leading : .center
+        titleLine.axis = onCard ? .horizontal : .vertical
+        titleLine.alignment = onCard ? .firstBaseline : .center
+        titleLine.spacing = onCard ? KQSpace.x6 : KQSpace.x10
+        head.setCustomSpacing(onCard ? KQSpace.x6 : KQSpace.x14, after: titleLine)
+
+        callerLabel.font = onCard ? KQFont.font(.body, weight: 600) : KQFont.font(.callName)
+        callerLabel.numberOfLines = onCard ? 1 : 2
+        callerLabel.textAlignment = onCard ? .natural : .center
+        infoLabel.numberOfLines = onCard ? 1 : 0
+        infoLabel.textAlignment = onCard ? .natural : .center
+        infoLabel.textColor = onCard ? KQColor.callInk : KQColor.callInk2
+        applyInfoFont()
     }
 
     func applyPerson() {
@@ -292,8 +370,10 @@ private extension CallBaseController {
     }
 
     func applyInfoFont() {
-        // The timer is the larger line; a word in the body size.
-        infoLabel.font = infoIsTimer ? KQFont.tabular(KQFont.font(.heading)) : KQFont.font(.body)
+        // KHANDAQ (redesign v2, C07): a word and the timer in the call's state style in the middle, in the
+        // body size on the video card, the timer in tabular figures.
+        let font = centresHead ? KQFont.font(.callState) : KQFont.font(.body)
+        infoLabel.font = infoIsTimer ? KQFont.tabular(font) : font
     }
 
     func applyLink() {

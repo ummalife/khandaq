@@ -14,21 +14,27 @@ import XCTest
  Russian would ever see it.
  */
 class ChatListSwipeNavigationTest: XCTestCase {
+    // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 1): All, Online, In transit, Requests,
+    // Favorites.
     func testSwipingLeftMovesForwardInLTR() {
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .all, swipingLeft: true, isRightToLeft: false), .requests)
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .requests, swipingLeft: true, isRightToLeft: false), .transit)
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: true, isRightToLeft: false), .favorites)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .all, swipingLeft: true, isRightToLeft: false), .online)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .online, swipingLeft: true, isRightToLeft: false), .transit)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: true, isRightToLeft: false), .requests)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .requests, swipingLeft: true, isRightToLeft: false),
+                       .favorites)
     }
 
     func testSwipingRightMovesBackInLTR() {
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .favorites, swipingLeft: false, isRightToLeft: false), .transit)
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .requests, swipingLeft: false, isRightToLeft: false), .all)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .favorites, swipingLeft: false, isRightToLeft: false),
+                       .requests)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: false, isRightToLeft: false), .online)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .online, swipingLeft: false, isRightToLeft: false), .all)
     }
 
     func testDirectionIsMirroredInRTL() {
         // Arabic: the pills read right to left, so a swipe LEFT must go backwards.
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: true, isRightToLeft: true), .requests)
-        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: false, isRightToLeft: true), .favorites)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: true, isRightToLeft: true), .online)
+        XCTAssertEqual(ChatListSwipeNavigation.nextFilter(from: .transit, swipingLeft: false, isRightToLeft: true), .requests)
     }
 
     func testEndsDoNotWrapAround() {
@@ -70,7 +76,7 @@ class ChatListSwipeNavigationTest: XCTestCase {
     /// KHANDAQ (0.2.65, tester feedback): everything has a pill of its own, first, so the swipe walks exactly
     /// the pills the user sees.
     func testOrderMatchesTheVisiblePills() {
-        XCTAssertEqual(ChatListSwipeNavigation.order, [.all, .requests, .transit, .favorites])
+        XCTAssertEqual(ChatListSwipeNavigation.order, [.all, .online, .transit, .requests, .favorites])
         XCTAssertEqual(ChatListSwipeNavigation.order, AirFilter.pills)
         XCTAssertEqual(AirFilter.pills.first, .all)
     }

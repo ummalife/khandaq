@@ -5,7 +5,7 @@ Banned: em and en dashes, arrows, the one-character ellipsis, the multiplication
 and other pseudo-graphics, check marks and crosses, and the middle dot with its look-alikes.
 The glyphs are listed by code point, so this file never contains them itself.
 
-Usage: check-forbidden-glyphs.py PATH [PATH ...]
+Usage: check-forbidden-glyphs.py PATH [PATH ...]   (an argument @FILE reads the paths listed in FILE)
 Directories are scanned recursively for text files; binary files and images are skipped.
 """
 
@@ -90,13 +90,26 @@ def scan(path: pathlib.Path):
     return found
 
 
+def expand_lists(args):
+    """An argument @FILE stands for the paths listed in FILE, one per line: Windows caps a command line at
+    32 767 characters, and design/check.sh hands over hundreds of client files."""
+    paths = []
+    for raw in args:
+        if raw.startswith("@"):
+            with open(raw[1:], encoding="utf-8") as listed:
+                paths.extend(line.rstrip("\r\n") for line in listed if line.strip())
+        else:
+            paths.append(raw)
+    return paths
+
+
 def main(argv) -> int:
     if len(argv) < 2:
         print(__doc__.strip(), file=sys.stderr)
         return 2
     problems = []
     checked = 0
-    for raw in argv[1:]:
+    for raw in expand_lists(argv[1:]):
         root = pathlib.Path(raw)
         if not root.exists():
             print(f"{raw}: no such file or directory", file=sys.stderr)

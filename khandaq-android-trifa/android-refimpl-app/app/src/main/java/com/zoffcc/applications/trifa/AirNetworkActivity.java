@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
-import android.content.res.Resources;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -14,11 +13,12 @@ import android.os.Looper;
 import android.preference.PreferenceManager;
 import android.util.Log;
 import android.view.View;
-import android.widget.LinearLayout;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.core.view.ViewCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import org.khandaq.messenger.R;
 
@@ -58,7 +58,8 @@ public final class AirNetworkActivity extends AirScreenActivity
         }
     };
 
-    private View dot;
+    /** The network's glyph on the hero disc, in the colour of the state (redesign v2, C11). */
+    private ImageView glyph;
     private TextView title;
     private TextView meaning;
     private AirSettingRow internetRow;
@@ -89,24 +90,14 @@ public final class AirNetworkActivity extends AirScreenActivity
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        final Resources res = getResources();
-
-        // The dot keeps to the first line of the title, which may wrap at large text sizes.
-        final LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        dot = new View(this);
-        dot.setBackgroundResource(R.drawable.air_bg_dot);
-        dot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int dotSize = res.getDimensionPixelSize(R.dimen.kq_size_dot);
-        final LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dotSize, dotSize);
-        dotParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_10);
-        dotParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
-        titleRow.addView(dot, dotParams);
-        title = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        ViewCompat.setAccessibilityHeading(title, true);
-        titleRow.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        meaning = AirScreenKit.body(this, "");
-        AirScreenKit.addSection(column, null, null, titleRow, meaning);
+        // KHANDAQ (redesign v2, C11): the kit's hero, the block of Settings > Network: the network's glyph on its disc
+        // in the colour of the state (live, quiet, red without a network) where the dot stood, over the state's title
+        // and its meaning, centred.
+        final View hero = AirScreenKit.heroDisc(this, R.drawable.kq_ic_network);
+        glyph = glyphIn(hero);
+        title = AirScreenKit.pageTitle(this, "");
+        meaning = AirScreenKit.pageBody(this, "");
+        AirScreenKit.addSection(column, null, null, hero, title, meaning);
 
         internetRow = new AirSettingRow(this, getString(R.string.air_network_internet), false);
         linkRow = new AirSettingRow(this, getString(R.string.air_network_link), false);
@@ -139,6 +130,29 @@ public final class AirNetworkActivity extends AirScreenActivity
         AirScreenKit.addSection(column, null, getString(R.string.air_network_log_note),
                                 AirScreenKit.plateOf(this, log, copy));
         refresh(false);
+    }
+
+    /** The glyph of a hero disc (AirScreenKit.heroDisc), the one image in it. */
+    @Nullable
+    private static ImageView glyphIn(final View view)
+    {
+        if (view instanceof ImageView)
+        {
+            return (ImageView) view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final ImageView found = glyphIn(group.getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     @Override
@@ -392,8 +406,11 @@ public final class AirNetworkActivity extends AirScreenActivity
         }
         final boolean alarm = next == AirModel.NetworkState.OFFLINE;
         final boolean live = next == AirModel.NetworkState.DIRECT || next == AirModel.NetworkState.RELAY;
-        ViewCompat.setBackgroundTintList(dot, ColorStateList.valueOf(
-                AirUi.color(this, alarm ? R.color.kq_danger : (live ? R.color.kq_live : R.color.kq_ink_3))));
+        if (glyph != null)
+        {
+            ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(
+                    AirUi.color(this, alarm ? R.color.kq_danger : (live ? R.color.kq_live : R.color.kq_ink_3))));
+        }
         final Runnable apply = () -> {
             title.setText(titleRes);
             title.setTextColor(AirUi.color(this, alarm ? R.color.kq_danger : R.color.kq_ink));

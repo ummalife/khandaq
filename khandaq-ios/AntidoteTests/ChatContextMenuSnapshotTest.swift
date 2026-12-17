@@ -58,6 +58,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
         Entry(text: "Done.", isOutgoing: true),
         // KHANDAQ (wave 1, 30.11.2026): the card has a row more (ChatMessageMenu), and the room under the message with it.
         Entry(text: "Okay.", isOutgoing: false),
+        // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): Save to Saved Messages, one more row, and its room.
+        Entry(text: "Inshallah.", isOutgoing: true),
     ]
     /// KHANDAQ (inbox #96, 01.12.2026): messages with a link, as in the tester's video.
     private static let inviteText = "https://t.me/+2Mq8Om-abc"
@@ -124,7 +126,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertEqual(parts.bar.frame.minY, ChatContextMenuSnapshotTest.safeArea.top + ChatContextMenuLayout.margin)
             XCTAssertLessThan(parts.message.frame.height, message.height)
-            XCTAssertEqual(parts.card.frame.height, 7 * 48, "the whole card, without Edit")
+            // Redesign v2: a row of the card is the kit's menu row (KQSize.menuRow, 54; it was 48).
+            XCTAssertEqual(parts.card.frame.height, 8 * ChatReactionPopup.menuRowHeight, "the whole card, without Edit")
             verify(screen)
         }
     }
@@ -135,7 +138,8 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             let message = try openMenu(onEntry: 0, of: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
             XCTAssertLessThan(parts.message.frame.height, message.height)
-            XCTAssertEqual(parts.card.frame.height, 8 * 48 + ChatReactionPopup.menuFooterHeight,
+            XCTAssertEqual(parts.card.frame.height,
+                           9 * ChatReactionPopup.menuRowHeight + ChatReactionPopup.menuFooterHeight,
                            "the whole card, with Edit and the footer")
             verify(screen)
         }
@@ -152,7 +156,7 @@ final class ChatContextMenuSnapshotTest: SnapshotBaseTest {
             try openMenu(onEntry: 1, of: screen)
             raiseTheKeyboard(over: screen)
             let parts = try XCTUnwrap(menuParts(of: screen))
-            XCTAssertLessThan(parts.card.frame.height, 7 * 48)
+            XCTAssertLessThan(parts.card.frame.height, 7 * ChatReactionPopup.menuRowHeight)
             XCTAssertEqual(parts.message.frame.height, ChatContextMenuLayout.minimumContentHeight, "two lines")
             verify(screen)
         }

@@ -3,43 +3,48 @@
 window.KQ_TOKENS = {
   "color": {
     "bg": {
-      "light": "#f3f4f6",
-      "dark": "#0c0f13",
+      "light": "#edf3f1",
+      "dark": "#151d26",
       "use": "app background"
     },
     "surface": {
       "light": "#ffffff",
-      "dark": "#12161b",
+      "dark": "#1c252f",
       "use": "main surface: list, conversation"
     },
     "raised": {
       "light": "#ffffff",
-      "dark": "#171c22",
+      "dark": "#1c252f",
       "use": "buttons, sheets, popovers"
     },
     "sunken": {
-      "light": "#eceef2",
+      "light": "#f1f5f4",
       "dark": "#1c222a",
-      "use": "fields, tiles, command line"
+      "use": "tiles, the command line, plates inside a surface; under a switch (its dark side stays a step below field-fill, design/contrast.json)"
+    },
+    "field-fill": {
+      "light": "#f1f5f4",
+      "dark": "#283541",
+      "use": "ground of a text field, the search field and the composer (kit subtle)"
     },
     "selected": {
-      "light": "#e8ebf0",
-      "dark": "#222a34",
-      "use": "selected row, ground of a message that mentions you"
+      "light": "#dff1eb",
+      "dark": "#293f52",
+      "use": "selected row, ground of a message that mentions you, the active tab's indicator"
     },
     "ink": {
-      "light": "#0f1218",
-      "dark": "#e7eaef",
-      "use": "primary text, primary button"
+      "light": "#142321",
+      "dark": "#f3f6fa",
+      "use": "primary text, a quiet (ink) button"
     },
     "ink-2": {
-      "light": "#4a5160",
-      "dark": "#a3aab6",
+      "light": "#49605d",
+      "dark": "#bbcbd7",
       "use": "secondary text"
     },
     "ink-3": {
-      "light": "#5f6676",
-      "dark": "#8a92a0",
+      "light": "#4b605d",
+      "dark": "#b5c8d6",
       "use": "service text: time, captions"
     },
     "on-ink": {
@@ -47,24 +52,34 @@ window.KQ_TOKENS = {
       "dark": "#12161b",
       "use": "text on an ink button"
     },
+    "accent": {
+      "light": "#00675a",
+      "dark": "#94cbf7",
+      "use": "the action: a primary button's fill, links outside a bubble, the selected tab and item, progress, the caret, a row's leading icon, an unread counter; a theme's accent seed replaces it"
+    },
+    "on-accent": {
+      "light": "#ffffff",
+      "dark": "#12212b",
+      "use": "text and icons on an accent fill: a primary button's label, an unread counter's digits"
+    },
     "switch-on": {
-      "light": "#0f1218",
-      "dark": "#6b7686",
-      "use": "switch track when on, under a white knob"
+      "light": "#00675a",
+      "dark": "#42769e",
+      "use": "switch track when on, under a white knob: the action colour (the kit v2), its dark side darker than accent so the white knob keeps 4.5:1"
     },
     "line": {
-      "light": "#e0e3e8",
-      "dark": "#232a33",
+      "light": "#dce7e4",
+      "dark": "#344452",
       "use": "separators"
     },
     "line-strong": {
-      "light": "#c3c8d1",
-      "dark": "#353e4a",
-      "use": "button and field borders"
+      "light": "#738481",
+      "dark": "#8096aa",
+      "use": "the border of a field and of a quiet button (3:1 as a graphic), never a separator"
     },
     "live": {
-      "light": "#11804b",
-      "dark": "#3fcf82",
+      "light": "#18743d",
+      "dark": "#71e499",
       "use": "reachable now, leaves at once"
     },
     "live-soft": {
@@ -72,24 +87,29 @@ window.KQ_TOKENS = {
       "dark": "#10301f",
       "use": "ground under live"
     },
+    "live-dot": {
+      "light": "#0c9569",
+      "dark": "#65cfad",
+      "use": "the presence dot on a tile or before a status word, a graphic at 3:1 on every ground of a row (design/contrast.json)"
+    },
     "transit": {
-      "light": "#9c5a06",
-      "dark": "#f0aa40",
+      "light": "#884100",
+      "dark": "#ffca80",
       "use": "on its way"
     },
     "transit-soft": {
-      "light": "#fbedd6",
-      "dark": "#36270e",
+      "light": "#fff0d4",
+      "dark": "#46341f",
       "use": "ground under transit"
     },
     "danger": {
-      "light": "#bf3329",
-      "dark": "#ff8b7e",
+      "light": "#a62426",
+      "dark": "#ffadaa",
       "use": "broken, blocked, not sent"
     },
     "danger-soft": {
-      "light": "#fbe4e1",
-      "dark": "#3a1714",
+      "light": "#fdebeb",
+      "dark": "#492b35",
       "use": "ground under danger"
     },
     "private": {
@@ -108,8 +128,8 @@ window.KQ_TOKENS = {
       "use": "keyboard focus ring only"
     },
     "scrim": {
-      "light": "#0a0c1042",
-      "dark": "#00000073",
+      "light": "#0c181d88",
+      "dark": "#03080e99",
       "use": "dimmed background under sheets"
     },
     "tone-1": {
@@ -182,6 +202,51 @@ window.KQ_TOKENS = {
       "dark": "#171c22",
       "use": "ground of your own camera tile on a call, a step lighter than lock-top"
     },
+    "call-ground": {
+      "light": "#101820",
+      "dark": "#101820",
+      "use": "ground of an active call, the same in both themes (kit call.surface)"
+    },
+    "call-control": {
+      "light": "#293846",
+      "dark": "#293846",
+      "use": "a round call control at rest (microphone, camera, speaker) on call-ground"
+    },
+    "call-control-on": {
+      "light": "#eaf6fc",
+      "dark": "#eaf6fc",
+      "use": "a round call control that is on; its icon is call-ground"
+    },
+    "call-tile": {
+      "light": "#23313d",
+      "dark": "#23313d",
+      "use": "ground of a participant tile and of your own camera tile on a call (kit calls lock-bottom)"
+    },
+    "call-speaking": {
+      "light": "#99cdf7",
+      "dark": "#99cdf7",
+      "use": "the 2 dp ring of the person speaking on a call tile"
+    },
+    "call-ink": {
+      "light": "#f6f9fd",
+      "dark": "#f6f9fd",
+      "use": "the name and the words of a call screen, on call-ground"
+    },
+    "call-ink-2": {
+      "light": "#d6e2f1",
+      "dark": "#d6e2f1",
+      "use": "the state of a call under the name, on call-ground"
+    },
+    "call-mark": {
+      "light": "#9cdbcc",
+      "dark": "#9cdbcc",
+      "use": "the Khandaq mark in the top strip of a call, on call-ground"
+    },
+    "call-link": {
+      "light": "#a5ecd2",
+      "dark": "#a5ecd2",
+      "use": "the words of a call's connection (direct, through a relay), on call-ground"
+    },
     "ink-hover": {
       "light": "#35383d",
       "dark": "#c5c8cd",
@@ -203,78 +268,78 @@ window.KQ_TOKENS = {
       "use": "hour the contact was online, in the day strip"
     },
     "transit-tray": {
-      "light": "#fdf5e8",
-      "dark": "#261f14",
+      "light": "#fff0d4",
+      "dark": "#46341f",
       "use": "ground of the On its way tray"
     },
     "bubble-own": {
-      "light": "#d9efea",
-      "dark": "#163836",
+      "light": "#d4eee5",
+      "dark": "#244963",
       "use": "own bubble, tinted from the brand teal"
     },
     "bubble-own-ink": {
-      "light": "#0f1218",
-      "dark": "#e7eaef",
+      "light": "#142321",
+      "dark": "#f3f6fa",
       "use": "text in an own bubble"
     },
     "bubble-own-meta": {
-      "light": "#4a6560",
-      "dark": "#9fbdb6",
+      "light": "#49605d",
+      "dark": "#bbcbd7",
       "use": "time, edited, sending, sent and delivered marks, sizes and other secondary text in an own bubble"
     },
     "bubble-own-link": {
-      "light": "#0f1218",
-      "dark": "#e7eaef",
+      "light": "#142321",
+      "dark": "#f3f6fa",
       "use": "link in an own bubble, underlined"
     },
     "bubble-own-plate": {
-      "light": "#e9f6f3",
-      "dark": "#0f2a28",
+      "light": "#e4f6ef",
+      "dark": "#223a4b",
       "use": "plate inside an own bubble: reply quote, file glyph, Play, call glyph"
     },
     "bubble-own-selected": {
-      "light": "#c3e3db",
-      "dark": "#1d4843",
+      "light": "#bdded3",
+      "dark": "#265779",
       "use": "own bubble while its menu is open, chosen in a selection, or glowing"
     },
     "bubble-other": {
       "light": "#ffffff",
-      "dark": "#1c222a",
+      "dark": "#26333f",
       "use": "bubble of another person"
     },
     "bubble-other-ink": {
-      "light": "#0f1218",
-      "dark": "#e7eaef",
+      "light": "#142321",
+      "dark": "#f3f6fa",
       "use": "text in another person's bubble"
     },
     "bubble-other-meta": {
-      "light": "#59606f",
-      "dark": "#959dab",
+      "light": "#49605d",
+      "dark": "#bbcbd7",
       "use": "time, edited, sizes and other secondary text in another person's bubble, and in a private one"
     },
     "bubble-other-link": {
-      "light": "#0f1218",
-      "dark": "#e7eaef",
+      "light": "#142321",
+      "dark": "#f3f6fa",
       "use": "link in another person's bubble, underlined"
     },
     "bubble-other-plate": {
-      "light": "#eceef2",
-      "dark": "#12161b",
+      "light": "#eaf0ee",
+      "dark": "#1a2632",
       "use": "plate inside another person's bubble: reply quote, file glyph, Play, call glyph"
     },
     "bubble-other-selected": {
-      "light": "#dde2e9",
-      "dark": "#2c3541",
+      "light": "#dde3e1",
+      "dark": "#2f4050",
       "use": "another person's bubble while its menu is open, chosen in a selection, or glowing"
     },
     "service-plate": {
-      "light": "#e3e7ec",
-      "dark": "#171c22",
+      "light": "#e0e6e4",
+      "dark": "#222b34",
       "use": "plate under a day, the unread mark, a service line, the time of a large emoji"
     },
     "mark-seen": {
-      "light": "#017d65",
-      "dark": "#10b98f",
+      "light": "#006c69",
+      "dark": "#79ece0",
       "use": "two checks of a message that was seen"
     },
     "media-seen": {
@@ -292,6 +357,11 @@ window.KQ_TOKENS = {
       "dark": "#ff8b7e",
       "use": "mark of a message not sent over a picture, on media-shade"
     },
+    "media-ink-2": {
+      "light": "#c9d6db",
+      "dark": "#c9d6db",
+      "use": "the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white"
+    },
     "shadow": {
       "light": "#0f121847",
       "dark": "#00000099",
@@ -306,6 +376,7 @@ window.KQ_TOKENS = {
         "surface",
         "raised",
         "sunken",
+        "field-fill",
         "selected"
       ],
       "min": 7.0
@@ -317,6 +388,7 @@ window.KQ_TOKENS = {
         "surface",
         "raised",
         "sunken",
+        "field-fill",
         "selected"
       ],
       "min": 4.5
@@ -328,6 +400,7 @@ window.KQ_TOKENS = {
         "surface",
         "raised",
         "sunken",
+        "field-fill",
         "selected"
       ],
       "min": 4.5
@@ -345,6 +418,13 @@ window.KQ_TOKENS = {
         "ink-hover",
         "ink-pressed",
         "ink-badge"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "on-accent",
+      "on": [
+        "accent"
       ],
       "min": 4.5
     },
@@ -394,6 +474,17 @@ window.KQ_TOKENS = {
       "min": 3.0
     },
     {
+      "fg": "live-dot",
+      "on": [
+        "bg",
+        "surface",
+        "raised",
+        "sunken",
+        "selected"
+      ],
+      "min": 3.0
+    },
+    {
       "fg": "transit",
       "on": [
         "bg",
@@ -409,6 +500,20 @@ window.KQ_TOKENS = {
         "bg",
         "surface",
         "raised",
+        "danger-soft"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "ink",
+      "on": [
+        "danger-soft"
+      ],
+      "min": 7.0
+    },
+    {
+      "fg": "ink-2",
+      "on": [
         "danger-soft"
       ],
       "min": 4.5
@@ -739,6 +844,14 @@ window.KQ_TOKENS = {
       "min": 4.5
     },
     {
+      "fg": "media-ink-2",
+      "on": [
+        "media-shade",
+        "fixed-black"
+      ],
+      "min": 4.5
+    },
+    {
       "fg": "switch-on",
       "on": [
         "bg",
@@ -759,6 +872,62 @@ window.KQ_TOKENS = {
         "switch-on"
       ],
       "min": 4.5
+    },
+    {
+      "fg": "fixed-white",
+      "on": [
+        "call-ground",
+        "call-control",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-ground",
+      "on": [
+        "call-control-on"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-speaking",
+      "on": [
+        "call-ground",
+        "call-tile"
+      ],
+      "min": 3.0
+    },
+    {
+      "fg": "call-ink",
+      "on": [
+        "call-ground",
+        "call-control",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-ink-2",
+      "on": [
+        "call-ground",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-link",
+      "on": [
+        "call-ground",
+        "call-tile"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "call-mark",
+      "on": [
+        "call-ground"
+      ],
+      "min": 3.0
     }
   ],
   "space": [
@@ -768,9 +937,11 @@ window.KQ_TOKENS = {
     8,
     10,
     12,
+    14,
     16,
     20,
     24,
+    28,
     32,
     40,
     48,
@@ -785,14 +956,31 @@ window.KQ_TOKENS = {
     "sheet": 14,
     "bubble": 16,
     "bubble-inner": 6,
-    "round": 999
+    "round": 999,
+    "tail": 4,
+    "card-phone": 16,
+    "sheet-phone": 24,
+    "button-android": 24,
+    "button-ios": 14,
+    "field-android": 18,
+    "field-ios": 16,
+    "composer": 20,
+    "call-tile": 18,
+    "query-ios": 13,
+    "query-android": 25,
+    "tray": 16,
+    "hero-disc": 27,
+    "call-self": 14,
+    "strip-thumb": 11,
+    "file-glyph": 12
   },
   "stroke": {
     "hairline": 1,
     "strong": 1.5,
     "focus": 2,
-    "icon": 1.7,
-    "mark": 1.4
+    "icon": 1.8,
+    "mark": 1.4,
+    "rule": 3
   },
   "elevation": {
     "lift": [
@@ -823,7 +1011,7 @@ window.KQ_TOKENS = {
   "size": {
     "target-ios": 44,
     "target-android": 48,
-    "row-phone": 68,
+    "row-phone": 77,
     "row-phone-compact": 56,
     "row-desk": 56,
     "row-desk-compact": 44,
@@ -832,7 +1020,10 @@ window.KQ_TOKENS = {
     "bubble-measure": 520,
     "bubble-min": 120,
     "icon": 20,
-    "tile-phone": 40,
+    "tile-phone": 48,
+    "tile-header": 40,
+    "tile-row": 44,
+    "tile-sender": 32,
     "tile-desk": 32,
     "tile-compact": 28,
     "control": 36,
@@ -849,6 +1040,11 @@ window.KQ_TOKENS = {
     "switch-width": 40,
     "switch-height": 24,
     "switch-knob": 18,
+    "switch-ios-width": 41,
+    "switch-android-width": 49,
+    "switch-android-height": 29,
+    "switch-android-knob": 20,
+    "switch-android-inset": 5,
     "pin-cell": 52,
     "id-field": 92,
     "compose-max": 132,
@@ -867,7 +1063,35 @@ window.KQ_TOKENS = {
     "qr-module-min": 2,
     "qr-max": 400,
     "theme-card": 104,
-    "theme-card-height": 80
+    "theme-card-height": 80,
+    "presence-dot": 12,
+    "bar-android": 64,
+    "bar-ios": 56,
+    "tabs-android": 68,
+    "tabs-ios": 52,
+    "call-button": 60,
+    "call-button-incoming": 64,
+    "call-top": 54,
+    "icon-composer": 22,
+    "voice-play": 48,
+    "menu-row": 54,
+    "hero-disc": 88,
+    "icon-bar": 22,
+    "page-button": 50,
+    "page-field": 52,
+    "settings-row": 48,
+    "hero-tile": 54,
+    "state-badge": 72,
+    "strip-thumb": 57,
+    "file-glyph-width": 40,
+    "file-glyph-height": 44,
+    "pin-dot": 14,
+    "pin-key": 54,
+    "call-portrait": 190,
+    "call-detail": 310,
+    "qr-page": 268,
+    "you-action": 76,
+    "signin-portrait": 88
   },
   "font": {
     "family": {
@@ -897,6 +1121,14 @@ window.KQ_TOKENS = {
           22,
           28
         ],
+        "android": [
+          22,
+          26.4
+        ],
+        "ios": [
+          28,
+          32.2
+        ],
         "ios-style": "title2"
       },
       "heading": {
@@ -910,6 +1142,14 @@ window.KQ_TOKENS = {
         "desk": [
           15,
           20
+        ],
+        "android": [
+          16,
+          20.16
+        ],
+        "ios": [
+          17,
+          21.42
         ],
         "ios-style": "headline"
       },
@@ -925,6 +1165,14 @@ window.KQ_TOKENS = {
           14.5,
           21
         ],
+        "android": [
+          16,
+          21.6
+        ],
+        "ios": [
+          17,
+          22.95
+        ],
         "ios-style": "body"
       },
       "label": {
@@ -938,6 +1186,14 @@ window.KQ_TOKENS = {
         "desk": [
           13.5,
           18
+        ],
+        "android": [
+          15,
+          20.4
+        ],
+        "ios": [
+          15,
+          20.4
         ],
         "ios-style": "subheadline"
       },
@@ -953,6 +1209,14 @@ window.KQ_TOKENS = {
           12,
           16
         ],
+        "android": [
+          13,
+          17.94
+        ],
+        "ios": [
+          13,
+          17.94
+        ],
         "ios-style": "caption1"
       },
       "mono": {
@@ -966,6 +1230,14 @@ window.KQ_TOKENS = {
         "desk": [
           12,
           16
+        ],
+        "android": [
+          13,
+          19.5
+        ],
+        "ios": [
+          13,
+          19.5
         ],
         "ios-style": "caption1"
       },
@@ -983,6 +1255,247 @@ window.KQ_TOKENS = {
         ],
         "ios-style": "body"
       }
+    },
+    "android-role": {
+      "button": {
+        "use": "the label of a button",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          16,
+          20.8
+        ]
+      },
+      "navigation": {
+        "use": "the label of a bottom tab",
+        "family": "text",
+        "weight": 500,
+        "android": [
+          12,
+          15.6
+        ]
+      },
+      "time": {
+        "use": "the time and the marks inside a bubble",
+        "family": "text",
+        "weight": 400,
+        "android": [
+          12,
+          15.6
+        ]
+      },
+      "call-name": {
+        "use": "the name of the other side on a call screen",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          28,
+          32.48
+        ],
+        "android-style": "Call.Name"
+      },
+      "call-state": {
+        "use": "the state of a call under the name",
+        "family": "text",
+        "weight": 400,
+        "android": [
+          18,
+          24.3
+        ],
+        "android-style": "Call.State"
+      },
+      "tray-title": {
+        "use": "the header of the On its way tray over the composer",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Tray.Title"
+      },
+      "quote-title": {
+        "use": "the author on the reply plate over the composer",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Quote.Title"
+      },
+      "quote-text": {
+        "use": "the words quoted on the reply plate over the composer",
+        "family": "text",
+        "weight": 400,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Quote.Text"
+      },
+      "author-name": {
+        "use": "the author's name over a message in a bubble",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Author.Name"
+      },
+      "quote-name": {
+        "use": "the name over a quote inside a bubble",
+        "family": "text",
+        "weight": 500,
+        "android": [
+          13,
+          17.55
+        ],
+        "android-style": "Quote.Name"
+      },
+      "section-label": {
+        "use": "the label over a section of a list",
+        "family": "text",
+        "weight": 500,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Section.Label"
+      }
+    },
+    "ios-role": {
+      "title": {
+        "use": "the title of a bar or a page",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          20,
+          24
+        ],
+        "ios-style": "title3"
+      },
+      "button": {
+        "use": "the label of a button",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          16,
+          20.8
+        ],
+        "ios-style": "callout"
+      },
+      "time": {
+        "use": "the time and the marks inside a bubble",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          12,
+          15.6
+        ],
+        "ios-style": "caption1"
+      },
+      "navigation": {
+        "use": "the label of a bottom tab",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          11,
+          14.3
+        ],
+        "ios-style": "caption2"
+      },
+      "message": {
+        "use": "message text and the composer",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          16,
+          21.44
+        ],
+        "ios-style": "body"
+      },
+      "call-name": {
+        "use": "the name of the other side on a call screen",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          28,
+          32.48
+        ],
+        "ios-style": "title1"
+      },
+      "call-state": {
+        "use": "the state of a call under the name",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          18,
+          24.3
+        ],
+        "ios-style": "title3"
+      },
+      "tray-title": {
+        "use": "the header of the On its way tray over the composer",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-title": {
+        "use": "the author on the reply plate over the composer",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-text": {
+        "use": "the words quoted on the reply plate over the composer",
+        "family": "text",
+        "weight": 400,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "author-name": {
+        "use": "the author's name over a message in a bubble",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-name": {
+        "use": "the name over a quote inside a bubble",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          13,
+          17.55
+        ],
+        "ios-style": "footnote"
+      },
+      "section-label": {
+        "use": "the label over a section of a list",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      }
     }
   },
   "motion": {
@@ -991,7 +1504,15 @@ window.KQ_TOKENS = {
       "state": 200,
       "layout": 280,
       "reveal": 440,
-      "stagger": 90
+      "stagger": 90,
+      "press": 90,
+      "delivery": 130,
+      "record-cancel": 140,
+      "back": 160,
+      "theme": 160,
+      "tray": 180,
+      "open": 210,
+      "sheet": 220
     },
     "easing": {
       "out": [
@@ -1004,6 +1525,18 @@ window.KQ_TOKENS = {
         0.4,
         0.0,
         0.2,
+        1.0
+      ],
+      "enter": [
+        0.2,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "exit": [
+        0.4,
+        0.0,
+        1.0,
         1.0
       ]
     },

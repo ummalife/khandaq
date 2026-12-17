@@ -300,8 +300,8 @@ final class AppearanceYourColoursTests: XCTestCase {
         XCTAssertEqual(controller.chosen.dark, KQSeeds())
     }
 
-    /// unreadable: Fix only, and Apply waits and says why; Fix takes the vectors' fix and Apply writes. Another
-    /// warning: Keep hides it until that colour changes.
+    /// unreadable: Fix only, and Apply waits and says why; Fix takes the vectors' fix and Apply writes (#ababab since
+    /// the kit v2 palette, tools/appearance/theme_vectors.json). Another warning: Keep hides it until that colour changes.
     func testFixKeepAndApplyWaitingOnUnreadable() throws {
         var saves = 0
         var kept: String?
@@ -313,7 +313,7 @@ final class AppearanceYourColoursTests: XCTestCase {
         XCTAssertEqual(lines.count, 1)
         let line = try XCTUnwrap(lines.first)
         XCTAssertEqual(line.warning.code, .unreadable)
-        XCTAssertEqual(line.warning.fix, try packed("#a6a6a6"))
+        XCTAssertEqual(line.warning.fix, try packed("#ababab"))
         XCTAssertTrue(line.fixable)
         XCTAssertFalse(line.keepable, "unreadable has Fix only")
         XCTAssertEqual(line.text, String(localized: "settings_colours_warning_side",
@@ -330,7 +330,7 @@ final class AppearanceYourColoursTests: XCTestCase {
         XCTAssertEqual(saves, 0, "nothing is written while Apply waits")
 
         controller.fix(line)
-        XCTAssertEqual(controller.chosen.light.bubbleOwn, try packed("#a6a6a6"))
+        XCTAssertEqual(controller.chosen.light.bubbleOwn, try packed("#ababab"))
         XCTAssertTrue(controller.lines.isEmpty)
         XCTAssertTrue(controller.bar.applyButton.isEnabled)
         XCTAssertTrue(controller.bar.note.isHidden)
@@ -350,9 +350,9 @@ final class AppearanceYourColoursTests: XCTestCase {
         XCTAssertEqual(saves, 1)
         XCTAssertTrue(controller.bar.isHidden, "Apply writes and the bar goes")
         let custom = try XCTUnwrap(try object(kept)["custom"] as? [String: Any])
-        XCTAssertEqual((custom["light"] as? [String: Any])?["bubble-own"] as? String, "#a6a6a6")
+        XCTAssertEqual((custom["light"] as? [String: Any])?["bubble-own"] as? String, "#ababab")
         XCTAssertTrue(ThemeAppearance.isCustom)
-        XCTAssertEqual(KQDerive.hex(KQPalette.current.light[KQColorRole.bubbleOwn.rawValue]), "#a6a6a6")
+        XCTAssertEqual(KQDerive.hex(KQPalette.current.light[KQColorRole.bubbleOwn.rawValue]), "#ababab")
     }
 
     /// "Fix the warning first" stands in the bar over Apply, on Apply's side, left to right and right to left (DESIGN,

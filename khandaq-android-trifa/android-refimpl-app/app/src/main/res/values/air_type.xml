@@ -25,4 +25,42 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
         <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the title in the kit's Android bar, display size at the medium weight. -->
+    <style name="TextAppearance.KQ.Air.BarTitle" parent="TextAppearance.KQ.Display">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+    </style>
+    <!-- KHANDAQ (redesign v2): the word Khandaq in the top bar of Chats, the kit's .word: 26, the heaviest weight of
+         the Latin face in every language (the word is Latin), letters drawn together by 0.05 em. -->
+    <style name="TextAppearance.KQ.Air.Wordmark" parent="TextAppearance.KQ.Display">
+        <item name="android:textSize">@dimen/air_brand_word</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="android:letterSpacing">-0.05</item>
+    </style>
+    <!-- KHANDAQ (redesign v2): the kit's counter, 12 semibold (font.android-role time, its weight). -->
+    <style name="TextAppearance.KQ.Air.CountStrong" parent="TextAppearance.KQ.Time">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+    </style>
+    <!-- KHANDAQ (redesign v2): the label of the tab on screen, the navigation role in semibold (the kit's 600). -->
+    <style name="TextAppearance.KQ.Air.NavigationStrong" parent="TextAppearance.KQ.Navigation">
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+    </style>
+    <!-- KHANDAQ (redesign v2, C07): the kit's names of the Calls tab (.km-name) and its days (.km-history h2), the
+         body and the label at 500. -->
+    <style name="TextAppearance.KQ.Air.BodyMedium" parent="TextAppearance.KQ.Body">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+    </style>
+    <style name="TextAppearance.KQ.Air.LabelMedium" parent="TextAppearance.KQ.Label">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+    </style>
+    <!-- KHANDAQ (redesign v2): the kit's day and unread mark in a conversation, 12 medium (the time role, its 500). -->
+    <style name="TextAppearance.KQ.Air.TimeMedium" parent="TextAppearance.KQ.Time">
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+    </style>
 </resources>

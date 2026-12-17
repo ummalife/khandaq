@@ -268,7 +268,6 @@
     <string name="group_video_join_message">سىن ۋە ئاۋازىڭىزنى بۇ گۇرۇپپىدىكى ھەممەيلەنگە يوللامسىز؟</string>
     <string name="group_video_join_confirm">ھەئە، سىننى باشلاش</string>
     <string name="group_video_join_failed">گۇرۇپپا سىنىنى باشلىغىلى بولمىدى</string>
-    <string name="group_video_join_decline">ياق</string>
     <string name="call_start_failed">چاقىرىقنى باشلىغىلى بولمىدى.</string>
     <string name="call_log_failed">چاقىرىق مەغلۇپ بولدى</string>
     <string name="add_group_activity_add">گۇرۇپپا قۇرۇش</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">شىكايەت قىلىش</string>
     <string name="delete_for_me">ئۆزۈمدىلا ئۆچۈرۈش</string>
     <string name="delete_for_everyone">ھەممەيلەندىن ئۆچۈرۈش</string>
+    <string name="air_delete_message_question">بۇ ئۇچۇرنى ئۆچۈرەمسىز؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d ئۇچۇرنى ئۆچۈرەمسىز؟</item>
+        <item quantity="other">%1$d ئۇچۇرنى ئۆچۈرەمسىز؟</item>
+    </plurals>
     <string name="MainActivity_button_ok">ماقۇل</string>
     <string name="MainActivity_error_starting_email_app">ئېلخەت ئەپىنى قوزغاتقىلى بولمىدى</string>
     <string name="MainActivity_no_email_app_found">ئېلخەت ئەپى تېپىلمىدى</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">ئاۋازلىق ئۇچۇر يوللاش</string>
     <string name="voice_recording_pause">ئۈن ئېلىشنى توختىتىپ تۇرۇش</string>
     <string name="voice_recording_resume">ئۈن ئېلىشنى داۋاملاشتۇرۇش</string>
+    <string name="voice_recording_lock">قۇلۇپلاش</string>
     <string name="voice_recording_too_short">بەك قىسقا. ئۇزۇنراق بېسىپ تۇرۇڭ ياكى قول تەگكۈزمەي خاتىرىلەش ئۈچۈن يۇقىرىغا سۈرۈڭ.</string>
     <string name="message_list_open_friend_profile">ئالاقىداشنىڭ ئارخىپىنى ئېچىش</string>
     <string name="group_open_group_info">گۇرۇپپا تەپسىلاتىنى ئېچىش</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">سىن</string>
     <string name="media_label_audio">ئۈن</string>
     <string name="chat_ft_generic_file">ھۆججەت</string>
-    <string name="attach_option_title">قوشۇش</string>
     <string name="attach_option_gallery">سۈرەت ئامبىرى</string>
     <string name="attach_chip_camera">كامېرا</string>
     <string name="attach_chip_video">سىن</string>

@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (0.2.56, QA live 2026-11-14; #102, 01.12.2026): the round button of a voice note, as AirPlayButton on the
-     desktop and in Telegram: a 36dp plate of the bubble, which takes the bubble's own colours (AirFileEntry.inkPlayer),
-     and the focus ring under a keyboard. The disc stands at the start of its 48dp target, in line with the words of
-     the bubble; the rest of the target reaches towards the wave and above and below it. -->
+<!-- KHANDAQ (0.2.56, QA live 2026-11-14; #102, 01.12.2026; redesign v2, C05 voice): the round button of a voice note,
+     as AirPlayButton on the desktop and in Telegram: a 48dp disc, the whole target, filled in the accent
+     (AirFileEntry.inkPlayer tints it, the plate of the bubble while the note waits), and the focus ring under a
+     keyboard. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@id/air_voice_disc"
-        android:width="@dimen/kq_size_control"
-        android:height="@dimen/kq_size_control"
-        android:gravity="start|center_vertical">
+        android:width="@dimen/kq_size_voice_play"
+        android:height="@dimen/kq_size_voice_play"
+        android:gravity="center">
         <shape android:shape="oval">
-            <solid android:color="?attr/kqBubbleOtherPlate" />
+            <solid android:color="?attr/kqAccent" />
         </shape>
     </item>
     <item
-        android:width="@dimen/kq_size_control"
-        android:height="@dimen/kq_size_control"
-        android:gravity="start|center_vertical">
+        android:width="@dimen/kq_size_voice_play"
+        android:height="@dimen/kq_size_voice_play"
+        android:gravity="center">
         <selector>
             <item android:state_focused="true">
                 <shape android:shape="oval">

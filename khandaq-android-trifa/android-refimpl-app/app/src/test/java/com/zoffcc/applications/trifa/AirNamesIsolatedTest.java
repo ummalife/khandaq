@@ -234,7 +234,8 @@ public class AirNamesIsolatedTest
         assertTrue(album.contains("MediaAlbum.spoken(whoAndSaid,"));
         final String list = source("AirAdapter.java");
         assertTrue(list.contains(
-                "itemView.setContentDescription(AirTranscript.spokenName(next.title)+\",\"+next.snippet"));
+                "itemView.setContentDescription(AirTranscript.spokenName(next.title)+\",\"+(next.author.isEmpty()?\"\""
+                + ":NameRules.isolate(next.author)+\",\")+next.snippet"));
         final String dossier = source("AirGroupDossierActivity.java");
         assertTrue(dossier.contains(
                 "row.setContentDescription((member.self?title:NameRules.isolate(member.name))+\",\"+status);"));

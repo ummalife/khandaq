@@ -45,6 +45,7 @@
     <string name="air_you_page_title">Мой профиль</string>
     <string name="air_you_qr_title">Мой QR-код</string>
     <string name="air_you_qr_scan">Отсканируйте, чтобы добавить меня</string>
+    <string name="air_you_qr_bigger">Увеличить</string>
     <string name="air_you_qr_opens">Открывает код во весь экран</string>
     <string name="air_you_more">Ещё</string>
     <string name="air_you_edit_name">Изменить имя</string>
@@ -58,6 +59,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">нет связи через этот интернет</string>
     <string name="air_filter_all">Все</string>
+    <string name="air_filter_online">В сети</string>
     <string name="air_filter_requests">Запросы</string>
     <string name="air_filter_transit">В пути</string>
     <string name="air_section_live">В сети сейчас</string>
@@ -111,6 +113,8 @@
     <string name="air_empty_no_transit_body">Сообщения, которые ждут, пока человек появится в сети, собираются здесь.</string>
     <string name="air_empty_no_favorites_title">Нет избранных чатов</string>
     <string name="air_empty_no_favorites_body">Отметьте чат в его меню, и он будет здесь.</string>
+    <string name="air_empty_no_online_title">Никого нет в сети</string>
+    <string name="air_empty_no_online_body">Здесь появляются контакты, пока они в сети.</string>
     <string name="air_empty_show_all">Показать все чаты</string>
     <string name="air_request_declined">Запрос отклонён</string>
     <string name="air_undo">Отменить</string>
@@ -219,6 +223,8 @@
     <string name="air_dossier_rename">Переименовать</string>
     <string name="air_dossier_rename_title">Псевдоним</string>
     <string name="air_dossier_files_title">Файлы</string>
+    <string name="air_dossier_page_title">Профиль контакта</string>
+    <string name="air_chat_call">Позвонить</string>
     <string name="air_dossier_files">Вложения</string>
     <string name="air_dossier_block">Заблокировать</string>
     <string name="air_dossier_block_title_format">Заблокировать контакт %1$s?</string>
@@ -705,6 +711,8 @@
     <string name="air_chat_unpin">Открепить</string>
     <string name="air_chat_pin_limit">Можно закрепить не больше %1$d чатов</string>
     <string name="air_row_pinned">закреплён</string>
+    <string name="air_row_muted">без звука</string>
+    <string name="air_search_close">Закрыть</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">Действия с сообщением</string>
     <string name="air_msg_copy_text">Копировать текст</string>
@@ -712,6 +720,8 @@
     <string name="air_msg_copy_photo">Копировать фото</string>
     <string name="air_msg_translate">Перевести</string>
     <string name="air_msg_forward">Переслать</string>
+    <string name="air_msg_save_to_saved">В Избранное</string>
+    <string name="air_msg_saved_to_saved">Сохранено в «Избранное»</string>
     <string name="air_msg_select">Выделить</string>
     <string name="air_msg_pinned_title">Закреплённое сообщение</string>
     <string name="air_msg_pinned_count_format">Закреплённое сообщение %1$d из %2$d</string>
@@ -741,4 +751,17 @@
     <string name="air_badge_next_mention">Следующее упоминание, %1$d</string>
     <string name="air_badge_next_reaction">Следующая реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Отметить все как прочитанные</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">Вступить в группу</string>
+    <string name="air_join_key_placeholder">Ключ из 64 знаков</string>
+    <string name="air_join_key_hint">Ключ группы есть в её досье: попросите участника нажать там «Копировать» или показать QR-код.</string>
+    <string name="air_join_key_partial_format">Набрано %1$d из 64 знаков</string>
+    <string name="air_join_key_not_key">Это не ключ группы: в ключе 64 знака, цифры и буквы от A до F.</string>
+    <string name="air_join_key_person">Это ID человека, а не ключ группы. Человека добавляют через «Новый контакт».</string>
+    <string name="air_join_key_member">Вы уже в этой группе.</string>
+    <string name="air_join_open_group">Открыть группу</string>
+    <string name="air_join_password_placeholder">Если основатель его задал</string>
+    <string name="air_join_password_note">Если пароля нет, оставьте поле пустым.</string>
+    <string name="air_join_how">Группа найдётся, когда в сети будет кто-то из её участников. Если среди них есть ваш контакт, Khandaq попросит его прислать вам приглашение.</string>
+    <string name="air_join_why_key">Сначала ключ группы</string>
 </resources>

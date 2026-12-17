@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C04; W1): the emoji panel of the app (vanniktech's EmojiView, which inflates this into its
+     own column, so the app's layout takes the library's place): the emoji above, the categories at the bottom with the
+     backspace at their end, as the kit's panel; the row of the categories a target high. Its colours are
+     AirUi.emojiPanelColors'. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <androidx.viewpager.widget.ViewPager
+        android:id="@+id/emojiViewPager"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <View
+        android:id="@+id/emojiViewDivider"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/kq_stroke_hairline" />
+
+    <LinearLayout
+        android:id="@+id/emojiViewTab"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:orientation="horizontal" />
+</merge>

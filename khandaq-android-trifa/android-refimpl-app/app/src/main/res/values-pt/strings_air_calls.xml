@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">desativado</string>
     <string name="air_call_flip">Virar</string>
     <string name="air_call_flip_camera">Virar a câmera</string>
+    <string name="air_call_minimize">Minimizar</string>
+    <string name="air_call_in_call">Em chamada</string>
+    <string name="air_call_return">Voltar</string>
+    <string name="air_call_duration">Duração %1$s</string>
+    <string name="air_call_back_to_chat">Voltar à conversa</string>
     <string name="air_call_camera">Câmera</string>
     <string name="air_call_camera_on">ativado</string>
     <string name="air_call_camera_off">desativado</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Conexão direta</string>
     <string name="air_call_line_relay">Via retransmissor</string>
     <string name="air_call_line_none">Sem conexão no momento</string>
+    <string name="air_call_outgoing">Chamada efetuada</string>
+    <string name="air_calls_empty">Ainda sem chamadas</string>
+    <string name="air_call_new">Nova chamada</string>
+    <string name="air_group_video_stop_name">Parar o vídeo em grupo</string>
+    <string name="air_group_video_next">Próximo vídeo</string>
+    <string name="air_group_video_quality">Qualidade do vídeo</string>
+    <string name="air_group_video_quality_high">alta</string>
+    <string name="air_group_video_quality_low">baixa</string>
+    <string name="air_conference_volume">Volume</string>
 </resources>

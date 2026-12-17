@@ -67,13 +67,16 @@ import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.iconics.IconicsDrawable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -948,18 +951,49 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     continue;
                 }
                 final List<View> rows = new ArrayList<>();
+                // The screen's title names a section of one plate already.
+                CharSequence title = only == null || platesIn(only) > 1 ? getString(SECTION_TITLES[section]) : null;
                 for (final String key : SECTION_KEYS[section])
                 {
                     final Preference preference = byKey.get(key);
-                    if (preference != null)
+                    if (preference instanceof ListPreference && inPlace(key) != null)
                     {
+                        // KHANDAQ (redesign v2, C11, X4): a list the kit draws in place stands under its own name, as
+                        // iOS draws Calls (docs/PARITY-settings.md): the rows before it keep the plate's title, and a
+                        // plate it opens needs none.
+                        addPlate(column, title, rows);
+                        rows.clear();
+                        title = null;
+                        addInPlace(column, (ListPreference) preference, inPlace(key));
+                    }
+                    else if (preference != null)
+                    {
+                        if (opensCard(key))
+                        {
+                            // KHANDAQ (redesign v2, C11 Network): the rows before it on their card, then a card of its
+                            // own, under its heading where it has one.
+                            addPlate(column, title, rows);
+                            rows.clear();
+                            title = cardHeading(key) == 0 ? null : getString(cardHeading(key));
+                        }
                         final View row = rowFor(context, preference, false);
+                        if (row instanceof AirSettingRow && rowGlyph(key) != 0)
+                        {
+                            ((AirSettingRow) row).icon(rowGlyph(key));
+                        }
                         rows.add(row);
                         showWhileProxyOn(row, key, byKey.get(SocksProxy.PREF_OWN_ENABLED));
+                        if (lineUnderCard(key) && preference instanceof TwoStatePreference)
+                        {
+                            // KHANDAQ (redesign v2, C11 Chats): its line as the kit's footnote under its card, which
+                            // ends with it.
+                            addPlate(column, title, rows, switchSummary((TwoStatePreference) preference));
+                            rows.clear();
+                            title = null;
+                        }
                     }
                 }
-                // The screen's title names a section of one plate already.
-                addPlate(column, only == null || platesIn(only) > 1 ? getString(SECTION_TITLES[section]) : null, rows);
+                addPlate(column, title, rows);
             }
             for (final Map.Entry<PreferenceGroup, List<Preference>> category : byCategory.entrySet())
             {
@@ -986,6 +1020,125 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 }
                 adapter.registerDataSetObserver(airObserver);
                 observedAdapter = adapter;
+            }
+            refreshAirRows();
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Network; DIFFS.md W1, main's decisions 17.12.2026): a row that opens a card of its own
+         * in its section: Tor and the own proxy together under the heading Proxy, the expert switches staying on the
+         * card before them, and the log for support alone, as the kit's.
+         */
+        static boolean opensCard(final String key)
+        {
+            return "orbot_enabled".equals(key) || "network_diagnostics".equals(key);
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Chats; DIFFS.md W1, main's decisions 17.12.2026): a switch whose line stands under
+         * its card as the kit's footnote, one per group, not under its title: Group system messages.
+         */
+        static boolean lineUnderCard(final String key)
+        {
+            return "conference_show_system_messages".equals(key);
+        }
+
+        /** The heading of the card {@link #opensCard} opens; 0 for a card with none. */
+        @StringRes
+        static int cardHeading(final String key)
+        {
+            return "orbot_enabled".equals(key) ? R.string.air_network_proxy : 0;
+        }
+
+        /** The kit's glyph of a preference's row: the log for support's notebook; 0 for none. */
+        @DrawableRes
+        static int rowGlyph(final String key)
+        {
+            return "network_diagnostics".equals(key) ? R.drawable.kq_ic_notebook_text : 0;
+        }
+
+        /** How a list of a section's screen is drawn in place, as the kit's check rows or as its segment. */
+        enum InPlace
+        {
+            CHECKS,
+            SEGMENT
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Calls; DIFFS.md X4, main's decisions 17.12.2026): Audio quality as the kit's check
+         * rows, Camera resolution as its segment of Standard and HD; null for a list that opens its choice.
+         */
+        @Nullable
+        static InPlace inPlace(final String key)
+        {
+            if ("higher_audio_quality".equals(key))
+            {
+                return InPlace.CHECKS;
+            }
+            if ("video_cam_resolution".equals(key))
+            {
+                return InPlace.SEGMENT;
+            }
+            return null;
+        }
+
+        /**
+         * A list drawn in place under its name, its line under it as the kit's footnote: a tap writes what the choice
+         * of its dialog wrote (accepts, then setValue; the same answer again changes nothing), and the answer in force
+         * shows whatever changed it.
+         */
+        private void addInPlace(final LinearLayout column, final ListPreference preference, final InPlace how)
+        {
+            final Context context = column.getContext();
+            final CharSequence[] entries = preference.getEntries();
+            final CharSequence[] values = preference.getEntryValues();
+            if (entries == null || values == null)
+            {
+                return;
+            }
+            final int count = Math.min(entries.length, values.length);
+            final View choices;
+            if (how == InPlace.SEGMENT)
+            {
+                final LinearLayout segment = AirScreenKit.segment(
+                        context, preference.getTitle(), Arrays.copyOf(entries, count),
+                        preference.findIndexOfValue(preference.getValue()),
+                        index -> choose(preference, values[index].toString()));
+                airRows.add(() -> {
+                    AirScreenKit.showSegment(segment, preference.findIndexOfValue(preference.getValue()));
+                    showEnabled(segment, preference.isEnabled());
+                });
+                choices = segment;
+            }
+            else
+            {
+                final AirSettingRow[] rows = new AirSettingRow[count];
+                for (int i = 0; i < count; i++)
+                {
+                    rows[i] = new AirSettingRow(context, entries[i], false).asChoice();
+                    final String value = values[i].toString();
+                    rows[i].setOnClickListener(v -> choose(preference, value));
+                }
+                final LinearLayout plate = AirScreenKit.plateOf(context, rows);
+                airRows.add(() -> {
+                    final int chosen = preference.findIndexOfValue(preference.getValue());
+                    for (int i = 0; i < rows.length; i++)
+                    {
+                        rows[i].setChosen(i == chosen);
+                    }
+                    showEnabled(plate, preference.isEnabled());
+                });
+                choices = plate;
+            }
+            AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), choices);
+        }
+
+        /** An answer of a list drawn in place, as pick() takes one from its dialog. */
+        private void choose(final ListPreference preference, final String value)
+        {
+            if (takesTaps(preference) && !value.equals(preference.getValue()) && accepts(preference, value))
+            {
+                preference.setValue(value);
             }
             refreshAirRows();
         }
@@ -1080,9 +1233,16 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private static void addPlate(final LinearLayout column, @Nullable final CharSequence title,
                                      final List<View> rows)
         {
+            addPlate(column, title, rows, null);
+        }
+
+        /** The rows on their card under {@code title}, {@code note} under it as the kit's footnote; nothing for none. */
+        private static void addPlate(final LinearLayout column, @Nullable final CharSequence title,
+                                     final List<View> rows, @Nullable final CharSequence note)
+        {
             if (!rows.isEmpty())
             {
-                AirScreenKit.addSection(column, title, null,
+                AirScreenKit.addSection(column, title, note,
                                         AirScreenKit.plateOf(column.getContext(), rows.toArray(new View[0])));
             }
         }
@@ -1143,7 +1303,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {
                     toggle.setChecked(shownOn(preference));
                 }
-                row.detail(switchSummary(preference));
+                // A line that stands under its card says nothing under the title (lineUnderCard).
+                row.detail(preference.getKey() != null && lineUnderCard(preference.getKey()) ? null
+                                                                                            : switchSummary(preference));
                 showEnabled(row, preference.isEnabled());
             });
             return row;

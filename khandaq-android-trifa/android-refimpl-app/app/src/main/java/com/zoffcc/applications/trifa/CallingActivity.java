@@ -250,6 +250,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     private boolean call_state_is_timer = false;
     /** With video was pressed; the camera still decides (performIncomingCallAcceptance). */
     private boolean answer_with_video = false;
+    /**
+     * KHANDAQ (redesign v2, C07): With video on a call that came with sound alone: answered as Answer answers it, then
+     * our camera on as Camera does (switch_own_camera, task 33), its permission asked as there.
+     */
+    private boolean camera_after_answer = false;
     /** The dialog that says why access is missing, over this screen; dismissed with it. */
     private AlertDialog call_explanation = null;
     /** True while a call that could not go on without the microphone is explained: the dialog closes the screen. */
@@ -321,7 +326,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             R.id.video_speaker_aec, R.id.video_box_right_volumeslider_01,
             R.id.video_box_right_video_add_delay_slider_01,
             R.id.audio_bar_in_v, R.id.audio_bar_out_v, R.id.debug001, R.id.caller_avatar_view,
-            R.id.air_call_head
+            R.id.air_call_title_line, R.id.air_call_link_row, R.id.air_call_top_bar
     };
 
     @Override
@@ -329,6 +334,13 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     {
         super.onUserLeaveHint();
         enterPipIfPossible();
+    }
+
+    /** Picture in picture is there: Android 8 and later on a device that has it. */
+    private boolean canEnterPip()
+    {
+        return (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
+               && getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE);
     }
 
     private void enterPipIfPossible()
@@ -1369,6 +1381,15 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             camera_switch_button.setOnClickListener(v -> switch_own_camera());
         }
 
+        // KHANDAQ (redesign v2, C07): the kit's minimise at the start of the top bar: the call goes on in picture in
+        // picture, as leaving the screen does; no button where the device has no picture in picture.
+        final View minimize = findViewById(R.id.air_call_minimize_button);
+        if (minimize != null)
+        {
+            minimize.setVisibility(canEnterPip() ? View.VISIBLE : View.GONE);
+            minimize.setOnClickListener(v -> enterPipIfPossible());
+        }
+
         // KHANDAQ (redesign, stage 3b): Switch camera keeps one glyph and its word (the camera in use shows
         // in the preview), and it is a click, so TalkBack's double tap works it too.
         camera_toggle_button.setOnClickListener(v -> {
@@ -1453,13 +1474,14 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     }
 
     /**
-     * KHANDAQ (redesign, stage 3b; stage 5): the window and the bars on the flat lock ground (lock-top), dark
-     * in both themes as on iOS (AirCallBackdropView), so the bars keep light icons by day and by night.
+     * KHANDAQ (redesign, stage 3b; stage 5): the window and the bars on the flat ground of a call, dark in both
+     * themes as on iOS (AirCallBackdropView), so the bars keep light icons by day and by night. KHANDAQ (redesign
+     * v2, C07): the kit's call ground (call-ground).
      */
     @SuppressWarnings("deprecation")
     private void style_call_window()
     {
-        final int ground = AirUi.color(this, R.color.kq_lock_top);
+        final int ground = AirUi.color(this, R.color.kq_call_ground);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(ground));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
         {
@@ -1504,8 +1526,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
 
     /**
      * KHANDAQ (redesign, stage 3b): the controls of the moment, each in its column with its word under it
-     * (design/DESIGN.md, "Files, voice and calls on the phone"). While a call rings: Decline, With video
-     * (an incoming video call only: Android cannot add video to a call that came without it) and Answer.
+     * (design/DESIGN.md, "Files, voice and calls on the phone"). While a call rings: Decline, With video and Answer
+     * (KHANDAQ, redesign v2, C07: With video on every incoming call, as the kit and iOS have it; on a call that came
+     * with sound alone it answers and then turns our camera on, task 33).
      * Once answered, and while ours calls: Microphone, Speaker, Switch camera (a video call only) and End.
      * Decline and End are one button, at the start while it rings and at the end on a call, as on iOS.
      */
@@ -1513,8 +1536,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     {
         final boolean ringing = (Callstate.accepted_call != 1);
         show_control(R.id.air_call_answer_column, accept_button, ringing);
-        show_control(R.id.air_call_video_column, findViewById(R.id.air_call_answer_video_button),
-                     ringing && !Callstate.audio_call);
+        show_control(R.id.air_call_video_column, findViewById(R.id.air_call_answer_video_button), ringing);
         show_control(R.id.air_call_mic_column, mute_button, !ringing);
         show_control(R.id.air_call_speaker_column, audio_speaker_button, !ringing);
         show_control(R.id.air_call_camera_switch_column, camera_switch_button, AirCallStage.cameraSwitchShown(ringing));
@@ -1538,6 +1560,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
                 row.removeView(declineColumn);
                 row.addView(declineColumn, ringing ? 0 : row.getChildCount());
             }
+        }
+        // KHANDAQ (redesign v2, C07): the circles, paddings and columns of the row follow the state (call stage).
+        if (call_stage != null)
+        {
+            call_stage.setRinging(ringing);
         }
         final int word = ringing ? R.string.air_call_decline : R.string.air_call_end;
         if (decline_button != null)
@@ -1712,7 +1739,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     /**
      * KHANDAQ (redesign, stage 3b): the state of the call under the name, as on iOS (CallBaseController.setInfo):
      * "Incoming call" while it rings, "Calling" while ours waits for an answer, then the timer in tabular
-     * figures in the heading size ("4:12", as the call entry in the transcript says it).
+     * figures ("4:12", as the call entry in the transcript says it).
      */
     void show_call_state()
     {
@@ -1740,8 +1767,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     }
 
     /**
-     * The timer in the heading size with tabular figures, so its width does not jump; a word in the body size.
-     * White either way on the lock ground, as on iOS.
+     * The timer with tabular figures, so its width does not jump. KHANDAQ (redesign v2, C07): the timer and the
+     * words keep the type and the ink the call stage gives the state (the kit's .km-audio span: the same size and
+     * call-ink-2 for both); this changed them to the heading or the body size in white.
      */
     private void show_call_state_face(final boolean timer)
     {
@@ -1750,8 +1778,6 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             return;
         }
         call_state_is_timer = timer;
-        right_left_text_1.setTextAppearance(timer ? R.style.TextAppearance_KQ_Heading : R.style.TextAppearance_KQ_Body);
-        right_left_text_1.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
         right_left_text_1.setFontFeatureSettings(timer ? "tnum" : null);
     }
 
@@ -1805,6 +1831,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
         if (call_link_text != null)
         {
             call_link_text.setText(words);
+            // KHANDAQ (redesign v2, C07): the words in the colour of the mark, as the kit writes the link.
+            if (call_link_mark != null)
+            {
+                call_link_text.setTextColor(call_link_mark.color());
+            }
         }
     }
 
@@ -1822,6 +1853,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             return;
         }
         answer_with_video = withVideo && !Callstate.audio_call;
+        camera_after_answer = withVideo && Callstate.audio_call;
         final boolean audioOnly = !answer_with_video;
         if (HelperCall.hasRequiredCallPermissions(this, audioOnly))
         {
@@ -2036,6 +2068,14 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             // As on iOS: answered with sound, and the reason said over the call with the settings at hand.
             dismiss_call_explanation();
             call_explanation = HelperCall.explainMissingPermission(this, false, null);
+        }
+
+        // KHANDAQ (redesign v2, C07): With video on a call that came with sound alone: our camera on now, the way
+        // Camera turns it on in the middle of a call (the camera asked for if it was not allowed, refused it says why).
+        if (camera_after_answer)
+        {
+            camera_after_answer = false;
+            switch_own_camera();
         }
     }
 

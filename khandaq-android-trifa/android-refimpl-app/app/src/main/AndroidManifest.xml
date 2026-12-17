@@ -178,7 +178,7 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/QrScanTheme"
+            android:theme="@style/AppTheme"
             tools:ignore="LockedOrientationActivity">
         </activity>
         <activity
@@ -271,9 +271,22 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (redesign v2, C11): Settings > Language, the kit's page of the languages. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirLanguageActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (parity GRP-09): Settings > Privacy > Hidden in groups, docs/DESIGN-group-mentions-hidden.md 3.2. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AirHiddenMembersActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (redesign v2, MED-29): the gallery of a chat, docs/CHAT-GALLERY.md; the conversation opens it for a
+             result (ChatGalleryReturn). -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.ChatMediaGalleryActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
@@ -310,6 +323,13 @@
             android:theme="@style/AppTheme" />
         <activity
             android:name="com.zoffcc.applications.trifa.AirNewContactActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme"
+            android:windowSoftInputMode="adjustResize" />
+        <!-- KHANDAQ (redesign v2, C02): Join a group, from the create sheet. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirJoinGroupActivity"
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme"

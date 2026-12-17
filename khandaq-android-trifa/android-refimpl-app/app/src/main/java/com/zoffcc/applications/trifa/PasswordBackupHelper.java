@@ -1,7 +1,6 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
-import android.app.ProgressDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
@@ -351,13 +350,17 @@ final class PasswordBackupHelper
             return;
         }
 
-        final ProgressDialog progress = new ProgressDialog(activity);
-        progress.setTitle(R.string.restore_password_title);
-        progress.setMessage(activity.getString(R.string.restore_in_progress));
-        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-        progress.setCancelable(false);
-        progress.setMax(100);
-        try { progress.show(); } catch (Exception ignored) {}
+        // Redesign v2 (E21), as the backup's: a sheet that waits on the work, with a still bar that moves only as the
+        // work does; it cannot be dismissed while the backup is read.
+        final AirSheet progress = AirSheet.create(activity, activity.getString(R.string.restore_password_title),
+                                                  activity.getString(R.string.restore_in_progress));
+        final AirSheet.Progress bar = progress == null ? null
+                                                       : progress.add(new AirSheet.Progress(progress.context),
+                                                                      R.dimen.kq_space_24);
+        if (progress != null)
+        {
+            progress.holdOpen().show();
+        }
 
         new Thread(() ->
         {
@@ -383,18 +386,14 @@ final class PasswordBackupHelper
                 {
                 }
 
-                final ProgressDialog p = progress;
                 final int[] shown = {-1};
                 final BackupHelper.ProgressListener listener = (done, total) ->
                 {
-                    final int pct = total > 0 ? (int) (done * 100L / total) : 0;
-                    if (pct != shown[0])
+                    final int pct = total > 0 ? (int) Math.min(100, done * 100L / total) : 0;
+                    if (bar != null && pct != shown[0])
                     {
                         shown[0] = pct;
-                        activity.runOnUiThread(() ->
-                        {
-                            try { p.setProgress(pct); } catch (Exception ignored) {}
-                        });
+                        activity.runOnUiThread(() -> bar.set(pct));
                     }
                     return true;
                 };
@@ -424,14 +423,15 @@ final class PasswordBackupHelper
             {
                 if (finalFailed || finalManifest == null)
                 {
-                    try { if (progress.isShowing()) { progress.dismiss(); } } catch (Exception ignored) {}
-                    // Nothing of the profile here was touched: it goes on as it was.
-                    AirUi.showDialog(activity, new ScreenshotGuard.DialogBuilder(activity)
-                            .setTitle(R.string.restore_password_title)
-                            .setMessage(activity.getString(R.string.restore_failed) + "\n"
-                                    + (finalError != null ? finalError : ""))
-                            .setPositiveButton(R.string.error_ok_button, null)
-                            .create(), false);
+                    if (progress != null)
+                    {
+                        progress.dismiss();
+                    }
+                    // Nothing of the profile here was touched: it goes on as it was. Said in a sheet, as the
+                    // backup's outcome is.
+                    AirSheet.sayUnderOrTell(null, activity, activity.getString(R.string.restore_password_title),
+                                            activity.getString(R.string.restore_failed) + "\n"
+                                            + (finalError != null ? finalError : ""), true);
                     return;
                 }
                 // Everything is staged: the start that comes next puts it in place.

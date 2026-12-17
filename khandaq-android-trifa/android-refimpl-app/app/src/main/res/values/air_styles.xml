@@ -25,6 +25,46 @@
         <item name="android:textColor">@color/air_button_ink_text</item>
     </style>
 
+    <!-- KHANDAQ (redesign v2): the main action of a page in the kit's action colour, a pill of the button face;
+         it grows with its words (two lines at most) instead of cutting them. The words' colours are roles
+         set by AirScreenKit (AirGlyphButton.words), on-accent here. -->
+    <style name="Widget.KQ.Air.Button.Accent">
+        <item name="android:background">@drawable/air_bg_button_accent</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Button</item>
+        <item name="android:paddingTop">@dimen/kq_space_12</item>
+        <item name="android:paddingBottom">@dimen/kq_space_12</item>
+        <item name="android:paddingStart">@dimen/kq_space_20</item>
+        <item name="android:paddingEnd">@dimen/kq_space_20</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): the verb of a question that cannot be taken back, white on danger-fill. -->
+    <style name="Widget.KQ.Air.Button.Danger" parent="Widget.KQ.Air.Button.Accent">
+        <item name="android:background">@drawable/air_bg_button_danger</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): a quiet action under the main one (Choose another file, Forgot the password?): words
+         in the action colour on no ground, a 48dp target, the scrim while pressed. -->
+    <style name="Widget.KQ.Air.Button.Link">
+        <item name="android:background">@drawable/air_fg_press_veil</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
+        <item name="android:maxLines">3</item>
+    </style>
+
+    <!-- KHANDAQ (redesign v2): a second action with a glyph before its words (Share, Copy ID, Scan QR), a surface tile
+         of the form radius; ...OnCard is the same inside a card, on the page ground. -->
+    <style name="Widget.KQ.Air.ButtonSoft" parent="Widget.KQ.Air.ButtonRow">
+        <item name="android:background">@drawable/air_bg_button_soft</item>
+        <item name="android:paddingTop">@dimen/kq_space_12</item>
+        <item name="android:paddingBottom">@dimen/kq_space_12</item>
+        <item name="android:paddingStart">@dimen/kq_space_12</item>
+        <item name="android:paddingEnd">@dimen/kq_space_12</item>
+    </style>
+
+    <style name="Widget.KQ.Air.ButtonSoft.OnCard">
+        <item name="android:background">@drawable/air_bg_button_soft_on_card</item>
+    </style>
+
     <style name="Widget.KQ.Air.ButtonRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -57,29 +97,84 @@
     </style>
 
     <!-- KHANDAQ (task 33): the glyph of a switch of the call's row (the microphone, the speaker, the camera and the
-         switch of the camera), white at rest and lock-top on the white circle while on: one place for its colours. -->
+         switch of the camera), white at rest and call-ground on the call-control-on circle while on: one place for its
+         colours. -->
     <style name="Widget.KQ.Air.CallSwitchGlyph" parent="">
         <item name="tint">@color/air_call_switch_glyph</item>
     </style>
 
-    <!-- The dossier: a section heading, the words under it and a quiet note. -->
-    <style name="Widget.KQ.Air.DossierHeading" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">@dimen/kq_space_24</item>
-        <item name="android:accessibilityHeading">true</item>
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">?attr/kqInk3</item>
-    </style>
-
-    <style name="Widget.KQ.Air.DossierBody" parent="">
+    <!-- KHANDAQ (redesign v2, C07): the words under a control of a group's live video, as under the call's (its
+         screen keeps its own): the caption medium in white, one line, read by TalkBack from the control. -->
+    <style name="Widget.KQ.Air.GroupVideoWords" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">@dimen/kq_space_8</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Air.CaptionMedium</item>
+        <item name="android:textColor">?attr/kqFixedWhite</item>
+    </style>
+
+    <!-- The contact's profile (redesign v2, the kit's contact): a row of a card with its glyph, its words, its value
+         and the chevron, a rule between two rows, and a quiet note under a card. -->
+    <style name="Widget.KQ.Air.DossierRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">@dimen/kq_size_target_android</item>
+        <item name="android:background">@drawable/air_bg_row</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/kq_space_14</item>
+        <item name="android:paddingEnd">@dimen/kq_space_14</item>
+        <item name="android:paddingTop">@dimen/kq_space_8</item>
+        <item name="android:paddingBottom">@dimen/kq_space_8</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowGlyph" parent="">
+        <item name="android:layout_width">@dimen/kq_size_icon</item>
+        <item name="android:layout_height">@dimen/kq_size_icon</item>
+        <item name="android:layout_marginEnd">@dimen/kq_space_10</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">?attr/kqInk2</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowLabel" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
         <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@style/TextAppearance.KQ.Air.LabelRegular</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Body</item>
+        <item name="android:textColor">?attr/kqInk</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/kq_space_12</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textAlignment">viewEnd</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Body</item>
         <item name="android:textColor">?attr/kqInk2</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowChevron" parent="">
+        <item name="android:layout_width">@dimen/kq_size_icon_small</item>
+        <item name="android:layout_height">@dimen/kq_size_icon_small</item>
+        <item name="android:layout_marginStart">@dimen/kq_space_8</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:src">@drawable/kq_ic_chevron_right</item>
+        <item name="tint">?attr/kqInk3</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowRule" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/kq_stroke_hairline</item>
+        <item name="android:background">?attr/kqLine</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 
     <style name="Widget.KQ.Air.DossierNote" parent="">

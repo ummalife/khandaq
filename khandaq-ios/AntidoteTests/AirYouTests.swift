@@ -295,18 +295,89 @@ final class AirFirstPhotoTests: XCTestCase {
         }
     }
 
-    func testTheNamePageHasTheTileBesideTheFieldAndAddAPhoto() throws {
+    /// KHANDAQ (redesign v2, C01 `start`): the photo stands large in the middle of the hero over the title, the camera
+    /// badge on it opens what the photo opens, Add a photo stands under it, and the name's field under its label.
+    func testTheNamePageHasThePhotoOverTheTitleAndAddAPhoto() throws {
         let page = AirFirstNameController()
         page.loadViewIfNeeded()
         let tile = try XCTUnwrap(view("air.first.photo", in: page) as? AirYouPhotoButton)
-        let row = try XCTUnwrap(tile.superview as? UIStackView)
-        XCTAssertEqual(row.axis, .horizontal)
-        XCTAssertEqual(row.arrangedSubviews, [tile, page.nameField])
+        XCTAssertTrue(tile.isDescendant(of: page.header), "the photo is not in the page's hero")
+        XCTAssertFalse(page.nameField.isDescendant(of: page.header), "the field stands in the hero")
+        XCTAssertTrue(page.nameField.superview?.superview is AirLabelledField, "the field has no label over it")
         XCTAssertEqual(tile.accessibilityLabel, String(localized: "air_you_photo"))
         XCTAssertEqual(tile.accessibilityHint, String(localized: "air_first_photo_hint"))
+        let badge = try XCTUnwrap(view("air.first.photo.badge", in: page) as? UIControl)
+        XCTAssertFalse(badge.isAccessibilityElement, "VoiceOver hears the photo twice")
+        XCTAssertEqual(badge.actions(forTarget: page, forControlEvent: .touchUpInside),
+                       tile.actions(forTarget: page, forControlEvent: .touchUpInside))
         XCTAssertEqual(view("air.first.photo.action", in: page)?.accessibilityLabel, String(localized: "air_first_photo_add"))
         XCTAssertNil(page.photo)
         assertTranslated(["air_first_photo_add", "air_first_photo_remove", "air_first_photo_hint"])
+    }
+
+    /// KHANDAQ (redesign v2, C01): the step stands at the top of the page as two bars and "Step N of 2", not in the bar;
+    /// the ID page that follows has none, its title in the bar and Done there.
+    func testFirstLaunchCountsTwoStepsInThePageAndTheIdPageNone() throws {
+        let name = AirFirstNameController()
+        name.loadViewIfNeeded()
+        let progress = try XCTUnwrap(view("air.step.progress", in: name))
+        XCTAssertEqual(progress.accessibilityLabel, String(localized: "air_first_step_format", 1, 2))
+        XCTAssertTrue(progress.isDescendant(of: name.column), "the step is not in the page")
+        XCTAssertFalse(name.navigationItem.titleView is AirStepProgressView, "the step is still in the bar")
+
+        let password = AirPasswordChoiceController(step: 2, mainTitle: String(localized: "air_first_create"))
+        password.loadViewIfNeeded()
+        XCTAssertEqual(view("air.step.progress", in: password)?.accessibilityLabel, String(localized: "air_first_step_format", 2, 2))
+
+        let address = String(repeating: "A1B2", count: 19)
+        let id = AirIdReadyController(address: address, link: "https://example.invalid/#x", name: "Samir")
+        id.loadViewIfNeeded()
+        XCTAssertNil(view("air.step.progress", in: id), "the ID page counts a step")
+        XCTAssertEqual(id.title, String(localized: "air_first_id_title"))
+        XCTAssertEqual(id.titleLabel.text, "Samir")
+        var done = 0
+        id.onDone = { done += 1 }
+        let doneItem = try XCTUnwrap(id.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(doneItem.title, String(localized: "change_password_done"))
+        _ = (doneItem.target as AnyObject?)?.perform(doneItem.action)
+        XCTAssertEqual(done, 1)
+
+        var copied: [String] = []
+        id.copyText = { copied.append($0) }
+        let copy = try XCTUnwrap(view("air.first.copy", in: id) as? UIControl)
+        copy.sendActions(for: .touchUpInside)
+        XCTAssertEqual(copied, [address])
+        XCTAssertNotNil(view("air.first.share", in: id))
+        XCTAssertEqual(id.idView.card.keyLabel.text?.replacingOccurrences(of: " ", with: ""), address)
+    }
+
+    /// KHANDAQ (redesign v2, C01 `createPassword`): the other way is a link under what the way taken means; without a
+    /// password the fields go, nothing is waited for, and Set a password brings them back.
+    func testThePasswordPageOffersTheOtherWayAsALinkAndSaysWhatItMeans() throws {
+        let page = AirPasswordChoiceController(step: 2, mainTitle: String(localized: "air_first_create"))
+        page.loadViewIfNeeded()
+        var chosen: [AirPasswordChoiceController.Choice] = []
+        page.onChoose = { chosen.append($0) }
+        let skip = try XCTUnwrap(view("air.first.password.skip", in: page) as? UIControl)
+        let set = try XCTUnwrap(view("air.first.password.set", in: page) as? UIControl)
+        let mode = try XCTUnwrap(view("air.first.password.mode", in: page) as? UILabel)
+        XCTAssertFalse(skip.isHidden)
+        XCTAssertTrue(set.isHidden)
+        XCTAssertEqual(mode.text, String(localized: "air_first_password_set_detail"))
+        XCTAssertFalse(page.mainButton.isEnabled, "Create waits for no password")
+
+        skip.sendActions(for: .touchUpInside)
+        XCTAssertTrue(skip.isHidden)
+        XCTAssertFalse(set.isHidden)
+        XCTAssertEqual(mode.text, String(localized: "air_first_password_skip_detail"))
+        XCTAssertTrue(page.mainButton.isEnabled, "without a password nothing is waited for")
+        page.mainTapped()
+        XCTAssertEqual(chosen, [.deviceKey])
+
+        set.sendActions(for: .touchUpInside)
+        XCTAssertFalse(skip.isHidden)
+        XCTAssertEqual(mode.text, String(localized: "air_first_password_set_detail"))
+        XCTAssertFalse(page.mainButton.isEnabled)
     }
 
     /// The photo library with the square crop of You. No camera here: it would ask for its permission

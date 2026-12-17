@@ -2,6 +2,26 @@
 <!-- The Air screen as a main-screen id next to the old bottom-navigation tabs (MainActivity.currentMainTab). -->
 <resources>
     <item name="main_screen_air" type="id" />
+    <!-- Redesign v2 (owner, 16.12.2026): the main-screen ids of the Contacts and Calls tabs (AirTabs.Tab). -->
+    <item name="air_tab_contacts" type="id" />
+    <item name="air_tab_calls" type="id" />
+    <!-- KHANDAQ (redesign v2, C11): the action of a header as a glyph (AirScreenKit.putBarIcon). -->
+    <item name="air_bar_action" type="id" />
+    <!-- KHANDAQ (redesign v2, W4): the two actions of the bar of a group's Members (AirGroupDossierActivity). -->
+    <item name="air_members_invite" type="id" />
+    <item name="air_members_settings" type="id" />
+    <item name="air_group_members_row" type="id" />
+    <!-- KHANDAQ (redesign v2, C02): the rows of the create sheet (AirFragment.showCreateSheet). -->
+    <item name="air_create_contact" type="id" />
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third row of the create sheet, and its screen. -->
+    <item name="air_create_join" type="id" />
+    <item name="air_join_key_field" type="id" />
+    <item name="air_join_button" type="id" />
+    <!-- KHANDAQ (redesign v2, C03): whether a reaction chip holds ours (AirTranscript.styleReactionChip). -->
+    <item name="air_reaction_own" type="id" />
+    <item name="air_create_group" type="id" />
+    <!-- KHANDAQ (redesign v2, C12): the close button of the in-app band (AirBandView). -->
+    <item name="air_band_close" type="id" />
     <!-- The conversation: the mic tint a chat asks of ChatInputBarHelper, and the mark an entry shows. -->
     <item name="air_mic_tint" type="id" />
     <item name="air_entry_status" type="id" />

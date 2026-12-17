@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Waa la keydiyay</string>
     <string name="air_gs_not_here">Qalabkani hadda kooxda kuma jiro, sidaa darteed dejinteeda halkan lagama beddeli karo.</string>
     <string name="air_gs_history_title">Taariikhda xubnaha cusub</string>
-    <string name="air_gs_history_visible">Muuqata</string>
-    <string name="air_gs_history_hidden">Qarsoon</string>
     <string name="air_gs_history_visible_note">Xubnaha cusub waxay xubin khadka ku jirta ka helaan ilaa %1$d fariimood oo laga soo bilaabo %2$d maalmood ee u dambeeyay.</string>
     <string name="air_gs_history_hidden_note_public">Xubnaha cusub waxay helaan oo keliya fariimaha qiyaastii 2-da saacadood ee u dambeeyay.</string>
     <string name="air_gs_history_hidden_note_private">Xubnaha cusub ma helaan fariimihii hore.</string>

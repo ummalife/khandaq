@@ -418,9 +418,10 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         AirScreenKit.addSection(column, null, null, head);
 
         // A private message: only Send sends it, and what came of it stands under the field (E21). An
-        // observer reads what a moderator writes to them in the group, but the field and Send are off.
-        messageHeading = AirScreenKit.heading(this, "");
+        // observer reads what a moderator writes to them in the group, but the field and Send are off. KHANDAQ
+        // (redesign v2, C06): the words over the field are its label, not a heading: the kit's role has none.
         messageField = GroupMemberActions.privateMessageField(this);
+        messageHeading = AirScreenKit.fieldLabel(this, "", messageField);
         messageField.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -453,8 +454,9 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         actionsSection.setVisibility(View.GONE);
 
         // How this phone reaches them, while they are online.
+        // KHANDAQ (redesign v2, C06): no mockup of its own: in the style of the kit's cards, under its heading.
         linkText = AirScreenKit.body(this, "");
-        linkSection = AirScreenKit.addSection(column, getString(R.string.air_dossier_link_title), null, linkText);
+        linkSection = AirScreenKit.addSection(column, getString(R.string.air_dossier_link_title), null, card(linkText));
         linkSection.setVisibility(View.GONE);
 
         // KHANDAQ (inbox #161, docs/DESIGN-group-member-proof.md section 8): a link kept before the proof waits for
@@ -470,8 +472,25 @@ public class GroupPeerInfoActivity extends AirScreenActivity
         copy.setOnClickListener(v -> copyKey(key));
         keySection = AirScreenKit.addSection(column, getString(R.string.air_group_member_key_title),
                                              getString(R.string.air_group_member_key_note),
-                                             AirScreenKit.keyText(this, key), AirScreenKit.leading(copy));
+                                             card(AirScreenKit.keyText(this, key), AirScreenKit.leading(copy)));
         keySection.setVisibility(View.GONE);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C06): a section of the member's page that has no mockup of its own, in the style of the
+     * kit's cards: its parts on a padded card under its heading, 8 apart.
+     */
+    private LinearLayout card(final View... parts)
+    {
+        final LinearLayout card = AirScreenKit.card(this, true);
+        final int gap = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        for (final View part : parts)
+        {
+            final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+            params.topMargin = card.getChildCount() == 0 ? 0 : gap;
+            card.addView(part, params);
+        }
+        return card;
     }
 
     private void show(final State s)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The count of a filter tab (redesign v2): a small plate whose colour comes from a background tint. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqFieldFill" />
+    <corners android:radius="@dimen/kq_radius_control" />
+</shape>

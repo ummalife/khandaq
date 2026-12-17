@@ -1,18 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (redesign, E9; stage 3b; stage 5): waiting for someone offline before a call. The name, what
-     the app is doing and Cancel, in white on the flat lock ground (lock-top) of the call screens, dark in
-     both themes as on iOS; nothing moves while it waits (design/DESIGN.md, "Files, voice and calls on the
-     phone"). The call starts on its own once the person is online. -->
+<!-- KHANDAQ (redesign, E9; stage 3b; stage 5): waiting for someone offline before a call; the call starts on its own
+     once the person is online, and nothing moves while it waits (design/DESIGN.md, "Files, voice and calls on the
+     phone"). KHANDAQ (redesign v2, C07): the kit's `waiting`, on the call screen's ground and roles (dark in both
+     themes, CallingWaitingActivity takes the night resources): the top bar with the mark and the word, the person's
+     tile at the call screen's size (CallingWaitingActivity.sizePerson), the name and what the app waits for in the
+     call's type and inks, what it did in the secondary ink, and Cancel the wide pill where End stands on a call. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/kqLockTop"
+    android:background="?attr/kqCallGround"
     android:fitsSystemWindows="true"
     android:keepScreenOn="true"
     android:orientation="vertical"
     tools:context="com.zoffcc.applications.trifa.CallingWaitingActivity">
+
+    <FrameLayout
+        android:id="@+id/air_call_waiting_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/kq_size_call_top"
+        android:paddingStart="@dimen/kq_space_10"
+        android:paddingEnd="@dimen/kq_space_10">
+
+        <LinearLayout
+            android:id="@+id/air_call_waiting_brand"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center_vertical"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="@dimen/kq_size_icon"
+                android:layout_height="wrap_content"
+                android:adjustViewBounds="true"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/kq_brand_mark"
+                app:tint="?attr/kqCallMark" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/kq_space_6"
+                android:importantForAccessibility="no"
+                android:maxLines="1"
+                android:text="@string/app_name"
+                android:textAppearance="@style/TextAppearance.KQ.Heading"
+                android:textColor="?attr/kqCallInk" />
+        </LinearLayout>
+    </FrameLayout>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -23,12 +63,19 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_horizontal"
+            android:gravity="center"
             android:orientation="vertical"
             android:paddingStart="@dimen/kq_space_24"
-            android:paddingTop="@dimen/kq_space_48"
+            android:paddingTop="@dimen/kq_space_12"
             android:paddingEnd="@dimen/kq_space_24"
             android:paddingBottom="@dimen/kq_space_24">
+
+            <FrameLayout
+                android:id="@+id/call_waiting_person"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/kq_space_24"
+                android:importantForAccessibility="noHideDescendants" />
 
             <TextView
                 android:id="@+id/call_waiting_friend_name"
@@ -36,59 +83,51 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:gravity="center"
+                android:letterSpacing="-0.025"
                 android:maxLines="2"
-                android:textAppearance="@style/TextAppearance.KQ.Display"
-                android:textColor="?attr/kqFixedWhite" />
-
-            <ImageView
-                android:layout_width="@dimen/kq_size_icon"
-                android:layout_height="@dimen/kq_size_icon"
-                android:layout_marginTop="@dimen/kq_space_24"
-                android:importantForAccessibility="no"
-                android:src="@drawable/kq_ic_clock"
-                app:tint="?attr/kqFixedWhite" />
+                android:textAppearance="@style/TextAppearance.KQ.Call.Name"
+                android:textColor="?attr/kqCallInk" />
 
             <TextView
                 android:id="@+id/call_waiting_text"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_12"
+                android:layout_marginTop="@dimen/kq_space_10"
                 android:gravity="center"
-                android:textAppearance="@style/TextAppearance.KQ.Body"
-                android:textColor="?attr/kqFixedWhite" />
+                android:textAppearance="@style/TextAppearance.KQ.Call.State"
+                android:textColor="?attr/kqCallInk2" />
 
             <TextView
                 android:id="@+id/call_waiting_detail"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_12"
+                android:layout_marginTop="@dimen/kq_space_10"
                 android:gravity="center"
+                android:maxWidth="@dimen/kq_size_call_detail"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="?attr/kqFixedWhite" />
+                android:textColor="?attr/kqInk2" />
         </LinearLayout>
     </ScrollView>
 
-    <ImageButton
-        android:id="@+id/decline_waiting_button"
-        android:layout_width="@dimen/kq_space_64"
-        android:layout_height="@dimen/kq_space_64"
-        android:layout_gravity="center_horizontal"
-        android:background="@drawable/air_bg_call_decline"
-        android:contentDescription="@string/air_call_cancel"
-        android:foreground="@drawable/air_ripple_on_lock"
-        android:scaleType="center"
-        android:src="@drawable/air_call_ic_end"
-        app:tint="?attr/kqFixedWhite" />
-
+    <!-- The kit's .km-cancel: one wide pill of call-control, its words the label (TalkBack reads them, a button). -->
     <TextView
-        android:layout_width="wrap_content"
+        android:id="@+id/decline_waiting_button"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="@dimen/kq_space_8"
-        android:layout_marginBottom="@dimen/kq_space_32"
-        android:importantForAccessibility="no"
+        android:layout_marginStart="@dimen/kq_space_32"
+        android:layout_marginTop="@dimen/kq_space_14"
+        android:layout_marginEnd="@dimen/kq_space_32"
+        android:layout_marginBottom="@dimen/kq_space_28"
+        android:background="@drawable/air_bg_call_pill"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:paddingStart="@dimen/kq_space_14"
+        android:paddingTop="@dimen/kq_space_12"
+        android:paddingEnd="@dimen/kq_space_14"
+        android:paddingBottom="@dimen/kq_space_12"
         android:text="@string/air_call_cancel"
-        android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="?attr/kqFixedWhite" />
+        android:textAppearance="@style/TextAppearance.KQ.Button"
+        android:textColor="?attr/kqCallInk" />
 
 </LinearLayout>

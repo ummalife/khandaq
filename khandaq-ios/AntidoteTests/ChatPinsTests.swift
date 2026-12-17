@@ -2,6 +2,7 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import UIKit.UIGestureRecognizerSubclass
 import XCTest
 @testable import Antidote
 
@@ -463,7 +464,61 @@ final class ChatChoiceTests: XCTestCase {
         XCTAssertFalse(list.isEditing, "the last chat taken away did not end the choice")
     }
 
+    /// KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md sections 1 and 7): the pills of the iPhone's list
+    /// stand All, Online, In transit, Requests, Favorites from the start edge; Online says "Online" with no count; a
+    /// tap on it shows it, and a tap on it while it shows goes back to All, through the pills' own actions.
+    func testThePillsStandInTheirOrderAndTheOneShownTappedAgainGoesBackToAll() throws {
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let (_, list, _, source) = try iPhoneWithChats()
+        let pills = pillButtons(in: list.view).sorted {
+            $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX
+        }
+        XCTAssertEqual(pills.map { $0.accessibilityIdentifier ?? "" },
+                       ["all", "online", "transit", "requests", "favorites"].map { "air.filter." + $0 })
+        let online = try XCTUnwrap(pills.first { $0.filter == .online })
+        XCTAssertEqual(online.accessibilityLabel, "Online")
+        XCTAssertNil(online.accessibilityValue, "a count on Online")
+
+        online.sendActions(for: .touchUpInside)
+        XCTAssertEqual(source.filter, .online)
+        XCTAssertEqual(AirFilter.current, .online)
+        XCTAssertTrue(online.isSelected)
+        online.sendActions(for: .touchUpInside)
+        XCTAssertEqual(source.filter, .all)
+        XCTAssertEqual(AirFilter.current, .all)
+    }
+
+    /// KHANDAQ (17.12.2026, dsg-ios-base's UI window): the sideways swipe walks the filters on an empty one too, as on
+    /// Android: from Online, where nobody is, a swipe toward the start shows In transit, through the list's own pan.
+    func testASwipeOnAnEmptyFilterStillMovesOn() throws {
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let (_, list, table, source) = try iPhoneWithChats()
+        let online = try XCTUnwrap(pillButtons(in: list.view).first { $0.filter == .online })
+        online.sendActions(for: .touchUpInside)
+        XCTAssertEqual(source.filter, .online)
+        XCTAssertTrue(source.snapshot.sections.isEmpty, "somebody is online in the test")
+
+        let pan = SidewaysPan(dx: -240, from: CGPoint(x: table.bounds.width * 0.85, y: table.bounds.height * 0.55))
+        for state in [UIGestureRecognizer.State.began, .ended] {
+            pan.shownState = state
+            list.perform(Selector(("handleFilterPan:")), with: pan)
+        }
+        XCTAssertEqual(source.filter, .transit, "the swipe stayed on the empty Online")
+    }
+
     // MARK: - Helpers
+
+    private func pillButtons(in view: UIView) -> [AirPillButton] {
+        return [view as? AirPillButton].compactMap { $0 } + view.subviews.flatMap { pillButtons(in: $0) }
+    }
 
     private func chat(_ id: String, group: Bool = false) throws -> OCTChat {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
@@ -578,5 +633,36 @@ final class ChatChoiceTests: XCTestCase {
         while !done() && Date() < deadline {
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         }
+    }
+}
+
+/// A pan the test moves by hand: its state, how far and how fast it went, where it is, as the list's filter swipe
+/// reads them.
+private final class SidewaysPan: UIPanGestureRecognizer {
+    var shownState: UIGestureRecognizer.State = .possible
+    private let moved: CGPoint
+    private let start: CGPoint
+
+    init(dx: CGFloat, from start: CGPoint) {
+        moved = CGPoint(x: dx, y: 0)
+        self.start = start
+        super.init(target: nil, action: nil)
+    }
+
+    override var state: UIGestureRecognizer.State {
+        get { return shownState }
+        set { shownState = newValue }
+    }
+
+    override func translation(in view: UIView?) -> CGPoint {
+        return moved
+    }
+
+    override func velocity(in view: UIView?) -> CGPoint {
+        return CGPoint(x: moved.x * 5, y: 0)
+    }
+
+    override func location(in view: UIView?) -> CGPoint {
+        return CGPoint(x: start.x + moved.x, y: start.y)
     }
 }

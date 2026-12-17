@@ -21,9 +21,11 @@ public class AirBubbleRunTest
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
     private static final int ROUND = 16;
     private static final int INNER = 6;
-    private static final int TIGHT = 2;
-    private static final int APART = 8;
-    private static final AirBubbleRun.Sizes SIZES = new AirBubbleRun.Sizes(ROUND, INNER, TIGHT, APART);
+    /** Redesign v2: the author's bottom corner of the last bubble of a run, and the gaps 4 and 10. */
+    private static final int TAIL = 4;
+    private static final int TIGHT = 4;
+    private static final int APART = 10;
+    private static final AirBubbleRun.Sizes SIZES = new AirBubbleRun.Sizes(ROUND, INNER, TAIL, TIGHT, APART);
     private static final long NOON = utc(2026, 12, 1, 12, 0);
     private static final long MINUTE = 60_000L;
 
@@ -69,12 +71,12 @@ public class AirBubbleRunTest
     // ---- the four places, on both sides ----
 
     @Test
-    public void a_bubble_on_its_own_is_round_at_every_corner()
+    public void a_bubble_on_its_own_is_round_but_at_the_bottom_corner_of_its_authors_side()
     {
         for (final boolean ours : new boolean[]{false, true})
         {
             final AirBubbleRun.Answer answer = of(null, ours ? ours(NOON) : theirs(NOON), null, ours);
-            corners(answer, ROUND, ROUND, ROUND, ROUND);
+            corners(answer, ROUND, ROUND, ours ? TAIL : ROUND, ours ? ROUND : TAIL);
             assertFalse(answer.joinsAbove);
             assertFalse(answer.joinsBelow);
             assertEquals(APART, answer.gapAbove);
@@ -102,10 +104,10 @@ public class AirBubbleRunTest
     }
 
     @Test
-    public void the_last_of_a_run_of_theirs_turns_the_top_corner_of_the_start_side()
+    public void the_last_of_a_run_of_theirs_turns_the_top_corner_of_the_start_side_and_ends_in_the_tail_corner()
     {
         final AirBubbleRun.Answer answer = of(theirs(NOON), theirs(NOON + MINUTE), null, false);
-        corners(answer, INNER, ROUND, ROUND, ROUND);
+        corners(answer, INNER, ROUND, ROUND, TAIL);
         assertTrue(answer.joinsAbove);
         assertFalse(answer.joinsBelow);
         assertEquals(TIGHT, answer.gapAbove);
@@ -116,7 +118,7 @@ public class AirBubbleRunTest
     {
         corners(of(null, ours(NOON), ours(NOON + MINUTE), true), ROUND, ROUND, INNER, ROUND);
         corners(of(ours(NOON), ours(NOON + MINUTE), ours(NOON + 2 * MINUTE), true), ROUND, INNER, INNER, ROUND);
-        corners(of(ours(NOON), ours(NOON + MINUTE), null, true), ROUND, INNER, ROUND, ROUND);
+        corners(of(ours(NOON), ours(NOON + MINUTE), null, true), ROUND, INNER, TAIL, ROUND);
     }
 
     // ---- what ends a run ----
@@ -125,9 +127,9 @@ public class AirBubbleRunTest
     public void another_author_ends_a_run()
     {
         // Theirs, ours, theirs: three runs of one.
-        corners(of(theirs(NOON), ours(NOON + MINUTE), theirs(NOON + 2 * MINUTE), true), ROUND, ROUND, ROUND, ROUND);
+        corners(of(theirs(NOON), ours(NOON + MINUTE), theirs(NOON + 2 * MINUTE), true), ROUND, ROUND, TAIL, ROUND);
         final RunKey other = new RunKey("BILAL", NOON + MINUTE, true);
-        corners(of(theirs(NOON), other, theirs(NOON + 2 * MINUTE), false), ROUND, ROUND, ROUND, ROUND);
+        corners(of(theirs(NOON), other, theirs(NOON + 2 * MINUTE), false), ROUND, ROUND, ROUND, TAIL);
         assertEquals(APART, of(theirs(NOON), other, null, false).gapAbove);
     }
 
@@ -165,12 +167,12 @@ public class AirBubbleRunTest
         assertEquals(APART, under.gapAbove);
         final AirBubbleRun.Answer over = AirBubbleRun.of(theirs(NOON), false, theirs(NOON + MINUTE), true,
                                                          theirs(NOON + 2 * MINUTE), false, UTC, SIZES);
-        corners(over, INNER, ROUND, ROUND, ROUND);
+        corners(over, INNER, ROUND, ROUND, TAIL);
         assertFalse(over.joinsBelow);
     }
 
     @Test
-    public void a_service_line_ends_a_run_and_stands_8_from_it()
+    public void a_service_line_ends_a_run_and_stands_apart_from_it()
     {
         final RunKey line = RunKey.line(NOON + MINUTE);
         assertFalse(of(theirs(NOON), line, theirs(NOON + 2 * MINUTE), false).joinsAbove);
@@ -181,7 +183,7 @@ public class AirBubbleRunTest
     }
 
     @Test
-    public void service_lines_one_after_another_stand_2_apart_and_each_is_a_plate_of_its_own()
+    public void service_lines_one_after_another_stand_close_and_each_is_a_round_plate_of_its_own()
     {
         final AirBubbleRun.Answer second = of(RunKey.line(NOON), RunKey.line(NOON + MINUTE), null, false);
         corners(second, ROUND, ROUND, ROUND, ROUND);
@@ -202,7 +204,7 @@ public class AirBubbleRunTest
     {
         final AirBubbleRun.Answer answer = of(theirs(NOON), alone("AMINA", NOON + MINUTE), theirs(NOON + 2 * MINUTE),
                                               false);
-        corners(answer, ROUND, ROUND, ROUND, ROUND);
+        corners(answer, ROUND, ROUND, ROUND, TAIL);
         assertEquals(APART, answer.gapAbove);
         // Nor does one after another join, and their neighbours close their own runs.
         assertFalse(of(alone("AMINA", NOON), alone("AMINA", NOON + MINUTE), null, false).joinsAbove);

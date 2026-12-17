@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Envoyer votre vidéo et votre audio à tout le groupe ?</string>
     <string name="group_video_join_confirm">Oui, démarrer la vidéo</string>
     <string name="group_video_join_failed">Impossible de démarrer la vidéo de groupe</string>
-    <string name="group_video_join_decline">Non</string>
     <string name="call_start_failed">Impossible de lancer l’appel.</string>
     <string name="call_log_failed">Échec de l’appel</string>
     <string name="add_group_activity_add">Créer le groupe</string>
@@ -384,6 +383,12 @@
     <string name="chat_report_action">Signaler</string>
     <string name="delete_for_me">Supprimer pour moi</string>
     <string name="delete_for_everyone">Supprimer pour tous</string>
+    <string name="air_delete_message_question">Supprimer ce message ?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Supprimer %1$d message ?</item>
+        <item quantity="many">Supprimer %1$d messages ?</item>
+        <item quantity="other">Supprimer %1$d messages ?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Erreur au lancement de l’application de messagerie électronique</string>
     <string name="MainActivity_no_email_app_found">Aucune application de messagerie électronique trouvée</string>
@@ -395,6 +400,7 @@
     <string name="voice_recording_send">Envoyer le message vocal</string>
     <string name="voice_recording_pause">Mettre l’enregistrement en pause</string>
     <string name="voice_recording_resume">Reprendre l’enregistrement</string>
+    <string name="voice_recording_lock">Verrouiller</string>
     <string name="voice_recording_too_short">Trop court. Maintenez plus longtemps, ou glissez vers le haut pour enregistrer sans les mains.</string>
     <string name="message_list_open_friend_profile">Ouvrir le profil du contact</string>
     <string name="group_open_group_info">Ouvrir les infos du groupe</string>
@@ -581,7 +587,6 @@
     <string name="media_label_video">Vidéo</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fichier</string>
-    <string name="attach_option_title">Joindre</string>
     <string name="attach_option_gallery">Galerie</string>
     <string name="attach_chip_camera">Appareil photo</string>
     <string name="attach_chip_video">Vidéo</string>

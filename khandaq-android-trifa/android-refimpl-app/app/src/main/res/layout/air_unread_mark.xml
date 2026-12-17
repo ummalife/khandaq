@@ -1,18 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     KHANDAQ (testers' ideas, 0.2.67; #102, 01.12.2026): "Unread messages" over the first message that came while the chat
-    was closed; AirUnreadMark draws it above that message, in the middle of the log: the words in ink on the plate a day
-    has (air_entry_text.xml, message_text_date_string).
+    was closed; AirUnreadMark draws it above that message, in the middle of the log. Redesign v2 (C03 chat): as the
+    kit draws it, the words of a day (air_entry_text.xml, message_text_date_string), 12 medium in ink-2 with no plate,
+    12 over them and 12 under them.
 -->
 <TextView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:background="@drawable/air_bg_service_plate"
     android:gravity="center"
-    android:paddingStart="@dimen/kq_space_10"
     android:paddingTop="@dimen/kq_space_4"
-    android:paddingEnd="@dimen/kq_space_10"
-    android:paddingBottom="@dimen/kq_space_4"
+    android:paddingBottom="@dimen/kq_space_2"
     android:text="@string/air_unread_mark"
-    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
-    android:textColor="?attr/kqInk" />
+    android:textAppearance="@style/TextAppearance.KQ.Air.TimeMedium"
+    android:textColor="?attr/kqInk2" />

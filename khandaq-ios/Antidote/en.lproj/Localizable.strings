@@ -61,6 +61,7 @@
 "voice_recording_send" = "Send voice message";
 "voice_recording_pause" = "Pause recording";
 "voice_recording_resume" = "Resume recording";
+"voice_recording_lock" = "Lock";
 "voice_recording_slide_hint" = "‹ cancel   ⌃ lock";
 "voice_recording_release_to_cancel" = "Release to cancel";
 "global_search_no_results" = "Nothing found";
@@ -141,6 +142,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Close";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Point the camera at a QR code";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Outgoing file:";
@@ -537,7 +541,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "Unknown";
 "group_live_media_not_connected" = "Group is not connected. Wait until the group is online, then try again.";
 "group_live_media_start_failed" = "Could not start live media in this group.";
@@ -623,6 +626,10 @@
 "attachments_audio" = "Audio";
 "attachments_voice" = "Voice";
 "attachments_empty" = "Nothing here yet";
+"chat_gallery_tab_media" = "Photos and videos";
+"chat_gallery_tab_voice" = "Voice messages";
+"chat_gallery_read_failed" = "The attachments could not be read.";
+"chat_gallery_show_in_chat" = "Show in chat";
 "attachments_not_downloaded" = "This file has not been downloaded yet.";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */
@@ -811,6 +818,8 @@
 "air_empty_no_transit_body" = "Messages waiting for someone to come online gather here.";
 "air_empty_no_favorites_title" = "No favorites yet";
 "air_empty_no_favorites_body" = "Mark a chat in its menu and it will be here.";
+"air_empty_no_online_title" = "Nobody online";
+"air_empty_no_online_body" = "Contacts appear here while they are online.";
 "air_empty_show_all" = "Show all chats";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1039,6 +1048,7 @@
 "air_dossier_clear_history" = "Clear history";
 "air_dossier_clear_history_title" = "Clear the history of this chat?";
 "air_dossier_clear_history_message" = "The messages and their files are removed from this device only; the other person keeps theirs.";
+"air_dossier_page_title" = "Contact profile";
 "air_group_settings" = "Group settings";
 "air_group_settings_detail" = "Your name in the group, the topic, who joins and who writes";
 "air_group_settings_detail_group_name" = "Your name in the group, the group's name, who joins and who writes";
@@ -1218,6 +1228,9 @@
 "air_call_audio_only" = "Call without video";
 "air_call_calling" = "Calling";
 "air_call_incoming" = "Incoming call";
+"air_call_outgoing" = "Outgoing call";
+"air_calls_empty" = "No calls yet";
+"air_call_new" = "New call";
 "air_call_ended" = "Call ended";
 "air_call_line_direct" = "Direct link";
 "air_call_line_relay" = "Via a relay";
@@ -1226,6 +1239,10 @@
 "air_call_answer" = "Answer";
 "air_call_answer_video" = "With video";
 "air_call_end" = "End";
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
+"air_call_minimize" = "Minimise";
+"air_group_video_stop_name" = "Stop group video";
+"air_group_video_next" = "Next video";
 "air_call_mic" = "Microphone";
 "air_call_mic_on" = "on";
 "air_call_mic_off" = "off";
@@ -1519,6 +1536,7 @@
 "air_first_keychain_failed" = "This device's keychain did not take the key. Set a password: with it, the profile can be created.";
 "air_first_id_title" = "Your ID is ready";
 "air_first_id_body" = "Send your ID to the people you want to write to, or show them the QR code.";
+"air_id_card_title" = "ID";
 "air_first_share" = "Share";
 "air_first_add_person" = "Add the first person";
 "air_first_invite_title" = "Have an invitation link?";
@@ -1752,6 +1770,13 @@
 "air_forward_deleted" = "A deleted message was not forwarded";
 "air_forward_read_only" = "Read only";
 "air_forward_files_away" = "Files that are not on this device yet can't be forwarded";
+/* KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, 2.1 item 9 and 2.2): Save to Saved Messages of the menu of a message, and its toast. */
+"air_msg_save_to_saved" = "Save to Saved Messages";
+"air_msg_saved_to_saved" = "Saved to Saved Messages";
+"air_file_save" = "Save to the phone";
+"air_file_export_title" = "Save a copy to the phone?";
+"air_file_export_message" = "The copy is kept outside Khandaq and is not encrypted.";
+"air_file_export_action" = "Save";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Enter your password";

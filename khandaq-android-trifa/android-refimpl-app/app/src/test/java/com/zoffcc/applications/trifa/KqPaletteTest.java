@@ -32,6 +32,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -179,9 +180,10 @@ public class KqPaletteTest
             assertEquals(name, BubbleTokens.color(colour, false), androidColor(light.get(attributeName(role))));
             assertEquals(name, BubbleTokens.color(colour, true), androidColor(dark.get(attributeName(role))));
         }
-        // A derived role is the Air colour it names: the accent is the ink, the ground of a conversation bg.
-        assertEquals(BubbleTokens.color("kq_ink", false), BubbleTokens.color("kq_accent", false));
+        // A derived role is the Air colour it names: the ground of a conversation is bg. The accent is a colour of its own
+        // since the redesign v2 (16.12.2026), the action, no longer the ink.
         assertEquals(BubbleTokens.color("kq_bg", true), BubbleTokens.color("kq_chat_ground", true));
+        assertNotEquals(BubbleTokens.color("kq_ink", false), BubbleTokens.color("kq_accent", false));
     }
 
     @Test

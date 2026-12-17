@@ -122,9 +122,10 @@ public class MediaAlbumWiringTest
         assertTrue(screen.contains("getString(R.string.album_and_size,holds,AirByteSize.text(app,bytes))"));
 
         final String layout = bare(read(RES + "layout/activity_media_send_preview.xml"));
-        assertInOrder(layout, "android:id=\"@+id/media_preview_album_line\"",
-                      "androidx.appcompat.widget.SwitchCompat", "android:id=\"@+id/media_preview_group\"",
+        // Redesign v2 (C05 preview): Group is a check row before the line of what goes; on at the start, as before.
+        assertInOrder(layout, "androidx.appcompat.widget.AppCompatCheckBox", "android:id=\"@+id/media_preview_group\"",
                       "android:checked=\"true\"", "android:text=\"@string/album_group\"",
+                      "android:id=\"@+id/media_preview_album_line\"",
                       "android:id=\"@+id/media_preview_caption\"", "android:id=\"@+id/media_preview_caption_error\"",
                       "android:text=\"@string/album_caption_too_long\"");
         assertTrue(layout.contains("android:contentDescription=\"@string/album_remove_item\""));
@@ -160,7 +161,7 @@ public class MediaAlbumWiringTest
         // Read right to left, the grid is mirrored; it is as wide as its bubble has it (#102).
         assertInOrder(java("MediaAlbumUi.java"),
                       "place(width,getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);",
-                      "MediaAlbum.drawnFor(count,shapes,width,mirrored);");
+                      "MediaAlbum.drawnFor(count,shapes,width,mirrored,gap[0],gap[1]);");
         // QA 01.12: a video's cell shows its length over itself, at its start, inside it; its picture, cropped to
         // the cell, draws no badge (which lost its start or all of it). Since the bubbles (#102) a video on its own
         // shows its length the same way, and no picture has corners of its own: the bubble cuts it.
@@ -229,9 +230,11 @@ public class MediaAlbumWiringTest
     {
         // QA 01.12: over a video the caption stands above the player's bar, not on its time.
         final String lifted = java("MediaAlbumViewer.java");
+        // Redesign v2: and above the viewer's bottom bar, whichever stands higher, over the root's own padding.
         assertInOrder(lifted, "root.addView(text,lp);", "finalViewbar=activity.findViewById(R.id.exo_bottom_bar);",
-                      "bar.addOnLayoutChangeListener(", "liftAbove(root,text,bar)");
-        assertTrue(lifted.contains("lift=Math.max(0,root.getHeight()-(at[1]-base[1]));"));
+                      "finalViewbottom=activity.findViewById(R.id.media_viewer_bottom_bar);",
+                      "each.addOnLayoutChangeListener(", "liftAbove(root,text,bar,bottom)");
+        assertTrue(lifted.contains("lift=Math.max(lift,root.getHeight()-root.getPaddingBottom()-(at[1]-base[1]));"));
         for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
         {
             final String code = java(name);
@@ -327,11 +330,13 @@ public class MediaAlbumWiringTest
         final String activity = java("MediaSendPreviewActivity.java");
         assertTrue(activity.contains("counterView=findViewById(R.id.media_preview_counter);"));
         assertTrue(activity.contains("chosenCount=findViewById(R.id.media_preview_chosen);"));
+        // KHANDAQ (redesign v2, W2): in the title row of the sheet, for both chats (AttachSheet.showChoice).
         for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
-            assertInOrder(java(chat), "content.findViewById(R.id.attach_selected_count);",
-                          "MediaSendPreviewHelper.showChosen(chosenCount,selectedList.size());");
+            assertTrue(chat, java(chat).contains("AttachSheet.showChoice(content,selectedList);"));
         }
+        assertInOrder(java("AttachSheet.java"), "content.findViewById(R.id.attach_selected_count);",
+                      "MediaSendPreviewHelper.showChosen(count,some?chosen.size():0);");
         assertTrue(java("MediaSendPreviewActivity.java").contains("MediaSendPreviewHelper.showChosen(chosenCount,n);"));
         assertTrue(java("MediaSendPreviewHelper.java").contains(
                 "getString(R.string.album_chosen,chosen,MediaAlbum.MAX_COUNT)"));
@@ -426,8 +431,9 @@ public class MediaAlbumWiringTest
         assertEquals(2, entry.split("offerCopy\\(itemRoot,e,m\\);", -1).length - 1);
         // KHANDAQ (15.12.2026, MED-06): an audio file that is no voice note is saved and shared as any file; a voice
         // note alone is not (AudioFileIsAFileTest).
+        // KHANDAQ (MESSAGE-MENU version 3): a picture's Save is in the menu (Save to phone), not under it.
         assertTrue(body(entry, "privatestaticvoidofferCopy(").startsWith(
-                "{if(e.voiceNote){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
+                "{if(e.voiceNote||e.picture){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
                 + "view.getContext(),row));return;}"));
         final String chat = java("MessageListActivity.java");
         assertEquals(2, chat.split("if\\(!HelperFiletransfer\\.isVoiceMessage\\(message_\\)\\)\\{"
@@ -470,7 +476,7 @@ public class MediaAlbumWiringTest
                       "if(shapes[i]<=0){returnnull;}");
         assertInOrder(ui, "privatevoidplace(finalintwidth,finalbooleanmirrored)", "finalint[]shapes=cellShapes();",
                       "||!java.util.Arrays.equals(shapes,drawnShapes)",
-                      "drawn=(count==0)?null:MediaAlbum.drawnFor(count,shapes,width,mirrored);");
+                      "drawn=(count==0)?null:MediaAlbum.drawnFor(count,shapes,width,mirrored,gap[0],gap[1]);");
         assertInOrder(ui, "privatevoidtakeShape(finalStringkey,finalintq)", "shape=q;",
                       "((AlbumGridView)getParent()).shapesChanged();");
         assertInOrder(ui, "voidshapesChanged(){", "requestLayout();");
@@ -479,6 +485,14 @@ public class MediaAlbumWiringTest
         assertInOrder(ui, "privatevoidshowPicture(finalContextcontext,finalCellcell)", "if(key.equals(shown)){return;}",
                       "shape=0;", "if(cell.video)");
         assertInOrder(ui, "privatevoidclearPicture(finalContextcontext){shape=0;");
+        // Redesign v2, C05 album: the length has the kit's filled play, as a video alone, and its plate turns narrow
+        // in a cell the full one overflows; that is set in the cell's measure, before its children are measured.
+        assertInOrder(ui, "length.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);",
+                      "AppCompatResources.getDrawable(context,R.drawable.air_media_length_play)",
+                      "length.setCompoundDrawableTintList(", "plateLength(false);",
+                      "protectedvoidonMeasure(finalintwidthMeasureSpec,finalintheightMeasureSpec){if(hasLength)",
+                      "finalbooleannarrow=lengthIsNarrow(", "if(narrow!=narrowLength){plateLength(narrow);}",
+                      "super.onMeasure(widthMeasureSpec,heightMeasureSpec);");
         assertInOrder(ui, "shape=MediaAlbumShapes.known(cell.path);", "showLength(key,durationMs);",
                       "takeShape(key,MediaAlbumShapes.known(cell.path));", "shape=MediaAlbumShapes.known(cell.path);",
                       "MediaAlbumShapes.findPhoto(context,cell.path,q->takeShape(key,q));");

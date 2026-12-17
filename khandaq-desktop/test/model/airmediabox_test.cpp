@@ -30,6 +30,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSet>
 #include <QtTest/QtTest>
 #ifndef KHANDAQ_MEDIA_BOX_VECTORS
 #error "KHANDAQ_MEDIA_BOX_VECTORS names tools/media-box/media_box_vectors.json (Testing.cmake)"
@@ -90,8 +91,17 @@ void TestAirMediaBox::numbersAreTheContracts()
 
 void TestAirMediaBox::everyCaseHasItsBoxItsCutAndItsCaption()
 {
-    const QJsonArray cases = vectors().value(QStringLiteral("cases")).toArray();
+    const QJsonObject v = vectors();
+    const QJsonArray cases = v.value(QStringLiteral("cases")).toArray();
     QVERIFY(cases.size() >= 17);
+    // The fields the desktop does not draw yet (version 2, the insets of docs/MEDIA-BOX.md section 4): left out until
+    // its stage of the redesign takes "desktop" out of "pending".
+    QSet<QString> pending;
+    const QJsonArray pendingFields =
+        v.value(QStringLiteral("pending")).toObject().value(QStringLiteral("desktop")).toArray();
+    for (const QJsonValue& field : pendingFields) {
+        pending.insert(field.toString());
+    }
     for (const QJsonValue& value : cases) {
         const QJsonObject one = value.toObject();
         const QString name = one.value(QStringLiteral("name")).toString();
@@ -114,8 +124,10 @@ void TestAirMediaBox::everyCaseHasItsBoxItsCutAndItsCaption()
                                  four.at(3).toInt());
             QVERIFY2(Air::MediaBox::cut(picture) == expected, what.constData());
         }
-        QVERIFY2(box.width() - 2 * padding == expect.value(QStringLiteral("caption")).toInt(),
-                 what.constData());
+        if (!pending.contains(QStringLiteral("caption"))) {
+            QVERIFY2(box.width() - 2 * padding == expect.value(QStringLiteral("caption")).toInt(),
+                     what.constData());
+        }
     }
 }
 

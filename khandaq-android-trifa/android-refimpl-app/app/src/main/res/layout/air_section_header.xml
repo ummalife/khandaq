@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A section heading with its count: "Online now 3". The count rolls when it changes. -->
+<!-- A section heading with its count: "Online now 3". The count rolls when it changes. Redesign v2: the
+     kit's caption of a section (the "Messages" of its search), ink-2 with room above it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,7 +10,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="@dimen/kq_space_16"
-    android:paddingTop="@dimen/kq_space_12"
+    android:paddingTop="@dimen/kq_space_16"
     android:paddingEnd="@dimen/kq_space_16"
     android:paddingBottom="@dimen/kq_space_6">
 
@@ -21,8 +22,8 @@
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:textAlignment="viewStart"
-        android:textAppearance="@style/TextAppearance.KQ.Label"
-        android:textColor="?attr/kqInk3" />
+        android:textAppearance="@style/TextAppearance.KQ.Section.Label"
+        android:textColor="?attr/kqInk2" />
 
     <com.zoffcc.applications.trifa.AirRollingLabel
         android:id="@+id/air_header_count"

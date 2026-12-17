@@ -65,6 +65,35 @@ class AirFileEntryTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C05 files): the type under a file's name and the glyph of its kind come from its name: a
+    /// document, an archive, a sheet, anything else. A name without a type, or only a type, has none; a type is in
+    /// Latin capitals in any language.
+    func testTheTypeAndTheGlyphOfAFileComeFromItsName() {
+        XCTAssertEqual(AirFileEntryText.typeText("Route.PDF"), "PDF")
+        XCTAssertEqual(AirFileEntryText.typeText("photos.of.the.trip.zip"), "ZIP")
+        XCTAssertEqual(AirFileEntryText.typeText(".tar.gz"), "GZ")
+        use("tr")
+        XCTAssertEqual(AirFileEntryText.typeText("ayarlar.ini"), "INI")
+        use("en")
+        for name in ["README", ".pdf", "a.", "", "notes.not a type", "archive.verylongtype"] {
+            XCTAssertNil(AirFileEntryText.typeText(name), name)
+        }
+        XCTAssertEqual(AirFileGlyph.icon(for: "маршрут.pdf"), "file-text")
+        XCTAssertEqual(AirFileGlyph.icon(for: "фото-похода.ZIP"), "file-archive")
+        XCTAssertEqual(AirFileGlyph.icon(for: "снаряжение.xlsx"), "file-spreadsheet")
+        XCTAssertEqual(AirFileGlyph.icon(for: "lecture.m4a"), "file")
+        XCTAssertEqual(AirFileGlyph.icon(for: ""), "file")
+        for name in ["file", "file-text", "file-archive", "file-spreadsheet", "pause", "play", "x", "circle-alert"] {
+            XCTAssertNotNil(AirIcon.image(name), name)
+        }
+
+        let row = AirFileRowView()
+        row.configure(name: "маршрут.pdf", size: "840 KB", text: AirFileEntryText(), incoming: true, showsHead: true)
+        let words = row.subviews.compactMap { $0 as? UILabel }.filter { !$0.isHidden }.compactMap { $0.text }
+        XCTAssertEqual(words, ["маршрут.pdf", "PDF", "840 KB"], "the name, then its type and its size as two words")
+        XCTAssertEqual(row.spokenText, "маршрут.pdf, 840 KB", "VoiceOver hears the type in the name once")
+    }
+
     // MARK: - What an entry says and offers
 
     func testAFileForUsWaitsForAccept() {
@@ -710,7 +739,7 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
                 row.layoutIfNeeded()
                 let shown = row.subviews.filter { !$0.isHidden }
                 XCTAssertTrue(shown.allSatisfy { $0.frame.minY >= -0.5 && $0.frame.maxY <= asked.size.height + 0.5 }, name)
-                // The touch of a quiet action begins 4 before its words.
+                // Every part, the buttons too, stands inside the row.
                 XCTAssertTrue(shown.allSatisfy { $0.frame.minX >= -4.5 && $0.frame.maxX <= asked.size.width + 4.5 }, name)
                 let lowest = shown.filter { !($0 is UIControl) }.map { $0.frame.maxY }.max() ?? 0
                 if text.actions.isEmpty {
@@ -737,19 +766,93 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         XCTAssertEqual(cancel.frame.minX, pause.frame.minX, accuracy: 0.5)
     }
 
-    /// A voice note leaves its time the room beside it down to its narrowest wave, with the room of the speed kept; a
-    /// bubble with less has the time under the note. It is never wider than a photo.
-    func testAVoiceNoteLeavesItsTimeRoomBesideIt() {
+    /// KHANDAQ (redesign v2, C05 files): the row of a file as the kit draws it. The glyph stands on a plate 40 by 44; a
+    /// file not here yet takes the width of its bubble; Accept is filled and Decline tinted under the name, each 44
+    /// high; Pause and Cancel are glyphs at the end of the line under the bar, beside what is left; a failure says so
+    /// in red after its glyph, with Download again tinted under it; at the start of the line in Arabic.
+    func testTheRowOfAFileAsTheKitDrawsIt() throws {
+        let width: CGFloat = 320
+        for rightToLeft in [false, true] {
+            let side = rightToLeft ? "right to left" : "left to right"
+            let row = AirFileRowView()
+            row.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            func place(_ text: AirFileEntryText) -> CGSize {
+                row.configure(name: "Route.pdf", size: "840 KB", text: text, incoming: true, showsHead: true)
+                let size = row.bodySize(width: width, meta: .zero).size
+                row.frame = CGRect(origin: .zero, size: size)
+                row.layoutIfNeeded()
+                return size
+            }
+            // Where a part starts on the line: from the right edge of the row in Arabic.
+            func start(_ frame: CGRect) -> CGFloat {
+                return rightToLeft ? row.bounds.width - frame.maxX : frame.minX
+            }
+
+            let here = place(AirFileEntryText())
+            XCTAssertLessThan(here.width, width, "\(side): a file that is here hugs its name")
+            let plate = try XCTUnwrap(row.subviews.first { !$0.isHidden && $0.frame.size == CGSize(width: 40, height: 44) },
+                                      "\(side): no plate 40 by 44")
+            XCTAssertEqual(plate.layer.cornerRadius, KQRadius.fileGlyph)
+            XCTAssertEqual(start(plate.frame), 0, accuracy: 0.5, side)
+
+            let offered = place(AirFileEntryText(progress: nil, note: nil, noteIsProblem: false, actions: [.accept, .decline]))
+            XCTAssertEqual(offered.width, width, "\(side): a file offered keeps less than its bubble")
+            let accept = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.accept", in: row) as? AirFileActionButton)
+            let decline = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.decline", in: row) as? AirFileActionButton)
+            XCTAssertEqual(accept.look, .filled, side)
+            XCTAssertEqual(decline.look, .tinted, side)
+            XCTAssertEqual(accept.frame.height, KQSize.targetIos, side)
+            XCTAssertEqual(start(accept.frame), 0, accuracy: 0.5, side)
+            XCTAssertEqual(start(decline.frame), start(accept.frame) + accept.frame.width + KQSpace.x8, accuracy: 0.5, side)
+            XCTAssertGreaterThanOrEqual(accept.frame.minY, plate.frame.maxY, side)
+
+            let moving = place(AirFileEntryText(progress: 0.6, note: "3.0 MB left", noteIsProblem: false, actions: [.pause, .cancel]))
+            XCTAssertEqual(moving.width, width, side)
+            let pause = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.pause", in: row) as? AirFileActionButton)
+            let cancel = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.cancel", in: row) as? AirFileActionButton)
+            XCTAssertEqual(pause.look, .glyph("pause"), side)
+            XCTAssertEqual(cancel.look, .glyph("x"), side)
+            XCTAssertEqual(pause.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), side)
+            XCTAssertEqual(start(cancel.frame), width - KQSize.targetIos, accuracy: 0.5, "\(side): Cancel is not at the end")
+            XCTAssertEqual(pause.frame.minY, cancel.frame.minY, accuracy: 0.5, side)
+            let note = try XCTUnwrap(row.subviews.compactMap { $0 as? UILabel }.first { $0.text == "3.0 MB left" })
+            XCTAssertEqual(start(note.frame), 0, accuracy: 0.5, side)
+            XCTAssertEqual(note.frame.midY, pause.frame.midY, accuracy: 1, "\(side): what is left stands beside the glyphs")
+
+            let paused = place(AirFileEntryText(progress: nil, note: "Paused", noteIsProblem: false, actions: [.resume, .cancel]))
+            XCTAssertEqual(paused.width, width, side)
+            let resume = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.resume", in: row) as? AirFileActionButton)
+            XCTAssertEqual(resume.look, .glyph("play"), side)
+
+            _ = place(AirFileEntryText(progress: nil, note: "The download stopped", noteIsProblem: true, actions: [.retry]))
+            let retry = try XCTUnwrap(ChatFileEntryActivationTests.control(identifiedBy: "air.file.retry", in: row) as? AirFileActionButton)
+            XCTAssertEqual(retry.look, .tinted, side)
+            let failed = try XCTUnwrap(row.subviews.compactMap { $0 as? UILabel }.first { $0.text == "The download stopped" })
+            XCTAssertEqual(failed.textColor, KQColor.danger, side)
+            let mark = try XCTUnwrap(row.subviews.compactMap { $0 as? UIImageView }.first {
+                !$0.isHidden && $0.frame.width == 16 && $0.frame.height == 16
+            }, "\(side): a failure without its glyph")
+            XCTAssertEqual(start(mark.frame), 0, accuracy: 0.5, side)
+            XCTAssertGreaterThan(start(failed.frame), start(mark.frame), side)
+            XCTAssertGreaterThanOrEqual(retry.frame.minY, failed.frame.maxY, side)
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C05 voice): a voice note in two lines, as the kit draws it: the round Play and the wave,
+    /// then its length with the room of the speed under the start of the wave, the last line, so the bubble's time
+    /// stands at its end where it fits. It is never wider than a photo, takes a narrow bubble's width, and keeps its
+    /// size while it plays.
+    func testAVoiceNoteLeavesItsTimeRoomOnItsSecondLine() {
         let note = ChatVoiceMessageView()
         note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
         let meta = CGSize(width: 60, height: 18)
         let roomy = note.bodySize(width: 288, meta: meta)
-        XCTAssertEqual(roomy.size.width, 220, accuracy: 0.5)
-        XCTAssertEqual(roomy.lastLine, roomy.size.width)
-        XCTAssertEqual(roomy.size.height, KQSize.control)
-        XCTAssertEqual(note.bodySize(width: 150, meta: meta).size.width, 150, "beside its time nothing of the wave would be left")
+        XCTAssertEqual(roomy.size.width, 240)
+        XCTAssertGreaterThan(roomy.size.height, AirPlayGlyph.side, "the length stands under the line of Play")
+        XCTAssertLessThan(roomy.lastLine, roomy.size.width - meta.width, "the time has no room at the end of the length's line")
+        XCTAssertGreaterThan(roomy.lastLine, AirPlayGlyph.side + KQSpace.x10, "the length's line is empty")
+        XCTAssertEqual(note.bodySize(width: 150, meta: meta).size.width, 150)
         XCTAssertEqual(note.bodySize(width: 496, meta: meta).size.width, 240)
-        XCTAssertEqual(note.bodySize(width: 288, meta: .zero).size.width, 240)
         note.showSpeed(1.5)
         XCTAssertEqual(note.bodySize(width: 288, meta: meta), roomy, "a note that plays keeps its bubble")
     }

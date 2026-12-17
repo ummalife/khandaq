@@ -143,6 +143,26 @@ class AirNetworkTests: XCTestCase {
 
     /// RU wave 1 (C5): connecting on a network that let nothing through for 3 minutes is restricted, with its one hint
     /// on the Network screen and the line under the name; the hint under the field stays that of connecting.
+    /// KHANDAQ (redesign v2, C11 `networkPrefs`): the state screen's header is the kit's hero: the network's tile in the
+    /// colour of the state over its title and meaning, red without a network.
+    func testTheStateScreenHasTheKitsHeader() throws {
+        func views(_ root: UIView) -> [UIView] {
+            return root.subviews + root.subviews.flatMap { views($0) }
+        }
+        for (state, tint) in [(AirNetworkState.direct, KQColor.live), (.connecting, KQColor.ink3), (.offline, KQColor.danger)] {
+            let screen = AirNetworkController(theme: ThemeAppearance.resolvedTheme(), state: { state }, reconnect: {})
+            screen.loadViewIfNeeded()
+            let all = views(screen.view)
+            let tile = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "air.network.tile" } as? AirHeroTile)
+            XCTAssertEqual(tile.iconView.tintColor, tint, "\(state)")
+            let title = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "air.network.title" } as? UILabel)
+            XCTAssertEqual(title.text, AirNetworkReport(state: state).title)
+            XCTAssertEqual(title.textColor, state == .offline ? KQColor.danger : KQColor.ink)
+            let meaning = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "air.network.meaning" } as? UILabel)
+            XCTAssertEqual(meaning.text, AirNetworkReport(state: state).meaning)
+        }
+    }
+
     func testARestrictedNetworkSaysSoWhereConnectingWas() {
         XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: true, restricted: true), .restricted)
         XCTAssertEqual(AirNetworkState(connection: .none, networkReachable: true), .connecting)

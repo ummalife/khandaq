@@ -321,6 +321,13 @@
     <!-- KHANDAQ (#205): delete scope choice -->
     <string name="delete_for_me">Удалить у меня</string>
     <string name="delete_for_everyone">Удалить у всех</string>
+    <string name="air_delete_message_question">Удалить сообщение?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Удалить %1$d сообщение?</item>
+        <item quantity="few">Удалить %1$d сообщения?</item>
+        <item quantity="many">Удалить %1$d сообщений?</item>
+        <item quantity="other">Удалить %1$d сообщения?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Хорошо</string>
     <string name="MainActivity_error_starting_email_app">Ошибка запуска приложения электронной почты</string>
     <string name="MainActivity_no_email_app_found">Приложение электронной почты не найдено</string>
@@ -399,7 +406,6 @@
     <string name="ConferenceAudioActivity_18">говорение</string>
     <string name="GroupActivityActive">Активный:</string>
     <string name="GroupActivityOffline">Не в сети:</string>
-    <string name="attach_option_title">Прикрепить</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Видео</string>
@@ -633,7 +639,6 @@
     <string name="group_video_join_message">Отправить своё видео и аудио всем в группе?</string>
     <string name="group_video_join_confirm">Да, начать видео</string>
     <string name="group_video_join_failed">Не удалось начать групповое видео</string>
-    <string name="group_video_join_decline">Нет</string>
     <string name="call_start_failed">Не удалось начать звонок.</string>
     <string name="call_log_failed">Звонок не удался</string>
     <string name="FriendListHolder_toggle_notification_silent_title">Переключить уведомления</string>
@@ -672,6 +677,7 @@
     <string name="voice_recording_send">Отправить голосовое сообщение</string>
     <string name="voice_recording_pause">Приостановить запись</string>
     <string name="voice_recording_resume">Продолжить запись</string>
+    <string name="voice_recording_lock">Закрепить</string>
     <string name="voice_recording_too_short">Слишком коротко. Удерживайте дольше или проведите вверх, чтобы записывать без удержания.</string>
     <string name="layout___friend_message_stats">Сообщений:</string>
     <string name="layout___conf_message_stats">Сообщений в конференции:</string>

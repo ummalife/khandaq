@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mon profil</string>
     <string name="air_you_qr_title">Mon QR code</string>
     <string name="air_you_qr_scan">Scannez pour m’ajouter</string>
+    <string name="air_you_qr_bigger">Agrandir</string>
     <string name="air_you_qr_opens">Ouvre le code en plein écran</string>
     <string name="air_you_more">Plus</string>
     <string name="air_you_edit_name">Modifier le nom</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">pas de réseau : les messages attendent</string>
     <string name="air_net_restricted">pas de connexion via cet accès Internet</string>
     <string name="air_filter_all">Tout</string>
+    <string name="air_filter_online">En ligne</string>
     <string name="air_filter_requests">Demandes</string>
     <string name="air_filter_transit">En transit</string>
     <string name="air_section_live">En ligne maintenant</string>
@@ -105,6 +107,8 @@
     <string name="air_empty_no_transit_body">Les messages qui attendent qu’une personne se connecte sont regroupés ici.</string>
     <string name="air_empty_no_favorites_title">Aucun favori pour l’instant</string>
     <string name="air_empty_no_favorites_body">Marquez une conversation dans son menu et elle apparaîtra ici.</string>
+    <string name="air_empty_no_online_title">Personne en ligne</string>
+    <string name="air_empty_no_online_body">Les contacts apparaissent ici tant qu’ils sont en ligne.</string>
     <string name="air_empty_show_all">Afficher toutes les conversations</string>
     <string name="air_request_declined">Demande refusée</string>
     <string name="air_undo">Annuler</string>
@@ -202,6 +206,8 @@
     <string name="air_dossier_rename">Renommer</string>
     <string name="air_dossier_rename_title">Pseudo</string>
     <string name="air_dossier_files_title">Fichiers</string>
+    <string name="air_dossier_page_title">Profil du contact</string>
+    <string name="air_chat_call">Appeler</string>
     <string name="air_dossier_files">Pièces jointes</string>
     <string name="air_dossier_block">Bloquer</string>
     <string name="air_dossier_block_title_format">Bloquer %1$s ?</string>
@@ -653,12 +659,16 @@
     <string name="air_chat_unpin">Désépingler</string>
     <string name="air_chat_pin_limit">Vous pouvez épingler %1$d conversations au maximum</string>
     <string name="air_row_pinned">conversation épinglée</string>
+    <string name="air_row_muted">en sourdine</string>
+    <string name="air_search_close">Fermer</string>
     <string name="air_msg_menu_title">Actions sur le message</string>
     <string name="air_msg_copy_text">Copier le texte</string>
     <string name="air_msg_copy_link">Copier le lien</string>
     <string name="air_msg_copy_photo">Copier la photo</string>
     <string name="air_msg_translate">Traduire</string>
     <string name="air_msg_forward">Transférer</string>
+    <string name="air_msg_save_to_saved">Enregistrer dans « Messages enregistrés »</string>
+    <string name="air_msg_saved_to_saved">Enregistré dans « Messages enregistrés »</string>
     <string name="air_msg_select">Sélectionner</string>
     <string name="air_msg_pinned_title">Message épinglé</string>
     <string name="air_msg_pinned_count_format">Message épinglé %1$d sur %2$d</string>
@@ -687,4 +697,16 @@
     <string name="air_badge_next_mention">Mention suivante, %1$d</string>
     <string name="air_badge_next_reaction">Réaction suivante, %1$d</string>
     <string name="air_badge_mark_all_read">Tout marquer comme lu</string>
+    <string name="air_join_title">Rejoindre un groupe</string>
+    <string name="air_join_key_placeholder">Une clé de 64 caractères</string>
+    <string name="air_join_key_hint">La clé du groupe se trouve dans sa fiche : demandez à un membre d’y appuyer sur « Copier » ou d’afficher le QR code.</string>
+    <string name="air_join_key_partial_format">%1$d caractères sur 64</string>
+    <string name="air_join_key_not_key">Ce n’est pas une clé de groupe : une clé compte 64 caractères, chiffres et lettres de A à F.</string>
+    <string name="air_join_key_person">C’est l’ID d’une personne, pas une clé de groupe. Une personne s’ajoute avec « Nouveau contact ».</string>
+    <string name="air_join_key_member">Vous êtes déjà dans ce groupe.</string>
+    <string name="air_join_open_group">Ouvrir le groupe</string>
+    <string name="air_join_password_placeholder">Si le fondateur en a défini un</string>
+    <string name="air_join_password_note">Laissez vide si le groupe n’en a pas.</string>
+    <string name="air_join_how">Le groupe est trouvé dès que l’un de ses membres est en ligne. Si l’un de vos contacts en fait partie, Khandaq lui demande de vous envoyer une invitation.</string>
+    <string name="air_join_why_key">D’abord la clé du groupe</string>
 </resources>

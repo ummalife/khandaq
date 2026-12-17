@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mijn profiel</string>
     <string name="air_you_qr_title">Mijn QR-code</string>
     <string name="air_you_qr_scan">Scan om mij toe te voegen</string>
+    <string name="air_you_qr_bigger">Groter maken</string>
     <string name="air_you_qr_opens">Opent de code op volledig scherm</string>
     <string name="air_you_more">Meer</string>
     <string name="air_you_edit_name">Naam bewerken</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">geen netwerk: berichten wachten</string>
     <string name="air_net_restricted">geen verbinding via dit internet</string>
     <string name="air_filter_all">Alle</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Verzoeken</string>
     <string name="air_filter_transit">Onderweg</string>
     <string name="air_section_live">Nu online</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Berichten die wachten tot iemand online komt, verzamelen zich hier.</string>
     <string name="air_empty_no_favorites_title">Nog geen favorieten</string>
     <string name="air_empty_no_favorites_body">Markeer een chat in het menu ervan en hij staat hier.</string>
+    <string name="air_empty_no_online_title">Niemand online</string>
+    <string name="air_empty_no_online_body">Contacten verschijnen hier zolang ze online zijn.</string>
     <string name="air_empty_show_all">Alle chats tonen</string>
     <string name="air_request_declined">Verzoek geweigerd</string>
     <string name="air_undo">Ongedaan maken</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Naam wijzigen</string>
     <string name="air_dossier_rename_title">Bijnaam</string>
     <string name="air_dossier_files_title">Bestanden</string>
+    <string name="air_dossier_page_title">Contactprofiel</string>
+    <string name="air_chat_call">Bellen</string>
     <string name="air_dossier_files">Bijlagen</string>
     <string name="air_dossier_block">Blokkeren</string>
     <string name="air_dossier_block_title_format">%1$s blokkeren?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Losmaken</string>
     <string name="air_chat_pin_limit">Je kunt maximaal %1$d chats vastzetten</string>
     <string name="air_row_pinned">vastgezet</string>
+    <string name="air_row_muted">gedempt</string>
+    <string name="air_search_close">Sluiten</string>
     <string name="air_msg_menu_title">Berichtacties</string>
     <string name="air_msg_copy_text">Tekst kopiëren</string>
     <string name="air_msg_copy_link">Link kopiëren</string>
     <string name="air_msg_copy_photo">Foto kopiëren</string>
     <string name="air_msg_translate">Vertalen</string>
     <string name="air_msg_forward">Doorsturen</string>
+    <string name="air_msg_save_to_saved">Bewaren in Bewaarde berichten</string>
+    <string name="air_msg_saved_to_saved">Bewaard in Bewaarde berichten</string>
     <string name="air_msg_select">Selecteren</string>
     <string name="air_msg_pinned_title">Vastgezet bericht</string>
     <string name="air_msg_pinned_count_format">Vastgezet bericht %1$d van %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Volgende vermelding, %1$d</string>
     <string name="air_badge_next_reaction">Volgende reactie, %1$d</string>
     <string name="air_badge_mark_all_read">Alles als gelezen markeren</string>
+    <string name="air_join_title">Deelnemen aan een groep</string>
+    <string name="air_join_key_placeholder">Een sleutel van 64 tekens</string>
+    <string name="air_join_key_hint">De groepssleutel staat in het dossier van de groep: vraag een lid om daar op “Kopiëren” te tikken of de QR-code te laten zien.</string>
+    <string name="air_join_key_partial_format">%1$d van 64 tekens</string>
+    <string name="air_join_key_not_key">Dit is geen groepssleutel: een sleutel heeft 64 tekens, cijfers en de letters A tot en met F.</string>
+    <string name="air_join_key_person">Dit is de ID van een persoon, geen groepssleutel. Een persoon voeg je toe met “Nieuw contact”.</string>
+    <string name="air_join_key_member">Je zit al in deze groep.</string>
+    <string name="air_join_open_group">Groep openen</string>
+    <string name="air_join_password_placeholder">Als de oprichter er een heeft ingesteld</string>
+    <string name="air_join_password_note">Laat leeg als de groep er geen heeft.</string>
+    <string name="air_join_how">De groep wordt gevonden zodra een van de leden online is. Zit er een contact van jou bij, dan vraagt Khandaq die persoon om je een uitnodiging te sturen.</string>
+    <string name="air_join_why_key">Eerst de groepssleutel</string>
 </resources>

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">ئارخىپىم</string>
     <string name="air_you_qr_title">QR كودۇم</string>
     <string name="air_you_qr_scan">مېنى قوشۇش ئۈچۈن سكانېرلاڭ</string>
+    <string name="air_you_qr_bigger">چوڭايتىش</string>
     <string name="air_you_qr_opens">كودنى پۈتۈن ئېكراندا ئاچىدۇ</string>
     <string name="air_you_more">تېخىمۇ كۆپ</string>
     <string name="air_you_edit_name">ئىسىمنى تەھرىرلەش</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">تور يوق: ئۇچۇرلار كۈتۈۋاتىدۇ</string>
     <string name="air_net_restricted">بۇ ئىنتېرنېت ئارقىلىق ئۇلانغىلى بولمايدۇ</string>
     <string name="air_filter_all">ھەممىسى</string>
+    <string name="air_filter_online">توردا</string>
     <string name="air_filter_requests">ئىلتىماسلار</string>
     <string name="air_filter_transit">يولدا</string>
     <string name="air_section_live">ھازىر توردا</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">بىرەرسىنىڭ تورغا چىقىشىنى كۈتۈۋاتقان ئۇچۇرلار بۇ يەرگە توپلىنىدۇ.</string>
     <string name="air_empty_no_favorites_title">تېخى سۆيۈملۈكلەر يوق</string>
     <string name="air_empty_no_favorites_body">سۆھبەتنى ئۇنىڭ تىزىملىكىدە بەلگىلىسىڭىز، ئۇ بۇ يەردە بولىدۇ.</string>
+    <string name="air_empty_no_online_title">ھېچكىم توردا يوق</string>
+    <string name="air_empty_no_online_body">ئالاقىداشلار توردا بولغان ۋاقىتتا بۇ يەردە كۆرۈنىدۇ.</string>
     <string name="air_empty_show_all">ھەممە سۆھبەتلەرنى كۆرسىتىش</string>
     <string name="air_request_declined">ئىلتىماس رەت قىلىندى</string>
     <string name="air_undo">يېنىۋېلىش</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">ئىسمىنى ئۆزگەرتىش</string>
     <string name="air_dossier_rename_title">لەقەم</string>
     <string name="air_dossier_files_title">ھۆججەتلەر</string>
+    <string name="air_dossier_page_title">ئالاقىداشنىڭ ئارخىپى</string>
+    <string name="air_chat_call">چاقىرىش</string>
     <string name="air_dossier_files">قوشۇمچە ھۆججەتلەر</string>
     <string name="air_dossier_block">چەكلەش</string>
     <string name="air_dossier_block_title_format">%1$s نى چەكلەمسىز؟</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">مىقلاشنى بىكار قىلىش</string>
     <string name="air_chat_pin_limit">ئەڭ كۆپ %1$d سۆھبەتنى مىقلىيالايسىز</string>
     <string name="air_row_pinned">مىقلانغان</string>
+    <string name="air_row_muted">ئۇقتۇرۇش تاقاق</string>
+    <string name="air_search_close">تاقاش</string>
     <string name="air_msg_menu_title">ئۇچۇر مەشغۇلاتلىرى</string>
     <string name="air_msg_copy_text">تېكىستنى كۆچۈرۈش</string>
     <string name="air_msg_copy_link">ئۇلانمىنى كۆچۈرۈش</string>
     <string name="air_msg_copy_photo">سۈرەتنى كۆچۈرۈش</string>
     <string name="air_msg_translate">تەرجىمە قىلىش</string>
     <string name="air_msg_forward">ئۇلاپ يوللاش</string>
+    <string name="air_msg_save_to_saved">«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاش</string>
+    <string name="air_msg_saved_to_saved">«ساقلانغان ئۇچۇرلار» بۆلىكىگە ساقلاندى</string>
     <string name="air_msg_select">تاللاش</string>
     <string name="air_msg_pinned_title">مىقلانغان ئۇچۇر</string>
     <string name="air_msg_pinned_count_format">مىقلانغان ئۇچۇر %1$d / %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">كېيىنكى تىلغا ئېلىش، %1$d</string>
     <string name="air_badge_next_reaction">كېيىنكى ئىنكاس، %1$d</string>
     <string name="air_badge_mark_all_read">ھەممىسىنى ئوقۇلدى دەپ بەلگىلەش</string>
+    <string name="air_join_title">گۇرۇپپىغا قوشۇلۇش</string>
+    <string name="air_join_key_placeholder">64 ھەرپلىك ئاچقۇچ</string>
+    <string name="air_join_key_hint">گۇرۇپپا ئاچقۇچى ئۇنىڭ تەپسىلات تاختىسىدا: بىرەر ئەزادىن ئۇ يەردە «كۆچۈرۈش» كۇنۇپكىسىنى چېكىشنى ياكى QR كودنى كۆرسىتىشنى سوراڭ.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 ھەرپ</string>
+    <string name="air_join_key_not_key">بۇ گۇرۇپپا ئاچقۇچى ئەمەس: ئاچقۇچتا 64 ھەرپ بولىدۇ، سانلار ۋە A دىن F گىچە ھەرپلەر.</string>
+    <string name="air_join_key_person">بۇ گۇرۇپپا ئاچقۇچى ئەمەس، بىر كىشىنىڭ ID سى. كىشى «يېڭى ئالاقىداش» ئارقىلىق قوشۇلىدۇ.</string>
+    <string name="air_join_key_member">سىز بۇ گۇرۇپپىدا ئاللىقاچان بارسىز.</string>
+    <string name="air_join_open_group">گۇرۇپپىنى ئېچىش</string>
+    <string name="air_join_password_placeholder">ئەگەر قۇرغۇچى پارول قويغان بولسا</string>
+    <string name="air_join_password_note">گۇرۇپپىنىڭ پارولى بولمىسا، بوش قالدۇرۇڭ.</string>
+    <string name="air_join_how">ئەزالىرىدىن بىرى تورغا چىققاندا گۇرۇپپا تېپىلىدۇ. ئەگەر ئۇلارنىڭ ئىچىدە ئالاقىداشلىرىڭىزدىن بىرى بولسا، Khandaq ئۇنىڭدىن سىزگە تەكلىپ يوللاشنى سورايدۇ.</string>
+    <string name="air_join_why_key">ئالدى بىلەن گۇرۇپپا ئاچقۇچى</string>
 </resources>

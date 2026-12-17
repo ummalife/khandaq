@@ -518,17 +518,33 @@ final class KhandaqLinkRouterTests: XCTestCase {
         XCTAssertEqual(session.shown.map { $0.target.canonical }, [KhandaqLinkRouterTests.personLink])
     }
 
-    func testTheIdStepShowsTheLinkAndTheInvitation() throws {
+    /// KHANDAQ (redesign v2, C01; main 17.12): the ID page shows the profile's link and no invitation any more; the
+    /// invitation is the first page's link under Move a profile: its tap brings the paste, and the link pasted goes on.
+    func testTheIdStepShowsTheLinkAndTheFirstPageTheInvitation() throws {
         let link = KhandaqLink.ownLink(address: KhandaqLinkRouterTests.isa, name: "Isa")
         XCTAssertEqual(link, KhandaqLink.parse(link).target?.canonical)
         let controller = AirIdReadyController(address: KhandaqLinkRouterTests.isa, link: link)
-        var invitations: [String] = []
-        controller.onInvitation = { invitations.append($0) }
         controller.loadViewIfNeeded()
         let qr = try XCTUnwrap(controller.view.firstLinkSubview("air.you.qr") as? AirQRView)
         XCTAssertEqual(qr.text, link)
-        XCTAssertNotNil(controller.view.firstLinkSubview("air.first.invite"))
-        controller.invitePaste.handle(KhandaqLinkRouterTests.groupLink)
+        XCTAssertNil(controller.view.firstLinkSubview("air.first.invite"), "the ID page still asks for an invitation")
+
+        let first = AirFirstNameController()
+        var invitations: [String] = []
+        first.onInvitation = { invitations.append($0) }
+        first.loadViewIfNeeded()
+        XCTAssertNotNil(first.view.firstLinkSubview("air.first.invite"))
+        let open = try XCTUnwrap(first.invitePaste.openLink)
+        XCTAssertEqual(open.accessibilityLabel, String(localized: "air_first_invite_title"))
+        let move = try XCTUnwrap(first.view.firstLinkSubview("air.first.move"))
+        first.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        first.view.layoutIfNeeded()
+        XCTAssertGreaterThan(open.convert(open.bounds, to: first.view).minY, move.convert(move.bounds, to: first.view).maxY,
+                             "the invitation is not under Move a profile")
+        XCTAssertTrue(first.invitePaste.control.superview?.isHidden ?? false, "the paste shows before the link's tap")
+        first.invitePaste.openTapped()
+        XCTAssertFalse(first.invitePaste.control.superview?.isHidden ?? true)
+        first.invitePaste.handle(KhandaqLinkRouterTests.groupLink)
         XCTAssertEqual(invitations, [KhandaqLinkRouterTests.groupLink])
     }
 

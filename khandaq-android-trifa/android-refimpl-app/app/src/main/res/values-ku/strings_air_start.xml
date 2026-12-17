@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Gava %1$d ji %2$d</string>
     <string name="air_first_name_title">Em ji we re çi bibêjin</string>
+    <string name="air_first_new_profile">Profîla nû</string>
     <string name="air_first_name_body">Tenê kesên ku hûn zêde dikin dê vî navî bibînin.</string>
     <string name="air_first_name_placeholder">Nav</string>
     <string name="air_first_name_first">Pêşî navekî binivîsin.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profîl nehat çêkirin. Dîsa biceribînin.</string>
     <string name="air_first_id_title">ID-ya we amade ye</string>
     <string name="air_first_id_body">ID-ya xwe ji kesên ku hûn dixwazin ji wan re binivîsin re bişînin, an koda QR nîşanî wan bidin.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Girêdana ku ji we re hatiye şandin pêve bikin: gava hûn têkevin ew vedibe.</string>
     <string name="air_first_share">Parve bikin</string>
     <string name="air_first_add_person">Kesê yekem zêde bikin</string>
     <string name="air_field_show_password">Şîfreyê nîşan bidin</string>

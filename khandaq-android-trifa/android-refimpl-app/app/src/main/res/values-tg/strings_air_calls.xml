@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">хомӯш</string>
     <string name="air_call_flip">Гардондан</string>
     <string name="air_call_flip_camera">Гардондани камера</string>
+    <string name="air_call_minimize">Хурд кардан</string>
+    <string name="air_call_in_call">Дар занг</string>
+    <string name="air_call_return">Бозгашт</string>
+    <string name="air_call_duration">Давомнокӣ %1$s</string>
+    <string name="air_call_back_to_chat">Бозгашт ба чат</string>
     <string name="air_call_camera">Камера</string>
     <string name="air_call_camera_on">фаъол</string>
     <string name="air_call_camera_off">хомӯш</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Алоқаи бевосита</string>
     <string name="air_call_line_relay">Тавассути миёнарав</string>
     <string name="air_call_line_none">Ҳоло алоқа нест</string>
+    <string name="air_call_outgoing">Занги баромадӣ</string>
+    <string name="air_calls_empty">Ҳанӯз занг нест</string>
+    <string name="air_call_new">Занги нав</string>
+    <string name="air_group_video_stop_name">Қатъ кардани видеои гурӯҳ</string>
+    <string name="air_group_video_next">Видеои навбатӣ</string>
+    <string name="air_group_video_quality">Сифати видео</string>
+    <string name="air_group_video_quality_high">баланд</string>
+    <string name="air_group_video_quality_low">паст</string>
+    <string name="air_conference_volume">Баландии садо</string>
 </resources>

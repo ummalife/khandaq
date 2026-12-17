@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Видеоңуз жана үнүңүз ушул топтогу бардыгына жөнөтүлсүнбү?</string>
     <string name="group_video_join_confirm">Ооба, видеону баштоо</string>
     <string name="group_video_join_failed">Топтук видеону баштоо мүмкүн болгон жок</string>
-    <string name="group_video_join_decline">Жок</string>
     <string name="call_start_failed">Чалууну баштоо мүмкүн болгон жок.</string>
     <string name="call_log_failed">Чалуу ишке ашкан жок</string>
     <string name="add_group_activity_add">Топ түзүү</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Даттануу</string>
     <string name="delete_for_me">Мен үчүн өчүрүү</string>
     <string name="delete_for_everyone">Баары үчүн өчүрүү</string>
+    <string name="air_delete_message_question">Бул билдирүү өчүрүлсүнбү?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d билдирүү өчүрүлсүнбү?</item>
+        <item quantity="other">%1$d билдирүү өчүрүлсүнбү?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Жарайт</string>
     <string name="MainActivity_error_starting_email_app">Почта колдонмосун иштетүүдө ката кетти</string>
     <string name="MainActivity_no_email_app_found">Почта колдонмосу табылган жок</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Үн билдирүүнү жөнөтүү</string>
     <string name="voice_recording_pause">Жазууну тындыруу</string>
     <string name="voice_recording_resume">Жазууну улантуу</string>
+    <string name="voice_recording_lock">Бекитүү</string>
     <string name="voice_recording_too_short">Өтө кыска. Узунураак басып туруңуз же колуңузду бошотуп жазуу үчүн өйдө сүрүңүз.</string>
     <string name="message_list_open_friend_profile">Контакттын профилин ачуу</string>
     <string name="group_open_group_info">Топ жөнүндө маалыматты ачуу</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Видео</string>
     <string name="media_label_audio">Аудио</string>
     <string name="chat_ft_generic_file">Файл</string>
-    <string name="attach_option_title">Тиркөө</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Видео</string>

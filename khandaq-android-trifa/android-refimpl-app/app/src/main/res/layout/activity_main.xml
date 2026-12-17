@@ -18,12 +18,17 @@
         android:orientation="vertical"
         android:visibility="gone">
 
+        <!-- KHANDAQ (redesign v2): the kit's top bar over Settings and My profile, as every page's
+             (AirScreenActivity): 64 high (bar-android), its buttons a target of 48 in its middle; the title in the
+             kit's one size is MainHeaderBrandingHelper's. -->
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
+            android:layout_height="wrap_content"
             android:background="@color/tg_chat_bg"
-            android:minHeight="?attr/actionBarSize"
+            android:minHeight="@dimen/kq_size_bar_android"
+            app:buttonGravity="center_vertical"
+            app:maxButtonHeight="@dimen/kq_size_target_android"
             app:popupTheme="@style/KhandaqPopupOverlay"
             app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar"
             app:titleTextColor="@color/tg_chat_title" />
@@ -100,6 +105,15 @@
         app:itemActiveIndicatorStyle="@style/KhandaqNavActiveIndicator"
         app:labelVisibilityMode="labeled"
         app:menu="@menu/bottom_nav_main" />
+    <!-- KHANDAQ (redesign v2, owner's decision 16.12.2026): the bottom tabs Chats, Contacts, Calls and Settings, as the
+         kit's Android bar (AirTabBar, AirTabs). Gone from the start like the old ones, so no frame drawn while the
+         database opens shows them; MainActivity.setupBottomNavigation shows the bar once the main screen is set up. -->
+    <com.zoffcc.applications.trifa.AirTabBar
+        android:id="@+id/air_tab_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:visibility="gone" />
 
     <!-- KHANDAQ: contacts add FAB (Figma) — shown only on the Контакты tab; reuses show_add_friend -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -127,7 +141,7 @@
         android:id="@+id/drawer_container"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_above="@id/bottom_navigation"
+        android:layout_above="@id/air_tab_bar"
         android:layout_below="@id/main_header_container">
 
         <FrameLayout

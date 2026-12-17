@@ -275,9 +275,13 @@ public class GroupAuthorTileTest
                 bare("case UNCONFIRMED: initials.setVisibility(View.GONE); icon.setVisibility(View.GONE); break;")));
         // Nor a photo, and showPhoto(false) does not bring initials back.
         assertTrue(bare(body(tile, "private boolean glyphOnly(")).contains("kind==Kind.UNCONFIRMED"));
-        // The sunken ground with its line, as every tile of a person: neither the ink of ours nor a dashed outline.
-        assertTrue(bare(body(tile, "protected void onDraw(")).contains(
-                bare("fill.setColor(AirUi.color(context, kind == Kind.ME ? R.color.kq_ink : R.color.kq_sunken));")));
+        // The sunken ground with its line (redesign v2: the faces of the kit have soft tone grounds and no border, the
+        // plain tile keeps the sunken ground and its line): neither a tone, nor the accent of ours, nor a dashed outline.
+        assertTrue(bare(body(tile, "protected void onDraw(")).contains(bare("fill.setColor(ground(context, kind, tone));")));
+        final String ground = bare(body(tile, "static int ground("));
+        assertTrue(ground.contains(bare("default: return AirUi.color(context, R.color.kq_sunken);")));
+        assertTrue(ground.indexOf("caseUNCONFIRMED") < 0);
+        assertTrue(bare(body(tile, "protected void dispatchDraw(")).contains(bare("if (pending() || kind == Kind.UNCONFIRMED)")));
         assertTrue(bare(body(code("AirTranscript.java"), "static void bindAuthorTile(")).contains(
                 bare("tile.bind(model.plain ? AirTileView.Kind.UNCONFIRMED : AirTileView.Kind.PERSON,"
                      + " model.plain ? \"\" : model.name, model.tone);")));
@@ -349,11 +353,12 @@ public class GroupAuthorTileTest
     @Test
     public void the_column_stands_before_the_bubble_and_takes_nothing_from_it_where_there_is_room()
     {
-        // The column is the tile and 8 after it, from the margin: 28 + 8 (owner, 28.11.2026: no time column).
-        assertEquals(28.0, dp("@dimen/kq_size_tile_compact"), 0.0);
+        // The column is the tile and 8 after it, from the margin: 32 + 8 (owner, 28.11.2026: no time column; the
+        // kit's tile of the sender, 32, since W1).
+        assertEquals(32.0, dp("@dimen/kq_size_tile_sender"), 0.0);
         assertEquals(8.0, dp("@dimen/kq_space_8"), 0.0);
         final String room = bare(body(code("AirTranscript.java"), "static int authorTileRoom("));
-        assertTrue(room.contains(bare("return res.getDimensionPixelSize(R.dimen.kq_size_tile_compact)"
+        assertTrue(room.contains(bare("return res.getDimensionPixelSize(R.dimen.kq_size_tile_sender)"
                                       + " + res.getDimensionPixelSize(R.dimen.kq_space_8);")));
         // KHANDAQ (01.12.2026, #102): the tile is not counted in the widest bubble, which has what is left at most
         // (AirBubbleWidthTest); a picture is taken down to the bubble it has (AirEntryMetaLayoutTest).
@@ -403,7 +408,7 @@ public class GroupAuthorTileTest
     // ---- the layouts ----
 
     /**
-     * The tile stands first in the row, before the bubble and its reactions, 28 square, gone until a group entry puts
+     * The tile stands first in the row, before the bubble and its reactions, 32 square (tile-sender), gone until a group entry puts
      * it, out of TalkBack's way; start and end only, so right to left mirrors it. KHANDAQ (01.12.2026, #102): the row
      * places the two itself (AirBubbleRow): the tile level with the bottom of the bubble, the content as wide as its
      * bubble needs.
@@ -413,8 +418,8 @@ public class GroupAuthorTileTest
         final Document row = xml(layout);
         final Element tile = byId(row, tileId);
         assertEquals("com.zoffcc.applications.trifa.AirTileView", tile.getTagName());
-        assertEquals("@dimen/kq_size_tile_compact", tile.getAttribute("android:layout_width"));
-        assertEquals("@dimen/kq_size_tile_compact", tile.getAttribute("android:layout_height"));
+        assertEquals("@dimen/kq_size_tile_sender", tile.getAttribute("android:layout_width"));
+        assertEquals("@dimen/kq_size_tile_sender", tile.getAttribute("android:layout_height"));
         assertEquals("", tile.getAttribute("android:layout_marginStart"));
         assertEquals("gone", tile.getAttribute("android:visibility"));
         assertEquals("no", tile.getAttribute("android:importantForAccessibility"));

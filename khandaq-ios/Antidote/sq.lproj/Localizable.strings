@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Pauzo regjistrimin";
 
 "voice_recording_resume" = "Vazhdo regjistrimin";
+"voice_recording_lock" = "Kyç";
 
 "voice_recording_slide_hint" = "‹ anulo   ⌃ kyç";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Mbyll";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Drejtojeni kamerën nga një kod QR";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Skedar dalës:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Po, nis videon";
 
-"group_video_join_decline" = "Jo";
-
 "group_live_video_stream_unknown_peer" = "I panjohur";
 
 "group_live_media_not_connected" = "Grupi nuk është i lidhur. Prisni derisa grupi të jetë në linjë, pastaj provoni sërish.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Mesazhet zanore";
 
 "attachments_empty" = "Ende asgjë këtu";
+"chat_gallery_tab_media" = "Foto dhe video";
+"chat_gallery_tab_voice" = "Mesazhet zanore";
+"chat_gallery_read_failed" = "Bashkëngjitjet nuk u lexuan dot.";
+"chat_gallery_show_in_chat" = "Shfaqe në bisedë";
 
 "attachments_not_downloaded" = "Ky skedar ende nuk është shkarkuar.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Ende pa të preferuara";
 
 "air_empty_no_favorites_body" = "Shënojeni një bisedë nga menyja e saj dhe ajo do të jetë këtu.";
+"air_empty_no_online_title" = "Askush në linjë";
+"air_empty_no_online_body" = "Kontaktet shfaqen këtu sa kohë që janë në linjë.";
 
 "air_empty_show_all" = "Shfaq të gjitha bisedat";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Të pastrohet historiku i kësaj bisede?";
 
 "air_dossier_clear_history_message" = "Mesazhet dhe skedarët e tyre hiqen vetëm nga kjo pajisje; personi tjetër i mban të vetat.";
+"air_dossier_page_title" = "Profili i kontaktit";
 
 "air_group_settings" = "Cilësimet e grupit";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Thirrje hyrëse";
 
+"air_call_outgoing" = "Thirrje dalëse";
+
+"air_calls_empty" = "Ende pa thirrje";
+"air_call_new" = "Thirrje e re";
+
 "air_call_ended" = "Thirrja përfundoi";
 
 "air_call_line_direct" = "Lidhje e drejtpërdrejtë";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Me video";
 
 "air_call_end" = "Përfundo";
+"air_call_minimize" = "Minimizo";
+"air_group_video_stop_name" = "Ndalo videon në grup";
+"air_group_video_next" = "Videoja tjetër";
 
 "air_call_mic" = "Mikrofoni";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID-ja juaj është gati";
 
 "air_first_id_body" = "Dërgoni ID-në tuaj te njerëzit të cilëve doni t’u shkruani, ose lërini të skanojnë kodin QR.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Ndaj";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Vetëm për lexim";
 
 "air_forward_files_away" = "Skedarët që ende nuk janë në këtë pajisje nuk mund të përcillen";
+
+"air_msg_save_to_saved" = "Ruaje te „Mesazhet e ruajtura“";
+
+"air_msg_saved_to_saved" = "U ruajt te „Mesazhet e ruajtura“";
+"air_file_save" = "Ruaj në telefon";
+"air_file_export_title" = "Të ruhet një kopje në telefon?";
+"air_file_export_message" = "Kopja ruhet jashtë Khandaq dhe nuk është e enkriptuar.";
+"air_file_export_action" = "Ruaj";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Shkruani fjalëkalimin";

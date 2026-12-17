@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ungependa kutuma video na sauti yako kwa kila mtu kwenye kikundi hiki?</string>
     <string name="group_video_join_confirm">Ndiyo, anzisha video</string>
     <string name="group_video_join_failed">Imeshindwa kuanzisha video ya kikundi</string>
-    <string name="group_video_join_decline">Hapana</string>
     <string name="call_start_failed">Imeshindwa kuanzisha simu.</string>
     <string name="call_log_failed">Simu imeshindwa</string>
     <string name="add_group_activity_add">Unda kikundi</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Ripoti</string>
     <string name="delete_for_me">Futa kwa ajili yangu</string>
     <string name="delete_for_everyone">Futa kwa kila mtu</string>
+    <string name="air_delete_message_question">Ungependa kufuta ujumbe huu?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Ungependa kufuta ujumbe %1$d?</item>
+        <item quantity="other">Ungependa kufuta jumbe %1$d?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Sawa</string>
     <string name="MainActivity_error_starting_email_app">Hitilafu wakati wa kufungua programu ya barua pepe</string>
     <string name="MainActivity_no_email_app_found">Hakuna programu ya barua pepe iliyopatikana</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Tuma ujumbe wa sauti</string>
     <string name="voice_recording_pause">Sitisha kurekodi</string>
     <string name="voice_recording_resume">Endelea kurekodi</string>
+    <string name="voice_recording_lock">Funga</string>
     <string name="voice_recording_too_short">Ni fupi mno. Shikilia kwa muda mrefu zaidi, au telezesha juu ili kurekodi bila kushikilia.</string>
     <string name="message_list_open_friend_profile">Fungua wasifu wa mwasiliani</string>
     <string name="group_open_group_info">Fungua taarifa za kikundi</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Sauti</string>
     <string name="chat_ft_generic_file">Faili</string>
-    <string name="attach_option_title">Ambatisha</string>
     <string name="attach_option_gallery">Matunzio</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

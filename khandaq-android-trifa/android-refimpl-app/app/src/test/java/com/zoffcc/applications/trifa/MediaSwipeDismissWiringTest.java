@@ -25,7 +25,8 @@ import static org.junit.Assert.fail;
 
 /**
  * KHANDAQ (inbox #92): how the photo viewer and the video viewer take the swipe that closes them. The media sit in a
- * MediaSwipeDismissLayout, which moves them; the top bar stays out of it, above it, and fades; the root keeps the
+ * MediaSwipeDismissLayout, which moves them; the top bar and the bottom bar (redesign v2) stay out of it, above it,
+ * and fade; the root keeps the
  * black, which lies under the system bars too and fades; the windows are see-through, so the chat shows behind; and
  * each viewer attaches the layout with its photo and its player. Views cannot be built from the app's resources in a
  * JVM test here, so this reads the resources and the sources, as the other audit tests do.
@@ -105,18 +106,68 @@ public class MediaSwipeDismissWiringTest
         assertTrue(layout.contains("player.hideController();"));
     }
 
+    @Test
+    public void both_viewers_have_a_bottom_bar_with_share_the_page_and_save_that_fades_with_the_top_bar()
+    {
+        for (final String name : new String[]{"activity_imageviewer.xml", "activity_media_viewer.xml"})
+        {
+            final Element bar = children(xml("res/layout/" + name).getDocumentElement()).get(2);
+            assertEquals(name, "?attr/kqMediaShade", bar.getAttribute("android:background"));
+            assertFalse(name, bar.hasAttribute("android:visibility"));
+            final List<Element> kids = children(bar);
+            assertEquals(name, Arrays.asList("@+id/media_viewer_share", "@+id/media_viewer_where",
+                                             "@+id/media_viewer_save"), childIds(bar));
+            assertEquals(name, "@drawable/kq_ic_share", kids.get(0).getAttribute("android:src"));
+            assertEquals(name, "@string/air_file_share", kids.get(0).getAttribute("android:contentDescription"));
+            assertEquals(name, "@drawable/kq_ic_download", kids.get(2).getAttribute("android:src"));
+            assertEquals(name, "@string/air_file_save", kids.get(2).getAttribute("android:contentDescription"));
+            // Save waits for its viewer to say it may save; invisible keeps the page in the middle.
+            assertEquals(name, "invisible", kids.get(2).getAttribute("android:visibility"));
+            for (final Element button : new Element[]{kids.get(0), kids.get(2)})
+            {
+                assertEquals(name, "@dimen/kq_size_target_android", button.getAttribute("android:layout_width"));
+                assertEquals(name, "@dimen/kq_size_target_android", button.getAttribute("android:layout_height"));
+                assertEquals(name, "?attr/kqFixedWhite", button.getAttribute("app:tint"));
+            }
+        }
+        // Each viewer binds it with the source and the save of More, and Save shows where the viewer may save.
+        for (final String name : new String[]{"ImageviewerActivity_SD.java", "MediaViewerActivity.java"})
+        {
+            final String code = squeeze(source(name));
+            assertTrue(name, code.contains("ChatFileShare.bindMoreButton(this, shared, "));
+            assertTrue(name, code.contains("ChatFileShare.bindBottomBar(this, shared, "));
+            assertTrue(name, code.contains("MediaAlbumViewer.maySave(this), () -> MediaAlbumViewer.saveOf(this));"));
+            assertTrue(name, code.indexOf("MediaAlbumViewer.attach(") < code.indexOf("MediaAlbumViewer.maySave("));
+        }
+        final String share = squeeze(source("ChatFileShare.java"));
+        assertTrue(share.contains("share.setOnClickListener(v -> onMoreItem(activity, MENU_SHARE, source, progress, "
+                                  + "null));"));
+        assertTrue(share.contains("saving.setVisibility(saveShown ? View.VISIBLE : View.INVISIBLE);"));
+        assertTrue(share.contains("onMoreItem(activity, MENU_SAVE, source, progress, run);"));
+        // The page of an album in the middle of the bar, no more after the date.
+        final String album = squeeze(source("MediaAlbumViewer.java"));
+        assertTrue(album.contains("final TextView where = activity.findViewById(R.id.media_viewer_where);"));
+        assertFalse(album.contains("R.id.media_overlay_date"));
+        // The bar fades with the top bar, and the player ends where it begins.
+        final String swipe = squeeze(source("MediaSwipeDismissLayout.java"));
+        assertTrue(swipe.contains("final View bottom = activity.findViewById(R.id.media_viewer_bottom_bar);"));
+        assertTrue(swipe.contains("bottom.setAlpha(backdropAlpha);"));
+        final String video = squeeze(source("MediaViewerActivity.java"));
+        assertTrue(video.contains("playerView.post(() -> playerView.setPadding(0, 0, 0, height));"));
+    }
+
     // ---- helpers ----
 
     /**
-     * The layout's root keeps the black, holds a MediaSwipeDismissLayout filling it first, and the top bar after it,
-     * above; returns the swipe layout.
+     * The layout's root keeps the black, holds a MediaSwipeDismissLayout filling it first, and the top bar and the
+     * bottom bar after it, above; returns the swipe layout.
      */
     private static Element mediaUnderABar(final Document layout)
     {
         final Element root = layout.getDocumentElement();
         assertEquals("@android:color/black", root.getAttribute("android:background"));
         final List<Element> children = children(root);
-        assertEquals(2, children.size());
+        assertEquals(3, children.size());
         final Element swipe = children.get(0);
         assertEquals(SWIPE, swipe.getTagName());
         assertEquals("@+id/media_swipe_dismiss", swipe.getAttribute("android:id"));
@@ -126,6 +177,7 @@ public class MediaSwipeDismissWiringTest
         final Element bar = children.get(1);
         assertEquals("@+id/media_overlay_bar", bar.getAttribute("android:id"));
         assertSame(root, bar.getParentNode());
+        assertEquals("@+id/media_viewer_bottom_bar", children.get(2).getAttribute("android:id"));
         return swipe;
     }
 

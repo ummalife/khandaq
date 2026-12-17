@@ -28,6 +28,7 @@ import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.view.autofill.AutofillManager;
@@ -108,12 +109,6 @@ public class CheckPasswordActivity extends AirScreenActivity
     }
 
     @Override
-    protected boolean headerRule()
-    {
-        return false;
-    }
-
-    @Override
     protected boolean beforeProfile()
     {
         return true;
@@ -128,9 +123,10 @@ public class CheckPasswordActivity extends AirScreenActivity
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null)
         {
-            // Sign-in is the first page of the app: there is nothing behind it to go back to.
+            // Sign-in is the first page of the app: there is nothing behind it to go back to. Redesign v2: the bar
+            // names the page; the window's title says what the page says (titleWindow).
             actionBar.setDisplayHomeAsUpEnabled(false);
-            actionBar.setTitle(null);
+            actionBar.setTitle(R.string.air_signin_go);
         }
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true)
         {
@@ -299,40 +295,41 @@ public class CheckPasswordActivity extends AirScreenActivity
         pageTitle = windowTitle(this, name, needsPassword ? R.string.air_signin_enter_password
                                                           : R.string.air_signin_no_password);
         titleWindow(pageTitle);
+        // Redesign v2 (the kit's sign-in): the profile's tile and name over the page, centred.
+        addPortrait(name);
         // The name is the username half of the password form; a profile whose name is not known yet (one
         // logged out before this version wrote it down) is not offered to password managers under a stand-in.
         final TextView nameView = named && needsPassword
                                   ? new AirStepKit.UsernameText(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink)
                                   : AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         nameView.setText(title);
-        nameView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        nameView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        ViewCompat.setAccessibilityHeading(nameView, true);
-        column.addView(nameView, AirScreenKit.matchWidth());
+        centreName(nameView);
+        column.addView(nameView, spaced(R.dimen.kq_space_8));
 
         if (!needsPassword)
         {
             final String profileKey = key;
-            column.addView(AirScreenKit.body(this, getString(R.string.air_signin_no_password)),
+            column.addView(AirScreenKit.pageBody(this, getString(R.string.air_signin_no_password)),
                            spaced(R.dimen.kq_space_8));
             TextView why = null;
+            if (notOpened || noAccess != null)
+            {
+                why = AirStepKit.fieldNote(this, null);
+                column.addView(why, spaced(R.dimen.kq_space_16));
+            }
+            final TextView reason = why;
+            bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go), mainGap(),
+                                         () -> logInWithoutPassword(profileKey, reason));
             if (notOpened)
             {
                 // No password to forget, so the way out stands here: the reason, then Delete and create new.
-                why = AirStepKit.fieldNote(this, null);
-                column.addView(why, spaced(R.dimen.kq_space_16));
                 AirUi.sayOnLine(why, getString(R.string.air_signin_not_opened), true);
                 addStartOverButton();
             }
             else if (noAccess != null)
             {
-                why = AirStepKit.fieldNote(this, null);
-                column.addView(why, spaced(R.dimen.kq_space_16));
                 AirUi.sayOnLine(why, getString(R.string.air_signin_no_access), true, noAccess.code);
             }
-            final TextView reason = why;
-            bar = new AirStepKit.MainBar(this, getString(R.string.air_signin_go),
-                                         () -> logInWithoutPassword(profileKey, reason));
             return;
         }
 
@@ -376,12 +373,20 @@ public class CheckPasswordActivity extends AirScreenActivity
             }
         });
         passwordField = field;
-        column.addView(field, spaced(R.dimen.kq_space_24));
+        // The field under its name, as the kit's; TalkBack has the name from the field itself.
+        final TextView label = AirScreenKit.fieldLabel(this, getString(R.string.air_first_password_placeholder),
+                                                       field.edit);
+        label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        column.addView(label, spaced(R.dimen.kq_space_24));
+        field.pageLook(0);
+        column.addView(field, spaced(R.dimen.kq_space_8));
         note = AirStepKit.fieldNote(this, null);
         column.addView(note, spaced(R.dimen.kq_space_6));
-        forgotButton = AirStepKit.quietButton(this, getString(R.string.air_signin_forgot));
+        // Log in under the field, the way out under it.
+        bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go), mainGap(), this::signIn);
+        forgotButton = AirScreenKit.linkButton(this, getString(R.string.air_signin_forgot), 0);
         forgotButton.setOnClickListener(v -> forgotTapped());
-        column.addView(AirScreenKit.leading(forgotButton), spaced(R.dimen.kq_space_2));
+        column.addView(forgotButton, spaced(R.dimen.kq_space_8));
         if (notOpened)
         {
             // The right password opens the database but not the files left with it: the reason stands under
@@ -394,8 +399,6 @@ public class CheckPasswordActivity extends AirScreenActivity
             // No password opens a file that does not read: the reason and its code stand under the field.
             AirUi.sayOnLine(note, getString(R.string.air_signin_no_access), true, noAccess.code);
         }
-
-        bar = new AirStepKit.MainBar(this, getString(R.string.air_signin_go), this::signIn);
         updateWaiting();
         AirStepKit.showKeyboard(field.edit);
     }
@@ -588,9 +591,41 @@ public class CheckPasswordActivity extends AirScreenActivity
     /** KHANDAQ (stage 5): Delete and create new for a profile whose files do not open, under the reason. */
     private void addStartOverButton()
     {
-        startOverButton = AirStepKit.quietButton(this, getString(R.string.air_signin_start_over));
+        startOverButton = AirScreenKit.linkButton(this, getString(R.string.air_signin_start_over), 0);
         startOverButton.setOnClickListener(v -> startOverTapped());
-        column.addView(AirScreenKit.leading(startOverButton), spaced(R.dimen.kq_space_2));
+        column.addView(startOverButton, spaced(R.dimen.kq_space_2));
+    }
+
+    /**
+     * Redesign v2: the profile's tile over its name, as the kit's sign-in; its initials, since the photo is in the
+     * profile, which is not open yet. None for a profile whose name is not known.
+     */
+    private void addPortrait(@Nullable final String name)
+    {
+        if (TextUtils.isEmpty(name))
+        {
+            return;
+        }
+        final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_signin_portrait);
+        final AirTileView portrait = new AirTileView(this);
+        portrait.bind(AirTileView.Kind.ME, name, 0);
+        portrait.setLargeInitials(getResources().getDimension(R.dimen.kq_text_display));
+        portrait.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        column.addView(AirScreenKit.centred(portrait, side, side), spaced(R.dimen.kq_space_16));
+    }
+
+    /** The name centred under its tile. */
+    private static void centreName(final TextView nameView)
+    {
+        nameView.setGravity(Gravity.CENTER_HORIZONTAL);
+        nameView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        nameView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
+        ViewCompat.setAccessibilityHeading(nameView, true);
+    }
+
+    private int mainGap()
+    {
+        return getResources().getDimensionPixelSize(R.dimen.kq_space_16);
     }
 
     // The same consequence as Forgot the password?, asked from below before anything is deleted.
@@ -855,18 +890,17 @@ public class CheckPasswordActivity extends AirScreenActivity
         if (actionBar != null)
         {
             actionBar.setDisplayHomeAsUpEnabled(false);
-            actionBar.setTitle(null);
+            actionBar.setTitle(R.string.air_signin_go);
         }
         final String name = DbSecretKeyStorage.loadProfileName(this);
         final CharSequence title = TextUtils.isEmpty(name) ? getString(R.string.air_signin_profile_fallback) : name;
         titleWindow(windowTitle(this, name, R.string.air_signin_opening));
+        addPortrait(name);
         final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         nameView.setText(title);
-        nameView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        nameView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
-        ViewCompat.setAccessibilityHeading(nameView, true);
-        column.addView(nameView, AirScreenKit.matchWidth());
-        bar = new AirStepKit.MainBar(this, getString(R.string.air_signin_go), () -> {
+        centreName(nameView);
+        column.addView(nameView, spaced(R.dimen.kq_space_8));
+        bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go), mainGap(), () -> {
         });
         bar.setBusy(getString(R.string.air_signin_opening));
     }

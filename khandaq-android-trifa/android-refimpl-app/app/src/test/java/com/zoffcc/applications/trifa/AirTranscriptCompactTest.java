@@ -204,6 +204,11 @@ public class AirTranscriptCompactTest
             assertEquals(name, "@drawable/air_bg_media_plate", length.getAttribute("android:background"));
             assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:textColor"));
             assertEquals(name, "gone", length.getAttribute("android:visibility"));
+            // The kit's filled play before the time, 4 from it, in fixed white; the plate reads left to right.
+            assertEquals(name, "@drawable/air_media_length_play", length.getAttribute("android:drawableStart"));
+            assertEquals(name, "@dimen/kq_space_4", length.getAttribute("android:drawablePadding"));
+            assertEquals(name, "?attr/kqFixedWhite", length.getAttribute("android:drawableTint"));
+            assertEquals(name, "ltr", length.getAttribute("android:layoutDirection"));
             // The caption is the last view of the content, the line the meta may follow.
             final List<Element> content = children(kids.get(0));
             assertEquals(name, "@+id/ft_caption_text", content.get(content.size() - 1).getAttribute("android:id"));
@@ -211,8 +216,16 @@ public class AirTranscriptCompactTest
             assertTrue(name, read(RES + "layout/" + name).indexOf("air_file_frame")
                              < read(RES + "layout/" + name).indexOf("@layout/chat_reactions_row"));
         }
+        // The glyph is as tall as the time beside it, and grows with the text.
+        final String glyph = read(RES + "drawable/air_media_length_play.xml");
+        assertTrue(glyph.contains("android:width=\"@dimen/kq_text_time\""));
+        assertTrue(glyph.contains("android:height=\"@dimen/kq_text_time\""));
+        assertTrue(glyph.contains("android:drawable=\"@drawable/kq_ic_play_filled\""));
         final String file = bare(code(JAVA + "AirFileEntry.java"));
         assertTrue(file.contains(bare("v.frame.setTailText(v.caption);")));
+        // Redesign v2: a file with nothing else names its size line for the meta to end.
+        assertTrue(file.contains(bare("v.frame.setMetaAnchor(!pictured && !visible(v.player) && !visible(v.caption)"
+                                      + " && visible(v.row) ? v.size : null);")));
         assertTrue(file.contains(bare("frame = root.findViewById(R.id.air_file_frame);")));
         // A picture with neither a caption nor a state under it has the meta over it, on the plate of the media.
         assertTrue(file.contains(bare("final boolean pictured = album || visible(v.preview);")));
@@ -229,31 +242,51 @@ public class AirTranscriptCompactTest
     }
 
     @Test
-    public void the_day_the_floating_day_and_the_unread_mark_are_words_in_the_middle_on_the_service_plate()
+    public void the_day_and_the_unread_mark_are_the_kits_words_and_the_floating_day_keeps_the_service_plate()
     {
+        // KHANDAQ (redesign v2, C03 chat): the kit's day, 12 medium in ink-2 with no plate; the unread mark the same.
         for (final String name : rows())
         {
             final Document layout = xml(RES + "layout/" + name);
-            assertEquals(name, "center_horizontal", byId(layout, "@+id/message_text_date").getAttribute("android:gravity"));
+            final Element row = byId(layout, "@+id/message_text_date");
+            assertEquals(name, "center_horizontal", row.getAttribute("android:gravity"));
+            assertEquals(name, "@dimen/kq_space_8", row.getAttribute("android:paddingTop"));
             final Element day = byId(layout, "@+id/message_text_date_string");
-            plate(name, day);
-            assertEquals(name, "@style/TextAppearance.KQ.Air.CaptionMedium", day.getAttribute("android:textAppearance"));
+            words(name, day);
             assertEquals(name, "?attr/kqInk2", day.getAttribute("android:textColor"));
             assertEquals(name, "wrap_content", day.getAttribute("android:layout_width"));
             // TalkBack still goes from day to day.
             assertEquals(name, "true", day.getAttribute("android:accessibilityHeading"));
         }
         final Element unread = xml(RES + "layout/air_unread_mark.xml").getDocumentElement();
-        plate("air_unread_mark.xml", unread);
-        assertEquals("?attr/kqInk", unread.getAttribute("android:textColor"));
-        assertEquals("@style/TextAppearance.KQ.Air.CaptionMedium", unread.getAttribute("android:textAppearance"));
+        words("air_unread_mark.xml", unread);
+        assertEquals("?attr/kqInk2", unread.getAttribute("android:textColor"));
         for (final String name : new String[]{"message_list_layout.xml", "group_message_list_layout.xml"})
         {
-            plate(name, byId(xml(RES + "layout/" + name), "@+id/scroll_date_header"));
+            final Element floating = byId(xml(RES + "layout/" + name), "@+id/scroll_date_header");
+            plate(name, floating);
+            assertEquals(name, "@style/TextAppearance.KQ.Air.TimeMedium",
+                         floating.getAttribute("android:textAppearance"));
         }
-        final String theme = bare(body(code(JAVA + "ChatDateSeparatorHelper.java"), "static void applyTheme("));
+        final String helper = code(JAVA + "ChatDateSeparatorHelper.java");
+        final String theme = bare(body(helper, "static void applyTheme("));
         assertTrue(theme.contains(bare("R.color.kq_ink_2")));
         assertTrue(theme.contains(bare("R.drawable.air_bg_service_plate")));
+        final String day = bare(body(helper, "static void applyDayTheme("));
+        assertTrue(day.contains(bare("R.color.kq_ink_2")));
+        assertTrue(day.contains(bare("label.setBackground(null);")));
+        assertTrue(bare(body(helper, "static void bindInlineDateHeader(")).contains(bare("applyDayTheme(dateLabel);")));
+        assertTrue(bare(code(JAVA + "AirFileEntry.java")).contains(
+                bare("ChatDateSeparatorHelper.applyDayTheme(v.dayLabel);")));
+        // The role: the time size at the medium weight, in both faces.
+        for (final String values : new String[]{"values", "values-ar"})
+        {
+            final String type = read(RES + values + "/air_type.xml");
+            final int at = type.indexOf(
+                    "<style name=\"TextAppearance.KQ.Air.TimeMedium\" parent=\"TextAppearance.KQ.Time\">");
+            assertTrue(values, at >= 0);
+            assertTrue(values, type.substring(at, type.indexOf("</style>", at)).contains("_medium</item>"));
+        }
         // The plate: the service colour, the radius of a bubble.
         final String plate = read(RES + "drawable/air_bg_service_plate.xml");
         assertTrue(plate.contains("?attr/kqServicePlate"));
@@ -262,6 +295,18 @@ public class AirTranscriptCompactTest
         assertFalse(read(RES + "values/air_dimens.xml").contains("air_entry_text_start"));
         assertFalse(bare(body(code(JAVA + "AirTranscript.java"), "private static void bindTime(")).contains(
                 "timeColumnWidth"));
+    }
+
+    /** The kit's words of a day: no plate, 4 over them and 2 under them (the row and the run give the rest). */
+    private static void words(final String name, final Element words)
+    {
+        assertEquals(name, "", words.getAttribute("android:background"));
+        assertEquals(name, "", words.getAttribute("android:paddingStart"));
+        assertEquals(name, "", words.getAttribute("android:paddingEnd"));
+        assertEquals(name, "@dimen/kq_space_4", words.getAttribute("android:paddingTop"));
+        assertEquals(name, "@dimen/kq_space_2", words.getAttribute("android:paddingBottom"));
+        assertEquals(name, "@style/TextAppearance.KQ.Air.TimeMedium", words.getAttribute("android:textAppearance"));
+        assertEquals(name, "center", words.getAttribute("android:gravity"));
     }
 
     /** Words on the service plate: 10 at their sides, 4 over and under them. */

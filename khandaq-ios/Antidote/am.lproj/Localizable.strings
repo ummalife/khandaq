@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ቀረጻን ለአፍታ አቁም";
 
 "voice_recording_resume" = "ቀረጻን ቀጥል";
+"voice_recording_lock" = "ቆልፍ";
 
 "voice_recording_slide_hint" = "‹ ይቅር   ⌃ ቆልፍ";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "ዝጋ";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "ካሜራውን ወደ QR ኮድ ያቅኑ";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "የሚላክ ፋይል፦";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "አዎ፣ ቪዲዮ ጀምር";
 
-"group_video_join_decline" = "አይ";
-
 "group_live_video_stream_unknown_peer" = "ያልታወቀ";
 
 "group_live_media_not_connected" = "ቡድኑ አልተገናኘም። ቡድኑ መስመር ላይ እስኪሆን ይጠብቁ፣ ከዚያም እንደገና ይሞክሩ።";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "ድምፅ";
 
 "attachments_empty" = "እዚህ እስካሁን ምንም የለም";
+"chat_gallery_tab_media" = "ፎቶዎች እና ቪዲዮዎች";
+"chat_gallery_tab_voice" = "የድምፅ መልእክቶች";
+"chat_gallery_read_failed" = "አባሪዎቹን ማንበብ አልተቻለም።";
+"chat_gallery_show_in_chat" = "በውይይት ውስጥ አሳይ";
 
 "attachments_not_downloaded" = "ይህ ፋይል ገና አልወረደም።";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "እስካሁን ተወዳጆች የሉም";
 
 "air_empty_no_favorites_body" = "ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።";
+"air_empty_no_online_title" = "ማንም መስመር ላይ የለም";
+"air_empty_no_online_body" = "እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።";
 
 "air_empty_show_all" = "ሁሉንም ውይይቶች አሳይ";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "የዚህ ውይይት ታሪክ ይጽዳ?";
 
 "air_dossier_clear_history_message" = "መልእክቶቹ እና ፋይሎቻቸው የሚወገዱት ከዚህ መሣሪያ ብቻ ነው፤ ሌላው ሰው የራሱን ይዞ ይቆያል።";
+"air_dossier_page_title" = "የእውቂያ መገለጫ";
 
 "air_group_settings" = "የቡድን ቅንብሮች";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "ገቢ ጥሪ";
 
+"air_call_outgoing" = "ወጪ ጥሪ";
+
+"air_calls_empty" = "እስካሁን ጥሪዎች የሉም";
+"air_call_new" = "አዲስ ጥሪ";
+
 "air_call_ended" = "ጥሪው አብቅቷል";
 
 "air_call_line_direct" = "ቀጥተኛ ግንኙነት";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "ከቪዲዮ ጋር";
 
 "air_call_end" = "ጨርስ";
+"air_call_minimize" = "አሳንስ";
+"air_group_video_stop_name" = "የቡድን ቪዲዮ አቁም";
+"air_group_video_next" = "ቀጣይ ቪዲዮ";
 
 "air_call_mic" = "ማይክሮፎን";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "የእርስዎ ID ዝግጁ ነው";
 
 "air_first_id_body" = "የእርስዎን ID መጻፍ ለሚፈልጓቸው ሰዎች ይላኩ፣ ወይም QR ኮዱን ያሳዩዋቸው።";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "አጋራ";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "ለንባብ ብቻ";
 
 "air_forward_files_away" = "ገና በዚህ መሣሪያ ላይ ያልደረሱ ፋይሎችን ማስተላለፍ አይቻልም";
+
+"air_msg_save_to_saved" = "ወደ «የተቀመጡ መልእክቶች» አስቀምጥ";
+
+"air_msg_saved_to_saved" = "ወደ «የተቀመጡ መልእክቶች» ተቀምጧል";
+"air_file_save" = "በስልኩ ላይ አስቀምጥ";
+"air_file_export_title" = "ቅጂ በስልኩ ላይ ይቀመጥ?";
+"air_file_export_message" = "ቅጂው ከKhandaq ውጭ ይቀመጣል፣ አልተመሰጠረም።";
+"air_file_export_action" = "አስቀምጥ";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "የይለፍ ቃልዎን ያስገቡ";

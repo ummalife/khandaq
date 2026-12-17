@@ -177,7 +177,6 @@
     <string name="group_video_join_title">Присъединяване към групово видео?</string>
     <string name="group_video_join_message">Изпращане на видео и аудио на всички в групата?</string>
     <string name="group_video_join_confirm">Да, старт на видео</string>
-    <string name="group_video_join_decline">Не</string>
     <string name="group_peer_unknown">Неизвестен</string>
     <string name="group_file_send_failed">Неуспешно изпращане на файл в групата.</string>
     <string name="group_image_shrink_failed">Изображението не можа да бъде подготвено за изпращане.</string>

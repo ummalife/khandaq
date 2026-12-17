@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, MED-29): the gallery of a chat (docs/CHAT-GALLERY.md section 5; the kit's .mm-grid and
+     its Android tabs). -->
+<resources>
+    <!-- The corners of each day's block of tiles. -->
+    <dimen name="air_gallery_block_radius">@dimen/kq_space_14</dimen>
+</resources>

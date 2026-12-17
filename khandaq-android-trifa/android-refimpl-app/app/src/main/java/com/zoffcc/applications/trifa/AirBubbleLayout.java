@@ -20,6 +20,8 @@ import org.khandaq.messenger.R;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.Arrays;
+
 /**
  * KHANDAQ (01.12.2026, #102): the bubble of a message (design/DESIGN.md, "Bubbles: the conversation on every client"):
  * the column of its name, its private note, its forwarded line, its quote, its picture, its text and its meta, on the
@@ -31,11 +33,14 @@ import androidx.annotation.Nullable;
  * bubble (the plate of a quote, the frame of the meta) is measured again in the width it takes. What stands above a
  * picture keeps the padding, and so does the caption under it ({@link AirEntryMetaLayout}).
  *
- * <p>The corners of a picture: the four may differ, which a round outline cannot clip, so they are cut out of what the
- * bubble draws (task 16, stage 3: the log may stand on a wallpaper, a pattern, a gradient or a photo, which shows in
- * the cut, never the conversation's ground painted over it). A bubble with a picture or a map on its edge draws in a
- * hardware layer of its own, so the cut is made once per content and scrolling moves the layer; on a canvas without
- * one (a software one) the bubble cuts in a saved layer of its own.
+ * <p>A picture or a map (KHANDAQ, redesign v2, 16.12.2026, for dsg-media): it stands {@link #PICTURE_INSET_DP} in from
+ * the sides of its bubble, from its top where nothing stands over it and from its bottom where nothing stands under
+ * it, with corners of {@link #PICTURE_RADIUS_DP} (the bubble's 16 less the inset); the bubble's fill shows around it.
+ * What stands over it or under it keeps the bubble's padding: a picture's frame learns how far in it stands
+ * ({@link AirEntryMetaLayout#setInset}). Until the redesign it filled the bubble from edge to edge and the bubble's own
+ * corners were cut out of it. The corners of the picture are cut out of what the children draw, in a saved layer, so
+ * the bubble's fill shows in the cut; a bubble with a picture or a map draws in a hardware layer of its own, so the cut
+ * is made once per content and scrolling moves the layer.
  *
  * <p>A large emoji has no bubble: while it is marked, the selected fill of its side lies under the emoji alone. Over a
  * bubble that is all picture lies the scrim while it is chosen or lit, and nothing while its menu is open: the scrim
@@ -47,16 +52,23 @@ import androidx.annotation.Nullable;
  */
 public class AirBubbleLayout extends LinearLayout
 {
+    /** The padding of a bubble (redesign v2: the tokens {@code spacing.bubble-inline} and {@code bubble-block}). */
     static final int SIDE_DP = 12;
-    static final int VERTICAL_DP = 8;
-    /** After the author's name; after a note, a forwarded line and a quote. */
-    static final int AFTER_NAME_DP = 2;
+    static final int VERTICAL_DP = 9;
+    /**
+     * After the author's name (KHANDAQ, redesign v2, C06, W1: the kit's .km-author, 4; it was 2); after a note, a
+     * forwarded line and a quote.
+     */
+    static final int AFTER_NAME_DP = 4;
     static final int AFTER_LINE_DP = 4;
     /** The padding of a service line's plate. */
     static final int LINE_SIDE_DP = 10;
     static final int LINE_VERTICAL_DP = 4;
-    /** A bubble with a picture is at least this wide. */
+    /** A bubble with a picture is at least this wide, its inset counted. */
     static final int PICTURE_MIN_DP = 120;
+    /** How far a picture or a map stands in from the edges of its bubble, and the radius of its corners. */
+    static final int PICTURE_INSET_DP = 4;
+    static final int PICTURE_RADIUS_DP = 12;
 
     private static final int NO_LIMIT = 1 << 24;
 
@@ -72,6 +84,8 @@ public class AirBubbleLayout extends LinearLayout
     private final Rect groundBox = new Rect();
     private final Path corners = new Path();
     private final Paint cornerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Rect pictureBox = new Rect();
+    private final float[] pictureRadii = new float[8];
     private boolean cornersShaped;
 
     private Kind kind = Kind.BUBBLE;
@@ -348,6 +362,18 @@ public class AirBubbleLayout extends LinearLayout
         return kind == Kind.EMOJI ? 0 : dp(kind == Kind.LINE ? LINE_VERTICAL_DP : VERTICAL_DP);
     }
 
+    /** How far the picture or the map on the bubble's edge stands in from it; 0 without one. */
+    private int inset()
+    {
+        return cutsCorners() ? dp(PICTURE_INSET_DP) : 0;
+    }
+
+    /** Nothing stands under the picture or the map on the edge: the inset is its bottom. */
+    private boolean endsWithEdge(@Nullable final View last)
+    {
+        return last != null && last == edge && (edge != frame || frame.isMetaOver());
+    }
+
     private void findParts()
     {
         edge = null;
@@ -372,6 +398,11 @@ public class AirBubbleLayout extends LinearLayout
             }
         }
         allPicture = frame != null && edge == frame && shown == 1 && frame.isMetaOver();
+        if (frame != null)
+        {
+            // What stands under a picture keeps the bubble's padding from the bubble's edge.
+            frame.setInset(edge == frame ? inset() : 0);
+        }
         // A picture's corners are cut once per content in a layer of the bubble's own; any other bubble has none.
         final int layer = cutsCorners() ? LAYER_TYPE_HARDWARE : LAYER_TYPE_NONE;
         if (getLayerType() != layer)
@@ -391,7 +422,7 @@ public class AirBubbleLayout extends LinearLayout
     {
         if (above == null)
         {
-            return child == edge ? 0 : vertical();
+            return child == edge ? inset() : vertical();
         }
         final int id = above.getId();
         if (id == R.id.air_entry_author || id == R.id.air_file_author)
@@ -426,12 +457,13 @@ public class AirBubbleLayout extends LinearLayout
         final int mode = MeasureSpec.getMode(widthMeasureSpec);
         final int limit = mode == MeasureSpec.UNSPECIFIED ? NO_LIMIT : MeasureSpec.getSize(widthMeasureSpec);
         final int sides = 2 * side();
+        final int insets = 2 * inset();
         final int count = getChildCount();
         final boolean known = mode == MeasureSpec.EXACTLY || edge != null;
         int width = limit;
         if (mode != MeasureSpec.EXACTLY && edge != null)
         {
-            final int wanted = edge == frame ? frame.pictureWidth(limit) : limit;
+            final int wanted = edge == frame ? frame.pictureWidth(Math.max(0, limit - insets)) + insets : limit;
             width = Math.min(limit, Math.max(wanted, dp(PICTURE_MIN_DP)));
         }
         else if (!known)
@@ -457,7 +489,7 @@ public class AirBubbleLayout extends LinearLayout
             {
                 continue;
             }
-            final int inner = child == edge ? width : Math.max(0, width - sides);
+            final int inner = Math.max(0, width - (child == edge ? insets : sides));
             // What shows the width of the bubble takes it; a name or a note stays as wide as its words.
             final boolean stretched = child == edge || child == frame || child.getId() == R.id.chat_reply_quote_block;
             if (known || (stretched && child.getMeasuredWidth() != inner))
@@ -471,6 +503,10 @@ public class AirBubbleLayout extends LinearLayout
         if (above != null && above != edge)
         {
             height += vertical();
+        }
+        else if (endsWithEdge(above))
+        {
+            height += inset();
         }
         setMeasuredDimension(resolveSize(Math.max(width, getSuggestedMinimumWidth()), widthMeasureSpec),
                              resolveSize(height, heightMeasureSpec));
@@ -491,7 +527,7 @@ public class AirBubbleLayout extends LinearLayout
                 continue;
             }
             y += over(child, above);
-            final int start = child == edge ? 0 : side();
+            final int start = child == edge ? inset() : side();
             final int childWidth = child.getMeasuredWidth();
             final int left = rtl ? width - start - childWidth : start;
             child.layout(left, y, left + childWidth, y + child.getMeasuredHeight());
@@ -544,19 +580,15 @@ public class AirBubbleLayout extends LinearLayout
             return;
         }
         shapeCorners();
-        // In the bubble's hardware layer the cut clears the layer only; on any other canvas (a software one, a layer
-        // not made) it is made in a saved layer of the bubble's bounds, so nothing under the bubble is cleared.
-        final boolean own = canvas.isHardwareAccelerated() && getLayerType() == LAYER_TYPE_HARDWARE;
-        final int saved = own ? -1 : canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
+        // The cut clears what the children drew only, in a saved layer of the bubble's bounds: the bubble's fill,
+        // drawn before them, shows in it. In the bubble's hardware layer this is drawn once per content.
+        final int saved = canvas.saveLayer(0, 0, getWidth(), getHeight(), null);
         super.dispatchDraw(canvas);
         canvas.drawPath(corners, cornerPaint);
-        if (saved >= 0)
-        {
-            canvas.restoreToCount(saved);
-        }
+        canvas.restoreToCount(saved);
     }
 
-    /** What of the four corners lies outside the shape. */
+    /** What of the four corners of the picture or the map lies outside its round. */
     private void shapeCorners()
     {
         if (cornersShaped)
@@ -565,7 +597,40 @@ public class AirBubbleLayout extends LinearLayout
         }
         cornersShaped = true;
         corners.reset();
-        AirBubbleDrawable.addTips(corners, 0f, 0f, getWidth(), getHeight(), ground.radii());
+        edgePictureBox(pictureBox);
+        if (pictureBox.isEmpty())
+        {
+            return;
+        }
+        final float radius = Math.min(dp(PICTURE_RADIUS_DP), Math.min(pictureBox.width(), pictureBox.height()) / 2f);
+        Arrays.fill(pictureRadii, radius);
+        AirBubbleDrawable.addTips(corners, pictureBox.left, pictureBox.top, pictureBox.right, pictureBox.bottom,
+                                  pictureRadii);
+    }
+
+    /** Where the picture of the edge's frame, or the map, stands in the bubble. */
+    private void edgePictureBox(final Rect out)
+    {
+        if (edge == null)
+        {
+            out.setEmpty();
+            return;
+        }
+        if (edge == frame)
+        {
+            frame.pictureBox(out);
+            out.offset(frame.getLeft(), frame.getTop());
+            return;
+        }
+        out.set(edge.getLeft(), edge.getTop(), edge.getRight(), edge.getBottom());
+    }
+
+    /** Where the picture or the map on the bubble's edge stands in it, as last laid out; empty without one. */
+    Rect pictureBox()
+    {
+        final Rect box = new Rect();
+        edgePictureBox(box);
+        return box;
     }
 
     // ---- what the old bubbles gave their views ----

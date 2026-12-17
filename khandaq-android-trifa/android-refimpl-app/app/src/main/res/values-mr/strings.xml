@@ -31,7 +31,6 @@
     <string name="group_video_join_title">गट व्हिडिओमध्ये सामील व्हा?</string>
     <string name="group_video_join_message">या गटातील सर्वांना तुमचे व्हिडिओ आणि ऑडिओ पाठवायचे?</string>
     <string name="group_video_join_confirm">होय, व्हिडिओ सुरू करा</string>
-    <string name="group_video_join_decline">नाही</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>

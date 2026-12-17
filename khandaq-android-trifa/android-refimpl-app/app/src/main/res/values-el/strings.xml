@@ -172,7 +172,6 @@
     <string name="group_video_join_title">Συμμετοχή σε ομαδικό βίντεο;</string>
     <string name="group_video_join_message">Αποστολή βίντεο και ήχου σε όλους στην ομάδα;</string>
     <string name="group_video_join_confirm">Ναι, έναρξη βίντεο</string>
-    <string name="group_video_join_decline">Όχι</string>
     <string name="group_peer_unknown">Άγνωστος</string>
     <string name="group_file_send_failed">Αποτυχία αποστολής αρχείου στην ομάδα.</string>
     <string name="group_image_shrink_failed">Δεν ήταν δυνατή η προετοιμασία της εικόνας για αποστολή.</string>

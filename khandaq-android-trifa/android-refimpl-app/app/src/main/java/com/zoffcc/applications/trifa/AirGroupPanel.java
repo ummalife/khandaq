@@ -4,18 +4,21 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
-import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 
@@ -65,6 +68,15 @@ final class AirGroupPanel
     private final View replyBar;
 
     private Snapshot shown;
+    /** What the tile was last bound to: the group, its title, the key of its photo (null for the initials). */
+    private String tileGroupId = null;
+    private String tileTitle = null;
+    private String tilePhotoKey = null;
+    /**
+     * KHANDAQ (docs/GROUP-PHOTO.md, redesign v2): a change of a group's photo on this device reads the open group
+     * again, whole, off the main thread (GroupMessageListActivity.set_peer_count_header).
+     */
+    private final GroupPhotos.Listener photoListener = this::onGroupPhotoChanged;
     /** KHANDAQ (MSG-13): the bar of the steps of a search holds the place of the field (searchHoldsTheField). */
     private boolean searchHolds = false;
 
@@ -132,6 +144,12 @@ final class AirGroupPanel
         String waitingInviter;
         /** KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): this device left the group, its history kept. */
         boolean left;
+        /**
+         * KHANDAQ (docs/GROUP-PHOTO.md rules 11 and 34): the group's photo for its tile, read with the rest off the
+         * main thread; null for the initials, and always for Khandaq Community, which shows its logo.
+         */
+        @androidx.annotation.Nullable
+        ChatBubbleUiHelper.AvatarMeta photo;
 
         Snapshot(final String groupId, final String title, final GroupMemberCounts counts,
                  final AirGroupModel.ComposeRight right, final AirModel.NetworkState ownNode,
@@ -175,7 +193,7 @@ final class AirGroupPanel
 
         // Both before the activity binds its helpers: the microphone keeps the design's tint between the
         // send arrow's turns, and the reply and edit bar takes the design's colours.
-        micSend.setTag(R.id.air_mic_tint, ContextCompat.getColorStateList(activity, R.color.air_icon_button_tint));
+        micSend.setTag(R.id.air_mic_tint, AirGlyphButton.words(activity, R.color.kq_on_accent));
         if (replyBar != null)
         {
             replyBar.setTag(R.id.air_reply_style, Boolean.TRUE);
@@ -206,6 +224,22 @@ final class AirGroupPanel
         ask.setOnClickListener(v -> askModerator());
         field.addTextChangedListener(fieldWatcher);
         updateCounter();
+        GroupPhotos.addListener(photoListener);
+    }
+
+    /** The activity is going away: nothing of it is told of a group's photo any more. */
+    void stop()
+    {
+        GroupPhotos.removeListener(photoListener);
+    }
+
+    private void onGroupPhotoChanged(final String groupId)
+    {
+        final String open = GroupMessageListActivity.group_id;
+        if (open != null && open.equalsIgnoreCase(groupId) && !activity.isFinishing())
+        {
+            activity.set_peer_count_header();
+        }
     }
 
     /** The header in the design's colours; GroupMessageListActivity.apply_chat_header calls it. */
@@ -404,7 +438,23 @@ final class AirGroupPanel
         final Snapshot snapshot = new Snapshot(groupId, title, counts, right, ownNode, connected);
         snapshot.waitingInviter = waitingInviter(groupId);
         snapshot.left = HelperGroup.is_group_we_left(groupId);
+        snapshot.photo = photoOf(groupId);
         return snapshot;
+    }
+
+    /** The group's photo (GroupPhotos.photo: the database and the store, off the main thread); null when unreadable. */
+    @androidx.annotation.Nullable
+    private static ChatBubbleUiHelper.AvatarMeta photoOf(final String groupId)
+    {
+        try
+        {
+            return GroupPhotos.photo(groupId);
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "photoOf:EE:" + e.getMessage());
+            return null;
+        }
     }
 
     /** KHANDAQ (GRP-10, rule 9.4): the contact the line asks while a join by the group's ID waits ("" for a member). */
@@ -592,7 +642,7 @@ final class AirGroupPanel
         // Two quick questions to toxcore, or one row of the database when it does not know the group.
         final String title = title(groupId, HelperGroup.tox_group_by_groupid__wrapper(groupId));
         setText(name, title);
-        bindTile(groupId, title);
+        bindTile(groupId, title, null);
     }
 
     /** KHANDAQ (task 16, stage 3, part 2): the group's name as the header shows it now; null before the first read. */
@@ -635,7 +685,7 @@ final class AirGroupPanel
         shown = s;
         LAST_SHOWN.put(s.groupId.toLowerCase(Locale.ROOT), s);
         setText(name, s.title);
-        bindTile(s.groupId, s.title);
+        bindTile(s.groupId, s.title, s.photo);
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card of Khandaq Community, while we are in it.
         AirCommunityCard.bind(root, s.groupId, !s.left);
 
@@ -649,7 +699,10 @@ final class AirGroupPanel
         final String header = s.left ? activity.getString(R.string.group_send_left_group)
                                      : nodeOnline ? headerText(activity, s.reach)
                                                   : activity.getString(AirNetworkActivity.titleOf(own));
-        setText(counts, header);
+        // KHANDAQ (redesign v2, group head): who is online now in live, as the list's dot; the rest in ink-2.
+        setText(counts, s.left || !nodeOnline ? header
+                                              : liveCounts(s.reach.header(), membersText(activity, s.reach), header,
+                                                           AirUi.color(activity, R.color.kq_live)));
         final boolean writes = s.right == AirGroupModel.ComposeRight.WRITE;
         // KHANDAQ (UX-1): the group's name stands isolated before our words (docs/NAMES.md §6.2).
         final StringBuilder title = new StringBuilder(NameRules.isolate(s.title));
@@ -726,8 +779,7 @@ final class AirGroupPanel
      */
     static String headerText(final Context context, final AirGroupModel.Reach reach)
     {
-        final String members = context.getResources().getQuantityString(R.plurals.air_group_members_count,
-                                                                         reach.total, reach.total);
+        final String members = membersText(context, reach);
         switch (reach.header())
         {
             case OFFLINE:
@@ -744,6 +796,69 @@ final class AirGroupPanel
             default:
                 return context.getString(R.string.air_group_header_format, members, reach.online);
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): {@link #headerLine} with who is online in live ({@link #liveCounts}), as the chat's
+     * header says it, for Members and the group settings' card; the plain line while our node is not online or the
+     * group was left.
+     */
+    static CharSequence liveHeaderLine(final Context context, final Snapshot s)
+    {
+        final String header = headerLine(context, s);
+        if (s.left || !AirConversationModel.nodeOnline(s.ownNode))
+        {
+            return header;
+        }
+        return liveCounts(s.reach.header(), membersText(context, s.reach), header, AirUi.color(context, R.color.kq_live));
+    }
+
+    static String membersText(final Context context, final AirGroupModel.Reach reach)
+    {
+        return context.getResources().getQuantityString(R.plurals.air_group_members_count, reach.total, reach.total);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, group head): {@code header}, {@link #headerText}'s words of a reach of {@code kind} with
+     * {@code members}, with the members online in {@code live}: all of "52 online" in a public group, the part after
+     * the members in "9 members, 4 online". Nothing is live while no one else is online or the group is not connected,
+     * nor in a language whose words do not begin with the members.
+     */
+    static CharSequence liveCounts(final AirGroupModel.Reach.Header kind, final String members, final String header,
+                                   @ColorInt final int live)
+    {
+        final int start = liveStart(kind, members, header);
+        if (start < 0)
+        {
+            return header;
+        }
+        final SpannableString spanned = new SpannableString(header);
+        spanned.setSpan(new ForegroundColorSpan(live), start, header.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return spanned;
+    }
+
+    /** The comma of a list in the app's languages: Latin, Arabic, Ethiopic, Chinese and Japanese. */
+    private static final String LIST_SEPARATORS = ",\u060c\u1363\u3001\uff0c";
+
+    /** Where the live part of {@code header} begins; -1 when none of it is. */
+    static int liveStart(final AirGroupModel.Reach.Header kind, final String members, final String header)
+    {
+        if (kind == AirGroupModel.Reach.Header.ONLINE)
+        {
+            return header.isEmpty() ? -1 : 0;
+        }
+        if (kind != AirGroupModel.Reach.Header.MEMBERS_ONLINE || members.isEmpty() || !header.startsWith(members))
+        {
+            return -1;
+        }
+        int start = members.length();
+        // The separator after the members: ", " and its forms in the app's languages.
+        while (start < header.length() && (Character.isWhitespace(header.charAt(start))
+                                           || LIST_SEPARATORS.indexOf(header.charAt(start)) >= 0))
+        {
+            start++;
+        }
+        return start < header.length() ? start : -1;
     }
 
     /**
@@ -1029,24 +1144,26 @@ final class AirGroupPanel
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */
     static String statusLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
-        final String presence;
-        if (member.online)
-        {
-            presence = context.getString(R.string.air_reach_live);
-        }
-        else if (member.lastSeenMs > 0L)
-        {
-            presence = AirUi.awayText(context, Math.max(0L, nowMs - member.lastSeenMs) / 1000L);
-        }
-        else
-        {
-            presence = context.getString(R.string.air_group_member_offline);
-        }
+        final String presence = presenceLine(context, member, nowMs);
         if (!AirGroupModel.isKnownRole(member.role))
         {
             return presence;
         }
         return context.getString(R.string.air_group_member_status_format, roleName(context, member.role), presence);
+    }
+
+    /** A member's presence alone: online, how long ago, or offline (the second line of the group dossier's row). */
+    static String presenceLine(final Context context, final AirGroupModel.Member member, final long nowMs)
+    {
+        if (member.online)
+        {
+            return context.getString(R.string.air_reach_live);
+        }
+        if (member.lastSeenMs > 0L)
+        {
+            return AirUi.awayText(context, Math.max(0L, nowMs - member.lastSeenMs) / 1000L);
+        }
+        return context.getString(R.string.air_group_member_offline);
     }
 
     /** The role in words: "founder", "moderator", "member", "observer"; empty when toxcore did not say. */
@@ -1079,14 +1196,38 @@ final class AirGroupPanel
         return text == null ? 0 : text.getBytes(StandardCharsets.UTF_8).length;
     }
 
-    /** The group's picture in the header: its letters on its tone, Khandaq Community's logo for it. */
-    private void bindTile(final String groupId, final String title)
+    /**
+     * The group's picture in the header: its letters on its tone, Khandaq Community's logo for it, or the group's photo
+     * (docs/GROUP-PHOTO.md, redesign v2). Bound again only when the group, its title or its picture changed, so a read
+     * that changed none of them does not reload it.
+     */
+    private void bindTile(final String groupId, final String title,
+                          @androidx.annotation.Nullable final ChatBubbleUiHelper.AvatarMeta photo)
     {
-        tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(groupId));
-        if (KhandaqCommunity.isCommunity(groupId))
+        final boolean community = KhandaqCommunity.isCommunity(groupId);
+        if (!TextUtils.equals(tileGroupId, groupId) || !TextUtils.equals(tileTitle, title)
+            || tile.kind() != AirTileView.Kind.GROUP)
         {
-            tile.showCommunityLogo(); // KHANDAQ (0.2.60)
+            tileGroupId = groupId;
+            tileTitle = title;
+            tilePhotoKey = null;
+            tile.bind(AirTileView.Kind.GROUP, title, AirModel.Tone.index(groupId));
+            if (community)
+            {
+                tile.showCommunityLogo(); // KHANDAQ (0.2.60)
+            }
         }
+        if (community)
+        {
+            return;
+        }
+        final String key = GroupPhotos.photoKey(groupId, photo);
+        if (TextUtils.equals(tilePhotoKey, key))
+        {
+            return;
+        }
+        tilePhotoKey = key;
+        ChatBubbleUiHelper.show_member_photo(tile, key == null ? null : photo);
     }
 
     /** Sets a text only when it differs, so an unchanged read neither lays out nor speaks. */

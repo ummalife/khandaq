@@ -175,6 +175,8 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of the row of the chat opened it: the dossier opens as it
     /// shows.
     fileprivate var openDossierOnAppear = false
+    /// KHANDAQ (redesign v2, C07): New call of the Calls tab places an audio call once the conversation is shown.
+    fileprivate var startsAudioCallOnAppear = false
     fileprivate var searchButton: UIBarButtonItem!
     fileprivate var filesButton: UIBarButtonItem?
     /// The entries of the tray, oldest first, by the id of each message's first row.
@@ -775,6 +777,10 @@ class ChatPrivateController: PortraitChatController {
             openDossierOnAppear = false
             openDossier()
         }
+        if startsAudioCallOnAppear {
+            startsAudioCallOnAppear = false
+            audioCallButtonPressed()
+        }
 
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
@@ -783,6 +789,8 @@ class ChatPrivateController: PortraitChatController {
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
 
         isConversationOnScreen = true
+        // KHANDAQ (redesign v2, MED-29): a voice note started away (the chat's gallery) starts no chain here.
+        playNext?.shown()
         reportSeenIfVisible()
         absenceMark.backIfShown()
         sharedMediaHanded()
@@ -827,7 +835,14 @@ class ChatPrivateController: PortraitChatController {
 
         // KHANDAQ (Figma): the search jump takes priority over the first-unread jump.
         unreadBand.takeJump()
-        scrollToMessageAndLight(messageId)
+        // KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 7): Show in chat of the chat's gallery
+        // comes this way too, back to a conversation that may have a search open: it closes, and the whole log
+        // shows. A message the log no longer holds (it went meanwhile) says so, as a quote does; one the tray
+        // holds is left alone.
+        _ = closeMessageSearch()
+        if !scrollToMessageAndLight(messageId), !trayHiddenIds.contains(messageId) {
+            AirToast.show(String(localized: "chat_reply_target_missing"), in: view, above: replyController.previewView)
+        }
     }
 
     /// KHANDAQ (#64; task 19 B, the jump buttons and the open at a mark): brings the row that shows `messageId` to the
@@ -876,6 +891,9 @@ class ChatPrivateController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    // The animated scroll goes by the estimated heights of the rows it has not laid out yet: far
+                    // off, it lands short of the row. It is put in the middle again, now with the rows measured.
+                    AirLogJump.settle(tableView, on: indexPath)
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)
                     }
@@ -1030,6 +1048,22 @@ extension ChatPrivateController {
 
     @objc func audioCallButtonPressed() {
         requestCall(video: false)
+    }
+
+    /// KHANDAQ (redesign v2, C07, as Android's MessageListActivity.EXTRA_START_CALL): New call of the Calls tab. The
+    /// conversation places an audio call as its own call button does (the permissions, the question for someone
+    /// offline), once: at once while it is on the screen, else as it comes on it; never for Saved Messages.
+    func startAudioCallWhenShown() {
+        guard !chat.isSavedMessages, friend != nil else {
+            return
+        }
+        if isConversationOnScreen {
+            startsAudioCallOnAppear = false
+            audioCallButtonPressed()
+        }
+        else {
+            startsAudioCallOnAppear = true
+        }
     }
     
     @objc func videoCallButtonPressed() {
@@ -1356,6 +1390,9 @@ extension ChatPrivateController {
                 }
             case .forward:
                 MessageForwarder.presentForwardPicker(forAlbum: album, from: self, sourceView: cell)
+            case .saveToSaved:
+                // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.3): the whole album with its caption.
+                MessageForwarder.saveToSaved([.album(album)], from: self)
             case .delete:
                 let rows = album.allRows
                 // One entry: it is asked about as one message.
@@ -2121,14 +2158,13 @@ extension ChatPrivateController: UIScrollViewDelegate {
         // KHANDAQ (task 19 B): a look at what is seen once the log stands still for a moment.
         badgeJumps?.scheduleSeenCheck()
 
-        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height) {
+        // The window only grows, as in a group: capped at the messages there are now, it shrank when a message went
+        // before the log heard of it, and the deletion then took one row more off it.
+        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height),
+           visibleMessages < messages.count {
             let previous = visibleMessages
 
-            visibleMessages = visibleMessages + Constants.MessagesPortionSize
-
-            if visibleMessages > messages.count {
-                visibleMessages = messages.count
-            }
+            visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, messages.count)
 
             if visibleMessages != previous {
                 // KHANDAQ (overlap fix): never reloadData synchronously from a scroll callback —
@@ -2237,6 +2273,26 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         // KHANDAQ (inbox #153): a photo or a video goes with the caption under it.
         MessageForwarder.presentForwardPicker(for: message, caption: pictureCaption(of: message),
                                               line: lineLog.line(of: message), from: self, sourceView: cell)
+    }
+
+    /// KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2, section 2.2): Save to Saved Messages of the menu: the
+    /// message as Forward takes it (a photo or a video with the caption under it, a file with its line), kept at once.
+    func saveToSavedPressed(_ cell: ChatMovableDateCell) {
+        guard let message = drawnEntry(of: cell)?.message else {
+            return
+        }
+        MessageForwarder.saveToSaved([MessageForwarder.picked(message, caption: pictureCaption(of: message),
+                                                              line: lineLog.line(of: message))], from: self)
+    }
+
+    /// KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3, section 2.2): Save to phone of the photo or the video of
+    /// `cell`: asked first, then into the gallery as Save all does.
+    func saveToPhonePressed(_ cell: ChatMovableDateCell) {
+        guard let message = drawnEntry(of: cell)?.message, !message.isInvalidated,
+              let path = message.messageFile?.filePath() else {
+            return
+        }
+        MediaAlbumActions.presentSaveToPhone(path: path, from: self, sourceView: cell)
     }
 
     // KHANDAQ (#G5): pin the message for this chat and show the tap-to-jump banner atop the chat.
@@ -2536,7 +2592,7 @@ private extension ChatPrivateController {
         tableView.scrollIndicatorInsets.top = 10.0
         tableView.scrollsToTop = false
         tableView.allowsSelection = false
-        tableView.estimatedRowHeight = 44.0
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         // KHANDAQ (owner, 01.12.2026, bubbles): the log stands on the ground the bubbles are told by; the bars around it
         // keep the surface of the screen. KHANDAQ (task 16, part 3): that ground is `chat-ground`, the theme's or the
         // person's Chat background (Air's is `bg`). KHANDAQ (task 16, stage 3): the wallpaper under the log draws it
@@ -2696,6 +2752,10 @@ extension ChatPrivateController {
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 2.1): Forward only for a file that is here.
         facts.isFile = message.messageFile != nil
         facts.isHere = ChatMessageMenu.isHere(message)
+        // KHANDAQ (17.12.2026, docs/MESSAGE-MENU.md version 3): a photo or a video that is here goes to the phone.
+        facts.isPicture = ChatMessageMenu.isPicture(message)
+        // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): no Save to Saved Messages where the message is kept.
+        facts.inSavedMessages = chat.isSavedMessages
         // KHANDAQ (media albums, DESIGN-media-albums.md 1.4): the menu of an album acts on all of it.
         let album = cell is ChatAlbumCell ? album(anchoredAt: message) : nil
         let tiles = (cell as? ChatAlbumCell)?.gridView.tiles.filter { !$0.isHidden }.map { $0.model } ?? []
@@ -2739,6 +2799,10 @@ extension ChatPrivateController {
                     }
                 case .forward:
                     self.chatMovableDateCellForwardPressed(cell)
+                case .saveToSaved:
+                    self.saveToSavedPressed(cell)
+                case .saveToPhone:
+                    self.saveToPhonePressed(cell)
                 case .delete:
                     self.chatMovableDateCellDeletePressed(cell)
                 case .report:
@@ -2812,7 +2876,7 @@ private extension ChatPrivateController {
 
     func createFloatingDateView() {
         // KHANDAQ (owner, 01.12.2026, bubbles): the plate of a day in the log.
-        floatingDateView = AirServicePlateView()
+        floatingDateView = AirServicePlateView.day()
         floatingDateView.alpha = 0.0
         view.addSubview(floatingDateView)
     }
@@ -3439,6 +3503,9 @@ private extension ChatPrivateController {
             titleView.opensDossier = false
             if chat.isSavedMessages {
                 titleView.configure(name: String(localized: "saved_messages_title"), style: .saved, photo: nil)
+                // KHANDAQ (redesign v2, C09; Android 73e5da23e): no presence here; the line under the name says where
+                // they are kept, in the words of their row in the list.
+                titleView.presence = String(localized: "air_hint_saved")
                 setBarItem(audioButton, enabled: false)
                 setBarItem(videoButton, enabled: false)
                 chatInputView.cameraButtonEnabled = true
@@ -5361,6 +5428,9 @@ extension ChatPrivateController {
         // KHANDAQ (02.12.2026, inbox #104): the dossier stands over the whole log, another screen over the
         // conversation.
         absenceMark.coverChanged()
+        // KHANDAQ (redesign v2, C08 `contact`): the kit's contact profile, a page over the conversation that takes the
+        // chat's bar while it stands (AirDossierView.takeBar); closing gives the bar back.
+        dossier.takeBar(of: navigationItem)
         dossier.open()
         titleView.setExpanded(true, animated: true)
     }
@@ -5541,6 +5611,14 @@ extension ChatPrivateController {
         dossier.onClose = { [weak self] in
             self?.closeDossier()
         }
+        // KHANDAQ (redesign v2, C08 `contact`): Call and Video call on the page are the header's own calls, with their
+        // permission and offline paths.
+        dossier.onCall = { [weak self] in
+            self?.audioCallButtonPressed()
+        }
+        dossier.onVideoCall = { [weak self] in
+            self?.videoCallButtonPressed()
+        }
         // KHANDAQ (mute for a time, 30.11.2026): the row Notifications opens the items of "Mute notifications".
         dossier.notifyRow.menuProvider = { [weak self] in
             guard let self = self, !self.chat.isInvalidated else {
@@ -5701,21 +5779,28 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
-                                      message: String(localized: "air_dossier_block_message"),
-                                      preferredStyle: .actionSheet)
-        // From below with its Cancel on a phone (TF 143033); on an iPad from the bottom edge of the screen (inbox #51).
-        AirConfirm.place(sheet, at: view)
-        sheet.addAction(UIAlertAction(title: String(localized: "air_dossier_block"), style: .destructive) { [weak self] _ in
+        // KHANDAQ (redesign v2, C08 `block`, COORDINATION 12): the kit's confirmation card from below: the person's face,
+        // the question with the name, what follows, Block filled in red with the ban sign, Cancel apart, and where the
+        // blocked keys are kept as the note under the card. The block itself is as before.
+        let model = dossierContent(for: friend)
+        let side = AirConfirm.faceSide
+        let face = AirTileView(side: side, initialsFont: KQFont.font(.display), cornerRadius: side * KQRatio.avatarCorner)
+        face.configure(style: model.tile, photo: model.photo)
+        face.accessibilityIdentifier = "air.confirm.face"
+        let card = AirConfirm.card(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
+                                   message: String(localized: "air_dossier_block_message"),
+                                   verb: String(localized: "air_dossier_block"),
+                                   verbIcon: "ban",
+                                   face: face,
+                                   note: String(localized: "air_blocked_section_note")) { [weak self] in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return
             }
             AirLocalStore.shared.block(publicKey: friend.publicKey)
             self.prepareForContactRemoval()
             self.delegate?.chatPrivateControllerRemoveContact(self, friend: friend)
-        })
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        present(sheet, animated: true, completion: nil)
+        }
+        present(card, animated: true, completion: nil)
     }
 
     /// The conversation stops reading Realm before the coordinator removes the contact and the chat:
@@ -6082,9 +6167,11 @@ private extension ChatPrivateController {
             return
         }
         let hasPush = submanagerChats?.canWake(friend) ?? false
+        // KHANDAQ (redesign v2, C07): the person's tile on the waiting screen, their photo or their initials in their tone.
         let waiting = AirCallWaitingController(name: personName(friend),
                                                shortName: AirTranscript.shortName(personName(friend)),
-                                               hasPush: hasPush)
+                                               hasPush: hasPush,
+                                               person: AirCallPerson(name: personName(friend), friend: friend))
         waiting.onCancel = { [weak self] in
             self?.stopCallWaiting(dismiss: true)
         }

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">اپنی ویڈیو اور آڈیو اس گروپ میں سب کو بھیجیں؟</string>
     <string name="group_video_join_confirm">ہاں، ویڈیو شروع کریں</string>
     <string name="group_video_join_failed">گروپ ویڈیو شروع نہیں ہو سکی</string>
-    <string name="group_video_join_decline">نہیں</string>
     <string name="call_start_failed">کال شروع نہیں ہو سکی۔</string>
     <string name="call_log_failed">کال ناکام ہو گئی</string>
     <string name="add_group_activity_add">گروپ بنائیں</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">رپورٹ کریں</string>
     <string name="delete_for_me">میرے لیے حذف کریں</string>
     <string name="delete_for_everyone">سب کے لیے حذف کریں</string>
+    <string name="air_delete_message_question">یہ پیغام حذف کریں؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d پیغام حذف کریں؟</item>
+        <item quantity="other">%1$d پیغامات حذف کریں؟</item>
+    </plurals>
     <string name="MainActivity_button_ok">ٹھیک ہے</string>
     <string name="MainActivity_error_starting_email_app">ای میل ایپ شروع کرنے میں خرابی</string>
     <string name="MainActivity_no_email_app_found">کوئی ای میل ایپ نہیں ملی</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">صوتی پیغام بھیجیں</string>
     <string name="voice_recording_pause">ریکارڈنگ روکیں</string>
     <string name="voice_recording_resume">ریکارڈنگ جاری رکھیں</string>
+    <string name="voice_recording_lock">لاک کریں</string>
     <string name="voice_recording_too_short">بہت مختصر۔ زیادہ دیر دبائے رکھیں، یا ہاتھ لگائے بغیر ریکارڈ کرنے کے لیے اوپر سلائیڈ کریں۔</string>
     <string name="message_list_open_friend_profile">رابطے کا پروفائل کھولیں</string>
     <string name="group_open_group_info">گروپ کی معلومات کھولیں</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">ویڈیو</string>
     <string name="media_label_audio">آڈیو</string>
     <string name="chat_ft_generic_file">فائل</string>
-    <string name="attach_option_title">منسلک کریں</string>
     <string name="attach_option_gallery">گیلری</string>
     <string name="attach_chip_camera">کیمرہ</string>
     <string name="attach_chip_video">ویڈیو</string>

@@ -21,10 +21,16 @@ final class AirCallStage
     static final float SELF_ENLARGE = 2.2f;
     /** R6: a release lands where the picture's centre would be after this long at the speed it left with. */
     static final float SNAP_PROJECTION_S = 0.15f;
-    /** R9: the person's tile of an audio call on a phone, and from a tablet's width on. */
-    static final int AVATAR_PHONE_DP = 112;
-    static final int AVATAR_LARGE_DP = 128;
-    static final int LARGE_SCREEN_DP = 600;
+    /**
+     * R9, C07 (redesign v2, the kit's .km-portrait): the person's tile of an audio call takes 48 % of the stage's
+     * width up to 190 dp, the tokens {@code kq_ratio_call_portrait} and {@code kq_size_call_portrait}, held here so the
+     * rule stays pure, and to the tokens by AirCallStageTest; with large text 36 % up to 138, so the words keep their
+     * room. Its corners take {@code kq_ratio_call_portrait_corner} (AirCallStageController.sizePersonTile).
+     */
+    static final float AVATAR_WIDTH_SHARE = 0.48f;
+    static final int AVATAR_MAX_DP = 190;
+    static final float AVATAR_LARGE_TEXT_SHARE = 0.36f;
+    static final int AVATAR_LARGE_TEXT_MAX_DP = 138;
     /** R11: in a short window the tile gives way to the room the middle leaves, and under this it stays out. */
     static final int AVATAR_MIN_DP = 64;
     /** R7: four columns of 96 at most, so the circles do not drift apart on a tablet. */
@@ -497,10 +503,12 @@ final class AirCallStage
         return new long[]{0, Math.max(1, callVideoBitRate)};
     }
 
-    /** R9: the tile of an audio call, dp. */
-    static int avatarDp(final int smallestScreenWidthDp)
+    /** R9, C07: the tile of an audio call, dp, of the stage's width in dp; smaller with large text. */
+    static int avatarDp(final float stageWidthDp, final boolean largeText)
     {
-        return smallestScreenWidthDp >= LARGE_SCREEN_DP ? AVATAR_LARGE_DP : AVATAR_PHONE_DP;
+        final float share = largeText ? AVATAR_LARGE_TEXT_SHARE : AVATAR_WIDTH_SHARE;
+        final int most = largeText ? AVATAR_LARGE_TEXT_MAX_DP : AVATAR_MAX_DP;
+        return Math.max(0, Math.min(most, Math.round(stageWidthDp * share)));
     }
 
     /**
@@ -524,6 +532,39 @@ final class AirCallStage
             return size;
         }
         return Math.max(minSize, size * room / wordsWidth);
+    }
+
+    /**
+     * C07 (redesign v2, the kit's large text): the controls of a call stand in two columns, each circle at the tap size
+     * with its words beside it, when the words of one of them, at the smallest R7 lets them take, still do not fit the
+     * column they have in one row. A ringing call keeps its row of three, whose circles stay large to answer.
+     *
+     * @param widestWords the widest words of the shown controls at their own size, px
+     * @param minShare    R7's smallest share of a label's size
+     * @param columnRoom  the room of the words in one column of the row as one row, px
+     */
+    static boolean controlsInTwoRows(final boolean ringing, final float widestWords, final float minShare,
+                                     final float columnRoom)
+    {
+        return !ringing && (widestWords > 0f) && (columnRoom > 0f) && (widestWords * minShare > columnRoom);
+    }
+
+    /**
+     * C07 (redesign v2, the kit's .km-video): with a picture on the stage the big picture is a card, the room between
+     * the top bar and the row (the head zone, inside the safe edges) {@code inset} in from its sides, {left, top,
+     * right, bottom}; none (null) with the person in the middle, in picture in picture (the picture fills the window)
+     * or where the zone leaves no room.
+     */
+    static int[] videoCard(final boolean personInMiddle, final boolean pictureInPicture, final int zoneLeft,
+                           final int zoneTop, final int zoneRight, final int zoneBottom, final int inset)
+    {
+        if (personInMiddle || pictureInPicture)
+        {
+            return null;
+        }
+        final int left = zoneLeft + inset;
+        final int right = zoneRight - inset;
+        return ((right > left) && (zoneBottom > zoneTop)) ? new int[]{left, zoneTop, right, zoneBottom} : null;
     }
 
     /** R6: which picture is big. A tap swaps them, another one swaps them back; the corner stays. */

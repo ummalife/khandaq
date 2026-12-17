@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">متوقف</string>
     <string name="air_call_flip">تبديل</string>
     <string name="air_call_flip_camera">تبديل الكاميرا</string>
+    <string name="air_call_minimize">تصغير</string>
+    <string name="air_call_in_call">في المكالمة</string>
+    <string name="air_call_return">العودة</string>
+    <string name="air_call_duration">المدة %1$s</string>
+    <string name="air_call_back_to_chat">العودة إلى المحادثة</string>
     <string name="air_call_camera">الكاميرا</string>
     <string name="air_call_camera_on">مفعّلة</string>
     <string name="air_call_camera_off">متوقفة</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">اتصال مباشر</string>
     <string name="air_call_line_relay">عبر مُرحِّل</string>
     <string name="air_call_line_none">لا اتصال الآن</string>
+    <string name="air_call_outgoing">مكالمة صادرة</string>
+    <string name="air_calls_empty">لا توجد مكالمات بعد</string>
+    <string name="air_call_new">مكالمة جديدة</string>
+    <string name="air_group_video_stop_name">إيقاف فيديو المجموعة</string>
+    <string name="air_group_video_next">الفيديو التالي</string>
+    <string name="air_group_video_quality">جودة الفيديو</string>
+    <string name="air_group_video_quality_high">عالية</string>
+    <string name="air_group_video_quality_low">منخفضة</string>
+    <string name="air_conference_volume">مستوى الصوت</string>
 </resources>

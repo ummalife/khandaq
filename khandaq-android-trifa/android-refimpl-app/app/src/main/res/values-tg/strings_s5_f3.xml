@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Захира шуд</string>
     <string name="air_gs_not_here">Ин дастгоҳ ҳоло дар гурӯҳ нест, бинобар ин танзимоти онро дар ин ҷо иваз кардан мумкин нест.</string>
     <string name="air_gs_history_title">Таърих барои аъзоёни нав</string>
-    <string name="air_gs_history_visible">Намоён</string>
-    <string name="air_gs_history_hidden">Пинҳон</string>
     <string name="air_gs_history_visible_note">Аъзоёни нав аз аъзое, ки дар шабака аст, то %1$d паёми %2$d рӯзи охирро мегиранд.</string>
     <string name="air_gs_history_hidden_note_public">Аъзоёни нав танҳо паёмҳои тақрибан 2 соати охирро мегиранд.</string>
     <string name="air_gs_history_hidden_note_private">Аъзоёни нав паёмҳои пешинаро намегиранд.</string>

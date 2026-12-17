@@ -35,8 +35,6 @@
     <string name="air_gs_saved">सेव हो गया</string>
     <string name="air_gs_not_here">यह डिवाइस अभी ग्रुप में नहीं है, इसलिए यहाँ इसकी सेटिंग्स नहीं बदल सकतीं।</string>
     <string name="air_gs_history_title">नए सदस्यों के लिए हिस्ट्री</string>
-    <string name="air_gs_history_visible">दिखती है</string>
-    <string name="air_gs_history_hidden">छिपी है</string>
     <string name="air_gs_history_visible_note">नए सदस्यों को किसी ऑनलाइन सदस्य से पिछले %2$d दिनों के ज़्यादा से ज़्यादा %1$d मैसेज मिलते हैं।</string>
     <string name="air_gs_history_hidden_note_public">नए सदस्यों को सिर्फ़ पिछले लगभग 2 घंटों के मैसेज मिलते हैं।</string>
     <string name="air_gs_history_hidden_note_private">नए सदस्यों को पहले के मैसेज नहीं मिलते।</string>

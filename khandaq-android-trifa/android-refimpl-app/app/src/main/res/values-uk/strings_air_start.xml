@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Крок %1$d з %2$d</string>
     <string name="air_first_name_title">Як до вас звертатися</string>
+    <string name="air_first_new_profile">Новий профіль</string>
     <string name="air_first_name_body">Це ім’я бачитимуть лише люди, яких ви додасте.</string>
     <string name="air_first_name_placeholder">Ім’я</string>
     <string name="air_first_name_first">Спершу введіть ім’я.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Профіль не створено. Спробуйте ще раз.</string>
     <string name="air_first_id_title">Ваш ID готовий</string>
     <string name="air_first_id_body">Надішліть свій ID людям, яким хочете писати, або покажіть їм QR-код.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Вставте надіслане вам посилання: воно відкриється, щойно ви ввійдете.</string>
     <string name="air_first_share">Поділитися</string>
     <string name="air_first_add_person">Додати першу людину</string>
     <string name="air_field_show_password">Показати пароль</string>

@@ -14,7 +14,8 @@ import UIKit
 /// In place of the field when you may not write: why, and whom to ask; an observer, who cannot ask
 /// inside the group, gets a line saying so instead of the button. The bar is as tall as its text up to
 /// `screenShare` of the conversation under the header (ChatGroupController); past that, at the largest
-/// text sizes, the text scrolls inside it and the log keeps its room.
+/// text sizes, the text scrolls inside it and the log keeps its room. KHANDAQ (redesign v2, C06): it stands on the
+/// composer's surface with no rule over it, as the kit draws no rule over the composer (Android 900a682da).
 final class AirGroupReadOnlyBar: UIView {
     /// The most of the conversation under the header the bar takes. At AX5 the two lines of an observer
     /// had left the log 5 points in Russian; held to this share, the log keeps a third of the screen.
@@ -26,7 +27,6 @@ final class AirGroupReadOnlyBar: UIView {
     private let textLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     private let noteLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     private let askButton = AirButton(style: .normal, title: "")
-    private let rule = UIView()
     /// Holds the text and the button: as tall as they are, until the share of the screen stops it.
     private let scroller = UIScrollView()
     /// Set when the text changes or the bar comes back; the next layout that finds the text taller than
@@ -54,7 +54,6 @@ final class AirGroupReadOnlyBar: UIView {
         noteLabel.isHidden = true
         askButton.accessibilityIdentifier = "air.group.readOnly.ask"
         askButton.addTarget(self, action: #selector(askTapped), for: .touchUpInside)
-        rule.backgroundColor = KQColor.line
         scroller.contentInsetAdjustmentBehavior = .never
         scroller.showsHorizontalScrollIndicator = false
 
@@ -70,12 +69,7 @@ final class AirGroupReadOnlyBar: UIView {
         column.spacing = KQSpace.x10
         addSubview(scroller)
         scroller.addSubview(column)
-        addSubview(rule)
 
-        rule.snp.makeConstraints {
-            $0.leading.trailing.top.equalToSuperview()
-            $0.height.equalTo(KQStroke.hairline)
-        }
         scroller.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
@@ -144,7 +138,10 @@ final class AirGroupReadOnlyBar: UIView {
 // MARK: - Member row
 
 /// A member of the group dossier: the tile with a dot while online, the name, the role and when this
-/// phone last saw them. The whole row opens the member's actions; so does a long press.
+/// phone last saw them. The whole row opens the member's actions; so does a long press. KHANDAQ (redesign v2, C06): the
+/// kit's member row (.km-person): the tile of a row (44) 14 in, the name of a person, the presence alone under it (online
+/// in the live colour) and the role at the end; at the accessibility text sizes the role goes under the name. VoiceOver
+/// hears the name and the whole status line, as before.
 final class AirGroupMemberRow: UIControl {
     var onLongPress: (() -> Void)?
 
@@ -154,12 +151,17 @@ final class AirGroupMemberRow: UIControl {
     let opens: Bool
     /// KHANDAQ (inbox #81): the photo of the contact the member is known as, the tile shows it (AirMemberPhotos).
     private(set) var photo: UIImage?
-    private let tile = AirTileView(side: KQSize.tilePhone)
+    private let tile = AirTileView(side: KQSize.tileRow)
     private let dot = UIView()
-    private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 2)
-    private let statusLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
+    private let nameLabel = AirKit.label(use: .personName, lines: 2)
+    private let statusLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
+    private let roleLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2, lines: 1)
+    private let texts = UIStackView()
+    private let line = UIStackView()
 
-    init(member: AirGroupMember, status: String, opens: Bool, photo: UIImage? = nil) {
+    /// `status`: what VoiceOver hears after the name (the role and the presence, AirGroupRoster.statusLine);
+    /// `presence`: the second line (AirGroupRoster.presenceLine), the status where none is given.
+    init(member: AirGroupMember, status: String, presence: String? = nil, opens: Bool, photo: UIImage? = nil) {
         self.member = member
         self.opens = opens
         self.photo = photo
@@ -173,23 +175,30 @@ final class AirGroupMemberRow: UIControl {
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
         dot.layer.borderWidth = 2 * KQStroke.hairline
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
-        show(member, status: status, after: nil, photoBefore: nil)
+        roleLabel.accessibilityIdentifier = "air.group.member.role"
+        roleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        roleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        show(member, status: status, presence: presence, after: nil, photoBefore: nil)
 
-        let texts = AirKit.column([nameLabel, statusLabel], spacing: KQSpace.x2)
-        let row = UIStackView(arrangedSubviews: [tile, texts])
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = KQSpace.x12
-        row.isUserInteractionEnabled = false
-        addSubview(row)
+        texts.axis = .vertical
+        texts.spacing = KQSpace.x2
+        texts.addArrangedSubview(nameLabel)
+        texts.addArrangedSubview(statusLabel)
+        line.addArrangedSubview(tile)
+        line.addArrangedSubview(texts)
+        line.axis = .horizontal
+        line.alignment = .center
+        line.spacing = KQSpace.x12
+        line.isUserInteractionEnabled = false
+        addSubview(line)
         addSubview(dot)
 
-        row.snp.makeConstraints {
+        line.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileRow)
         }
         dot.snp.makeConstraints {
             $0.size.equalTo(KQSize.dot + 2 * KQStroke.hairline)
@@ -200,6 +209,7 @@ final class AirGroupMemberRow: UIControl {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
         }
         applyDotBorder()
+        arrange()
 
         if opens {
             accessibilityHint = String(localized: "air_group_member_hint")
@@ -220,21 +230,38 @@ final class AirGroupMemberRow: UIControl {
 
     /// KHANDAQ (inbox #52, 29.11.2026): the member's new name, role or presence in the row they have; an update of the
     /// members changes what the rows say, not the rows.
-    func update(member: AirGroupMember, status: String, photo: UIImage? = nil) {
+    func update(member: AirGroupMember, status: String, presence: String? = nil, photo: UIImage? = nil) {
         let previous = self.member
         let photoBefore = self.photo
         self.member = member
         self.photo = photo
-        show(member, status: status, after: previous, photoBefore: photoBefore)
+        show(member, status: status, presence: presence, after: previous, photoBefore: photoBefore)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         applyDotBorder()
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            arrange()
+        }
+    }
+
+    /// The role at the end of the row; at the accessibility text sizes under the name, where beside it the name would
+    /// break in the middle of a word.
+    private func arrange() {
+        let under = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        roleLabel.removeFromSuperview()
+        if under {
+            texts.insertArrangedSubview(roleLabel, at: 1)
+        }
+        else {
+            line.addArrangedSubview(roleLabel)
+        }
     }
 
     /// What the row says of `member`; of what it said of `previous`, only what changed is set again.
-    private func show(_ member: AirGroupMember, status: String, after previous: AirGroupMember?, photoBefore: UIImage?) {
+    private func show(_ member: AirGroupMember, status: String, presence: String?, after previous: AirGroupMember?,
+                      photoBefore: UIImage?) {
         if previous?.name != member.name || previous?.toneKey != member.toneKey || photoBefore !== photo {
             tile.configure(style: member.isSelf
                                ? .me(initials: AirInitials.from(member.name))
@@ -248,9 +275,16 @@ final class AirGroupMemberRow: UIControl {
         if nameLabel.text != name {
             nameLabel.text = name
         }
-        if statusLabel.text != status {
-            statusLabel.text = status
+        let second = presence ?? status
+        if statusLabel.text != second {
+            statusLabel.text = second
         }
+        statusLabel.textColor = member.isOnline && presence != nil ? KQColor.live : KQColor.ink2
+        let role = member.role.groupLocalizedName
+        if roleLabel.text != role {
+            roleLabel.text = role
+        }
+        roleLabel.isHidden = presence == nil
         accessibilityLabel = name
         accessibilityValue = status
     }
@@ -270,14 +304,17 @@ final class AirGroupMemberRow: UIControl {
 // MARK: - Invitation row
 
 /// A contact on an invitation list: the tile, the name, a note (already in the group, or the invitation
-/// waits until they are online), and a round mark that fills when chosen.
+/// waits until they are online), and a round mark that fills when chosen. KHANDAQ (redesign v2, C06): the kit's invite
+/// row: the tile of a row (44) 14 in, the name of a person, under it the note or "online" in the live colour, at the end
+/// a round check in the action colour when chosen and a ring when not; a member of the group has the group's glyph there
+/// in the second ink, no check, and the name in the second ink.
 final class AirInviteRow: UIControl {
     let candidate: AirInviteCandidate
-    private let tile = AirTileView(side: KQSize.tilePhone)
-    private let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 2)
-    private let noteLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
-    private let mark = UIView()
-    private let check = UIImageView(image: AirIcon.image("check"))
+    private let tile = AirTileView(side: KQSize.tileRow)
+    private let nameLabel = AirKit.label(use: .personName, lines: 2)
+    private let noteLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
+    private let mark = AirRoundMark()
+    private let memberGlyph = UIImageView(image: AirIcon.image("users"))
 
     init(candidate: AirInviteCandidate) {
         self.candidate = candidate
@@ -289,18 +326,18 @@ final class AirInviteRow: UIControl {
 
         tile.configure(style: .person(initials: AirInitials.from(candidate.name), tone: AirTone.index(for: candidate.publicKey)), photo: nil)
         nameLabel.text = candidate.name
-        let note = AirInviteList.note(for: candidate) ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
+        let reason = AirInviteList.note(for: candidate)
+        let note = reason ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
         noteLabel.text = note
         noteLabel.isHidden = (note ?? "").isEmpty
-        mark.layer.cornerRadius = KQSize.icon / 2
-        mark.layer.borderWidth = KQStroke.strong
-        mark.isUserInteractionEnabled = false
-        check.tintColor = KQColor.onInk
-        check.contentMode = .scaleAspectFit
-        mark.addSubview(check)
+        noteLabel.textColor = reason == nil && candidate.isOnline ? KQColor.live : KQColor.ink2
+        memberGlyph.tintColor = KQColor.ink2
+        memberGlyph.contentMode = .scaleAspectFit
+        memberGlyph.isAccessibilityElement = false
+        memberGlyph.accessibilityIdentifier = "air.invite.contact.member"
 
         let texts = AirKit.column([nameLabel, noteLabel], spacing: KQSpace.x2)
-        let row = UIStackView(arrangedSubviews: [tile, texts, mark])
+        let row = UIStackView(arrangedSubviews: [tile, texts, mark, memberGlyph])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = KQSpace.x12
@@ -309,17 +346,16 @@ final class AirInviteRow: UIControl {
 
         row.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileRow)
         }
         mark.snp.makeConstraints {
             $0.size.equalTo(KQSize.icon)
         }
-        check.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.size.equalTo(KQSize.iconSmall)
+        memberGlyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
         }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
@@ -352,10 +388,9 @@ final class AirInviteRow: UIControl {
     private func apply() {
         let enabled = candidate.canInvite
         mark.isHidden = !enabled
-        mark.backgroundColor = isSelected ? KQColor.ink : .clear
-        mark.layer.borderColor = airCGColor(isSelected ? KQColor.ink : KQColor.lineStrong)
-        check.isHidden = !isSelected
-        nameLabel.textColor = enabled ? KQColor.ink : KQColor.ink3
+        memberGlyph.isHidden = enabled
+        mark.isOn = isSelected
+        nameLabel.textColor = enabled ? KQColor.ink : KQColor.ink2
         var traits = UIAccessibilityTraitButton
         if isSelected {
             traits |= UIAccessibilityTraitSelected
@@ -368,48 +403,135 @@ final class AirInviteRow: UIControl {
     }
 }
 
+/// KHANDAQ (redesign v2, C06): the round mark of a row that can be chosen, drawn as a circle: a ring in the strong line
+/// colour, or, when on, a disc in the action colour with the check in its label colour. A layer with corners of half
+/// its side drew a rounded square in the pictures of the screen.
+final class AirRoundMark: UIView {
+    var isOn = false {
+        didSet {
+            guard oldValue != isOn else {
+                return
+            }
+            check.isHidden = !isOn
+            setNeedsDisplay()
+        }
+    }
+
+    private let check = UIImageView(image: AirIcon.image("check"))
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        contentMode = .redraw
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        check.tintColor = KQColor.onAccent
+        check.contentMode = .scaleAspectFit
+        check.isHidden = true
+        addSubview(check)
+        check.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The circle of `bounds`: the square of its shorter side in its middle, so a frame that is not square still draws a
+    /// circle, never an ellipse.
+    static func circle(in bounds: CGRect) -> CGRect {
+        let side = min(bounds.width, bounds.height)
+        return CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+    }
+
+    override func draw(_ rect: CGRect) {
+        let circle = AirRoundMark.circle(in: bounds)
+        if isOn {
+            KQColor.accent.setFill()
+            UIBezierPath(ovalIn: circle).fill()
+        }
+        else {
+            let line = KQStroke.strong
+            let ring = UIBezierPath(ovalIn: circle.insetBy(dx: line / 2, dy: line / 2))
+            ring.lineWidth = line
+            KQColor.lineStrong.setStroke()
+            ring.stroke()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsDisplay()
+    }
+}
+
 // MARK: - Search field
 
-/// A search field on the page colour: the glyph, the text, a clear button while there is text.
+/// KHANDAQ (redesign v2, shared): the kit's search field (.query, .km-find; on Android AirQueryField) for every screen
+/// that searches a list: the search glyph, the words and the X that clears them, on a plate one step off its ground
+/// (field-fill on paper, paper on the page) at the radius query-ios, never below the touch target; while the words are
+/// typed, a ring in the action colour (.km-find:focus-within). It only draws the field and clears it: what the words
+/// find stays the screen's, which listens to `onChange`.
+///
+/// The X shows while there are words and keeps its room while there are none, so the words do not move under the
+/// finger; a tap on it empties the words (`onChange` then gets "", and the screen shows its whole list) and leaves the
+/// focus in them. VoiceOver reads the hint as the field's name and the X as "Clear".
 final class AirSearchField: UIView, UITextFieldDelegate {
     var onChange: ((String) -> Void)?
 
     let textField = UITextField()
+    /// The X that clears the words.
+    let clearButton = UIButton(type: .custom)
     private let glyph = UIImageView(image: AirIcon.image("search"))
 
     init(placeholder: String) {
         super.init(frame: .zero)
-        backgroundColor = KQColor.sunken
-        layer.cornerRadius = KQRadius.field
-        glyph.tintColor = KQColor.ink3
+        layer.cornerRadius = KQRadius.queryIos
+        glyph.tintColor = KQColor.ink2
         glyph.contentMode = .scaleAspectFit
         glyph.isAccessibilityElement = false
         textField.font = KQFont.font(.body)
         textField.adjustsFontForContentSizeCategory = true
         textField.textColor = KQColor.ink
-        textField.tintColor = KQColor.ink
-        textField.attributedPlaceholder = NSAttributedString(string: placeholder, attributes: [.foregroundColor: KQColor.ink3])
+        textField.tintColor = KQColor.accent
+        textField.attributedPlaceholder = NSAttributedString(string: placeholder,
+                                                             attributes: [.foregroundColor: KQColor.ink2])
         textField.accessibilityLabel = placeholder
-        textField.clearButtonMode = .whileEditing
+        textField.clearButtonMode = .never
         textField.returnKeyType = .search
         textField.autocorrectionType = .no
+        textField.spellCheckingType = .no
         textField.delegate = self
         textField.addTarget(self, action: #selector(changed), for: .editingChanged)
+        textField.addTarget(self, action: #selector(focusChanged), for: [.editingDidBegin, .editingDidEnd])
+        clearButton.setImage(AirIcon.image("x", side: KQSize.iconSmall), for: .normal)
+        clearButton.tintColor = KQColor.ink2
+        clearButton.accessibilityLabel = String(localized: "air_nc_clear")
+        clearButton.addTarget(self, action: #selector(clearTapped), for: .touchUpInside)
         addSubview(glyph)
         addSubview(textField)
+        addSubview(clearButton)
         glyph.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x10)
+            $0.leading.equalToSuperview().offset(KQSpace.x12)
             $0.centerY.equalToSuperview()
             $0.size.equalTo(KQSize.icon)
         }
         textField.snp.makeConstraints {
             $0.leading.equalTo(glyph.snp.trailing).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
+            $0.trailing.equalTo(clearButton.snp.leading)
             $0.top.bottom.equalToSuperview().inset(KQSpace.x4)
+        }
+        clearButton.snp.makeConstraints {
+            $0.trailing.centerY.equalToSuperview()
+            $0.size.equalTo(KQSize.targetIos)
         }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
+        apply()
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -425,8 +547,39 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         return true
     }
 
+    /// The plate takes its colour from the ground it stands on, known once it is placed.
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        apply()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        apply()
+    }
+
     @objc private func changed() {
+        apply()
         onChange?(text)
+    }
+
+    @objc private func focusChanged() {
+        apply()
+    }
+
+    @objc private func clearTapped() {
+        textField.text = ""
+        if !textField.isFirstResponder {
+            textField.becomeFirstResponder()
+        }
+        changed()
+    }
+
+    private func apply() {
+        backgroundColor = AirKit.standsOnPaper(self) ? KQColor.fieldFill : KQColor.surface
+        layer.borderWidth = textField.isEditing ? KQStroke.focus : 0
+        layer.borderColor = airCGColor(KQColor.accent)
+        clearButton.isHidden = text.isEmpty
     }
 }
 
@@ -451,7 +604,8 @@ final class AirInviteListView: UIView {
         accessibilityIdentifier = "air.invite.list"
         list.axis = .vertical
         plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
+        plate.layer.cornerRadius = KQRadius.cardPhone
+        plate.layer.cornerCurve = .continuous
         plate.clipsToBounds = true
         plate.addSubview(list)
         list.snp.makeConstraints {
@@ -497,15 +651,16 @@ final class AirInviteListView: UIView {
     private func reload() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let shown = AirInviteList.arranged(candidates, query: search.text)
-        for (index, candidate) in shown.enumerated() {
-            if index > 0 {
-                list.addArrangedSubview(AirInviteListView.rule())
-            }
+        var rows: [UIView] = []
+        for candidate in shown {
             let row = AirInviteRow(candidate: candidate)
             row.isSelected = selected.contains(candidate.publicKey)
             row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
             list.addArrangedSubview(row)
+            rows.append(row)
         }
+        // KHANDAQ (redesign v2, C06): the kit's rule between the rows of one card (.row+.row), the whole width.
+        AirKit.addRowHairlines(rows)
         plate.isHidden = shown.isEmpty
         if candidates.isEmpty {
             emptyLabel.text = String(localized: "air_invite_no_contacts")
@@ -517,21 +672,6 @@ final class AirInviteListView: UIView {
             emptyLabel.text = nil
         }
         emptyLabel.isHidden = emptyLabel.text == nil
-    }
-
-    private static func rule() -> UIView {
-        let rule = UIView()
-        rule.backgroundColor = KQColor.line
-        rule.snp.makeConstraints {
-            $0.height.equalTo(KQStroke.hairline)
-        }
-        let inset = UIView()
-        inset.addSubview(rule)
-        rule.snp.makeConstraints {
-            $0.top.bottom.trailing.equalToSuperview()
-            $0.leading.equalToSuperview().offset(KQSpace.x16 + KQSize.tilePhone + KQSpace.x12)
-        }
-        return inset
     }
 
     @objc private func rowTapped(_ row: AirInviteRow) {
@@ -554,12 +694,14 @@ final class AirInviteListView: UIView {
 /// can do, and Got it, which takes it away for good in the profile. The plate of the card of encryption
 /// (ChatPrivateController): sunken, the radius of a card. At most `AirGroupReadOnlyBar.screenShare` of the
 /// conversation (ChatGroupController); past that its words scroll inside it, the title and Got it in sight.
+/// KHANDAQ (redesign v2, C06): no mockup of its own: the request card's inset of 16 (AirRequestCell) and its words in
+/// the body's size, as the request card writes its message (Android 9e6263ad6).
 final class AirCommunityCardView: UIView {
     var onGotIt: (() -> Void)?
 
     private let plate = UIView()
     private let titleLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 0)
-    private let wordsLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    private let wordsLabel = AirKit.label(.body, weight: 400, color: KQColor.ink2, lines: 0)
     private let scroller = UIScrollView()
     let gotItButton = AirButton(style: .ink, title: "")
 
@@ -593,21 +735,21 @@ final class AirCommunityCardView: UIView {
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         titleLabel.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x12)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+            $0.top.equalToSuperview().offset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
         }
         scroller.snp.makeConstraints {
             $0.top.equalTo(titleLabel.snp.bottom).offset(KQSpace.x4)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
         }
         wordsLabel.snp.makeConstraints {
             $0.edges.equalTo(scroller.contentLayoutGuide)
         }
         gotItButton.snp.makeConstraints {
             $0.top.equalTo(scroller.snp.bottom).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x12)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x12)
-            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
+            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x16)
             // As wide as its words, at the end edge (COMMUNITY-HINT.md rule 5): an AirButton has no width of its own.
             $0.width.equalTo(0).priority(1.0)
         }
@@ -639,5 +781,165 @@ final class AirCommunityCardView: UIView {
 
     @objc private func gotItTapped() {
         onGotIt?()
+    }
+}
+
+// MARK: - Padded card
+
+/// KHANDAQ (redesign v2, C06): a section of the group screens that has no mockup of its own, in the style of the kit's
+/// cards: its parts on a card of the kit (AirKit.card) 16 in from its edges, 8 apart, under the section's heading (as
+/// Android's AirGroupDossierActivity.card).
+enum AirGroupCard {
+    static func padded(_ parts: [UIView]) -> UIView {
+        let card = AirKit.card()
+        let column = AirKit.column(parts, spacing: KQSpace.x8)
+        card.addSubview(column)
+        column.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x16)
+        }
+        return card
+    }
+}
+
+// MARK: - Option row
+
+/// KHANDAQ (redesign v2, C06): the kit's option row (.km-option): the question, the value held and a chevron that points
+/// down. A tap opens the choices as the system's menu, a check by the one held: the kit's select as iOS draws one, as the
+/// dossier's Notifications open theirs. A pick goes to `onPick`; the screen applies it and shows what is held then with
+/// `choose(_:)`. A row that only says its value (`opens` false) has no chevron and opens nothing.
+final class AirOptionRow: UIControl {
+    /// One answer: its words in the menu, and the identifier of its item there.
+    struct Choice: Equatable {
+        let title: String
+        let identifier: String
+    }
+
+    /// The index of the answer picked in the menu, also the one held.
+    var onPick: ((Int) -> Void)?
+
+    let opens: Bool
+    let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+    let valueLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 2)
+    private(set) var choices: [Choice] = []
+    /// The answer held, an index of `choices`; nil while none of them is.
+    private(set) var chosen: Int?
+    private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
+    private let texts = UIStackView()
+
+    init(title: String, value: String? = nil, opens: Bool, inset: CGFloat = KQSpacing.rowInline) {
+        self.opens = opens
+        super.init(frame: .zero)
+        titleLabel.text = title
+        titleLabel.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
+        valueLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        valueLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        chevron.tintColor = KQColor.ink2
+        chevron.contentMode = .scaleAspectFit
+        chevron.isHidden = !opens
+        chevron.isAccessibilityElement = false
+        texts.addArrangedSubview(titleLabel)
+        texts.addArrangedSubview(valueLabel)
+        texts.spacing = KQSpace.x8
+        let stack = UIStackView(arrangedSubviews: [texts, chevron])
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = KQSpace.x8
+        stack.isUserInteractionEnabled = false
+        addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(inset)
+        }
+        chevron.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
+        }
+        isAccessibilityElement = true
+        accessibilityTraits = opens ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText
+        accessibilityLabel = title
+        isUserInteractionEnabled = opens
+        isContextMenuInteractionEnabled = opens
+        showsMenuAsPrimaryAction = opens
+        setValue(value)
+        arrange()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The answers the menu offers, `chosen` held among them.
+    func setChoices(_ choices: [Choice], chosen: Int?) {
+        self.choices = choices
+        choose(chosen)
+    }
+
+    /// Holds the answer at `index`: the value says it, the menu checks it.
+    func choose(_ index: Int?) {
+        chosen = index.flatMap { choices.indices.contains($0) ? $0 : nil }
+        if let chosen = chosen {
+            setValue(choices[chosen].title)
+        }
+    }
+
+    func setValue(_ value: String?) {
+        valueLabel.text = value
+        valueLabel.isHidden = (value ?? "").isEmpty
+        accessibilityValue = value
+    }
+
+    /// The answer at `index` picked, as its item in the menu picks it.
+    func pick(_ index: Int) {
+        guard choices.indices.contains(index) else {
+            return
+        }
+        onPick?(index)
+    }
+
+    /// The menu of the answers, read as it opens; nil for a row that opens nothing.
+    func menu() -> UIMenu? {
+        guard opens, !choices.isEmpty else {
+            return nil
+        }
+        let actions = choices.enumerated().map { index, choice in
+            UIAction(title: choice.title, identifier: UIAction.Identifier(choice.identifier),
+                     state: index == chosen ? .on : .off) { [weak self] _ in
+                self?.pick(index)
+            }
+        }
+        return UIMenu(title: "", children: actions)
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            backgroundColor = isHighlighted ? KQColor.selected : .clear
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        arrange()
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                         configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard let menu = menu() else {
+            return nil
+        }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            return menu
+        }
+    }
+
+    /// At the accessibility text sizes the value goes under the question, as in the system Settings.
+    private func arrange() {
+        let under = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        texts.axis = under ? .vertical : .horizontal
+        texts.alignment = under ? .leading : .center
+        valueLabel.numberOfLines = under ? 0 : 2
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        valueLabel.textAlignment = under ? .natural : (rightToLeft ? .left : .right)
     }
 }

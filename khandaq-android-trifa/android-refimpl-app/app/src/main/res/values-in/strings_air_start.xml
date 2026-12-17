@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Langkah %1$d dari %2$d</string>
     <string name="air_first_name_title">Bagaimana kami memanggil Anda</string>
+    <string name="air_first_new_profile">Profil baru</string>
     <string name="air_first_name_body">Hanya orang yang Anda tambahkan yang akan melihat nama ini.</string>
     <string name="air_first_name_placeholder">Nama</string>
     <string name="air_first_name_first">Ketik nama dulu.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profil tidak berhasil dibuat. Coba lagi.</string>
     <string name="air_first_id_title">ID Anda sudah siap</string>
     <string name="air_first_id_body">Kirim ID Anda ke orang yang ingin Anda ajak berkirim pesan, atau tunjukkan kode QR kepada mereka.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Tempelkan tautan yang dikirim kepada Anda: tautan akan terbuka begitu Anda masuk.</string>
     <string name="air_first_share">Bagikan</string>
     <string name="air_first_add_person">Tambahkan orang pertama</string>
     <string name="air_field_show_password">Tampilkan kata sandi</string>

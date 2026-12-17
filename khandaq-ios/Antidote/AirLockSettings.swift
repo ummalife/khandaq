@@ -68,6 +68,10 @@ final class AirLockSettingsController: AirScrollController {
     private let eraseAfterTenSwitch = UISwitch()
     /// The note on the app switcher under the first group, and the groups after it with their rows (13.2).
     private(set) var switcherNote: UILabel!
+    /// Lock now (redesign v2, C11 `security`): the main button of the page while the lock is on, the same Lock by hand
+    /// as the lock of the Air header (PinAuthorizationCoordinator.lockNow; DESIGN-spaces.md 13.1).
+    private(set) var lockNowButton: AirButton!
+    private(set) var lockNowSection: UIStackView!
     private(set) var groups: [(section: UIStackView, rows: [UIView])] = []
 
     init(objects: OCTSubmanagerObjects?,
@@ -99,7 +103,8 @@ final class AirLockSettingsController: AirScrollController {
         timeoutRow = AirSettingRow(title: String(localized: "air_security_lock_timeout"))
         timeoutRow.accessibilityIdentifier = "air.security.lock"
         timeoutRow.addTarget(self, action: #selector(timeoutTapped), for: .touchUpInside)
-        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"))
+        // KHANDAQ (redesign v2, C11 `security`): Set PIN with the kit's keypad glyph, as the mockup's Sign-in card.
+        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"), icon: "grid-3x3")
         changePinRow.accessibilityIdentifier = "air.security.change_pin"
         changePinRow.addTarget(self, action: #selector(changePinTapped), for: .touchUpInside)
         formatRow = AirSettingRow(title: String(localized: "air_lock_format_row"))
@@ -130,6 +135,10 @@ final class AirLockSettingsController: AirScrollController {
         switcherNote = AirKit.note(String(localized: "air_lock_switcher_note"))
         switcherNote.accessibilityIdentifier = "air.security.switcher_note"
         section.addArrangedSubview(switcherNote)
+        lockNowButton = AirButton(style: .ink, title: String(localized: "air_lock_now"), icon: "lock")
+        lockNowButton.accessibilityIdentifier = "air.security.lock_now"
+        lockNowButton.addTarget(self, action: #selector(lockNowTapped), for: .touchUpInside)
+        lockNowSection = addSection(nil, views: [lockNowButton])
 
         // KHANDAQ (task 18, I11; DESIGN-spaces.md 11, 13.3): the way back from a forgotten PIN, and the erase.
         recoveryRow = AirSettingRow(title: String(localized: "air_lock_new_recovery"),
@@ -225,6 +234,7 @@ final class AirLockSettingsController: AirScrollController {
         changePinRow.setTitle(String(localized: format == LockVault.formatPassword ? "air_lock_change_password"
                                                                                    : "air_lock_change_pin"))
         switcherNote.isHidden = !isPinEnabled
+        lockNowSection.isHidden = !isPinEnabled
         for group in groups {
             group.section.isHidden = group.rows.allSatisfy { $0.isHidden }
         }
@@ -387,6 +397,11 @@ final class AirLockSettingsController: AirScrollController {
             self.delegate?.airLockSettingsDeleteSpace(self)
         }
         present(sheet, animated: true, completion: nil)
+    }
+
+    /// The lock comes now, as from the lock of the Air header; nothing happens without a lock (PinAuthorizationCoordinator).
+    @objc private func lockNowTapped() {
+        NotificationCenter.default.post(name: .khandaqLockNow, object: nil)
     }
 
     @objc private func eraseTapped() {

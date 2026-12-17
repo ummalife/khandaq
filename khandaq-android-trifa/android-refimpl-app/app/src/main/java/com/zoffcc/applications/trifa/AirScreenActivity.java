@@ -2,10 +2,16 @@ package com.zoffcc.applications.trifa;
 
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
+import androidx.annotation.IdRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -62,7 +68,7 @@ abstract class AirScreenActivity extends KqActivity
             bar.setTitle(screenTitle());
         }
         final int ink = AirUi.color(this, R.color.kq_ink);
-        toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Heading);
+        toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);
         toolbar.setTitleTextColor(ink);
         final Drawable navigation = toolbar.getNavigationIcon();
         if (navigation != null)
@@ -71,7 +77,7 @@ abstract class AirScreenActivity extends KqActivity
         }
         if (!headerRule())
         {
-            findViewById(R.id.air_screen_rule).setVisibility(View.GONE);
+            toolbar.setBackgroundColor(AirUi.color(this, R.color.kq_bg));
         }
         column = findViewById(R.id.air_screen_column);
         keepTextMeasure(findViewById(R.id.air_screen_root), column, findViewById(R.id.air_screen_bottom));
@@ -79,9 +85,9 @@ abstract class AirScreenActivity extends KqActivity
     }
 
     /**
-     * Whether a hairline closes the header, as under the Air header and the conversation's, and as the
-     * opaque navigation bar on iOS draws it: content the keyboard lifts slides under a drawn edge. The
-     * first-launch and sign-in pages keep an open header, as LoginCoordinator on iOS does.
+     * Whether the header is closed, the kit's bar (redesign v2): a band of the surface over the page's ground,
+     * the system bars on the same surface; content the keyboard lifts slides under its edge. False keeps an
+     * open header on the page's ground, as the first-launch and sign-in pages had it before their redesign.
      */
     protected boolean headerRule()
     {
@@ -102,6 +108,54 @@ abstract class AirScreenActivity extends KqActivity
     {
         getOnBackPressedDispatcher().onBackPressed();
         return true;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): a word action at the end of the bar, as the kit's Done: in the action colour, at least
+     * 48dp high, after the title in every direction.
+     */
+    protected TextView barLink(@StringRes final int words, final Runnable onTap)
+    {
+        final TextView link = AirScreenKit.linkButton(this, getString(words), 0);
+        link.setOnClickListener(v -> onTap.run());
+        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        toolbar.addView(link, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                       ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                       Gravity.END | Gravity.CENTER_VERTICAL));
+        return link;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): an action of the header as a glyph at the end of the bar (AirScreenKit.BarAction): the
+     * glyph, the words TalkBack says, what a tap does. A screen has none unless it asks for one.
+     */
+    protected ImageButton barIcon(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap)
+    {
+        return AirScreenKit.putBarIcon(findViewById(R.id.air_screen_toolbar),
+                                       new AirScreenKit.BarAction(glyph, label, onTap));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): one more action of the header beside the ones it has (AirScreenKit.addBarIcon): the
+     * first one added stands at the very end of the bar.
+     */
+    protected ImageButton addBarIcon(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap,
+                                     @IdRes final int id)
+    {
+        return AirScreenKit.addBarIcon(findViewById(R.id.air_screen_toolbar),
+                                       new AirScreenKit.BarAction(glyph, label, onTap), id);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the line under the bar's title, as the kit's Members has its counts: caption in the
+     * second ink; null for none.
+     */
+    protected void setBarSubtitle(@Nullable final CharSequence line)
+    {
+        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        toolbar.setSubtitleTextAppearance(this, R.style.TextAppearance_KQ_Caption);
+        toolbar.setSubtitleTextColor(AirUi.color(this, R.color.kq_ink_2));
+        toolbar.setSubtitle(line);
     }
 
     /** A toast over this screen. */
@@ -131,14 +185,24 @@ abstract class AirScreenActivity extends KqActivity
         });
     }
 
+    /**
+     * The system bars in the header's colour: the surface under a closed header, the page's ground under an open
+     * one. Edge to edge (Android 15 and later) the bars are clear over the content frame, whose padding
+     * (ViewUtil.applyImeBottomInsets) shows its background there, so the frame takes the same colour.
+     */
     @SuppressWarnings("deprecation")
     private void styleWindow()
     {
-        final int page = AirUi.color(this, R.color.kq_bg);
+        final int ground = AirUi.color(this, headerRule() ? R.color.kq_surface : R.color.kq_bg);
         final boolean night = HelperGeneric.is_nightmode_active(this);
         final Window window = getWindow();
-        window.setStatusBarColor(page);
-        window.setNavigationBarColor(page);
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
+        final View frame = findViewById(android.R.id.content);
+        if (frame != null)
+        {
+            frame.setBackgroundColor(ground);
+        }
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(!night);
         bars.setAppearanceLightNavigationBars(!night);

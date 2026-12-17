@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, queue): the hairline between the entries of the open tray at large text, where each
+     entry takes two lines. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqLine" />
+    <size android:height="@dimen/kq_stroke_hairline" />
+</shape>

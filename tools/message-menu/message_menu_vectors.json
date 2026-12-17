@@ -11,6 +11,8 @@
   "copyPhoto",
   "translate",
   "forward",
+  "saveToSaved",
+  "saveToPhone",
   "downloadAll",
   "saveAll",
   "sendAgain",
@@ -19,6 +21,12 @@
   "report",
   "select"
  ],
+ "pending": {
+  "desktop": [
+   "saveToSaved",
+   "saveToPhone"
+  ]
+ },
  "footerStates": [
   "none",
   "sending",
@@ -86,6 +94,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -110,6 +119,7 @@
       "copyLink",
       "translate",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -131,6 +141,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -153,6 +164,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -174,6 +186,7 @@
       "unpin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -194,6 +207,8 @@
       "pin",
       "copyPhoto",
       "forward",
+      "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -237,6 +252,8 @@
       "copyText",
       "copyLink",
       "forward",
+      "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -260,6 +277,8 @@
       "copyText",
       "translate",
       "forward",
+      "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -279,6 +298,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -317,6 +337,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -337,6 +358,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -360,6 +382,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -380,6 +403,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -419,6 +443,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "delete",
       "report",
       "select"
@@ -460,6 +485,7 @@
       "pin",
       "copyPhoto",
       "forward",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -488,6 +514,7 @@
       "copyLink",
       "translate",
       "forward",
+      "saveToSaved",
       "saveAll",
       "delete",
       "select"
@@ -540,6 +567,7 @@
       "pin",
       "copyCaption",
       "forward",
+      "saveToSaved",
       "saveAll",
       "sendAgain",
       "delete",
@@ -566,6 +594,7 @@
       "reply",
       "pin",
       "forward",
+      "saveToSaved",
       "saveAll",
       "cancelSending",
       "delete",
@@ -615,6 +644,7 @@
      "items": [
       "pin",
       "forward",
+      "saveToSaved",
       "saveAll",
       "delete",
       "report",
@@ -658,6 +688,8 @@
       "unpin",
       "copyText",
       "forward",
+      "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -724,6 +756,7 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
       "select"
      ],
@@ -747,7 +780,110 @@
       "pin",
       "copyText",
       "forward",
+      "saveToSaved",
       "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m32 a voice note of theirs in a group, not here yet: neither Forward nor Save to Saved Messages",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": false,
+     "here": false
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m33 a file of Saved Messages, here: Forward, and no Save to Saved Messages where it is kept already",
+    "facts": {
+     "chat": "saved",
+     "kind": "file",
+     "here": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m34 a video of theirs, here: Save to phone",
+    "facts": {
+     "chat": "person",
+     "kind": "file",
+     "ours": false,
+     "here": true,
+     "picture": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "saveToSaved",
+      "saveToPhone",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m35 a video of ours still going into a group is here: Save to phone",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": true,
+     "here": true,
+     "picture": true,
+     "inTransit": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "saveToSaved",
+      "saveToPhone",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m36 a video of theirs in a group, not here yet: no Save to phone",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": false,
+     "here": false,
+     "picture": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
       "select"
      ],
      "reactions": true

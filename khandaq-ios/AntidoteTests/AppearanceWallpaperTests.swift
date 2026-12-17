@@ -326,7 +326,8 @@ final class AppearanceWallpaperTests: XCTestCase {
         let lines = controller.fitList.arrangedSubviews.compactMap { $0 as? AirWallpaperFitLine }
         XCTAssertEqual(lines.count, 2)
         XCTAssertEqual(lines.first?.words.text, "Brightness moved to 0% so messages stand out in the light theme")
-        XCTAssertEqual(lines.last?.words.text, "Intensity moved to 60% so messages stand out in the light theme")
+        // derive.fit_both on the kit v2 palette of Sand: the intensity stops at 0.8 (it stopped at 0.6 before).
+        XCTAssertEqual(lines.last?.words.text, "Intensity moved to 80% so messages stand out in the light theme")
         XCTAssertNotNil(lines.first?.setBackButton)
         XCTAssertNil(lines.last?.setBackButton)
         lines.first?.setBackButton?.sendActions(for: .touchUpInside)

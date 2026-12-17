@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Надіслати своє відео та аудіо всім у цій групі?</string>
     <string name="group_video_join_confirm">Так, почати відео</string>
     <string name="group_video_join_failed">Не вдалося почати групове відео</string>
-    <string name="group_video_join_decline">Ні</string>
     <string name="call_start_failed">Не вдалося почати дзвінок.</string>
     <string name="call_log_failed">Дзвінок не вдався</string>
     <string name="add_group_activity_add">Створити групу</string>
@@ -385,6 +384,13 @@
     <string name="chat_report_action">Поскаржитися</string>
     <string name="delete_for_me">Видалити в мене</string>
     <string name="delete_for_everyone">Видалити для всіх</string>
+    <string name="air_delete_message_question">Видалити це повідомлення?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Видалити %1$d повідомлення?</item>
+        <item quantity="few">Видалити %1$d повідомлення?</item>
+        <item quantity="many">Видалити %1$d повідомлень?</item>
+        <item quantity="other">Видалити %1$d повідомлення?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Не вдалося запустити поштовий застосунок</string>
     <string name="MainActivity_no_email_app_found">Поштовий застосунок не знайдено</string>
@@ -396,6 +402,7 @@
     <string name="voice_recording_send">Надіслати голосове повідомлення</string>
     <string name="voice_recording_pause">Призупинити запис</string>
     <string name="voice_recording_resume">Продовжити запис</string>
+    <string name="voice_recording_lock">Закріпити</string>
     <string name="voice_recording_too_short">Закоротко. Утримуйте довше або проведіть угору, щоб записувати без утримання.</string>
     <string name="message_list_open_friend_profile">Відкрити профіль контакту</string>
     <string name="group_open_group_info">Відкрити інформацію про групу</string>
@@ -586,7 +593,6 @@
     <string name="media_label_video">Відео</string>
     <string name="media_label_audio">Аудіо</string>
     <string name="chat_ft_generic_file">Файл</string>
-    <string name="attach_option_title">Прикріпити</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Відео</string>

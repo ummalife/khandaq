@@ -5,13 +5,46 @@
 import SnapKit
 import UIKit
 
-// First launch (redesign stage 4, E19): one path of three steps, each a page at the full height of the
-// phone. The name; the password, each choice with what it means; then the ID. The pages live in the
-// login navigation stack, so they slide in the direction of travel (a cross-fade with reduced motion),
-// the progress of the three steps stands in the bar above them, and the main button waits above the
-// keyboard with the reason it waits.
+// First launch (redesign stage 4, E19): one path of three pages, each at the full height of the phone.
+// The name; the password, each choice with what it means; then the ID. The pages live in the login
+// navigation stack, so they slide in the direction of travel (a cross-fade with reduced motion), and
+// the main button waits above the keyboard with the reason it waits. KHANDAQ (redesign v2, C01): the
+// kit counts two steps, the name and the password, at the top of their pages; the ID page has no count.
 
 // MARK: - The page
+
+extension AirHeroTile {
+    /// KHANDAQ (redesign v2): the kit's small tile over the title of a page that asks for a secret (.id-lock): heroTile
+    /// with the corners of a face, the glyph a little larger than a row's. The disc of 88 stays for the pages and
+    /// questions that show one (.id-disc).
+    static func small(icon: String) -> AirHeroTile {
+        let tile = AirHeroTile(icon: icon)
+        tile.snp.remakeConstraints {
+            $0.size.equalTo(KQSize.heroTile)
+        }
+        tile.layer.cornerRadius = KQSize.heroTile * KQRatio.avatarCorner
+        tile.iconView.snp.remakeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.icon + KQSpace.x4)
+        }
+        return tile
+    }
+}
+
+extension AirKit {
+    /// KHANDAQ (redesign v2, C01): a link or a button of the kit in the middle of a column at its own width, with
+    /// a target 44 high (.id-link): Forgot the password, Choose another file.
+    static func centred(_ view: UIView) -> UIView {
+        let holder = UIView()
+        holder.addSubview(view)
+        view.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        return holder
+    }
+}
 
 extension UIView {
     /// One sideways shake: a wrong password or PIN. Nothing moves with reduced motion.
@@ -29,16 +62,21 @@ extension UIView {
 }
 
 /// A page of first launch, sign-in and import: its title and words at the top of a scrolling column,
-/// the main action on a bar above the keyboard, and the step of first launch in the navigation bar.
+/// the main action on a bar above the keyboard, and the step of first launch at the top of the column.
+///
+/// KHANDAQ (redesign v2, C01): the page of the kit (.id-wrap): the step as two short bars and "Step N of 2" in the
+/// middle, then the hero (.id-hero): what stands over the title (a photo, a tile, a code), the title and the line
+/// under it, centred; the blocks of the page 14 apart.
 class AirStepController: AirScrollController {
     let titleLabel = AirKit.label(.display, color: KQColor.ink, lines: 0)
-    let bodyLabel = AirKit.label(.body, color: KQColor.ink2, lines: 0)
+    /// KHANDAQ (redesign v2): the line under the title of the kit's hero: label size, regular, ink-2.
+    let bodyLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     let mainButton: AirButton
     let whyLabel = AirKit.note("")
     let bar = UIView()
-    /// The title and the words under it, the first thing in the column.
+    /// The title and the words under it, the first thing in the column after the step.
     private(set) var header: UIStackView!
-    /// The step of first launch, 1 to 3; nil shows no progress.
+    /// The step of first launch, 1 or 2; nil shows no progress.
     let step: Int?
     private let progress: AirStepProgressView?
     /// The field being typed into, kept in sight with the note under it when the keyboard raises the bar.
@@ -47,8 +85,9 @@ class AirStepController: AirScrollController {
     private var lastVisibleHeight: CGFloat = 0
     private var contentSizeObservation: NSKeyValueObservation?
 
-    init(title: String, body: String?, mainTitle: String, step: Int? = nil) {
-        mainButton = AirButton(style: .ink, title: mainTitle)
+    /// `mainIcon`: the kit's glyph beside the words of the main action (Add the first person).
+    init(title: String, body: String?, mainTitle: String, step: Int? = nil, mainIcon: String? = nil) {
+        mainButton = AirButton(style: .ink, title: mainTitle, icon: mainIcon)
         self.step = step
         progress = step.map { AirStepProgressView(step: $0) }
         super.init(nibName: nil, bundle: nil)
@@ -64,10 +103,17 @@ class AirStepController: AirScrollController {
     override func viewDidLoad() {
         adjustsForKeyboard = false
         super.viewDidLoad()
-        navigationItem.titleView = progress
         titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
         titleLabel.accessibilityIdentifier = "air.step.title"
+        titleLabel.textAlignment = .center
+        bodyLabel.textAlignment = .center
+        column.spacing = KQSpace.x14
+        if let progress = progress {
+            column.addArrangedSubview(progress)
+        }
         header = AirKit.column([titleLabel, bodyLabel], spacing: KQSpace.x8)
+        header.isLayoutMarginsRelativeArrangement = true
+        header.layoutMargins = UIEdgeInsets(top: KQSpace.x20, left: 0, bottom: KQSpace.x8, right: 0)
         column.addArrangedSubview(header)
         installBar()
         setWaiting(nil)
@@ -164,12 +210,17 @@ class AirStepController: AirScrollController {
     private func noteUnder(_ field: UIView) -> AirFieldNote? {
         var current = field
         while let parent = current.superview, parent !== scroll {
+            // KHANDAQ (redesign v2): a field under its label counts as the labelled field in the column.
+            if let labelled = parent.superview as? AirLabelledField, parent is UIStackView {
+                current = labelled
+                continue
+            }
             if let stack = parent as? UIStackView, let index = stack.arrangedSubviews.firstIndex(of: current) {
                 for next in stack.arrangedSubviews.dropFirst(index + 1) where !next.isHidden {
                     if let note = next as? AirFieldNote {
                         return note
                     }
-                    if !(next is AirLineField) {
+                    if !(next is AirLineField || next is AirLabelledField) {
                         return nil
                     }
                 }
@@ -178,6 +229,36 @@ class AirStepController: AirScrollController {
             current = parent
         }
         return nil
+    }
+
+    /// KHANDAQ (redesign v2): what stands over the title in the kit's hero (a photo, a tile, a code), in the middle of
+    /// the column at its own size.
+    func setHeroTop(_ top: UIView) {
+        let holder = UIView()
+        holder.addSubview(top)
+        top.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+        }
+        header.insertArrangedSubview(holder, at: 0)
+        header.setCustomSpacing(KQSpace.x8 + KQSpace.x10, after: holder)
+    }
+
+    /// KHANDAQ (redesign v2): views that keep to the bottom of the page (.id-grow), under the room left over when the
+    /// page is shorter than the screen; on a longer page they simply follow.
+    func addBottomViews(_ views: [UIView]) {
+        let spacer = UIView()
+        spacer.isAccessibilityElement = false
+        spacer.setContentHuggingPriority(UILayoutPriority(rawValue: 1), for: .vertical)
+        spacer.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 1), for: .vertical)
+        column.addArrangedSubview(spacer)
+        for view in views {
+            column.addArrangedSubview(view)
+        }
+        // The column's margins in the scroll (16 over it, 32 under it) are left out of the screen's height.
+        column.snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(scroll.frameLayoutGuide).offset(-(KQSpace.x16 + KQSpace.x32)).priority(.high)
+        }
     }
 
     /// The main action waits while `reason` is set, and the line under it says why.
@@ -213,7 +294,7 @@ class AirStepController: AirScrollController {
             $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         mainButton.snp.makeConstraints {
-            $0.height.equalTo(KQSize.targetIos).priority(.medium)
+            $0.height.equalTo(AirButton.height).priority(.medium)
         }
         bar.snp.makeConstraints {
             $0.leading.trailing.equalToSuperview()
@@ -228,47 +309,53 @@ class AirStepController: AirScrollController {
 
 // MARK: - Progress
 
-/// The three steps of first launch as three short bars (.kq-bar): the steps behind are filled, the
-/// current one fills from its leading end when its page has come in.
+/// The two steps of first launch, the name and the password, as the kit draws them (.id-stage): two short bars and
+/// "Step N of 2" in the action colour, in the middle of the page. The steps behind are filled, the current one fills
+/// from its leading end when its page has come in. The ID page that follows has no count. VoiceOver reads the words.
 final class AirStepProgressView: UIView {
-    static let stepCount = 3
+    static let stepCount = 2
+    /// The bars of the kit's step (.id-step i).
+    static let trackSize = CGSize(width: KQSpace.x24, height: KQSpace.x4)
 
     private let step: Int
     private var tracks: [AirProgressTrack] = []
+    let label = AirKit.label(.label, weight: 500, color: KQColor.accent, lines: 0)
 
     init(step: Int) {
         self.step = step
         super.init(frame: .zero)
+        let words = String(localized: "air_first_step_format", step, AirStepProgressView.stepCount)
         isAccessibilityElement = true
-        accessibilityLabel = String(localized: "air_first_step_format", step, AirStepProgressView.stepCount)
+        accessibilityLabel = words
         accessibilityIdentifier = "air.step.progress"
-        let row = UIStackView()
-        row.axis = .horizontal
-        row.spacing = KQSpace.x6
-        row.distribution = .fillEqually
+        label.text = words
+        label.textAlignment = .center
+        let bars = UIStackView()
+        bars.axis = .horizontal
+        bars.spacing = KQSpace.x4
         for index in 1...AirStepProgressView.stepCount {
             let track = AirProgressTrack()
             track.isFilled = index < step
             tracks.append(track)
-            row.addArrangedSubview(track)
+            bars.addArrangedSubview(track)
             track.snp.makeConstraints {
-                $0.width.equalTo(KQSpace.x32)
-                $0.height.equalTo(KQSize.bar)
+                $0.size.equalTo(AirStepProgressView.trackSize)
             }
         }
+        let row = UIStackView(arrangedSubviews: [bars, label])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x8
         addSubview(row)
         row.snp.makeConstraints {
-            $0.edges.equalToSuperview()
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x8)
+            $0.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
         }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override var intrinsicContentSize: CGSize {
-        let count = CGFloat(AirStepProgressView.stepCount)
-        return CGSize(width: count * KQSpace.x32 + (count - 1) * KQSpace.x6, height: KQSize.bar)
     }
 
     func fillCurrent(animated: Bool) {
@@ -279,7 +366,7 @@ final class AirStepProgressView: UIView {
     }
 }
 
-/// One bar of the progress: a sunken track and an ink fill that slides in from the leading end
+/// One bar of the progress: a sunken track and a fill in the action colour that slides in from the leading end
 /// (transform only; the track clips it).
 final class AirProgressTrack: UIView {
     private let fill = UIView()
@@ -292,10 +379,10 @@ final class AirProgressTrack: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = KQColor.sunken
-        layer.cornerRadius = KQSize.bar / 2
+        layer.cornerRadius = AirStepProgressView.trackSize.height / 2
         clipsToBounds = true
-        fill.backgroundColor = KQColor.ink
-        fill.layer.cornerRadius = KQSize.bar / 2
+        fill.backgroundColor = KQColor.accent
+        fill.layer.cornerRadius = AirStepProgressView.trackSize.height / 2
         addSubview(fill)
     }
 
@@ -365,10 +452,13 @@ final class AirLineField: UIView, UITextFieldDelegate {
 
     private var eye: AirIconButton?
 
+    /// KHANDAQ (redesign v2): the kit's field: paper with the iOS field corners, 52 high, words 14 in from its sides;
+    /// no line at rest, the action colour while typing in it, red on an error.
     init(placeholder: String, secret: Bool) {
         super.init(frame: .zero)
-        layer.cornerRadius = KQRadius.field
-        layer.borderWidth = KQStroke.hairline
+        layer.cornerRadius = KQRadius.fieldIos
+        layer.cornerCurve = .continuous
+        layer.borderWidth = KQStroke.strong
 
         field.font = KQFont.font(.body)
         field.adjustsFontForContentSizeCategory = true
@@ -376,7 +466,7 @@ final class AirLineField: UIView, UITextFieldDelegate {
         // keeps to the page's leading edge instead, as the labels around it do.
         field.textAlignment = AppLanguage.isRightToLeft ? .right : .left
         field.textColor = KQColor.ink
-        field.tintColor = KQColor.ink
+        field.tintColor = KQColor.accent
         field.attributedPlaceholder = NSAttributedString(string: placeholder,
                                                          attributes: [NSAttributedStringKey.foregroundColor: KQColor.ink3])
         field.accessibilityLabel = placeholder
@@ -396,20 +486,20 @@ final class AirLineField: UIView, UITextFieldDelegate {
             addSubview(eye)
             eye.snp.makeConstraints {
                 $0.centerY.equalToSuperview()
-                $0.trailing.equalToSuperview()
+                $0.trailing.equalToSuperview().offset(-KQSpace.x4)
             }
             self.eye = eye
         }
         field.snp.makeConstraints {
             $0.top.bottom.equalToSuperview()
-            $0.leading.equalToSuperview().offset(KQSpace.x12)
+            $0.leading.equalToSuperview().offset(KQSpace.x14)
             if let eye = eye {
                 $0.trailing.equalTo(eye.snp.leading)
             }
             else {
-                $0.trailing.equalToSuperview().offset(-KQSpace.x12)
+                $0.trailing.equalToSuperview().offset(-KQSpace.x14)
             }
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.greaterThanOrEqualTo(AirLineField.height)
         }
         applyColors()
     }
@@ -426,6 +516,31 @@ final class AirLineField: UIView, UITextFieldDelegate {
     /// Shakes once sideways (a wrong password); nothing moves with reduced motion.
     func shake() {
         airShakeOnce()
+    }
+
+    /// KHANDAQ (redesign v2, C01): the kit's glyph at the trailing end of a field that is not secret (.id-field
+    /// .with-icon: the pencil of the name), in ink-2 and silent for VoiceOver: the field says what it is.
+    func setTrailingGlyph(_ icon: String) {
+        guard eye == nil else {
+            return
+        }
+        let glyph = UIImageView(image: AirIcon.image(icon))
+        glyph.tintColor = KQColor.ink2
+        glyph.contentMode = .scaleAspectFit
+        glyph.isAccessibilityElement = false
+        glyph.isUserInteractionEnabled = false
+        addSubview(glyph)
+        glyph.snp.makeConstraints {
+            $0.centerY.equalToSuperview()
+            $0.trailing.equalToSuperview().offset(-KQSpace.x14)
+            $0.size.equalTo(KQSize.icon)
+        }
+        field.snp.remakeConstraints {
+            $0.top.bottom.equalToSuperview()
+            $0.leading.equalToSuperview().offset(KQSpace.x14)
+            $0.trailing.equalTo(glyph.snp.leading).offset(-KQSpace.x10)
+            $0.height.greaterThanOrEqualTo(AirLineField.height)
+        }
     }
 
     func textField(_ textField: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
@@ -473,10 +588,13 @@ final class AirLineField: UIView, UITextFieldDelegate {
         eye?.accessibilityLabel = String(localized: shown ? "air_field_hide_password" : "air_field_show_password")
     }
 
+    /// The height of the kit's field on a page (.id-field, min-block-size 52).
+    static let height: CGFloat = KQSize.pageField
+
     private func applyColors() {
         let focused = field.isEditing
         backgroundColor = KQColor.surface
-        let line = hasError ? KQColor.danger : (focused ? KQColor.ink : KQColor.lineStrong)
+        let line = hasError ? KQColor.danger : (focused ? KQColor.accent : UIColor.clear)
         layer.borderColor = airCGColor(line)
     }
 }
@@ -562,15 +680,23 @@ final class AirFieldNote: UIView {
 /// "What should we call you": one field, who sees the name, and the quieter way in for a profile that
 /// already exists on another device.
 ///
-/// KHANDAQ (ideas 1): beside the field stands the person's own tile as You shows it, with the initials
-/// of the name being typed, and "Add a photo" under it: a tap on either opens the photo library with
-/// the square crop of You, and the photo becomes the avatar once the profile exists. It is optional:
-/// Next waits only for the name. The library asks for no permission; the camera, which would ask
-/// during first launch, stays on You.
+/// KHANDAQ (ideas 1): the person's own tile as You shows it, with the initials of the name being typed,
+/// and "Add a photo" under it: a tap on either opens the photo library with the square crop of You, and
+/// the photo becomes the avatar once the profile exists. It is optional: Next waits only for the name.
+/// The library asks for no permission; the camera, which would ask during first launch, stays on You.
+///
+/// KHANDAQ (redesign v2, C01 `start`): the kit's page: the step, the photo large in the middle with the camera
+/// badge, the title and who sees the name, the field under its label with the pencil, and Move a profile as a row
+/// of a card at the bottom.
 final class AirFirstNameController: AirStepController, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
     /// The name, and the photo chosen for the profile (nil when none was).
     var onNext: ((String, Data?) -> Void)?
     var onMoveProfile: (() -> Void)?
+    /// KHANDAQ (redesign v2, C01 `start`; main 17.12): an invitation link pasted on the first page, canonical. It waits in
+    /// the router until the profile is made and open (KhandaqLinkRouter), as it did from the ID page.
+    var onInvitation: ((String) -> Void)?
+    /// "Have an invitation link?" as the kit's link under Move a profile.
+    let invitePaste = AirInvitePasteView(collapsed: true)
 
     let nameField = AirLineField(placeholder: String(localized: "air_first_name_placeholder"), secret: false)
     /// KHANDAQ (names, docs/NAMES.md §3): what is wrong with the name, under the row of the field.
@@ -580,9 +706,13 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
     private(set) var photo: Data?
     /// The same photo as the tile shows it: what the people added will see.
     private var photoImage: UIImage?
-    private let photoButton = AirYouPhotoButton()
+    /// KHANDAQ (redesign v2): the photo as large as on My profile (.id-photo .face-s).
+    let photoButton = AirYouPhotoButton(side: KQSize.avatarLarge, cornerRadius: KQSize.avatarLarge * KQRatio.avatarCorner,
+                                        initialsFont: KQFont.font(.display))
+    /// The kit's camera badge on the photo (.id-camera): the same library, for the eye; VoiceOver has the photo.
+    let cameraBadge = AirPhotoBadge()
     private let photoAction = AirQuietButton(title: String(localized: "air_first_photo_add"))
-    private let moveButton = AirQuietButton(title: String(localized: "air_first_move_profile"))
+    private let moveRow = AirSettingRow(title: String(localized: "air_first_move_profile"), icon: "arrow-left-right")
 
     init(name: String? = nil) {
         super.init(title: String(localized: "air_first_name_title"),
@@ -611,37 +741,59 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         nameField.onReturn = { [weak self] in
             self?.mainTapped()
         }
+        nameField.setTrailingGlyph("pencil")
         photoButton.accessibilityIdentifier = "air.first.photo"
         photoButton.accessibilityHint = String(localized: "air_first_photo_hint")
         photoButton.addTarget(self, action: #selector(choosePhoto), for: .touchUpInside)
+        cameraBadge.accessibilityIdentifier = "air.first.photo.badge"
+        cameraBadge.addTarget(self, action: #selector(choosePhoto), for: .touchUpInside)
         photoAction.accessibilityIdentifier = "air.first.photo.action"
         photoAction.addTarget(self, action: #selector(photoActionTapped), for: .touchUpInside)
-        moveButton.accessibilityIdentifier = "air.first.move"
-        moveButton.addTarget(self, action: #selector(moveTapped), for: .touchUpInside)
-        // The tile and the field in one row, as on You.
-        let nameRow = UIStackView(arrangedSubviews: [photoButton, nameField])
-        nameRow.axis = .horizontal
-        nameRow.alignment = .center
-        nameRow.spacing = KQSpace.x12
-        column.addArrangedSubview(nameRow)
+        moveRow.accessibilityIdentifier = "air.first.move"
+        moveRow.addTarget(self, action: #selector(moveTapped), for: .touchUpInside)
+
+        // The photo in the middle over the title, the badge on its bottom trailing corner reaching a little out
+        // of it, as the kit draws it; Add or Remove the photo right under it.
+        let photo = UIView()
+        photo.addSubview(photoButton)
+        photo.addSubview(cameraBadge)
+        photoButton.snp.makeConstraints {
+            $0.top.leading.equalToSuperview()
+            $0.bottom.trailing.equalToSuperview().offset(-KQSpace.x10)
+        }
+        cameraBadge.snp.makeConstraints {
+            $0.centerX.equalTo(photoButton.snp.trailing).offset(-KQSpace.x12)
+            $0.centerY.equalTo(photoButton.snp.bottom).offset(-KQSpace.x12)
+        }
+        let photoColumn = AirKit.column([photo, photoAction], spacing: KQSpace.x4)
+        photoColumn.alignment = .center
+        setHeroTop(photoColumn)
+
+        let nameGroup = AirLabelledField(label: String(localized: "air_you_name"), field: nameField)
+        column.addArrangedSubview(nameGroup)
         // Hidden while it says nothing, so the page keeps its layout (the stack gives a hidden view no spacing).
         nameNote.isHidden = true
         column.addArrangedSubview(nameNote)
-        column.addArrangedSubview(AirKit.leading(photoAction))
-        column.setCustomSpacing(KQSpace.x8, after: nameRow)
+        column.setCustomSpacing(KQSpace.x8, after: nameGroup)
         nameCheck.onWords = { [weak self] words in
             self?.showNameWords(words)
         }
-        column.addArrangedSubview(AirKit.leading(moveButton))
+        // Move a profile as a row of a card at the bottom of the page (.id-grow).
+        let moveCard = AirKit.card()
+        moveCard.addSubview(moveRow)
+        moveRow.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        invitePaste.onLink = { [weak self] link in
+            self?.onInvitation?(link)
+        }
+        let bottom = AirKit.column([moveCard, invitePaste], spacing: KQSpace.x8)
+        addBottomViews([bottom])
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if nameField.text.isEmpty {
-            nameField.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1; as Android's 754a1a744): the page raises no keyboard by itself, so the links under the
+    // form stay in view (the kit's start); a tap on the name field brings it.
 
     var cleanName: String {
         return nameField.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -729,21 +881,11 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
             if !taken {
                 handleErrorWithType(.convertImageToPNG, error: nil)
             }
-            self?.raiseKeyboardForName()
         }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        dismiss(animated: true) { [weak self] in
-            self?.raiseKeyboardForName()
-        }
-    }
-
-    /// Back from the library with no name yet, the field takes the keyboard again, as when the page came in.
-    private func raiseKeyboardForName() {
-        if nameField.text.isEmpty {
-            nameField.field.becomeFirstResponder()
-        }
+        dismiss(animated: true)
     }
 
     /// What this page asked for, kept in the profile made from it: the name, and the photo as the avatar
@@ -759,6 +901,59 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         catch {
             NSLog("Khandaq: the photo chosen on first launch was not kept as the avatar: %@", "\(error)")
         }
+    }
+}
+
+/// KHANDAQ (redesign v2, C01 `start`): the camera badge on the photo of the first page (.id-camera): a disc of 36 in
+/// the action colour with the camera in its label colour, ringed in the page's colour, in a target of 44. It opens
+/// what a tap on the photo opens, so VoiceOver keeps to the photo and passes it by.
+final class AirPhotoBadge: UIControl {
+    static let disc: CGFloat = KQSpace.x32 + KQSpace.x4
+    private let ground = UIView()
+    private let glyph = UIImageView(image: AirIcon.image("camera"))
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = false
+        ground.isUserInteractionEnabled = false
+        ground.backgroundColor = KQColor.accent
+        ground.layer.cornerRadius = AirPhotoBadge.disc / 2
+        ground.layer.borderWidth = KQSpace.x2 + 1
+        addSubview(ground)
+        glyph.tintColor = KQColor.onAccent
+        glyph.contentMode = .scaleAspectFit
+        ground.addSubview(glyph)
+        ground.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(AirPhotoBadge.disc)
+        }
+        glyph.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.iconSmall + 1)
+        }
+        snp.makeConstraints {
+            $0.size.equalTo(KQSize.targetIos)
+        }
+        applyColors()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyColors()
+    }
+
+    private func applyColors() {
+        ground.layer.borderColor = airCGColor(KQColor.bg)
     }
 }
 
@@ -800,6 +995,11 @@ enum AirNewPassword {
 /// "Profile password": that a password cannot be recovered, then the two choices, each with what it
 /// means for the profile on this iPhone, said before choosing. Also opens a profile file without a
 /// password (an import, or an old profile) before it is moved in or opened, without the step.
+///
+/// KHANDAQ (redesign v2, C01 `createPassword`): the kit's page: the lock over the title, the two fields under their
+/// labels, the rule, and a link to the other way: "Continue without a password" takes the fields away and
+/// "Set a password" brings them back. What the way taken means stays in sight over the link, so it is read before
+/// the main action (DESIGN.md; as on Android).
 final class AirPasswordChoiceController: AirStepController {
     enum Choice: Equatable {
         case password(String)
@@ -809,10 +1009,10 @@ final class AirPasswordChoiceController: AirStepController {
     var onChoose: ((Choice) -> Void)?
 
     private var withPassword = true
-    private let setRow = AirChoiceRow(title: String(localized: "air_first_password_set"),
-                                      detail: String(localized: "air_first_password_set_detail"))
-    private let skipRow = AirChoiceRow(title: String(localized: "air_first_password_skip"),
-                                       detail: String(localized: "air_first_password_skip_detail"))
+    private let setLink = AirQuietButton(title: String(localized: "air_first_password_set"))
+    private let skipLink = AirQuietButton(title: String(localized: "air_first_password_skip"))
+    /// What the way taken means for the profile on this device.
+    private let modeNote = AirKit.note("")
     private let passwordField = AirLineField(placeholder: String(localized: "air_first_password_placeholder"), secret: true)
     private let repeatField = AirLineField(placeholder: String(localized: "air_first_repeat_placeholder"), secret: true)
     private let note = AirFieldNote(hint: String(localized: "air_first_password_rule"))
@@ -832,22 +1032,7 @@ final class AirPasswordChoiceController: AirStepController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.first.password.screen"
-
-        setRow.accessibilityIdentifier = "air.first.password.set"
-        skipRow.accessibilityIdentifier = "air.first.password.skip"
-        for row in [setRow, skipRow] {
-            row.addTarget(self, action: #selector(choiceTapped(_:)), for: .touchUpInside)
-        }
-        let rows = AirKit.column([setRow, skipRow], spacing: 0)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.clipsToBounds = true
-        plate.addSubview(rows)
-        rows.snp.makeConstraints {
-            $0.edges.equalToSuperview()
-        }
-        column.addArrangedSubview(plate)
+        setHeroTop(AirHeroTile.small(icon: "lock"))
 
         passwordField.field.accessibilityIdentifier = "air.first.password"
         repeatField.field.accessibilityIdentifier = "air.first.password.repeat"
@@ -865,23 +1050,43 @@ final class AirPasswordChoiceController: AirStepController {
         repeatField.onReturn = { [weak self] in
             self?.mainTapped()
         }
-        fields = AirKit.column([passwordField, repeatField, note], spacing: KQSpace.x8)
-        fields.setCustomSpacing(KQSpace.x6, after: repeatField)
+        let passwordGroup = AirLabelledField(label: String(localized: "air_first_password_placeholder"), field: passwordField)
+        let repeatGroup = AirLabelledField(label: String(localized: "air_first_repeat_placeholder"), field: repeatField)
+        fields = AirKit.column([passwordGroup, repeatGroup, note], spacing: KQSpace.x14)
+        fields.setCustomSpacing(KQSpace.x6, after: repeatGroup)
         column.addArrangedSubview(fields)
-        updateChoice()
+
+        modeNote.accessibilityIdentifier = "air.first.password.mode"
+        modeNote.textAlignment = .center
+        column.addArrangedSubview(modeNote)
+        setLink.accessibilityIdentifier = "air.first.password.set"
+        skipLink.accessibilityIdentifier = "air.first.password.skip"
+        let links = UIView()
+        for link in [setLink, skipLink] {
+            link.addTarget(self, action: #selector(choiceTapped(_:)), for: .touchUpInside)
+            links.addSubview(link)
+            link.snp.makeConstraints {
+                $0.top.bottom.centerX.equalToSuperview()
+                $0.leading.greaterThanOrEqualToSuperview()
+                $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            }
+        }
+        column.addArrangedSubview(links)
+        column.setCustomSpacing(KQSpace.x4, after: modeNote)
+        updateChoice(announce: false)
     }
 
     /// Creating or opening the profile: the button says so and nothing takes taps.
     func setBusy(_ words: String?) {
         mainButton.setBusy(words)
-        for row in [setRow, skipRow] {
-            row.isEnabled = words == nil
+        for link in [setLink, skipLink] {
+            link.isEnabled = words == nil
         }
         fields.isUserInteractionEnabled = words == nil
         navigationItem.hidesBackButton = words != nil
     }
 
-    /// The profile was not made: what happened, under the choice.
+    /// The profile was not made: what happened, under the fields.
     func showFailure(_ text: String, details: String?) {
         setBusy(nil)
         note.onDetails = details.map { code in
@@ -890,7 +1095,7 @@ final class AirPasswordChoiceController: AirStepController {
         if !withPassword {
             // The key needs the keychain; with a password nothing does.
             withPassword = true
-            updateChoice()
+            updateChoice(announce: false)
         }
         note.showError(text, details: details != nil)
     }
@@ -907,10 +1112,13 @@ final class AirPasswordChoiceController: AirStepController {
         note.clear()
     }
 
-    private func updateChoice() {
-        setRow.isSelected = withPassword
-        skipRow.isSelected = !withPassword
+    /// The fields come and go with the way chosen; the link offers the other way, and the note says what the way
+    /// taken means (read out when it changes).
+    private func updateChoice(announce: Bool) {
         let show = withPassword
+        setLink.isHidden = show
+        skipLink.isHidden = !show
+        modeNote.text = String(localized: show ? "air_first_password_set_detail" : "air_first_password_skip_detail")
         if show {
             fields.isHidden = false
         }
@@ -920,17 +1128,18 @@ final class AirPasswordChoiceController: AirStepController {
             self.fields.isHidden = !self.withPassword
         })
         update()
+        if announce {
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, modeNote.text)
+        }
     }
 
-    @objc private func choiceTapped(_ row: AirChoiceRow) {
-        withPassword = row === setRow
+    @objc private func choiceTapped(_ link: AirQuietButton) {
+        withPassword = link === setLink
         if !withPassword {
             view.endEditing(true)
         }
-        updateChoice()
-        if withPassword, passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
+        // KHANDAQ (redesign v2, W1): the fields come without the keyboard; a tap on one brings it.
+        updateChoice(announce: true)
     }
 
     override func mainTapped() {
@@ -950,30 +1159,40 @@ final class AirPasswordChoiceController: AirStepController {
 
 // MARK: - Step 3: the ID
 
-/// "Your ID is ready": the QR code and the ID in its three parts, whose groups come in one after
-/// another when the page has come in (at once with reduced motion or VoiceOver), Share, and the way
-/// into the app: adding the first person in the command line.
+/// "Your ID is ready": the QR code and the ID, whose groups come in one after another when the page
+/// has come in (at once with reduced motion or VoiceOver), Share, and the way into the app: adding the
+/// first person in the command line.
+///
+/// KHANDAQ (redesign v2, C01 `idReady`): the kit's page: "Your ID is ready" in the bar with Done (into the app without
+/// the command line, as an invitation goes), the code on its white card, the name under it, the ID card in groups of
+/// four, Share and Copy ID side by side, and Add the first person on the bar with its glyph. No step count.
 final class AirIdReadyController: AirStepController {
     var onAddFirstPerson: (() -> Void)?
-    /// KHANDAQ (links, task 11): an invitation link pasted here, canonical (AirInvitePasteView).
-    var onInvitation: ((String) -> Void)?
-    let invitePaste = AirInvitePasteView()
+    /// KHANDAQ (redesign v2): Done in the bar: into the app, without the keyboard of the command line.
+    var onDone: (() -> Void)?
+    /// Where Copy ID puts the ID: the clipboard; the tests give their own.
+    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
 
     private let address: String
     private let link: String
     private let qr = AirQRView()
-    private let idView = AirIdAssemblyView()
-    private let shareButton = AirButton(style: .normal, title: String(localized: "air_first_share"))
+    let idView = AirIdAssemblyView()
+    private let shareButton = AirButton(style: .normal, title: String(localized: "air_first_share"), icon: "share")
+    private let copyButton = AirButton(style: .normal, title: String(localized: "air_you_copy"), icon: "copy")
+    private var buttons: UIStackView!
     private var assembled = false
 
-    /// `link`: the profile's own link (KhandaqLink.ownLink), what the QR code and Share hold.
-    init(address: String, link: String) {
+    /// `link`: the profile's own link (KhandaqLink.ownLink), what the QR code and Share hold; `name`: the name the
+    /// profile was made with, under the code.
+    init(address: String, link: String, name: String? = nil) {
         self.address = address
         self.link = link
-        super.init(title: String(localized: "air_first_id_title"),
+        super.init(title: name ?? "",
                    body: String(localized: "air_first_id_body"),
                    mainTitle: String(localized: "air_first_add_person"),
-                   step: 3)
+                   step: nil,
+                   mainIcon: "user-plus")
+        title = String(localized: "air_first_id_title")
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -984,26 +1203,41 @@ final class AirIdReadyController: AirStepController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.first.id.screen"
         navigationItem.hidesBackButton = true
+        let done = UIBarButtonItem(title: String(localized: "change_password_done"), style: .done, target: self, action: #selector(doneTapped))
+        done.accessibilityIdentifier = "air.first.done"
+        navigationItem.rightBarButtonItem = done
+        titleLabel.isHidden = (titleLabel.text ?? "").isEmpty
+
         qr.text = link
-        let qrRow = UIView()
-        qrRow.addSubview(qr)
+        let qrBox = UIView()
+        qrBox.addSubview(qr)
         qr.snp.makeConstraints {
-            $0.top.bottom.centerX.equalToSuperview()
-            $0.width.equalToSuperview().multipliedBy(0.5)
+            $0.edges.equalToSuperview()
+            $0.width.lessThanOrEqualTo(AirQRView.maxSide)
         }
+        setHeroTop(qrBox)
+        // Once the code stands in the column: a constraint across views needs their common ancestor.
+        qr.snp.makeConstraints {
+            $0.width.equalTo(column).multipliedBy(0.62).priority(.high)
+        }
+
         idView.configure(address: address)
         idView.prepareToAssemble()
+        column.addArrangedSubview(idView)
         shareButton.accessibilityIdentifier = "air.first.share"
         shareButton.addTarget(self, action: #selector(shareTapped), for: .touchUpInside)
-        column.addArrangedSubview(qrRow)
-        column.addArrangedSubview(idView)
-        column.addArrangedSubview(shareButton)
-        column.setCustomSpacing(KQSpace.x12, after: idView)
-        invitePaste.onLink = { [weak self] link in
-            self?.onInvitation?(link)
-        }
-        column.addArrangedSubview(invitePaste)
-        column.setCustomSpacing(KQSpace.x24, after: shareButton)
+        copyButton.accessibilityIdentifier = "air.first.copy"
+        copyButton.addTarget(self, action: #selector(copyTapped), for: .touchUpInside)
+        buttons = AirKit.buttonRow([shareButton, copyButton], traits: traitCollection)
+        buttons.spacing = KQSpace.x10
+        column.addArrangedSubview(buttons)
+
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // Share and Copy ID one over the other at the accessibility text sizes, so no word is cut.
+        buttons?.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -1019,110 +1253,120 @@ final class AirIdReadyController: AirStepController {
         onAddFirstPerson?()
     }
 
+    @objc private func doneTapped() {
+        onDone?()
+    }
+
     @objc private func shareTapped() {
         let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", link)], applicationActivities: nil)
         share.popoverPresentationController?.sourceView = shareButton
         share.popoverPresentationController?.sourceRect = shareButton.bounds
         present(share, animated: true, completion: nil)
     }
+
+    /// The ID itself, as Copy ID on My profile copies it.
+    @objc private func copyTapped() {
+        copyText(address)
+        AirToast.show(String(localized: "air_you_copied"), in: view, above: bar)
+    }
 }
 
-/// The ID in its three named parts, key, antispam and check, in groups of four, left to right in every
-/// language. Each group is a label of its own, so the key can come together group by group.
+/// The ID in the kit's ID card (AirIdCard): its title, then the key in groups of four, left to right in every
+/// language. The groups come in one after another, each faded in, when the page has come in; VoiceOver reads the
+/// card's title and the whole ID.
 final class AirIdAssemblyView: UIView {
-    static let groupsPerLine = 4
+    let card = AirIdCard(title: String(localized: "my_tox_id"), key: "")
 
-    private var groups: [UILabel] = []
-    private var parts: [(title: UILabel, lines: UIStackView, element: UIView)] = []
+    private var address = ""
+    private var groups: [String] = []
+    private var timer: Timer?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = KQColor.surface
-        layer.cornerRadius = KQRadius.card
         accessibilityIdentifier = "air.first.id"
+        addSubview(card)
+        card.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func configure(address: String) {
-        subviews.forEach { $0.removeFromSuperview() }
-        groups = []
-        guard let split = AirYouId.parts(of: address) else {
-            return
-        }
-        let named = [
-            (String(localized: "air_you_part_key"), split.key),
-            (String(localized: "air_you_part_antispam"), split.antispam),
-            (String(localized: "air_you_part_check"), split.check),
-        ]
-        var rows: [UIView] = []
-        for (name, value) in named {
-            rows.append(part(name, AirKeyFormat.groups(value)))
-        }
-        let stack = AirKit.column(rows, spacing: KQSpace.x12)
-        stack.semanticContentAttribute = .forceLeftToRight
-        addSubview(stack)
-        stack.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
-        }
+    deinit {
+        timer?.invalidate()
     }
 
-    /// Every group out of sight, a little lower, before the page comes in.
+    /// The groups shown now: all of them at rest.
+    private(set) var shownGroups = 0
+
+    func configure(address: String) {
+        timer?.invalidate()
+        self.address = address
+        groups = AirKeyFormat.groups(address)
+        card.setKey(address)
+        shownGroups = groups.count
+    }
+
+    /// Every group out of sight before the page comes in; the card keeps its size.
     func prepareToAssemble() {
-        for group in groups {
-            group.alpha = 0
-            group.transform = CGAffineTransform(translationX: 0, y: KQSpace.x4)
-        }
+        show(0)
     }
 
     /// The groups come in one after another (stagger), or all at once.
     func assemble(animated: Bool) {
-        guard animated else {
-            for group in groups {
-                group.alpha = 1
-                group.transform = .identity
-            }
+        timer?.invalidate()
+        guard animated, shownGroups < groups.count else {
+            settle()
             return
         }
-        for (index, group) in groups.enumerated() {
-            UIView.animate(withDuration: KQMotion.duration(KQMotion.state),
-                           delay: Double(index) * KQMotion.stagger,
-                           options: [.curveEaseOut],
-                           animations: {
-                group.alpha = 1
-                group.transform = .identity
+        timer = Timer.scheduledTimer(withTimeInterval: KQMotion.stagger, repeats: true) { [weak self] timer in
+            guard let self = self else {
+                timer.invalidate()
+                return
+            }
+            let next = self.shownGroups + 1
+            UIView.transition(with: self.card.keyLabel,
+                              duration: KQMotion.duration(KQMotion.state),
+                              options: [.transitionCrossDissolve, .allowUserInteraction],
+                              animations: {
+                self.show(next)
             }, completion: nil)
+            if next >= self.groups.count {
+                timer.invalidate()
+                self.timer = nil
+            }
         }
     }
 
-    private func part(_ name: String, _ values: [String]) -> UIView {
-        let title = AirKit.label(.caption, color: KQColor.ink3)
-        title.text = name
-        var lines: [UIView] = []
-        var index = 0
-        while index < values.count {
-            let line = UIStackView()
-            line.axis = .horizontal
-            line.spacing = KQSpace.x8
-            line.semanticContentAttribute = .forceLeftToRight
-            for value in values[index..<min(index + AirIdAssemblyView.groupsPerLine, values.count)] {
-                let group = AirKit.label(.mono, color: KQColor.ink)
-                group.text = value
-                group.isAccessibilityElement = false
-                groups.append(group)
-                line.addArrangedSubview(group)
-            }
-            lines.append(AirKit.leading(line))
-            index += AirIdAssemblyView.groupsPerLine
+    /// The plain text of the card again, which follows the text size as it changes.
+    private func settle() {
+        timer?.invalidate()
+        timer = nil
+        card.setKey(address)
+        shownGroups = groups.count
+    }
+
+    /// The first `count` groups in ink, the rest clear in their places, so the lines never move.
+    private func show(_ count: Int) {
+        shownGroups = min(count, groups.count)
+        guard shownGroups < groups.count else {
+            card.setKey(address)
+            return
         }
-        let column = AirKit.column([title] + lines, spacing: KQSpace.x4)
-        column.isAccessibilityElement = true
-        column.accessibilityLabel = name
-        column.accessibilityValue = values.joined(separator: " ")
-        title.isAccessibilityElement = false
-        return column
+        let font = card.keyLabel.font ?? KQFont.font(.monoEntry)
+        let text = NSMutableAttributedString()
+        for (index, group) in groups.enumerated() {
+            if index > 0 {
+                text.append(NSAttributedString(string: " ", attributes: [NSAttributedStringKey.font: font]))
+            }
+            let color = index < shownGroups ? KQColor.ink : UIColor.clear
+            text.append(NSAttributedString(string: group, attributes: [NSAttributedStringKey.font: font,
+                                                                        NSAttributedStringKey.foregroundColor: color]))
+        }
+        card.keyLabel.attributedText = text
+        card.keyLabel.accessibilityLabel = groups.joined(separator: " ")
     }
 }
 

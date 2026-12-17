@@ -11,6 +11,7 @@ import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,7 +26,6 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.widget.Toolbar;
 import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
@@ -47,15 +47,15 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
 {
     private static final String TAG = "trifa.AirIdReady";
     private static final long POLL_MS = 250;
-    private static final int STEPS = 3;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<View> groups = new ArrayList<>();
     private ImageView qr;
+    private TextView name;
     private FrameLayout idHolder;
     private TextView waiting;
-    private TextView share;
-    private TextView paste;
+    private View share;
+    private View copy;
     @Nullable
     private String shownId;
     private boolean destroyed;
@@ -82,6 +82,51 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             }
         }
     };
+
+    /** How long the page asks for the name at most each time it is shown: 40 times 250 ms, 10 seconds. */
+    private static final int NAME_POLLS = 40;
+    /** The times the page may still ask for the name; while stopped it does not ask. */
+    private int namePollsLeft = 0;
+
+    /**
+     * The name comes to Tox with the new profile, at times a moment after its ID: until then the page asks again,
+     * for 10 seconds at most while it is shown, and the code takes the name once it is there, as the You screen's
+     * does (W1: the name under the code was missing). Without a name the page stays as it was: the code and the ID.
+     */
+    private final Runnable namePoll = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            if (destroyed)
+            {
+                return;
+            }
+            if (hasName())
+            {
+                showName();
+                if (shownId != null)
+                {
+                    drawQr(shownId);
+                }
+            }
+            else if (--namePollsLeft > 0)
+            {
+                main.postDelayed(this, POLL_MS);
+            }
+        }
+    };
+
+    /** Asks for the name again, from a full allowance, when the ID is shown and the name is not. */
+    private void askForName()
+    {
+        main.removeCallbacks(namePoll);
+        if (shownId != null && !hasName())
+        {
+            namePollsLeft = NAME_POLLS;
+            main.postDelayed(namePoll, POLL_MS);
+        }
+    }
 
     /**
      * Opens the page once after a new profile was made on first launch (AirFirstLaunchActivity). True when
@@ -129,12 +174,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     }
 
     @Override
-    protected boolean headerRule()
-    {
-        return false;
-    }
-
-    @Override
     protected void onCreate(@Nullable final Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
@@ -142,65 +181,59 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         final ActionBar actionBar = getSupportActionBar();
         if (actionBar != null)
         {
-            // As on iOS there is no way back to the password page: the profile is made.
+            // As on iOS there is no way back to the password page: the profile is made. Redesign v2: the bar says
+            // the page's title, and Done at its end leaves the page as Back does.
             actionBar.setDisplayHomeAsUpEnabled(false);
-            actionBar.setTitle(null);
+            actionBar.setTitle(R.string.air_first_id_title);
         }
-        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
-        final AirStepKit.Progress progress = new AirStepKit.Progress(this, STEPS);
-        toolbar.addView(progress, new Toolbar.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                           ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
-        progress.show(STEPS - 1, false);
-        progress.show(STEPS, savedInstanceState == null);
-
+        barLink(R.string.air_nc_done, () -> getOnBackPressedDispatcher().onBackPressed());
         final Resources res = getResources();
-        column.addView(AirStepKit.header(this, getString(R.string.air_first_id_title),
-                                         getString(R.string.air_first_id_body)), AirScreenKit.matchWidth());
 
-        // The QR code: dark modules on white in both themes, half the width of the page, as on iOS.
+        // The QR code: dark modules on white in both themes, the kit's size at most, as on iOS.
         qr = new ImageView(this);
         qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qr.setContentDescription(getString(R.string.air_you_qr) + ". " + getString(R.string.air_you_qr_hint));
-        final HalfSquare card = new HalfSquare(this, res.getDimensionPixelSize(R.dimen.air_you_qr_max));
+        final QrSquare card = new QrSquare(this, res.getDimensionPixelSize(R.dimen.kq_size_qr_page));
         final GradientDrawable plate = new GradientDrawable();
         plate.setColor(AirUi.color(this, R.color.kq_fixed_white));
         plate.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
-        plate.setStroke(res.getDimensionPixelSize(R.dimen.kq_stroke_hairline), AirUi.color(this, R.color.kq_line));
         card.setBackground(plate);
-        final int cardPad = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        final int cardPad = res.getDimensionPixelSize(R.dimen.kq_space_8);
         card.setPadding(cardPad, cardPad, cardPad, cardPad);
         card.addView(qr, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                       ViewGroup.LayoutParams.MATCH_PARENT));
         final LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                                                    ViewGroup.LayoutParams.WRAP_CONTENT);
         cardParams.gravity = Gravity.CENTER_HORIZONTAL;
-        cardParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        cardParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
         column.addView(card, cardParams);
+
+        // Whose ID it is, under the code, and what to do with it.
+        name = AirScreenKit.pageTitle(this, "");
+        name.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+        column.addView(name, spaced(R.dimen.kq_space_16));
+        showName();
+        column.addView(AirScreenKit.pageBody(this, getString(R.string.air_first_id_body)), spaced(R.dimen.kq_space_8));
 
         // The ID; until Tox is up with the new profile there is none, and the page says so.
         idHolder = new FrameLayout(this);
         waiting = AirScreenKit.note(this, getString(R.string.myid_not_ready));
+        waiting.setGravity(Gravity.CENTER_HORIZONTAL);
         idHolder.addView(waiting, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                ViewGroup.LayoutParams.WRAP_CONTENT));
-        final LinearLayout.LayoutParams idParams = AirScreenKit.matchWidth();
-        idParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        column.addView(idHolder, idParams);
+        column.addView(idHolder, spaced(R.dimen.kq_space_24));
 
-        share = AirScreenKit.button(this, getString(R.string.air_first_share), false);
+        share = AirScreenKit.softButton(this, getString(R.string.air_first_share), R.drawable.kq_ic_share, false);
         share.setOnClickListener(v -> share());
         share.setEnabled(false);
-        final LinearLayout.LayoutParams shareParams = AirScreenKit.matchWidth();
-        shareParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        column.addView(share, shareParams);
+        copy = AirScreenKit.softButton(this, getString(R.string.air_you_copy), R.drawable.kq_ic_copy, false);
+        copy.setOnClickListener(v -> copyId());
+        copy.setEnabled(false);
+        column.addView(AirScreenKit.buttonRow(this, share, copy), spaced(R.dimen.kq_space_12));
 
-        // KHANDAQ (links, task 11): an invitation link the page or a message gave; nothing is read before the tap.
-        paste = AirScreenKit.button(this, getString(R.string.link_paste_button), false);
-        paste.setMaxLines(2);
-        paste.setOnClickListener(v -> pasteInvitation());
-        AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.link_paste_question)),
-                                paste);
 
-        new AirStepKit.MainBar(this, getString(R.string.air_first_add_person), this::addFirstPerson);
+        new AirStepKit.MainBar(this, getString(R.string.air_first_add_person), R.drawable.kq_ic_user_round_plus,
+                               this::addFirstPerson);
 
         final String id = idNow();
         if (id != null && id.length() >= ToxSaveSummary.ID_HEX_LENGTH)
@@ -211,6 +244,20 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         {
             main.postDelayed(poll, POLL_MS);
         }
+    }
+
+    @Override
+    protected void onStart()
+    {
+        super.onStart();
+        askForName();
+    }
+
+    @Override
+    protected void onStop()
+    {
+        main.removeCallbacks(namePoll);
+        super.onStop();
     }
 
     @Override
@@ -254,6 +301,23 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             return;
         }
         shownId = id;
+        drawQr(id);
+        groups.clear();
+        idHolder.removeAllViews();
+        // Redesign v2 (W1): the card's title is the kit's "ID".
+        idHolder.addView(AirStepKit.idCard(this, getString(R.string.air_id_card_title), id, groups),
+                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
+        share.setEnabled(true);
+        copy.setEnabled(true);
+        showName();
+        askForName();
+        AirStepKit.assemble(groups, animate);
+    }
+
+    /** The code of our link, with the name it holds now. */
+    private void drawQr(final String id)
+    {
         Bitmap bitmap = null;
         try
         {
@@ -271,13 +335,60 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             drawable.setAntiAlias(false);
             qr.setImageDrawable(drawable);
         }
-        groups.clear();
-        idHolder.removeAllViews();
-        idHolder.addView(AirStepKit.idPlate(this, id, groups),
-                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
-        share.setEnabled(true);
-        AirStepKit.assemble(groups, animate);
+    }
+
+    private static boolean hasName()
+    {
+        final String own = TRIFAGlobals.global_my_name;
+        return own != null && !own.trim().isEmpty();
+    }
+
+    /** The profile's name over the ID, once Tox holds it; none until then. */
+    private void showName()
+    {
+        final String own = TRIFAGlobals.global_my_name;
+        name.setText(own);
+        name.setVisibility(own == null || own.trim().isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    /** Copy ID: the ID as Copy ID of You copies it, once Tox holds it. */
+    private void copyId()
+    {
+        final String id = shownId == null ? null : idNow();
+        if (id == null)
+        {
+            return;
+        }
+        try
+        {
+            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null)
+            {
+                return;
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.profile_label_myid), id));
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "copy:EE:" + e.getClass().getSimpleName());
+            return;
+        }
+        // Android 13 and later show their own note of a copy; before, the page says it.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        {
+            AirToast.show(findViewById(R.id.air_screen_root), getString(R.string.air_you_copied));
+        }
+        else
+        {
+            copy.announceForAccessibility(getString(R.string.air_you_copied));
+        }
+    }
+
+    private LinearLayout.LayoutParams spaced(final int topDimen)
+    {
+        final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+        params.topMargin = getResources().getDimensionPixelSize(topDimen);
+        return params;
     }
 
     private void share()
@@ -306,44 +417,19 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     }
 
     /** The tap on Paste: the clipboard is read now, and only now. */
-    private void pasteInvitation()
-    {
-        CharSequence text = null;
-        try
-        {
-            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            final ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
-            if (clip != null && clip.getItemCount() > 0)
-            {
-                text = clip.getItemAt(0).coerceToText(this);
-            }
-        }
-        catch (RuntimeException e)
-        {
-            Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
-        }
-        final KhandaqLink.Result found = keepInvitation(this, text, System.currentTimeMillis() / 1000L);
-        if (found.ok)
-        {
-            finish();
-            return;
-        }
-        AirUi.sayUnder(paste, getString(LinkCardActivity.errorText(found.message())), true);
-    }
-
     private void addFirstPerson()
     {
         AirFragment.focusCommandOnResume = true;
         finish();
     }
 
-    /** The QR card: a square half as wide as its place, and no wider than the design's maximum. */
+    /** The QR card: a square as wide as its place, and no wider than the kit's (kq_size_qr_page). */
     @SuppressLint("ViewConstructor")
-    private static final class HalfSquare extends FrameLayout
+    private static final class QrSquare extends FrameLayout
     {
         private final int maxSide;
 
-        HalfSquare(final Context context, final int maxSide)
+        QrSquare(final Context context, final int maxSide)
         {
             super(context);
             this.maxSide = maxSide;
@@ -353,8 +439,8 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
         {
             final int available = MeasureSpec.getSize(widthMeasureSpec);
-            final int side = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED ? maxSide / 2
-                                                                                               : Math.min(available / 2, maxSide);
+            final boolean free = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED;
+            final int side = free ? maxSide : Math.min(available, maxSide);
             final int exact = MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY);
             super.onMeasure(exact, exact);
         }

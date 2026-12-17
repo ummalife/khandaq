@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">imezimwa</string>
     <string name="air_call_flip">Geuza</string>
     <string name="air_call_flip_camera">Geuza kamera</string>
+    <string name="air_call_minimize">Punguza</string>
+    <string name="air_call_in_call">Kwenye simu</string>
+    <string name="air_call_return">Rudi</string>
+    <string name="air_call_duration">Muda %1$s</string>
+    <string name="air_call_back_to_chat">Rudi kwenye gumzo</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">imewashwa</string>
     <string name="air_call_camera_off">imezimwa</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Moja kwa moja</string>
     <string name="air_call_line_relay">Kupitia kituo</string>
     <string name="air_call_line_none">Hakuna muunganisho kwa sasa</string>
+    <string name="air_call_outgoing">Simu inayotoka</string>
+    <string name="air_calls_empty">Bado hakuna simu</string>
+    <string name="air_call_new">Simu mpya</string>
+    <string name="air_group_video_stop_name">Simamisha video ya kikundi</string>
+    <string name="air_group_video_next">Video inayofuata</string>
+    <string name="air_group_video_quality">Ubora wa video</string>
+    <string name="air_group_video_quality_high">juu</string>
+    <string name="air_group_video_quality_low">chini</string>
+    <string name="air_conference_volume">Kiwango cha sauti</string>
 </resources>

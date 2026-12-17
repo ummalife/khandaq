@@ -1,28 +1,28 @@
 {
   "android": {
-    "colour in code": 157,
-    "legacy colour resource in code": 132,
-    "token read past the palette in code": 2,
-    "hex colour in layout or drawable": 130,
-    "legacy @color in XML": 360,
+    "colour in code": 147,
+    "legacy colour resource in code": 94,
+    "token read past the palette in code": 1,
+    "hex colour in layout or drawable": 109,
+    "legacy @color in XML": 343,
     "token @color in XML": 0,
-    "@android:color in XML": 97,
-    "text size in sp in XML": 252,
+    "@android:color in XML": 72,
+    "text size in sp in XML": 216,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
-    "family in XML": 47,
+    "family in XML": 42,
     "typeface in code": 4,
-    "radius in XML": 39,
+    "radius in XML": 36,
     "radius in code": 6
   },
   "ios": {
-    "UIColor from numbers": 42,
-    "named UIKit colour": 91,
-    "system semantic colour": 20,
-    "legacy theme role": 200,
+    "UIColor from numbers": 41,
+    "named UIKit colour": 83,
+    "system semantic colour": 19,
+    "legacy theme role": 191,
     "font of a fixed size": 9,
     "font by name": 0,
-    "radius": 38
+    "radius": 36
   },
   "desktop": {
     "colour in code": 41,

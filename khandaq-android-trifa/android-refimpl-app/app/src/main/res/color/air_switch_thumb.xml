@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The knob of the design-system switch: white in both states and both themes, as kq-switch draws it
-     (switch-on is the track under a white knob). A surface-coloured knob vanishes on the dark theme's
-     surfaces when the switch is off. -->
+<!-- The knob of the design-system switch of the Android phone (redesign v2, X1 of the shots of W1, the kit's
+     .id-switch:before): the surface colour in both states, over the accent track when on and the second ink when off
+     (air_switch_track); its contrast is checked on every palette (KqDeriveTest). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="?attr/kqFixedWhite" />
+    <item android:color="?attr/kqSurface" />
 </selector>

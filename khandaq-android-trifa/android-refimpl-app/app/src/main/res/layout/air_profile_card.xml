@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, the kit's Settings: .id-owner): the profile card at the top of the Settings tab. A tap
+    anywhere on it opens My profile (W1); the state of your node under the name says Online as the kit's, and TalkBack
+    has the Network screen as an action of the card; the QR code shows your link full screen. AirProfileCard binds
+    it.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_profile_card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:background="@drawable/air_bg_icon_button"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_8"
+    android:paddingTop="@dimen/kq_space_8"
+    android:paddingEnd="@dimen/kq_space_8"
+    android:paddingBottom="@dimen/kq_space_8">
+
+    <LinearLayout
+        android:id="@+id/air_profile_owner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="@drawable/air_bg_icon_button"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_4">
+
+        <com.zoffcc.applications.trifa.AirTileView
+            android:id="@+id/air_profile_tile"
+            android:layout_width="@dimen/kq_size_tile_phone"
+            android:layout_height="@dimen/kq_size_tile_phone"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_12"
+            android:layout_weight="1"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/air_profile_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqInk" />
+
+            <!-- The state of our node in words; the card opens My profile wherever it is tapped (W1), TalkBack
+                 has the Network screen as an action of the card. Not a finger high: centred in 48dp, the words
+                 sat a finger below the name and the column outgrew the tile (a tester on Android 16, 0.2.65);
+                 iOS keeps them 2pt apart. -->
+            <LinearLayout
+                android:id="@+id/air_profile_net_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/kq_size_control_small"
+                android:orientation="horizontal"
+                android:paddingEnd="@dimen/kq_space_8">
+
+                <View
+                    android:id="@+id/air_profile_net_dot"
+                    android:layout_width="@dimen/kq_size_dot"
+                    android:layout_height="@dimen/kq_size_dot"
+                    android:background="@drawable/air_bg_dot" />
+
+                <TextView
+                    android:id="@+id/air_profile_net_text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/kq_space_6"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/air_profile_qr"
+        style="@style/Widget.KQ.Air.IconButton"
+        android:layout_marginStart="@dimen/kq_space_4"
+        android:contentDescription="@string/profile_show_qr"
+        android:src="@drawable/kq_ic_qr_code" />
+</LinearLayout>

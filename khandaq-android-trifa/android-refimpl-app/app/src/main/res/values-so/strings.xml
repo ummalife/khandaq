@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ma u dirtaa muuqaalkaaga iyo codkaaga qof kasta oo kooxdan ku jira?</string>
     <string name="group_video_join_confirm">Haa, bilow muuqaalka</string>
     <string name="group_video_join_failed">Muuqaalka kooxda lama bilaabi karin</string>
-    <string name="group_video_join_decline">Maya</string>
     <string name="call_start_failed">Wicitaanka lama bilaabi karin.</string>
     <string name="call_log_failed">Wicitaanku wuu fashilmay</string>
     <string name="add_group_activity_add">Samee koox</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Soo sheeg</string>
     <string name="delete_for_me">Ka tirtir agtayda</string>
     <string name="delete_for_everyone">Ka tirtir qof walba</string>
+    <string name="air_delete_message_question">Ma tirtirtaa fariintan?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Ma tirtirtaa %1$d fariin?</item>
+        <item quantity="other">Ma tirtirtaa %1$d fariimood?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Hagaag</string>
     <string name="MainActivity_error_starting_email_app">App-ka iimaylka lama furi karin</string>
     <string name="MainActivity_no_email_app_found">Lama helin app iimayl</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Dir fariin cod ah</string>
     <string name="voice_recording_pause">Hakad geli duubista</string>
     <string name="voice_recording_resume">Sii wad duubista</string>
+    <string name="voice_recording_lock">Xir</string>
     <string name="voice_recording_too_short">Aad bay u gaaban tahay. Hay muddo dheer, ama kor u jiid si aad u duubto adigoon gacanta ku haynin.</string>
     <string name="message_list_open_friend_profile">Fur profile-ka xiriirka</string>
     <string name="group_open_group_info">Fur macluumaadka kooxda</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Fiidiyow</string>
     <string name="media_label_audio">Maqal</string>
     <string name="chat_ft_generic_file">Fayl</string>
-    <string name="attach_option_title">Lifaaq</string>
     <string name="attach_option_gallery">Sawirrada</string>
     <string name="attach_chip_camera">Kamarad</string>
     <string name="attach_chip_video">Fiidiyow</string>

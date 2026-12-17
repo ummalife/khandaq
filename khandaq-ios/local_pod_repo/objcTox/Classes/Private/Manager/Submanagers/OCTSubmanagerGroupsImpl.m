@@ -3633,6 +3633,41 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 }
 
+- (void)switchGroupLiveVideoCamera
+{
+    if (self.liveVideo) {
+        [self.liveVideo switchCamera];
+    }
+}
+
+- (BOOL)isGroupLiveVideoFrontCamera
+{
+    return self.liveVideo == nil || self.liveVideo.isUsingFrontCamera;
+}
+
+- (void)setGroupLiveVideoCameraEnabled:(BOOL)enabled
+{
+    if (self.liveVideo) {
+        [self.liveVideo setCameraEnabled:enabled];
+    }
+}
+
+- (BOOL)isGroupLiveVideoCameraEnabled
+{
+    return self.liveVideo == nil || self.liveVideo.isCameraEnabled;
+}
+
+- (void)showNextGroupLiveVideoSenderForChat:(OCTChat *)chat
+{
+    NSParameterAssert(chat);
+
+    if (chat.groupNumber < 0 || ! self.liveVideo) {
+        return;
+    }
+
+    [self.liveVideo showNextIncomingVideoPeerForGroupNumber:(uint32_t)chat.groupNumber];
+}
+
 - (BOOL)isGroupLiveVideoHighQuality
 {
     return self.liveVideo != nil && self.liveVideo.isHighQualityEnabled;

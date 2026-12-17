@@ -268,7 +268,6 @@
     <string name="group_video_join_message">ቪዲዮዎ እና ድምፅዎ በዚህ ቡድን ውስጥ ላሉ ሁሉ ይላክ?</string>
     <string name="group_video_join_confirm">አዎ፣ ቪዲዮ ጀምር</string>
     <string name="group_video_join_failed">የቡድን ቪዲዮ መጀመር አልተቻለም</string>
-    <string name="group_video_join_decline">አይ</string>
     <string name="call_start_failed">ጥሪውን መጀመር አልተቻለም።</string>
     <string name="call_log_failed">ጥሪው አልተሳካም</string>
     <string name="add_group_activity_add">ቡድን ፍጠር</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">ሪፖርት አድርግ</string>
     <string name="delete_for_me">ለእኔ ብቻ ሰርዝ</string>
     <string name="delete_for_everyone">ለሁሉም ሰርዝ</string>
+    <string name="air_delete_message_question">ይህ መልእክት ይሰረዝ?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d መልእክት ይሰረዝ?</item>
+        <item quantity="other">%1$d መልእክቶች ይሰረዙ?</item>
+    </plurals>
     <string name="MainActivity_button_ok">እሺ</string>
     <string name="MainActivity_error_starting_email_app">የኢሜይል መተግበሪያውን ማስጀመር አልተቻለም</string>
     <string name="MainActivity_no_email_app_found">ምንም የኢሜይል መተግበሪያ አልተገኘም</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">የድምፅ መልእክት ላክ</string>
     <string name="voice_recording_pause">ቀረጻን ለአፍታ አቁም</string>
     <string name="voice_recording_resume">ቀረጻን ቀጥል</string>
+    <string name="voice_recording_lock">ቆልፍ</string>
     <string name="voice_recording_too_short">በጣም አጭር ነው። ረዘም ላለ ጊዜ ተጭነው ይያዙ፣ ወይም ያለ እጅ ለመቅረጽ ወደ ላይ ያንሸራትቱ።</string>
     <string name="message_list_open_friend_profile">የእውቂያውን መገለጫ ክፈት</string>
     <string name="group_open_group_info">የቡድን መረጃ ክፈት</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">ቪዲዮ</string>
     <string name="media_label_audio">ኦዲዮ</string>
     <string name="chat_ft_generic_file">ፋይል</string>
-    <string name="attach_option_title">አያይዝ</string>
     <string name="attach_option_gallery">ማዕከለ-ስዕላት</string>
     <string name="attach_chip_camera">ካሜራ</string>
     <string name="attach_chip_video">ቪዲዮ</string>

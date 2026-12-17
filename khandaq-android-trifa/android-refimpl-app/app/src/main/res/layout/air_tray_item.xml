@@ -1,38 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 2): one message of the "In transit" tray, laid out like an entry of the
-    transcript (AirEntryRowView on iOS): the time column, two lines of the text, the status mark.
-    A tap offers to edit or cancel it while it has not left. KHANDAQ (16.12.2026, design/DESIGN.md "In
-    transit tray"): a photo or a video has its picture before its words.
+    KHANDAQ (redesign, stage 2): one message of the "In transit" tray: its time, two lines of its text. A tap offers
+    to edit or cancel it while it has not left. KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): a photo or a
+    video has its picture before its words. KHANDAQ (redesign v2, queue): the kit's entry, the time 13 in transit, the
+    text 15 in ink, a pencil at the end of an entry that can be edited (a 48 target whose glyph stands 12 from the
+    tray's edge); no clock on each row, the heading says it once. At large text air_tray_item_stacked.xml.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/air_bg_row"
     android:clickable="true"
     android:focusable="true"
-    android:minHeight="@dimen/kq_size_control"
-    android:orientation="horizontal">
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_12"
+    android:paddingEnd="@dimen/kq_space_12">
 
     <TextView
         android:id="@+id/air_tray_item_time"
         android:layout_width="@dimen/kq_size_time_column_phone"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/kq_space_4"
         android:fontFeatureSettings="tnum"
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
-        android:textColor="?attr/kqInk3" />
+        android:textColor="?attr/kqTransit" />
 
     <ImageView
         android:id="@+id/air_tray_item_picture"
         android:layout_width="@dimen/kq_size_tile_phone"
         android:layout_height="@dimen/kq_size_tile_phone"
         android:layout_marginStart="@dimen/kq_space_10"
-        android:layout_marginTop="@dimen/kq_space_4"
-        android:layout_marginBottom="@dimen/kq_space_4"
+        android:layout_marginTop="@dimen/kq_space_6"
+        android:layout_marginBottom="@dimen/kq_space_6"
         android:background="@drawable/air_bg_tray_picture"
         android:contentDescription="@null"
         android:importantForAccessibility="no"
@@ -44,24 +48,28 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/kq_space_10"
-        android:layout_marginTop="@dimen/kq_space_4"
-        android:layout_marginEnd="@dimen/kq_space_10"
-        android:layout_marginBottom="@dimen/kq_space_4"
+        android:layout_marginTop="@dimen/kq_space_6"
+        android:layout_marginBottom="@dimen/kq_space_6"
         android:layout_weight="1"
         android:ellipsize="end"
         android:importantForAccessibility="no"
         android:maxLines="2"
         android:textAlignment="viewStart"
-        android:textAppearance="@style/TextAppearance.KQ.Body"
+        android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
         android:textColor="?attr/kqInk" />
 
-    <ImageView
-        android:id="@+id/air_tray_item_mark"
-        android:layout_width="@dimen/kq_size_mark"
-        android:layout_height="@dimen/kq_size_mark"
-        android:layout_marginTop="@dimen/kq_space_6"
-        android:contentDescription="@null"
-        android:importantForAccessibility="no"
-        android:padding="1dp"
-        android:scaleType="fitCenter" />
+    <ImageButton
+        android:id="@+id/air_tray_item_edit"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:layout_marginStart="@dimen/kq_space_4"
+        android:layout_marginEnd="@dimen/air_tray_edit_outset"
+        android:background="@drawable/air_bg_icon_button"
+        android:contentDescription="@string/air_tray_edit"
+        android:paddingStart="@dimen/air_tray_edit_lead"
+        android:paddingEnd="@dimen/kq_space_12"
+        android:scaleType="fitCenter"
+        android:src="@drawable/kq_ic_pencil"
+        android:visibility="gone"
+        app:tint="?attr/kqTransit" />
 </LinearLayout>

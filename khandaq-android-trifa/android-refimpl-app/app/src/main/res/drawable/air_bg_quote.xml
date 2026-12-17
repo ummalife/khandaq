@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (01.12.2026, #102): the quoted message over a reply: a plate of its bubble, which gives it its colour
-     (AirTranscript.styleQuote). -->
+     (AirTranscript.styleQuote). Redesign v2: the kit's .km-quote radius, 8 (field). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="?attr/kqBubbleOtherPlate" />
-    <corners android:radius="@dimen/kq_radius_small" />
+    <corners android:radius="@dimen/kq_radius_field" />
 </shape>

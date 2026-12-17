@@ -67,8 +67,11 @@ public final class AirNewGroupActivity extends AirScreenActivity
 
     private EditText nameField;
     private EditText searchField;
-    private LinearLayout inviteOnlyRow;
-    private LinearLayout openRow;
+    /** The kit's search (the shared field): shown from SEARCH_FROM contacts, its words as before. */
+    private View searchRoot;
+    /** Who can join, as the kit's option row (redesign v2, C06), and what the value shown means under it. */
+    private AirSettingRow privacyRow;
+    private TextView privacyNote;
     private LinearLayout plate;
     private TextView emptyNote;
     private TextView create;
@@ -160,12 +163,12 @@ public final class AirNewGroupActivity extends AirScreenActivity
 
     private void buildName()
     {
-        final TextView label = AirScreenKit.heading(this, getString(R.string.air_new_group_name));
         // A name is written as the founder means it: no correction of a word the dictionary lacks.
         nameField = field(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                           | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, getString(R.string.air_new_group_name_placeholder));
         nameField.setId(R.id.air_ng_name_field);
-        label.setLabelFor(nameField.getId());
+        // KHANDAQ (redesign v2, C06): the words over the field are its label, not a section's heading.
+        final TextView label = AirScreenKit.fieldLabel(this, getString(R.string.air_new_group_name), nameField);
         nameField.setSingleLine(true);
         nameField.setImeOptions(EditorInfo.IME_ACTION_DONE);
         nameField.addTextChangedListener(new TextWatcher()
@@ -193,36 +196,32 @@ public final class AirNewGroupActivity extends AirScreenActivity
                 getResources().getDimensionPixelSize(R.dimen.kq_space_8);
     }
 
+    /**
+     * Who can join, as in Group settings (redesign v2, C06): the kit's option row with its value and the arrow, which
+     * offers the two choices; under it what the value shown means. No heading over it.
+     */
     private void buildPrivacy()
     {
-        inviteOnlyRow = AirScreenKit.choiceRow(this, getString(R.string.air_group_privacy_invite_only),
-                                               getString(R.string.air_group_privacy_invite_only_note));
-        openRow = AirScreenKit.choiceRow(this, getString(R.string.air_group_privacy_open),
-                                         getString(R.string.air_group_privacy_open_note));
-        inviteOnlyRow.setOnClickListener(v -> {
-            inviteOnly = true;
-            updateChoice();
-        });
-        openRow.setOnClickListener(v -> {
-            inviteOnly = false;
-            updateChoice();
-        });
-        final LinearLayout choices = AirScreenKit.plate(this);
-        choices.addView(inviteOnlyRow, AirScreenKit.matchWidth());
-        choices.addView(rule());
-        choices.addView(openRow, AirScreenKit.matchWidth());
-        AirScreenKit.addSection(column, getString(R.string.air_new_group_privacy), null, choices);
+        final String[] choices = {getString(R.string.air_group_privacy_invite_only),
+                                  getString(R.string.air_group_privacy_open)};
+        privacyRow = new AirSettingRow(this, getString(R.string.air_new_group_privacy), true);
+        privacyRow.setOnClickListener(v -> AirOptionChoice.show(this, R.string.air_new_group_privacy, choices,
+                                                                inviteOnly ? 0 : 1, which -> {
+                    inviteOnly = which == 0;
+                    updateChoice();
+                }));
+        privacyNote = AirScreenKit.note(this, "");
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, privacyRow), privacyNote);
     }
 
     private void buildInvite()
     {
-        searchField = field(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
-                            getString(R.string.air_invite_search));
+        // KHANDAQ (redesign v2, C06): the kit's search over the contacts, the shared field (AirQueryField).
+        final AirQueryField query = AirQueryField.inflate(this, R.string.air_invite_search);
+        searchField = query.input;
         searchField.setId(R.id.air_ng_search_field);
-        searchField.setSingleLine(true);
-        searchField.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchField.setContentDescription(getString(R.string.air_invite_search));
-        searchField.setVisibility(candidates.size() < SEARCH_FROM ? View.GONE : View.VISIBLE);
+        searchRoot = query.root;
+        searchRoot.setVisibility(candidates.size() < SEARCH_FROM ? View.GONE : View.VISIBLE);
         searchField.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -244,7 +243,7 @@ public final class AirNewGroupActivity extends AirScreenActivity
         plate = AirScreenKit.plate(this);
         emptyNote = AirScreenKit.note(this, "");
         AirScreenKit.addSection(column, getString(R.string.air_group_invite),
-                                getString(R.string.air_new_group_invite_note), searchField, plate, emptyNote);
+                                getString(R.string.air_new_group_invite_note), searchRoot, plate, emptyNote);
     }
 
     private void buildCreateBar()
@@ -278,8 +277,10 @@ public final class AirNewGroupActivity extends AirScreenActivity
 
     private void updateChoice()
     {
-        AirScreenKit.applyChoice(inviteOnlyRow, inviteOnly);
-        AirScreenKit.applyChoice(openRow, !inviteOnly);
+        privacyRow.setValue(getString(inviteOnly ? R.string.air_group_privacy_invite_only
+                                                 : R.string.air_group_privacy_open));
+        privacyNote.setText(inviteOnly ? R.string.air_group_privacy_invite_only_note
+                                       : R.string.air_group_privacy_open_note);
     }
 
     /** "Create group" waits for a name that fits; the line under it says why. */
@@ -309,7 +310,7 @@ public final class AirNewGroupActivity extends AirScreenActivity
     private void reloadList()
     {
         plate.removeAllViews();
-        final String query = searchField.getVisibility() == View.VISIBLE ? String.valueOf(searchField.getText()) : "";
+        final String query = searchRoot.getVisibility() == View.VISIBLE ? String.valueOf(searchField.getText()) : "";
         final List<AirGroupModel.InviteCandidate> shown = AirGroupModel.arranged(candidates, query);
         for (int i = 0; i < shown.size(); i++)
         {
@@ -450,7 +451,8 @@ public final class AirNewGroupActivity extends AirScreenActivity
         final AirTileView tile = new AirTileView(this);
         tile.bind(AirTileView.Kind.PERSON, candidate.name, AirModel.Tone.index(candidate.publicKey));
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+        // Redesign v2: the tile of a row, 44 (tile-row), as the kit's contact to invite.
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
         row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
 
         final LinearLayout texts = new LinearLayout(this);

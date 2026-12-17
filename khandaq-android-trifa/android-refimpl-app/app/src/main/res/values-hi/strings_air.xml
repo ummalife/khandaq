@@ -43,6 +43,7 @@
     <string name="air_you_page_title">मेरी प्रोफ़ाइल</string>
     <string name="air_you_qr_title">मेरा QR कोड</string>
     <string name="air_you_qr_scan">मुझे जोड़ने के लिए स्कैन करें</string>
+    <string name="air_you_qr_bigger">बड़ा करें</string>
     <string name="air_you_qr_opens">कोड को फ़ुल स्क्रीन में खोलता है</string>
     <string name="air_you_more">और विकल्प</string>
     <string name="air_you_edit_name">नाम बदलें</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">नेटवर्क नहीं: मैसेज इंतज़ार कर रहे हैं</string>
     <string name="air_net_restricted">इस इंटरनेट से कोई कनेक्शन नहीं</string>
     <string name="air_filter_all">सभी</string>
+    <string name="air_filter_online">ऑनलाइन</string>
     <string name="air_filter_requests">अनुरोध</string>
     <string name="air_filter_transit">रास्ते में</string>
     <string name="air_section_live">अभी ऑनलाइन</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">जो मैसेज किसी के ऑनलाइन आने का इंतज़ार कर रहे हैं, वे यहाँ जमा होते हैं।</string>
     <string name="air_empty_no_favorites_title">अभी कोई पसंदीदा नहीं</string>
     <string name="air_empty_no_favorites_body">किसी चैट को उसके मेन्यू में मार्क करें, वह यहाँ दिखेगी।</string>
+    <string name="air_empty_no_online_title">कोई ऑनलाइन नहीं है</string>
+    <string name="air_empty_no_online_body">संपर्क जब तक ऑनलाइन रहते हैं, यहाँ दिखते हैं।</string>
     <string name="air_empty_show_all">सारी चैट दिखाएँ</string>
     <string name="air_request_declined">अनुरोध अस्वीकार किया गया</string>
     <string name="air_undo">वापस लें</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">नाम बदलें</string>
     <string name="air_dossier_rename_title">निकनेम</string>
     <string name="air_dossier_files_title">फ़ाइलें</string>
+    <string name="air_dossier_page_title">संपर्क की प्रोफ़ाइल</string>
+    <string name="air_chat_call">कॉल करें</string>
     <string name="air_dossier_files">अटैचमेंट</string>
     <string name="air_dossier_block">ब्लॉक करें</string>
     <string name="air_dossier_block_title_format">%1$s को ब्लॉक करें?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">पिन हटाएँ</string>
     <string name="air_chat_pin_limit">आप ज़्यादा से ज़्यादा %1$d चैट पिन कर सकते हैं</string>
     <string name="air_row_pinned">पिन किया गया</string>
+    <string name="air_row_muted">म्यूट</string>
+    <string name="air_search_close">बंद करें</string>
     <string name="air_msg_menu_title">मैसेज के विकल्प</string>
     <string name="air_msg_copy_text">टेक्स्ट कॉपी करें</string>
     <string name="air_msg_copy_link">लिंक कॉपी करें</string>
     <string name="air_msg_copy_photo">फ़ोटो कॉपी करें</string>
     <string name="air_msg_translate">अनुवाद करें</string>
     <string name="air_msg_forward">फ़ॉरवर्ड करें</string>
+    <string name="air_msg_save_to_saved">“सेव किए गए मैसेज” में सेव करें</string>
+    <string name="air_msg_saved_to_saved">“सेव किए गए मैसेज” में सेव हो गया</string>
     <string name="air_msg_select">चुनें</string>
     <string name="air_msg_pinned_title">पिन किया गया मैसेज</string>
     <string name="air_msg_pinned_count_format">पिन किया गया मैसेज, %2$d में से %1$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">अगला मेंशन, %1$d</string>
     <string name="air_badge_next_reaction">अगला रिएक्शन, %1$d</string>
     <string name="air_badge_mark_all_read">सबको पढ़ा हुआ मार्क करें</string>
+    <string name="air_join_title">ग्रुप से जुड़ें</string>
+    <string name="air_join_key_placeholder">64 अक्षरों की कुंजी</string>
+    <string name="air_join_key_hint">ग्रुप की कुंजी उसके जानकारी पैनल में है: किसी सदस्य से कहें कि वहाँ “कॉपी करें” पर टैप करें या QR कोड दिखाएँ।</string>
+    <string name="air_join_key_partial_format">64 में से %1$d अक्षर</string>
+    <string name="air_join_key_not_key">यह ग्रुप की कुंजी नहीं है: कुंजी में 64 अक्षर होते हैं, अंक और A से F तक के अक्षर।</string>
+    <string name="air_join_key_person">यह किसी व्यक्ति का ID है, ग्रुप की कुंजी नहीं। व्यक्ति को “नया संपर्क” से जोड़ा जाता है।</string>
+    <string name="air_join_key_member">आप पहले से इस ग्रुप में हैं।</string>
+    <string name="air_join_open_group">ग्रुप खोलें</string>
+    <string name="air_join_password_placeholder">अगर संस्थापक ने सेट किया हो</string>
+    <string name="air_join_password_note">अगर ग्रुप का पासवर्ड नहीं है, तो इसे ख़ाली छोड़ दें।</string>
+    <string name="air_join_how">ग्रुप तब मिलता है जब उसका कोई सदस्य ऑनलाइन हो। अगर उनमें आपका कोई संपर्क है, तो Khandaq उनसे आपको आमंत्रण भेजने को कहता है।</string>
+    <string name="air_join_why_key">पहले ग्रुप की कुंजी</string>
 </resources>

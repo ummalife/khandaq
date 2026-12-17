@@ -268,7 +268,6 @@
     <string name="group_video_join_message">इस ग्रुप में सभी को अपना वीडियो और ऑडियो भेजें?</string>
     <string name="group_video_join_confirm">हाँ, वीडियो शुरू करें</string>
     <string name="group_video_join_failed">ग्रुप वीडियो शुरू नहीं हो सका</string>
-    <string name="group_video_join_decline">नहीं</string>
     <string name="call_start_failed">कॉल शुरू नहीं हो सकी।</string>
     <string name="call_log_failed">कॉल नहीं हो सकी</string>
     <string name="add_group_activity_add">ग्रुप बनाएँ</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">रिपोर्ट करें</string>
     <string name="delete_for_me">मेरे लिए डिलीट करें</string>
     <string name="delete_for_everyone">सबके लिए डिलीट करें</string>
+    <string name="air_delete_message_question">यह मैसेज डिलीट करें?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d मैसेज डिलीट करें?</item>
+        <item quantity="other">%1$d मैसेज डिलीट करें?</item>
+    </plurals>
     <string name="MainActivity_button_ok">ठीक है</string>
     <string name="MainActivity_error_starting_email_app">ईमेल ऐप शुरू नहीं हो सका</string>
     <string name="MainActivity_no_email_app_found">कोई ईमेल ऐप नहीं मिला</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">वॉइस मैसेज भेजें</string>
     <string name="voice_recording_pause">रिकॉर्डिंग रोकें</string>
     <string name="voice_recording_resume">रिकॉर्डिंग जारी रखें</string>
+    <string name="voice_recording_lock">लॉक करें</string>
     <string name="voice_recording_too_short">बहुत छोटा है। ज़्यादा देर दबाकर रखें, या बिना पकड़े रिकॉर्ड करने के लिए ऊपर खिसकाएँ।</string>
     <string name="message_list_open_friend_profile">संपर्क की प्रोफ़ाइल खोलें</string>
     <string name="group_open_group_info">ग्रुप की जानकारी खोलें</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">वीडियो</string>
     <string name="media_label_audio">ऑडियो</string>
     <string name="chat_ft_generic_file">फ़ाइल</string>
-    <string name="attach_option_title">अटैच करें</string>
     <string name="attach_option_gallery">गैलरी</string>
     <string name="attach_chip_camera">कैमरा</string>
     <string name="attach_chip_video">वीडियो</string>

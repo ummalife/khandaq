@@ -81,9 +81,10 @@ public class OldColoursOnRolesTest
     }
 
     /**
-     * Every colour of the tokens asked for in code goes through the palette in force; the two left read the resource on
-     * purpose: the crop's controls take the light side of live whatever the theme (CropBarInkTest), and a call waiting
-     * stands on the lock's ground, as the calls do by the contract.
+     * Every colour of the tokens asked for in code goes through the palette in force; the one left reads the resource on
+     * purpose: the crop's controls take the dark side of switch-on whatever the theme (CropBarInkTest; the light side of
+     * live before the redesign v2). A call waiting stands on the call's ground through the palette, as the call does
+     * (redesign v2, C07).
      */
     @Test
     public void no_token_is_read_past_the_palette_in_code() throws IOException
@@ -122,12 +123,11 @@ public class OldColoursOnRolesTest
         }
         final Map<String, Integer> expected = new TreeMap<>();
         expected.put("AirUi.java", 1);
-        expected.put("CallingWaitingActivity.java", 1);
         assertEquals(expected, found);
         assertTrue(method("AirUi.java", "static int cropActiveControls(")
-                           .contains("ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live)"));
+                           .contains("ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on)"));
         assertTrue(read(JAVA + "CallingWaitingActivity.java")
-                           .contains("ContextCompat.getColor(this, R.color.kq_lock_top)"));
+                           .contains("final int ground = AirUi.color(this, R.color.kq_call_ground);"));
     }
 
     /** The main screen: the system bars over Air, the header over Settings and You, its up arrow. */
@@ -148,12 +148,16 @@ public class OldColoursOnRolesTest
     {
         final String reply = method("ChatReplyPreviewController.java", "private static void applyTheme(");
         assertTrue(reply.contains("final Context themed = bar.getContext();"));
-        assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));"));
-        assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));"));
+        assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_surface));"));
+        assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_accent));"));
         assertTrue(reply.contains("previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));"));
-        final String jump = method("MessageListFragment.java", "private void tint_jump_button(");
+        final String jump = method("MessageListFragment.java", "void tint_jump_button(");
         assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)"));
         assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2)"));
+        // KHANDAQ (redesign v2): the jump to the end gives the button its quiet look back, not the old literal grey.
+        final String toBottom = method("MessageListActivity.java", "public void scroll_to_bottom(");
+        assertTrue(toBottom.contains("MainActivity.message_list_fragment.tint_jump_button(false);"));
+        assertFalse(read(JAVA + "MessageListActivity.java").contains("message_list_scroll_to_bottom_fab_bg"));
         final String voice = read(JAVA + "ChatVoiceRecordingUiHelper.java");
         assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_ink_3)"));
         assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_danger)"));
@@ -161,28 +165,34 @@ public class OldColoursOnRolesTest
         // Their layouts as drawn before the code styles them, so a first frame is in the roles too.
         final String bar = xml("layout/chat_reply_preview_bar.xml");
         assertFalse(bar, OLD_COLOUR.matcher(bar).find());
-        assertTrue(bar.contains("android:background=\"?attr/kqSunken\""));
-        assertTrue(bar.contains("android:textColor=\"?attr/kqInk\""));
+        assertTrue(bar.contains("android:background=\"?attr/kqSurface\""));
+        assertTrue(bar.contains("android:textColor=\"?attr/kqAccent\""));
         final String recording = xml("layout/chat_voice_recording_bar.xml");
         assertFalse(recording, OLD_COLOUR.matcher(recording).find());
         assertTrue(recording.contains("android:background=\"?attr/kqSurface\""));
     }
 
-    /** The pinned message's title: the third ink, as iOS draws it, not the old brand teal in every theme. */
+    /**
+     * The pinned message's title: a role of the palette in force, not the old brand teal in every theme; on Android
+     * since the redesign v2 the kit's action colour (.km-pin b), iOS the third ink until its stage of the redesign.
+     */
     @Test
-    public void the_pinned_title_is_the_third_ink_as_on_ios()
+    public void the_pinned_title_is_a_role_of_the_palette()
     {
         final String plate = xml("layout/air_pinned_message_bar.xml");
         assertFalse(plate, OLD_COLOUR.matcher(plate).find());
         final Matcher title = Pattern.compile("android:id=\"@\\+id/air_pinned_title\"[^>]*>", Pattern.DOTALL)
                                      .matcher(plate);
         assertTrue(title.find());
-        assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqInk3\""));
+        assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqAccent\""));
         assertTrue(read(ROOT + "khandaq-ios/Antidote/AirConversationViews.swift")
                            .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)"));
     }
 
-    /** The attach sheet of a conversation and of a group: raised ground, ink words, ink chips with on-ink glyphs. */
+    /**
+     * The attach sheet of a conversation and of a group, in the roles of the palette; since the redesign v2 the kit's:
+     * the surface, the options on a round plate of the tint with the glyph in the action colour.
+     */
     @Test
     public void the_attach_sheet_takes_the_palette_in_force()
     {
@@ -193,22 +203,22 @@ public class OldColoursOnRolesTest
             final Matcher old = OLD_COLOUR.matcher(text);
             assertFalse(name + " names " + (old.find() ? old.group() : ""), OLD_COLOUR.matcher(text).find());
         }
-        assertTrue(xml("drawable/bg_attach_sheet.xml").contains("<solid android:color=\"?attr/kqRaised\" />"));
-        assertTrue(xml("drawable/bg_attach_chip_circle.xml").contains("<solid android:color=\"?attr/kqInk\" />"));
+        assertTrue(xml("drawable/bg_attach_sheet.xml").contains("<solid android:color=\"?attr/kqSurface\" />"));
+        assertTrue(xml("drawable/bg_attach_chip_circle.xml").contains("<solid android:color=\"?attr/kqSelected\" />"));
         assertTrue(xml("layout/item_media_grid.xml").contains("android:background=\"?attr/kqSunken\""));
         final String sheet = xml("layout/bottomsheet_attach.xml");
-        assertTrue(sheet.contains("android:backgroundTint=\"?attr/kqLineStrong\""));
+        assertTrue(sheet.contains("android:backgroundTint=\"?attr/kqLine\""));
         final Matcher send = Pattern.compile("android:id=\"@\\+id/attach_send_selected\"[^>]*>", Pattern.DOTALL)
                                     .matcher(sheet);
         assertTrue(send.find());
-        assertTrue(send.group(), send.group().contains("android:backgroundTint=\"?attr/kqInk\""));
-        assertTrue(send.group(), send.group().contains("android:textColor=\"?attr/kqOnInk\""));
+        // Redesign v2 (W2): Send of a choice is the action, in the title row.
+        assertTrue(send.group(), send.group().contains("android:backgroundTint=\"?attr/kqAccent\""));
+        assertTrue(send.group(), send.group().contains("android:textColor=\"?attr/kqOnAccent\""));
         for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             final String attach = method(activity, "public void send_attatchment(");
-            assertTrue(activity, attach.contains("final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);"));
-            assertEquals(activity, 5, attach.split("\\.color\\(chipGlyph\\)\\.sizeDp\\(26\\)", -1).length - 1);
-            assertFalse(activity, attach.contains("Color.WHITE).sizeDp(26)"));
+            assertTrue(activity, attach.contains("AttachSheet.styleOptions(this, content, sheet);"));
+            assertFalse(activity, attach.contains("sizeDp(26)"));
         }
         final String grid = read(JAVA + "MediaGridAdapter.java");
         assertTrue(grid.contains("final int accent = AirUi.color(h.itemView.getContext(), R.color.kq_accent);"));
@@ -234,7 +244,9 @@ public class OldColoursOnRolesTest
         final String row = xml("layout/friend_select_single_single_list_item_view_custom.xml");
         assertTrue(row.contains("android:textColor=\"?attr/kqInk\""));
         assertTrue(row.contains("android:textColor=\"?attr/kqInk2\""));
-        assertTrue(row.contains("android:background=\"?attr/kqLine\""));
+        // Redesign v2 (C06 invite): the hairline between the rows is the list's, in the line of the palette.
+        assertTrue(method("FriendSelectSingleActivity.java", "private View page(")
+                           .contains("list.setDivider(new ColorDrawable(AirUi.color(this, R.color.kq_line)));"));
         final String adapter = read(JAVA + "FriendSelectSingleAdapter.java");
         assertFalse(adapter, adapter.contains("getResources().getColor("));
         assertTrue(adapter.contains("AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2)"));

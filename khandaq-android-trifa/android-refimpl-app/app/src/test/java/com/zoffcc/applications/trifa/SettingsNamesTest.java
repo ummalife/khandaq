@@ -106,7 +106,7 @@ public class SettingsNamesTest
     public void the_note_of_the_levels_names_them_by_their_words()
     {
         assertTrue(java("SettingsTabFragment.java").contains(
-                "row.detail(getString(R.string.air_settings_notify_level_note));"));
+                "getString(R.string.air_settings_notify_level_note), preview);"));
         for (final String[] language : LANGUAGES)
         {
             final String note = string(language[0], "air_settings_notify_level_note");
@@ -132,7 +132,7 @@ public class SettingsNamesTest
             assertEquals(LANGUAGES[i][0], words[i], string(LANGUAGES[i][0], "Aboutpage_opensource"));
         }
         assertTrue(body(java("Aboutpage.java"), "private void addLegalSection()").contains(
-                "new AirSettingRow(this, getString(R.string.Aboutpage_opensource), true);"));
+                "new AirSettingRow(this, getString(R.string.Aboutpage_opensource), true)"));
     }
 
     @Test

@@ -5,7 +5,6 @@
     <string name="group_video_join_title">Tham gia video nhóm?</string>
     <string name="group_video_join_message">Gửi video và âm thanh của bạn cho mọi người trong nhóm?</string>
     <string name="group_video_join_confirm">Có, bắt đầu video</string>
-    <string name="group_video_join_decline">Không</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>

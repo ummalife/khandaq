@@ -42,10 +42,10 @@ public class SheetsOpenWholeTest
         assertTrue(whole >= 0);
         assertTrue(show.indexOf("dialog.show();") > whole);
 
+        // KHANDAQ (redesign v2, C02): the create sheet is an AirSheet, whose show opens it whole.
         final String create = bare(body(code("AirFragment.java"), "private void showCreateSheet()"));
-        final int createWhole = create.indexOf("AirSheet.openWhole(sheet);");
-        assertTrue(createWhole >= 0);
-        assertTrue(create.indexOf("sheet.show();") > createWhole);
+        assertTrue(create.contains("finalAirSheetsheet=AirSheet.create(context,getString(R.string.air_create),null);"));
+        assertTrue(create.contains("sheet.show();"));
     }
 
     /** A new sheet made somewhere else would open at its peek height again: it goes through one of these. */
@@ -56,7 +56,7 @@ public class SheetsOpenWholeTest
         final File root = root();
         collect(root, root, makers);
         makers.sort(null);
-        assertEquals(Arrays.asList(JAVA + "AirFragment.java", JAVA + "AirSheet.java", JAVA + "AttachSheet.java"), makers);
+        assertEquals(Arrays.asList(JAVA + "AirSheet.java", JAVA + "AttachSheet.java"), makers);
     }
 
     private static void collect(final File root, final File dir, final List<String> makers) throws IOException

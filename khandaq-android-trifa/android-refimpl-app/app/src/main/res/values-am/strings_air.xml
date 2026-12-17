@@ -43,6 +43,7 @@
     <string name="air_you_page_title">የእኔ መገለጫ</string>
     <string name="air_you_qr_title">የእኔ QR ኮድ</string>
     <string name="air_you_qr_scan">እኔን ለማከል ይቃኙ</string>
+    <string name="air_you_qr_bigger">አስፋ</string>
     <string name="air_you_qr_opens">ኮዱን በሙሉ ማያ ገጽ ይከፍታል</string>
     <string name="air_you_more">ተጨማሪ</string>
     <string name="air_you_edit_name">ስም አስተካክል</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">አውታረ መረብ የለም፦ መልእክቶች ይጠብቃሉ</string>
     <string name="air_net_restricted">በዚህ በይነመረብ በኩል ግንኙነት የለም</string>
     <string name="air_filter_all">ሁሉም</string>
+    <string name="air_filter_online">መስመር ላይ</string>
     <string name="air_filter_requests">ጥያቄዎች</string>
     <string name="air_filter_transit">በመንገድ ላይ</string>
     <string name="air_section_live">አሁን መስመር ላይ</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">አንድ ሰው መስመር ላይ እስኪገባ የሚጠብቁ መልእክቶች እዚህ ይሰበሰባሉ።</string>
     <string name="air_empty_no_favorites_title">እስካሁን ተወዳጆች የሉም</string>
     <string name="air_empty_no_favorites_body">ውይይትን በምናሌው ውስጥ ምልክት ያድርጉበት፤ እዚህ ይታያል።</string>
+    <string name="air_empty_no_online_title">ማንም መስመር ላይ የለም</string>
+    <string name="air_empty_no_online_body">እውቂያዎች መስመር ላይ እስካሉ ድረስ እዚህ ይታያሉ።</string>
     <string name="air_empty_show_all">ሁሉንም ውይይቶች አሳይ</string>
     <string name="air_request_declined">ጥያቄው ውድቅ ተደርጓል</string>
     <string name="air_undo">ቀልብስ</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">እንደገና ሰይም</string>
     <string name="air_dossier_rename_title">ቅጽል ስም</string>
     <string name="air_dossier_files_title">ፋይሎች</string>
+    <string name="air_dossier_page_title">የእውቂያ መገለጫ</string>
+    <string name="air_chat_call">ደውል</string>
     <string name="air_dossier_files">አባሪዎች</string>
     <string name="air_dossier_block">አግድ</string>
     <string name="air_dossier_block_title_format">%1$s ይታገዱ?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">ንቀል</string>
     <string name="air_chat_pin_limit">እስከ %1$d ውይይቶችን መሰካት ይችላሉ</string>
     <string name="air_row_pinned">ተሰክቷል</string>
+    <string name="air_row_muted">ማሳወቂያ ጠፍቷል</string>
+    <string name="air_search_close">ዝጋ</string>
     <string name="air_msg_menu_title">የመልእክት ድርጊቶች</string>
     <string name="air_msg_copy_text">ጽሑፍ ቅዳ</string>
     <string name="air_msg_copy_link">አገናኝ ቅዳ</string>
     <string name="air_msg_copy_photo">ፎቶ ቅዳ</string>
     <string name="air_msg_translate">ተርጉም</string>
     <string name="air_msg_forward">አስተላልፍ</string>
+    <string name="air_msg_save_to_saved">ወደ «የተቀመጡ መልእክቶች» አስቀምጥ</string>
+    <string name="air_msg_saved_to_saved">ወደ «የተቀመጡ መልእክቶች» ተቀምጧል</string>
     <string name="air_msg_select">ምረጥ</string>
     <string name="air_msg_pinned_title">የተሰካ መልእክት</string>
     <string name="air_msg_pinned_count_format">የተሰካ መልእክት %1$d ከ%2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">ቀጣዩ መጠቀስ፣ %1$d</string>
     <string name="air_badge_next_reaction">ቀጣዩ የስሜት ምላሽ፣ %1$d</string>
     <string name="air_badge_mark_all_read">ሁሉንም እንደተነበበ ምልክት አድርግ</string>
+    <string name="air_join_title">ቡድን ይቀላቀሉ</string>
+    <string name="air_join_key_placeholder">ባለ 64 ቁምፊ ቁልፍ</string>
+    <string name="air_join_key_hint">የቡድኑ ቁልፍ በመረጃ ገጹ ውስጥ አለ፦ አንድ አባል እዚያ «ቅዳ»ን እንዲነካ ወይም QR ኮዱን እንዲያሳይ ይጠይቁ።</string>
+    <string name="air_join_key_partial_format">%1$d ከ64 ቁምፊዎች</string>
+    <string name="air_join_key_not_key">ይህ የቡድን ቁልፍ አይደለም፦ ቁልፍ 64 ቁምፊዎች፣ አሃዞች እና ከA እስከ F ያሉ ፊደላት አሉት።</string>
+    <string name="air_join_key_person">ይህ የሰው ID ነው እንጂ የቡድን ቁልፍ አይደለም። ሰው የሚታከለው በ«አዲስ እውቂያ» ነው።</string>
+    <string name="air_join_key_member">አስቀድመው በዚህ ቡድን ውስጥ ነዎት።</string>
+    <string name="air_join_open_group">ቡድኑን ክፈት</string>
+    <string name="air_join_password_placeholder">መሥራቹ ካዘጋጁት</string>
+    <string name="air_join_password_note">ቡድኑ የይለፍ ቃል ከሌለው ባዶ ይተዉት።</string>
+    <string name="air_join_how">ቡድኑ የሚገኘው ከአባላቱ አንዱ መስመር ላይ ሲሆን ነው። ከእነሱ መካከል የእርስዎ እውቂያ ካለ Khandaq ግብዣ እንዲልኩልዎ ይጠይቃቸዋል።</string>
+    <string name="air_join_why_key">መጀመሪያ የቡድኑ ቁልፍ</string>
 </resources>

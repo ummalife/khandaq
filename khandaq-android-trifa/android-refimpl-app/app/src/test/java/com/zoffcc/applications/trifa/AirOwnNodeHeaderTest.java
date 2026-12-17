@@ -68,7 +68,7 @@ public class AirOwnNodeHeaderTest
 
         final String presence = between(panel, "private String presenceText(", "private String awayText(");
         final int own = presence.indexOf("if (!AirConversationModel.nodeOnline(own))");
-        final int words = presence.indexOf("AirConversationModel.PresenceLine.of(");
+        final int words = presence.indexOf("switch (line.kind)");
         assertTrue(own > 0);
         assertTrue(words > own);
         assertTrue(presence.substring(own, words).contains("return activity.getString(AirNetworkActivity.titleOf(own));"));
@@ -77,7 +77,14 @@ public class AirOwnNodeHeaderTest
 
         // KHANDAQ (task 19A, MSG-22): the line under the name shows these words, and TalkBack says the same.
         final String header = between(panel, "private void bindHeader(", "private static String photoKey(");
-        assertTrue(header.contains("final String spokenPresence = presenceText(s, AirNetworkActivity.stateNow());"));
+        assertTrue(header.contains("final AirModel.NetworkState own = AirNetworkActivity.stateNow();"));
+        // Redesign v2 (C09): Saved Messages say where they are kept in the presence line's place.
+        assertTrue(header.contains("final String spokenPresence = saved ? activity.getString(R.string.air_hint_saved) "
+                                   + ": presenceText(s, own, line);"));
+        // The person's line is none of theirs while our node is not online (presenceLine).
+        final String line = between(panel, "private AirConversationModel.PresenceLine presenceLine(",
+                                    "private String presenceText(");
+        assertTrue(line.contains("if (saved || !s.exists || !AirConversationModel.nodeOnline(own))"));
         assertTrue(header.contains("setText(presence, spokenPresence);"));
     }
 
@@ -90,7 +97,7 @@ public class AirOwnNodeHeaderTest
         assertTrue(own > 0);
         assertTrue(show.contains("nodeOnline ? headerText(activity, s.reach)"));
         assertTrue(show.contains(": activity.getString(AirNetworkActivity.titleOf(own));"));
-        assertTrue(show.indexOf("setText(counts, header);") > own);
+        assertTrue(show.indexOf("setText(counts, s.left || !nodeOnline ? header") > own);
     }
 
     private static String between(final String source, final String from, final String to)

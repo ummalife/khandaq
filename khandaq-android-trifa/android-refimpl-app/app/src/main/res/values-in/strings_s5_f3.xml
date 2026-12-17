@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Tersimpan</string>
     <string name="air_gs_not_here">Perangkat ini sedang tidak ada di grup, jadi pengaturannya tidak dapat diubah di sini.</string>
     <string name="air_gs_history_title">Riwayat untuk anggota baru</string>
-    <string name="air_gs_history_visible">Terlihat</string>
-    <string name="air_gs_history_hidden">Tersembunyi</string>
     <string name="air_gs_history_visible_note">Anggota baru menerima hingga %1$d pesan dari %2$d hari terakhir dari anggota yang sedang online.</string>
     <string name="air_gs_history_hidden_note_public">Anggota baru hanya menerima pesan dari sekitar 2 jam terakhir.</string>
     <string name="air_gs_history_hidden_note_private">Anggota baru tidak menerima pesan sebelumnya.</string>

@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">pípa</string>
     <string name="air_call_flip">Yí i</string>
     <string name="air_call_flip_camera">Yí kámẹ́rà padà</string>
+    <string name="air_call_minimize">Dín kù</string>
+    <string name="air_call_in_call">Nínú ìpè</string>
+    <string name="air_call_return">Padà</string>
+    <string name="air_call_duration">Gígùn %1$s</string>
+    <string name="air_call_back_to_chat">Padà sí ìjíròrò</string>
     <string name="air_call_camera">Kámẹ́rà</string>
     <string name="air_call_camera_on">títàn</string>
     <string name="air_call_camera_off">pípa</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Ìsopọ̀ tààrà</string>
     <string name="air_call_line_relay">Nípasẹ̀ alárinà</string>
     <string name="air_call_line_none">Kò sí ìsopọ̀ báyìí</string>
+    <string name="air_call_outgoing">Ìpè tí ó jáde</string>
+    <string name="air_calls_empty">Kò tíì sí ìpè</string>
+    <string name="air_call_new">Ìpè tuntun</string>
+    <string name="air_group_video_stop_name">Dá fídíò ẹgbẹ́ dúró</string>
+    <string name="air_group_video_next">Fídíò tó kàn</string>
+    <string name="air_group_video_quality">Dídára fídíò</string>
+    <string name="air_group_video_quality_high">gíga</string>
+    <string name="air_group_video_quality_low">rírẹlẹ̀</string>
+    <string name="air_conference_volume">Ìwọ̀n ohùn</string>
 </resources>

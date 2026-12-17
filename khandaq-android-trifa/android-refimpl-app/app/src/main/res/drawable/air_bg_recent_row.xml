@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C04; W2): the row of recent media of the attach sheet, the kit's .mm-grid: its outer corners
+     rounded, the cells clipped to them (AttachSheet.recentRow), the sunken ground where a picture is still read. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqSunken" />
+    <corners android:radius="@dimen/kq_radius_sheet" />
+</shape>

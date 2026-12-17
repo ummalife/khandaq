@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Yazıya fasilə ver";
 
 "voice_recording_resume" = "Yazını davam etdir";
+"voice_recording_lock" = "Kilidlə";
 
 "voice_recording_slide_hint" = "‹ ləğv   ⌃ kilid";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Bağla";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Kameranı QR koda tutun";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Göndərilən fayl:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "Bəli, videonu başlat";
 
-"group_video_join_decline" = "Xeyr";
-
 "group_live_video_stream_unknown_peer" = "Naməlum";
 
 "group_live_media_not_connected" = "Qrup qoşulmayıb. Qrup onlayn olana qədər gözləyin, sonra yenidən cəhd edin.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Səsli";
 
 "attachments_empty" = "Hələ burada heç nə yoxdur";
+"chat_gallery_tab_media" = "Şəkillər və videolar";
+"chat_gallery_tab_voice" = "Səsli mesajlar";
+"chat_gallery_read_failed" = "Qoşmaları oxumaq mümkün olmadı.";
+"chat_gallery_show_in_chat" = "Çatda göstər";
 
 "attachments_not_downloaded" = "Bu fayl hələ yüklənməyib.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Hələ seçilmiş çat yoxdur";
 
 "air_empty_no_favorites_body" = "Çatı menyusundan seçilmişlərə əlavə edin, o burada görünəcək.";
+"air_empty_no_online_title" = "Heç kim onlayn deyil";
+"air_empty_no_online_body" = "Kontaktlar onlayn olduqları müddətdə burada görünür.";
 
 "air_empty_show_all" = "Bütün çatları göstər";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "Bu çatın tarixçəsi təmizlənsin?";
 
 "air_dossier_clear_history_message" = "Mesajlar və onların faylları yalnız bu cihazdan silinir; qarşı tərəfdə öz mesajları qalır.";
+"air_dossier_page_title" = "Kontakt profili";
 
 "air_group_settings" = "Qrup ayarları";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Gələn zəng";
 
+"air_call_outgoing" = "Gedən zəng";
+
+"air_calls_empty" = "Hələ zəng yoxdur";
+"air_call_new" = "Yeni zəng";
+
 "air_call_ended" = "Zəng bitdi";
 
 "air_call_line_direct" = "Birbaşa əlaqə";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Video ilə";
 
 "air_call_end" = "Bitir";
+"air_call_minimize" = "Kiçilt";
+"air_group_video_stop_name" = "Qrup videosunu dayandır";
+"air_group_video_next" = "Növbəti video";
 
 "air_call_mic" = "Mikrofon";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID-niz hazırdır";
 
 "air_first_id_body" = "ID-nizi yazmaq istədiyiniz insanlara göndərin və ya onlara QR kodu göstərin.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Paylaş";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Yalnız oxumaq";
 
 "air_forward_files_away" = "Hələ bu cihazda olmayan faylları yönləndirmək olmur";
+
+"air_msg_save_to_saved" = "«Saxlanılmış mesajlar» bölməsinə saxla";
+
+"air_msg_saved_to_saved" = "«Saxlanılmış mesajlar» bölməsinə saxlanıldı";
+"air_file_save" = "Telefonda saxla";
+"air_file_export_title" = "Surət telefonda saxlanılsın?";
+"air_file_export_message" = "Surət Khandaq-dan kənarda saxlanılır və şifrələnmir.";
+"air_file_export_action" = "Yadda saxla";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Parolunuzu daxil edin";

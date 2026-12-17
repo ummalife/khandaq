@@ -2,24 +2,29 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.util.TimeZone;
 import androidx.test.core.app.ApplicationProvider;
 
 import static com.zoffcc.applications.trifa.BubbleRows.framesOnTheClock;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -34,7 +39,7 @@ import static org.junit.Assert.assertTrue;
 public class AirBubbleRowTest
 {
     private static final int LOG = 360;
-    private static final int MARGIN = 8;
+    private static final int MARGIN = 12;
 
     private Context app;
 
@@ -93,7 +98,8 @@ public class AirBubbleRowTest
         if (tile)
         {
             r.tile = new AirTileView(context);
-            r.row.addView(r.tile, new LinearLayout.LayoutParams(28, 28));
+            // The tile of the sender, 32 (tile-sender, since W1).
+            r.row.addView(r.tile, new LinearLayout.LayoutParams(32, 32));
         }
         r.body = new LinearLayout(context);
         r.body.setOrientation(LinearLayout.VERTICAL);
@@ -176,11 +182,12 @@ public class AirBubbleRowTest
     }
 
     @Test
-    public void the_widest_bubble_is_four_fifths_of_the_column_and_all_of_it_at_the_accessibility_sizes()
+    public void the_widest_bubble_is_its_share_of_the_column_and_all_of_it_at_the_accessibility_sizes()
     {
         final Row r = row(1000, 1f, false);
         layOut(r, LOG);
-        assertEquals(288, r.row.bubbleBox().width());
+        // Redesign v2: 0.94 (16.12.2026, four fifths before) of the column between its margins (17.12.2026).
+        assertEquals((LOG - 2 * MARGIN) * AirBubbleWidth.COLUMN_SHARE_PER_MILLE / 1000, r.row.bubbleBox().width());
         final Row large = row(1000, 1.3f, false);
         layOut(large, LOG);
         assertEquals(LOG - 2 * MARGIN, large.row.bubbleBox().width());
@@ -199,11 +206,11 @@ public class AirBubbleRowTest
         r.row.setGapAbove(8);
         layOut(r, LOG);
         assertEquals(8, r.row.bubbleBox().top);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
         r.row.setGapAbove(2);
         layOut(r, LOG);
         assertEquals(2, r.row.bubbleBox().top);
-        assertEquals(2 + 36, r.row.getHeight());
+        assertEquals(2 + 38, r.row.getHeight());
     }
 
     @Test
@@ -213,8 +220,8 @@ public class AirBubbleRowTest
         r.reactions.setVisibility(View.VISIBLE);
         r.row.setSide(AirBubbleRow.Side.START);
         layOut(r, LOG);
-        assertEquals(36, r.row.bubbleBox().bottom);
-        assertEquals(36, r.body.getTop() + r.reactions.getTop());
+        assertEquals(38, r.row.bubbleBox().bottom);
+        assertEquals(38, r.body.getTop() + r.reactions.getTop());
         assertEquals(MARGIN, r.body.getLeft() + r.reactions.getLeft());
         r.row.setSide(AirBubbleRow.Side.END);
         layOut(r, LOG);
@@ -228,6 +235,70 @@ public class AirBubbleRowTest
         assertEquals(5 + 24, shortOne.row.bubbleBox().width());
     }
 
+    /**
+     * KHANDAQ (redesign v2, C03): reactions inside the bubble, in its meta, as the phones have them: the bubble keeps the
+     * corners of its place in its run, the gap above it is its run's, the row ends with the bubble (nothing stands under
+     * it to push the next one away) and the tile stays level with its bottom.
+     */
+    @Test
+    public void reactions_inside_the_bubble_keep_its_corners_its_run_and_its_tile()
+    {
+        final Context context = BubbleTokens.context(app, 1f);
+        final AirBubbleRow row = new AirBubbleRow(context);
+        final AirTileView tile = new AirTileView(context);
+        row.addView(tile, new LinearLayout.LayoutParams(32, 32));
+        final LinearLayout body = new LinearLayout(context);
+        body.setOrientation(LinearLayout.VERTICAL);
+        row.addView(body, wrap());
+        final AirBubbleLayout bubble = new AirBubbleLayout(context);
+        bubble.setLook(AirBubbleLayout.Kind.BUBBLE, 0xFFD9EFEA, 0xFFC3E3DB, 0xFFF4F5F8, 0x420A0C10);
+        body.addView(bubble, wrap());
+        final AirEntryMetaLayout frame = new AirEntryMetaLayout(context);
+        frame.addView(new Block(context, 100, 20), wrap());
+        final TextView time = new TextView(context);
+        time.setId(R.id.date_time);
+        time.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12);
+        time.setIncludeFontPadding(false);
+        time.setText("12:34");
+        frame.addView(time, wrap());
+        bubble.addView(frame, wrap());
+        final AirReactionsLayout reactions = new AirReactionsLayout(context);
+        reactions.setId(R.id.reactions_row);
+        reactions.addView(new Block(context, 30, 24));
+        body.addView(reactions, wrap());
+        row.setSide(AirBubbleRow.Side.START);
+        assertSame(bubble, row.bubble());
+        assertSame(frame, reactions.getParent());
+
+        // The middle of a run of three of theirs, a minute apart, as AirBubbles.place sets it.
+        final AirBubbleRun.Sizes sizes = new AirBubbleRun.Sizes(16, 6, 4, 2, 8);
+        final TimeZone utc = TimeZone.getTimeZone("UTC");
+        final long noon = 1_764_590_400_000L;
+        final AirBubbleRun.Answer answer = AirBubbleRun.of(
+                new AirConversationModel.RunKey("AMINA", noon, true), false,
+                new AirConversationModel.RunKey("AMINA", noon + 60_000L, true), false,
+                new AirConversationModel.RunKey("AMINA", noon + 120_000L, true), false, utc, sizes);
+        assertTrue(answer.joinsAbove);
+        assertTrue(answer.joinsBelow);
+        row.setGapAbove(answer.gapAbove);
+        bubble.setCorners(answer.topStart, answer.topEnd, answer.bottomEnd, answer.bottomStart);
+        row.measure(View.MeasureSpec.makeMeasureSpec(LOG, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, LOG, row.getMeasuredHeight());
+
+        final float[] corners = bubble.corners();
+        assertEquals(answer.topStart, corners[0], 0f);
+        assertEquals(answer.topEnd, corners[1], 0f);
+        assertEquals(answer.bottomEnd, corners[2], 0f);
+        assertEquals(answer.bottomStart, corners[3], 0f);
+        assertEquals(answer.gapAbove, row.bubbleBox().top);
+        // The chips are in the bubble, and nothing of the row stands under it.
+        assertTrue(reactions.getWidth() > 0);
+        assertTrue(row.bubbleBox().height() >= 24);
+        assertEquals(row.bubbleBox().bottom, row.getHeight());
+        assertEquals(row.bubbleBox().bottom, tile.getBottom());
+    }
+
     // ---- the tile ----
 
     @Test
@@ -239,13 +310,13 @@ public class AirBubbleRowTest
         r.reactions.setVisibility(View.VISIBLE);
         layOut(r, LOG);
         assertEquals(MARGIN, r.tile.getLeft());
-        assertEquals(MARGIN + 28, r.tile.getRight());
+        assertEquals(MARGIN + 32, r.tile.getRight());
         assertEquals(r.row.bubbleBox().bottom, r.tile.getBottom());
         // 8 after it the bubble, and the same where the tile is another bubble's.
-        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        assertEquals(MARGIN + 32 + 8, r.row.bubbleBox().left);
         r.tile.setVisibility(View.INVISIBLE);
         layOut(r, LOG);
-        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        assertEquals(MARGIN + 32 + 8, r.row.bubbleBox().left);
         // Without a column at the margin.
         r.tile.setVisibility(View.GONE);
         layOut(r, LOG);
@@ -255,7 +326,7 @@ public class AirBubbleRowTest
         r.row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         layOut(r, LOG);
         assertEquals(LOG - MARGIN, r.tile.getRight());
-        assertEquals(LOG - MARGIN - 28 - 8, r.row.bubbleBox().right);
+        assertEquals(LOG - MARGIN - 32 - 8, r.row.bubbleBox().right);
     }
 
     @Test
@@ -265,10 +336,10 @@ public class AirBubbleRowTest
         r.row.setSide(AirBubbleRow.Side.START);
         r.row.setGapAbove(8);
         layOut(r, LOG);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
         r.tile.setVisibility(View.GONE);
         layOut(r, LOG);
-        assertEquals(8 + 36, r.row.getHeight());
+        assertEquals(8 + 38, r.row.getHeight());
     }
 
     // ---- what arrives ----

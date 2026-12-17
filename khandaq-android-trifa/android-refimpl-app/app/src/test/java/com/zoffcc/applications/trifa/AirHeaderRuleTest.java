@@ -11,10 +11,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * The line under the header of an Air screen (stage 5, before the release): a form the keyboard lifts
+ * The edge under the header of an Air screen (stage 5, before the release): a form the keyboard lifts
  * slides under a drawn edge, as under the Air header and the conversation's and as the opaque navigation
- * bar on iOS; the first-launch and sign-in pages keep an open header, as LoginCoordinator on iOS does.
- * You and Settings, the two pages of the main screen under its own header, close it with the same line.
+ * bar on iOS. Redesign v2: the header of an Air screen is the kit's bar, a 64dp band of the surface over
+ * the page's ground, and that change of ground is the edge, with no line; the first-launch and sign-in
+ * pages keep an open header until their redesign. You and Settings, the two pages of the main screen
+ * under its own header, close it with a line.
  */
 public class AirHeaderRuleTest
 {
@@ -22,32 +24,45 @@ public class AirHeaderRuleTest
     private static final String JAVA = "java/com/zoffcc/applications/trifa/";
 
     @Test
-    public void the_line_sits_between_the_header_and_the_column() throws Exception
+    public void the_header_is_a_band_of_the_surface_with_no_line_under_it() throws Exception
     {
-        final String layout = read("res/layout/air_screen.xml");
-        final int toolbar = layout.indexOf("@+id/air_screen_toolbar");
-        final int rule = layout.indexOf("@+id/air_screen_rule");
-        final int scroll = layout.indexOf("@+id/air_screen_scroll");
-        assertTrue(toolbar > 0 && rule > toolbar && scroll > rule);
-        final String view = layout.substring(rule, scroll);
-        assertTrue(view.contains("android:layout_height=\"@dimen/kq_stroke_hairline\""));
-        assertTrue(view.contains("android:background=\"?attr/kqLine\""));
+        for (final String name : new String[]{"res/layout/air_screen.xml", "res/layout/air_long_text.xml"})
+        {
+            final String layout = read(name);
+            final int toolbar = layout.indexOf("@+id/air_screen_toolbar");
+            final int closed = layout.indexOf("/>", toolbar);
+            assertTrue(name, toolbar > 0 && closed > toolbar);
+            final String view = layout.substring(toolbar, closed);
+            assertTrue(name, view.contains("android:background=\"?attr/kqSurface\""));
+            assertTrue(name, view.contains("android:minHeight=\"@dimen/kq_size_bar_android\""));
+            assertTrue(name + ": the way back stands in the middle of the bar",
+                       view.contains("app:buttonGravity=\"center_vertical\""));
+            assertFalse(name, layout.contains("air_screen_rule"));
+            assertFalse(name, layout.contains("?attr/kqLine"));
+        }
+        final String frame = read(JAVA + "AirScreenActivity.java");
+        assertTrue(frame.contains("toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);"));
+        assertFalse(frame.contains("air_screen_rule"));
+        assertTrue("the system bars take the header's colour, also edge to edge", frame.contains(
+                "final int ground = AirUi.color(this, headerRule() ? R.color.kq_surface : R.color.kq_bg);"));
+        assertTrue(frame.contains("window.setStatusBarColor(ground);"));
+        assertTrue(frame.contains("frame.setBackgroundColor(ground);"));
     }
 
     @Test
-    public void every_screen_keeps_it_but_the_first_launch_sign_in_and_the_lock() throws Exception
+    public void every_screen_keeps_it_but_the_lock() throws Exception
     {
         final String frame = read(JAVA + "AirScreenActivity.java");
-        assertTrue(frame.contains("if (!headerRule())"));
-        assertTrue(frame.contains("findViewById(R.id.air_screen_rule).setVisibility(View.GONE);"));
-        for (final String open : new String[]{"AirFirstLaunchActivity", "AirIdReadyActivity", "CheckPasswordActivity"})
-        {
-            assertTrue(open, read(JAVA + open + ".java").contains(
-                    "protected boolean headerRule()\n    {\n        return false;\n    }"));
-        }
-        assertTrue(read(JAVA + "PinActivity.java").contains(
-                "protected boolean headerRule()\n    {\n        return !isUnlockIntent();\n    }"));
-        for (final String kept : new String[]{"AirNewContactActivity", "AirNewGroupActivity", "AirNetworkActivity",
+        assertTrue(frame.contains("if (!headerRule())\n        {\n            toolbar.setBackgroundColor("
+                                  + "AirUi.color(this, R.color.kq_bg));"));
+        final String pin = read(JAVA + "PinActivity.java");
+        assertTrue(pin.contains("protected boolean headerRule()\n    {\n        return !isUnlockIntent();\n    }"));
+        assertTrue("the lock's ground runs under the clear system bars",
+                   pin.contains("findViewById(android.R.id.content).setBackgroundColor(ground);"));
+        for (final String kept : new String[]{"AirFirstLaunchActivity", "AirIdReadyActivity", "CheckPasswordActivity",
+                                              "AirUpdateRequiredActivity", "AirNewContactActivity",
+                                              "AirNewGroupActivity",
+                                              "AirNetworkActivity",
                                               "AirBlockedActivity", "AirGroupDossierActivity", "GroupInfoActivity",
                                               "GroupPeerInfoActivity", "ProfileDetailsActivity",
                                               "ChangePasswordActivity", "Aboutpage"})
@@ -55,7 +70,7 @@ public class AirHeaderRuleTest
             final String source = read(JAVA + kept + ".java");
             assertTrue(kept, source.contains("extends AirScreenActivity"));
             assertFalse(kept, source.contains("headerRule()"));
-            assertFalse(kept, source.contains("air_screen_rule"));
+            assertFalse(kept, source.contains("air_screen_toolbar"));
         }
     }
 
@@ -75,17 +90,37 @@ public class AirHeaderRuleTest
         assertTrue(view.contains("android:background=\"?attr/kqLine\""));
         assertFalse(view.contains("android:visibility"));
 
-        // The header, and so its line, stands over You and Settings only: Air draws its own, and every
-        // other tab lands on Air. The pages themselves leave the line alone.
+        // The header, and so its line, stands over You and Settings only: Air draws its own, and so do the pages of
+        // Contacts and Calls (redesign v2, AirTabPage); every other screen lands on Air. The pages themselves leave
+        // the line alone.
         final String main = read(JAVA + "MainActivity.java");
-        assertTrue(main.contains("(requestedTabId == R.id.bottom_nav_settings || requestedTabId == R.id.bottom_nav_profile)\n"
-                                 + "                          ? requestedTabId : R.id.main_screen_air;"));
+        assertTrue(main.contains("final int tabId = requestedTabId == R.id.bottom_nav_profile\n"
+                                 + "                          || (asked != null && tabPages.get(asked) != null) ? requestedTabId"
+                                 + " : R.id.main_screen_air;"));
+        assertTrue(main.contains("final boolean air = tabId == R.id.main_screen_air || tabId == R.id.air_tab_contacts\n"
+                                 + "                            || tabId == R.id.air_tab_calls;"));
         assertTrue(main.contains("header.setVisibility(air ? View.GONE : View.VISIBLE);"));
         for (final String page : new String[]{"MainActivity", "ProfileContentFragment", "AirYouScreen",
                                               "SettingsTabFragment"})
         {
             assertFalse(page, read(JAVA + page + ".java").contains("main_header_rule"));
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, X2 of the shots of W1): one size of the title on every page, the kit's: the bar of a
+     * screen of its own, the header of Settings, its sections and My profile, and the pages of Contacts and Calls.
+     */
+    @Test
+    public void every_page_has_one_size_of_its_title() throws Exception
+    {
+        final String bar = "android:textAppearance=\"@style/TextAppearance.KQ.Air.BarTitle\"";
+        assertTrue(read("res/layout/main_toolbar_branding.xml").contains(bar));
+        assertTrue(read("res/layout/air_contacts_page.xml").contains(bar));
+        assertTrue(read("res/layout/air_calls_page.xml").contains(bar));
+        assertTrue(read(JAVA + "AirScreenActivity.java").contains(
+                "toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);"));
+        assertFalse(read("res/layout/main_toolbar_branding.xml").contains("TextAppearance.KQ.Heading"));
     }
 
     private static String read(final String name) throws IOException

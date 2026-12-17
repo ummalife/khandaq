@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The design-system switch: an ink track when on, a strong line when off. -->
+<!-- The design-system switch of the Android phone (redesign v2, X1 of the shots of W1, the kit's .id-switch): the
+     accent track when on, the second ink when off, under the knob of the surface colour (air_switch_thumb). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="?attr/kqSwitchOn" android:state_checked="true" />
-    <item android:color="?attr/kqLineStrong" />
+    <item android:color="?attr/kqAccent" android:state_checked="true" />
+    <item android:color="?attr/kqInk2" />
 </selector>

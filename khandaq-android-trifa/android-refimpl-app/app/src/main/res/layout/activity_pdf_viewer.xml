@@ -28,29 +28,29 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@drawable/bg_media_overlay_top"
+        android:background="?attr/kqMediaShade"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="4dp"
-        android:paddingTop="28dp"
-        android:paddingEnd="4dp"
-        android:paddingBottom="12dp">
+        android:paddingStart="@dimen/kq_space_10"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_4">
 
         <ImageButton
             android:id="@+id/media_overlay_back"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/cancel"
-            android:padding="12dp"
-            android:src="@drawable/ic_arrow_back"
-            app:tint="@android:color/white" />
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_x"
+            app:tint="?attr/kqFixedWhite" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
             android:layout_weight="1"
+            android:gravity="center_horizontal"
             android:orientation="vertical">
 
             <TextView
@@ -59,27 +59,27 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="middle"
                 android:maxLines="1"
-                android:textColor="@android:color/white"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+                android:textColor="?attr/kqFixedWhite" />
 
             <TextView
                 android:id="@+id/pdf_viewer_page"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:maxLines="1"
-                android:textColor="#CCFFFFFF"
-                android:textSize="12sp" />
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqMediaInk2" />
         </LinearLayout>
 
         <ImageButton
             android:id="@+id/media_overlay_more"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/media_viewer_more"
-            android:padding="12dp"
-            android:src="@drawable/ic_more_vert_white_24dp" />
+            android:padding="@dimen/kq_space_12"
+            android:src="@drawable/kq_ic_ellipsis_vertical"
+            app:tint="?attr/kqFixedWhite" />
     </LinearLayout>
 
 </FrameLayout>

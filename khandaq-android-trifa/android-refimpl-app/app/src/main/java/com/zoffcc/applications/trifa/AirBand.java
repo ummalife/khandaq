@@ -41,8 +41,9 @@ import org.khandaq.messenger.R;
 /**
  * KHANDAQ (redesign, E22): the in-app band (design/DESIGN.md, "In-app band on the phone"; NotificationWindow
  * on iOS). While a screen of the app is in front, a message from another chat, a contact request or an
- * invitation to a group comes as a band under the safe area instead of a system notification: the tile
- * the Air screen shows, the sender, then the text when previews are on, otherwise "New message". A tap
+ * invitation to a group comes as a band under the screen's top bar (redesign v2, C12; under the safe area
+ * where none shows) instead of a system notification: the tile the Air screen shows, the sender, then the
+ * text when previews are on, otherwise "New message". A tap
  * opens the chat, or Requests for a request and an invitation; a swipe up puts it away; it leaves by
  * itself after 4.5 s, or after the longer time the accessibility settings ask for.
  *
@@ -403,7 +404,9 @@ final class AirBand
             params.leftMargin = safe.left + gap;
             params.rightMargin = safe.right + gap;
         }
-        params.topMargin = safe.top + res.getDimensionPixelSize(R.dimen.air_band_top_gap);
+        // KHANDAQ (redesign v2, C12; main, 17.12.2026): under the screen's top bar, which stays in sight, as the kit's
+        // banner stands under the conversation's bar; under the safe area where no bar shows.
+        params.topMargin = underTopBar(decor, safe.top) + res.getDimensionPixelSize(R.dimen.air_band_top_gap);
         decor.addView(view, params);
         band = view;
         bandHost = host;
@@ -432,6 +435,59 @@ final class AirBand
         MAIN.removeCallbacks(LEAVE);
         MAIN.postDelayed(LEAVE, stayMs);
         return true;
+    }
+
+    /** The bars of the app's screens that are no Toolbar: the top bar of Chats and of the Contacts and Calls tabs. */
+    private static final int[] TOP_BARS = {R.id.air_top_row, R.id.air_contacts_bar, R.id.air_calls_bar};
+
+    /**
+     * Where the band's top may start in {@code decor}: under the lowest top bar shown in the upper third of the window
+     * (a Toolbar, or a bar of {@link #TOP_BARS}), never above {@code safeTop}. A bar a search folded, or a hidden tab's,
+     * counts for nothing.
+     */
+    static int underTopBar(final View decor, final int safeTop)
+    {
+        return Math.max(safeTop, lowestBarBottom(decor, decor.getHeight() / 3, new int[2]));
+    }
+
+    private static int lowestBarBottom(final View view, final int reach, final int[] at)
+    {
+        if (view.getVisibility() != View.VISIBLE)
+        {
+            return 0;
+        }
+        if (isTopBar(view) && view.getWidth() > 0 && view.getHeight() > 0)
+        {
+            view.getLocationInWindow(at);
+            // A bar's own views are no other bar.
+            return at[1] < reach ? at[1] + view.getHeight() : 0;
+        }
+        int lowest = 0;
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                lowest = Math.max(lowest, lowestBarBottom(group.getChildAt(i), reach, at));
+            }
+        }
+        return lowest;
+    }
+
+    private static boolean isTopBar(final View view)
+    {
+        if (view instanceof androidx.appcompat.widget.Toolbar || view instanceof android.widget.Toolbar)
+        {
+            return true;
+        }
+        for (final int id : TOP_BARS)
+        {
+            if (view.getId() == id)
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Puts the band away: up and out in the state time, or at once when its screen goes. */

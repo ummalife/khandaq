@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The words of a filter tab (redesign v2): the accent on the filter shown, ink-2 on the others. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:color="?attr/kqOnInk" android:state_selected="true" />
-    <item android:color="?attr/kqInk" />
+    <item android:color="?attr/kqAccent" android:state_selected="true" />
+    <item android:color="?attr/kqInk2" />
 </selector>

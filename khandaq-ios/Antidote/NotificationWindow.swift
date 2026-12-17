@@ -161,7 +161,7 @@ final class NotificationBannerView: UIView {
         layer.shadowRadius = KQSpace.x12
         layer.shadowOffset = CGSize(width: 0, height: KQSpace.x4)
 
-        let tileView = AirTileView(side: KQSize.tilePhone)
+        let tileView = AirTileView(side: KQSize.tileRow)
         if let tile = tile {
             tileView.configure(style: tile, photo: photo)
         }
@@ -192,7 +192,7 @@ final class NotificationBannerView: UIView {
         tileView.snp.makeConstraints {
             $0.leading.equalToSuperview().offset(KQSpace.x12)
             $0.centerY.equalToSuperview()
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileRow)
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
             $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x12)
         }

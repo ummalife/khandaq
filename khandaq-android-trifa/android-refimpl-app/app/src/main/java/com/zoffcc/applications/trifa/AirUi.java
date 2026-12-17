@@ -76,15 +76,17 @@ final class AirUi
      * KHANDAQ (09.12.2026): the colour of the active controls of a photo crop (uCrop's Options, both crops). uCrop puts
      * the one colour on its dark tab bar (the selected tab's icon, on #20242F) and on its white rows (the selected
      * ratio, the wheels' middle line and their numbers, on #FFFFFF), and neither ground follows the app's theme. So it is
-     * the light side of the token live, whatever the theme and the palette: 3.11:1 on the bar, 4.98:1 on white; its dark
-     * side would be 2.01:1 on white, colorPrimary was 1.27:1 on the bar. CropBarInkTest holds it.
+     * the dark side of the token switch-on, whatever the theme and the palette: the action colour of the redesign v2
+     * (16.12.2026) at the lightness where a white knob keeps 4.5:1 and a dark ground 3:1, 3.18:1 on the bar and 4.86:1 on
+     * white. The light side of live held it before (3.11:1 and 4.98:1); its green of the kit is 2.66:1 on the bar.
+     * CropBarInkTest holds it.
      */
     @ColorInt
     static int cropActiveControls(final Context context)
     {
-        final Configuration light = new Configuration(context.getResources().getConfiguration());
-        light.uiMode = (light.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_NO;
-        return ContextCompat.getColor(context.createConfigurationContext(light), R.color.kq_live);
+        final Configuration dark = new Configuration(context.getResources().getConfiguration());
+        dark.uiMode = (dark.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
+        return ContextCompat.getColor(context.createConfigurationContext(dark), R.color.kq_switch_on);
     }
 
     /** The system "remove animations" setting (developer options or accessibility). */
@@ -340,15 +342,17 @@ final class AirUi
     }
 
     /**
-     * KHANDAQ (redesign, stage 3): the emoji panel on the design's grounds in both themes, the ground of
-     * the composer under its icons; it was a fixed dark grey whatever the theme.
+     * KHANDAQ (redesign, stage 3): the emoji panel on the design's grounds in both themes; it was a fixed dark grey
+     * whatever the theme. Redesign v2 (C04, W1): as the kit's panel, on the ground of the log (bg), its categories in
+     * the second ink and the one open in the action colour, a hairline over them (res/layout/emoji_view.xml puts them
+     * at the bottom).
      */
     static com.vanniktech.emoji.EmojiPopup.Builder emojiPanelColors(final Context context,
                                                                  final com.vanniktech.emoji.EmojiPopup.Builder builder)
     {
-        return builder.setBackgroundColor(color(context, R.color.kq_surface))
-                      .setIconColor(color(context, R.color.kq_ink_3))
-                      .setSelectedIconColor(color(context, R.color.kq_ink))
+        return builder.setBackgroundColor(color(context, R.color.kq_bg))
+                      .setIconColor(color(context, R.color.kq_ink_2))
+                      .setSelectedIconColor(color(context, R.color.kq_accent))
                       .setDividerColor(color(context, R.color.kq_line));
     }
 
@@ -566,7 +570,7 @@ final class AirUi
 
     /**
      * The round check of a chat that can be chosen (the forward picker, the chats chosen in the list): a ring while not
-     * chosen; filled with the ink, with a check of the ink's own colour.
+     * chosen; filled with the action colour, with a check in on-accent (redesign v2, as the kit marks a choice).
      */
     static void drawRoundCheck(final Context context, final ImageView check, final boolean marked)
     {
@@ -574,9 +578,9 @@ final class AirUi
         round.setShape(GradientDrawable.OVAL);
         if (marked)
         {
-            round.setColor(color(context, R.color.kq_ink));
+            round.setColor(color(context, R.color.kq_accent));
             check.setImageResource(R.drawable.kq_ic_check);
-            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_ink)));
+            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(color(context, R.color.kq_on_accent)));
         }
         else
         {
@@ -621,9 +625,14 @@ final class AirUi
         {
             append(text, context.getString(R.string.air_row_pinned));
         }
+        // KHANDAQ (redesign v2, C02): what the bell off shows, as the kit's says it.
+        if (entry.muted)
+        {
+            append(text, context.getString(R.string.air_row_muted));
+        }
         append(text, reachText(context, entry.reach));
         append(text, deliveryWord(context, entry.lastDelivery));
-        append(text, entry.preview);
+        append(text, AirRowPreview.spoken(context, entry));
         if (entry.transitCount > 0)
         {
             append(text, context.getString(R.string.air_transit_format, entry.transitCount));

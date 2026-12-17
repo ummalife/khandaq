@@ -160,7 +160,8 @@ public class PdfViewerTest
             assertNotNull(layout, more);
             assertEquals(layout, "ImageButton", more.getTagName());
             assertEquals(layout, "@string/media_viewer_more", more.getAttribute("android:contentDescription"));
-            assertEquals(layout, "@drawable/ic_more_vert_white_24dp", more.getAttribute("android:src"));
+            assertEquals(layout, "@drawable/kq_ic_ellipsis_vertical", more.getAttribute("android:src"));
+            assertEquals(layout, "?attr/kqFixedWhite", more.getAttribute("app:tint"));
             // It stands in the top bar with Back.
             assertEquals(layout, "@+id/media_overlay_bar",
                          ((Element) more.getParentNode()).getAttribute("android:id"));

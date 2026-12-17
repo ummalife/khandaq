@@ -206,6 +206,8 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertEqual(screen.timeoutRow.valueLabel.text, String(localized: "air_security_lock_15m"))
         // Changing the PIN comes with the vault, off in this build.
         XCTAssertEqual(screen.changePinRow.isHidden, !LockSession.vaultOn)
+        // KHANDAQ (redesign v2, C11 `security`): Set PIN with the kit's keypad glyph.
+        XCTAssertNotNil(screen.changePinRow.iconView)
     }
 
     // MARK: Lock by hand
@@ -239,6 +241,23 @@ final class AirLockSettingsTests: XCTestCase {
         }
     }
 
+    /// Lock now on the Lock screen (redesign v2, C11 `security`): the main button of the page only while a lock is on; it
+    /// asks for the same Lock by hand as the header.
+    func testLockNowOnTheLockScreenShowsOnlyWithALock() {
+        let screen = AirLockSettingsController(objects: objects, makeSession: { [unowned self] in self.session($0) })
+        screen.loadViewIfNeeded()
+        XCTAssertTrue(screen.lockNowSection.isHidden, "Lock now without a lock")
+        XCTAssertEqual(screen.lockNowButton.accessibilityLabel, String(localized: "air_lock_now"))
+        XCTAssertEqual(screen.lockNowButton.accessibilityIdentifier, "air.security.lock_now")
+
+        setPin("1357")
+        screen.refresh()
+        XCTAssertFalse(screen.lockNowSection.isHidden, "no Lock now with a lock")
+        let asked = expectation(forNotification: .khandaqLockNow, object: nil, handler: nil)
+        screen.lockNowButton.sendActions(for: .touchUpInside)
+        wait(for: [asked], timeout: 1)
+    }
+
     // MARK: Calls
 
     /// During a call the PIN is not asked, but the app switcher sees the cover; it goes when the app is back.
@@ -269,6 +288,61 @@ final class AirLockSettingsTests: XCTestCase {
         lock.preventFromLocking = false
         XCTAssertFalse(lock.window.isHidden, "the lock did not come after the call")
         XCTAssertFalse(lock.showsCallCover)
+    }
+
+    // MARK: What stands behind the lock
+
+    /// KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 7, item 2): the lock says when it asks for the PIN,
+    /// by hand or once its interval passed, so that the gallery of a chat and what it opened close under the cover.
+    /// The cover of a call and the app leaving the screen within the interval say nothing; a lock that asks already
+    /// says nothing again.
+    func testTheLockSaysWhenItAsksAndNeverForACover() throws {
+        guard UIApplication.shared.applicationState == .active else {
+            throw XCTSkip("the lock asks only with the app in front")
+        }
+        var engaged = 0
+        let observer = NotificationCenter.default.addObserver(forName: .khandaqLockDidEngage, object: nil,
+                                                              queue: nil) { _ in engaged += 1 }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        setPin("2468")
+        let settings = objects.getProfileSettings()
+        settings.lockTimeout = .Minute5
+        objects.saveProfileSettings(settings)
+        var now = PinLockMoment(continuous: 1_000, wall: 1_800_000_000)
+
+        // A call: its cover, and Lock by hand during it, which waits for its end.
+        let lock = makeLock()
+        lock.clock = { now }
+        lock.preventFromLocking = true
+        lock.appWillResignActiveNotification()
+        XCTAssertTrue(lock.showsCallCover)
+        lock.appDidBecomeActiveNotification()
+        lock.lockNow()
+        XCTAssertEqual(engaged, 0, "the cover of a call closed what stands behind the lock")
+        lock.preventFromLocking = false
+        XCTAssertTrue(lock.window.rootViewController is EnterPinController, "the lock did not come after the call")
+        XCTAssertEqual(engaged, 1, "the lock that came after the call said nothing")
+
+        // Away a minute of the five: back without the PIN, and nothing closed.
+        let second = makeLock()
+        second.clock = { now }
+        second.appWillResignActiveNotification()
+        XCTAssertFalse(second.window.isHidden, "the app switcher saw the app")
+        now = PinLockMoment(continuous: now.continuous + 60, wall: now.wall + 60)
+        second.appDidBecomeActiveNotification()
+        XCTAssertTrue(second.window.isHidden, "the PIN was asked within the interval")
+        XCTAssertEqual(engaged, 1, "leaving the screen within the interval closed what stands behind the lock")
+
+        // Away past the interval: the PIN is asked, and the lock says so once.
+        second.appWillResignActiveNotification()
+        now = PinLockMoment(continuous: now.continuous + 301, wall: now.wall + 301)
+        second.appDidBecomeActiveNotification()
+        XCTAssertTrue(second.window.rootViewController is EnterPinController, "the PIN was not asked")
+        XCTAssertEqual(engaged, 2, "the lock that asked after its interval said nothing")
+        second.appDidBecomeActiveNotification()
+        XCTAssertEqual(engaged, 2, "a lock that asks already said it again")
     }
 
     // MARK: The words

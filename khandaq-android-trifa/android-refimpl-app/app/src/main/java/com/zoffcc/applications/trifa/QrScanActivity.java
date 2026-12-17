@@ -1,5 +1,8 @@
 /**
  * QR scanner for Add Friend — CameraX + ML Kit.
+ * KHANDAQ (redesign v2, C08): the kit's scanQR: an Air screen with the bar (the way back, "Scan QR"), the camera in a
+ * rounded square window with the focus corners over it, and the hint under it. It still answers with the first code
+ * it reads, or with why it closed without one.
  */
 package com.zoffcc.applications.trifa;
 
@@ -10,7 +13,11 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.util.Log;
 import android.content.Intent;
-import android.widget.ImageButton;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.mlkit.vision.barcode.BarcodeScanner;
@@ -26,6 +33,8 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.Toolbar;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.ExperimentalGetImage;
 import androidx.camera.core.ImageAnalysis;
@@ -35,7 +44,7 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 
-public class QrScanActivity extends KqActivity
+public class QrScanActivity extends AirScreenActivity
 {
     private static final String TAG = "trifa.QrScanActivity";
     public static final String EXTRA_RESULT = "qr_result";
@@ -66,19 +75,33 @@ public class QrScanActivity extends KqActivity
                 }
             });
 
+    @StringRes
+    @Override
+    protected int screenTitle()
+    {
+        return R.string.air_nc_scan;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_qr_scan);
-        ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        // The way back closes the scanner, as its close button did, and says so to TalkBack.
+        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        toolbar.setNavigationContentDescription(R.string.qr_scan_close);
+
+        final View frame = LayoutInflater.from(this).inflate(R.layout.air_qr_scan_window, column, false);
+        column.addView(frame);
+        frame.findViewById(R.id.qr_scan_window).setClipToOutline(true);
+        final TextView hint = AirScreenKit.pageBody(this, getString(R.string.qr_scan_hint));
+        final LinearLayout.LayoutParams hintParams = AirScreenKit.matchWidth();
+        hintParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_16);
+        column.addView(hint, hintParams);
 
         previewView = findViewById(R.id.preview_view);
         previewView.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
         previewView.setScaleType(PreviewView.ScaleType.FILL_CENTER);
-
-        final ImageButton closeButton = findViewById(R.id.qr_scan_close);
-        closeButton.setOnClickListener(v -> finish());
 
         analysisExecutor = Executors.newSingleThreadExecutor();
         final BarcodeScannerOptions options = new BarcodeScannerOptions.Builder()

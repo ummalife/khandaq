@@ -1,37 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ (redesign, stage 3b): the quiet actions of a file entry, words in the label size, a finger high. -->
+<!-- KHANDAQ (redesign, stage 3b; redesign v2, C05 files): the actions of a file entry, 48dp pills with their words
+     in the label size; quiet on the field fill until AirFileEntry makes the first offer the filled one. -->
 <resources>
 
     <style name="Widget.KQ.Air.FileAction" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:minHeight">@dimen/kq_size_target_android</item>
-        <item name="android:gravity">center_vertical|start</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingEnd">@dimen/kq_space_16</item>
+        <item name="android:minWidth">@dimen/kq_size_target_android</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingStart">@dimen/kq_space_14</item>
+        <item name="android:paddingTop">@dimen/kq_space_6</item>
+        <item name="android:paddingEnd">@dimen/kq_space_14</item>
+        <item name="android:paddingBottom">@dimen/kq_space_6</item>
         <item name="android:maxLines">2</item>
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">?attr/kqBubbleOtherMeta</item>
-        <item name="android:background">@null</item>
+        <item name="android:textAlignment">center</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Air.LabelStrong</item>
+        <item name="android:textColor">?attr/kqAccent</item>
+        <item name="android:background">@drawable/air_file_action_quiet</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:visibility">gone</item>
     </style>
 
     <!-- The voice note's Listen and Pause (0.2.56, QA live): a round play button, as in Telegram and
-         AirPlayButton on the desktop; the words are its content description. A 48dp target with the 36dp
-         disc at its start: the padding leaves the glyph a 36dp box over the disc. The disc is a plate of the bubble
-         and the glyph its ink (#102, AirFileEntry.inkPlayer). -->
+         AirPlayButton on the desktop; the words are its content description. Redesign v2 (C05 voice): the whole 48dp
+         target is the disc, filled in the accent with the glyph in on-accent (AirFileEntry.inkPlayer); the padding
+         leaves the glyph its 36dp box in the middle. -->
     <style name="Widget.KQ.Air.VoiceButton" parent="">
-        <item name="android:layout_width">@dimen/kq_size_target_android</item>
-        <item name="android:layout_height">@dimen/kq_size_target_android</item>
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingTop">@dimen/kq_space_6</item>
-        <item name="android:paddingEnd">@dimen/kq_space_12</item>
-        <item name="android:paddingBottom">@dimen/kq_space_6</item>
+        <item name="android:layout_width">@dimen/kq_size_voice_play</item>
+        <item name="android:layout_height">@dimen/kq_size_voice_play</item>
+        <item name="android:padding">@dimen/kq_space_6</item>
         <item name="android:scaleType">center</item>
-        <item name="android:tint">?attr/kqBubbleOtherInk</item>
+        <item name="android:tint">?attr/kqOnAccent</item>
         <item name="android:background">@drawable/air_voice_bg_play</item>
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>

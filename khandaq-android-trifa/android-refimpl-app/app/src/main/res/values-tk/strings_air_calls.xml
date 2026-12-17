@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">öçük</string>
     <string name="air_call_flip">Öwür</string>
     <string name="air_call_flip_camera">Kamerany öwür</string>
+    <string name="air_call_minimize">Kiçelt</string>
+    <string name="air_call_in_call">Jaňda</string>
+    <string name="air_call_return">Yza gaýt</string>
+    <string name="air_call_duration">Dowamlylygy %1$s</string>
+    <string name="air_call_back_to_chat">Çata gaýt</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">açyk</string>
     <string name="air_call_camera_off">öçük</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Göni baglanyşyk</string>
     <string name="air_call_line_relay">Aralykçy arkaly</string>
     <string name="air_call_line_none">Häzir baglanyşyk ýok</string>
+    <string name="air_call_outgoing">Çykýan jaň</string>
+    <string name="air_calls_empty">Entek jaň ýok</string>
+    <string name="air_call_new">Täze jaň</string>
+    <string name="air_group_video_stop_name">Topar wideosyny duruz</string>
+    <string name="air_group_video_next">Indiki wideo</string>
+    <string name="air_group_video_quality">Wideo hili</string>
+    <string name="air_group_video_quality_high">ýokary</string>
+    <string name="air_group_video_quality_low">pes</string>
+    <string name="air_conference_volume">Ses güýji</string>
 </resources>

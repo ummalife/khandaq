@@ -165,6 +165,8 @@ final class AirMessagePopup
         GroupMessage captionGroup;
         /** KHANDAQ (MSG-06): the photo Copy Photo copies, of a photo without words; null for any other. */
         AirPhotoCopy.Source photo;
+        /** KHANDAQ (MESSAGE-MENU version 3): the message Save to phone puts into the gallery, a Message or GroupMessage. */
+        Object message;
 
         /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
         long reactedId()
@@ -209,12 +211,17 @@ final class AirMessagePopup
         }
         held.canReact = HelperMessageReaction.canReactToCurrentSelection();
         held.facts = facts(context, m.direction == 1, false, isText, !callRow, held);
+        held.facts.saved = saved;
         // KHANDAQ (inbox #122): a file of its own whose bytes are here can be forwarded, as its album cell says.
         held.facts.fileHere = isFile && !callRow && (held.album == null) && MediaAlbumUi.Cell.hereDirect(m);
         // KHANDAQ (MSG-06): a photo without words whose bytes are here gives Copy Photo, as on iOS.
         held.photo = (isFile && !callRow && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m)
                                                                                           : null;
         held.facts.photoHere = held.photo != null;
+        // KHANDAQ (MESSAGE-MENU version 3): a photo or a video whose bytes are here goes into the gallery from the menu.
+        held.message = m;
+        held.facts.pictureHere = held.facts.fileHere
+                                 && isPicture(HelperFiletransfer.guess_message_file_mime_type(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
         // own that the chat draws under it.
@@ -273,6 +280,10 @@ final class AirMessagePopup
         // KHANDAQ (MSG-06): as in a chat with a person.
         held.photo = (isFile && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m) : null;
         held.facts.photoHere = held.photo != null;
+        // KHANDAQ (MESSAGE-MENU version 3): as in a chat with a person.
+        held.message = m;
+        held.facts.pictureHere = held.facts.fileHere && (HelperFiletransfer.isGroupImageMessage(context, m)
+                                                         || HelperFiletransfer.isGroupVideoMessage(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): as in a chat with a person.
         if (isFile)
@@ -489,7 +500,7 @@ final class AirMessagePopup
             column.addView(reactions, reactionParams != null ? reactionParams : new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        // A tap on the card's padding or its line keeps the menu; its rows take their own.
+        // A tap on the card's lines keeps the menu; its rows take their own.
         card.setClickable(true);
         column.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                            ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -789,6 +800,16 @@ final class AirMessagePopup
             }
         }
         scrim.leaveOut(lights);
+        // KHANDAQ (redesign v2, W1): the header stays as it is, undimmed, as the kit's: the dim starts under it.
+        final View header = activity.findViewById(R.id.toolbar);
+        int clear = 0;
+        if ((header != null) && header.isShown())
+        {
+            final int[] headerAt = new int[2];
+            header.getLocationOnScreen(headerAt);
+            clear = Math.max(0, headerAt[1] + header.getHeight() - rootAt[1]);
+        }
+        scrim.clearAbove(clear);
     }
 
     /** The scrim under the menu, all of the screen but the bubbles the message lights, up to the round of their corners. */
@@ -797,6 +818,8 @@ final class AirMessagePopup
         private final Paint tipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tips = new Path();
         private List<AirMenuHighlightUi.Cutout> left = Collections.emptyList();
+        /** Nothing is dimmed above it, in the scrim's coordinates: the header of the conversation. */
+        private int clearAbove = 0;
 
         Scrim(@ColorInt final int color)
         {
@@ -819,9 +842,22 @@ final class AirMessagePopup
             }
         }
 
+        /** The header, down to {@code top}, stays undimmed. */
+        void clearAbove(final int top)
+        {
+            if (clearAbove != top)
+            {
+                clearAbove = top;
+                invalidateSelf();
+            }
+        }
+
         @Override
         public void draw(@NonNull final Canvas canvas)
         {
+            final int whole = canvas.save();
+            final Rect bounds = getBounds();
+            canvas.clipRect(bounds.left, Math.max(bounds.top, clearAbove), bounds.right, bounds.bottom);
             final int saved = canvas.save();
             for (final AirMenuHighlightUi.Cutout light : left)
             {
@@ -837,6 +873,7 @@ final class AirMessagePopup
                 canvas.drawPath(tips, tipPaint);
                 canvas.restoreToCount(kept);
             }
+            canvas.restoreToCount(whole);
         }
     }
 
@@ -849,7 +886,8 @@ final class AirMessagePopup
         card.setOrientation(LinearLayout.VERTICAL);
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(activity, R.color.kq_raised));
-        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
+        // KHANDAQ (redesign v2, C03 menu): the kit's box of the menu on Android, radius 24.
+        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet_phone));
         card.setBackground(ground);
         card.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         card.setClipToOutline(true);
@@ -861,11 +899,16 @@ final class AirMessagePopup
             card.setOutlineAmbientShadowColor(AirUi.color(activity, R.color.kq_shadow));
         }
         card.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
-        final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        card.setPadding(0, padding, 0, padding);
 
+        // KHANDAQ (redesign v2, C03 menu): the kit's rows fill the box, a hairline between each two.
+        boolean first = true;
         for (final AirMessageMenu.Item item : AirMessageMenu.items(held.facts))
         {
+            if (!first)
+            {
+                card.addView(hairline(), hairlineParams());
+            }
+            first = false;
             card.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -874,13 +917,7 @@ final class AirMessagePopup
         final boolean ends = held.autoDeleteEnd > now;
         if (!footer.isEmpty() || ends)
         {
-            final View line = new View(activity);
-            line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
-            final LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_stroke_hairline));
-            lineParams.topMargin = padding;
-            lineParams.bottomMargin = padding;
-            card.addView(line, lineParams);
+            card.addView(hairline(), hairlineParams());
         }
         if (!footer.isEmpty())
         {
@@ -897,6 +934,25 @@ final class AirMessagePopup
         return card;
     }
 
+    /** A hairline in the line colour between two rows of the card, as the kit's rows. */
+    private View hairline()
+    {
+        final View line = new View(activity);
+        line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return line;
+    }
+
+    private LinearLayout.LayoutParams hairlineParams()
+    {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.getResources()
+                .getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+    }
+
+    /**
+     * An item: KHANDAQ (redesign v2, C03 menu) the kit's row, 54 at least (menu-row, the kit's .row), 14 in from the
+     * sides and 10 over and under, its icon in the action colour 12 before the words; Delete all in the danger colour.
+     */
     private View itemRow(final AirMessageMenu.Item item)
     {
         final Resources res = activity.getResources();
@@ -905,21 +961,21 @@ final class AirMessagePopup
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
         row.setPaddingRelative(side, vertical, side, vertical);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_menu_row));
         row.setClickable(true);
         row.setFocusable(true);
 
         final ImageView icon = new ImageView(activity);
         icon.setImageResource(iconOf(item));
-        final int tint = danger ? R.color.kq_danger : R.color.kq_ink_2;
+        final int tint = danger ? R.color.kq_danger : R.color.kq_accent;
         icon.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, tint)));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int iconSize = res.getDimensionPixelSize(R.dimen.kq_size_icon);
         final LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconParams.setMarginEnd(side);
+        iconParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));
         row.addView(icon, iconParams);
 
         final TextView label = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Body,
@@ -938,7 +994,7 @@ final class AirMessagePopup
         final LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
 
@@ -964,7 +1020,7 @@ final class AirMessagePopup
         final LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
         final ImageView clock = new ImageView(activity);
@@ -1004,6 +1060,12 @@ final class AirMessagePopup
                                                                      TimeZone.getDefault(), locale, words));
     }
 
+    /** KHANDAQ (MESSAGE-MENU version 3): a type the chat draws as a picture, a photo or a video. */
+    static boolean isPicture(@Nullable final String mime)
+    {
+        return (mime != null) && (mime.startsWith("image/") || mime.startsWith("video/"));
+    }
+
     @DrawableRes
     static int iconOf(final AirMessageMenu.Item item)
     {
@@ -1026,6 +1088,9 @@ final class AirMessagePopup
                 return R.drawable.ic_msg_action_translate;
             case FORWARD:
                 return R.drawable.ic_msg_action_forward;
+            case SAVE_TO_SAVED:
+                return R.drawable.kq_ic_bookmark;
+            case SAVE_TO_PHONE:
             case DOWNLOAD_ALL:
             case SAVE_ALL:
                 return R.drawable.ic_msg_action_save;
@@ -1066,6 +1131,10 @@ final class AirMessagePopup
                 return R.string.air_msg_translate;
             case FORWARD:
                 return R.string.air_msg_forward;
+            case SAVE_TO_SAVED:
+                return R.string.air_msg_save_to_saved;
+            case SAVE_TO_PHONE:
+                return R.string.air_file_save;
             case COPY_CAPTION:
                 return R.string.album_copy_caption;
             case DOWNLOAD_ALL:
@@ -1180,6 +1249,19 @@ final class AirMessagePopup
                 MediaAlbumActions.saveAll(activity, held.album);
                 end.run();
                 break;
+            case SAVE_TO_PHONE:
+            {
+                // KHANDAQ (docs/MESSAGE-MENU.md 2.2, version 3): asked first as the Save of a file is, then into the
+                // gallery the way Save all puts each item there.
+                final Object message = held.message;
+                final View anchor = held.row;
+                end.run();
+                if (anchor != null)
+                {
+                    AirFileEntry.askExport(anchor, () -> MediaAlbumActions.saveOne(activity, message));
+                }
+                break;
+            }
             case SEND_AGAIN:
                 MediaAlbumActions.sendAgain(activity, held.album);
                 end.run();
@@ -1197,6 +1279,16 @@ final class AirMessagePopup
                                                                              Collections.singletonList(held.id));
                 end.run();
                 AirForwardPicker.forward(activity, source);
+                break;
+            }
+            case SAVE_TO_SAVED:
+            {
+                // KHANDAQ (docs/MESSAGE-MENU.md 2.2, version 2): what Forward to Saved Messages would keep there, at
+                // once and off the main thread; the person stays in the chat. Taken while the message is selected.
+                final AirForwardSend.Source source = AirForwardSend.sourceOf(activity, held.group,
+                                                                             Collections.singletonList(held.id));
+                end.run();
+                AirForwardSend.saveToSaved(activity, source);
                 break;
             }
             case SELECT:

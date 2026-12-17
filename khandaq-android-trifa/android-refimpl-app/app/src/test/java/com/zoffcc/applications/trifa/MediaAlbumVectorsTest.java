@@ -37,6 +37,8 @@ public class MediaAlbumVectorsTest
 {
     /** media_album_vectors.py EXPECTED_DIGEST: the sha256 of the canonical JSON of the vectors. */
     static final String FROZEN_DIGEST = "3f7bbf338699804ae742a9edfe9281e767143439ed1d64ac8f7b49ce13e3eb7c";
+    /** media_album_vectors.py EXPECTED_PHONE_DIGEST: the phones' drawn cells, the gap of 3 (section 4.1, 17.12.2026). */
+    static final String PHONE_DIGEST = "187c23820694b876a5ea5cbc09fd00f2df6dd3faed68f264642c42719aeccf80";
 
     private static JsonObject vectors()
     {
@@ -45,9 +47,19 @@ public class MediaAlbumVectorsTest
 
     private static String resource()
     {
-        try (InputStream in = MediaAlbumVectorsTest.class.getResourceAsStream("/media_album_vectors.json"))
+        return resource("media_album_vectors.json");
+    }
+
+    private static JsonObject phoneVectors()
+    {
+        return JsonParser.parseString(resource("media_album_phone_vectors.json")).getAsJsonObject();
+    }
+
+    private static String resource(final String name)
+    {
+        try (InputStream in = MediaAlbumVectorsTest.class.getResourceAsStream("/" + name))
         {
-            assertNotNull("media_album_vectors.json in the test resources", in);
+            assertNotNull(name + " in the test resources", in);
             final ByteArrayOutputStream out = new ByteArrayOutputStream();
             final byte[] buffer = new byte[8192];
             int n;
@@ -93,7 +105,7 @@ public class MediaAlbumVectorsTest
         }
         assertTrue("--check ends", process.waitFor(60, TimeUnit.SECONDS));
         assertEquals(output, 0, process.exitValue());
-        assertTrue(output, output.contains("129/129 checks match"));
+        assertTrue(output, output.contains("221/221 checks match"));
         assertTrue(output, !output.contains("MISMATCH"));
     }
 
@@ -186,6 +198,72 @@ public class MediaAlbumVectorsTest
             checked++;
         }
         assertEquals(45, checked);
+    }
+
+    // ---- the phones' gap (section 4.1, redesign v2, 17.12.2026) ----
+
+    @Test
+    public void the_phones_copy_is_frozen_by_its_own_digest() throws Exception
+    {
+        assertEquals(PHONE_DIGEST, sha256(canonical(phoneVectors())));
+        final String source = new String(Files.readAllBytes(script().toPath()), StandardCharsets.UTF_8);
+        assertTrue(source.contains("EXPECTED_PHONE_DIGEST = \"" + PHONE_DIGEST + "\""));
+    }
+
+    /**
+     * The phones draw the cells 3 apart: a side that touches another cell gives up 1 on the cell's leading and top
+     * sides and 2 on its trailing and bottom sides, the right side leading in Arabic; the desktop's vectors above stay
+     * at 2.
+     */
+    @Test
+    public void the_phones_drawn_cells_as_their_vectors_say()
+    {
+        final JsonObject phone = phoneVectors();
+        final int lead = phone.getAsJsonObject("gap").get("lead").getAsInt();
+        final int trail = phone.getAsJsonObject("gap").get("trail").getAsInt();
+        assertEquals(1, lead);
+        assertEquals(2, trail);
+        int checked = 0;
+        for (final JsonElement e : phone.getAsJsonArray("drawn"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final MediaAlbum.Drawn drawn = MediaAlbum.drawnCells(v.get("n").getAsInt(), v.get("width").getAsInt(),
+                                                                 v.get("mirrored").getAsBoolean(), lead, trail);
+            assertEquals(v.toString(), v.get("height").getAsInt(), drawn.height);
+            assertArrayEquals(v.toString(), ints(v.getAsJsonArray("cells")), drawn.cells);
+            checked++;
+        }
+        assertEquals(44, checked);
+        for (final JsonElement e : phone.getAsJsonArray("shaped"))
+        {
+            final JsonObject v = e.getAsJsonObject();
+            final JsonArray given = v.getAsJsonArray("shapes");
+            final int[] shapes = new int[given.size()];
+            for (int i = 0; i < shapes.length; i++)
+            {
+                shapes[i] = given.get(i).getAsInt();
+            }
+            final MediaAlbum.Drawn drawn = MediaAlbum.drawnShapedCells(shapes, v.get("width").getAsInt(),
+                                                                       v.get("mirrored").getAsBoolean(), lead, trail);
+            assertEquals(v.toString(), v.get("height").getAsInt(), drawn.height);
+            assertArrayEquals(v.toString(), ints(v.getAsJsonArray("drawn")), drawn.cells);
+            checked++;
+        }
+        assertEquals(46, checked);
+    }
+
+    /** The phone's media gap in whole pixels: 1 of its 3 parts, rounded, leads; the rest trails. */
+    @Test
+    public void the_phones_gap_in_pixels() throws Exception
+    {
+        assertArrayEquals(new int[]{1, 2}, MediaAlbum.phoneGap(3));
+        assertArrayEquals(new int[]{2, 4}, MediaAlbum.phoneGap(6));
+        assertArrayEquals(new int[]{3, 5}, MediaAlbum.phoneGap(8));
+        assertArrayEquals(new int[]{3, 6}, MediaAlbum.phoneGap(9));
+        final String ui = new String(Files.readAllBytes(
+                new File("src/main/java/com/zoffcc/applications/trifa/MediaAlbumUi.java").toPath()), StandardCharsets.UTF_8);
+        assertTrue(ui.contains("MediaAlbum.phoneGap(getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));"));
+        assertTrue(ui.contains("MediaAlbum.drawnFor(count, shapes, width, mirrored, gap[0], gap[1]);"));
     }
 
     // ---- the shapes (section 4.3, task 14 part 2) ----

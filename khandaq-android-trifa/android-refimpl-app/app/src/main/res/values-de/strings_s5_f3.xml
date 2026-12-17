@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Gespeichert</string>
     <string name="air_gs_not_here">Dieses Gerät ist gerade nicht in der Gruppe, daher lassen sich ihre Einstellungen hier nicht ändern.</string>
     <string name="air_gs_history_title">Verlauf für neue Mitglieder</string>
-    <string name="air_gs_history_visible">Sichtbar</string>
-    <string name="air_gs_history_hidden">Verborgen</string>
     <string name="air_gs_history_visible_note">Neue Mitglieder erhalten bis zu %1$d Nachrichten der letzten %2$d Tage von einem Mitglied, das online ist.</string>
     <string name="air_gs_history_hidden_note_public">Neue Mitglieder erhalten nur die Nachrichten der letzten etwa 2 Stunden.</string>
     <string name="air_gs_history_hidden_note_private">Neue Mitglieder erhalten keine früheren Nachrichten.</string>

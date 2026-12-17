@@ -246,7 +246,9 @@ public class AirMessageLinksTest
         // KHANDAQ (MSG-17 with MSG-13): while the search of a chat marks its query in a text and in a caption
         // (setAutoLinkTextHighlight), their links are the same, the query marked inside an address too.
         final Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
-        final EmojiTextViewLinks caption = captionRow(activity, new String[1]);
+        // The mark's colours are tokens (ChatSearchMarks.mark, W9): the views read them through the tokens' context.
+        final Context tokens = BubbleTokens.context(activity, 1f);
+        final EmojiTextViewLinks caption = captionRow(activity, tokens, new String[1]);
         final String before = MessageListFragment.search_messages_text;
         final List<String> failures = new ArrayList<>();
         try
@@ -259,7 +261,7 @@ public class AirMessageLinksTest
                     final JsonObject c = e.getAsJsonObject();
                     final String words = c.get("text").getAsString();
                     final List<String> expected = WebAddressVectors.links(c);
-                    final EmojiTextViewLinks text = new EmojiTextViewLinks(activity);
+                    final EmojiTextViewLinks text = new EmojiTextViewLinks(tokens);
                     text.setCustomRegex(TOXURL_PATTERN);
                     text.addAutoLinkMode(ChatLinkModes.words());
                     text.setAutoLinkTextHighlight(words, query);
@@ -552,9 +554,16 @@ public class AirMessageLinksTest
     /** The entry of a file with the view of its caption, which ChatCaptionHelper shows; its long press as in row(). */
     private static EmojiTextViewLinks captionRow(final Activity activity, final String[] whenTheMenuOpens)
     {
-        final LinearLayout entry = new LinearLayout(activity);
+        return captionRow(activity, activity, whenTheMenuOpens);
+    }
+
+    /** The row made in {@code views}, a context over the activity's, shown on the activity. */
+    private static EmojiTextViewLinks captionRow(final Activity activity, final Context views,
+                                                 final String[] whenTheMenuOpens)
+    {
+        final LinearLayout entry = new LinearLayout(views);
         entry.setId(R.id.layout_message_container);
-        final EmojiTextViewLinks caption = caption(activity);
+        final EmojiTextViewLinks caption = caption(views);
         entry.addView(caption);
         entry.setOnLongClickListener(v -> {
             whenTheMenuOpens[0] = AirMessagePopup.pressedLink(v);

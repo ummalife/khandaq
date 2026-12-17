@@ -34,7 +34,7 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (task 16, stage 4, design/DESIGN.md "Chat list"): a row of the list drawn in each density. At the usual
- * text size the compact row is 56dp and the regular one 68dp; at the system's largest text both grow with their two
+ * text size the compact row is 56dp and the regular one 77dp (68dp before the redesign v2); at the system's largest text both grow with their two
  * lines (KqTypeScale.rowPx) and clip none of them. Unit tests run without the app's resources, so the row is
  * air_row.xml's two lines built here at the sizes the layout names (the_row_of_the_layout_is_the_one_drawn_here);
  * AirAdapter.showDensity is the app's own. KHANDAQ_SHOTS, when set, is the folder the pictures go to.
@@ -65,20 +65,20 @@ public class AirRowDensityTest
         assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.LabelRegular\""));
         // The two lines of KqTypeScale.ROW_LINES are those of the body and the label.
         assertEquals("16sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_text_body"));
-        assertEquals("22sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_line_body"));
-        assertEquals("14sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_text_label"));
-        assertEquals("18sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_line_label"));
+        assertEquals("21.6sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_line_body"));
+        assertEquals("15sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_text_label"));
+        assertEquals("20.4sp", BubbleTokens.values("values/kq_dimens.xml").get("kq_line_label"));
         assertEquals("56dp", BubbleTokens.values("values/kq_dimens.xml").get("kq_size_row_phone_compact"));
     }
 
     @Test
-    public void at_the_usual_text_size_a_compact_row_is_56_and_a_regular_one_68() throws Exception
+    public void at_the_usual_text_size_a_compact_row_is_56_and_a_regular_one_77() throws Exception
     {
         final float density = density();
         final Bitmap compact = drawn(AppearanceDocument.DENSITY_COMPACT, "compact-100");
         final Bitmap regular = drawn(AppearanceDocument.DENSITY_REGULAR, "regular-100");
         assertEquals(Math.round(56f * density), compact.getHeight());
-        assertEquals(Math.round(68f * density), regular.getHeight());
+        assertEquals(Math.round(77f * density), regular.getHeight());
         assertInkInside(compact);
         assertInkInside(regular);
     }
@@ -94,7 +94,7 @@ public class AirRowDensityTest
             final Context context = context();
             final View row = row(context, each);
             final float least = AirAdapter.rowDp(context.getResources(), compact);
-            assertTrue(each + " grows: " + least, least > (compact ? 56f : 68f) + 16f);
+            assertTrue(each + " grows: " + least, least > (compact ? 56f : 77f) + 16f);
             assertEquals(each, Math.round(least * density), row.getHeight());
             final View lines = row.findViewById(R.id.air_row_lines);
             assertTrue(each + ": its lines fit", lines.getTop() >= 0 && lines.getBottom() <= row.getHeight());
@@ -112,7 +112,7 @@ public class AirRowDensityTest
         assertTrue("scaled: " + scale, scale > 1.1f);
         assertEquals(KqTypeScale.rowPx(56f, KqTypeScale.ROW_LINES, 1f, scale, KqTypeScale.Spacing.NORMAL),
                      AirAdapter.rowDp(res, true), 0.01f);
-        assertEquals(KqTypeScale.rowPx(68f, KqTypeScale.ROW_LINES, 1f, scale, KqTypeScale.Spacing.NORMAL),
+        assertEquals(KqTypeScale.rowPx(77f, KqTypeScale.ROW_LINES, 1f, scale, KqTypeScale.Spacing.NORMAL),
                      AirAdapter.rowDp(res, false), 0.01f);
     }
 
@@ -188,8 +188,8 @@ public class AirRowDensityTest
                            "See you after the prayer, in sha Allah, at the usual place by the river"));
         final FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
-        // air_text_start (68dp) and kq_space_16, as the layout has them.
-        params.setMarginStart(Math.round(68 * context.getResources().getDisplayMetrics().density));
+        // air_text_start (76dp) and kq_space_16, as the layout has them.
+        params.setMarginStart(Math.round(76 * context.getResources().getDisplayMetrics().density));
         params.setMarginEnd(Math.round(16 * context.getResources().getDisplayMetrics().density));
         row.addView(lines, params);
         AirAdapter.showDensity(row, density);

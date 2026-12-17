@@ -30,12 +30,20 @@ import com.bumptech.glide.request.RequestOptions;
 import com.bumptech.glide.signature.ObjectKey;
 import com.github.chrisbanes.photoview.PhotoView;
 
+import java.util.function.Supplier;
 
 import static com.zoffcc.applications.trifa.MainActivity.VFS_ENCRYPT;
 
 public class ImageviewerActivity_SD extends KqActivity
 {
     private static final String TAG = "trifa.ImageviewerActySD";
+
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
 
     @Override
     public boolean dispatchTouchEvent(final MotionEvent event)
@@ -86,9 +94,13 @@ public class ImageviewerActivity_SD extends KqActivity
         // KHANDAQ (Khandaq Testers 8263): Share and Open in another app, in the More button of the top bar.
         final String shared_filename = image_filename;
         final boolean shared_storage_frame_work = storage_frame_work.equals("1");
-        ChatFileShare.bindMoreButton(this, () -> new ChatFileShare.Source(shared_filename, shared_storage_frame_work,
-                                                                          null, null), null,
-                                     () -> MediaAlbumViewer.saveOf(this));
+        final Supplier<ChatFileShare.Source> shared = () -> new ChatFileShare.Source(shared_filename,
+                                                                                    shared_storage_frame_work,
+                                                                                    null, null);
+        ChatFileShare.bindMoreButton(this, shared, null, () -> MediaAlbumViewer.saveOf(this));
+        // KHANDAQ (redesign v2, C05 viewer): Share and Save in the bottom bar too.
+        ChatFileShare.bindBottomBar(this, shared, null, MediaAlbumViewer.maySave(this),
+                                    () -> MediaAlbumViewer.saveOf(this));
 
         final PhotoView photoView = (PhotoView) findViewById(R.id.big_image);
         photoView.setImageResource(R.drawable.round_loading_animation);

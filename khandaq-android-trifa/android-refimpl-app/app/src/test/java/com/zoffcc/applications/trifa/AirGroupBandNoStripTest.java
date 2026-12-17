@@ -50,7 +50,7 @@ public class AirGroupBandNoStripTest
         // What TalkBack says of the title: the group's name and the line, no names of members.
         final String show = between(panel, "void show(final Snapshot s)", "static String headerText(");
         assertTrue(show.contains("appendSentence(title, header);\n        setDescription(infoTap, title.toString());"));
-        assertTrue(show.contains("setText(counts, header);"));
+        assertTrue(show.contains("setText(counts, s.left || !nodeOnline ? header"));
     }
 
     private static String between(final String source, final String from, final String to)

@@ -622,14 +622,16 @@ final class AirTranscript
             views.edited.setTextColor(meta);
         }
         // KHANDAQ (task 16, stage 4): the uses of the message size around the words (message-meta, forward-line,
-        // author-name), on every bind, so a list bound after a choice shows it.
-        useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        // author-name), on every bind, so a list bound after a choice shows it. Redesign v2: the meta in Android's own
+        // role `time` (12/15.6, font.android-role), no longer the caption.
+        useSize(views.time, R.dimen.kq_text_time, R.dimen.kq_line_time);
         useOwnFace(views.time, KqType.REGULAR);
-        useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
+        useSize(views.edited, R.dimen.kq_text_time, R.dimen.kq_line_time);
         useOwnFace(views.edited, KqType.REGULAR);
         useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);
         useOwnFace(views.forward, KqType.MEDIUM);
-        useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);
+        // Redesign v2: the author's name in its own role on the phones, author-name (14/600), the kit's .km-author.
+        useSize(views.author, R.dimen.kq_text_author_name, R.dimen.kq_line_author_name);
         if (views.more != null)
         {
             views.more.setTextColor(AirUi.color(context, fill.meta));
@@ -735,7 +737,7 @@ final class AirTranscript
         }
         final Context context = views.forward.getContext();
         final SpannableString line = new SpannableString(forwardLine(context, forward, authorLabel));
-        AirSystemLine.markQuery(line, search);
+        AirSystemLine.markQuery(context, line, search);
         views.forward.setText(line);
         views.forward.setTextColor(AirUi.color(context, fill.meta));
     }
@@ -974,14 +976,15 @@ final class AirTranscript
         final Context context = mark.getContext();
         final int icon;
         final int tint;
+        // KHANDAQ (redesign v2): "On its way" and the faint clock are the kit's clock-3.
         switch (status)
         {
             case TRANSIT:
-                icon = R.drawable.kq_ic_clock;
+                icon = R.drawable.kq_ic_clock_3;
                 tint = transit;
                 break;
             case SENDING:
-                icon = R.drawable.kq_ic_clock;
+                icon = R.drawable.kq_ic_clock_3;
                 tint = checks;
                 break;
             case SENT:
@@ -1143,8 +1146,13 @@ final class AirTranscript
      */
     static final class GroupEntry
     {
-        /** In full: "You", the name with the founder's or a moderator's role, or "Author not confirmed". */
+        /** "You", the name, or "Author not confirmed": what stands over the bubble (since W1 without the role). */
         String author = "";
+        /**
+         * KHANDAQ (redesign v2, W1): what TalkBack says of the author, the name with the founder's or a moderator's role;
+         * null for the author as it stands.
+         */
+        String authorSpoken;
         int authorColor;
         /** "Private message to you" or "Private message to Amina"; null for a message to the group. */
         String privateNote;
@@ -1494,7 +1502,8 @@ final class AirTranscript
             return 0;
         }
         final Resources res = tile.getResources();
-        return res.getDimensionPixelSize(R.dimen.kq_size_tile_compact) + res.getDimensionPixelSize(R.dimen.kq_space_8);
+        // KHANDAQ (redesign v2, W1): the kit's tile of the sender, 32 (tile-sender; it was 28).
+        return res.getDimensionPixelSize(R.dimen.kq_size_tile_sender) + res.getDimensionPixelSize(R.dimen.kq_space_8);
     }
 
     private static void bindGroupState(final Views views, final GroupMessage m, final GroupEntry entry)
@@ -1518,7 +1527,8 @@ final class AirTranscript
         if (views.container != null)
         {
             final StringBuilder spokenText = new StringBuilder(
-                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, spokenWords(views),
+                    spoken(context, (entry.authorSpoken != null) ? entry.authorSpoken : entry.author,
+                           views.time.getText(), views.spokenQuote, spokenWords(views),
                            m.edited, outgoingStatus(m, entry)));
             if (!TextUtils.isEmpty(entry.privateNote))
             {
@@ -1559,7 +1569,8 @@ final class AirTranscript
         {
             final Drawable tinted = DrawableCompat.wrap(lock.mutate());
             DrawableCompat.setTint(tinted, ink);
-            final int size = Math.round(note.getTextSize());
+            // KHANDAQ (redesign v2, C06): the kit's small glyph, 16 (it was the size of the words).
+            final int size = context.getResources().getDimensionPixelSize(R.dimen.kq_size_icon_small);
             tinted.setBounds(0, 0, size, size);
             note.setCompoundDrawablesRelative(tinted, null, null, null);
             note.setCompoundDrawablePadding(context.getResources().getDimensionPixelSize(R.dimen.kq_space_4));
@@ -1759,14 +1770,17 @@ final class AirTranscript
         final TextView name = group.findViewById(R.id.chat_reply_quote_name);
         if (name != null)
         {
-            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);
-            // The layout asks for bold, which AppCompat keeps across a text appearance: the semibold face
+            // Redesign v2: the name in its own role on the phones, quote-name (13/500), the kit's .km-quote b.
+            TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Quote_Name);
+            // The layout asks for bold, which AppCompat keeps across a text appearance: the medium face
             // is already the weight, so the synthetic bold on top of it goes. The face is that of people's
             // words, by the script of the name (task 16, KqType).
-            name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
+            name.setTypeface(KqType.face(context, KqType.MEDIUM), Typeface.NORMAL);
             // KHANDAQ (task 16, stage 4): quote-name and quote-text are uses of the message size.
-            useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);
-            name.setTextColor(quotedColor(context, reply, fill, inGroup));
+            useSize(name, R.dimen.kq_text_quote_name, R.dimen.kq_line_quote_name);
+            final int ink = quotedColor(context, reply, fill, inGroup);
+            name.setTextColor(ink);
+            quoteGlyph(name, ink);
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
@@ -1776,6 +1790,35 @@ final class AirTranscript
             useSize(quoted, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
             quoted.setTextColor(AirUi.color(context, fill.ink));
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03/C06, the kit's .km-quote): the reply glyph before the name of a quote, small (16) and
+     * 4 before it, in the name's colour. Made again only when that colour changes, so a bind of the same row draws
+     * nothing new.
+     */
+    static void quoteGlyph(final TextView name, @ColorInt final int ink)
+    {
+        final Object kept = name.getTag(R.id.chat_reply_quote_name);
+        if ((kept instanceof Integer) && ((Integer) kept == ink)
+                && (TextViewCompat.getCompoundDrawablesRelative(name)[0] != null))
+        {
+            return;
+        }
+        final Context context = name.getContext();
+        final Drawable reply = AppCompatResources.getDrawable(context, R.drawable.kq_ic_reply);
+        if (reply == null)
+        {
+            return;
+        }
+        final Drawable glyph = DrawableCompat.wrap(reply.mutate());
+        DrawableCompat.setTint(glyph, ink);
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        glyph.setBounds(0, 0, size, size);
+        TextViewCompat.setCompoundDrawablesRelative(name, glyph, null, null, null);
+        name.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_4));
+        name.setTag(R.id.chat_reply_quote_name, ink);
     }
 
     /**
@@ -1813,19 +1856,25 @@ final class AirTranscript
         }
     }
 
-    /** A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. */
+    /**
+     * A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. Redesign
+     * v2 (the kit's .km-heart): the count at 600, padding 4 and 10; ours on the tint (selected) in the action colour,
+     * theirs in the bubble's meta colour, on field-fill inside the bubble (the phones, C03).
+     */
     static void styleReactionChip(final TextView chip, final boolean own)
     {
         final Context context = chip.getContext();
         final Resources res = context.getResources();
-        TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Caption);
+        TextViewCompat.setTextAppearance(chip, R.style.TextAppearance_KQ_Air_CaptionStrong);
         chip.setIncludeFontPadding(false);
         TextViewCompat.setLineHeight(chip, res.getDimensionPixelSize(R.dimen.kq_line_caption));
         chip.setFontFeatureSettings("tnum");
         chip.setMaxLines(1);
-        chip.setTextColor(AirUi.color(context, (own ? AirBubbleFill.OWN : AirBubbleFill.OTHER).ink));
+        chip.setTextColor(AirUi.color(context, own ? R.color.kq_accent : AirBubbleFill.OTHER.meta));
         chip.setBackgroundResource(own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction);
-        final int h = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        // KHANDAQ (redesign v2, C03): inside a bubble the ground of theirs is field-fill (AirReactionsLayout.setInside).
+        chip.setTag(R.id.air_reaction_own, own);
+        final int h = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         chip.setPaddingRelative(h, v, h, v);
     }

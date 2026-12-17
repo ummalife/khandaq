@@ -2,14 +2,16 @@
 <!--
     KHANDAQ (docs/NAMES.md §3.5): your name (the profile's, or your own name in a group) breaks the rules of names.
     A band under the header of the chat list, on the sunken ground: what is wrong in Caption, Fix in Label, and a
-    cross that puts it away until the next start. It blocks nothing; it starts gone.
+    cross that puts it away until the next start. It blocks nothing; it starts gone. KHANDAQ (redesign v2, C02): in
+    the look of the kit's band (.netstrip): the hairline under it, the pencil glyph in ink-2 10 before the words,
+    10 over and under them, and Fix in the action colour as a link.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/air_name_legacy_band"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/kqSunken"
+    android:background="@drawable/air_bg_strip"
     android:gravity="center_vertical"
     android:minHeight="@dimen/kq_size_target_android"
     android:orientation="horizontal"
@@ -17,13 +19,21 @@
     android:visibility="gone"
     tools:ignore="Overdraw">
 
+    <ImageView
+        android:layout_width="@dimen/kq_size_icon"
+        android:layout_height="@dimen/kq_size_icon"
+        android:layout_marginEnd="@dimen/kq_space_10"
+        android:importantForAccessibility="no"
+        android:src="@drawable/kq_ic_pencil"
+        android:tint="?attr/kqInk2" />
+
     <TextView
         android:id="@+id/air_name_legacy_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:paddingTop="@dimen/kq_space_8"
-        android:paddingBottom="@dimen/kq_space_8"
+        android:paddingTop="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_10"
         android:text="@string/name_legacy_banner"
         android:textAlignment="viewStart"
         android:textAppearance="@style/TextAppearance.KQ.Caption"
@@ -40,7 +50,7 @@
         android:paddingEnd="@dimen/kq_space_12"
         android:text="@string/name_legacy_fix"
         android:textAppearance="@style/TextAppearance.KQ.Label"
-        android:textColor="?attr/kqInk" />
+        android:textColor="?attr/kqAccent" />
 
     <ImageView
         android:id="@+id/air_name_legacy_close"

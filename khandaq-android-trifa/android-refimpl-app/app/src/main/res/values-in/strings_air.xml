@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profil saya</string>
     <string name="air_you_qr_title">Kode QR saya</string>
     <string name="air_you_qr_scan">Pindai untuk menambahkan saya</string>
+    <string name="air_you_qr_bigger">Perbesar</string>
     <string name="air_you_qr_opens">Membuka kode dalam layar penuh</string>
     <string name="air_you_more">Lainnya</string>
     <string name="air_you_edit_name">Edit nama</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">tidak ada jaringan: pesan menunggu</string>
     <string name="air_net_restricted">tidak ada koneksi lewat internet ini</string>
     <string name="air_filter_all">Semua</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Permintaan</string>
     <string name="air_filter_transit">Dalam pengiriman</string>
     <string name="air_section_live">Sedang online</string>
@@ -99,6 +101,8 @@
     <string name="air_empty_no_transit_body">Pesan yang menunggu seseorang online dikumpulkan di sini.</string>
     <string name="air_empty_no_favorites_title">Belum ada favorit</string>
     <string name="air_empty_no_favorites_body">Tandai chat lewat menunya, dan chat itu akan muncul di sini.</string>
+    <string name="air_empty_no_online_title">Tidak ada yang online</string>
+    <string name="air_empty_no_online_body">Kontak muncul di sini selama mereka online.</string>
     <string name="air_empty_show_all">Tampilkan semua chat</string>
     <string name="air_request_declined">Permintaan ditolak</string>
     <string name="air_undo">Urungkan</string>
@@ -182,6 +186,8 @@
     <string name="air_dossier_rename">Ganti nama</string>
     <string name="air_dossier_rename_title">Nama panggilan</string>
     <string name="air_dossier_files_title">File</string>
+    <string name="air_dossier_page_title">Profil kontak</string>
+    <string name="air_chat_call">Panggil</string>
     <string name="air_dossier_files">Lampiran</string>
     <string name="air_dossier_block">Blokir</string>
     <string name="air_dossier_block_title_format">Blokir %1$s?</string>
@@ -625,12 +631,16 @@
     <string name="air_chat_unpin">Lepas sematan</string>
     <string name="air_chat_pin_limit">Anda dapat menyematkan hingga %1$d chat</string>
     <string name="air_row_pinned">disematkan</string>
+    <string name="air_row_muted">dibisukan</string>
+    <string name="air_search_close">Tutup</string>
     <string name="air_msg_menu_title">Tindakan pesan</string>
     <string name="air_msg_copy_text">Salin teks</string>
     <string name="air_msg_copy_link">Salin tautan</string>
     <string name="air_msg_copy_photo">Salin foto</string>
     <string name="air_msg_translate">Terjemahkan</string>
     <string name="air_msg_forward">Teruskan</string>
+    <string name="air_msg_save_to_saved">Simpan ke Pesan Tersimpan</string>
+    <string name="air_msg_saved_to_saved">Tersimpan di Pesan Tersimpan</string>
     <string name="air_msg_select">Pilih</string>
     <string name="air_msg_pinned_title">Pesan yang disematkan</string>
     <string name="air_msg_pinned_count_format">Pesan yang disematkan %1$d dari %2$d</string>
@@ -659,4 +669,16 @@
     <string name="air_badge_next_mention">Sebutan berikutnya, %1$d</string>
     <string name="air_badge_next_reaction">Reaksi berikutnya, %1$d</string>
     <string name="air_badge_mark_all_read">Tandai semua sudah dibaca</string>
+    <string name="air_join_title">Gabung ke grup</string>
+    <string name="air_join_key_placeholder">Kunci 64 karakter</string>
+    <string name="air_join_key_hint">Kunci grup ada di info grup: minta anggota mengetuk “Salin” di sana atau menunjukkan kode QR.</string>
+    <string name="air_join_key_partial_format">%1$d dari 64 karakter</string>
+    <string name="air_join_key_not_key">Ini bukan kunci grup: kunci terdiri dari 64 karakter, angka dan huruf A sampai F.</string>
+    <string name="air_join_key_person">Ini ID seseorang, bukan kunci grup. Orang ditambahkan lewat “Kontak baru”.</string>
+    <string name="air_join_key_member">Anda sudah ada di grup ini.</string>
+    <string name="air_join_open_group">Buka grup</string>
+    <string name="air_join_password_placeholder">Jika pendiri mengaturnya</string>
+    <string name="air_join_password_note">Kosongkan jika grup tidak punya kata sandi.</string>
+    <string name="air_join_how">Grup akan ditemukan begitu salah satu anggotanya online. Jika salah satu kontak Anda ada di antara mereka, Khandaq akan memintanya mengirimi Anda undangan.</string>
+    <string name="air_join_why_key">Kunci grup dulu</string>
 </resources>

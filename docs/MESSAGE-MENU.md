@@ -1,6 +1,8 @@
 # The menu of a message, the line under it, the attach menu and the menu of a chat's row
 
-Version 1, 10.12.2026, written against master `ed6dea667` from what the three clients do (the parity audit of
+Version 3, 17.12.2026: Save to phone, item 10 of the menu of a message on the phones, for a photo or a video that is
+here (main, W1 of the redesign v2: the photo's bubble no longer carries its own Save pill), with its cases. Version 2,
+16.12.2026: Save to Saved Messages, item 9 of the menu of a message (the owner, 16.12.2026), with its cases. Version 1, 10.12.2026, written against master `ed6dea667` from what the three clients do (the parity audit of
 10.12.2026, section 5.2, every claim checked again at the file and line given here), with one choice wherever they
 differ (section 8 lists the choices the owner's words do not settle). It takes the place of the lists of items in
 design/DESIGN.md ("Menu of a message", wave 1, and "Desktop wave 1: pinned chats and the message menu"), which keep how
@@ -60,13 +62,15 @@ An item that does not apply is left out; the others keep this order. Never shown
 | 6 | Copy Photo | a photo without words, here |
 | 7 | Translate | under 4 and 5, when it has words and the device translates |
 | 8 | Forward | a text with words; a photo, a video, a voice note, a file or an album that is here |
-| 9 | Download all | an album with an item offered and not taken, or one whose download stopped |
-| 10 | Save all | an album with an item here (ours too) |
-| 11 | Send again | an album of ours with an item that failed |
-| 12 | Cancel sending | an album of ours with an item still going or waiting to go |
-| 13 | Delete | always, in transit too |
-| 14 | Report | someone else's message in a group |
-| 15 | Select | always, but in the private chat with a member of a group (2.5) |
+| 9 | Save to Saved Messages | where Forward is (a private message of a group too), but not in Saved Messages itself |
+| 10 | Save to phone | a photo or a video (not an album) that is here, ours too, in any chat; the phones (version 3) |
+| 11 | Download all | an album with an item offered and not taken, or one whose download stopped |
+| 12 | Save all | an album with an item here (ours too) |
+| 13 | Send again | an album of ours with an item that failed |
+| 14 | Cancel sending | an album of ours with an item still going or waiting to go |
+| 15 | Delete | always, in transit too |
+| 16 | Report | someone else's message in a group |
+| 17 | Select | always, but in the private chat with a member of a group (2.5) |
 
 The quick reactions stand over the menu in a chat with a person, in a group and in Saved Messages, where a reaction
 stays on this device (MSG-07 says which messages take one).
@@ -89,6 +93,17 @@ stays on this device (MSG-07 says which messages take one).
 - **Forward** opens the picker of DESIGN-forward-multi.md. For something not here Forward is not in the menu; the
   words "Files that are not on this device yet can't be forwarded" stay for the Forward of the Select bar
   (DESIGN-forward-multi.md section 3).
+- **Save to Saved Messages** keeps the message in Saved Messages at once, without the picker: what Forward to that one
+  chat would keep there, under the same header (design/DESIGN.md, "A forwarded message"; DESIGN-forward-multi.md
+  section 5), a file as a copy of its bytes made off the main thread, an album whole with its caption, a photo or a
+  video with the caption the chat draws under it. The person stays in the chat, and a toast says "Saved to Saved
+  Messages"; no sound plays and nothing goes over the wire. A message deleted or a file gone from the disk meanwhile
+  is not kept, and the toast says so in the words of Forward ("A deleted message was not forwarded", "Files that are
+  not on this device yet can't be forwarded"). In Saved Messages it is not offered: the message is there already.
+- **Save to phone** (version 3) puts the picture into the phone's gallery as Save all puts each item of an album
+  there, asked first as the Save of a file is ("Save a copy to the phone?"), and says how it went as Save all does. The
+  bubble of a photo or a video carries no Save of its own any more (the kit draws the picture and its time only); a
+  file that is no picture keeps its Save and Share under it. A picture not here has no Save to phone.
 - **Download all**, **Save all**, **Send again** act on the items of the album that they name
   (DESIGN-media-albums.md 1.4). Until the decision X-5 is in every client, a client that holds files of Khandaq
   Community until their tap offers **Show all** in the place of Download all for those.
@@ -103,8 +118,9 @@ stays on this device (MSG-07 says which messages take one).
   packet goes when it had left once, as the tray's Cancel does (DESIGN.md, "In transit"); a file of ours on its way is
   cancelled and goes; a file of theirs not here is declined, or stopped, and goes. A private message of a group goes
   from this device alone, ours too, whatever id it has (docs/AUTO-DELETE.md section 6, rule 2): never for everyone.
-  Android asks nothing where none of the messages is ours, in a chat with a person and in a group: they go from this
-  device (a group asks since 14.12.2026; before, ours went for everyone with no question).
+  Every client asks, whosever the messages are: where none of them is ours they go from this device after "Delete this
+  message?" (or of N messages) with Delete. Android asked nothing for those until 17.12.2026 (W2, the kit's question
+  card); a group asks since 14.12.2026 (before, ours went for everyone with no question).
   A photo or a video goes with the caption the chat draws under it (its own text by the same author, 0 to 5 s after
   it: design/DESIGN.md "A caption"), as an album goes with its own (2.3): from its menu and from Select, for me and
   for everyone, in a chat with a person, a group and Saved Messages (inbox #146, 14.12.2026; before, the caption stayed
@@ -120,20 +136,24 @@ stays on this device (MSG-07 says which messages take one).
 ### 2.3 Albums
 
 An album has one menu whatever item of it is pressed (DESIGN-media-albums.md 1.4): its items keep the order of 2.1,
-the album's own items (9 to 12) after Forward and before Delete. Reply and the reactions go on item 0, Edit on its
-caption, Forward and Delete on the whole album. The album's own items do not depend on Reply.
+the album's own items (11 to 14) after Forward and Save to Saved Messages and before Delete; Save to phone (10) is
+never an album's. Reply and the reactions
+go on item 0, Edit on its caption, Forward, Save to Saved Messages and Delete on the whole album. The album's own
+items do not depend on Reply.
 
 ### 2.4 Saved Messages
 
 As a chat with a person, with every message ours: Reply, Edit at any age, Pin, the copies, Forward, Delete, Select,
-and the reactions. No Report, no line under the menu (section 3).
+and the reactions. No Save to Saved Messages (the message is kept there), no Report, no line under the menu
+(section 3).
 
 ### 2.5 The private chat with a member of a group
 
 Where a client shows the private messages with one member on a screen of their own (iOS), a message there has the
 menu of a private message of the group, as in the group's log: Reply where we may write privately to a member who is
 in the group (the answer is written in that chat's field), Pin or Unpin (the pins of the group), the copies,
-Translate, Forward, Delete (from this device), Report on the member's; never Edit; no reactions on iOS (section 9).
+Translate, Forward, Save to Saved Messages, Delete (from this device), Report on the member's; never Edit; no
+reactions on iOS (section 9).
 **No Select** there for now (main, 14.12.2026): that chat has no choosing of several. It comes if it is needed.
 
 ## 3. The line under the menu
@@ -300,7 +320,7 @@ window and Remove chat from this window (windows, which a phone has not).
 
 ## 6. Cases
 
-`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (31 menu,
+`tools/message-menu/message_menu_vectors.json`, made by `tools/message-menu/build_message_menu_vectors.py` (33 menu,
 23 footer, 9 attach and 11 row cases):
 
 - `menu`: what a client knows of a message (`chat`: person, group or saved; `kind`: text, photo, file for a video, a
@@ -316,6 +336,10 @@ window and Remove chat from this window (windows, which a phone has not).
 - `row`: `kind` (person, contact, group, community, saved), `pinned`, `favorite`, `joined`, `renames`, `sharesKey`;
   the items, the desktop's own items of 5.3 left out.
 
+`pending` names, by client, items of `menuItems` that client does not offer yet by a decision section 7 writes down;
+its test takes them out of what each case expects, and nothing else. A client takes its name out of `pending` in the
+commit that brings the item.
+
 A client's test reads every case of a kind it implements and asks its own model (Android `AirMessageMenu`, iOS
 `ChatMessageMenu`, the desktop `Air::messageActions`, and the models of the footer, the attach menu and the row menu)
 with the facts mapped to its own.
@@ -329,6 +353,22 @@ with the facts mapped to its own.
 | Desktop | Saved Messages: Reply and the reactions (D widget/form/genericchatform.cpp:259 `takesReplies` false for Notes, :1222-1226 `canReactTo` false, not overridden by `NotesForm`); Delete in transit and of a file not here (D model/air/airmessagemenu.cpp:61-63 asks `ready`); a photo with a caption gives Copy Text (and Copy Link, Edit), not Copy Photo, wherever it is clicked (D widget/form/genericchatformmenu.cpp:387-397 sets words only for a text); an album: its items after Forward, in the order of 2.1, and not only with Reply (D widget/form/genericchatformmenu.cpp:994-1083 adds them inside the case of Reply, so Saved Messages and a group where we may only read get none); Forward of an album only when every item is here (it asks the first item) | "sent" for a message that left (D model/air/airmessagemenu.cpp:99-118 has no Sent: "sending" until the receipt); the mark of the log: two checks for delivered, two in `mark-seen` for read (D widget/air/airstrings.cpp:2280-2293 draws one check for delivered) | File and Screenshot as words (D widget/form/genericchatform.cpp:363-379) | Info in the place of Show details, for a group too; Wallpaper after Add to favorites as now; Invite to group and Copy Group ID right before Rename, the windows items after Rename and Auto accept; Select (CNT-07); Delete for a person and a group (a group's Leave the group asks today whether to delete its history and takes it off the list, D widget/widget.cpp:6010-6028); D widget/groupwidget.cpp:87-152, friendwidget.cpp:108-200, widget.cpp:7816-7880; Saved Messages: Select and Delete |
 
 docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
+
+Version 2, Save to Saved Messages (2.1 item 9, 2.2): Android with this version (`AirMessageMenu.Item.SAVE_TO_SAVED`,
+the menu's `AirForwardSend.saveToSaved`, the 33 cases in MessageMenuVectorsTest); iOS since 16.12.2026
+(`ChatMessageMenuItem.saveToSaved`, `MessageForwarder.saveToSaved`, the same cases in MessageMenuVectorsTests). The
+desktop later, by the owner's rule that the phones come first: until then the vectors name the item in `pending` for
+the desktop and test_airmessagemenu leaves it out of what it expects (`Air::messageActions` brings it, and takes
+`desktop` out of `pending`). docs/PARITY.md MSG-36 follows each client.
+
+Version 3, Save to phone (2.1 item 10, 2.2): the phones only (main, 17.12.2026): Android with this version
+(`AirMessageMenu.Item.SAVE_TO_PHONE`, the fact `pictureHere`, the menu's `MediaAlbumActions.saveOne` after the
+question of a file's Save; the 36 cases in MessageMenuVectorsTest); iOS since 17.12.2026
+(`ChatMessageMenuItem.saveToPhone`, the fact `isPicture`, `MediaAlbumActions.presentSaveToPhone`: the same question in
+Android's words, then the sheet of Save all with the one item; the 36 cases in MessageMenuVectorsTests), and `pending`
+no longer names iOS. The desktop has its Save in the bubble of a file and is not asked for this item:
+`pending` names it for the desktop too, so its test expects what it expected. The fact `picture` marks a file the chat
+draws as a picture (a video); a client that does not read it ignores it.
 
 ## 8. Choices made here that the owner's words do not settle
 
@@ -351,6 +391,12 @@ docs/PARITY.md MSG-29, MSG-30, MED-23 and CNT-12 follow each client's commit.
    are a computer's (5.3).
 8. **The album's own items**: Download all, Save all, Send again (Android's order), then Cancel sending (the desktop's
    item, new on the phones).
+9. **Save to Saved Messages** (version 2; the owner, 16.12.2026, asked for the item): right after Forward, where
+   Forward is, since it keeps what Forward to Saved Messages would; not in Saved Messages itself; it keeps the message
+   at once and the person stays in the chat, with a toast, not with the picker or with the chat opened as a Forward to
+   one chat does.
+10. **Save to phone** (version 3): right after Save to Saved Messages, by the album's Save all, for a photo and a
+    video alone; the menu of an album keeps Save all.
 
 ## 9. Found on the way, outside this contract
 

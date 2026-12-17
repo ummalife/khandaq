@@ -908,6 +908,7 @@ class BubbleView: UIView {
         }
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize
+            parts.metaBaseline = trailingMeta == nil ? nil : trailingMetaBaseline
         }
         let inner = AirBubbleLayout.inner(widest: widest, picture: parts.picture?.width)
         let room = CGSize(width: inner, height: CGFloat.greatestFiniteMagnitude)
@@ -1809,10 +1810,13 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         "arrowshape.turn.up.right": "msg-action-forward",
         "checkmark.circle": "msg-action-select",
         "trash": "msg-action-delete",
+        // KHANDAQ (16.12.2026, docs/MESSAGE-MENU.md version 2): Save to Saved Messages, the kit's bookmark.
+        "bookmark": "kq-bookmark",
     ]
 
-    /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer.
-    static let menuRowHeight: CGFloat = 48
+    /// KHANDAQ (wave 1, 30.11.2026): the height of a row of the card, and of its footer. Redesign v2: the kit's
+    /// row of a menu, `KQSize.menuRow` (54, it was 48).
+    static let menuRowHeight: CGFloat = KQSize.menuRow
     static let menuFooterHeight: CGFloat = 40
 
     /// The danger colour of the tokens on a light or a dark card: Delete, as Telegram draws Leave.

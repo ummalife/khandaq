@@ -1,10 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The composer of the conversation: the surface with a hairline above it. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item>
-        <color android:color="?attr/kqLine" />
-    </item>
-    <item android:top="@dimen/kq_stroke_hairline">
-        <color android:color="?attr/kqSurface" />
-    </item>
-</layer-list>
+<!-- The composer of the conversation: the surface. Redesign v2: the kit draws no rule over it, the log's ground
+     against the surface parts them. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/kqSurface" />
+</shape>

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">このグループの全員にビデオと音声を送信しますか？</string>
     <string name="group_video_join_confirm">はい、ビデオを開始</string>
     <string name="group_video_join_failed">グループビデオを開始できませんでした</string>
-    <string name="group_video_join_decline">いいえ</string>
     <string name="call_start_failed">通話を開始できませんでした。</string>
     <string name="call_log_failed">通話に失敗しました</string>
     <string name="add_group_activity_add">グループを作成</string>
@@ -382,6 +381,10 @@
     <string name="chat_report_action">通報</string>
     <string name="delete_for_me">自分の画面から削除</string>
     <string name="delete_for_everyone">全員の画面から削除</string>
+    <string name="air_delete_message_question">このメッセージを削除しますか？</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">%1$d件のメッセージを削除しますか？</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">メールアプリを起動できませんでした</string>
     <string name="MainActivity_no_email_app_found">メールアプリが見つかりません</string>
@@ -393,6 +396,7 @@
     <string name="voice_recording_send">ボイスメッセージを送信</string>
     <string name="voice_recording_pause">録音を一時停止</string>
     <string name="voice_recording_resume">録音を再開</string>
+    <string name="voice_recording_lock">ロック</string>
     <string name="voice_recording_too_short">短すぎます。もっと長く押し続けるか、上にスライドして手を離したまま録音・録画してください。</string>
     <string name="message_list_open_friend_profile">連絡先の情報を開く</string>
     <string name="group_open_group_info">グループ情報を開く</string>
@@ -571,7 +575,6 @@
     <string name="media_label_video">動画</string>
     <string name="media_label_audio">オーディオ</string>
     <string name="chat_ft_generic_file">ファイル</string>
-    <string name="attach_option_title">添付</string>
     <string name="attach_option_gallery">ギャラリー</string>
     <string name="attach_chip_camera">カメラ</string>
     <string name="attach_chip_video">動画</string>

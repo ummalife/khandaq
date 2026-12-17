@@ -3,6 +3,7 @@
     <!-- First launch, sign-in and moving a profile in (redesign stage 4, E19 and E20); iOS keys where the meaning is the same, Android wording where Android works differently -->
     <string name="air_first_step_format">第 %1$d 步，共 %2$d 步</string>
     <string name="air_first_name_title">怎么称呼你</string>
+    <string name="air_first_new_profile">新档案</string>
     <string name="air_first_name_body">只有你添加的人能看到这个名字。</string>
     <string name="air_first_name_placeholder">名字</string>
     <string name="air_first_name_first">请先填写名字。</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">档案没有创建成功。请再试一次。</string>
     <string name="air_first_id_title">你的 ID 已准备好</string>
     <string name="air_first_id_body">把 ID 发给想联系的人，或者让他们扫描二维码。</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">粘贴别人发给你的链接：进入后立即打开。</string>
     <string name="air_first_share">分享</string>
     <string name="air_first_add_person">添加第一个人</string>
     <string name="air_field_show_password">显示密码</string>

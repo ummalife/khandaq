@@ -5,9 +5,11 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.MetricAffectingSpan;
 import android.util.DisplayMetrics;
@@ -18,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
@@ -255,6 +258,16 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
     private void bindTile(final AirTileView tile, final AirModel.Entry entry)
     {
+        bindTile(tile, entry, photos);
+    }
+
+    /**
+     * The tile of a chat: its kind, initials and tone, then its photo from {@code photos} (the repository's, by
+     * {@link AirModel.Entry#photoKey}) or none; the Community's logo. Shared with the Calls tab (AirCallsPage).
+     */
+    static void bindTile(final AirTileView tile, final AirModel.Entry entry,
+                         final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+    {
         tile.bind(AirUi.tileKind(entry), entry.title, entry.tone);
         if (AirUi.isCommunity(entry))
         {
@@ -287,6 +300,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         }
         tile.photoView().setImageDrawable(null);
         tile.showPhoto(false);
+    }
+
+    /** The ground a row of the list stands on: the surface, or the selected tint of a chosen chat (air_bg_row). */
+    static int rowGround(final Context context, final boolean chosen)
+    {
+        return AirUi.color(context, chosen ? R.color.kq_selected : R.color.kq_surface);
     }
 
     private static void setMarginStart(final View view, final int px)
@@ -376,7 +395,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             super(view);
             title = view.findViewById(R.id.air_header_title);
             count = view.findViewById(R.id.air_header_count);
-            count.configure(R.style.TextAppearance_KQ_Label, AirUi.color(view.getContext(), R.color.kq_ink_3));
+            count.configure(R.style.TextAppearance_KQ_Label, AirUi.color(view.getContext(), R.color.kq_ink_2));
         }
 
         void bind(final AirModel.Row row)
@@ -414,6 +433,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
     final class RequestHolder extends RecyclerView.ViewHolder
     {
+        /** KHANDAQ (redesign v2, C02): the kit's glyph before the title: a person, a group for an invitation. */
+        final ImageView glyph;
         final TextView tag;
         final TextView time;
         final TextView message;
@@ -427,6 +448,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         RequestHolder(final View view)
         {
             super(view);
+            glyph = view.findViewById(R.id.air_request_glyph);
             tag = view.findViewById(R.id.air_request_tag);
             time = view.findViewById(R.id.air_request_time);
             message = view.findViewById(R.id.air_request_message);
@@ -465,6 +487,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
             joinWithPassword.setVisibility(next.kind == AirModel.Request.Kind.GROUP_INVITE ? View.VISIBLE : View.GONE);
+            glyph.setImageResource(next.kind == AirModel.Request.Kind.GROUP_INVITE ? R.drawable.kq_ic_users
+                                                                                   : R.drawable.kq_ic_user);
             if (next.kind == AirModel.Request.Kind.GROUP_INVITE)
             {
                 bindInvite(context, next);
@@ -570,9 +594,6 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     {
         final AirTileView tile;
         final TextView name;
-        final View reach;
-        final View reachDot;
-        final TextView reachText;
         final TextView time;
         final ImageView delivery;
         final TextView preview;
@@ -583,6 +604,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView mention;
         final TextView unread;
         final ImageView pin;
+        /** KHANDAQ (redesign v2, C02): the kit's bell off of a muted chat. */
+        final ImageView muted;
         /** KHANDAQ (CNT-07): the round check of a chat while chats are chosen. */
         final ImageView check;
         /** What TalkBack hears of the row while chats are chosen: a check box, ticked or not. */
@@ -597,9 +620,6 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             super(view);
             tile = view.findViewById(R.id.air_row_tile);
             name = view.findViewById(R.id.air_row_name);
-            reach = view.findViewById(R.id.air_row_reach);
-            reachDot = view.findViewById(R.id.air_row_reach_dot);
-            reachText = view.findViewById(R.id.air_row_reach_text);
             time = view.findViewById(R.id.air_row_time);
             delivery = view.findViewById(R.id.air_row_delivery);
             preview = view.findViewById(R.id.air_row_preview);
@@ -609,6 +629,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             mention = view.findViewById(R.id.air_row_mention);
             unread = view.findViewById(R.id.air_row_unread);
             pin = view.findViewById(R.id.air_row_pin);
+            muted = view.findViewById(R.id.air_row_muted);
             check = view.findViewById(R.id.air_row_check);
             peopleFace(name, KqType.SEMIBOLD);
             peopleFace(preview, KqType.REGULAR);
@@ -642,6 +663,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
         void bind(final AirModel.Entry next)
         {
+            // The dot fades only when the same chat's presence changes, never when a holder is reused for another.
+            final boolean sameChat = entry != null && entry.id.equals(next.id);
             entry = next;
             final Context context = itemView.getContext();
             final String shown = ProfileAppearance.density();
@@ -651,25 +674,17 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 showDensity(itemView, shown);
             }
             bindTile(tile, next);
+            // KHANDAQ (PRS-01, redesign v2): presence is the dot on the tile; the words of the reach left the row
+            // (docs/DESIGN-online-badge.md, decision O1) and stay in what TalkBack says of it (AirUi.rowDescription).
+            tile.setPresence(next.presenceDot(), rowGround(context, false), sameChat);
             name.setText(peopleWords(context, next.title, KqType.SEMIBOLD));
 
-            final String reachWords = AirUi.reachText(context, next.reach);
-            if (reachWords.isEmpty())
-            {
-                reach.setVisibility(View.GONE);
-            }
-            else
-            {
-                reach.setVisibility(View.VISIBLE);
-                reachText.setText(reachWords);
-                final boolean live = next.reach.isLive();
-                reachDot.setVisibility(live ? View.VISIBLE : View.GONE);
-                reachText.setTextColor(AirUi.color(context, live ? R.color.kq_live : R.color.kq_ink_3));
-            }
-
+            // The kit's "fresh" row: the time in the accent and the last message in ink while there is unread.
+            final boolean fresh = next.unreadCount > 0;
             final boolean hasTime = !next.timeText.isEmpty();
             time.setText(next.timeText);
             time.setVisibility(hasTime ? View.VISIBLE : View.GONE);
+            time.setTextColor(AirUi.color(context, fresh ? R.color.kq_accent : R.color.kq_ink_2));
 
             final boolean hasDelivery = next.lastDelivery != null;
             if (hasDelivery)
@@ -680,7 +695,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 switch (next.lastDelivery)
                 {
                     case TRANSIT:
-                        icon = R.drawable.kq_ic_clock;
+                        // The kit's "on its way" (COORDINATION icons): clock-3, as the flag of the row.
+                        icon = R.drawable.kq_ic_clock_3;
                         tint = R.color.kq_transit;
                         break;
                     case DELIVERED:
@@ -707,15 +723,13 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             {
                 delivery.setVisibility(View.GONE);
             }
-            final int space4 = context.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
-            final int space8 = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
-            setMarginStart(delivery, hasTime ? space8 : 0);
-            setMarginStart(preview, hasDelivery ? space4 : hasTime ? space8 : 0);
+            setMarginStart(preview, hasDelivery ? context.getResources().getDimensionPixelSize(R.dimen.kq_space_4) : 0);
 
-            preview.setText(peopleWords(context, next.preview, KqType.REGULAR));
+            // KHANDAQ (redesign v2, C02): a group's sender strong before a middle dot, a media's glyph before its word.
+            preview.setText(AirRowPreview.line(context, next));
             preview.setVisibility(next.preview.isEmpty() ? View.GONE : View.VISIBLE);
-            preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT
-                                                      ? R.color.kq_ink_3 : R.color.kq_ink_2));
+            preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT ? R.color.kq_ink_3
+                                                      : fresh ? R.color.kq_ink : R.color.kq_ink_2));
 
             if (next.transitCount > 0)
             {
@@ -752,6 +766,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the unread count takes the place of the pin; since task
             // 19 B a new reaction and an unread mention too (AirModel.Entry.pinMarkShows, the PIN of flags()).
             pin.setVisibility(next.pinMarkShows() ? View.VISIBLE : View.GONE);
+            // KHANDAQ (redesign v2, C02): the kit's bell off of a muted chat, after the preview.
+            muted.setVisibility(next.muted ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));
             bindChoice();
@@ -785,6 +801,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             setMarginStart(itemView.findViewById(R.id.air_row_lines),
                            res.getDimensionPixelSize(R.dimen.air_text_start) + aside);
             itemView.setActivated(chosen);
+            // The ring of the online dot is cut in the ground the row stands on.
+            tile.setPresence(tile.presenceShown(), rowGround(context, chosen), false);
             markable = choosable;
             marked = chosen;
         }
@@ -834,18 +852,26 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
 
-            final SpannableString styled = new SpannableString(next.snippet);
+            // KHANDAQ (redesign v2, C02): a group's message after who wrote it and a dot, as the kit's row (the name
+            // isolated, docs/NAMES.md §6.2); the match strong in ink on the tint, as the kit's mark.
+            final String before = next.author.isEmpty() ? "" : NameRules.isolate(next.author) + " \u00b7 ";
+            final SpannableString styled = new SpannableString(before + next.snippet);
             final Typeface strong = strongFace(context);
             final int ink = AirUi.color(context, R.color.kq_ink);
+            final int tint = AirUi.color(context, R.color.kq_selected);
             for (final int[] range : AirModel.matchRanges(next.snippet, query))
             {
-                styled.setSpan(new FaceSpan(strong), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(new ForegroundColorSpan(ink), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                final int start = before.length() + range[0];
+                final int end = before.length() + range[1];
+                styled.setSpan(new FaceSpan(strong), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new ForegroundColorSpan(ink), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new BackgroundColorSpan(tint), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             snippet.setText(styled);
             // KHANDAQ (UX-1): the chat's name isolated before the words found (docs/NAMES.md §6.2).
-            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", " + next.snippet
-                                           + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
+            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", "
+                                           + (next.author.isEmpty() ? "" : NameRules.isolate(next.author) + ", ")
+                                           + next.snippet + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
         }
     }
 
@@ -861,18 +887,27 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     {
         private final EmptyListener listener;
         private AirModel.EmptyState state;
+        /** Our own node, whose state titles {@link AirModel.EmptyState#PRESENCE_UNKNOWN}. */
+        private AirModel.NetworkState node = AirModel.NetworkState.CONNECTING;
 
         EmptyFooter(final EmptyListener listener)
         {
             this.listener = listener;
         }
 
-        void setState(final AirModel.EmptyState next)
+        void setState(final AirModel.EmptyState next, final AirModel.NetworkState ownNode)
         {
+            final AirModel.NetworkState nextNode = ownNode == null ? AirModel.NetworkState.CONNECTING : ownNode;
             if (next == state)
             {
+                if (next == AirModel.EmptyState.PRESENCE_UNKNOWN && nextNode != node)
+                {
+                    node = nextNode;
+                    notifyItemChanged(0);
+                }
                 return;
             }
+            node = nextNode;
             final AirModel.EmptyState previous = state;
             state = next;
             if (previous == null)
@@ -910,11 +945,12 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         @Override
         public void onBindViewHolder(@NonNull final Holder holder, final int position)
         {
-            holder.bind(state);
+            holder.bind(state, node);
         }
 
         final class Holder extends RecyclerView.ViewHolder
         {
+            final ImageView glyph;
             final TextView title;
             final TextView body;
             final TextView action;
@@ -922,6 +958,16 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             Holder(final View view)
             {
                 super(view);
+                // KHANDAQ (redesign v2, C02): the kit's badge of a state, the soft accent at state-badge with the
+                // corners of a tile of its side (avatar-corner), as the kit's .vbadge.
+                final Context context = view.getContext();
+                final Resources res = context.getResources();
+                final GradientDrawable ground = new GradientDrawable();
+                ground.setColor(AirUi.color(context, R.color.kq_selected));
+                ground.setCornerRadius(res.getDimension(R.dimen.kq_size_state_badge)
+                                       * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner));
+                view.findViewById(R.id.air_empty_badge).setBackground(ground);
+                glyph = view.findViewById(R.id.air_empty_glyph);
                 title = view.findViewById(R.id.air_empty_title);
                 body = view.findViewById(R.id.air_empty_body);
                 action = view.findViewById(R.id.air_empty_action);
@@ -934,10 +980,22 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                 });
             }
 
-            void bind(final AirModel.EmptyState next)
+            void bind(final AirModel.EmptyState next, final AirModel.NetworkState ownNode)
             {
+                glyph.setImageResource(glyphOf(next));
                 switch (next)
                 {
+                    case NO_ONLINE:
+                        title.setText(R.string.air_empty_no_online_title);
+                        body.setText(R.string.air_empty_no_online_body);
+                        action.setText(R.string.air_empty_show_all);
+                        break;
+                    case PRESENCE_UNKNOWN:
+                        // KHANDAQ (CNT-14): the words of the connection band for our node; never "Nobody online".
+                        title.setText(AirNetworkActivity.titleOf(ownNode));
+                        body.setText(R.string.air_empty_no_online_body);
+                        action.setText(R.string.air_empty_show_all);
+                        break;
                     case NOTHING_YET:
                         title.setText(R.string.air_empty_nothing_title);
                         body.setText(R.string.air_empty_nothing_body);
@@ -966,6 +1024,37 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                         break;
                 }
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02): the glyph on the badge of an empty state: the list's own (messages) when there is
+     * nothing yet, else the glyph of what is missing.
+     */
+    @DrawableRes
+    static int glyphOf(@Nullable final AirModel.EmptyState state)
+    {
+        if (state == null)
+        {
+            return R.drawable.kq_ic_messages_square;
+        }
+        switch (state)
+        {
+            case NO_MATCH:
+                return R.drawable.kq_ic_search;
+            case NO_REQUESTS:
+                return R.drawable.kq_ic_user_plus;
+            case NO_TRANSIT:
+                return R.drawable.kq_ic_clock_3;
+            case NO_FAVORITES:
+                return R.drawable.kq_ic_heart;
+            case NO_ONLINE:
+                return R.drawable.kq_ic_users;
+            case PRESENCE_UNKNOWN:
+                return R.drawable.kq_ic_network;
+            case NOTHING_YET:
+            default:
+                return R.drawable.kq_ic_messages_square;
         }
     }
 

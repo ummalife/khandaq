@@ -85,6 +85,7 @@
 "voice_recording_pause" = "توقف موقت ضبط";
 
 "voice_recording_resume" = "ادامهٔ ضبط";
+"voice_recording_lock" = "قفل کردن";
 
 "voice_recording_slide_hint" = "‹ لغو   ⌃ قفل";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "بستن";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "دوربین را به سمت یک کد QR بگیرید";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "فایل ارسالی:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "بله، شروع ویدیو";
 
-"group_video_join_decline" = "خیر";
-
 "group_live_video_stream_unknown_peer" = "ناشناس";
 
 "group_live_media_not_connected" = "گروه وصل نیست. صبر کنید تا گروه آنلاین شود، سپس دوباره تلاش کنید.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "صوتی";
 
 "attachments_empty" = "هنوز چیزی اینجا نیست";
+"chat_gallery_tab_media" = "عکس‌ها و ویدیوها";
+"chat_gallery_tab_voice" = "پیام‌های صوتی";
+"chat_gallery_read_failed" = "پیوست‌ها خوانده نشدند.";
+"chat_gallery_show_in_chat" = "نمایش در گفت‌وگو";
 
 "attachments_not_downloaded" = "این فایل هنوز دانلود نشده است.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "هنوز برگزیده‌ای نیست";
 
 "air_empty_no_favorites_body" = "گفت‌وگویی را از منوی آن علامت بزنید تا اینجا بیاید.";
+"air_empty_no_online_title" = "هیچ‌کس آنلاین نیست";
+"air_empty_no_online_body" = "مخاطبان تا وقتی آنلاین هستند اینجا نمایش داده می‌شوند.";
 
 "air_empty_show_all" = "نمایش همهٔ گفت‌وگوها";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "تاریخچهٔ این گفت‌وگو پاک شود؟";
 
 "air_dossier_clear_history_message" = "پیام‌ها و فایل‌هایشان فقط از این دستگاه حذف می‌شوند؛ طرف مقابل نسخهٔ خودش را نگه می‌دارد.";
+"air_dossier_page_title" = "پروفایل مخاطب";
 
 "air_group_settings" = "تنظیمات گروه";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "تماس ورودی";
 
+"air_call_outgoing" = "تماس خروجی";
+
+"air_calls_empty" = "هنوز تماسی نیست";
+"air_call_new" = "تماس جدید";
+
 "air_call_ended" = "تماس پایان یافت";
 
 "air_call_line_direct" = "اتصال مستقیم";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "با ویدیو";
 
 "air_call_end" = "پایان";
+"air_call_minimize" = "کوچک کردن";
+"air_group_video_stop_name" = "توقف ویدیوی گروهی";
+"air_group_video_next" = "ویدیوی بعدی";
 
 "air_call_mic" = "میکروفون";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID شما آماده است";
 
 "air_first_id_body" = "ID خود را برای کسانی که می‌خواهید با آن‌ها گفت‌وگو کنید بفرستید، یا کد QR را به آن‌ها نشان دهید.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "اشتراک‌گذاری";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "فقط خواندنی";
 
 "air_forward_files_away" = "فایل‌هایی که هنوز روی این دستگاه نیستند قابل بازارسال نیستند";
+
+"air_msg_save_to_saved" = "ذخیره در «پیام‌های ذخیره‌شده»";
+
+"air_msg_saved_to_saved" = "در «پیام‌های ذخیره‌شده» ذخیره شد";
+"air_file_save" = "ذخیره در گوشی";
+"air_file_export_title" = "یک نسخه در گوشی ذخیره شود؟";
+"air_file_export_message" = "این نسخه بیرون از Khandaq نگه داشته می‌شود و رمزگذاری نشده است.";
+"air_file_export_action" = "ذخیره";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "رمز عبور خود را وارد کنید";

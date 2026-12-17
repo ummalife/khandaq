@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Ädim %1$d / %2$d</string>
     <string name="air_first_name_title">Size nähili ýüzlenmeli</string>
+    <string name="air_first_new_profile">Täze profil</string>
     <string name="air_first_name_body">Bu ady diňe siziň goşan adamlaryňyz görer.</string>
     <string name="air_first_name_placeholder">At</string>
     <string name="air_first_name_first">Ilki at ýazyň.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Profili döredip bolmady. Täzeden synanyşyň.</string>
     <string name="air_first_id_title">ID-ňiz taýýar</string>
     <string name="air_first_id_body">ID-ňizi ýazmak isleýän adamlaryňyza iberiň ýa-da olara QR kody görkeziň.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Size iberilen salgyny goýuň: siz giren badyňyza ol açylar.</string>
     <string name="air_first_share">Paýlaş</string>
     <string name="air_first_add_person">Ilkinji adamy goş</string>
     <string name="air_field_show_password">Paroly görkez</string>

@@ -2733,7 +2733,7 @@ void TestAirSettingsPage::fixKeepAndApplyWaitingOnUnreadable()
     QVERIFY(fixButton);
     fixButton->click();
     QCoreApplication::processEvents();
-    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::BubbleOwn), qRgb(0xa6, 0xa6, 0xa6)));
+    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::BubbleOwn), qRgb(0xab, 0xab, 0xab)));
     QVERIFY(colours->warningLines().isEmpty());
     QVERIFY(!colours->applyWaits());
     QVERIFY(apply->isEnabled());
@@ -2767,8 +2767,8 @@ void TestAirSettingsPage::fixKeepAndApplyWaitingOnUnreadable()
     QVERIFY(fixButton);
     fixButton->click();
     QCoreApplication::processEvents();
-    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::Accent), qRgb(0xba, 0x44, 0x00)));
-    QVERIFY(nearColour(seedOf(colours->chosen(true), Seed::Accent), qRgb(0xb7, 0x48, 0x00)));
+    QVERIFY(nearColour(seedOf(colours->chosen(false), Seed::Accent), qRgb(0xbe, 0x35, 0x55)));
+    QVERIFY(nearColour(seedOf(colours->chosen(true), Seed::Accent), qRgb(0xc0, 0x3b, 0x1e)));
     QVERIFY(colours->warningLines().isEmpty());
 
     // Russian: the side by the word of the segment, in lower case.
@@ -3869,8 +3869,8 @@ void TestAirSettingsPage::aSwatchWritesBothSidesOtherColourTheSideInForce()
 
 /**
  * A solid colour that blends with a bubble: one warning row per side it blends on, each with Fix at
- * its end, which sets that side to the fix of fit_both over the theme's seeds (Sand: white by day
- * to #f4f4f4, #2c392e by night to #243126); the other side stays. In either direction Fix stands
+ * its end, which sets that side to the fix of fit_both over the theme's seeds (Sand, the kit v2: white
+ * by day to #f4f4f4, #2c392e by night to #2d3a2f); the other side stays. In either direction Fix stands
  * at the end of its row, Cancel at the start of the bar and Apply at its end.
  */
 void TestAirSettingsPage::aSolidColourThatBlendsOffersFixForItsSide()
@@ -3923,7 +3923,7 @@ void TestAirSettingsPage::aSolidColourThatBlendsOffersFixForItsSide()
     QVERIFY(!barButton(chat.get(), "wallpaperFixLight"));
     barButton(chat.get(), "wallpaperFixDark")->click();
     QCoreApplication::processEvents();
-    QVERIFY2(nearColour(chat->shown().colour.dark, qRgb(0x24, 0x31, 0x26)),
+    QVERIFY2(nearColour(chat->shown().colour.dark, qRgb(0x2d, 0x3a, 0x2f)),
              qPrintable(QColor(chat->shown().colour.dark).name()));
     QVERIFY(nearColour(chat->shown().colour.light, qRgb(0xf4, 0xf4, 0xf4)));
     QVERIFY(chat->noticeLines().isEmpty());

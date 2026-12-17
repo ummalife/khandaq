@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ voice recording bar (iOS #9 look): smiley + red dot + timer | "Отмена" (centered) |
-     big teal mic with a translucent halo. Opaque, overlays the input row; the real mic button sits
-     underneath and keeps the hold gesture (see ChatVoiceRecordingUiHelper / MessageListActivity). -->
+<!-- KHANDAQ voice recording bar. Opaque, overlays the input row; the real mic button sits underneath and keeps the
+     hold gesture (see ChatVoiceRecordingUiHelper / MessageListActivity).
+     KHANDAQ (redesign v2, C04, the kit's record): the lower of its two rows, at the height of the input row, so that
+     nothing moves under the finger that holds the microphone: the timer in the action colour, the live wave
+     (VoiceRecordingWaveView; the still dot where it has no room), the pause once the recording is locked, and the round
+     microphone. Cancel and Lock stand in the row over it (chat_voice_recording_hints.xml). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -13,6 +16,7 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/chat_input_icon_size"
     android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_12"
     android:visibility="gone"
     tools:visibility="visible">
 
@@ -20,54 +24,44 @@
         android:id="@+id/voice_recording_emoji"
         android:layout_width="@dimen/chat_input_icon_size"
         android:layout_height="@dimen/chat_input_icon_size"
-        android:layout_marginEnd="6dp"
+        android:importantForAccessibility="no"
         android:padding="@dimen/chat_input_icon_padding"
         android:scaleType="fitCenter"
+        android:visibility="gone"
         app:srcCompat="@drawable/i_emoji_google_category_people"
-        app:tint="?attr/kqInk2"
-        android:importantForAccessibility="no" />
+        app:tint="?attr/kqInk2" />
 
     <View
         android:id="@+id/voice_recording_dot"
-        android:layout_width="9dp"
-        android:layout_height="9dp"
-        android:layout_marginEnd="8dp"
+        android:layout_width="@dimen/kq_size_dot"
+        android:layout_height="@dimen/kq_size_dot"
+        android:layout_marginStart="@dimen/kq_space_4"
+        android:layout_marginEnd="@dimen/kq_space_8"
         android:background="@drawable/bg_voice_recording_dot"
-        android:importantForAccessibility="no" />
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
 
     <TextView
         android:id="@+id/voice_recording_timer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/kq_space_4"
         android:fontFeatureSettings="tnum"
+        android:maxLines="1"
         android:text="0:00"
-        android:textColor="?attr/kqInk"
-        android:textSize="@dimen/chat_input_text_size"
-        tools:text="0:06,16" />
+        android:textColor="?attr/kqAccent"
+        android:textDirection="ltr"
+        tools:text="0:18" />
 
-    <View
+    <com.zoffcc.applications.trifa.VoiceRecordingWaveView
+        android:id="@+id/voice_recording_wave"
         android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <TextView
-        android:id="@+id/voice_recording_cancel"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp"
-        android:text="@string/voice_recording_cancel"
-        android:textColor="?attr/kqInk2"
-        android:textSize="@dimen/chat_input_text_size"
-        android:textStyle="bold" />
-
-    <View
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="@dimen/kq_size_target_android"
+        android:layout_marginStart="@dimen/kq_space_8"
+        android:layout_marginEnd="@dimen/kq_space_8"
+        android:layout_weight="1"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingBottom="@dimen/kq_space_8" />
 
     <!-- KHANDAQ (Khandaq Testers 8249): pause and resume a recording that runs hands-free (a 1:1 chat once
          locked, a group from the start); ChatVoiceRecordingUiHelper shows it and swaps its glyph and words. -->
@@ -79,22 +73,19 @@
         android:visibility="gone" />
 
     <FrameLayout
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:layout_marginStart="4dp"
-        android:background="@drawable/bg_voice_record_halo">
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/kq_space_4">
 
         <ImageButton
             android:id="@+id/voice_recording_send"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="@dimen/kq_size_target_android"
+            android:layout_height="@dimen/kq_size_target_android"
             android:layout_gravity="center"
             android:background="@drawable/bg_voice_recording_send"
             android:contentDescription="@string/voice_recording_send"
-            android:padding="11dp"
-            android:scaleType="fitCenter"
-            android:src="@drawable/baseline_keyboard_voice_24"
-            android:tint="@android:color/white" />
+            android:scaleType="center"
+            android:src="@drawable/kq_ic_mic" />
 
     </FrameLayout>
 

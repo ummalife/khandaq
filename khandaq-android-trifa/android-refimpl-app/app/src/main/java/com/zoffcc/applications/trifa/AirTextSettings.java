@@ -61,7 +61,22 @@ final class AirTextSettings
         return new AirTextPreview(context);
     }
 
-    /** The plate of the message size: the presets, the exact size and Heavier. */
+    /**
+     * KHANDAQ (redesign v2, C11): the presets of the message size, under its heading with no card, as the kit draws
+     * them above the preview.
+     */
+    View messagePresets()
+    {
+        return presetSegment(KqTypeScale.Kind.MESSAGE);
+    }
+
+    /** The presets of the interface size, under its heading with no card. */
+    View interfacePresets()
+    {
+        return presetSegment(KqTypeScale.Kind.INTERFACE);
+    }
+
+    /** The plate of the message size under the preview: the exact size and Heavier. */
     View messagePlate()
     {
         final AirSettingRow heavierRow = new AirSettingRow(context, context.getString(R.string.air_settings_heavier),
@@ -71,30 +86,32 @@ final class AirTextSettings
             pickHeavier(checked);
             showDefault();
         });
-        return AirScreenKit.plateOf(context, presetRow(KqTypeScale.Kind.MESSAGE), exactRow(KqTypeScale.Kind.MESSAGE),
-                                    heavierRow);
+        return AirScreenKit.plateOf(context, exactRow(KqTypeScale.Kind.MESSAGE), heavierRow);
     }
 
-    /** The plate of the interface size: the presets and the exact size, 85 to 150 %. */
+    /** The plate of the interface size: the exact size, 85 to 150 %. */
     View interfacePlate()
     {
-        return AirScreenKit.plateOf(context, presetRow(KqTypeScale.Kind.INTERFACE),
-                                    exactRow(KqTypeScale.Kind.INTERFACE));
+        return AirScreenKit.plateOf(context, exactRow(KqTypeScale.Kind.INTERFACE));
     }
 
-    /** The plate of the line spacing, with Default under it. */
-    View spacingPlate()
+    /** The line spacing, under its heading with no card. */
+    View spacingSegment()
     {
         final String name = context.getString(R.string.air_settings_line_spacing);
         final CharSequence[] labels = {context.getString(R.string.air_line_compact),
                                        context.getString(R.string.air_line_normal),
                                        context.getString(R.string.air_line_relaxed)};
         // The section's heading names it; the segment says its name to TalkBack.
-        final View spacing = SettingsTabFragment.controlRow(
-                context, AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {
-                    pickSpacing(index);
-                    showDefault();
-                }));
+        return AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {
+            pickSpacing(index);
+            showDefault();
+        });
+    }
+
+    /** The plate of Default, under the line spacing. */
+    View spacingPlate()
+    {
         defaultRow = new AirSettingRow(context, context.getString(R.string.air_settings_text_default), false);
         defaultRow.setOnClickListener(v -> {
             if (Callstate.state != 0 && ProfileAppearance.interfaceSize() != 1f)
@@ -104,11 +121,11 @@ final class AirTextSettings
             (pickDefault() ? resized : restored).run();
         });
         showDefault();
-        return AirScreenKit.plateOf(context, spacing, defaultRow);
+        return AirScreenKit.plateOf(context, defaultRow);
     }
 
     /** The five presets of a size, said in full by TalkBack. */
-    private View presetRow(final KqTypeScale.Kind kind)
+    private View presetSegment(final KqTypeScale.Kind kind)
     {
         final String name = context.getString(kind == KqTypeScale.Kind.MESSAGE ? R.string.air_settings_message_size
                                                                                : R.string.air_settings_interface_size);
@@ -121,7 +138,7 @@ final class AirTextSettings
         segments[at] = AirScreenKit.segment(context, name, PRESET_LABELS, spoken, presetIndex(kind),
                                             index -> chosen(kind, KqTypeScale.preset(index)));
         // The section's heading names the size; each option says "<size>: <preset>" to TalkBack.
-        return SettingsTabFragment.controlRow(context, segments[at]);
+        return segments[at];
     }
 
     /**

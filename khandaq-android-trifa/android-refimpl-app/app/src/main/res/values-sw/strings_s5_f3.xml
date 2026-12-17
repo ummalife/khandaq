@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Imehifadhiwa</string>
     <string name="air_gs_not_here">Kifaa hiki hakiko kwenye kikundi sasa, kwa hiyo mipangilio yake haiwezi kubadilishwa hapa.</string>
     <string name="air_gs_history_title">Historia kwa wanachama wapya</string>
-    <string name="air_gs_history_visible">Inaonekana</string>
-    <string name="air_gs_history_hidden">Imefichwa</string>
     <string name="air_gs_history_visible_note">Wanachama wapya hupata hadi jumbe %1$d za siku %2$d zilizopita kutoka kwa mwanachama aliye mtandaoni.</string>
     <string name="air_gs_history_hidden_note_public">Wanachama wapya hupata jumbe za takriban saa 2 zilizopita tu.</string>
     <string name="air_gs_history_hidden_note_private">Wanachama wapya hawapati jumbe za awali.</string>

@@ -67,11 +67,22 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    Under the card, apart by `space-8`, one row on `surface` (task 19C, CNT-11): **Status**, its value Online, Away or
    Busy (the desktop's Status menu), the chevron at the end; a tap offers the three, the one chosen checked. It is
    kept on the device and told to Tox at each start. Nothing sets Away by itself on a phone.
+   **Android since the redesign v2** (17.12.2026, the kit's profile), items 2 and 3: the photo in the kit's corners
+   (`avatar-corner`) with the camera (`air_photo_action` 36, ringed with `bg`) a little past its bottom end corner,
+   the press veil in the photo's corners; the dot of the node only before the words, which stand on no ground, a
+   button of `target-android` height, the words in `live` while online and `ink-2` otherwise; the edit glyph is the
+   kit's `pencil` in `ink-2`; no status card and no quote: the status is a line in `body`, `ink-2`, centred under the
+   state with the pencil after it, edited where it stands as before; the Status row carries `circle-dot`.
 4. **Actions.** Four tiles, `surface`, radius `card`, `space-8` apart: a `tile-phone` (40) circle with an `icon` (20)
    glyph, under it the label in `caption`, `ink`, centred, at most two lines, no word broken. Share profile (`share`,
    new), Copy link (`link`), Copy ID (`copy`), Reset link (`refresh`, new, in `danger` on `danger-soft`; the others
    `ink` on `sunken`). One row of four when every label fits its tile; else two rows of two; else one tile per row,
    glyph at the start and the label beside it (the largest text sizes).
+   **Android since the redesign v2** (the kit's profile): two rows of two, else one a row; no circle, the `icon` (20)
+   glyph over the label (`label`, semibold), at least 76 high; Share profile is filled in `accent` under `on-accent`
+   (the Android button radius, `sunken` while it waits); the others are `surface` plates, their glyph in `accent`,
+   Reset link's in `danger`. Item 5: "Make bigger" (the `maximize-2` glyph, `label`, `accent`) under "Scan to add me"
+   while there is a code; the whole card stays the one button and TalkBack hears its hint as before.
 5. **QR card** "My QR code". `surface`, radius `card`, padding `space-16`, one button. At the start: "My QR code"
    (`heading`) over "Scan to add me" (`caption`, `ink-2`). At the end: the code on `fixed-white`, radius `card`,
    `qr-compact` (160) a side, modules in `fixed-black`. When the words do not fit beside the code (large text), they
@@ -82,6 +93,16 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    Sign-in, which shows an ID too, has no Connection.
 7. **Password and PIN**, the row of today.
 8. **Log out** with what it means, then **Delete the profile from this device** apart at the bottom, as today.
+   **Android since the redesign v2** (the kit's profile), items 6 to 8: Details is a row of the kit (the `id-card`
+   glyph in `accent`, the words in `body`, `chevron-down` at the end) and its parts open under it on the same plate
+   as Password and PIN (`key-round`); Log out (`log-out`, what it means as the row's quiet line) and Delete the
+   profile from this device (`trash-2`, the danger row) share the last plate, a hairline between them.
+   Their questions, and Reset link's, are the kit's question card from below (`AirQuestion.confirm`): over the
+   question in `display` stands its hero, centred (Reset link's `refresh` and Log out's `log-out` in `accent` on a
+   `sunken` disc of `hero-disc`, our own photo or initials for Delete), then the same words centred, the verb filled
+   (Reset and Delete, with `trash-2`, in `danger`; Log out in `accent`) and Cancel as a link under it, where the focus
+   starts when the verb cannot be taken back. Same words, same verbs, same work after them; the second space keeps
+   its own question. Every other question of the app is the sheet it was.
 
 On a 390 x 844 phone items 1 to 5 fit the first screen; the code takes under a fifth of the height.
 
@@ -185,6 +206,13 @@ of a 390 pt phone is 342 pt: 5.6 pt a module at worst.
 | Content | "My QR code", the code, your name, "Scan to add me", Done | the same, Close and Back | the same; Copy QR code, Save QR code, Close |
 | Size | the largest whole-module side up to `qr-max` inside `space-24` margins | the same | the same, inside the `dialog` width |
 | Brightness | `UIScreen.main.brightness = 1` on appear; the earlier value back on disappear and when the app resigns active, raised again when it comes back while shown | `screenBrightness = BRIGHTNESS_OVERRIDE_FULL` on the dialog's window only; the system restores it when the window goes | n/a: none of the three desktop systems lets a program set the display's brightness without privileges |
+
+Android since the redesign v2 (17.12.2026, the kit's "My QR code"): the dialog draws the kit's bar on the surface,
+the arrow that closes it (TalkBack: Close, the words of the button it replaces) and the title; under it on `bg` the
+code, the name in `display` and "Scan to add me". Our own code (`AirQrFullScreen.showOwn`: My profile, the profile
+card of Settings since W1, New contact's bar) adds the whole ID on its card in groups of four, Copy ID and Copy link
+side by side, and Share profile filled in `accent` at the foot, with the same clipboard words and the same link to
+another app as My profile's tiles. For an appearance's code, the code stays alone.
 
 ### 4.4 The decode test
 

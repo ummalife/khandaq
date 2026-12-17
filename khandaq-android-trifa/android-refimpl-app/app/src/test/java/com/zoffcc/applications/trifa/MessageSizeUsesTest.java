@@ -26,22 +26,27 @@ public class MessageSizeUsesTest
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
 
     /**
-     * A use, the role tokens.json gives it, and what its call names: the size, the line, the weight. The time, the
-     * edited mark and the forward line are our own words (useOwnFace: Naskh first in a Sindhi interface), the names
-     * and the quote people's (useFace, Plex).
+     * A use, the role tokens.json gives it (its phone role where it has one), and what its call names: the size, the
+     * line, the weight. The time, the edited mark and the forward line are our own words (useOwnFace: Naskh first in
+     * a Sindhi interface), the names and the quote people's (useFace, Plex). Since the redesign v2 Android draws the
+     * meta in its own role `time` (font.android-role, 12/15.6), the others keep the caption
+     * (the_meta_takes_the_time_role_of_android), and the names inside a bubble their phone roles author-name (14/600)
+     * and quote-name (13/500).
      */
     private static final String[][] USES = {
-            {"message-meta", "caption", "400", "useSize(views.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
+            {"message-meta", "time", "400", "useSize(views.time, R.dimen.kq_text_time, R.dimen.kq_line_time);",
              "useOwnFace(views.time, KqType.REGULAR);"},
-            {"message-meta", "caption", "400",
-             "useSize(views.edited, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
+            {"message-meta", "time", "400",
+             "useSize(views.edited, R.dimen.kq_text_time, R.dimen.kq_line_time);",
              "useOwnFace(views.edited, KqType.REGULAR);"},
             {"forward-line", "label", "500", "useSize(views.forward, R.dimen.kq_text_label, R.dimen.kq_line_label);",
              "useOwnFace(views.forward, KqType.MEDIUM);"},
-            {"author-name", "label", "600", "useSize(views.author, R.dimen.kq_text_label, R.dimen.kq_line_label);",
+            {"author-name", "author-name", "600",
+             "useSize(views.author, R.dimen.kq_text_author_name, R.dimen.kq_line_author_name);",
              "KqType.apply(author, KqType.SEMIBOLD);"},
-            {"quote-name", "label", "600", "useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);",
-             "name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);"},
+            {"quote-name", "quote-name", "500",
+             "useSize(name, R.dimen.kq_text_quote_name, R.dimen.kq_line_quote_name);",
+             "name.setTypeface(KqType.face(context, KqType.MEDIUM), Typeface.NORMAL);"},
             {"quote-text", "caption", "400", "useSize(quoted, R.dimen.kq_text_caption, R.dimen.kq_line_caption);",
              "useFace(quoted, KqType.REGULAR);"}};
 
@@ -58,16 +63,32 @@ public class MessageSizeUsesTest
         final String transcript = read(JAVA + "AirTranscript.java");
         for (final String[] use : USES)
         {
-            final JsonObject role = uses.getAsJsonObject(use[0]);
+            // Since the redesign v2 a use may have a role of its own on the phones (the names inside a bubble).
+            final JsonObject listed = uses.getAsJsonObject(use[0]);
+            final JsonObject role = listed.has("phone") ? listed.getAsJsonObject("phone") : listed;
             assertEquals(use[0], use[1], role.get("role").getAsString());
             assertEquals(use[0], Integer.parseInt(use[2]), role.get("weight").getAsInt());
-            assertEquals(use[0], "message", role.get("scales").getAsString());
+            assertEquals(use[0], "message", listed.get("scales").getAsString());
             assertTrue(use[3], transcript.contains(use[3]));
             assertTrue(use[4], transcript.contains(use[4]));
         }
         final JsonObject composer = uses.getAsJsonObject("composer");
         assertEquals("body", composer.get("role").getAsString());
         assertEquals(400, composer.get("weight").getAsInt());
+    }
+
+    @Test
+    public void the_meta_takes_the_time_role_of_android() throws Exception
+    {
+        final JsonObject time = JsonParser.parseString(read(ROOT + "design/system/tokens.json")).getAsJsonObject()
+                                          .getAsJsonObject("font").getAsJsonObject("android-role")
+                                          .getAsJsonObject("time");
+        assertEquals("the time and the marks inside a bubble", time.get("use").getAsString());
+        assertEquals(400, time.get("weight").getAsInt());
+        assertEquals(12, time.getAsJsonArray("android").get(0).getAsInt());
+        final String files = read(JAVA + "AirFileEntry.java");
+        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_time, R.dimen.kq_line_time);"));
+        assertFalse(read(JAVA + "AirTranscript.java").contains("useSize(views.time, R.dimen.kq_text_caption,"));
     }
 
     @Test
@@ -86,9 +107,10 @@ public class MessageSizeUsesTest
                 "TextViewCompat.setLineHeight(quoted, res.getDimensionPixelSize(R.dimen.kq_line_caption));"));
 
         final String files = read(JAVA + "AirFileEntry.java");
-        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_caption, R.dimen.kq_line_caption);"));
+        assertTrue(files.contains("AirTranscript.useSize(v.time, R.dimen.kq_text_time, R.dimen.kq_line_time);"));
         assertTrue(files.contains("AirTranscript.useOwnFace(v.time, KqType.REGULAR);"));
-        assertTrue(files.contains("AirTranscript.useSize(v.author, R.dimen.kq_text_label, R.dimen.kq_line_label);"));
+        assertTrue(files.contains(
+                "AirTranscript.useSize(v.author, R.dimen.kq_text_author_name, R.dimen.kq_line_author_name);"));
 
         final String panel = read(JAVA + "AirChatPanel.java");
         assertTrue("composer", panel.contains("AirTranscript.useSize(field, R.dimen.kq_text_body, R.dimen.kq_line_body);"));

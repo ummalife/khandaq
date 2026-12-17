@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Videoingiz va ovozingiz guruhdagi hammaga yuborilsinmi?</string>
     <string name="group_video_join_confirm">Ha, videoni boshlash</string>
     <string name="group_video_join_failed">Guruh videosini boshlab boʻlmadi</string>
-    <string name="group_video_join_decline">Yoʻq</string>
     <string name="call_start_failed">Qoʻngʻiroqni boshlab boʻlmadi.</string>
     <string name="call_log_failed">Qoʻngʻiroq amalga oshmadi</string>
     <string name="add_group_activity_add">Guruh yaratish</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Shikoyat qilish</string>
     <string name="delete_for_me">Faqat men uchun oʻchirish</string>
     <string name="delete_for_everyone">Hamma uchun oʻchirish</string>
+    <string name="air_delete_message_question">Bu xabar oʻchirilsinmi?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d ta xabar oʻchirilsinmi?</item>
+        <item quantity="other">%1$d ta xabar oʻchirilsinmi?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Pochta ilovasini ishga tushirishda xato</string>
     <string name="MainActivity_no_email_app_found">Pochta ilovasi topilmadi</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Ovozli xabarni yuborish</string>
     <string name="voice_recording_pause">Yozishni toʻxtatib turish</string>
     <string name="voice_recording_resume">Yozishni davom ettirish</string>
+    <string name="voice_recording_lock">Qulflash</string>
     <string name="voice_recording_too_short">Juda qisqa. Uzoqroq bosib turing yoki qoʻl tekkizmasdan yozish uchun yuqoriga suring.</string>
     <string name="message_list_open_friend_profile">Kontakt profilini ochish</string>
     <string name="group_open_group_info">Guruh ma’lumotlarini ochish</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fayl</string>
-    <string name="attach_option_title">Biriktirish</string>
     <string name="attach_option_gallery">Galereya</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

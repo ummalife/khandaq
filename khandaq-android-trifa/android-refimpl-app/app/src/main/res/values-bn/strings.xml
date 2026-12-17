@@ -268,7 +268,6 @@
     <string name="group_video_join_message">এই গ্রুপের সবাইকে আপনার ভিডিও ও অডিও পাঠাবেন?</string>
     <string name="group_video_join_confirm">হ্যাঁ, ভিডিও শুরু করুন</string>
     <string name="group_video_join_failed">গ্রুপ ভিডিও শুরু করা যায়নি</string>
-    <string name="group_video_join_decline">না</string>
     <string name="call_start_failed">কল শুরু করা যায়নি।</string>
     <string name="call_log_failed">কল ব্যর্থ হয়েছে</string>
     <string name="add_group_activity_add">গ্রুপ তৈরি করুন</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">রিপোর্ট করুন</string>
     <string name="delete_for_me">আমার জন্য মুছুন</string>
     <string name="delete_for_everyone">সবার জন্য মুছুন</string>
+    <string name="air_delete_message_question">এই মেসেজটি মুছবেন?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$dটি মেসেজ মুছবেন?</item>
+        <item quantity="other">%1$dটি মেসেজ মুছবেন?</item>
+    </plurals>
     <string name="MainActivity_button_ok">ঠিক আছে</string>
     <string name="MainActivity_error_starting_email_app">ইমেইল অ্যাপ চালু করতে ত্রুটি</string>
     <string name="MainActivity_no_email_app_found">কোনো ইমেইল অ্যাপ পাওয়া যায়নি</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">ভয়েস মেসেজ পাঠান</string>
     <string name="voice_recording_pause">রেকর্ডিং পজ করুন</string>
     <string name="voice_recording_resume">রেকর্ডিং চালিয়ে যান</string>
+    <string name="voice_recording_lock">লক করুন</string>
     <string name="voice_recording_too_short">অনেক ছোট। আরও বেশিক্ষণ চেপে ধরুন, অথবা হাত না রেখে রেকর্ড করতে উপরে স্লাইড করুন।</string>
     <string name="message_list_open_friend_profile">কন্টাক্টের প্রোফাইল খুলুন</string>
     <string name="group_open_group_info">গ্রুপের তথ্য খুলুন</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">ভিডিও</string>
     <string name="media_label_audio">অডিও</string>
     <string name="chat_ft_generic_file">ফাইল</string>
-    <string name="attach_option_title">সংযুক্ত করুন</string>
     <string name="attach_option_gallery">গ্যালারি</string>
     <string name="attach_chip_camera">ক্যামেরা</string>
     <string name="attach_chip_video">ভিডিও</string>

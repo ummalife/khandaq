@@ -74,19 +74,21 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
     /// The profile's name as the title, in a field that cannot be edited: the username half of the form,
     /// so a password manager pairs the saved password with this profile (#4).
     private let nameField = UITextField()
+    /// KHANDAQ (redesign v2, C01 `password`): the profile's initials on its tile over the name: no photo can be read
+    /// before the profile opens.
+    private let tile = AirTileView(side: KQSize.signinPortrait, initialsFont: KQFont.font(.display),
+                                   cornerRadius: KQSize.signinPortrait * KQRatio.avatarCorner)
     private let passwordField = AirLineField(placeholder: String(localized: "air_first_password_placeholder"), secret: true)
     private let note = AirFieldNote(hint: nil)
     private let forgotButton = AirQuietButton(title: String(localized: "air_signin_forgot"))
-    private let createButton = AirQuietButton(title: String(localized: "air_signin_create"))
-    private let moveButton = AirQuietButton(title: String(localized: "air_first_move_profile"))
+    /// KHANDAQ (redesign v2): the ways on as rows of the kit's card "Profiles on this device", under the profiles.
+    private let createRow = AirSettingRow(title: String(localized: "air_signin_create"), icon: "user-plus")
+    private let moveRow = AirSettingRow(title: String(localized: "air_first_move_profile"), icon: "arrow-left-right")
     /// A profile whose key is gone: how to bring it here, and its removal (stage 5).
     private let keyMissingNote = AirKit.note(String(localized: "air_signin_key_missing_note"))
-    private let deleteButton = AirQuietButton(title: String(localized: "air_signin_delete"), color: KQColor.danger)
+    private let deleteRow = AirSettingRow(title: String(localized: "air_signin_delete"), opens: false, danger: true, icon: "trash-2")
     private var rows: [AirChoiceRow] = []
     private var passwordBox: UIStackView!
-    /// The rows of Move a profile and Delete: hidden with them, so no empty line is left.
-    private var moveRow: UIView!
-    private var deleteRow: UIView!
 
     init(profiles: [AirSignInProfile], selected: Int) {
         self.profiles = profiles
@@ -110,14 +112,16 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         nameField.font = KQFont.font(.display)
         nameField.adjustsFontForContentSizeCategory = true
         nameField.textColor = KQColor.ink
-        // A text field aligns "natural" text by its script, so a Latin or Cyrillic name stood at the
-        // left of an Arabic page; the title keeps to the page's leading edge, as the labels do.
-        nameField.textAlignment = AppLanguage.isRightToLeft ? .right : .left
+        // KHANDAQ (redesign v2): the name in the middle under its tile, as the kit's hero; a text field would align
+        // "natural" text by its script, the middle holds in every language.
+        nameField.textAlignment = .center
         nameField.textContentType = .username
         nameField.isUserInteractionEnabled = false
         nameField.accessibilityTraits = UIAccessibilityTraitHeader
         nameField.accessibilityIdentifier = "air.signin.name"
-        header.insertArrangedSubview(nameField, at: 0)
+        tile.accessibilityIdentifier = "air.signin.tile"
+        setHeroTop(tile)
+        header.insertArrangedSubview(nameField, at: 1)
 
         passwordField.field.accessibilityIdentifier = "air.signin.password"
         passwordField.field.textContentType = .password
@@ -131,9 +135,12 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         }
         forgotButton.accessibilityIdentifier = "air.signin.forgot"
         forgotButton.addTarget(self, action: #selector(forgotTapped), for: .touchUpInside)
-        passwordBox = AirKit.column([passwordField, note, AirKit.leading(forgotButton)], spacing: KQSpace.x6)
+        let forgotRow = AirKit.centred(forgotButton)
+        let passwordGroup = AirLabelledField(label: String(localized: "air_first_password_placeholder"), field: passwordField)
+        passwordBox = AirKit.column([passwordGroup, note, forgotRow], spacing: KQSpace.x6)
         column.addArrangedSubview(passwordBox)
         keyMissingNote.accessibilityIdentifier = "air.signin.keyMissing.note"
+        keyMissingNote.textAlignment = .center
         column.addArrangedSubview(keyMissingNote)
 
         if profiles.count > 1 {
@@ -144,28 +151,36 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
                 row.addInteraction(UIContextMenuInteraction(delegate: self))
                 return row
             }
-            addSection(String(localized: "air_signin_profiles"), rows: rows, note: String(localized: "air_signin_profiles_note"))
         }
 
-        createButton.accessibilityIdentifier = "air.signin.create"
-        createButton.addTarget(self, action: #selector(createTapped), for: .touchUpInside)
-        moveButton.accessibilityIdentifier = "air.signin.move"
-        moveButton.addTarget(self, action: #selector(moveTapped), for: .touchUpInside)
-        deleteButton.accessibilityIdentifier = "air.signin.delete"
-        deleteButton.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
-        moveRow = AirKit.leading(moveButton)
-        deleteRow = AirKit.leading(deleteButton)
-        column.addArrangedSubview(AirKit.column([AirKit.leading(createButton), moveRow, deleteRow], spacing: KQSpace.x4))
+        createRow.accessibilityIdentifier = "air.signin.create"
+        createRow.addTarget(self, action: #selector(createTapped), for: .touchUpInside)
+        moveRow.accessibilityIdentifier = "air.signin.move"
+        moveRow.addTarget(self, action: #selector(moveTapped), for: .touchUpInside)
+        deleteRow.accessibilityIdentifier = "air.signin.delete"
+        deleteRow.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
+        // KHANDAQ (redesign v2): the kit's card at the bottom of the page: the profiles here when there are several,
+        // then the ways on (a new profile, moving one in; removing the one whose key is gone).
+        let cardRows: [UIView] = rows + [createRow, moveRow, deleteRow]
+        let list = AirKit.column(cardRows, spacing: 0)
+        AirKit.addRowHairlines(cardRows)
+        let card = AirKit.card()
+        card.addSubview(list)
+        list.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        var section: [UIView] = [AirKit.heading(String(localized: "air_signin_profiles")), card]
+        if !rows.isEmpty {
+            section.append(AirKit.note(String(localized: "air_signin_profiles_note")))
+        }
+        addBottomViews([AirKit.column(section, spacing: KQSpace.x8)])
         applySelection()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if selectedProfile?.needsPassword == true, passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
-        // VoiceOver starts at the name, which says what the page says of the profile (screenTitle); the keyboard stays
-        // in the password field.
+        // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
+        // VoiceOver starts at the name, which says what the page says of the profile (screenTitle).
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nameField)
     }
 
@@ -185,8 +200,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         for row in rows {
             row.isEnabled = !busy
         }
-        for button in [forgotButton, createButton, moveButton, deleteButton] {
-            button.isEnabled = !busy
+        for control in [forgotButton, createRow, moveRow, deleteRow] as [UIControl] {
+            control.isEnabled = !busy
         }
     }
 
@@ -227,6 +242,7 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         }
         nameField.text = profile.name
         nameField.accessibilityLabel = profile.screenTitle
+        tile.configure(style: .me(initials: AirInitials.from(profile.name)), photo: nil)
         for (index, row) in rows.enumerated() {
             row.isSelected = index == selected
         }
@@ -276,10 +292,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         }
         selected = index
         applySelection()
-        if selectedProfile?.needsPassword == true {
-            passwordField.field.becomeFirstResponder()
-        }
-        else {
+        // The keyboard comes with a tap on the password field, not with the choice of a profile (W1).
+        if selectedProfile?.needsPassword != true {
             view.endEditing(true)
         }
     }
@@ -332,18 +346,21 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         guard let profile = selectedProfile else {
             return
         }
-        confirmDelete(profile, from: deleteButton)
+        confirmDelete(profile, from: deleteRow)
     }
 
+    /// KHANDAQ (redesign v2, C10 removeProfile): the kit's confirmation card, the profile's initials on its face (its
+    /// photo cannot be read before it opens). `source` is kept for the callers; the card comes from below everywhere.
     private func confirmDelete(_ profile: AirSignInProfile, from source: UIView? = nil) {
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_delete_title"),
-                                     message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(profile.name)),
-                                     verb: String(localized: "air_you_delete_action"),
-                                     source: source ?? passwordBox) { [weak self] in
+        let card = AirConfirm.card(title: String(localized: "air_you_delete_title"),
+                                   message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(profile.name)),
+                                   verb: String(localized: "air_you_delete_action"),
+                                   verbIcon: "trash-2",
+                                   face: AirConfirm.ownFace(name: profile.name, photo: nil)) { [weak self] in
             self?.leaveWithoutSigningIn()
             self?.onDeleteProfile?(profile)
         }
-        present(sheet, animated: true, completion: nil)
+        present(card, animated: true, completion: nil)
     }
 
     // MARK: UIContextMenuInteractionDelegate
@@ -364,29 +381,53 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
     }
 }
 
+extension AirConfirm {
+    /// The side of a person's face on the kit's confirmation card.
+    static let faceSide: CGFloat = KQSize.avatarLarge - KQSpace.x14
+
+    /// KHANDAQ (redesign v2, C10 removeProfile): the profile's own face on the card of Delete: its photo, or its
+    /// initials on the tile of your own profile. Silent: the title and the words say whose profile it is.
+    static func ownFace(name: String, photo: UIImage?) -> AirTileView {
+        let face = AirTileView(side: faceSide, initialsFont: KQFont.font(.display),
+                               cornerRadius: faceSide * KQRatio.avatarCorner)
+        face.configure(style: .me(initials: AirInitials.from(NameDisplay.own(name))), photo: photo)
+        face.accessibilityIdentifier = "air.confirm.face"
+        return face
+    }
+}
+
 // MARK: - Moving a profile in
 
 /// An encrypted profile file: its name, and the password it was saved with.
+///
+/// KHANDAQ (redesign v2, C01 `transfer`): the kit's page: Move a profile in the bar, the transfer tile over the title,
+/// the file in a card of its own, what the password is (a .tox file), the field under its label, and Choose another
+/// file as a link under it.
 final class AirImportPasswordController: AirStepController {
     var onRead: ((String) -> Void)?
+    /// KHANDAQ (redesign v2): Choose another file, as on the pages after this one.
+    var onOtherFile: (() -> Void)?
 
     private let passwordField: AirLineField
     private let note = AirFieldNote(hint: nil)
+    private let otherButton = AirQuietButton(title: String(localized: "air_import_other_file"))
     /// KHANDAQ (PRF-02, docs/PROFILE-BACKUP.md section 8, W18 to W20): the password of an encrypted backup.
     private let backup: Bool
+    private let fileName: String
 
     init(fileName: String, backup: Bool = false) {
         self.backup = backup
+        self.fileName = fileName
         passwordField = AirLineField(placeholder: String(localized: backup ? "air_backup_password" : "air_first_password_placeholder"),
                                      secret: true)
         if backup {
-            super.init(title: String(localized: "air_restore_title"), body: NameDisplay.isolate(fileName),
+            super.init(title: String(localized: "air_restore_title"), body: nil,
                        mainTitle: String(localized: "air_restore_open"))
         } else {
-            super.init(title: String(localized: "air_import_title"),
-                       body: String(localized: "air_import_password_body_format", NameDisplay.isolate(fileName)),
+            super.init(title: String(localized: "import_profile"), body: nil,
                        mainTitle: String(localized: "air_first_next"))
         }
+        title = String(localized: "air_import_title")
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -406,16 +447,22 @@ final class AirImportPasswordController: AirStepController {
         passwordField.onReturn = { [weak self] in
             self?.mainTapped()
         }
-        column.addArrangedSubview(AirKit.column([passwordField, note], spacing: KQSpace.x6))
+        setHeroTop(AirHeroTile(icon: "arrow-left-right"))
+        column.addArrangedSubview(AirImportFileCard(fileName: fileName))
+        if !backup {
+            let about = AirKit.note(String(localized: "air_import_password_body_format", NameDisplay.isolate(fileName)))
+            about.accessibilityIdentifier = "air.import.password.about"
+            column.addArrangedSubview(about)
+        }
+        let label = String(localized: backup ? "air_backup_password" : "air_first_password_placeholder")
+        column.addArrangedSubview(AirKit.column([AirLabelledField(label: label, field: passwordField), note], spacing: KQSpace.x6))
+        otherButton.accessibilityIdentifier = "air.import.password.other"
+        otherButton.addTarget(self, action: #selector(otherTapped), for: .touchUpInside)
+        column.addArrangedSubview(AirKit.centred(otherButton))
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
@@ -428,7 +475,15 @@ final class AirImportPasswordController: AirStepController {
     func setBusy(_ busy: Bool) {
         mainButton.setBusy(busy ? String(localized: "air_import_reading") : nil)
         passwordField.isUserInteractionEnabled = !busy
+        otherButton.isEnabled = !busy
         navigationItem.hidesBackButton = busy
+    }
+
+    @objc private func otherTapped() {
+        view.endEditing(true)
+        // A password typed for this file is not offered to be saved.
+        passwordField.text = ""
+        onOtherFile?()
     }
 
     /// KHANDAQ (PRF-02): a backup the password opened but that cannot be restored (section 9): said under the field,
@@ -469,12 +524,16 @@ final class AirImportPasswordController: AirStepController {
 }
 
 /// What the file holds, before it is moved in: the name and the ID.
+///
+/// KHANDAQ (redesign v2, C01 `transferPreview`): the kit's page: the question in the bar, the profile's initials on
+/// its tile with the name under it as the title (no photo can be read from the file), the line under it, the ID in
+/// the kit's ID card, and Choose another file as a link.
 final class AirImportPreviewController: AirStepController {
     var onConfirm: (() -> Void)?
     var onOtherFile: (() -> Void)?
 
     private let preview: ProfileFilePreview
-    private let idView = AirIdPartsView()
+    let idCard: AirIdCard
     private let note = AirFieldNote(hint: nil)
     private let otherButton = AirQuietButton(title: String(localized: "air_import_other_file"))
 
@@ -482,9 +541,11 @@ final class AirImportPreviewController: AirStepController {
     /// its own title and line (W21, W22, W24).
     init(preview: ProfileFilePreview, mainTitle: String, title: String? = nil, body: String? = nil) {
         self.preview = preview
-        super.init(title: title ?? String(localized: "air_import_preview_title"),
+        idCard = AirIdCard(title: String(localized: "my_tox_id"), key: preview.address)
+        super.init(title: preview.name.isEmpty ? String(localized: "air_import_no_name") : preview.name,
                    body: body ?? String(localized: "air_import_preview_body"),
                    mainTitle: mainTitle)
+        self.title = title ?? String(localized: "air_import_preview_title")
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -494,22 +555,20 @@ final class AirImportPreviewController: AirStepController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.import.preview.screen"
-        let nameTitle = AirKit.label(.caption, color: KQColor.ink3)
-        nameTitle.text = String(localized: "air_import_name")
-        nameTitle.isAccessibilityElement = false
-        let nameValue = AirKit.label(.heading, color: KQColor.ink, lines: 0)
-        nameValue.text = preview.name.isEmpty ? String(localized: "air_import_no_name") : preview.name
-        nameValue.accessibilityLabel = String(localized: "air_import_name")
-        nameValue.accessibilityValue = nameValue.text
-        nameValue.accessibilityIdentifier = "air.import.preview.name"
-        let nameBlock = AirKit.column([nameTitle, nameValue], spacing: KQSpace.x4)
-        idView.configure(address: preview.address)
-        idView.accessibilityIdentifier = "air.import.preview.id"
+        let tile = AirTileView(side: KQSize.avatarLarge, initialsFont: KQFont.font(.display),
+                               cornerRadius: KQSize.avatarLarge * KQRatio.avatarCorner)
+        tile.configure(style: .me(initials: AirInitials.from(preview.name.isEmpty ? String(localized: "air_import_no_name") : preview.name)),
+                       photo: nil)
+        setHeroTop(tile)
+        // The name is the title of the hero; VoiceOver hears it as the name of the file's profile.
+        titleLabel.accessibilityLabel = String(localized: "air_import_name")
+        titleLabel.accessibilityValue = titleLabel.text
+        titleLabel.accessibilityIdentifier = "air.import.preview.name"
+        idCard.accessibilityIdentifier = "air.import.preview.id"
         otherButton.accessibilityIdentifier = "air.import.other"
         otherButton.addTarget(self, action: #selector(otherTapped), for: .touchUpInside)
-        column.addArrangedSubview(nameBlock)
-        column.addArrangedSubview(idView)
-        column.addArrangedSubview(AirKit.column([note, AirKit.leading(otherButton)], spacing: KQSpace.x4))
+        column.addArrangedSubview(idCard)
+        column.addArrangedSubview(AirKit.column([note, AirKit.centred(otherButton)], spacing: KQSpace.x4))
     }
 
     func setBusy(_ busy: Bool) {
@@ -556,6 +615,8 @@ final class AirImportProblemController: AirStepController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.import.problem.screen"
+        // KHANDAQ (redesign v2, C01): the transfer tile over the title, as on the page of the file's password.
+        setHeroTop(AirHeroTile(icon: "arrow-left-right"))
         column.addArrangedSubview(note)
         note.onDetails = details.map { code in
             { UIAlertController.showDetails(code) }
@@ -565,5 +626,45 @@ final class AirImportProblemController: AirStepController {
 
     override func mainTapped() {
         onOtherFile?()
+    }
+}
+
+/// KHANDAQ (redesign v2, C01 `transfer`): the file being moved in, in a card of the kit: the locked file's glyph and
+/// its name, left to right inside its own run whatever the language. One element for VoiceOver: the name.
+final class AirImportFileCard: UIView {
+    let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+
+    init(fileName: String) {
+        super.init(frame: .zero)
+        accessibilityIdentifier = "air.import.file"
+        isAccessibilityElement = true
+        accessibilityLabel = fileName
+        let card = AirKit.card()
+        addSubview(card)
+        card.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        let glyph = UIImageView(image: AirIcon.image("file-lock-2"))
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        glyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon + KQSpace.x6)
+        }
+        glyph.setContentHuggingPriority(.required, for: .horizontal)
+        nameLabel.text = NameDisplay.isolate(fileName)
+        let row = UIStackView(arrangedSubviews: [glyph, nameLabel])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x12
+        card.addSubview(row)
+        row.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
     }
 }

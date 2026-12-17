@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A message that matched the command line: the conversation, the time, the line with the match in ink. -->
+<!-- A message that matched the command line: the conversation, the time, the line with the match in ink.
+     KHANDAQ (redesign v2, C02): as the kit's row of a message found: the time in ink-2 as a chat's row, a group's
+     message after who wrote it, the match strong in ink on the tint (AirAdapter.MessageHolder). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -53,7 +55,7 @@
                 android:fontFeatureSettings="tnum"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="?attr/kqInk3" />
+                android:textColor="?attr/kqInk2" />
         </LinearLayout>
 
         <TextView

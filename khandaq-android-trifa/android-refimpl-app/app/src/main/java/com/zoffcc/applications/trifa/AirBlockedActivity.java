@@ -1,8 +1,9 @@
 package com.zoffcc.applications.trifa;
 
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
@@ -59,36 +60,43 @@ public final class AirBlockedActivity extends AirScreenActivity
         column.removeAllViews();
         if (entries.isEmpty())
         {
-            AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.air_blocked_empty)));
+            // KHANDAQ (redesign v2, C11; as iOS): the kit's empty state, the ban sign on its hero tile over the words.
+            final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+            final android.view.View tile = AirScreenKit.centred(
+                    AirScreenKit.heroTile(this, R.drawable.kq_ic_ban, R.color.kq_sunken, R.color.kq_accent), side, side);
+            AirScreenKit.addSection(column, null, null, tile,
+                                    AirScreenKit.pageBody(this, getString(R.string.air_blocked_empty)));
             return;
         }
-        AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.air_blocked_note)));
+        // KHANDAQ (redesign v2, C11): the kit's cards, then what blocking does as the note under them.
         final android.view.View[] cards = new android.view.View[entries.size()];
         for (int i = 0; i < entries.size(); i++)
         {
             cards[i] = card(entries.get(i).publicKey);
         }
-        AirScreenKit.addSection(column, null, null, cards);
+        AirScreenKit.addSection(column, null, getString(R.string.air_blocked_note), cards);
     }
 
-    /** One key on a plate, the Unblock button under it. */
+    /**
+     * One key as the kit's card: the Key title over the key in mono groups of four, left to right in every language
+     * and wrapping at the card's width (AirScreenKit.idCard), then Unblock in the middle in the action colour.
+     */
     private LinearLayout card(final String publicKey)
     {
-        final LinearLayout plate = AirScreenKit.plate(this);
-        final int inset = getResources().getDimensionPixelSize(R.dimen.kq_space_16);
-        plate.setPaddingRelative(inset, inset, inset, inset);
-        final TextView key = AirScreenKit.keyText(this, publicKey);
-        plate.addView(key, AirScreenKit.matchWidth());
-        final TextView unblock = AirScreenKit.button(this, getString(R.string.air_blocked_unblock), false);
+        final LinearLayout card = AirScreenKit.idCard(this, getString(R.string.air_dossier_key_title), publicKey);
+        final AirGlyphButton unblock = AirScreenKit.linkButton(this, getString(R.string.air_blocked_unblock),
+                                                               R.drawable.kq_ic_lock_open);
         unblock.setOnClickListener(v -> {
             if (AirBlockList.unblock(publicKey))
             {
                 toast(R.string.air_blocked_unblocked);
             }
         });
-        final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
-        params.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        plate.addView(AirScreenKit.leading(unblock), params);
-        return plate;
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.CENTER_HORIZONTAL;
+        params.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        card.addView(unblock, params);
+        return card;
     }
 }

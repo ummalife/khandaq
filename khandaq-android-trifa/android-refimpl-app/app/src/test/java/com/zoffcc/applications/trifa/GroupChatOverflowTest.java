@@ -38,8 +38,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (task 19A, APP-09): every visible item of a group conversation's overflow menu does something. The menu is
  * built from its XML with the app's own ids (the unit tests have no app resources, so the words are the strings'
- * names), the conversation's GroupChatOverflow shows and hides what it shows on a phone below 400dp and on a wider
- * one, Mute notifications is added as ChatMuteMenu adds it, and then each visible item is pressed: an item of the
+ * names), the conversation's GroupChatOverflow shows and hides what it shows (Search and the live video stand in the
+ * header at every width since the redesign v2, W4; their items for a header without them), Mute notifications is added as ChatMuteMenu adds it, and then each visible item is pressed: an item of the
  * conversation must reach its host, an item of Mute notifications its store or its picker, each exactly once.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -114,7 +114,7 @@ public class GroupChatOverflowTest
     }
 
     @Test
-    public void below_400dp_with_a_long_name_search_and_video_join_the_filters_and_every_item_acts()
+    public void without_their_icons_search_and_video_join_the_filters_and_every_item_acts()
     {
         final Menu menu = overflow(true, false, true);
         assertEquals(Arrays.asList("action_group_search", "action_group_video", "action_group_filter_all",
@@ -125,7 +125,18 @@ public class GroupChatOverflowTest
     }
 
     @Test
-    public void on_a_wide_screen_the_menu_is_the_filters_and_mute_notifications_and_every_item_acts()
+    public void below_380dp_search_joins_the_filters_and_every_item_acts()
+    {
+        final Menu menu = overflow(true, true, false);
+        assertEquals(Arrays.asList("action_group_search", "action_group_filter_all", "action_group_filter_files",
+                                   "action_group_filter_audio", "action_group_filter_voice", "action_group_wallpaper",
+                                   "air_mute_menu"),
+                     visible(menu));
+        pressEveryItem(menu);
+    }
+
+    @Test
+    public void with_search_in_the_header_the_menu_is_the_filters_and_mute_notifications_and_every_item_acts()
     {
         final Menu menu = overflow(false, true, false);
         assertEquals(Arrays.asList("action_group_filter_all", "action_group_filter_files", "action_group_filter_audio",
@@ -139,13 +150,12 @@ public class GroupChatOverflowTest
     {
         final String activity = ChatPinsTest.bare(ChatPinsTest.read(
                 "src/main/java/com/zoffcc/applications/trifa/GroupMessageListActivity.java"));
+        // Redesign v2 (W4): Search and the live video are the header's icons at every width, the kit's header.
         assertTrue(activity.contains("getMenuInflater().inflate(R.menu.menu_group_chat_header,menu);"
-                                     + "GroupChatOverflow.prepare(menu,(headerFit!=null)&&headerFit.isOut(0),"
-                                     + "getResources().getBoolean(R.bool.air_chat_video_in_header),"
+                                     + "GroupChatOverflow.prepare(menu,!searchInHeader(),true,"
                                      + "!HelperGroup.is_group_we_left(group_id));"));
         // KHANDAQ (GRP-19): no live video from a group we left, in the header nor by the button's own tap.
         assertTrue(activity.contains("ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader("
-                                     + "getResources().getBoolean(R.bool.air_chat_video_in_header),"
                                      + "HelperGroup.is_group_we_left(group_id))?View.VISIBLE:View.GONE);"));
         assertTrue(activity.contains("elseif(HelperGroup.is_group_we_left(group_id)){return;}"));
         // And no Mute notifications in a group we left (rules 2 and 7).
@@ -181,9 +191,19 @@ public class GroupChatOverflowTest
         assertTrue(video.isVisible());
         GroupChatOverflow.prepare(menu, false, false, false);
         assertFalse(video.isVisible());
-        assertTrue(GroupChatOverflow.videoInHeader(true, false));
-        assertFalse(GroupChatOverflow.videoInHeader(true, true));
-        assertFalse(GroupChatOverflow.videoInHeader(false, false));
+        assertTrue(GroupChatOverflow.videoInHeader(false));
+        assertFalse(GroupChatOverflow.videoInHeader(true));
+    }
+
+    @Test
+    public void search_stands_in_the_header_where_the_kits_large_phone_has_it()
+    {
+        // Redesign v2 (W4): the kit's 412dp phone at 100% has it; its 360dp phone and 130% do not.
+        assertTrue(GroupChatOverflow.searchInHeader(true, 1f));
+        assertTrue(GroupChatOverflow.searchInHeader(true, 1.15f));
+        assertFalse(GroupChatOverflow.searchInHeader(true, 1.3f));
+        assertFalse(GroupChatOverflow.searchInHeader(true, 2f));
+        assertFalse(GroupChatOverflow.searchInHeader(false, 1f));
     }
 
     // ---- the menu ----

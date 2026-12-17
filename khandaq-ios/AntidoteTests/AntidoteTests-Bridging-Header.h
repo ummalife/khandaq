@@ -1415,6 +1415,8 @@ extern void friendTypingCallback(struct Tox *_Nullable cTox, uint32_t friendNumb
 // (GroupPhotoStoreTests). objcTox is unchanged by these declarations.
 #import <objcTox/OCTGroupPhoto.h>
 #import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTGroupPhotos.h"
+// KHANDAQ (W6, 17.12.2026): the group call's camera and the choice of whose video shows (GroupVideoPanelTests).
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Groups/OCTNgcGroupLiveVideo.h"
 
 @interface OCTSubmanagerGroupsImpl (GroupPhoto)
 @property (nonatomic, strong, nonnull) OCTGroupPhotos *groupPhotos;

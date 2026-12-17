@@ -132,6 +132,7 @@
 		KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
 		KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */; };
+		KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */; };
 		KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */; };
 		KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */; };
 		KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */; };
@@ -365,7 +366,7 @@
 		KHSOUNDBLD00000000000007 /* khandaq_message_out.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000007 /* khandaq_message_out.caf */; };
 		KHSOUNDBLD00000000000008 /* khandaq_notification.caf in Resources */ = {isa = PBXBuildFile; fileRef = KHSOUNDREF00000000000008 /* khandaq_notification.caf */; };
 		11B253561C4AEA400068F47C /* ChatPrivateTitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253551C4AEA400068F47C /* ChatPrivateTitleView.swift */; };
-		11B2535D1C4BACDB0068F47C /* TabBarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B2535C1C4BACDB0068F47C /* TabBarController.swift */; };
+		11B2535D1C4BACDB0068F47C /* AirTabs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B2535C1C4BACDB0068F47C /* AirTabs.swift */; };
 		11B253A41C4EA8040068F47C /* InterfaceIdiom.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253A31C4EA8040068F47C /* InterfaceIdiom.swift */; };
 		11B253AE1C4EC47D0068F47C /* IncompressibleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253AD1C4EC47D0068F47C /* IncompressibleView.swift */; };
 		11B253B71C503FA10068F47C /* NSTimerExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11B253B61C503FA10068F47C /* NSTimerExtension.swift */; };
@@ -509,14 +510,23 @@
 		B3C344225361610000000003 /* AirYouTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344225361610000000002 /* AirYouTests.swift */; };
 		B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344205657780000000002 /* CallScreenSnapshotTest.swift */; };
 		B3C344196753640000000003 /* AirCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753640000000002 /* AirCallTests.swift */; };
+		D5C0CA11A157000000000B03 /* AirCallsHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */; };
+		D5C0CA11A157000000000F03 /* AirCallsPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */; };
+		D5C0CA11A157000000002003 /* ChatGalleryVectorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000002002 /* ChatGalleryVectorTests.swift */; };
+		D5C0CA11A157000000000D03 /* VoiceRecordingLevelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */; };
 		C0440CA1100000000000B003 /* AirCallOnTopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1100000000000B002 /* AirCallOnTopTests.swift */; };
 		C0440CA1200000000000B003 /* OurCallKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1200000000000B002 /* OurCallKitTests.swift */; };
 		C0A17E5D3011000000000002 /* CallMediaPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */; };
 		B3C344185621760000000003 /* AirFileEntryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344185621760000000002 /* AirFileEntryTests.swift */; };
 		B2VPLAYT0000000000000001 /* AirPlayButtonTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */; };
+		D5GIOSBT0000000000000001 /* AirKitRedesignTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000002 /* AirKitRedesignTests.swift */; };
+		D5GIOSBT0000000000000003 /* AirSearchFieldSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */; };
+		D5GIOSBT0000000000000005 /* AirTabsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000006 /* AirTabsTests.swift */; };
+		D5GIOSBT0000000000000007 /* AirTabsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */; };
 		KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */; };
 		B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344153578340000000002 /* AirGroupModelTests.swift */; };
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
+		DSGIOSGRP000000000000001 /* AirGroupScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */; };
 		KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */; };
 		KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */; };
 		KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */; };
@@ -616,6 +626,9 @@
 		KQUPD00000000000000B0015 /* AirUpdateSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */; };
 		B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344287040630000000002 /* AirNetworkScreen.swift */; };
 		B3C344196753430000000003 /* AirCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753430000000002 /* AirCalls.swift */; };
+		D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000A02 /* AirCallsHistory.swift */; };
+		D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000E02 /* AirCallsPage.swift */; };
+		D5C0CA11A157000000001003 /* ChatGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000001002 /* ChatGallery.swift */; };
 		C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1100000000000A002 /* AirCallOnTop.swift */; };
 		B3C344184016020000000003 /* AirFileEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344184016020000000002 /* AirFileEntry.swift */; };
 		B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902240000000010 /* ChatGroupController+Air.swift */; };
@@ -648,6 +661,7 @@
 		KQBUBL0000000000000000F3 /* AirBubbleViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBUBL0000000000000000F4 /* AirBubbleViews.swift */; };
 		B2BAIR041111000000000004 /* AirTranscriptCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR031111000000000004 /* AirTranscriptCell.swift */; };
 		B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */; };
+		D5C0CA11A157000000000C03 /* VoiceRecordingWave.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000C02 /* VoiceRecordingWave.swift */; };
 		B27VID020608000000000001 /* VideoSendPreprocessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27VID010608000000000001 /* VideoSendPreprocessor.swift */; };
 		KQW1BATCH000000000000001 /* GroupMediaBatch.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQW1BATCH000000000000002 /* GroupMediaBatch.swift */; };
 		KQALBUMAPP00B00000000000 /* MediaAlbum.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQALBUMAPP00R00000000000 /* MediaAlbum.swift */; };
@@ -986,6 +1000,7 @@
 		KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLineTests.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
 		KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StalledDownloadTests.swift; sourceTree = "<group>"; };
+		KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ComposerPartsKitTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNoticesTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileRulesTests.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqBrandingTest.swift; sourceTree = "<group>"; };
@@ -1214,7 +1229,7 @@
 		11B2534E1C4AD2550068F47C /* AudioPlayer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AudioPlayer.swift; sourceTree = "<group>"; };
 		KHSOUNDPOL00000000000001 /* SoundPolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundPolicy.swift; sourceTree = "<group>"; };
 		11B253551C4AEA400068F47C /* ChatPrivateTitleView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPrivateTitleView.swift; sourceTree = "<group>"; };
-		11B2535C1C4BACDB0068F47C /* TabBarController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = TabBarController.swift; sourceTree = "<group>"; };
+		11B2535C1C4BACDB0068F47C /* AirTabs.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTabs.swift; sourceTree = "<group>"; };
 		11B253A31C4EA8040068F47C /* InterfaceIdiom.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InterfaceIdiom.swift; sourceTree = "<group>"; };
 		11B253AD1C4EC47D0068F47C /* IncompressibleView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = IncompressibleView.swift; sourceTree = "<group>"; };
 		11B253B61C503FA10068F47C /* NSTimerExtension.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NSTimerExtension.swift; sourceTree = "<group>"; };
@@ -1367,14 +1382,23 @@
 		B3C344225361610000000002 /* AirYouTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirYouTests.swift; sourceTree = "<group>"; };
 		B3C344205657780000000002 /* CallScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344196753640000000002 /* AirCallTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallTests.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistoryTests.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPageTests.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000002002 /* ChatGalleryVectorTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGalleryVectorTests.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceRecordingLevelsTests.swift; sourceTree = "<group>"; };
 		C0440CA1100000000000B002 /* AirCallOnTopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallOnTopTests.swift; sourceTree = "<group>"; };
 		C0440CA1200000000000B002 /* OurCallKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OurCallKitTests.swift; sourceTree = "<group>"; };
 		C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallMediaPipelineTests.swift; sourceTree = "<group>"; };
 		B3C344185621760000000002 /* AirFileEntryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirFileEntryTests.swift; sourceTree = "<group>"; };
+		D5GIOSBT0000000000000002 /* AirKitRedesignTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirKitRedesignTests.swift; sourceTree = "<group>"; };
+		D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSearchFieldSnapshotTest.swift; sourceTree = "<group>"; };
+		D5GIOSBT0000000000000006 /* AirTabsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTabsTests.swift; sourceTree = "<group>"; };
+		D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTabsSnapshotTest.swift; sourceTree = "<group>"; };
 		B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirPlayButtonTests.swift; sourceTree = "<group>"; };
 		KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaSeekSpeedTests.swift; sourceTree = "<group>"; };
 		B3C344153578340000000002 /* AirGroupModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModelTests.swift; sourceTree = "<group>"; };
 		KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossierSnapshotTest.swift; sourceTree = "<group>"; };
+		DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupScreensSnapshotTest.swift; sourceTree = "<group>"; };
 		KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOnlineCountTests.swift; sourceTree = "<group>"; };
 		KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarItemsTests.swift; sourceTree = "<group>"; };
 		KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PresenceInTheTitleTests.swift; sourceTree = "<group>"; };
@@ -1474,6 +1498,9 @@
 		KQUPD00000000000000F0015 /* AirUpdateSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirUpdateSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344287040630000000002 /* AirNetworkScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNetworkScreen.swift; sourceTree = "<group>"; };
 		B3C344196753430000000002 /* AirCalls.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCalls.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000A02 /* AirCallsHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistory.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000E02 /* AirCallsPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPage.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000001002 /* ChatGallery.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGallery.swift; sourceTree = "<group>"; };
 		C0440CA1100000000000A002 /* AirCallOnTop.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallOnTop.swift; sourceTree = "<group>"; };
 		B3C344184016020000000002 /* AirFileEntry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirFileEntry.swift; sourceTree = "<group>"; };
 		B3C344149902240000000010 /* ChatGroupController+Air.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Air.swift"; sourceTree = "<group>"; };
@@ -1506,6 +1533,7 @@
 		KQBUBL0000000000000000F4 /* AirBubbleViews.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirBubbleViews.swift; sourceTree = "<group>"; };
 		B2BAIR031111000000000004 /* AirTranscriptCell.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTranscriptCell.swift; sourceTree = "<group>"; };
 		B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupVoiceMessageRecorder.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000C02 /* VoiceRecordingWave.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceRecordingWave.swift; sourceTree = "<group>"; };
 		B27VID010608000000000001 /* VideoSendPreprocessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoSendPreprocessor.swift; sourceTree = "<group>"; };
 		KQW1BATCH000000000000002 /* GroupMediaBatch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupMediaBatch.swift; sourceTree = "<group>"; };
 		KQALBUMAPP00R00000000000 /* MediaAlbum.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaAlbum.swift; sourceTree = "<group>"; };
@@ -1781,14 +1809,23 @@
 				B4D4AC000000000000000007 /* AirProfileAccessTests.swift */,
 				B3C344205657780000000002 /* CallScreenSnapshotTest.swift */,
 				B3C344196753640000000002 /* AirCallTests.swift */,
+				D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */,
+				D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */,
+				D5C0CA11A157000000002002 /* ChatGalleryVectorTests.swift */,
+				D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */,
 				C0440CA1100000000000B002 /* AirCallOnTopTests.swift */,
 				C0440CA1200000000000B002 /* OurCallKitTests.swift */,
 				C0A17E5D3011000000000001 /* CallMediaPipelineTests.swift */,
 				B3C344185621760000000002 /* AirFileEntryTests.swift */,
 				B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */,
+				D5GIOSBT0000000000000002 /* AirKitRedesignTests.swift */,
+				D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */,
+				D5GIOSBT0000000000000006 /* AirTabsTests.swift */,
+				D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */,
 				KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */,
 				B3C344153578340000000002 /* AirGroupModelTests.swift */,
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
+				DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */,
 				KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */,
 				KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */,
 				KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */,
@@ -1862,6 +1899,7 @@
 				KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
 				KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */,
+				KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */,
 				KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */,
 				KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */,
 				KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */,
@@ -2167,6 +2205,7 @@
 				KQALBUMAPP03R00000000000 /* ChatAlbumCell.swift */,
 				KQALBUMAPP04R00000000000 /* ChatGroupController+Albums.swift */,
 				B27VGR010608000000000001 /* GroupVoiceMessageRecorder.swift */,
+				D5C0CA11A157000000000C02 /* VoiceRecordingWave.swift */,
 				B27THM010608000000000001 /* ThemeChrome.swift */,
 				B2BAIR010611000000000001 /* DesignTokens.swift */,
 				B27GLM010608000000000001 /* GroupLiveMediaErrorPresenter.swift */,
@@ -2449,6 +2488,9 @@
 				KQUPD00000000000000F0008 /* AirUpdateWindow.swift */,
 				B3C344287040630000000002 /* AirNetworkScreen.swift */,
 				B3C344196753430000000002 /* AirCalls.swift */,
+				D5C0CA11A157000000000A02 /* AirCallsHistory.swift */,
+				D5C0CA11A157000000000E02 /* AirCallsPage.swift */,
+				D5C0CA11A157000000001002 /* ChatGallery.swift */,
 				C0440CA1100000000000A002 /* AirCallOnTop.swift */,
 				B3C344184016020000000002 /* AirFileEntry.swift */,
 				B3C344149902240000000010 /* ChatGroupController+Air.swift */,
@@ -2538,7 +2580,7 @@
 				KHNDQTOXR002A1B2C3D4E5F60102 /* ToxOptionsRestartScheduler.swift */,
 				9CEE6B451C5289E200A1ECB5 /* SettingsMainController.swift */,
 				110E425B1C00DC5E001A3CA2 /* StaticTableController.swift */,
-				11B2535C1C4BACDB0068F47C /* TabBarController.swift */,
+				11B2535C1C4BACDB0068F47C /* AirTabs.swift */,
 				1193AB351C1DEF2E006AA9E5 /* TextEditController.swift */,
 				119AD1BD1BDED261000C5CB8 /* TextViewController.swift */,
 			);
@@ -3246,6 +3288,7 @@
 				KQALBUMAPP03B00000000000 /* ChatAlbumCell.swift in Sources */,
 				KQALBUMAPP04B00000000000 /* ChatGroupController+Albums.swift in Sources */,
 				B27VGR020608000000000001 /* GroupVoiceMessageRecorder.swift in Sources */,
+				D5C0CA11A157000000000C03 /* VoiceRecordingWave.swift in Sources */,
 				B27THM020608000000000001 /* ThemeChrome.swift in Sources */,
 				B2BAIR020611000000000001 /* DesignTokens.swift in Sources */,
 				B2BAIR040611000000000001 /* AirListModel.swift in Sources */,
@@ -3284,6 +3327,9 @@
 				KQUPD00000000000000B0008 /* AirUpdateWindow.swift in Sources */,
 				B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */,
 				B3C344196753430000000003 /* AirCalls.swift in Sources */,
+				D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */,
+				D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */,
+				D5C0CA11A157000000001003 /* ChatGallery.swift in Sources */,
 				C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */,
 				B3C344184016020000000003 /* AirFileEntry.swift in Sources */,
 				B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */,
@@ -3321,7 +3367,7 @@
 				B28PRS020608000000000001 /* FriendPresenceFormatter.swift in Sources */,
 				116634E91C7B8D7C0072C980 /* StaticTableInfoCellModel.swift in Sources */,
 				11CFCD0D1C27488E0046BD94 /* ImageViewWithStatus.swift in Sources */,
-				11B2535D1C4BACDB0068F47C /* TabBarController.swift in Sources */,
+				11B2535D1C4BACDB0068F47C /* AirTabs.swift in Sources */,
 				9CB1F9511D58CA4000105858 /* RunningCoordinator.swift in Sources */,
 				4E4EEA1927DCEC67008B0E77 /* LocationManager.swift in Sources */,
 				4E4EEA2127DCEC67008B0E78 /* LocationSharingCoordinator.swift in Sources */,
@@ -3715,14 +3761,23 @@
 				B4D4AC000000000000000008 /* AirProfileAccessTests.swift in Sources */,
 				B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */,
 				B3C344196753640000000003 /* AirCallTests.swift in Sources */,
+				D5C0CA11A157000000000B03 /* AirCallsHistoryTests.swift in Sources */,
+				D5C0CA11A157000000000F03 /* AirCallsPageTests.swift in Sources */,
+				D5C0CA11A157000000002003 /* ChatGalleryVectorTests.swift in Sources */,
+				D5C0CA11A157000000000D03 /* VoiceRecordingLevelsTests.swift in Sources */,
 				C0440CA1100000000000B003 /* AirCallOnTopTests.swift in Sources */,
 				C0440CA1200000000000B003 /* OurCallKitTests.swift in Sources */,
 				C0A17E5D3011000000000002 /* CallMediaPipelineTests.swift in Sources */,
 				B3C344185621760000000003 /* AirFileEntryTests.swift in Sources */,
 				B2VPLAYT0000000000000001 /* AirPlayButtonTests.swift in Sources */,
+				D5GIOSBT0000000000000001 /* AirKitRedesignTests.swift in Sources */,
+				D5GIOSBT0000000000000003 /* AirSearchFieldSnapshotTest.swift in Sources */,
+				D5GIOSBT0000000000000005 /* AirTabsTests.swift in Sources */,
+				D5GIOSBT0000000000000007 /* AirTabsSnapshotTest.swift in Sources */,
 				KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */,
 				B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */,
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,
+				DSGIOSGRP000000000000001 /* AirGroupScreensSnapshotTest.swift in Sources */,
 				KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */,
 				KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */,
 				KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */,
@@ -3783,6 +3838,7 @@
 				KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
 				KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */,
+				KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */,
 				KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */,
 				KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */,
 				KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */,

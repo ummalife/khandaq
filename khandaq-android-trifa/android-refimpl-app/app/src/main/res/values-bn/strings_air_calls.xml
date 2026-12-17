@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">বন্ধ</string>
     <string name="air_call_flip">ঘোরান</string>
     <string name="air_call_flip_camera">ক্যামেরা ঘোরান</string>
+    <string name="air_call_minimize">ছোট করুন</string>
+    <string name="air_call_in_call">কলে</string>
+    <string name="air_call_return">ফিরে যান</string>
+    <string name="air_call_duration">সময়কাল %1$s</string>
+    <string name="air_call_back_to_chat">চ্যাটে ফিরে যান</string>
     <string name="air_call_camera">ক্যামেরা</string>
     <string name="air_call_camera_on">চালু</string>
     <string name="air_call_camera_off">বন্ধ</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">সরাসরি সংযোগ</string>
     <string name="air_call_line_relay">রিলের মাধ্যমে</string>
     <string name="air_call_line_none">এখন কোনো সংযোগ নেই</string>
+    <string name="air_call_outgoing">আউটগোয়িং কল</string>
+    <string name="air_calls_empty">এখনো কোনো কল নেই</string>
+    <string name="air_call_new">নতুন কল</string>
+    <string name="air_group_video_stop_name">গ্রুপ ভিডিও থামান</string>
+    <string name="air_group_video_next">পরবর্তী ভিডিও</string>
+    <string name="air_group_video_quality">ভিডিওর মান</string>
+    <string name="air_group_video_quality_high">উচ্চ</string>
+    <string name="air_group_video_quality_low">নিম্ন</string>
+    <string name="air_conference_volume">ভলিউম</string>
 </resources>

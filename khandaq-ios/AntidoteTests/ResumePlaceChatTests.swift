@@ -144,6 +144,41 @@ final class ResumePlaceChatTests: XCTestCase {
         XCTAssertFalse(visibleIds(of: unread).contains(line20))
     }
 
+    /// KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 7): a message to go to (Show in chat of the
+    /// gallery, a search hit) that the log no longer holds says This message is not on this device, in a chat and in a
+    /// group; one it holds comes into view and says nothing. A group taken back to it with a search open closes the
+    /// search.
+    func testAMessageToGoToThatWentSaysItIsNotOnThisDevice() throws {
+        for kind in [Kind.person, .group] {
+            let world = try self.world(kind, lines: 60)
+            GlobalSearchScrollTarget.pending = (world.chat.uniqueIdentifier, "gone-\(UUID().uuidString)")
+            let gone = try show(world)
+            XCTAssertEqual(toastTexts(in: gone.view), [String(localized: "chat_reply_target_missing")], "\(kind)")
+            try other()
+
+            let line10: String = try value("uniqueIdentifier", in: world,
+                                           where: NSPredicate(format: "dateInterval == %lf", start + 10 * 60))
+            GlobalSearchScrollTarget.pending = (world.chat.uniqueIdentifier, line10)
+            let found = try show(world)
+            XCTAssertTrue(visibleIds(of: found).contains(line10), "\(kind): the message is not in view")
+            XCTAssertEqual(toastTexts(in: found.view), [], "\(kind)")
+            try other()
+        }
+
+        let world = try self.world(.group, lines: 60)
+        let screen = try XCTUnwrap(try show(world) as? ChatGroupController)
+        let line5: String = try value("uniqueIdentifier", in: world,
+                                      where: NSPredicate(format: "dateInterval == %lf", start + 5 * 60))
+        screen.messageSearchQuery = "Line 59"
+        settle(for: 0.4)
+        GlobalSearchScrollTarget.pending = (world.chat.uniqueIdentifier, line5)
+        screen.viewDidAppear(false)
+        settle(for: 0.8)
+        XCTAssertEqual(screen.messageSearchQuery, "", "the search stayed open")
+        XCTAssertTrue(visibleIds(of: screen).contains(line5), "the message is not in view")
+        XCTAssertEqual(toastTexts(in: screen.view), [])
+    }
+
     /// Glue: a group of 10 000 messages left 5 000 back opens there; its window reaches the place (the anchor and 60
     /// more), not the whole history.
     func testAGroupOfTenThousandOpensFiveThousandBackWithoutItsWholeHistory() throws {
@@ -816,6 +851,13 @@ final class ResumePlaceChatTests: XCTestCase {
             settled.fulfill()
         }
         wait(for: [settled], timeout: seconds + 30)
+    }
+
+    /// The words of the toasts shown in `view`.
+    private func toastTexts(in view: UIView) -> [String] {
+        return Self.findAll(AirToast.self, in: view).flatMap { toast in
+            Self.findAll(UILabel.self, in: toast).compactMap { $0.text }
+        }
     }
 
     private static func find<T: UIView>(_ type: T.Type, in view: UIView?, where wanted: (T) -> Bool = { _ in true }) -> T? {

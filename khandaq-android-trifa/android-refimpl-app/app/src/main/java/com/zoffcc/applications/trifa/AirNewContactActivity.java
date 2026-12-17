@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,10 +17,13 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -27,7 +31,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -53,6 +59,8 @@ public final class AirNewContactActivity extends AirScreenActivity
     private static final long WATCH_MS = 2000L;
     private static final int NAME_CHECKS = 15;
     private static final String STATE_SENT = "air_nc_sent_key";
+    /** The whole ID the request went to, for its card; a state saved before it came has the key only. */
+    private static final String STATE_SENT_ID = "air_nc_sent_id";
 
     private EditText idField;
     private EditText messageField;
@@ -85,7 +93,13 @@ public final class AirNewContactActivity extends AirScreenActivity
 
     @Nullable
     private String sentKey;
-    private AirPathView sentPath;
+    @Nullable
+    private String sentId;
+    /** The top of the sent state: the clock while the request waits, their tile once they accept. */
+    private FrameLayout sentHero;
+    /** My QR code at the end of the bar, while the form is up; null until our ID is there. */
+    @Nullable
+    private ImageButton myQr;
     private TextView sentTitle;
     private TextView sentText;
     private boolean accepted = false;
@@ -163,7 +177,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         final String sent = savedInstanceState == null ? null : savedInstanceState.getString(STATE_SENT);
         if (sent != null)
         {
-            showSent(sent, false);
+            showSent(sent, savedInstanceState.getString(STATE_SENT_ID), false);
             return;
         }
         final String prefill = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_ID);
@@ -186,6 +200,10 @@ public final class AirNewContactActivity extends AirScreenActivity
         if (sentKey != null)
         {
             outState.putString(STATE_SENT, sentKey);
+            if (sentId != null)
+            {
+                outState.putString(STATE_SENT_ID, sentId);
+            }
         }
     }
 
@@ -212,6 +230,7 @@ public final class AirNewContactActivity extends AirScreenActivity
     private void buildForm()
     {
         final Resources res = getResources();
+        // Redesign v2 (the kit's newContact): the field's name as the kit's section heading, Paste or Clear at its end.
         final TextView idLabel = AirScreenKit.heading(this, getString(R.string.air_nc_id_label));
         // Visible-password text keeps the keyboard from suggesting words in an ID.
         idField = field(R.style.TextAppearance_KQ_MonoEntry,
@@ -251,35 +270,40 @@ public final class AirNewContactActivity extends AirScreenActivity
             }
         });
 
-        paste = quietButton(getString(R.string.air_nc_paste), R.color.kq_ink);
+        paste = quietButton(getString(R.string.air_nc_paste), R.color.kq_accent);
         paste.setOnClickListener(v -> pasteId());
-        clear = quietButton(getString(R.string.air_nc_clear), R.color.kq_ink);
+        clear = quietButton(getString(R.string.air_nc_clear), R.color.kq_accent);
         clear.setOnClickListener(v -> {
             setId("", false);
             idField.requestFocus();
         });
-        final LinearLayout fieldActions = new LinearLayout(this);
-        fieldActions.setOrientation(LinearLayout.HORIZONTAL);
-        fieldActions.setGravity(Gravity.END);
-        fieldActions.addView(paste);
-        fieldActions.addView(clear);
+        final LinearLayout idHead = new LinearLayout(this);
+        idHead.setOrientation(LinearLayout.HORIZONTAL);
+        idHead.setGravity(Gravity.CENTER_VERTICAL);
+        idHead.addView(idLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        idHead.addView(paste);
+        idHead.addView(clear);
 
         ruler = new AirIdRulerView(this);
-        verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-        verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_ink);
+        // The verdict with its glyph in its colour: the check for an ID that will do, the alert for one that will not.
+        verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
+        verdictText.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_accent);
         verdictLink.setOnClickListener(v -> followVerdict());
         verdictLinkLine = AirScreenKit.leading(verdictLink);
 
-        final View scan = AirScreenKit.iconButton(this, getString(R.string.air_nc_scan), R.drawable.kq_ic_scan);
+        // Both ways to read a code side by side, each with its glyph on the surface (the kit's id-act).
+        final View scan = AirScreenKit.softButton(this, getString(R.string.air_nc_scan), R.drawable.kq_ic_scan, false);
         scan.setOnClickListener(v -> scanQr());
-        final View photo = AirScreenKit.button(this, getString(R.string.air_nc_scan_photo), false);
+        final View photo = AirScreenKit.softButton(this, getString(R.string.air_nc_scan_photo), R.drawable.kq_ic_image,
+                                                   false);
         photo.setOnClickListener(v -> photoPicker.launch("image/*"));
         final View scanRow = AirScreenKit.buttonRow(this, scan, photo);
         scanNote = AirScreenKit.note(this, "");
         scanNote.setVisibility(View.GONE);
 
-        AirScreenKit.addSection(column, null, null, idLabel, idField, fieldActions, ruler, verdictText,
-                                verdictLinkLine, scanRow, scanNote);
+        AirScreenKit.addSection(column, null, null, idHead, idField, ruler, verdictText, verdictLinkLine, scanRow,
+                                scanNote);
 
         messageField = field(R.style.TextAppearance_KQ_Body,
                              InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -331,6 +355,23 @@ public final class AirNewContactActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),
                                 ownId, AirScreenKit.leading(copy));
+        // Redesign v2 (the kit's newContact): My QR code at the end of the bar opens our own code full screen, as My
+        // profile shows it, once our ID is there.
+        if (ProfileContentFragment.myIdNow() != null)
+        {
+            myQr = barIcon(R.drawable.kq_ic_qr_code, R.string.air_you_qr_title, this::showOwnQr);
+        }
+    }
+
+    /** Our code full screen with our ID, Copy ID, Copy link and Share profile (AirQrFullScreen.showOwn). */
+    private void showOwnQr()
+    {
+        final String id = ProfileContentFragment.myIdNow();
+        if (id != null)
+        {
+            final String own = TRIFAGlobals.global_my_name;
+            AirQrFullScreen.showOwn(this, OwnLink.of(id, own), own, id);
+        }
     }
 
     private void buildSendBar()
@@ -339,7 +380,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         why = AirScreenKit.note(this, "");
         sendError = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_danger);
         sendError.setVisibility(View.GONE);
-        send = AirScreenKit.button(this, getString(R.string.air_nc_send), true);
+        // Redesign v2: the kit's filled action with its glyph; sunken while it is off.
+        send = AirScreenKit.accentButton(this, getString(R.string.air_nc_send), R.drawable.kq_ic_user_round_plus);
         send.setOnClickListener(v -> sendRequest());
         // TalkBack hears why the button is off as its hint, as VoiceOver does on iOS.
         ViewCompat.setAccessibilityDelegate(send, new AccessibilityDelegateCompat()
@@ -375,9 +417,11 @@ public final class AirNewContactActivity extends AirScreenActivity
         field.setTextColor(AirUi.color(this, R.color.kq_ink));
         field.setHintTextColor(AirUi.color(this, R.color.kq_ink_3));
         field.setHint(hint);
-        field.setBackgroundResource(R.drawable.air_bg_input);
+        // Redesign v2: the kit's field of a page, on the surface in the form radius, the accent edge with the focus.
+        field.setBackgroundResource(R.drawable.air_bg_page_field);
+        final int side = getResources().getDimensionPixelSize(R.dimen.kq_space_14);
         final int pad = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        field.setPaddingRelative(pad, pad, pad, pad);
+        field.setPaddingRelative(side, pad, side, pad);
         field.setMinHeight(minHeight);
         field.setGravity(Gravity.TOP | Gravity.START);
         return field;
@@ -663,6 +707,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         }
         verdictText.setText(AirUi.localDigits(this, words));
         verdictText.setTextColor(AirUi.color(this, color));
+        showVerdictGlyph(verdictGlyph(verdict.kind), color);
         verdictLinkLine.setVisibility(link == 0 ? View.GONE : View.VISIBLE);
         if (link != 0)
         {
@@ -714,6 +759,43 @@ public final class AirNewContactActivity extends AirScreenActivity
         {
             verdictText.announceForAccessibility(words);
         }
+    }
+
+    /**
+     * Redesign v2 (the kit's id-note): the glyph before the verdict: the check for an ID that will do, the alert for
+     * one that cannot be sent; none for the others, which say what the ID is or what to do instead.
+     */
+    static int verdictGlyph(final AirNewContactModel.Verdict.Kind kind)
+    {
+        switch (kind)
+        {
+            case OK:
+                return R.drawable.kq_ic_circle_check;
+            case BAD_CHECK:
+            case BAD_KEY:
+            case OWN:
+            case OWN_KEY:
+                return R.drawable.kq_ic_circle_alert;
+            default:
+                return 0;
+        }
+    }
+
+    private void showVerdictGlyph(final int glyph, final int color)
+    {
+        Drawable icon = null;
+        if (glyph != 0)
+        {
+            final Drawable loaded = AppCompatResources.getDrawable(this, glyph);
+            if (loaded != null)
+            {
+                icon = DrawableCompat.wrap(loaded.mutate());
+                DrawableCompat.setTint(icon, AirUi.color(this, color));
+                final int size = getResources().getDimensionPixelSize(R.dimen.air_nc_verdict_glyph);
+                icon.setBounds(0, 0, size, size);
+            }
+        }
+        verdictText.setCompoundDrawablesRelative(icon, null, null, null);
     }
 
     /** The verdicts TalkBack announces when one turns into another: not every character typed. */
@@ -829,14 +911,19 @@ public final class AirNewContactActivity extends AirScreenActivity
             sendError.announceForAccessibility(error);
             return;
         }
-        showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), true);
+        showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);
     }
 
     @SuppressWarnings("deprecation")
-    private void showSent(final String key, final boolean animated)
+    private void showSent(final String key, @Nullable final String id, final boolean animated)
     {
         sentKey = key;
-        bottom.setVisibility(View.GONE);
+        sentId = id;
+        // The sent state's bar is the way back and the title only (the kit's requestSent).
+        if (myQr != null)
+        {
+            myQr.setVisibility(View.GONE);
+        }
         final View focused = getCurrentFocus();
         if (focused != null)
         {
@@ -849,18 +936,38 @@ public final class AirNewContactActivity extends AirScreenActivity
             focused.clearFocus();
         }
         column.removeAllViews();
+        // Redesign v2 (the kit's requestSent): the amber clock while the request waits, the page's title and words
+        // under it, centred, and the card of the ID it went to; Done at the foot.
+        final Resources res = getResources();
         final String them = getString(R.string.air_nc_them);
-        sentPath = new AirPathView(this);
-        sentPath.configure(AirConversationModel.LinkState.NONE, "?", them);
-        sentPath.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        sentPath.setContentDescription(getString(R.string.air_nc_path_label_format, NameRules.isolate(them)));
-        sentTitle = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        sentTitle.setText(R.string.air_nc_sent_title);
-        ViewCompat.setAccessibilityHeading(sentTitle, true);
-        sentText = AirScreenKit.body(this, getString(R.string.air_nc_sent_text));
+        sentHero = new FrameLayout(this);
+        sentHero.addView(AirScreenKit.heroDisc(this, R.drawable.kq_ic_clock_3, R.color.kq_transit_soft,
+                                               R.color.kq_transit, R.dimen.air_nc_sent_glyph),
+                         heroLine());
+        sentHero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        sentHero.setContentDescription(getString(R.string.air_nc_path_label_format, NameRules.isolate(them)));
+        sentTitle = AirScreenKit.pageTitle(this, getString(R.string.air_nc_sent_title));
+        sentText = AirScreenKit.pageBody(this, getString(R.string.air_nc_sent_text));
+        final LinearLayout.LayoutParams heroParams = AirScreenKit.matchWidth();
+        heroParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        column.addView(sentHero, heroParams);
+        final LinearLayout.LayoutParams titleParams = AirScreenKit.matchWidth();
+        titleParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        column.addView(sentTitle, titleParams);
+        final LinearLayout.LayoutParams textParams = AirScreenKit.matchWidth();
+        textParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        column.addView(sentText, textParams);
+        if (id != null)
+        {
+            final LinearLayout.LayoutParams cardParams = AirScreenKit.matchWidth();
+            cardParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+            column.addView(AirScreenKit.idCard(this, getString(R.string.air_nc_id_label), id), cardParams);
+        }
         final TextView done = AirScreenKit.button(this, getString(R.string.air_nc_done), true);
         done.setOnClickListener(v -> finish());
-        AirScreenKit.addSection(column, null, null, sentPath, sentTitle, sentText, done);
+        bottom.removeAllViews();
+        bottom.addView(done, AirScreenKit.matchWidth());
+        bottom.setVisibility(View.VISIBLE);
         if (animated)
         {
             column.setAlpha(0f);
@@ -871,7 +978,25 @@ public final class AirNewContactActivity extends AirScreenActivity
         handler.postDelayed(watch, WATCH_MS);
     }
 
-    /** While the screen is open, the line turns solid when the person accepts and comes online. */
+    private void showAcceptedTile(final String name)
+    {
+        final Resources res = getResources();
+        final AirTileView tile = new AirTileView(this);
+        tile.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
+        tile.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(sentKey));
+        tile.setPresence(true, AirUi.color(this, R.color.kq_bg), false);
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        sentHero.removeAllViews();
+        sentHero.addView(AirScreenKit.centred(tile, side, side), heroLine());
+    }
+
+    private static FrameLayout.LayoutParams heroLine()
+    {
+        return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** While the screen is open, the clock turns to their tile when the person accepts and comes online. */
     @SuppressWarnings("deprecation")
     private void watchFriend()
     {
@@ -894,11 +1019,10 @@ public final class AirNewContactActivity extends AirScreenActivity
         nameChecksLeft = nameKnown ? 0 : nameChecksLeft - 1;
         if (nameKnown || first)
         {
-            final int connection = friend == null ? AirModel.TOX_CONNECTION_NONE : friend.TOX_CONNECTION;
-            sentPath.configure(connection == AirModel.TOX_CONNECTION_UDP
-                               ? AirConversationModel.LinkState.DIRECT : AirConversationModel.LinkState.RELAY,
-                               AirModel.Initials.from(name), name);
-            sentPath.setContentDescription(getString(R.string.air_nc_path_live_format, NameRules.isolate(name)));
+            // Their tile with the dot of someone online in place of the clock; how the link goes (direct or through a
+            // relay) is in their profile, as the chat's header has it.
+            showAcceptedTile(name);
+            sentHero.setContentDescription(getString(R.string.air_nc_path_live_format, NameRules.isolate(name)));
             sentTitle.setText(R.string.air_nc_accepted_title);
             sentText.setText(getString(R.string.air_nc_accepted_text_format, NameRules.isolate(name)));
         }

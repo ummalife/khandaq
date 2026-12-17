@@ -89,8 +89,10 @@ public class AirTextPreviewTest
     public void it_stands_over_the_message_size_and_is_drawn_as_a_conversation_draws_its_entries() throws Exception
     {
         final String tab = read("src/main/java/com/zoffcc/applications/trifa/SettingsTabFragment.java");
+        // KHANDAQ (redesign v2, C11): between the presets, under the heading with no card, and the size's card.
         assertTrue(tab.contains("getString(R.string.air_settings_message_size), null,\n"
-                                + "                                        text.preview(), text.messagePlate());"));
+                                + "                                        text.messagePresets(), text.preview(), "
+                                + "text.messagePlate());"));
         final String preview = read("src/main/java/com/zoffcc/applications/trifa/AirTextPreview.java");
         assertTrue(preview.contains("inflater.inflate(R.layout.air_entry_text, this, false);"));
         assertTrue(preview.contains("AirTranscript.beforeText(text, m, parsed);"));

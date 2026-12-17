@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07): the words of Push to talk: on-accent at rest, white on live-fill while you talk. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="?attr/kqFixedWhite" android:state_activated="true" />
+    <item android:color="?attr/kqOnAccent" />
+</selector>

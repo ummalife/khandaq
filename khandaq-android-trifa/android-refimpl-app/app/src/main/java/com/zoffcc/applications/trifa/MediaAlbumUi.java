@@ -1,9 +1,9 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -13,7 +13,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +40,7 @@ import java.util.function.Supplier;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -1083,8 +1083,8 @@ final class MediaAlbumUi
             // The progress is drawn over the cells (dispatchDraw).
             setWillNotDraw(false);
             progressPaint.setColor(AirUi.color(context, R.color.kq_fixed_white));
-            progressPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12,
-                                                                context.getResources().getDisplayMetrics()));
+            // The size of the time, as the length of a video (redesign v2, C05 album).
+            progressPaint.setTextSize(context.getResources().getDimension(R.dimen.kq_text_time));
         }
 
         /** KHANDAQ (task 14): what the progress of the whole album says now; null for nothing. */
@@ -1336,7 +1336,9 @@ final class MediaAlbumUi
                 || !java.util.Arrays.equals(shapes, drawnShapes))
             {
                 // KHANDAQ (task 14, part 2): by the shapes of the pictures once all of them are here.
-                drawn = (count == 0) ? null : MediaAlbum.drawnFor(count, shapes, width, mirrored);
+                // KHANDAQ (redesign v2, DESIGN-media-albums.md 4.1): the phones' gap, the kit's media gap.
+                final int[] gap = MediaAlbum.phoneGap(getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));
+                drawn = (count == 0) ? null : MediaAlbum.drawnFor(count, shapes, width, mirrored, gap[0], gap[1]);
                 drawnCount = count;
                 drawnWidth = width;
                 drawnMirrored = mirrored;
@@ -1368,6 +1370,8 @@ final class MediaAlbumUi
         final PlayGlyphView play;
         /** The length of a video, at the start of the top of its cell, inside it (QA 01.12). */
         final TextView length;
+        /** Its plate is the narrow one: the full one does not fit the cell (plateLength). */
+        private boolean narrowLength;
         /** What the picture shows now: the same again is not loaded again. */
         private String shown = null;
         /** KHANDAQ (task 14, part 2): the shape q of the picture shown (section 4.3); 0 while it is not known. */
@@ -1384,11 +1388,13 @@ final class MediaAlbumUi
             picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
             addView(picture, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             state = new TextView(context);
-            state.setTextColor(Color.WHITE);
-            state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            // KHANDAQ (redesign v2, C05 album): the state in words on the plate of the media, as the length of a
+            // video and the progress of the album stand on it.
+            state.setTextAppearance(R.style.TextAppearance_KQ_Air_CaptionStrong);
+            state.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             state.setGravity(Gravity.CENTER);
-            state.setBackgroundResource(R.drawable.bg_media_overlay_top);
-            final int pad = Math.round(6 * context.getResources().getDisplayMetrics().density);
+            state.setBackgroundResource(R.drawable.air_bg_media_plate);
+            final int pad = context.getResources().getDimensionPixelSize(R.dimen.kq_space_6);
             state.setPadding(pad * 2, pad, pad * 2, pad);
             addView(state, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER));
             // The cell says its state in words (bind): the signs of the mark are not read.
@@ -1399,21 +1405,76 @@ final class MediaAlbumUi
             final int control = context.getResources().getDimensionPixelSize(R.dimen.kq_size_control);
             addView(play, new LayoutParams(control, control, Gravity.CENTER));
             length = new TextView(context);
-            // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it.
-            length.setTextAppearance(R.style.TextAppearance_KQ_Caption);
+            // KHANDAQ (#102): the plate over a picture, as the length of a video on its own has it; in the size of the
+            // time (redesign v2, C05 album).
+            length.setTextAppearance(R.style.TextAppearance_KQ_Time);
             length.setTextColor(AirUi.color(context, R.color.kq_fixed_white));
             length.setFontFeatureSettings("tnum");
             length.setSingleLine(true);
-            // "1:02:03" reads the same in every language.
+            // "1:02:03" reads the same in every language, and the play glyph stays before it (the kit's dir=ltr).
             length.setTextDirection(View.TEXT_DIRECTION_LTR);
+            length.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             length.setBackgroundResource(R.drawable.air_bg_media_plate);
-            final int plateVertical = context.getResources().getDimensionPixelSize(R.dimen.kq_space_2);
-            length.setPadding(pad, plateVertical, pad, plateVertical);
+            // KHANDAQ (redesign v2, C05 album): the kit's filled play before the length, as a video alone has it.
+            length.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    AppCompatResources.getDrawable(context, R.drawable.air_media_length_play), null, null, null);
+            length.setCompoundDrawableTintList(
+                    ColorStateList.valueOf(AirUi.color(context, R.color.kq_fixed_white)));
             length.setVisibility(View.GONE);
             final LayoutParams lengthAt = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT,
                                                            Gravity.TOP | Gravity.START);
-            lengthAt.setMargins(pad, pad, pad, pad);
             addView(length, lengthAt);
+            plateLength(false);
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            if (hasLength)
+            {
+                final Resources res = getResources();
+                final CharSequence label = length.getText();
+                final Drawable glyph = length.getCompoundDrawablesRelative()[0];
+                final boolean narrow = lengthIsNarrow(length.getPaint().measureText(label, 0, label.length()),
+                                                      (glyph == null) ? 0 : glyph.getBounds().width(),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_4),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_6),
+                                                      res.getDimensionPixelSize(R.dimen.kq_space_6),
+                                                      MeasureSpec.getSize(widthMeasureSpec));
+                if (narrow != narrowLength)
+                {
+                    plateLength(narrow);
+                }
+            }
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        }
+
+        /**
+         * Whether the full plate of a length, its time {@code words} wide after a {@code glyph} and a {@code gap}, with
+         * {@code padding} on its sides and {@code inset} from the cell's edges, is wider than a cell {@code cellWidth}.
+         */
+        static boolean lengthIsNarrow(final float words, final int glyph, final int gap, final int padding,
+                                      final int inset, final int cellWidth)
+        {
+            return words + glyph + gap + 2 * padding + 2 * inset > cellWidth;
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C05 album): the plate of the length as the kit draws it over a picture (6 in from
+         * the corner, 6 to its sides, 4 between the glyph and the time) or, {@code narrow}, as over the kit's narrow
+         * tiles (2 in, 4 to its sides, 2 between), for a cell the full plate does not fit.
+         */
+        private void plateLength(final boolean narrow)
+        {
+            narrowLength = narrow;
+            final Resources res = getResources();
+            final int side = res.getDimensionPixelSize(narrow ? R.dimen.kq_space_4 : R.dimen.kq_space_6);
+            final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_2);
+            final int inset = res.getDimensionPixelSize(narrow ? R.dimen.kq_space_2 : R.dimen.kq_space_6);
+            length.setPadding(side, vertical, side, vertical);
+            length.setCompoundDrawablePadding(
+                    res.getDimensionPixelSize(narrow ? R.dimen.kq_space_2 : R.dimen.kq_space_4));
+            ((LayoutParams) length.getLayoutParams()).setMargins(inset, inset, inset, inset);
         }
 
         /** KHANDAQ (task 14, part 2): the shape q of the picture it shows; 0 while it is not known. */
@@ -1713,6 +1774,16 @@ final class MediaAlbumUi
         }
 
         Object model()
+        {
+            return modelOf(path, storageFramework);
+        }
+
+        /**
+         * What Glide loads the picture of a file from: the system's URI of one chosen through it, the plain file, or
+         * the file of the encrypted store; null for no path. KHANDAQ (MED-29): the tiles of the chat's gallery too.
+         */
+        @Nullable
+        static Object modelOf(@Nullable final String path, final boolean storageFramework)
         {
             if (path == null)
             {

@@ -20,6 +20,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -106,9 +107,30 @@ public class AudioFileIsAFileTest
     @Test
     public void the_microphone_is_a_voice_notes_alone()
     {
-        assertEquals(R.drawable.kq_ic_mic, AirFileEntry.headIcon(true, false));
-        assertEquals(R.drawable.kq_ic_file, AirFileEntry.headIcon(false, false));
-        assertEquals(R.drawable.kq_ic_video, AirFileEntry.headIcon(false, true));
+        assertEquals(R.drawable.kq_ic_mic, AirFileEntry.headIcon(true, false, "x.file.m4a"));
+        assertEquals(R.drawable.kq_ic_file, AirFileEntry.headIcon(false, false, "song.m4a"));
+        assertEquals(R.drawable.kq_ic_video, AirFileEntry.headIcon(false, true, "trip.mp4"));
+    }
+
+    @Test
+    public void a_file_shows_the_glyph_and_the_kind_of_its_extension()
+    {
+        assertEquals(R.drawable.kq_ic_file_text, AirFileEntry.headIcon(false, false, "route.PDF"));
+        assertEquals(R.drawable.kq_ic_file_archive, AirFileEntry.headIcon(false, false, "photos.tar.gz"));
+        assertEquals(R.drawable.kq_ic_file_spreadsheet, AirFileEntry.headIcon(false, false, "gear.xlsx"));
+        assertEquals(R.drawable.kq_ic_file, AirFileEntry.headIcon(false, false, "notes"));
+        assertEquals(R.drawable.kq_ic_file, AirFileEntry.headIcon(false, false, null));
+        assertEquals("PDF", AirFileEntry.kindLabel("route.pdf"));
+        assertEquals("XLSX", AirFileEntry.kindLabel("gear.xlsx"));
+        assertEquals("GZ", AirFileEntry.kindLabel("photos.tar.gz"));
+        assertNull("no stem before the dot", AirFileEntry.kindLabel(".pdf"));
+        assertNull("nothing after the dot", AirFileEntry.kindLabel("a."));
+        assertNull("no dot", AirFileEntry.kindLabel("README"));
+        assertNull("longer than five", AirFileEntry.kindLabel("page.backup"));
+        assertNull("not Latin letters and digits", AirFileEntry.kindLabel("x.p\u202Edf"));
+        assertNull(AirFileEntry.kindLabel(null));
+        assertEquals("PDF \u00B7 840 KB", AirFileEntry.kindAndSize("PDF", "840 KB"));
+        assertEquals("840 KB", AirFileEntry.kindAndSize(null, "840 KB"));
     }
 
     @Test
@@ -118,10 +140,11 @@ public class AudioFileIsAFileTest
         final String render = bare(body(entry, "private static void render(final Context context, final Views v,"
                                                + " final Entry e)"));
         assertTrue(render.contains("finalbooleanhead=headShows(pictured,playable,e.voiceNote,circle);"));
-        assertTrue(render.contains("v.icon.setImageResource(headIcon(e.voiceNote,e.video));"));
+        assertTrue(render.contains("v.icon.setImageResource(headIcon(e.voiceNote,e.video,e.fileName));"));
         final String copy = bare(body(entry, "private static void offerCopy(final View itemRoot, final Entry e,"
                                              + " final Object row)"));
-        assertTrue(copy.startsWith("{if(e.voiceNote){return;}"));
+        // KHANDAQ (MESSAGE-MENU version 3): a picture has its Save in the menu; an audio file is no picture.
+        assertTrue(copy.contains("if(e.voiceNote||e.picture){return;}"));
         final String direct = bare(body(entry, "static void applyDirectState(@Nullable final Context context,"
                                                + " @Nullable final View itemRoot,"));
         assertTrue(direct.contains("e.name=directName(context,m,e.voice&&!e.voiceNote);"));

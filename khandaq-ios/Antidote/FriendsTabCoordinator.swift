@@ -36,8 +36,10 @@ class FriendsTabCoordinator: ActiveSessionNavigationCoordinator {
         installRootViewController(controller)
     }
 
-    /// "New contact" (E11), with an ID already filled in when it came from the Air command line.
-    func showAddFriend(prefilledAddress: String?, animated: Bool) {
+    /// "New contact" (E11), with an ID already filled in when it came from the Air command line. KHANDAQ (redesign v2,
+    /// the tabs): `navigation` is the stack it opens on, the tab Contacts' for the page's New contact; the stack of
+    /// Chats otherwise.
+    func showAddFriend(prefilledAddress: String?, animated: Bool, on navigation: UINavigationController? = nil) {
         let controller = AirNewContactController(
             submanagerFriends: toxManager.friends,
             submanagerObjects: toxManager.objects,
@@ -47,7 +49,7 @@ class FriendsTabCoordinator: ActiveSessionNavigationCoordinator {
         )
         controller.delegate = self
 
-        navigationController.pushViewController(controller, animated: animated)
+        (navigation ?? navigationController).pushViewController(controller, animated: animated)
     }
 
     func showRequest(_ request: OCTFriendRequest, animated: Bool) {

@@ -34,7 +34,8 @@ public class ChatListAfterDeleteWiringTest
                 + "AirRepository.onGroupMessageDeleted(m_to_delete.group_identifier);"));
         // "Delete for me" and "Delete for everyone" are the same task; only the packet to the person differs.
         assertTrue(bare(body(code("ToolbarActionMode.java"), "private void showDeleteScopeFor1on1(")).contains(
-                "delete_selected_messages(context,true,false,\"deletingMessages...\",which==0);"));
+                "delete_selected_messages(context,true,false,\"deletingMessages...\","
+                + "answer==R.string.delete_for_everyone);"));
     }
 
     @Test

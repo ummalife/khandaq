@@ -1,8 +1,10 @@
 package com.zoffcc.applications.trifa;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.DashPathEffect;
 import android.graphics.Outline;
 import android.graphics.Paint;
@@ -16,6 +18,9 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.ColorInt;
+import androidx.core.content.res.ResourcesCompat;
+import androidx.core.graphics.ColorUtils;
 import androidx.core.widget.ImageViewCompat;
 import androidx.core.widget.TextViewCompat;
 
@@ -23,11 +28,14 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (redesign): the square tile at the start of a row. A person shows initials or a photo, a
- * group has a second tile peeking out behind it, a contact who has not answered yet is a dashed
- * outline, saved messages carry a bookmark, and our own tile is filled with ink.
+ * group its initials or its photo on a single tile (redesign v2, X3 of the shots of W1: the kit's group tile has no
+ * second tile behind it), a contact who has not answered yet is a dashed outline, saved messages carry a bookmark,
+ * and our own tile is filled with the accent.
  *
- * <p>The group's back tile is drawn outside the view's bounds, towards the top and the trailing
- * edge, so the parent must not clip its children.
+ * <p>KHANDAQ (redesign v2, the kit's faces, 16.12.2026): a rounded square whose corners are 34 % of its side
+ * (tokens.json ratio.avatar-corner), the initials at 36.5 % of it in their tone on a soft ground of the same tone,
+ * no border but the dashed one of a contact not answered yet and the line of a tile that stands for no member; the
+ * online dot of a person on its bottom end corner (docs/DESIGN-online-badge.md section 3, {@link #setPresence}).
  */
 final class AirTileView extends FrameLayout
 {
@@ -60,11 +68,24 @@ final class AirTileView extends FrameLayout
     private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private float radius;
+    /** tokens.json ratio.avatar-corner: the corners of the tile as a part of its side, until a caller sets its own. */
+    private final float cornerRatio;
+    private boolean cornerSet;
+    /** A caller sized the initials for a big tile (setLargeInitials); otherwise they follow the side. */
+    private boolean initialsSet;
     private final float hairline;
-    private final float backOffset;
     private final DashPathEffect dash;
+    private final float presenceDot;
+    private final float presenceRing;
     private Kind kind = Kind.PERSON;
+    private int tone;
     private boolean photoShown;
+    /** KHANDAQ (PRS-01): whether the online dot shows, how much of it (it fades), and the ground it is cut into. */
+    private boolean presence;
+    private float presenceAlpha;
+    @ColorInt
+    private int presenceGround;
+    private ValueAnimator presenceFade;
 
     public AirTileView(final Context context)
     {
@@ -78,8 +99,11 @@ final class AirTileView extends FrameLayout
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         final Resources res = context.getResources();
         radius = res.getDimension(R.dimen.kq_radius_control);
+        cornerRatio = ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner);
         hairline = res.getDimension(R.dimen.kq_stroke_hairline);
-        backOffset = res.getDimension(R.dimen.air_back_tile_offset);
+        presenceDot = res.getDimension(R.dimen.kq_size_presence_dot);
+        presenceRing = res.getDimension(R.dimen.kq_stroke_focus);
+        presenceGround = AirUi.color(context, R.color.kq_surface);
         dash = new DashPathEffect(new float[]{res.getDimension(R.dimen.air_dash_on),
                                               res.getDimension(R.dimen.air_dash_off)}, 0f);
         fill.setStyle(Paint.Style.FILL);
@@ -124,15 +148,101 @@ final class AirTileView extends FrameLayout
     /** KHANDAQ (task 20): the corners of a tile larger than a row's, as your photo at the head of My profile. */
     void setCornerRadius(final float cornerRadius)
     {
+        cornerSet = true;
         radius = cornerRadius;
         photo.invalidateOutline();
         invalidate();
+    }
+
+    @Override
+    protected void onSizeChanged(final int width, final int height, final int oldWidth, final int oldHeight)
+    {
+        super.onSizeChanged(width, height, oldWidth, oldHeight);
+        final int side = Math.min(width, height);
+        if (side <= 0)
+        {
+            return;
+        }
+        if (!cornerSet)
+        {
+            radius = side * cornerRatio;
+            photo.invalidateOutline();
+        }
+        if (!initialsSet)
+        {
+            // The kit's initials: 36.5 % of the side, down to 70 % of that for three letters or a wide script.
+            final float most = side * INITIALS_PART;
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(initials, Math.max(1, Math.round(most * 0.7f)),
+                                                                       Math.max(2, Math.round(most)), 1,
+                                                                       TypedValue.COMPLEX_UNIT_PX);
+        }
+    }
+
+    /** The kit's initials, as a part of the tile's side. */
+    static final float INITIALS_PART = 0.365f;
+    /** How much of its tone the soft ground of a tile with initials takes over the surface (tone text keeps 4.5:1). */
+    static final float TONE_GROUND = 0.14f;
+    /** The online dot as a part of the side on a tile smaller than a row's (10 on a 40 tile, 12 on the row's 48). */
+    static final float PRESENCE_PART = 0.25f;
+
+    /**
+     * KHANDAQ (PRS-01, docs/DESIGN-online-badge.md section 3, redesign v2): the online dot of a person, a disc of
+     * live-dot on the tile's bottom end corner with a ring of {@code ground}, the colour the tile stands on, so it holds on
+     * a photo; inside the tile's square, mirrored right to left. It comes and goes with a fade of the tap time when
+     * {@code animate}, at once with reduced motion. Status dots never pulse.
+     */
+    void setPresence(final boolean shown, @ColorInt final int ground, final boolean animate)
+    {
+        presenceGround = ground;
+        if (shown == presence)
+        {
+            invalidate();
+            return;
+        }
+        presence = shown;
+        if (presenceFade != null)
+        {
+            presenceFade.cancel();
+            presenceFade = null;
+        }
+        final float target = shown ? 1f : 0f;
+        if (!animate || AirUi.reducedMotion() || !isAttachedToWindow())
+        {
+            presenceAlpha = target;
+            invalidate();
+            return;
+        }
+        presenceFade = ValueAnimator.ofFloat(presenceAlpha, target);
+        presenceFade.setDuration(AirUi.duration(getContext(), R.integer.kq_dur_tap));
+        presenceFade.addUpdateListener(animation -> {
+            presenceAlpha = (float) animation.getAnimatedValue();
+            invalidate();
+        });
+        presenceFade.start();
+    }
+
+    boolean presenceShown()
+    {
+        return presence;
+    }
+
+    @Override
+    protected void onDetachedFromWindow()
+    {
+        if (presenceFade != null)
+        {
+            presenceFade.cancel();
+            presenceFade = null;
+            presenceAlpha = presence ? 1f : 0f;
+        }
+        super.onDetachedFromWindow();
     }
 
     /** Sets what the tile stands for. A photo, if any, is loaded into {@link #photoView()} afterwards. */
     void bind(final Kind next, final String title, final int tone)
     {
         kind = next;
+        this.tone = tone;
         showPhoto(false);
         final Context context = getContext();
         switch (next)
@@ -150,7 +260,7 @@ final class AirTileView extends FrameLayout
                 icon.setVisibility(View.VISIBLE);
                 icon.setImageResource(R.drawable.kq_ic_bookmark);
                 ImageViewCompat.setImageTintList(icon, android.content.res.ColorStateList.valueOf(
-                        AirUi.color(context, R.color.kq_ink)));
+                        AirUi.color(context, R.color.kq_accent)));
                 break;
             case ADD_PHOTO:
                 initials.setVisibility(View.GONE);
@@ -167,7 +277,7 @@ final class AirTileView extends FrameLayout
                 icon.setVisibility(View.GONE);
                 initials.setVisibility(View.VISIBLE);
                 initials.setText(AirModel.Initials.from(title));
-                initials.setTextColor(AirUi.color(context, R.color.kq_on_ink));
+                initials.setTextColor(AirUi.color(context, R.color.kq_on_accent));
                 break;
             case GROUP:
             case PERSON:
@@ -192,6 +302,7 @@ final class AirTileView extends FrameLayout
      */
     void setLargeInitials(final float maxPx)
     {
+        initialsSet = true;
         TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(initials, Math.max(1, Math.round(maxPx * 0.7f)),
                                                                    Math.max(2, Math.round(maxPx)), 1,
                                                                    TypedValue.COMPLEX_UNIT_PX);
@@ -244,39 +355,78 @@ final class AirTileView extends FrameLayout
         final float inset = hairline / 2f;
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
 
-        if (kind == Kind.GROUP)
-        {
-            final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            canvas.save();
-            canvas.translate(rtl ? -backOffset : backOffset, -backOffset);
-            fill.setColor(AirUi.color(context, R.color.kq_surface));
-            canvas.drawRoundRect(rect, radius, radius, fill);
-            stroke.setPathEffect(null);
-            stroke.setColor(AirUi.color(context, R.color.kq_line_strong));
-            canvas.drawRoundRect(rect, radius, radius, stroke);
-            canvas.restore();
-        }
-
         if (pending())
         {
             return;
         }
-        fill.setColor(AirUi.color(context, kind == Kind.ME ? R.color.kq_ink : R.color.kq_sunken));
+        fill.setColor(ground(context, kind, tone));
         canvas.drawRoundRect(rect, radius, radius, fill);
+    }
+
+    /**
+     * The ground of a tile (redesign v2, the kit's faces): ours in the accent; a person and a group in the soft ground
+     * of their tone, under the initials in that tone; Saved Messages on the selected tint under its accent bookmark;
+     * a tile that stands for no member and the plus of a photo to add on the sunken ground. A photo covers it.
+     */
+    @ColorInt
+    static int ground(final Context context, final Kind kind, final int tone)
+    {
+        switch (kind)
+        {
+            case ME:
+                return AirUi.color(context, R.color.kq_accent);
+            case PERSON:
+            case GROUP:
+                return toneGround(context, tone);
+            case SAVED:
+                return AirUi.color(context, R.color.kq_selected);
+            default:
+                return AirUi.color(context, R.color.kq_sunken);
+        }
+    }
+
+    /** The soft ground of a tone: {@link #TONE_GROUND} of it over the surface of the palette in force. */
+    @ColorInt
+    static int toneGround(final Context context, final int tone)
+    {
+        return ColorUtils.blendARGB(AirUi.color(context, R.color.kq_surface), AirUi.toneColor(context, tone),
+                                    TONE_GROUND);
     }
 
     @Override
     protected void dispatchDraw(final Canvas canvas)
     {
         super.dispatchDraw(canvas);
-        // The border goes over the photo too, so a light photo keeps its edge on a light ground.
-        if (kind == Kind.ME && !photoShown)
-        {
-            return;
-        }
         final Context context = getContext();
-        stroke.setPathEffect(pending() ? dash : null);
-        stroke.setColor(AirUi.color(context, pending() ? R.color.kq_line_strong : R.color.kq_line));
-        canvas.drawRoundRect(rect, radius, radius, stroke);
+        // The kit's faces have no border: only a contact not answered yet keeps its dashed outline, and the plain tile
+        // of an author nobody confirmed its line, so that it stands apart from the ground with neither tone nor initials.
+        if (pending() || kind == Kind.UNCONFIRMED)
+        {
+            stroke.setPathEffect(pending() ? dash : null);
+            stroke.setColor(AirUi.color(context, pending() ? R.color.kq_line_strong : R.color.kq_line));
+            canvas.drawRoundRect(rect, radius, radius, stroke);
+        }
+        if (presenceAlpha > 0f)
+        {
+            drawPresence(canvas, context);
+        }
+    }
+
+    private void drawPresence(final Canvas canvas, final Context context)
+    {
+        final float side = Math.min(getWidth(), getHeight());
+        final float dot = Math.min(presenceDot, side * PRESENCE_PART);
+        final float outer = dot / 2f + presenceRing;
+        final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+        final float cx = rtl ? outer : getWidth() - outer;
+        final float cy = getHeight() - outer;
+        final int alpha = Math.round(255 * presenceAlpha);
+        fill.setColor(presenceGround);
+        fill.setAlpha(Math.round(Color.alpha(presenceGround) * presenceAlpha));
+        canvas.drawCircle(cx, cy, outer, fill);
+        fill.setColor(AirUi.color(context, R.color.kq_live_dot));
+        fill.setAlpha(alpha);
+        canvas.drawCircle(cx, cy, dot / 2f, fill);
+        fill.setAlpha(255);
     }
 }

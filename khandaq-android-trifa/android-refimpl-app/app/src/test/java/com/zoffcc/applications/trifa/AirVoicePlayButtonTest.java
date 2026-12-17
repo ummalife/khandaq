@@ -27,9 +27,10 @@ import static org.junit.Assert.fail;
  * KHANDAQ (0.2.56, QA live 2026-11-14): the owner asked for a play icon as in Telegram instead of the word
  * Listen on a voice note, on every platform. The desktop draws it in AirPlayButton; the phone matches it:
  * a 36dp disc with a triangle (11 by 13, 1.5 past the centre, round corners), two round-ended bars (3.5 by 12, 4
- * apart) while the note plays, not mirrored right to left, and the words as what TalkBack says. KHANDAQ (01.12.2026,
- * #102): the disc is a plate of its bubble and the glyph the bubble's ink, its meta while the note waits. Views cannot
- * be built in a JVM test here, so this reads the resources and the sources, as the other audit tests do.
+ * apart) while the note plays, not mirrored right to left, and the words as what TalkBack says. Redesign v2 (C05
+ * voice): the disc is the whole 48dp target, filled in the accent with the glyph in on-accent, and the glyphs keep
+ * their 36dp box in its middle; a note that waits has the plate of its bubble and its glyph in meta. Views cannot be
+ * built in a JVM test here, so this reads the resources and the sources, as the other audit tests do.
  */
 public class AirVoicePlayButtonTest
 {
@@ -37,7 +38,7 @@ public class AirVoicePlayButtonTest
     private static final String RES = "res/";
     private static final String PLAYER = "java/me/jagar/chatvoiceplayerlibrary/";
     private static final double EPSILON = 1e-9;
-    /** The disc the glyphs are drawn for, as Size::control on the desktop. */
+    /** The box the glyphs are drawn for, as Size::control on the desktop, in the middle of the disc. */
     private static final double DISC = 36.0;
 
     @Test
@@ -63,52 +64,51 @@ public class AirVoicePlayButtonTest
     }
 
     @Test
-    public void the_target_is_a_finger_high_with_the_disc_at_its_start()
+    public void the_disc_is_the_whole_target_with_the_glyph_box_in_its_middle()
     {
         final Element style = style(xml(RES + "values/air_file_styles.xml"), "Widget.KQ.Air.VoiceButton");
-        assertEquals("@dimen/kq_size_target_android", item(style, "android:layout_width"));
-        assertEquals("@dimen/kq_size_target_android", item(style, "android:layout_height"));
+        assertEquals("@dimen/kq_size_voice_play", item(style, "android:layout_width"));
+        assertEquals("@dimen/kq_size_voice_play", item(style, "android:layout_height"));
         assertEquals("@drawable/air_voice_bg_play", item(style, "android:background"));
         assertEquals("center", item(style, "android:scaleType"));
-        assertEquals("?attr/kqBubbleOtherInk", item(style, "android:tint"));
+        assertEquals("?attr/kqOnAccent", item(style, "android:tint"));
 
         final double target = dp(item(style, "android:layout_width"));
         assertTrue(target >= 48.0);
         assertEquals(DISC, dp("@dimen/kq_size_control"), EPSILON);
-        // The padding leaves the glyph a box the size of the disc: at the start (relative padding, so it
-        // follows a right-to-left layout) and in the middle from top to bottom, where the disc is drawn.
-        final double start = dp(item(style, "android:paddingStart"));
-        final double end = dp(item(style, "android:paddingEnd"));
-        final double top = dp(item(style, "android:paddingTop"));
-        final double bottom = dp(item(style, "android:paddingBottom"));
-        assertEquals(0.0, start, EPSILON);
-        assertEquals(DISC, target - start - end, EPSILON);
-        assertEquals(top, bottom, EPSILON);
-        assertEquals(DISC, target - top - bottom, EPSILON);
+        // The padding leaves the glyph a box of 36 in the middle of the disc, the same on every side, so it stays in
+        // the middle in a right-to-left layout too.
+        final double padding = dp(item(style, "android:padding"));
+        assertEquals(DISC, target - 2 * padding, EPSILON);
 
-        // The disc and the focus ring over it.
+        // The disc and the focus ring over it, both the whole target.
         final List<Element> layers = children(xml(RES + "drawable/air_voice_bg_play.xml").getDocumentElement(), "item");
         assertEquals(2, layers.size());
         for (final Element layer : layers)
         {
-            assertEquals("@dimen/kq_size_control", layer.getAttribute("android:width"));
-            assertEquals("@dimen/kq_size_control", layer.getAttribute("android:height"));
-            assertEquals("start|center_vertical", layer.getAttribute("android:gravity"));
+            assertEquals("@dimen/kq_size_voice_play", layer.getAttribute("android:width"));
+            assertEquals("@dimen/kq_size_voice_play", layer.getAttribute("android:height"));
+            assertEquals("center", layer.getAttribute("android:gravity"));
         }
 
-        // The rest of the target is the gap before the wave, about the 10 of the desktop.
-        final Element wave = byId(xml(RES + "layout/voiceplayerview_main_view.xml"), "@+id/containerLinearLayout");
-        assertFalse(wave.hasAttribute("android:layout_marginStart"));
-        assertEquals(12.0, end, EPSILON);
+        // The wave stands 10 after the disc, as the gap of the desktop, on the first line; the length under them.
+        final Document layout = xml(RES + "layout/voiceplayerview_main_view.xml");
+        final Element wave = byId(layout, "@+id/containerLinearLayout");
+        assertEquals("@dimen/kq_space_10", wave.getAttribute("android:layout_marginStart"));
+        assertEquals("@+id/air_voice_top", ((Element) wave.getParentNode()).getAttribute("android:id"));
+        assertEquals("@+id/air_voice_meta",
+                     ((Element) byId(layout, "@+id/txtTime").getParentNode()).getAttribute("android:id"));
+        assertEquals("@+id/air_voice_meta",
+                     ((Element) byId(layout, "@+id/txtSpeed").getParentNode()).getAttribute("android:id"));
     }
 
     @Test
-    public void the_disc_is_a_plate_of_the_bubble_and_the_glyph_its_ink()
+    public void the_disc_is_the_accent_and_a_note_that_waits_the_plate_of_its_bubble()
     {
         final List<Element> layers = children(xml(RES + "drawable/air_voice_bg_play.xml").getDocumentElement(), "item");
-        // The disc alone takes the colours of the bubble, found by its id.
+        // The disc alone takes the colours of the entry, found by its id.
         assertEquals("@id/air_voice_disc", layers.get(0).getAttribute("android:id"));
-        assertEquals("?attr/kqBubbleOtherPlate",
+        assertEquals("?attr/kqAccent",
                      onlyChild(onlyChild(layers.get(0), "shape"), "solid").getAttribute("android:color"));
         // The focus ring under a keyboard, as on the ink buttons, in its own layer, so it keeps its colour.
         final Element focused = onlyChild(onlyChild(layers.get(1), "selector"), "item");
@@ -117,7 +117,7 @@ public class AirVoicePlayButtonTest
         assertEquals("?attr/kqFocus", ring.getAttribute("android:color"));
         assertEquals("@dimen/kq_stroke_focus", ring.getAttribute("android:width"));
 
-        // The speed is words on such a plate.
+        // The speed is words on a plate that shows under a finger alone.
         final List<Element> speed = children(xml(RES + "drawable/air_bg_voice_speed.xml").getDocumentElement(), "item");
         assertEquals(2, speed.size());
         assertEquals("@id/air_voice_disc", speed.get(0).getAttribute("android:id"));
@@ -130,21 +130,26 @@ public class AirVoicePlayButtonTest
             assertEquals("@dimen/kq_space_10", layer.getAttribute("android:bottom"));
         }
 
-        // The plate and the ink of its bubble: pressed and under a pointer its selected fill, waiting its meta.
         final String entry = AntispamOnRequestTest.code(read("java/com/zoffcc/applications/trifa/AirFileEntry.java"))
                                                   .replaceAll("\\s+", "");
-        assertTrue(entry.contains("newint[][]{{android.R.attr.state_pressed},{android.R.attr.state_hovered},{}},"
-                                  + "newint[]{AirUi.color(context,fill.selected),AirUi.color(context,fill.selected),"
-                                  + "plate});"));
-        assertTrue(entry.contains("newColorStateList(newint[][]{{-android.R.attr.state_enabled},{}},newint[]{meta,ink});"));
-        assertTrue(entry.contains("inkVoiceButton(player.findViewById(R.id.imgPlay),plates,glyphs);"));
-        assertTrue(entry.contains("inkVoiceButton(player.findViewById(R.id.imgPause),plates,glyphs);"));
-        assertTrue(entry.contains("inkPlate(speed,plates);"));
-        // The wave: what was heard in ink, the rest and the length in meta.
-        assertTrue(entry.contains("((PlayerVisualizerSeekbar)wave).setColors(ink,meta);"));
+        // The disc: the plate of the bubble while the note waits, lighter pressed and under a pointer, else the accent;
+        // the glyph in meta while it waits, else in on-accent.
+        assertTrue(entry.contains("newint[][]{{-android.R.attr.state_enabled},{android.R.attr.state_pressed},"
+                                  + "{android.R.attr.state_hovered},{}},newint[]{AirUi.color(context,fill.plate),"
+                                  + "pressed,pressed,accent});"));
+        assertTrue(entry.contains("newColorStateList(newint[][]{{-android.R.attr.state_enabled},{}},"
+                                  + "newint[]{meta,onAccent});"));
+        assertTrue(entry.contains("inkVoiceButton(player.findViewById(R.id.imgPlay),discs,glyphs);"));
+        assertTrue(entry.contains("inkVoiceButton(player.findViewById(R.id.imgPause),discs,glyphs);"));
+        // The wave: what was heard in the accent, the rest in the accent at a third; the length in meta; the speed in
+        // the accent.
+        assertTrue(entry.contains("((PlayerVisualizerSeekbar)wave).setColors(accent,"
+                                  + "ColorUtils.setAlphaComponent(accent,VOICE_REST_ALPHA));"));
         assertTrue(entry.contains("length.setTextColor(meta);"));
+        assertTrue(entry.contains("speed.setTextColor(accent);"));
 
-        // A press shows on the plate of each bubble, and the glyph on it, in both themes.
+        // A note that waits shows on the plate of each bubble, and a press of the speed on its selected fill, in both
+        // themes.
         for (final boolean dark : new boolean[]{false, true})
         {
             for (final String bubble : new String[]{"kq_bubble_own", "kq_bubble_other"})
@@ -152,9 +157,8 @@ public class AirVoicePlayButtonTest
                 assertNotEquals(bubble, BubbleTokens.color(bubble + "_plate", dark),
                                 BubbleTokens.color(bubble + "_selected", dark));
                 assertNotEquals(bubble, BubbleTokens.color(bubble + "_plate", dark),
-                                BubbleTokens.color(bubble + "_ink", dark));
-                assertNotEquals(bubble, BubbleTokens.color(bubble + "_meta", dark),
-                                BubbleTokens.color(bubble + "_ink", dark));
+                                BubbleTokens.color(bubble + "_meta", dark));
+                assertNotEquals(bubble, BubbleTokens.color(bubble, dark), BubbleTokens.color(bubble + "_selected", dark));
             }
         }
     }

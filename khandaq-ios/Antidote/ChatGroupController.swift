@@ -148,6 +148,8 @@ class ChatGroupController: PortraitChatController {
     /// KHANDAQ (audit#2 finding 1): fires when a signature proves a row that is already on screen.
     fileprivate var signedHistoryVerdictObserver: NSObjectProtocol?
     fileprivate let ngcVideoOverlay = GroupNgcVideoOverlayView()
+    /// KHANDAQ (redesign v2, C07; W6): the group's live video as the kit's group call, presented over the chat.
+    fileprivate lazy var groupCall = AirGroupCallController(panel: ngcVideoOverlay)
     // KHANDAQ (task 10, power P3): stops while the app is in the background.
     fileprivate var incomingVideoPollTimer: ForegroundTimer?
     fileprivate var incomingVideoActivityObserver: NSObjectProtocol?
@@ -285,7 +287,7 @@ class ChatGroupController: PortraitChatController {
         loadViewWithBackgroundColor(KQColor.surface)
 
         tableView = UITableView()
-        tableView.estimatedRowHeight = 44.0
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person
         // (`chat-ground`, task 16), drawn by the wallpaper under it (task 16, stage 3).
         tableView.separatorStyle = .none
@@ -325,7 +327,6 @@ class ChatGroupController: PortraitChatController {
         // field saying who gets the message now and the length counter.
         chatInputView.useAirStyle()
         view.addSubview(chatInputView)
-        view.addSubview(ngcVideoOverlay)
 
         // KHANDAQ (#93-task): floating "jump to latest" button (mirrors the 1:1 chat).
         scrollDownButton = UIButton(type: .system)
@@ -394,16 +395,6 @@ class ChatGroupController: PortraitChatController {
             $0.leading.trailing.equalTo(view)
             $0.top.equalTo(chatInputView.snp.bottom)
             $0.bottom.equalTo(view)
-        }
-
-        ngcVideoOverlay.snp.makeConstraints {
-            $0.leading.trailing.equalTo(view)
-            if #available(iOS 11.0, *) {
-                $0.top.equalTo(view.safeAreaLayoutGuide.snp.top)
-            } else {
-                $0.top.equalTo(view)
-            }
-            $0.bottom.equalTo(chatInputView.snp.top)
         }
 
         scrollDownButton.snp.makeConstraints {
@@ -533,6 +524,47 @@ class ChatGroupController: PortraitChatController {
             let nextQuality = !self.submanagerGroups.isGroupLiveVideoHighQuality()
             self.submanagerGroups.setGroupLiveVideoHighQuality(nextQuality, for: self.chat)
             self.ngcVideoOverlay.setHighQuality(nextQuality)
+        }
+        // KHANDAQ (redesign v2, C07): the panel's Microphone is the group's live audio; its Stop stops your group
+        // video while it is on, and you stay in the group.
+        ngcVideoOverlay.onMicrophone = { [weak self] in
+            self?.toggleLiveAudio()
+        }
+        // KHANDAQ (redesign v2, C07; W6): Minimise gives the chat back while the video goes on; Speaker moves the
+        // group's sound between the loudspeaker and the receiver.
+        ngcVideoOverlay.onMinimize = { [weak self] in
+            self?.hideGroupCall()
+        }
+        ngcVideoOverlay.onSpeaker = { [weak self] in
+            self?.toggleGroupCallSpeaker()
+        }
+        // KHANDAQ (W6, parity with Android): Flip, our camera to the other side (the engine turns it on its queue).
+        ngcVideoOverlay.onFlip = { [weak self] in
+            self?.submanagerGroups.switchGroupLiveVideoCamera()
+        }
+        // KHANDAQ (W6, parity with Android): Next, the next member who sends video, their name with them.
+        ngcVideoOverlay.onNext = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.submanagerGroups.showNextGroupLiveVideoSender(for: self.chat)
+            self.ngcVideoOverlay.updateRemoteFrame(nil)
+            self.updateNgcVideoStreamInfo()
+        }
+        // KHANDAQ (W6, parity with Android): Camera, ours off while we keep watching, or on again.
+        ngcVideoOverlay.onCamera = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let on = !self.submanagerGroups.isGroupLiveVideoCameraEnabled()
+            self.submanagerGroups.setGroupLiveVideoCameraEnabled(on)
+            self.ngcVideoOverlay.setCamera(on)
+        }
+        ngcVideoOverlay.onStopVideo = { [weak self] in
+            guard let self = self, self.submanagerGroups.isGroupLiveVideoActive() else {
+                return
+            }
+            self.toggleLiveVideo()
         }
 
         // KHANDAQ (redesign stage 3, E13): the members, the files and the settings are in the group dossier,
@@ -709,6 +741,8 @@ class ChatGroupController: PortraitChatController {
         restoreReadingPlaceIfDue(settling: true)
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
         isConversationOnScreen = true
+        // KHANDAQ (redesign v2, MED-29): a voice note started away (the chat's gallery) starts no chain here.
+        playNext?.shown()
         absenceMark.backIfShown()
         inputViewManager?.presentHandedMedia()
         badgeJumps?.isOnScreen = true
@@ -894,7 +928,13 @@ class ChatGroupController: PortraitChatController {
 
         // KHANDAQ (ideas 1): the search jump takes priority over the first-unread jump.
         unreadBand.takeJump()
-        scrollToMessageAndLight(messageId)
+        // KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 7): Show in chat of the chat's gallery
+        // comes this way too, back to a group that may have a search open: it closes, and the whole log shows. A
+        // message the log no longer holds (it went meanwhile) says so, as a quote does.
+        _ = closeMessageSearch()
+        if !scrollToMessageAndLight(messageId) {
+            AirToast.show(String(localized: "chat_reply_target_missing"), in: view, above: groupToastAnchor)
+        }
     }
 
     /// KHANDAQ (#64; task 19 B, the jump buttons and the open at a mark): brings the row that shows `messageId` to the
@@ -941,6 +981,9 @@ class ChatGroupController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    // The animated scroll goes by the estimated heights of the rows it has not laid out yet: far
+                    // off, it lands short of the row. It is put in the middle again, now with the rows measured.
+                    AirLogJump.settle(tableView, on: indexPath)
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)
                     }
@@ -978,6 +1021,7 @@ class ChatGroupController: PortraitChatController {
         // The 2 second video poll calls this: an item is touched only when its state changed.
         if let audio = groupAudioItem {
             let active = submanagerGroups.isGroupLiveAudioActive()
+            ngcVideoOverlay.setLiveAudio(active)
             let tint = active ? KQColor.live : KQColor.ink2
             if audio.tintColor != tint {
                 audio.tintColor = tint
@@ -1119,13 +1163,28 @@ class ChatGroupController: PortraitChatController {
         submanagerGroups.prepareGroupLiveMediaMonitoring(for: chat)
     }
 
+    /// KHANDAQ (redesign v2, C07): the faces of the panel's tiles without a picture, as Android's bind_ngc_faces: the
+    /// group's tile as its header draws it, and yours by your name.
+    private func bindNgcVideoFaces() {
+        let stored = ChatListContent.groupTitle(for: chat)
+        let name = stored.isEmpty ? String(localized: "group_chat_default_title") : stored
+        let group: AirTileView.Style = KhandaqCommunity.isCommunity(chat)
+            ? .community
+            : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier))
+        ngcVideoOverlay.setFaces(group: group,
+                                 own: .me(initials: AirInitials.from(NameDisplay.own(submanagerUser?.userName()))))
+    }
+
     private func updateNgcVideoStreamInfo() {
         guard submanagerGroups.isGroupLiveVideoActive() else {
             ngcVideoOverlay.setStreamInfo(nil)
+            ngcVideoOverlay.setSenders(0)
             return
         }
 
         let streamCount = submanagerGroups.recentIncomingGroupLiveVideoPeerCount(for: chat)
+        // KHANDAQ (redesign v2, C07): nobody sending shows the group's face on the sender's tile, as on Android.
+        ngcVideoOverlay.setSenders(Int(clamping: streamCount))
 
         if streamCount == 0 {
             ngcVideoOverlay.setStreamInfo(String(localized: "group_live_video_streams_empty"))
@@ -1142,10 +1201,17 @@ class ChatGroupController: PortraitChatController {
     }
 
     @objc func toggleLiveVideo() {
+        if submanagerGroups.isGroupLiveVideoActive(), !groupCall.isShown {
+            // KHANDAQ (redesign v2, C07; W6): the video goes on behind the chat; its item brings the call back.
+            showGroupCall()
+            return
+        }
         if submanagerGroups.isGroupLiveVideoActive() {
             submanagerGroups.stopGroupLiveVideo()
             ngcVideoOverlay.clearFrames()
             ngcVideoOverlay.setVisible(false)
+            ngcVideoOverlay.setStarted(nil)
+            hideGroupCall()
             updateGroupInfoBarButton()
             return
         }
@@ -1154,19 +1220,45 @@ class ChatGroupController: PortraitChatController {
             return
         }
 
-        let alert = UIAlertController(
-                title: String(localized: "group_video_join_title"),
-                message: String(localized: "group_video_join_message"),
-                preferredStyle: .alert)
-        alert.addAction(UIAlertAction(
-                title: String(localized: "group_video_join_decline"),
-                style: .cancel))
-        alert.addAction(UIAlertAction(
-                title: String(localized: "group_video_join_confirm"),
-                style: .default) { [weak self] _ in
+        // KHANDAQ (redesign v2, C07; W6): the question as the kit's card from below, in place of the system's alert:
+        // the same words, the same start; Cancel or a swipe leave everything as it was.
+        let card = AirConfirm.card(title: String(localized: "group_video_join_title"),
+                                   message: String(localized: "group_video_join_message"),
+                                   verb: String(localized: "group_video_join_confirm"),
+                                   icon: "video",
+                                   style: .ink) { [weak self] in
             self?.startGroupLiveVideoAfterConfirm()
-        })
-        present(alert, animated: true)
+        }
+        present(card, animated: true)
+    }
+
+    /// KHANDAQ (redesign v2, C07; W6): the call over the chat, the group's name over its tiles.
+    func showGroupCall() {
+        ngcVideoOverlay.setGroupName(groupCallTitle())
+        ngcVideoOverlay.setSpeaker(AirGroupCallSound.isOnSpeaker())
+        guard !groupCall.isShown, presentedViewController == nil else {
+            return
+        }
+        present(groupCall, animated: true)
+    }
+
+    /// The chat again; the video, if it goes on, goes on behind it.
+    func hideGroupCall() {
+        guard groupCall.isShown else {
+            return
+        }
+        groupCall.dismiss(animated: true)
+    }
+
+    private func groupCallTitle() -> String {
+        let stored = ChatListContent.groupTitle(for: chat)
+        return stored.isEmpty ? String(localized: "group_chat_default_title") : stored
+    }
+
+    /// Speaker, as on a call: the group's sound from the loudspeaker, or from the receiver.
+    private func toggleGroupCallSpeaker() {
+        AirGroupCallSound.setOnSpeaker(!AirGroupCallSound.isOnSpeaker())
+        ngcVideoOverlay.setSpeaker(AirGroupCallSound.isOnSpeaker())
     }
 
     private func startGroupLiveVideoAfterConfirm() {
@@ -1196,7 +1288,11 @@ class ChatGroupController: PortraitChatController {
                                                                       self?.ngcVideoOverlay.updateLocalFrame(image)
                                                                   })
                     self.ngcVideoOverlay.setHighQuality(self.submanagerGroups.isGroupLiveVideoHighQuality())
+                    self.bindNgcVideoFaces()
                     self.ngcVideoOverlay.setVisible(true)
+                    self.ngcVideoOverlay.setStarted(Date())
+                    self.ngcVideoOverlay.setCamera(self.submanagerGroups.isGroupLiveVideoCameraEnabled())
+                    self.showGroupCall()
                     self.ngcVideoOverlay.updateRemoteFrame(nil)
                     self.refreshIncomingVideoUI()
                     self.updateGroupInfoBarButton()
@@ -1300,6 +1396,7 @@ class ChatGroupController: PortraitChatController {
         submanagerGroups.stopGroupLiveVideo()
         ngcVideoOverlay.clearFrames()
         ngcVideoOverlay.setVisible(false)
+        ngcVideoOverlay.setStarted(nil)
         saveEnteredText()
         replyController.savePending(forChatId: chat.uniqueIdentifier)
         // KHANDAQ (29.11.2026, the way back from a quote): leaving the chat ends the way back.

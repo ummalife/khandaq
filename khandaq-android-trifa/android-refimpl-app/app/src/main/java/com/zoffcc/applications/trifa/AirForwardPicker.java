@@ -290,8 +290,10 @@ final class AirForwardPicker
         final Resources res = themed.getResources();
         sheet.withKeyboard();
 
-        final EditText search = searchField(themed);
-        sheet.add(search, R.dimen.kq_space_12);
+        // KHANDAQ (redesign v2, C03 forward): the kit's search field; the search over the names is as before.
+        final AirQueryField query = AirQueryField.inflate(themed, R.string.air_forward_search);
+        final EditText search = query.input;
+        sheet.add(query.root, R.dimen.kq_space_12);
         final TextView none = AirScreenKit.note(themed, themed.getString(R.string.air_forward_none));
         none.setVisibility(View.GONE);
         sheet.add(none, R.dimen.kq_space_12);
@@ -437,8 +439,10 @@ final class AirForwardPicker
         final Context themed = sheet.context;
         sheet.withKeyboard();
 
-        final EditText search = searchField(themed);
-        sheet.add(search, R.dimen.kq_space_12);
+        // KHANDAQ (redesign v2, C03 forward): the kit's search field; the search over the names is as before.
+        final AirQueryField query = AirQueryField.inflate(themed, R.string.air_forward_search);
+        final EditText search = query.input;
+        sheet.add(query.root, R.dimen.kq_space_12);
         final TextView none = AirScreenKit.note(themed, themed.getString(R.string.air_forward_none));
         none.setVisibility(View.GONE);
         sheet.add(none, R.dimen.kq_space_12);
@@ -736,29 +740,20 @@ final class AirForwardPicker
         counter.setVisibility(View.VISIBLE);
     }
 
-    private static EditText searchField(final Context themed)
-    {
-        final Resources res = themed.getResources();
-        final EditText search = new EditText(themed);
-        search.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_FILTER);
-        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        search.setSingleLine(true);
-        TextViewCompat.setTextAppearance(search, R.style.TextAppearance_KQ_Body);
-        search.setTextColor(AirUi.color(themed, R.color.kq_ink));
-        search.setHintTextColor(AirUi.color(themed, R.color.kq_ink_3));
-        search.setHint(R.string.air_forward_search);
-        search.setBackgroundResource(R.drawable.air_bg_field);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        final int top = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        search.setPaddingRelative(side, top, side, top);
-        search.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_field));
-        search.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        return search;
-    }
-
+    /** The comment of a forward: the design's field, up to five lines. */
     private static EditText commentField(final Context themed)
     {
-        final EditText comment = searchField(themed);
+        final Resources res = themed.getResources();
+        final EditText comment = new EditText(themed);
+        TextViewCompat.setTextAppearance(comment, R.style.TextAppearance_KQ_Body);
+        comment.setTextColor(AirUi.color(themed, R.color.kq_ink));
+        comment.setHintTextColor(AirUi.color(themed, R.color.kq_ink_3));
+        comment.setBackgroundResource(R.drawable.air_bg_field);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        final int top = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        comment.setPaddingRelative(side, top, side, top);
+        comment.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_field));
+        comment.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         comment.setSingleLine(false);
         comment.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
                              | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -775,6 +770,8 @@ final class AirForwardPicker
         list.setLayoutManager(new LinearLayoutManager(themed));
         list.setAdapter(rows);
         list.setItemAnimator(null);
+        // KHANDAQ (redesign v2, C03 forward): the kit's rule between two rows.
+        list.addItemDecoration(new AirRowHairline(themed));
         return list;
     }
 
@@ -846,7 +843,8 @@ final class AirForwardPicker
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackgroundResource(R.drawable.air_bg_row);
-            final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
+            // KHANDAQ (redesign v2, C03 forward): the kit's row, 10 over and under, its tile 40 (the kit's av 40).
+            final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
             final int side = res.getDimensionPixelSize(R.dimen.kq_space_4);
             row.setPaddingRelative(side, vertical, side, vertical);
             row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_row_desk));
@@ -854,14 +852,14 @@ final class AirForwardPicker
             row.setFocusable(true);
 
             final AirTileView tile = new AirTileView(context);
-            final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+            final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_tile_header);
             row.addView(tile, new LinearLayout.LayoutParams(tileSide, tileSide));
 
             final LinearLayout words = new LinearLayout(context);
             words.setOrientation(LinearLayout.VERTICAL);
             final LinearLayout.LayoutParams wordsParams = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            wordsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+            wordsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));
             wordsParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_space_8));
             row.addView(words, wordsParams);
             final TextView name = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);

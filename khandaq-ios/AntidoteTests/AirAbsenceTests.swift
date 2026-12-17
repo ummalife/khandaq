@@ -499,7 +499,9 @@ final class AirAbsenceTests: XCTestCase {
         try tapTheTitle(of: screen)
         settle(for: 0.6)
         try comeInto(world, "Came")
-        try tapTheTitle(of: screen)
+        // KHANDAQ (redesign v2, C08 `contact`, d084fe695): the contact profile is a page that takes the chat's bar
+        // while it stands; it closes by its own way back (air.chat.dossier.close), the title being the chat's again.
+        try closeTheContactPage(of: screen)
         settle(for: 0.8)
         XCTAssertEqual(try lineOnScreen(in: try log(of: screen),
                                         words: { screen.messageEntry(atDisplayIndex: $0).message }),
@@ -918,6 +920,15 @@ final class AirAbsenceTests: XCTestCase {
         let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?
             .compactMap { $0.customView as? ChatPrivateTitleView }.first)
         title.sendActions(for: .touchUpInside)
+    }
+
+    /// The way back of the contact profile, in the bar the page took from the chat.
+    private func closeTheContactPage(of screen: ChatPrivateController) throws {
+        let back = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?
+            .first { $0.accessibilityIdentifier == "air.chat.dossier.close" }, "the contact profile is not open")
+        _ = (back.target as? NSObject)?.perform(try XCTUnwrap(back.action))
+        XCTAssertTrue(screen.navigationItem.leftBarButtonItems?.contains { $0.customView is ChatPrivateTitleView } ?? false,
+                      "the chat did not get its bar back")
     }
 
     /// The words of the entry under "Unread messages" on the screen, nil with none there.

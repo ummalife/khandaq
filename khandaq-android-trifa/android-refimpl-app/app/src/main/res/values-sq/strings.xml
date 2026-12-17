@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Të dërgohen videoja dhe zëri juaj te të gjithë në këtë grup?</string>
     <string name="group_video_join_confirm">Po, nis videon</string>
     <string name="group_video_join_failed">Videoja në grup nuk mund të nisej</string>
-    <string name="group_video_join_decline">Jo</string>
     <string name="call_start_failed">Thirrja nuk mund të nisej.</string>
     <string name="call_log_failed">Thirrja dështoi</string>
     <string name="add_group_activity_add">Krijo grup</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Raporto</string>
     <string name="delete_for_me">Fshi për mua</string>
     <string name="delete_for_everyone">Fshi për të gjithë</string>
+    <string name="air_delete_message_question">Të fshihet ky mesazh?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Të fshihet %1$d mesazh?</item>
+        <item quantity="other">Të fshihen %1$d mesazhe?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Aplikacioni i email-it nuk mund të nisej</string>
     <string name="MainActivity_no_email_app_found">Nuk u gjet asnjë aplikacion email-i</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Dërgo mesazhin zanor</string>
     <string name="voice_recording_pause">Pauzo regjistrimin</string>
     <string name="voice_recording_resume">Vazhdo regjistrimin</string>
+    <string name="voice_recording_lock">Kyç</string>
     <string name="voice_recording_too_short">Shumë i shkurtër. Mbajeni më gjatë, ose rrëshqitni lart për të regjistruar pa duar.</string>
     <string name="message_list_open_friend_profile">Hap profilin e kontaktit</string>
     <string name="group_open_group_info">Hap informacionin e grupit</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Skedar</string>
-    <string name="attach_option_title">Bashkëngjit</string>
     <string name="attach_option_gallery">Galeria</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

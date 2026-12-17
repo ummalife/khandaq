@@ -13,7 +13,10 @@ protocol CallIncomingControllerDelegate: class {
 
 /// An incoming call (redesign stage 3, E9): it comes down from the top like a shade, the person and the
 /// link first, Decline, Answer and Answer with video at the bottom. Once answered the whole screen
-/// gives way to the call (CallCoordinator puts CallActiveController in its place).
+/// gives way to the call (CallCoordinator puts CallActiveController in its place). KHANDAQ (redesign v2,
+/// C07): the person's tile, the name, the state and the link in the middle, as on a call without video;
+/// Decline, With video and Answer at 64 pt, With video a neutral control, so the camera is never turned
+/// on by a careless tap on the green.
 class CallIncomingController: CallBaseController {
     weak var delegate: CallIncomingControllerDelegate?
 
@@ -28,6 +31,7 @@ class CallIncomingController: CallBaseController {
 
         createViews()
         installConstraints()
+        centresHead = true
 
         setInfo(String(localized: "air_call_incoming"), isTimer: false)
     }
@@ -103,10 +107,9 @@ private extension CallIncomingController {
     func installConstraints() {
         controls.snp.makeConstraints {
             $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x32)
-            // KHANDAQ (calls stage, 26.11): the head lost the 16 pt it kept under the link line; the
-            // controls keep the same room under it.
-            $0.top.greaterThanOrEqualTo(topContainer.snp.bottom).offset(KQSpace.x40)
             $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x32)
         }
+        // C07: the head in the middle between the top bar and the controls, 16 clear of them at least.
+        pinHeadArea(above: controls.snp.top)
     }
 }

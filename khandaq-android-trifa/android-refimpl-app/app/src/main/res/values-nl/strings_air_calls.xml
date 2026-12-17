@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">uit</string>
     <string name="air_call_flip">Omdraaien</string>
     <string name="air_call_flip_camera">Camera omdraaien</string>
+    <string name="air_call_minimize">Minimaliseren</string>
+    <string name="air_call_in_call">In gesprek</string>
+    <string name="air_call_return">Terug</string>
+    <string name="air_call_duration">Duur %1$s</string>
+    <string name="air_call_back_to_chat">Terug naar de chat</string>
     <string name="air_call_camera">Camera</string>
     <string name="air_call_camera_on">aan</string>
     <string name="air_call_camera_off">uit</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Directe verbinding</string>
     <string name="air_call_line_relay">Via een relay</string>
     <string name="air_call_line_none">Nu geen verbinding</string>
+    <string name="air_call_outgoing">Uitgaande oproep</string>
+    <string name="air_calls_empty">Nog geen oproepen</string>
+    <string name="air_call_new">Nieuwe oproep</string>
+    <string name="air_group_video_stop_name">Groepsvideo stoppen</string>
+    <string name="air_group_video_next">Volgende video</string>
+    <string name="air_group_video_quality">Videokwaliteit</string>
+    <string name="air_group_video_quality_high">hoog</string>
+    <string name="air_group_video_quality_low">laag</string>
+    <string name="air_conference_volume">Volume</string>
 </resources>

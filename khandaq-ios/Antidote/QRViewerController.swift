@@ -32,8 +32,21 @@ final class AirMainScreenBrightness: AirScreenBrightness {
 /// at full brightness while the code is shown; the earlier brightness comes back when it closes and while the app is
 /// in the background, and full brightness again when the app comes back with the code still shown. Used by My profile,
 /// the contact's and the group's dossiers.
+///
+/// KHANDAQ (redesign v2, C10 qr): the kit's page of a code: the code on its white card at the top, the heading under it
+/// as the title and the line under that. Your own code (`own`) also carries what My profile does with it: the ID card
+/// in groups of four, Copy ID and Copy link side by side with their toasts, and Share profile at the bottom; the code
+/// there is at most qr-page.
 class QRViewerController: UIViewController {
+    /// Your own code's ID and link, for the actions of My profile under it.
+    struct Own {
+        let address: String
+        let link: String
+    }
+
     weak var delegate: QRViewerControllerDelegate?
+    /// The pasteboard; the tests give their own.
+    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
 
     fileprivate let theme: Theme
     fileprivate let text: String
@@ -48,17 +61,21 @@ class QRViewerController: UIViewController {
     fileprivate var observers: [NSObjectProtocol] = []
 
     fileprivate let scroll = UIScrollView()
-    fileprivate let headingLabel = AirKit.label(.heading, color: KQColor.ink, lines: 0)
-    fileprivate let subtitleLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    fileprivate var hero: AirHeroView!
     let codeView = AirQRView()
+    fileprivate let own: Own?
+    fileprivate let actionRow = UIStackView()
+    fileprivate let foot = UIView()
+    private(set) var shareButton: AirButton?
 
     init(theme: Theme, text: String, heading: String? = nil, subtitle: String? = nil, screenTitle: String? = nil,
-         brightness: AirScreenBrightness = AirMainScreenBrightness()) {
+         own: Own? = nil, brightness: AirScreenBrightness = AirMainScreenBrightness()) {
         self.theme = theme
         self.text = text
         self.heading = heading
         self.subtitle = subtitle
         self.screenTitle = screenTitle
+        self.own = own
         self.screenBrightness = brightness
 
         super.init(nibName: nil, bundle: nil)
@@ -110,12 +127,23 @@ class QRViewerController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let room = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right - 2 * KQSpace.x24
+        var room = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right - 2 * KQSpace.x24
+        if own != nil {
+            // The kit's code on its own page (qr-page): room for the ID and the actions under it on a phone; a
+            // whole-module side all the same.
+            room = min(room, KQSize.qrPage)
+        }
         let side = AirQRView.fullSide(modules: codeView.moduleCount, room: room, max: KQSize.qrMax,
                                       least: KQSize.qrCompact, scale: view.contentScaleFactor)
         if codeView.side != side {
             codeView.side = side
         }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        // Copy ID and Copy link one above the other at the accessibility text sizes.
+        actionRow.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
     }
 }
 
@@ -127,6 +155,33 @@ extension QRViewerController {
             return
         }
         delegate.qrViewerControllerDidFinishPresenting()
+    }
+
+    @objc func copyIdTapped() {
+        guard let own = own else {
+            return
+        }
+        copyText(own.address)
+        AirToast.show(String(localized: "air_you_copied"), in: view, above: foot)
+    }
+
+    @objc func copyLinkTapped() {
+        guard let own = own else {
+            return
+        }
+        copyText(own.link)
+        AirToast.show(String(localized: "air_you_link_copied"), in: view, above: foot)
+    }
+
+    /// Share profile, as My profile shares it.
+    @objc func shareTapped() {
+        guard let own = own, let button = shareButton else {
+            return
+        }
+        let share = UIActivityViewController(activityItems: [String(localized: "link_share_text_format", own.link)], applicationActivities: nil)
+        share.popoverPresentationController?.sourceView = button
+        share.popoverPresentationController?.sourceRect = button.bounds
+        present(share, animated: true, completion: nil)
     }
 
     /// Full brightness, the earlier one kept to give back.
@@ -158,33 +213,82 @@ private extension QRViewerController {
     }
 
     func createViews() {
-        // KHANDAQ design (Figma): "MyID вашего аккаунта" heading + subtitle above the QR.
-        headingLabel.text = heading ?? String(localized: "qr_my_id_heading")
-        headingLabel.textAlignment = .center
-        subtitleLabel.text = subtitle ?? String(localized: "qr_my_id_subtitle")
-        subtitleLabel.textAlignment = .center
+        // KHANDAQ design (Figma): the heading of your ID and the line under it, with the QR.
         // KHANDAQ (task 16, stage 5): a code with no heading or no line under it (an appearance's, titled by its screen)
         // leaves none.
-        headingLabel.isHidden = headingLabel.text?.isEmpty ?? true
-        subtitleLabel.isHidden = subtitleLabel.text?.isEmpty ?? true
+        // KHANDAQ (redesign v2, C10 qr): the kit's hero, the code at its top, the heading as its title.
+        let headingText = heading ?? String(localized: "qr_my_id_heading")
+        let subtitleText = subtitle ?? String(localized: "qr_my_id_subtitle")
 
         // The code stays black on white in both themes so it always scans (AirQRView).
         codeView.text = text
         codeView.setContentHuggingPriority(UILayoutPriority(999), for: .horizontal)
         codeView.setContentHuggingPriority(UILayoutPriority(999), for: .vertical)
-        let codeRow = AirYouCentered(codeView)
+        let hero = AirHeroView(top: codeView, title: headingText, message: subtitleText)
+        hero.titleLabel.accessibilityIdentifier = "air.qr.heading"
+        hero.messageLabel.accessibilityIdentifier = "air.qr.line"
+        self.hero = hero
 
-        let column = AirKit.column([headingLabel, subtitleLabel, codeRow], spacing: KQSpace.x8)
-        column.setCustomSpacing(KQSpace.x24, after: subtitleLabel.isHidden ? headingLabel : subtitleLabel)
+        let column = AirKit.column([hero], spacing: KQSpace.x14)
         view.addSubview(scroll)
         scroll.addSubview(column)
+        if let own = own {
+            let card = AirIdCard(title: String(localized: "my_tox_id"), key: own.address)
+            card.accessibilityIdentifier = "air.qr.id"
+            column.addArrangedSubview(card)
+
+            let copyId = AirButton(style: .normal, title: String(localized: "air_you_copy"), icon: "copy")
+            copyId.accessibilityIdentifier = "air.qr.copyId"
+            copyId.addTarget(self, action: #selector(copyIdTapped), for: .touchUpInside)
+            let copyLink = AirButton(style: .normal, title: String(localized: "air_you_copy_link"), icon: "link")
+            copyLink.accessibilityIdentifier = "air.qr.copyLink"
+            copyLink.addTarget(self, action: #selector(copyLinkTapped), for: .touchUpInside)
+            for button in [copyId, copyLink] {
+                actionRow.addArrangedSubview(button)
+                button.snp.makeConstraints {
+                    $0.height.greaterThanOrEqualTo(AirButton.height)
+                }
+            }
+            actionRow.distribution = .fillEqually
+            actionRow.spacing = KQSpace.x10
+            actionRow.axis = traitCollection.preferredContentSizeCategory.isAccessibilityCategory ? .vertical : .horizontal
+            column.addArrangedSubview(actionRow)
+
+            // Share profile at the bottom of the screen, on the bar of the screen's foot (.screen-foot).
+            let share = AirButton(style: .ink, title: String(localized: "air_you_share"), icon: "share")
+            share.accessibilityIdentifier = "air.qr.share"
+            share.addTarget(self, action: #selector(shareTapped), for: .touchUpInside)
+            shareButton = share
+            foot.backgroundColor = KQColor.surface
+            foot.addSubview(share)
+            view.addSubview(foot)
+            share.snp.makeConstraints {
+                $0.top.equalToSuperview().offset(KQSpace.x10)
+                $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+                $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+                $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x10)
+                // The kit's height; taller only for its words at the largest text sizes, never stretched by the page.
+                $0.height.equalTo(AirButton.height).priority(UILayoutPriority(749))
+                $0.height.greaterThanOrEqualTo(AirButton.height)
+            }
+            foot.snp.makeConstraints {
+                $0.leading.trailing.bottom.equalToSuperview()
+            }
+        }
         scroll.snp.makeConstraints {
-            $0.edges.equalToSuperview()
+            $0.top.leading.trailing.equalToSuperview()
+            if own != nil {
+                $0.bottom.equalTo(foot.snp.top)
+            }
+            else {
+                $0.bottom.equalToSuperview()
+            }
         }
         column.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x24)
-            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x24)
-            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x24)
+            $0.top.equalToSuperview()
+            $0.bottom.equalToSuperview().inset(KQSpace.x24)
+            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(own == nil ? KQSpace.x24 : KQSpace.x16)
+            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(own == nil ? -KQSpace.x24 : -KQSpace.x16)
         }
         scroll.contentLayoutGuide.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor).isActive = true
     }

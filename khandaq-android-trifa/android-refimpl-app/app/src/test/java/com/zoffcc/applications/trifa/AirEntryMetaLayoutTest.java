@@ -281,6 +281,54 @@ public class AirEntryMetaLayoutTest
         return width + Math.max(0, pieces - 1) * GAP_IN_META;
     }
 
+    private static final int FILE_GLYPH = 40;
+    private static final int FILE_GAP = 10;
+
+    /**
+     * A file's head as chat_file_attachment_row has it: its glyph, then its name over its size line, both as wide as
+     * the head leaves them; {@code line} gets the size line.
+     */
+    private LinearLayout fileHead(final String name, final String size, final TextView[] line)
+    {
+        final LinearLayout head = new LinearLayout(context);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.addView(new View(context), new LinearLayout.LayoutParams(FILE_GLYPH, FILE_GLYPH));
+        final LinearLayout words = new LinearLayout(context);
+        words.setOrientation(LinearLayout.VERTICAL);
+        words.addView(words(name, BODY_PX), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        line[0] = words(size, CAPTION_PX);
+        words.addView(line[0], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+        final LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        fill.setMarginStart(FILE_GAP);
+        head.addView(words, fill);
+        return head;
+    }
+
+    /** The left of {@code view} in {@code frame}'s coordinates. */
+    private static int leftIn(final View frame, final View view)
+    {
+        int left = 0;
+        for (View at = view; at != frame; at = (View) at.getParent())
+        {
+            left += at.getLeft();
+        }
+        return left;
+    }
+
+    /** The baseline of the last line of {@code text} in {@code frame}'s coordinates. */
+    private static int lastBaselineIn(final View frame, final TextView text)
+    {
+        int top = 0;
+        for (View at = text; at != frame; at = (View) at.getParent())
+        {
+            top += at.getTop();
+        }
+        final Layout layout = text.getLayout();
+        return top + text.getTotalPaddingTop() + layout.getLineBaseline(layout.getLineCount() - 1);
+    }
+
     /** A line of "x" as wide as the body leaves when the meta must not fit beside it. */
     private String fullLine()
     {
@@ -739,6 +787,84 @@ public class AirEntryMetaLayoutTest
     }
 
     @Test
+    public void a_file_s_meta_ends_the_line_it_names_by_the_rule_of_the_text()
+    {
+        final TextView[] size = new TextView[1];
+        final LinearLayout head = fileHead("report.pdf", "PDF \u00b7 49 KB", size);
+        final Entry e = entry(head, false, false, true);
+        e.frame.setMetaAnchor(size[0]);
+        layOut(e);
+        assertTrue(e.frame.isMetaOnAnchor());
+        assertFalse(e.frame.isMetaOnOwnLine());
+        // On the size line's baseline at its end edge; the head keeps the whole width and the meta adds no height.
+        assertEquals(lastBaselineIn(e.frame, size[0]), timeBaseline(e));
+        assertEquals(WIDTH, e.mark.getRight());
+        assertEquals(WIDTH, head.getWidth());
+        assertEquals(head.getHeight(), e.frame.getHeight());
+        assertTrue(leftIn(e.frame, size[0]) + size[0].getLayout().getLineRight(0) + GAP_TO_TEXT <= e.time.getLeft());
+
+        // Mirrored in a right-to-left screen: at the line's left edge.
+        final TextView[] arabic = new TextView[1];
+        final LinearLayout other = fileHead("\u062a\u0642\u0631\u064a\u0631.pdf",
+                                            "\u0645\u0644\u0641 \u00b7 \u0664\u0669 \u0643.\u0628.", arabic);
+        final Entry rtl = entry(other, true, false, true);
+        rtl.frame.setMetaAnchor(arabic[0]);
+        layOut(rtl);
+        assertTrue(rtl.frame.isMetaOnAnchor());
+        assertEquals(0, rtl.mark.getLeft());
+        assertEquals(lastBaselineIn(rtl.frame, arabic[0]), timeBaseline(rtl));
+    }
+
+    @Test
+    public void a_file_s_bubble_grows_for_the_meta_of_its_line_and_takes_the_old_place_when_it_may_not()
+    {
+        // The size line is the widest of the head: the bubble grows by the gap and the meta.
+        final TextView[] size = new TextView[1];
+        final LinearLayout head = fileHead("a.pdf", "PDF \u00b7 49 KB", size);
+        final Entry e = entry(head, false, false, true);
+        e.frame.setMetaAnchor(size[0]);
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnAnchor());
+        final int line = (int) Math.ceil(size[0].getLayout().getLineWidth(0));
+        assertEquals(FILE_GLYPH + FILE_GAP + line + GAP_TO_TEXT + metaWidth(e), e.frame.getWidth());
+        assertEquals(e.frame.getWidth(), e.mark.getRight());
+
+        // A name wider than the line and the meta: no growth.
+        final TextView[] small = new TextView[1];
+        final LinearLayout named = fileHead("a rather long name of a file.pdf", "PDF \u00b7 1 KB", small);
+        final Entry wide = entry(named, false, false, true);
+        wide.frame.setMetaAnchor(small[0]);
+        layOutInBubble(wide, WIDTH);
+        assertTrue(wide.frame.isMetaOnAnchor());
+        final LinearLayout alone = fileHead("a rather long name of a file.pdf", "PDF \u00b7 1 KB", new TextView[1]);
+        alone.measure(View.MeasureSpec.makeMeasureSpec(WIDTH, View.MeasureSpec.AT_MOST),
+                      View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        assertTrue(alone.getMeasuredWidth() < WIDTH);
+        assertEquals(alone.getMeasuredWidth(), wide.frame.getWidth());
+
+        // The widest bubble has no room for them: the meta under the body, as without the line.
+        final TextView[] tight = new TextView[1];
+        final LinearLayout narrow = fileHead("a.pdf", "PDF \u00b7 49 KB", tight);
+        final Entry under = entry(narrow, false, false, true);
+        under.frame.setMetaAnchor(tight[0]);
+        layOutInBubble(under, FILE_GLYPH + FILE_GAP + line + GAP_TO_TEXT + metaWidth(e) - 1);
+        assertFalse(under.frame.isMetaOnAnchor());
+        assertTrue(under.frame.isMetaOnOwnLine());
+        assertEquals(narrow.getBottom(), metaTop(under));
+
+        // A line that is not shown: beside the body, level with its bottom, as without one.
+        final TextView[] gone = new TextView[1];
+        final LinearLayout hidden = fileHead("report.pdf", "PDF \u00b7 49 KB", gone);
+        gone[0].setVisibility(View.GONE);
+        final Entry beside = entry(hidden, false, false, true);
+        beside.frame.setMetaAnchor(gone[0]);
+        layOut(beside);
+        assertFalse(beside.frame.isMetaOnAnchor());
+        assertTrue(hidden.getRight() <= beside.time.getLeft() - GAP_TO_TEXT);
+        assertEquals(hidden.getBottom(), metaBottom(beside));
+    }
+
+    @Test
     public void a_voice_note_takes_the_widest_bubble_up_to_240_and_leaves_the_meta_its_room()
     {
         final View player = new View(context);
@@ -895,12 +1021,13 @@ public class AirEntryMetaLayoutTest
 
     /**
      * KHANDAQ (inbox #228): under a photo or a video the time and the mark end the line of its action (Save to phone,
-     * Cancel), on the baseline of its words, 12 from the end edge; the bar and the state keep the whole width and the
-     * block keeps its height. An action that leaves no room for them puts them on the line under it.
+     * Cancel), on the baseline of its words, at the side under a picture; the bar and the state keep the whole width
+     * and the block keeps its height. An action that leaves no room for them puts them on the line under it.
      */
     @Test
     public void under_a_picture_the_meta_ends_the_line_of_the_files_action()
     {
+        final int side = AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP;
         for (final boolean rtl : new boolean[]{false, true})
         {
             final View picture = new View(context);
@@ -918,8 +1045,8 @@ public class AirEntryMetaLayoutTest
             assertFalse(e.frame.isMetaOnOwnLine());
             assertEquals(body.getTop() + row.getTop() + actions.getTop() + word.getTop() + word.getBaseline(),
                          timeBaseline(e));
-            assertEquals(rtl ? 12 : WIDTH - 12, rtl ? e.mark.getLeft() : e.mark.getRight());
-            assertEquals("the bar keeps the width under the picture", WIDTH - 2 * 12, row.getChildAt(0).getWidth());
+            assertEquals(rtl ? side : WIDTH - side, rtl ? e.mark.getLeft() : e.mark.getRight());
+            assertEquals("the bar keeps the width under the picture", WIDTH - 2 * side, row.getChildAt(0).getWidth());
             assertEquals(body.getBottom() + AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP, e.frame.getHeight());
 
             // Words that leave no room for the meta: it takes the line under them, at the same edge.
@@ -928,7 +1055,7 @@ public class AirEntryMetaLayoutTest
             assertFalse(e.frame.isMetaOnRowActions());
             assertTrue(e.frame.isMetaOnOwnLine());
             assertEquals(body.getBottom(), metaTop(e));
-            assertEquals(rtl ? 12 : WIDTH - 12, rtl ? e.mark.getLeft() : e.mark.getRight());
+            assertEquals(rtl ? side : WIDTH - side, rtl ? e.mark.getLeft() : e.mark.getRight());
         }
     }
 
@@ -1041,6 +1168,178 @@ public class AirEntryMetaLayoutTest
         final Entry e = entry(text, false, false, false);
         assertEquals(WIDTH, e.time.getRight());
         assertEquals(0, e.mark.getWidth());
+    }
+
+    // ---- reactions inside the bubble (redesign v2, C03; design/DESIGN.md, Reactions) ----
+
+    /** A reaction chip of a size of its own, as tall as the kit's pill. */
+    private static final class Pill extends View
+    {
+        private final int width;
+
+        Pill(final Context context, final int width)
+        {
+            super(context);
+            this.width = width;
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(CHIP_HEIGHT, heightMeasureSpec));
+        }
+    }
+
+    private static final int CHIP_HEIGHT = 24;
+
+    /**
+     * As a row holds them: the frame in the bubble, the reactions under it in the same body, which the meta adopts;
+     * then laid out again.
+     */
+    private AirReactionsLayout reactions(final Entry e, final int... widths)
+    {
+        final LinearLayout home = new LinearLayout(context);
+        home.setOrientation(LinearLayout.VERTICAL);
+        home.addView(e.frame, wrap());
+        // The gap between chips is a token: read through the tokens' context.
+        final AirReactionsLayout chips = new AirReactionsLayout(BubbleTokens.context(context, 1f));
+        chips.setId(R.id.reactions_row);
+        for (final int width : widths)
+        {
+            chips.addView(new Pill(chips.getContext(), width));
+        }
+        home.addView(chips, wrap());
+        e.frame.adoptReactions(chips);
+        layOut(e);
+        return chips;
+    }
+
+    private static int centre(final View view)
+    {
+        return view.getTop() + view.getHeight() / 2;
+    }
+
+    @Test
+    public void reactions_stand_inside_the_bubble_before_the_edited_word_the_time_and_the_mark()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, true, true);
+        final AirReactionsLayout chips = reactions(e, 30, 30);
+        assertSame(e.frame, chips.getParent());
+        assertTrue(chips.inside());
+        assertTrue(e.frame.isMetaOnLastLine());
+        // [chips][edited][time][mark] from the start of the meta to the end edge, 4 apart.
+        assertEquals(WIDTH, e.mark.getRight());
+        assertEquals(e.mark.getLeft() - GAP_IN_META, e.time.getRight());
+        assertEquals(e.time.getLeft() - GAP_IN_META, e.edited.getRight());
+        assertEquals(e.edited.getLeft() - GAP_IN_META, chips.getRight());
+        assertEquals(30 + 4 + 30, chips.getWidth());
+        // On the last line of the text, centred on the line of the time, 8 or more after the words.
+        assertEquals(lastBaseline(text), timeBaseline(e));
+        assertTrue(Math.abs(centre(chips) - centre(e.time)) <= 1);
+        assertTrue(text.getRight() + GAP_TO_TEXT <= chips.getLeft());
+        // The bubble grows for them: no taller than the text and the chips' line.
+        assertTrue(e.frame.getHeight() <= Math.max(text.getBottom(), chips.getBottom()));
+    }
+
+    @Test
+    public void a_bubble_is_as_wide_as_its_line_and_the_meta_with_its_reactions()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        final AirReactionsLayout chips = reactions(e, 30);
+        layOutInBubble(e, WIDTH);
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals((int) Math.ceil(text.getLayout().getLineMax(0)) + GAP_TO_TEXT + 30 + GAP_IN_META + metaWidth(e),
+                     e.frame.getWidth());
+        assertEquals(e.time.getLeft() - GAP_IN_META, chips.getRight());
+    }
+
+    @Test
+    public void reactions_that_leave_the_last_line_no_room_put_the_meta_on_a_line_of_its_own()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        final AirReactionsLayout chips = reactions(e, 140, 140);
+        // Without them the meta would stand on the line; with them the line has no room.
+        final int line = (int) Math.ceil(text.getLayout().getLineMax(0));
+        assertTrue(line + GAP_TO_TEXT + metaWidth(e) <= WIDTH);
+        assertTrue(line + GAP_TO_TEXT + chips.getWidth() + GAP_IN_META + metaWidth(e) > WIDTH);
+        assertFalse(e.frame.isMetaOnLastLine());
+        assertTrue(e.frame.isMetaOnOwnLine());
+        // On one line under the text, at the end edge, the chips before the time.
+        assertTrue(chips.getTop() >= text.getBottom());
+        assertEquals(WIDTH, e.mark.getRight());
+        assertEquals(e.time.getLeft() - GAP_IN_META, chips.getRight());
+        assertEquals(CHIP_HEIGHT, chips.getHeight());
+        assertTrue(Math.abs(centre(chips) - centre(e.time)) <= 1);
+        assertEquals(chips.getBottom(), e.frame.getHeight());
+    }
+
+    @Test
+    public void reactions_wider_than_the_bubble_wrap_over_the_line_of_the_time_never_into_the_text()
+    {
+        final TextView text = text("Salam");
+        final Entry e = entry(text, false, false, true);
+        final AirReactionsLayout chips = reactions(e, 200, 200);
+        assertTrue(e.frame.isMetaOnOwnLine());
+        // Two lines of chips in what the time and the mark leave of the width.
+        assertEquals(CHIP_HEIGHT + 4 + CHIP_HEIGHT, chips.getHeight());
+        assertTrue(chips.getRight() <= e.time.getLeft() - GAP_IN_META);
+        assertTrue(chips.getLeft() >= 0);
+        // Their last line on the line of the time, the first over it, all of it under the text.
+        assertTrue(Math.abs(chips.getBottom() - CHIP_HEIGHT / 2 - centre(e.time)) <= 1);
+        assertTrue(chips.getTop() >= text.getBottom());
+        assertEquals(chips.getBottom(), e.frame.getHeight());
+    }
+
+    @Test
+    public void in_a_right_to_left_screen_the_reactions_stand_after_the_time_mirrored()
+    {
+        final TextView text = text("السلام عليكم");
+        final Entry e = entry(text, true, false, true);
+        final AirReactionsLayout chips = reactions(e, 30);
+        assertTrue(e.frame.isMetaOnLastLine());
+        assertEquals(0, e.mark.getLeft());
+        assertEquals(e.mark.getRight() + GAP_IN_META, e.time.getLeft());
+        assertEquals(e.time.getRight() + GAP_IN_META, chips.getLeft());
+        assertTrue(text.getLeft() + text.getLayout().getLineLeft(0) >= chips.getRight() + GAP_TO_TEXT);
+    }
+
+    @Test
+    public void under_a_large_emoji_and_with_a_picture_without_a_caption_the_reactions_go_back_under_the_bubble()
+    {
+        final Entry e = entry(block(150, 60), false, false, true);
+        final AirReactionsLayout chips = reactions(e, 30);
+        final ViewGroup home = (ViewGroup) e.frame.getParent();
+        assertSame(e.frame, chips.getParent());
+        // A large emoji: its meta on a plate under it, the chips under the bubble, after it in the row.
+        e.frame.setPlace(AirEntryMetaLayout.Place.UNDER, false);
+        assertSame(home, chips.getParent());
+        assertEquals(1, home.indexOfChild(chips));
+        assertFalse(chips.inside());
+        e.frame.setPlace(AirEntryMetaLayout.Place.BY_BODY, false);
+        assertSame(e.frame, chips.getParent());
+        assertTrue(chips.inside());
+        // A photo, a video, a circle or an album without a caption, its meta on the line of its actions too.
+        e.frame.setReactionsUnder(true);
+        assertSame(home, chips.getParent());
+        assertFalse(chips.inside());
+        e.frame.setReactionsUnder(false);
+        assertSame(e.frame, chips.getParent());
+        // Over a picture with nothing under it.
+        e.frame.setPlace(AirEntryMetaLayout.Place.OVER, false);
+        assertSame(home, chips.getParent());
+        // Back, the meta lays them out again, and a meta without them is as it was.
+        e.frame.setPlace(AirEntryMetaLayout.Place.BY_BODY, false);
+        layOut(e);
+        assertEquals(e.time.getLeft() - GAP_IN_META, chips.getRight());
+        chips.setVisibility(View.GONE);
+        layOut(e);
+        final Entry without = entry(block(150, 60), false, false, true);
+        assertEquals(without.frame.getHeight(), e.frame.getHeight());
+        assertEquals(without.time.getLeft(), e.time.getLeft());
+        assertEquals(without.mark.getTop(), e.mark.getTop());
     }
 
     // ---- a paragraph without a letter (AirTextDirection) ----

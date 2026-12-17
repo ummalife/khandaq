@@ -82,10 +82,15 @@ public class MediaSendAddMoreTest
         assertEquals("@string/media_send_add_more", root.getAttribute("android:contentDescription"));
         assertEquals("true", root.getAttribute("android:clickable"));
         assertEquals("true", root.getAttribute("android:focusable"));
-        // The size of a thumbnail of the strip.
+        // Redesign v2 (C05 preview): a round 48 target, in the middle of the strip's row: its margins make it as
+        // high as a thumbnail, to the dp (the kit's strip-thumb is 57, the target with its margins 56).
         final Element thumb = xml(RES + "layout/item_media_send_preview_thumb.xml").getDocumentElement();
-        assertEquals(thumb.getAttribute("android:layout_width"), root.getAttribute("android:layout_width"));
-        assertEquals(thumb.getAttribute("android:layout_height"), root.getAttribute("android:layout_height"));
+        assertEquals("@dimen/kq_size_strip_thumb", thumb.getAttribute("android:layout_height"));
+        assertEquals("@dimen/kq_size_target_android", root.getAttribute("android:layout_width"));
+        assertEquals("@dimen/kq_size_target_android", root.getAttribute("android:layout_height"));
+        assertEquals("@dimen/kq_space_4", root.getAttribute("android:layout_marginTop"));
+        assertEquals("@dimen/kq_space_4", root.getAttribute("android:layout_marginBottom"));
+        assertEquals("@drawable/air_bg_media_control_round", root.getAttribute("android:background"));
         assertTrue(read(RES + "layout/item_media_send_preview_add.xml").contains("@drawable/kq_ic_plus"));
         for (final String locale : LOCALES)
         {

@@ -47,7 +47,7 @@ final class ChatReplyPreviewView: UIView {
             $0.leading.equalToSuperview().offset(8)
             $0.top.equalToSuperview().offset(8)
             $0.bottom.equalToSuperview().offset(-8).priority(999)
-            $0.width.equalTo(3)
+            $0.width.equalTo(KQStroke.rule)
         }
 
         cancelButton.snp.makeConstraints {

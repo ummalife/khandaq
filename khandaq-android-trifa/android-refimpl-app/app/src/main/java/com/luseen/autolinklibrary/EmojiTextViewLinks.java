@@ -35,7 +35,6 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
-import android.text.style.BackgroundColorSpan;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
@@ -48,9 +47,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import androidx.annotation.ColorInt;
-import androidx.annotation.FloatRange;
 import androidx.annotation.Nullable;
-import androidx.core.graphics.ColorUtils;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_LETTER_SPACING;
 import static com.zoffcc.applications.trifa.TRIFAGlobals.MESSAGE_LINE_SPACING_MULTIPLIER;
@@ -201,12 +198,9 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
      * @param ignoreCase      Whether or not to ignore case. If true, will ignore and "test" will have
      *                        the same return as "TEST". If false, will return an item as highlighted
      *                        only if it matches it case specficic.
-     * @param highlightColor  The highlight color to use. IE {@link Color#YELLOW} || {@link Color#BLUE}
-     * @param colorAlpha      Alpha to adjust how transparent the color is. 1.0 means it looks exactly
-     *                        as it should normally where as 0.0 means it is completely transparent and
-     *                        see-through. 0.5 means it is 50% transparent. Useful for darker colors
+     *                        KHANDAQ (W9): each place in the kit's mark (ChatSearchMarks.mark), no colour of its own.
      */
-    SpannableString buildHighlightString(TextView tv, String textToHighlight, boolean ignoreCase, @ColorInt int highlightColor, @FloatRange(from = 0.0, to = 1.0) float colorAlpha)
+    SpannableString buildHighlightString(TextView tv, String textToHighlight, boolean ignoreCase)
     {
         String originalText = tv.getText().toString();
 
@@ -214,10 +208,6 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
         if (TextUtils.isEmpty(originalText) || TextUtils.isEmpty(textToHighlight))
         {
             return spannableString;
-        }
-        if (colorAlpha < 1)
-        {
-            highlightColor = ColorUtils.setAlphaComponent(highlightColor, ((int) (255 * colorAlpha)));
         }
 
         // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 2): the places of the query in the words shown, found as the
@@ -232,8 +222,9 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
         }
         for (final int[] place : places)
         {
-            spannableString.setSpan(new BackgroundColorSpan(highlightColor), place[0], place[0] + place[1],
-                                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            // KHANDAQ (W9): the kit's mark, bold in ink on the tint (ChatSearchMarks.mark), not a colour given here.
+            com.zoffcc.applications.trifa.ChatSearchMarks.mark(tv.getContext(), spannableString, place[0],
+                                                               place[0] + place[1]);
         }
         return spannableString;
     }
@@ -304,14 +295,12 @@ public class EmojiTextViewLinks extends com.vanniktech.emoji.EmojiTextView imple
         return shown.subSequence(start, end).toString();
     }
 
-    /** KHANDAQ (MSG-13): the ground of a place of a search's query, in a bubble and wherever a message shows one. */
-    public static final int SEARCH_MARK = Color.YELLOW;
-
     public void setAutoLinkTextHighlight(String text, String highlight_text)
     {
         Spannable spannableString = makeSpannableString(text);
         setText(spannableString, BufferType.SPANNABLE);
-        buildHighlightString(this, highlight_text, true, SEARCH_MARK, 1.0F);
+        // KHANDAQ (MSG-13, W9): each place of a search's query in the kit's mark (ChatSearchMarks.mark).
+        buildHighlightString(this, highlight_text, true);
         // KHANDAQ: see setAutoLinkText — only install the movement method when links exist.
         setMovementMethod(lastTextHadLinks ? new LinkTouchMovementMethod() : null);
     }

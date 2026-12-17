@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C02): the kit's list while it opens (its loading state): five still rows (air_skeleton_row),
+     16 from the sides; nothing moves, and TalkBack is not told of them. AirFragment shows it until the database has
+     answered (AirRepository.Data.loaded). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_list_skeleton"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:importantForAccessibility="noHideDescendants"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/kq_space_16"
+    android:paddingTop="@dimen/kq_space_8"
+    android:paddingEnd="@dimen/kq_space_16"
+    android:visibility="gone">
+
+    <include layout="@layout/air_skeleton_row" />
+
+    <include layout="@layout/air_skeleton_row" />
+
+    <include layout="@layout/air_skeleton_row" />
+
+    <include layout="@layout/air_skeleton_row" />
+
+    <include layout="@layout/air_skeleton_row" />
+</LinearLayout>

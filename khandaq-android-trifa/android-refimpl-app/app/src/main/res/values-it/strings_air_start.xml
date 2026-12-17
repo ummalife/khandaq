@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Passaggio %1$d di %2$d</string>
     <string name="air_first_name_title">Come vuoi farti chiamare</string>
+    <string name="air_first_new_profile">Nuovo profilo</string>
     <string name="air_first_name_body">Solo le persone che aggiungi vedranno questo nome.</string>
     <string name="air_first_name_placeholder">Nome</string>
     <string name="air_first_name_first">Prima scrivi un nome.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Il profilo non è stato creato. Riprova.</string>
     <string name="air_first_id_title">Il tuo ID è pronto</string>
     <string name="air_first_id_body">Invia il tuo ID alle persone a cui vuoi scrivere, oppure mostra loro il QR code.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Incolla il link che ti hanno inviato: si aprirà appena sarai dentro.</string>
     <string name="air_first_share">Condividi</string>
     <string name="air_first_add_person">Aggiungi la prima persona</string>
     <string name="air_field_show_password">Mostra password</string>

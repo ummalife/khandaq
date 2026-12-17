@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profilim</string>
     <string name="air_you_qr_title">QR kodum</string>
     <string name="air_you_qr_scan">Məni əlavə etmək üçün skan edin</string>
+    <string name="air_you_qr_bigger">Böyüt</string>
     <string name="air_you_qr_opens">Kodu tam ekranda açır</string>
     <string name="air_you_more">Daha çox</string>
     <string name="air_you_edit_name">Adı dəyiş</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">şəbəkə yoxdur: mesajlar gözləyir</string>
     <string name="air_net_restricted">bu internet vasitəsilə bağlantı yoxdur</string>
     <string name="air_filter_all">Hamısı</string>
+    <string name="air_filter_online">Onlayn</string>
     <string name="air_filter_requests">Sorğular</string>
     <string name="air_filter_transit">Yolda</string>
     <string name="air_section_live">İndi onlayn</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Kiminsə onlayn olmasını gözləyən mesajlar burada toplanır.</string>
     <string name="air_empty_no_favorites_title">Hələ seçilmiş çat yoxdur</string>
     <string name="air_empty_no_favorites_body">Çatı menyusundan seçilmişlərə əlavə edin, o burada görünəcək.</string>
+    <string name="air_empty_no_online_title">Heç kim onlayn deyil</string>
+    <string name="air_empty_no_online_body">Kontaktlar onlayn olduqları müddətdə burada görünür.</string>
     <string name="air_empty_show_all">Bütün çatları göstər</string>
     <string name="air_request_declined">Sorğu rədd edildi</string>
     <string name="air_undo">Geri al</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Adını dəyiş</string>
     <string name="air_dossier_rename_title">Ləqəb</string>
     <string name="air_dossier_files_title">Fayllar</string>
+    <string name="air_dossier_page_title">Kontakt profili</string>
+    <string name="air_chat_call">Zəng et</string>
     <string name="air_dossier_files">Qoşmalar</string>
     <string name="air_dossier_block">Blokla</string>
     <string name="air_dossier_block_title_format">%1$s bloklansın?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Bərkitməni ləğv et</string>
     <string name="air_chat_pin_limit">Ən çox %1$d çat bərkidə bilərsiniz</string>
     <string name="air_row_pinned">bərkidilib</string>
+    <string name="air_row_muted">səssiz</string>
+    <string name="air_search_close">Bağla</string>
     <string name="air_msg_menu_title">Mesaj əməliyyatları</string>
     <string name="air_msg_copy_text">Mətni kopyala</string>
     <string name="air_msg_copy_link">Linki kopyala</string>
     <string name="air_msg_copy_photo">Fotonu kopyala</string>
     <string name="air_msg_translate">Tərcümə et</string>
     <string name="air_msg_forward">Yönləndir</string>
+    <string name="air_msg_save_to_saved">«Saxlanılmış mesajlar» bölməsinə saxla</string>
+    <string name="air_msg_saved_to_saved">«Saxlanılmış mesajlar» bölməsinə saxlanıldı</string>
     <string name="air_msg_select">Seç</string>
     <string name="air_msg_pinned_title">Bərkidilmiş mesaj</string>
     <string name="air_msg_pinned_count_format">Bərkidilmiş mesaj %1$d / %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Növbəti qeyd, %1$d</string>
     <string name="air_badge_next_reaction">Növbəti reaksiya, %1$d</string>
     <string name="air_badge_mark_all_read">Hamısını oxunmuş kimi qeyd et</string>
+    <string name="air_join_title">Qrupa qoşul</string>
+    <string name="air_join_key_placeholder">64 simvolluq açar</string>
+    <string name="air_join_key_hint">Qrupun açarı onun kartındadır: üzvdən orada «Kopyala» düyməsinə toxunmasını və ya QR kodu göstərməsini xahiş edin.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 simvol</string>
+    <string name="air_join_key_not_key">Bu, qrup açarı deyil: açar 64 simvoldan, rəqəmlərdən və A-dan F-ə qədər hərflərdən ibarətdir.</string>
+    <string name="air_join_key_person">Bu, qrup açarı deyil, şəxsin ID-sidir. Şəxs «Yeni kontakt» vasitəsilə əlavə edilir.</string>
+    <string name="air_join_key_member">Siz artıq bu qrupdasınız.</string>
+    <string name="air_join_open_group">Qrupu aç</string>
+    <string name="air_join_password_placeholder">Təsisçi təyin edibsə</string>
+    <string name="air_join_password_note">Qrupun parolu yoxdursa, boş saxlayın.</string>
+    <string name="air_join_how">Qrup onun üzvlərindən biri onlayn olan kimi tapılır. Onların arasında kontaktınız varsa, Khandaq ondan sizə dəvət göndərməsini xahiş edir.</string>
+    <string name="air_join_why_key">Əvvəlcə qrupun açarı</string>
 </resources>

@@ -53,6 +53,12 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 @property (nonatomic, assign) CFTimeInterval lastRemoteFrameTimestamp;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *lastIncomingPacketTimestampByGroup;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *incomingPeerLastSeen;
+/// The side of the camera our picture comes from; written on the capture queue (Flip), read on any.
+@property (atomic, assign) AVCaptureDevicePosition cameraPosition;
+/// Whether our camera sends (Camera); written at once, its session started or stopped on the capture queue.
+@property (atomic, assign) BOOL cameraOn;
+/// The sender Next chose, shown from their next frame; nil when the first to come is shown.
+@property (atomic, copy, nullable) NSString *preferredPeerPublicKeyHex;
 @end
 
 @implementation OCTNgcGroupLiveVideo
@@ -77,6 +83,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     _maxQuantizer = kOCTNgcDefaultMaxQuantizer;
     _videoCoder = toxav_ngc_video_init(_videoBitrate, _maxQuantizer);
     _showingPeerId = UINT32_MAX;
+    // KHANDAQ (W6): our camera sends unless Camera turns it off.
+    _cameraOn = YES;
     _lastRemoteFrameTimestamp = -1;
     _lastIncomingPacketTimestampByGroup = [NSMutableDictionary dictionary];
     _incomingPeerLastSeen = [NSMutableDictionary dictionary];
@@ -226,8 +234,18 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     const NSString *prefix = [NSString stringWithFormat:@"%u:", groupNumber];
     NSString *bestKey = nil;
     CFTimeInterval bestTimestamp = 0;
+    // KHANDAQ (W6): the one shown (or the one Next chose) when they sent lately, so the name is the picture's.
+    NSString *shown = self.preferredPeerPublicKeyHex ?: self.showingPeerPublicKeyHex;
 
     @synchronized (self.incomingPeerLastSeen) {
+        if (shown.length > 0) {
+            NSNumber *seenAt = self.incomingPeerLastSeen[[self incomingPeerKeyForGroupNumber:groupNumber peerPublicKeyHex:shown]];
+
+            if (seenAt && (now - seenAt.doubleValue) < seconds) {
+                return shown;
+            }
+        }
+
         for (NSString *key in self.incomingPeerLastSeen) {
             if (! [key hasPrefix:prefix]) {
                 continue;
@@ -439,10 +457,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
         return YES;
     }
 
-    if (self.showingPeerId == UINT32_MAX) {
-        self.showingPeerId = peerId;
-        self.showingPeerPublicKeyHex = [peerPublicKeyHex copy];
-    } else if (peerId != self.showingPeerId) {
+    if (! [self showsFrameFromPeerId:peerId publicKeyHex:peerPublicKeyHex]) {
         return YES;
     }
 
@@ -524,6 +539,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     self.lastRemoteFrameTimestamp = -1;
     self.showingPeerId = UINT32_MAX;
     self.showingPeerPublicKeyHex = nil;
+    // KHANDAQ (W6): the one Next chose stopped too: whoever comes first is shown.
+    self.preferredPeerPublicKeyHex = nil;
     self.flushDecoder = 1;
 
     if (self.remoteFrameBlock) {
@@ -535,7 +552,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 
 - (void)sendPendingFrame
 {
-    if (! self.captureActive || ! self.hasPendingFrame || ! _videoCoder || ! self.sendPacketBlock) {
+    if (! self.captureActive || ! self.cameraOn || ! self.hasPendingFrame || ! _videoCoder || ! self.sendPacketBlock) {
         return;
     }
 
@@ -668,6 +685,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     self.localFrameBlock = [localFrameBlock copy];
     self.captureGroupNumber = groupNumber;
     self.captureActive = YES;
+    self.cameraOn = YES;
     self.sequenceNumber = 0;
     self.showingPeerId = UINT32_MAX;
     self.showingPeerPublicKeyHex = nil;
@@ -738,8 +756,11 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
         connection.videoOrientation = AVCaptureVideoOrientationPortrait;
     }
 
+    self.cameraPosition = device.position;
+
     if (connection.isVideoMirroringSupported) {
-        connection.videoMirrored = YES;
+        connection.automaticallyAdjustsVideoMirroring = NO;
+        connection.videoMirrored = [OCTNgcGroupLiveVideo mirrorsPictureAtPosition:device.position];
     }
 
     self.captureSession = session;
@@ -757,7 +778,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     (void)output;
     (void)connection;
 
-    if (! self.captureActive) {
+    if (! self.captureActive || ! self.cameraOn) {
         return;
     }
 
@@ -773,9 +794,201 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     CVPixelBufferRelease(scaled);
 }
 
++ (AVCaptureDevicePosition)positionAfterPosition:(AVCaptureDevicePosition)position
+{
+    return (position == AVCaptureDevicePositionFront) ? AVCaptureDevicePositionBack : AVCaptureDevicePositionFront;
+}
+
++ (BOOL)mirrorsPictureAtPosition:(AVCaptureDevicePosition)position
+{
+    return position != AVCaptureDevicePositionBack;
+}
+
+- (BOOL)showsFrameFromPeerId:(uint32_t)peerId publicKeyHex:(NSString *)peerPublicKeyHex
+{
+    if (self.showingPeerId == UINT32_MAX) {
+        NSString *preferred = self.preferredPeerPublicKeyHex;
+
+        if (preferred.length > 0 &&
+            (peerPublicKeyHex.length == 0 || [preferred caseInsensitiveCompare:peerPublicKeyHex] != NSOrderedSame)) {
+            // Next chose someone else: their frame is awaited.
+            return NO;
+        }
+
+        self.showingPeerId = peerId;
+        self.showingPeerPublicKeyHex = [peerPublicKeyHex copy];
+        return YES;
+    }
+
+    return peerId == self.showingPeerId;
+}
+
++ (NSString *)peerAfter:(NSString *)current among:(NSArray<NSString *> *)peers
+{
+    if (peers.count == 0) {
+        return nil;
+    }
+
+    NSArray<NSString *> *ordered = [peers sortedArrayUsingSelector:@selector(caseInsensitiveCompare:)];
+
+    if (current.length == 0) {
+        return ordered.firstObject;
+    }
+
+    for (NSUInteger i = 0; i < ordered.count; i++) {
+        if ([ordered[i] caseInsensitiveCompare:current] == NSOrderedSame) {
+            return ordered[(i + 1) % ordered.count];
+        }
+    }
+
+    return ordered.firstObject;
+}
+
+- (NSString *)showNextIncomingVideoPeerForGroupNumber:(uint32_t)groupNumber
+{
+    const CFTimeInterval now = CACurrentMediaTime();
+    NSString *prefix = [NSString stringWithFormat:@"%u:", groupNumber];
+    NSMutableArray<NSString *> *peers = [NSMutableArray array];
+
+    @synchronized (self.incomingPeerLastSeen) {
+        for (NSString *key in self.incomingPeerLastSeen) {
+            if ([key hasPrefix:prefix] && (now - self.incomingPeerLastSeen[key].doubleValue) < 5.0) {
+                [peers addObject:[key substringFromIndex:prefix.length]];
+            }
+        }
+    }
+
+    NSString *current = self.preferredPeerPublicKeyHex ?: self.showingPeerPublicKeyHex;
+    NSString *next = [OCTNgcGroupLiveVideo peerAfter:current among:peers];
+
+    if (next.length == 0 || (current.length > 0 && [next caseInsensitiveCompare:current] == NSOrderedSame)) {
+        return next;
+    }
+
+    self.preferredPeerPublicKeyHex = next;
+    self.showingPeerId = UINT32_MAX;
+    self.showingPeerPublicKeyHex = nil;
+    self.flushDecoder = 1;
+    return next;
+}
+
+- (BOOL)isCameraEnabled
+{
+    return self.cameraOn;
+}
+
+- (void)setCameraEnabled:(BOOL)enabled
+{
+    self.cameraOn = enabled;
+
+    dispatch_async(self.videoQueue, ^{
+        AVCaptureSession *session = self.captureSession;
+
+        if (! self.captureActive || ! session) {
+            return;
+        }
+
+        if (self.cameraOn) {
+            if (! session.isRunning) {
+                [session startRunning];
+            }
+            return;
+        }
+
+        [self.frameLock lock];
+        self.hasPendingFrame = NO;
+        [self.frameLock unlock];
+
+        if (session.isRunning) {
+            [session stopRunning];
+        }
+
+        if (self.localFrameBlock) {
+            OCTNgcGroupLiveVideoFrameBlock local = self.localFrameBlock;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                local(nil);
+            });
+        }
+    });
+}
+
+- (BOOL)isUsingFrontCamera
+{
+    return self.cameraPosition != AVCaptureDevicePositionBack;
+}
+
+- (void)switchCamera
+{
+    dispatch_async(self.videoQueue, ^{
+        AVCaptureSession *session = self.captureSession;
+
+        if (! self.captureActive || ! session) {
+            return;
+        }
+
+        const AVCaptureDevicePosition next = [OCTNgcGroupLiveVideo positionAfterPosition:self.cameraPosition];
+        AVCaptureDevice *device = nil;
+
+        if (@available(iOS 10.0, *)) {
+            device = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
+                                                        mediaType:AVMediaTypeVideo
+                                                         position:next];
+        }
+
+        if (! device) {
+            OCTLogWarn(@"NGC live video: no camera on the other side");
+            return;
+        }
+
+        NSError *inputError = nil;
+        AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&inputError];
+
+        if (! input) {
+            OCTLogWarn(@"NGC live video: the other camera did not open: %@", inputError);
+            return;
+        }
+
+        [session beginConfiguration];
+        AVCaptureDeviceInput *current = nil;
+
+        for (AVCaptureInput *existing in session.inputs) {
+            if ([existing isKindOfClass:[AVCaptureDeviceInput class]]) {
+                current = (AVCaptureDeviceInput *)existing;
+                break;
+            }
+        }
+
+        if (current) {
+            [session removeInput:current];
+        }
+
+        if ([session canAddInput:input]) {
+            [session addInput:input];
+            self.cameraPosition = next;
+        } else if (current && [session canAddInput:current]) {
+            [session addInput:current];
+        }
+
+        AVCaptureConnection *connection = [self.videoOutput connectionWithMediaType:AVMediaTypeVideo];
+
+        if (connection.isVideoOrientationSupported) {
+            connection.videoOrientation = AVCaptureVideoOrientationPortrait;
+        }
+
+        if (connection.isVideoMirroringSupported) {
+            connection.automaticallyAdjustsVideoMirroring = NO;
+            connection.videoMirrored = [OCTNgcGroupLiveVideo mirrorsPictureAtPosition:self.cameraPosition];
+        }
+
+        [session commitConfiguration];
+    });
+}
+
 - (void)stopLiveCapture
 {
     self.captureActive = NO;
+    self.cameraOn = YES;
+    self.preferredPeerPublicKeyHex = nil;
     self.captureGroupNumber = 0;
     self.remoteFrameBlock = nil;
     self.localFrameBlock = nil;

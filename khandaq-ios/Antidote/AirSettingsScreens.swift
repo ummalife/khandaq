@@ -34,11 +34,12 @@ final class AirAppearanceController: AirScrollController {
         title: String(localized: "settings_black"), isOn: ThemeAppearance.black, identifier: "settings.black") { on in
             ThemeAppearance.chooseBlack(on)
         }
-    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"))
-    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"))
+    // KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs, as the mockup.
+    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"), icon: "swatch-book")
+    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"), icon: "wallpaper")
     /// KHANDAQ (task 16, stage 5): Export appearance and Import appearance, above Restore default appearance.
-    let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"))
-    let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"))
+    let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"), icon: "upload")
+    let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"), icon: "download")
     let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
     let previewBar = AirThemePreviewBar()
     /// Choose a file: the system's picker of any data; a test stands in.
@@ -289,45 +290,76 @@ extension AirAppearanceController: UIDocumentPickerDelegate {
     }
 }
 
-/// The language sheet of the Language row of Settings, which stands in no section (task 19C, SET-06).
-/// KHANDAQ (#248): each language is written in its own language, and the whole interface is rebuilt right
-/// after, so the change shows without restarting the app. KHANDAQ (task 19C, SET-07): "Match system" comes first,
-/// as on Android and the desktop.
-enum AirLanguageSheet {
-    /// The sheet over `controller`, coming from `row` on the iPad. `chosen` runs once the choice changed, before
-    /// the interface is rebuilt for a language that changed.
-    static func present(from controller: UIViewController, row: UIView, chosen: @escaping () -> Void) {
-        // The current choice is named in the message rather than ticked: a check glyph in the title
-        // is read aloud as part of the name and is one of the characters the product text avoids.
-        let sheet = UIAlertController(title: String(localized: "settings_language_title"),
-                                      message: String(localized: "settings_choice_current", AppLanguage.choiceName),
-                                      preferredStyle: .actionSheet)
-        let system = UIAlertAction(title: String(localized: "settings_language_system"), style: .default) { [weak controller] _ in
-            pick(nil, window: controller?.view.window, chosen: chosen)
+/// Settings > Language (redesign v2, C11 `language`): Match system first, then every language the app speaks, each
+/// written in its own language (#248), as check rows with the one in effect chosen. It stands where the action sheet of
+/// the Language row was (task 19C, SET-06, SET-07); the choice, what is stored and the rebuild are AirLanguageSheet's,
+/// unchanged. A language that changes rebuilds the whole session, which comes back to Settings (ActiveSessionCoordinator).
+final class AirLanguageController: AirScrollController {
+    /// The languages of `choiceRows`, in their order: nil for Match system, then AppLanguage.supportedCodes.
+    static let choices: [String?] = [nil] + AppLanguage.supportedCodes.map { Optional($0) }
+    private(set) var choiceRows: [AirChoiceRow] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = String(localized: "settings_language_title")
+        view.accessibilityIdentifier = "settings.language.screen"
+        choiceRows = AirLanguageController.choices.map { code in
+            guard let code = code else {
+                let row = AirChoiceRow(title: String(localized: "settings_language_system"))
+                row.accessibilityIdentifier = "settings.language.system"
+                return row
+            }
+            let row = AirChoiceRow(title: AppLanguage.nativeName(for: code))
+            row.accessibilityIdentifier = "settings.language." + code
+            // Each name is read aloud in its own language, as it is written.
+            row.accessibilityLanguage = code
+            return row
         }
-        system.accessibilityIdentifier = "settings.language.system"
-        sheet.addAction(system)
-        for code in AppLanguage.supportedCodes {
-            sheet.addAction(UIAlertAction(title: AppLanguage.nativeName(for: code), style: .default) { [weak controller] _ in
-                pick(code, window: controller?.view.window, chosen: chosen)
-            })
+        for row in choiceRows {
+            row.addTarget(self, action: #selector(choiceTapped(_:)), for: .touchUpInside)
         }
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        // An iPad needs an anchor for an action sheet.
-        if let popover = sheet.popoverPresentationController {
-            popover.sourceView = row
-            popover.sourceRect = row.bounds
-        }
-        controller.present(sheet, animated: true, completion: nil)
+        markChoice()
+        addSection(nil, rows: choiceRows)
     }
 
+    /// Whether `code` (nil: Match system) is the choice in effect.
+    static func isChosen(_ code: String?) -> Bool {
+        guard let code = code else {
+            return AppLanguage.followsSystem
+        }
+        return !AppLanguage.followsSystem && AppLanguage.current == code
+    }
+
+    private func markChoice() {
+        for (row, code) in zip(choiceRows, AirLanguageController.choices) {
+            row.isSelected = AirLanguageController.isChosen(code)
+        }
+    }
+
+    @objc private func choiceTapped(_ row: AirChoiceRow) {
+        guard let index = choiceRows.firstIndex(where: { $0 === row }) else {
+            return
+        }
+        // The check moves in `chosen`, before a language that changes rebuilds the session; a pick that changes
+        // nothing leaves it where it is.
+        AirLanguageSheet.pick(AirLanguageController.choices[index], window: view.window) { [weak self] in
+            self?.markChoice()
+        }
+    }
+}
+
+/// The choice of Settings > Language, kept apart from its screen (AirLanguageController): what is stored, and the
+/// interface rebuilt for a language that changed, so the change shows without restarting the app (#248).
+enum AirLanguageSheet {
     /// Takes `code`, or the phone's language for nil. A choice that keeps the language in effect (English picked
     /// while following an English phone, or the reverse) is stored and named, and nothing is rebuilt.
     static func pick(_ code: String?, window: UIWindow?, chosen: () -> Void) {
         guard code == nil ? !AppLanguage.followsSystem : (AppLanguage.followsSystem || code != AppLanguage.current) else {
             return
         }
-        let before = AppLanguage.current
+        // What the words speak before and after (AppLanguage.applied): a language passed at launch holds `current`
+        // whatever is picked, and the interface stayed in the old language's layout under the new words.
+        let before = AppLanguage.applied ?? AppLanguage.current
         if let code = code {
             AppLanguage.set(code)
         }
@@ -335,7 +367,7 @@ enum AirLanguageSheet {
             AppLanguage.followSystem()
         }
         chosen()
-        if AppLanguage.current != before {
+        if (AppLanguage.applied ?? AppLanguage.current) != before {
             rebuildInterface(window: window)
         }
     }
@@ -367,7 +399,8 @@ final class AirNotificationsController: AirScrollController {
     /// the settings opens. This phone's, or a test's own.
     var readSystemState: (@escaping (SystemNotificationState) -> Void) -> Void = SystemNotificationState.read
     var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
-    private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"))
+    // KHANDAQ (redesign v2, C11 `notify`): the kit's bell on the row that opens the system's page.
+    private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"), icon: "bell")
     private(set) lazy var soundRow = AirSettingRow(title: String(localized: "air_settings_notification_sound"))
     /// KHANDAQ (GRP-08): the switch of Groups, Only when someone mentions you.
     private(set) var mentionsOnlySwitch: UISwitch?
@@ -584,22 +617,26 @@ final class AirChatsController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_chats")
         view.accessibilityIdentifier = "settings.chats.screen"
+        // KHANDAQ (redesign v2, C11 `chatPrefs`): each switch's line is the note under its own card.
+        let groupEventsLine = String(localized: "air_settings_group_events_detail")
         let groupEvents = AirSettingRow.toggle(title: String(localized: "settings_group_system_messages"),
-                                               detail: String(localized: "air_settings_group_events_detail"),
                                                isOn: userDefaults.groupShowSystemMessages,
-                                               identifier: "settings.group-events") { [weak self] on in
+                                               identifier: "settings.group-events",
+                                               hint: groupEventsLine) { [weak self] on in
             self?.userDefaults.groupShowSystemMessages = on
             self?.submanagerObjects?.setGroupShowSystemMessages(on)
         }
         // KHANDAQ (task 19C, SET-03): Hide emoji of living beings, as on Android and the desktop; here it can only take
         // the faces out of the quick reactions, since the emoji keyboard is the system's.
+        let hideLivingLine = String(localized: "air_settings_hide_living_emoji_detail")
         let hideLiving = AirSettingRow.toggle(title: String(localized: "air_settings_hide_living_emoji"),
-                                              detail: String(localized: "air_settings_hide_living_emoji_detail"),
                                               isOn: userDefaults.hideLivingEmoji,
-                                              identifier: "settings.hide-living-emoji") { [weak self] on in
+                                              identifier: "settings.hide-living-emoji",
+                                              hint: hideLivingLine) { [weak self] on in
             self?.userDefaults.hideLivingEmoji = on
         }
-        addSection(nil, rows: [groupEvents, hideLiving])
+        addSection(nil, rows: [groupEvents], note: groupEventsLine)
+        addSection(nil, rows: [hideLiving], note: hideLivingLine)
         // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1, MSG-32): after Hide emoji of living beings, with no line
         // under either, as on the desktop and Android. A new choice makes the session again, so every message is drawn
         // in it (ThemeAppearance.textDidChangeNotification).
@@ -701,7 +738,13 @@ final class AirCallsController: AirScrollController {
 
     var defaults = UserDefaults.standard
     private(set) var qualityRows: [(kbps: Int, row: AirChoiceRow)] = []
-    private(set) var cameraRows: [(hd: Bool, row: AirChoiceRow)] = []
+    /// Camera resolution, Standard then HD (redesign v2, C11 `audioPrefs`): a segment under its heading where check
+    /// rows stood, the same setting with the same writes.
+    private(set) lazy var cameraControl = AirSegmentedControl(
+        label: String(localized: "settings_call_camera"),
+        titles: [String(localized: "settings_call_camera_standard"), String(localized: "settings_call_camera_hd")],
+        identifiers: ["settings.call-camera.standard", "settings.call-camera.hd"],
+        selectedIndex: cameraIsHD ? 1 : 0)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -740,14 +783,9 @@ final class AirCallsController: AirScrollController {
             self?.defaults.set(!on, forKey: AirCallsController.callAudioAGCDisabledKey)
         }
         addSection(nil, rows: [callAudio, level])
-        cameraRows = [(false, "settings_call_camera_standard", "standard"), (true, "settings_call_camera_hd", "hd")]
-            .map { hd, key, name in
-                let row = AirChoiceRow(title: String(localized: key))
-                row.accessibilityIdentifier = "settings.call-camera.\(name)"
-                row.addTarget(self, action: #selector(cameraTapped(_:)), for: .touchUpInside)
-                return (hd: hd, row: row)
-            }
-        addSection(String(localized: "settings_call_camera"), rows: cameraRows.map { $0.row },
+        cameraControl.accessibilityIdentifier = "settings.call-camera"
+        cameraControl.addTarget(self, action: #selector(cameraChanged), for: .valueChanged)
+        addSection(String(localized: "settings_call_camera"), views: [cameraControl],
                    note: String(localized: "settings_call_camera_note"))
         markChoices()
     }
@@ -774,20 +812,13 @@ final class AirCallsController: AirScrollController {
         markChoices()
     }
 
-    @objc private func cameraTapped(_ sender: AirChoiceRow) {
-        guard let picked = cameraRows.first(where: { $0.row === sender }) else {
-            return
-        }
-        defaults.set(picked.hd ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
-        markChoices()
+    @objc private func cameraChanged() {
+        defaults.set(cameraControl.selectedIndex == 1 ? "hd" : "standard", forKey: AirCallsController.callVideoResolutionKey)
     }
 
     private func markChoices() {
         for item in qualityRows {
             item.row.isSelected = item.kbps == audioQuality
-        }
-        for item in cameraRows {
-            item.row.isSelected = item.hd == cameraIsHD
         }
     }
 }
@@ -807,7 +838,9 @@ final class AirHelpController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_help")
         view.accessibilityIdentifier = "settings.help.screen"
-        let faq = AirSettingRow(title: String(localized: "settings_faq"))
+        // KHANDAQ (redesign v2, C11 `help`): FAQ and Report a problem with their glyphs in one card, Copy diagnostics,
+        // which acts in place, in a card of its own.
+        let faq = AirSettingRow(title: String(localized: "settings_faq"), icon: "circle-help")
         faq.accessibilityIdentifier = "settings.faq"
         faq.onTap { [weak self] in
             self?.onShowFaq?()
@@ -815,7 +848,7 @@ final class AirHelpController: AirScrollController {
         // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the versions, as on
         // Android and the desktop. Without a mail app the address and those lines are copied, and a toast says so.
         // iOS keeps no log file, so it has no Send logs by mail.
-        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"))
+        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"), icon: "mail")
         report.accessibilityIdentifier = "settings.report"
         report.onTap { [weak self] in
             guard let self = self else {
@@ -832,7 +865,7 @@ final class AirHelpController: AirScrollController {
         }
         // KHANDAQ (task 19C, SET-13): Copy diagnostics in Help too, as on Android and the desktop; the Network screen
         // keeps its own. Nothing is sent anywhere: the text goes to this phone's clipboard.
-        let diagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false)
+        let diagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false, icon: "copy")
         diagnostics.accessibilityIdentifier = "settings.copy-diagnostics"
         diagnostics.onTap { [weak self] in
             guard let self = self else {
@@ -847,7 +880,8 @@ final class AirHelpController: AirScrollController {
                 _ = AirToast.show(String(localized: "air_network_diagnostics_copied"), in: view)
             }
         }
-        addSection(nil, rows: [faq, report, diagnostics])
+        addSection(nil, rows: [faq, report])
+        addSection(nil, rows: [diagnostics])
     }
 }
 
@@ -860,14 +894,15 @@ final class AirTransferController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_transfer")
         view.accessibilityIdentifier = "settings.transfer.screen"
-        let export = AirSettingRow(title: String(localized: "export_profile"))
+        // KHANDAQ (redesign v2, C01 `transfer`): Export and Import with their glyphs, the note under the card.
+        let export = AirSettingRow(title: String(localized: "export_profile"), icon: "upload")
         export.accessibilityIdentifier = "settings.export"
         export.onTap { [weak self] in
             if let self = self {
                 self.onExport?(self)
             }
         }
-        let importRow = AirSettingRow(title: String(localized: "import_profile"))
+        let importRow = AirSettingRow(title: String(localized: "import_profile"), icon: "download")
         importRow.accessibilityIdentifier = "settings.import"
         importRow.onTap { [weak self] in
             if let self = self {
@@ -924,16 +959,18 @@ final class AirDebugController: AirScrollController {
 
 extension AirSettingRow {
     /// A row with a switch on its trailing side. VoiceOver reads the switch under the row's title and
-    /// the quiet line as its hint.
-    static func toggle(title: String, detail: String? = nil, isOn: Bool, identifier: String,
-                       changed: @escaping (Bool) -> Void) -> AirSettingRow {
-        let row = AirSettingRow(title: title, detail: detail, opens: false)
+    /// the quiet line as its hint. `icon`: the kit's glyph at the leading side, in a card whose rows have one.
+    /// `hint`: what the switch means when it is said in the note under the card instead of a line in the row, so
+    /// VoiceOver still hears it on the switch.
+    static func toggle(title: String, detail: String? = nil, isOn: Bool, identifier: String, icon: String? = nil,
+                       hint: String? = nil, changed: @escaping (Bool) -> Void) -> AirSettingRow {
+        let row = AirSettingRow(title: title, detail: detail, opens: false, icon: icon)
         let toggle = UISwitch()
         toggle.isOn = isOn
         toggle.onTintColor = KQColor.switchOn
         toggle.accessibilityIdentifier = identifier
         toggle.accessibilityLabel = title
-        toggle.accessibilityHint = detail
+        toggle.accessibilityHint = detail ?? hint
         toggle.onValueChange { [unowned toggle] in
             changed(toggle.isOn)
         }
@@ -960,10 +997,11 @@ final class AirPrivacyController: AirScrollController {
     var onApplyAutoDelete: (() -> Void)?
 
     private let userDefaults = UserDefaultsManager()
-    private let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"))
+    // KHANDAQ (redesign v2, C11 `privacy`): the rows with the kit's glyphs, the notes under their cards.
+    private let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"), icon: "timer")
     private let applyAutoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_apply"))
-    private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"))
-    private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"))
+    private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"), icon: "ban")
+    private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"), icon: "eye")
     private var observer: NSObjectProtocol?
 
     override func viewDidLoad() {
@@ -971,9 +1009,9 @@ final class AirPrivacyController: AirScrollController {
         title = String(localized: "air_privacy_title")
         view.accessibilityIdentifier = "settings.privacy.screen"
         let receipts = AirSettingRow.toggle(title: String(localized: "air_privacy_read_receipts"),
-                                            detail: String(localized: "air_privacy_read_receipts_detail"),
                                             isOn: userDefaults.sendReadReceipts,
-                                            identifier: "settings.read-receipts") { [weak self] on in
+                                            identifier: "settings.read-receipts",
+                                            hint: String(localized: "air_privacy_read_receipts_detail")) { [weak self] on in
             self?.userDefaults.sendReadReceipts = on
             self?.onReadReceiptsChange?(on)
         }
@@ -982,7 +1020,7 @@ final class AirPrivacyController: AirScrollController {
                                           identifier: "settings.typing") { [weak self] on in
             self?.userDefaults.sendTypingIndicator = on
         }
-        addSection(nil, rows: [receipts, typing])
+        addSection(nil, rows: [receipts, typing], note: String(localized: "air_privacy_read_receipts_detail"))
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rules 1 and 3): the default timer of new chats, after "Show that I'm
         // typing", and Apply to chats under it.
         if autoDeleteBook != nil {
@@ -992,17 +1030,18 @@ final class AirPrivacyController: AirScrollController {
             applyAutoDeleteRow.addTarget(self, action: #selector(applyAutoDeleteTapped), for: .touchUpInside)
             addSection(nil, rows: [autoDeleteRow, applyAutoDeleteRow], note: String(localized: "air_autodelete_default_note"))
         }
-        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"))
+        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"), icon: "key-round")
         lockRow.accessibilityIdentifier = "air.settings.privacy.lock"
         lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
         addSection(nil, rows: [lockRow])
         blockedRow.accessibilityIdentifier = "air.settings.privacy.blocked"
         blockedRow.addTarget(self, action: #selector(blockedTapped), for: .touchUpInside)
-        addSection(String(localized: "air_blocked_title"), rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
+        // The row says what it is: no heading over it repeats its title (the kit's Privacy).
+        addSection(nil, rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
         // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): the members whose messages this device hides.
         hiddenRow.accessibilityIdentifier = "air.settings.privacy.hidden"
         hiddenRow.addTarget(self, action: #selector(hiddenTapped), for: .touchUpInside)
-        addSection(String(localized: "air_hidden_title"), rows: [hiddenRow], note: String(localized: "air_hidden_section_note"))
+        addSection(nil, rows: [hiddenRow], note: String(localized: "air_hidden_section_note"))
         observer = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
             self?.refresh()
         }
@@ -1075,44 +1114,97 @@ final class AirBlockedKeysController: AirScrollController {
         }
     }
 
+    /// KHANDAQ (redesign v2, C11 `blocked`): a kit card per key (its Key heading, the key in mono, Unblock as the link in
+    /// the middle with its glyph), what blocking means under the cards; with none, the kit's empty state.
     private func rebuild() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let keys = AirLocalStore.shared.blockedKeys
         guard !keys.isEmpty else {
-            let empty = AirKit.body(String(localized: "air_blocked_empty"))
-            empty.accessibilityIdentifier = "air.settings.blocked.empty"
-            addSection(nil, views: [empty])
+            let empty = AirHeroView(top: AirHeroTile(icon: "ban"), title: nil, message: String(localized: "air_blocked_empty"))
+            empty.messageLabel.accessibilityIdentifier = "air.settings.blocked.empty"
+            column.addArrangedSubview(empty)
             return
         }
-        addSection(nil, views: [AirKit.body(String(localized: "air_blocked_note"))])
         let cards = keys.enumerated().map { index, key in card(for: key, index: index) }
-        addSection(nil, views: cards)
+        addSection(nil, views: cards, note: String(localized: "air_blocked_note"))
     }
 
     private func card(for key: String, index: Int) -> UIView {
-        let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
+        let heading = AirKit.label(.heading, color: KQColor.ink, lines: 0)
+        heading.text = String(localized: "air_dossier_key_title")
+        heading.isAccessibilityElement = false
+        // Four groups a line, so the key keeps its lines at the large text sizes.
+        let keyLabel = AirKit.label(.monoEntry, color: KQColor.ink, lines: 0)
         keyLabel.text = AirKeyFormat.lines(key)
+        keyLabel.semanticContentAttribute = .forceLeftToRight
+        keyLabel.textAlignment = .left
         keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(key).joined(separator: " ")
-        let unblock = AirButton(style: .normal, title: String(localized: "air_blocked_unblock"))
+        let unblock = AirGlyphLink(title: String(localized: "air_blocked_unblock"), icon: "lock-open")
         unblock.accessibilityIdentifier = "air.settings.blocked.unblock.\(index)"
         unblock.onTap { [weak self] in
             self?.unblock(key)
         }
-        let stack = AirKit.column([keyLabel, AirKit.leading(unblock)], spacing: KQSpace.x12)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.addSubview(stack)
+        let stack = AirKit.column([heading, keyLabel, AirKit.centred(unblock)], spacing: KQSpace.x10)
+        stack.setCustomSpacing(KQSpace.x4, after: keyLabel)
+        let card = AirKit.card()
+        card.addSubview(stack)
         stack.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
+            $0.top.leading.trailing.equalToSuperview().inset(KQSpace.x14)
+            $0.bottom.equalToSuperview().inset(KQSpace.x8)
         }
-        return plate
+        return card
     }
+
 
     private func unblock(_ key: String) {
         AirLocalStore.shared.unblock(publicKey: key)
         AirToast.show(String(localized: "air_blocked_unblocked"), in: view)
+    }
+}
+
+/// KHANDAQ (redesign v2): the kit's link with its glyph before the words (.id-link with an icon), in the action colour,
+/// one button for VoiceOver, at least the 44 of a target; pressed, it fades as the kit's press.
+final class AirGlyphLink: UIControl {
+    private let glyph = UIImageView()
+    private let label = AirKit.label(.label, weight: 500, color: KQColor.accent, lines: 0)
+
+    init(title: String, icon: String) {
+        super.init(frame: .zero)
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = title
+        glyph.image = AirIcon.image(icon)
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        label.text = title
+        let row = UIStackView(arrangedSubviews: [glyph, label])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x8
+        row.isUserInteractionEnabled = false
+        addSubview(row)
+        glyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
+        }
+        row.snp.makeConstraints {
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x4)
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x4).priority(.high)
+            $0.centerY.equalToSuperview()
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        }
     }
 }
 
@@ -1182,24 +1274,30 @@ final class AirHiddenMembersController: AirScrollController {
         }
     }
 
+    /// KHANDAQ (redesign v2, C11; Android 6840b9744): the members' rows of a group's dossier (.km-person) on one card,
+    /// a hairline between two: the tile of a row in the tone of the member's key, beside it the name, the group, the
+    /// start of the key and Show their messages; the note under the card; with nobody hidden, the kit's empty state.
     private func rebuild() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let entries = AirHiddenMembersController.entries(keys: AirLocalStore.shared.hiddenMemberKeys, objects: submanagerObjects)
         guard !entries.isEmpty else {
-            let empty = AirKit.body(String(localized: "air_hidden_empty"))
-            empty.accessibilityIdentifier = "air.settings.hidden.empty"
-            addSection(nil, views: [empty])
+            let empty = AirHeroView(top: AirHeroTile(icon: "eye"), title: nil, message: String(localized: "air_hidden_empty"))
+            empty.messageLabel.accessibilityIdentifier = "air.settings.hidden.empty"
+            column.addArrangedSubview(empty)
             return
         }
-        let cards = entries.enumerated().map { index, entry in card(for: entry, index: index) }
-        addSection(nil, views: cards)
-        addSection(nil, views: [AirKit.note(String(localized: "air_hidden_section_note"))])
+        let rows = entries.enumerated().map { index, entry in row(for: entry, index: index) }
+        addSection(nil, rows: rows, note: String(localized: "air_hidden_section_note"))
     }
 
-    private func card(for entry: Entry, index: Int) -> UIView {
+    private func row(for entry: Entry, index: Int) -> UIView {
+        let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                               cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
+        tile.configure(style: .person(initials: AirInitials.from(entry.name ?? entry.key), tone: AirTone.index(for: entry.key)),
+                       photo: nil)
         var parts: [UIView] = []
         if let name = entry.name {
-            let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+            let nameLabel = AirKit.label(.body, weight: 600, color: KQColor.ink, lines: 0)
             nameLabel.text = name
             parts.append(nameLabel)
         }
@@ -1208,27 +1306,36 @@ final class AirHiddenMembersController: AirScrollController {
             groupLabel.text = group
             parts.append(groupLabel)
         }
-        let keyLabel = AirKit.label(.mono, color: KQColor.ink2, lines: 1)
+        let keyLabel = AirKit.label(.mono, color: KQColor.ink3, lines: 1)
         // The start of the key, in its groups of four, as the dossier shows a key.
         keyLabel.text = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
+        keyLabel.semanticContentAttribute = .forceLeftToRight
+        keyLabel.textAlignment = .natural
         keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
         parts.append(keyLabel)
-        let show = AirButton(style: .normal, title: String(localized: "air_group_member_show"))
+        let show = AirQuietButton(title: String(localized: "air_group_member_show"))
         show.accessibilityIdentifier = "air.settings.hidden.show.\(index)"
         show.onTap { [weak self] in
             self?.show(entry.key)
         }
         parts.append(AirKit.leading(show))
-        let stack = AirKit.column(parts, spacing: KQSpace.x8)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.addSubview(stack)
-        stack.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
+        let texts = AirKit.column(parts, spacing: KQSpace.x2)
+        texts.setCustomSpacing(KQSpace.x4, after: keyLabel)
+        let line = UIStackView(arrangedSubviews: [tile, texts])
+        line.axis = .horizontal
+        line.alignment = .top
+        line.spacing = KQSpace.x12
+        tile.setContentHuggingPriority(.required, for: .horizontal)
+        tile.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIView()
+        row.accessibilityIdentifier = "air.settings.hidden.member"
+        row.addSubview(line)
+        line.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
-        return plate
+        return row
     }
 
     private func show(_ key: String) {

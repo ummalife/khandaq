@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profile-kayga</string>
     <string name="air_you_qr_title">Koodhkayga QR</string>
     <string name="air_you_qr_scan">Iskaan garee si aad iigu darto</string>
+    <string name="air_you_qr_bigger">Weynee</string>
     <string name="air_you_qr_opens">Wuxuu koodhka ku furaa shaashad buuxda</string>
     <string name="air_you_more">Kale</string>
     <string name="air_you_edit_name">Beddel magaca</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">shabakad ma jirto: fariimuhu way sugayaan</string>
     <string name="air_net_restricted">xiriir lagama helo internetkan</string>
     <string name="air_filter_all">Dhammaan</string>
+    <string name="air_filter_online">Khadka ku jira</string>
     <string name="air_filter_requests">Codsiyada</string>
     <string name="air_filter_transit">Jidka ku jira</string>
     <string name="air_section_live">Hadda khadka ku jira</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Fariimaha sugaya in qof khadka soo galo halkan ayay isugu yimaadaan.</string>
     <string name="air_empty_no_favorites_title">Weli ma jiraan kuwa la jecel yahay</string>
     <string name="air_empty_no_favorites_body">Ku calaamadee wada-sheekaysi liiskiisa doorashooyinka, halkan ayuu ka muuqan doonaa.</string>
+    <string name="air_empty_no_online_title">Qofna khadka kuma jiro</string>
+    <string name="air_empty_no_online_body">Xiriirrada halkan ayay ka muuqdaan inta ay khadka ku jiraan.</string>
     <string name="air_empty_show_all">Muuji dhammaan wada-sheekaysiyada</string>
     <string name="air_request_declined">Codsiga waa la diiday</string>
     <string name="air_undo">Ka noqo</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Magac beddel</string>
     <string name="air_dossier_rename_title">Naanays</string>
     <string name="air_dossier_files_title">Faylasha</string>
+    <string name="air_dossier_page_title">Profile-ka xiriirka</string>
+    <string name="air_chat_call">Wac</string>
     <string name="air_dossier_files">Lifaaqyada</string>
     <string name="air_dossier_block">Xannib</string>
     <string name="air_dossier_block_title_format">Ma xannibtaa %1$s?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Ka qaad korka</string>
     <string name="air_chat_pin_limit">Waxaad kor ku hayn kartaa ilaa %1$d wada-sheekaysi</string>
     <string name="air_row_pinned">kor lagu hayo</string>
+    <string name="air_row_muted">la aamusiyay</string>
+    <string name="air_search_close">Xir</string>
     <string name="air_msg_menu_title">Ficillada fariinta</string>
     <string name="air_msg_copy_text">Koobiyee qoraalka</string>
     <string name="air_msg_copy_link">Koobiyee xiriiriyaha</string>
     <string name="air_msg_copy_photo">Koobiyee sawirka</string>
     <string name="air_msg_translate">Tarjun</string>
     <string name="air_msg_forward">Sii dir</string>
+    <string name="air_msg_save_to_saved">Ku keydi “Fariimaha la keydiyay”</string>
+    <string name="air_msg_saved_to_saved">Waxaa lagu keydiyay “Fariimaha la keydiyay”</string>
     <string name="air_msg_select">Dooro</string>
     <string name="air_msg_pinned_title">Fariinta kor ku taal</string>
     <string name="air_msg_pinned_count_format">Fariinta kor ku taal %1$d ka mid ah %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Xusidda xigta, %1$d</string>
     <string name="air_badge_next_reaction">Falcelinta xigta, %1$d</string>
     <string name="air_badge_mark_all_read">Ka dhig dhammaan kuwa la akhriyay</string>
+    <string name="air_join_title">Ku biir koox</string>
+    <string name="air_join_key_placeholder">Fure 64 xaraf ah</string>
+    <string name="air_join_key_hint">Furaha kooxdu wuxuu ku jiraa kaarkeeda: xubin ka codso inuu halkaas ku taabto “Koobiyee” ama tuso koodhka QR.</string>
+    <string name="air_join_key_partial_format">%1$d ka mid ah 64 xaraf</string>
+    <string name="air_join_key_not_key">Kani ma aha furaha koox: furuhu wuxuu leeyahay 64 xaraf, tirooyin iyo xarfaha A ilaa F.</string>
+    <string name="air_join_key_person">Kani waa ID qof, ma aha furaha koox. Qof waxaa lagu daraa “Xiriir cusub”.</string>
+    <string name="air_join_key_member">Horay ayaad ugu jirtay kooxdan.</string>
+    <string name="air_join_open_group">Fur kooxda</string>
+    <string name="air_join_password_placeholder">Haddii aasaasuhu dejiyay</string>
+    <string name="air_join_password_note">Bannaan u daa haddii kooxdu aanay lahayn.</string>
+    <string name="air_join_how">Kooxda waxaa la helaa marka mid ka mid ah xubnaheeda khadka ku jiro. Haddii xiriir kaa mid ah uu ku jiro, Khandaq wuxuu ka codsanayaa inuu kuu soo diro casuumaad.</string>
+    <string name="air_join_why_key">Marka hore furaha kooxda</string>
 </resources>

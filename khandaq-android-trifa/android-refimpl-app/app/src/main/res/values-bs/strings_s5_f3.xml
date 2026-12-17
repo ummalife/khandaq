@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Sačuvano</string>
     <string name="air_gs_not_here">Ovaj uređaj sada nije u grupi, pa se njene postavke ovdje ne mogu mijenjati.</string>
     <string name="air_gs_history_title">Historija za nove članove</string>
-    <string name="air_gs_history_visible">Vidljiva</string>
-    <string name="air_gs_history_hidden">Skrivena</string>
     <string name="air_gs_history_visible_note">Novi članovi dobijaju do %1$d poruka iz posljednjih %2$d dana od člana koji je na mreži.</string>
     <string name="air_gs_history_hidden_note_public">Novi članovi dobijaju samo poruke iz otprilike posljednja 2 sata.</string>
     <string name="air_gs_history_hidden_note_private">Novi članovi ne dobijaju ranije poruke.</string>

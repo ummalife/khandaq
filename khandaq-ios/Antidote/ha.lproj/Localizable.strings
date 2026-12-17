@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Dakatar da naɗi";
 
 "voice_recording_resume" = "Ci gaba da naɗi";
+"voice_recording_lock" = "Kulle";
 
 "voice_recording_slide_hint" = "‹ soke   ⌃ kulle";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "Rufe";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Ku nuna kyamara ga QR code";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "Fayil mai fita:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "I, fara bidiyo";
 
-"group_video_join_decline" = "Aʼa";
-
 "group_live_video_stream_unknown_peer" = "Ba a sani ba";
 
 "group_live_media_not_connected" = "Rukunin bai haɗu ba. Ku jira har rukunin ya shigo kan layi, sannan ku sake gwadawa.";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "Murya";
 
 "attachments_empty" = "Babu komai a nan tukuna";
+"chat_gallery_tab_media" = "Hotuna da bidiyo";
+"chat_gallery_tab_voice" = "Saƙonnin murya";
+"chat_gallery_read_failed" = "Ba a iya karanta abubuwan da aka haɗa ba.";
+"chat_gallery_show_in_chat" = "Nuna a cikin hira";
 
 "attachments_not_downloaded" = "Ba a sauke wannan fayil ba tukuna.";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "Babu waɗanda aka fi so tukuna";
 
 "air_empty_no_favorites_body" = "Ku yi wa hira alama a menu ɗinta, kuma za ta kasance a nan.";
+"air_empty_no_online_title" = "Babu kowa a kan layi";
+"air_empty_no_online_body" = "Abokan hulɗa suna bayyana a nan muddin suna kan layi.";
 
 "air_empty_show_all" = "Nuna dukkan hirarraki";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "A share tarihin wannan hira?";
 
 "air_dossier_clear_history_message" = "Za a cire saƙonnin da fayilolinsu daga wannan naʼura kaɗai; ɗayan yana riƙe nasa.";
+"air_dossier_page_title" = "Bayanan martabar abokin hulɗa";
 
 "air_group_settings" = "Saitunan rukuni";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "Kira mai shigowa";
 
+"air_call_outgoing" = "Kira mai fita";
+
+"air_calls_empty" = "Babu kira tukuna";
+"air_call_new" = "Sabon kira";
+
 "air_call_ended" = "Kira ya ƙare";
 
 "air_call_line_direct" = "Haɗi kai tsaye";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "Da bidiyo";
 
 "air_call_end" = "Kashe";
+"air_call_minimize" = "Rage";
+"air_group_video_stop_name" = "Dakatar da bidiyon rukuni";
+"air_group_video_next" = "Bidiyo na gaba";
 
 "air_call_mic" = "Makirufo";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "ID ɗinku ya shirya";
 
 "air_first_id_body" = "Ku aika ID ɗinku ga mutanen da kuke son rubuta musu, ko ku nuna musu QR code.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Raba";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "Karatu kawai";
 
 "air_forward_files_away" = "Ba za a iya tura fayilolin da ba su iso wannan naʼura ba tukuna";
+
+"air_msg_save_to_saved" = "Ajiye a “Saƙonnin da aka adana”";
+
+"air_msg_saved_to_saved" = "An ajiye a “Saƙonnin da aka adana”";
+"air_file_save" = "Ajiye a waya";
+"air_file_export_title" = "A ajiye kwafi a waya?";
+"air_file_export_message" = "Ana ajiye kwafin a wajen Khandaq, kuma ba a ɓoye yake ba.";
+"air_file_export_action" = "Ajiye";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "Ku shigar da kalmar sirrinku";

@@ -49,6 +49,88 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(transferRows, ["settings.export", "settings.import"])
     }
 
+    /// KHANDAQ (redesign v2, C11 `settings`): every row of Settings has the kit's glyph of its section, and the rows
+    /// stand in the mockup's five groups (Debugging, in a debug build, in a sixth of its own).
+    func testSettingsRowsHaveTheirGlyphsInTheMockupsFiveGroups() {
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
+        settings.loadViewIfNeeded()
+        let rows = settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertTrue(rows.allSatisfy { $0.iconView != nil }, "a row without its glyph")
+        var groups: [[String]] = []
+        var lists: [UIView] = []
+        for row in rows {
+            guard let list = row.superview else {
+                continue
+            }
+            if let index = lists.firstIndex(where: { $0 === list }) {
+                groups[index].append(row.accessibilityIdentifier ?? "")
+            }
+            else {
+                lists.append(list)
+                groups.append([row.accessibilityIdentifier ?? ""])
+            }
+        }
+        XCTAssertEqual(Array(groups.prefix(5)), [["settings.appearance", "settings.main.language"],
+                                                 ["settings.notifications", "settings.sounds"],
+                                                 ["settings.privacy", "settings.chats", "settings.data", "settings.calls"],
+                                                 ["settings.transfer", "settings.network"],
+                                                 ["settings.help", "settings.about"]])
+        XCTAssertTrue(groups.count == 5 || (groups.count == 6 && groups.last == ["settings.debug"]), "\(groups)")
+    }
+
+    /// KHANDAQ (redesign v2, C11 `settings`; Android 81cd6619a, e05271d85): the Settings tab opens with your profile
+    /// card, then the groups lie flat on the page, no card and no rule under their rows, 12 apart. The card opens My
+    /// profile anywhere but on its QR code, which rests until your ID is there; VoiceOver hears "You", your name and
+    /// the state of your node (Online for a relay too), with the Network screen as an action.
+    func testTheSettingsTabOpensWithYourCardAndTheGroupsFlatOnThePage() throws {
+        let user = OCTSubmanagerUserMock()
+        try user.setUserName("Amina")
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil,
+                                              submanagerUser: user)
+        settings.networkState = { .relay }
+        let spy = SettingsSectionsSpy()
+        settings.delegate = spy
+        settings.loadViewIfNeeded()
+        settings.beginAppearanceTransition(true, animated: false)
+        settings.endAppearanceTransition()
+
+        let card = settings.profileCard
+        XCTAssertTrue(settings.column.arrangedSubviews.first?.subviews.contains(card) ?? false, "the card is not first")
+        XCTAssertEqual(card.nameLabel.text, "Amina")
+        XCTAssertEqual(card.stateLabel.text, String(localized: "air_you_presence_online"))
+        XCTAssertEqual(card.owner.accessibilityLabel,
+                       [AirSelfView.spokenYou("Amina"), String(localized: "air_you_presence_online")].joined(separator: ", "))
+        XCTAssertEqual(card.owner.accessibilityHint, String(localized: "air_you_hint"))
+        XCTAssertEqual(card.owner.accessibilityCustomActions?.map { $0.name }, [String(localized: "air_settings_network")])
+        XCTAssertEqual(card.accessibilityElements?.count, 2, "the words inside the card are heard again")
+        XCTAssertFalse(card.qrButton.isEnabled, "the QR code before the ID is there")
+        XCTAssertEqual(card.qrButton.accessibilityLabel, String(localized: "air_you_show_qr"))
+
+        card.owner.sendActions(for: .touchUpInside)
+        if let action = card.owner.accessibilityCustomActions?.first {
+            _ = (action.target as? NSObject)?.perform(action.selector)
+        }
+        XCTAssertEqual(spy.shown, ["profile", "network-state"])
+
+        card.setNetwork(.offline, animated: false)
+        XCTAssertEqual(card.stateLabel.text, String(localized: "air_net_offline"))
+        XCTAssertEqual(card.stateLabel.textColor, KQColor.danger)
+
+        user.userAddress = OCTManagerMock.demoOwnAddress
+        settings.refreshProfileCard()
+        XCTAssertTrue(card.qrButton.isEnabled, "the QR code with the ID there")
+
+        let groups = settings.column.arrangedSubviews.filter { $0.accessibilityIdentifier == SettingsMainController.groupIdentifier }
+        XCTAssertGreaterThanOrEqual(groups.count, 5)
+        for group in groups {
+            XCTAssertNil(group.backgroundColor, "a group stands on a card")
+            XCTAssertFalse(group.allSubviews.contains { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier },
+                           "a rule between the rows of a flat group")
+            XCTAssertEqual(settings.column.customSpacing(after: settings.column.arrangedSubviews[
+                (settings.column.arrangedSubviews.firstIndex(of: group) ?? 1) - 1]), KQSpace.x12)
+        }
+    }
+
     /// KHANDAQ (task 19C, SET-06): each section holds its own rows, as on Android and the desktop: Sounds out of
     /// Notifications, Group system messages in Chats, Download attachments in Data and storage, the call audio in Calls,
     /// the questions and answers in Help; Network keeps the network.
@@ -90,6 +172,15 @@ class AirSettingsTests: XCTestCase {
         let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                         .first { $0.accessibilityIdentifier == "settings.restore" })
         XCTAssertEqual(restore.titleLabel.text, String(localized: "air_settings_restore_network"))
+        // KHANDAQ (redesign v2, C11 `networkPrefs`): the header says the state in the words Connection shows, above it.
+        let state = try XCTUnwrap(network.view.allSubviews.first { $0.accessibilityIdentifier == "settings.network.state" } as? UILabel)
+        XCTAssertEqual(state.text, AirNetworkReport(state: AirSelfNetwork.state).title)
+        XCTAssertEqual(state.text, network.connectionRow.valueLabel.text)
+        XCTAssertNotNil(network.connectionRow.iconView)
+        network.view.frame = CGRect(x: 0, y: 0, width: 390, height: 1400)
+        network.view.layoutIfNeeded()
+        XCTAssertLessThan(state.convert(state.bounds, to: network.view).maxY,
+                          network.connectionRow.convert(network.connectionRow.bounds, to: network.view).minY)
         assertTranslated(["air_settings_chats", "air_settings_data_storage", "air_settings_help",
                           "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
     }
@@ -114,6 +205,14 @@ class AirSettingsTests: XCTestCase {
         let licences = try XCTUnwrap(about.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                          .first { $0.accessibilityIdentifier == "settings.about.licences" })
         XCTAssertEqual(licences.titleLabel.text, String(localized: "settings_acknowledgements"))
+
+        // KHANDAQ (redesign v2, C11 `about`): the header with the app's own icon over its name, first; every row with
+        // its glyph.
+        let name = try XCTUnwrap(about.view.allSubviews.first { $0.accessibilityIdentifier == "settings.about.name" } as? UILabel)
+        XCTAssertFalse((name.text ?? "").isEmpty)
+        let icon = try XCTUnwrap(about.view.allSubviews.first { $0.accessibilityIdentifier == "settings.about.icon" } as? UIImageView)
+        XCTAssertNotNil(icon.image, "the app's icon is not read from the bundle")
+        XCTAssertTrue(about.view.allSubviews.compactMap { $0 as? AirSettingRow }.allSatisfy { $0.iconView != nil })
     }
 
     /// KHANDAQ (task 19C, G-20): Help > Report a problem is a mail to support with the system and the versions, the
@@ -274,6 +373,9 @@ class AirSettingsTests: XCTestCase {
         let toggle = try XCTUnwrap(screen.view.allSubviews.compactMap { $0 as? UISwitch }
             .first { $0.accessibilityIdentifier == "settings.hide-living-emoji" })
         XCTAssertEqual(toggle.accessibilityLabel, String(localized: "air_settings_hide_living_emoji"))
+        // KHANDAQ (redesign v2, C11 `chatPrefs`): its line is the note under its card, and still the switch's hint.
+        XCTAssertEqual(toggle.accessibilityHint, String(localized: "air_settings_hide_living_emoji_detail"))
+        XCTAssertTrue(screen.view.allSubviews.contains { ($0 as? UILabel)?.text == String(localized: "air_settings_hide_living_emoji_detail") })
         XCTAssertFalse(toggle.isOn)
         toggle.isOn = true
         toggle.sendActions(for: .valueChanged)
@@ -365,22 +467,16 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(FAQController.url.absoluteString, "https://khandaq.org/#questions")
     }
 
-    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it, and
-    /// the sheet behind it: each language in its own words, the current one named.
-    /// KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, and named while the app follows
-    /// the phone.
-    func testSettingsHasTheLanguageWithItsSheet() throws {
+    /// KHANDAQ (ideas 1): the language on the first screen of Settings, the one in effect beside it. Redesign v2 (C11
+    /// `language`): the row opens Settings > Language, whose check rows are each language in its own words and read
+    /// in it; KHANDAQ (task 19C, SET-07): "Match system" first, as on Android and the desktop, chosen while the app
+    /// follows the phone. The check follows a pick that rebuilds nothing (the phone of the tests speaks English).
+    func testSettingsHasTheLanguageWithItsScreen() throws {
         try withStoredLanguage {
             UserDefaults.standard.removeObject(forKey: AppLanguage.storageKey)
             let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil)
-            let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
-            let window = UIWindow(windowScene: scene)
-            window.rootViewController = settings
-            window.isHidden = false
-            defer {
-                settings.presentedViewController?.dismiss(animated: false, completion: nil)
-                window.isHidden = true
-            }
+            let sections = SettingsSectionsSpy()
+            settings.delegate = sections
             settings.loadViewIfNeeded()
             settings.viewWillAppear(false)
             let row = try XCTUnwrap(settings.view.allSubviews.compactMap { $0 as? AirSettingRow }
@@ -388,17 +484,28 @@ class AirSettingsTests: XCTestCase {
             let system = String(localized: "settings_language_system")
             XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_language"))
             XCTAssertEqual(row.accessibilityValue, system)
-
             row.sendActions(for: .touchUpInside)
-            let sheet = try XCTUnwrap(settings.presentedViewController as? UIAlertController, "the row opened no sheet")
-            XCTAssertEqual(sheet.preferredStyle, .actionSheet)
-            XCTAssertEqual(sheet.title, String(localized: "settings_language_title"))
-            XCTAssertEqual(sheet.message, String(localized: "settings_choice_current", system))
-            XCTAssertEqual(sheet.actions.map { $0.title ?? "" },
-                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) }
-                               + [String(localized: "alert_cancel")])
-            XCTAssertEqual(sheet.actions.last?.style, .cancel)
-            assertTranslated(["settings_language_system"])
+            XCTAssertEqual(sections.shown, ["language"], "the row opened no Language screen")
+
+            let language = AirLanguageController()
+            language.loadViewIfNeeded()
+            XCTAssertEqual(language.title, String(localized: "settings_language_title"))
+            XCTAssertEqual(language.view.accessibilityIdentifier, "settings.language.screen")
+            XCTAssertEqual(language.choiceRows.map { $0.accessibilityLabel ?? "" },
+                           [system] + AppLanguage.supportedCodes.map { AppLanguage.nativeName(for: $0) })
+            XCTAssertEqual(language.choiceRows.map { $0.accessibilityIdentifier ?? "" },
+                           ["settings.language.system"] + AppLanguage.supportedCodes.map { "settings.language." + $0 })
+            XCTAssertEqual(language.choiceRows.dropFirst().map { $0.accessibilityLanguage ?? "" }, AppLanguage.supportedCodes)
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [language.choiceRows[0]])
+            assertTranslated(["settings_language_title", "settings_language_system"])
+
+            let english = try XCTUnwrap(language.choiceRows.first { $0.accessibilityIdentifier == "settings.language.en" })
+            english.sendActions(for: .touchUpInside)
+            XCTAssertEqual(UserDefaults.standard.string(forKey: AppLanguage.storageKey), "en")
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [english])
+            language.choiceRows[0].sendActions(for: .touchUpInside)
+            XCTAssertTrue(AppLanguage.followsSystem)
+            XCTAssertEqual(language.choiceRows.filter { $0.isSelected }, [language.choiceRows[0]])
         }
     }
 
@@ -545,14 +652,16 @@ class AirSettingsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(label.bounds.height + 0.5, needed, "the title is cut")
     }
 
-    func testAChoiceAloneInItsRowStandsLevelWithItsMark() {
+    func testAChoiceAloneInItsRowStandsLevelWithItsMark() throws {
         let row = AirChoiceRow(title: "Using Wi-Fi")
         laidOut(row, width: 390)
-        let mark = row.subviews.first(where: { $0.layer.borderWidth > 0 })!
-        let title = row.allSubviews.compactMap { $0 as? UILabel }.first!
+        // KHANDAQ (redesign v2, b9362f27f): the mark is the kit's check at the trailing side, no longer a ringed radio.
+        let mark = try XCTUnwrap(row.subviews.first { $0 is UIImageView }, "no check in the row")
+        let title = try XCTUnwrap(row.allSubviews.compactMap { $0 as? UILabel }.first)
         let titleFrame = title.convert(title.bounds, to: row)
         XCTAssertEqual(mark.frame.midY, titleFrame.midY, accuracy: 1.5, "the mark is not level with the words")
-        XCTAssertEqual(row.bounds.height, KQSize.rowDesk, accuracy: 0.5, "a one-line choice is not one row high")
+        XCTAssertEqual(row.bounds.height, AirSettingRow.minHeight, accuracy: 0.5,
+                       "a one-line choice is not one row high")
         XCTAssertEqual(titleFrame.height, ceil(title.intrinsicContentSize.height), accuracy: 1, "the title is stretched")
     }
 
@@ -597,6 +706,121 @@ class AirSettingsTests: XCTestCase {
             XCTAssertFalse(UserDefaultsManager().sendTypingIndicator)
             XCTAssertEqual(applied, [false], "typing is not a receipts change")
         }
+    }
+
+    /// KHANDAQ (redesign v2, C11 `privacy`, `help`): the rows with the kit's glyphs; what read receipts mean is the note
+    /// under the switches' card, said once; Blocked and Hidden in groups have no heading repeating their titles; Copy
+    /// diagnostics stands in a card of its own.
+    func testPrivacyAndHelpHaveTheKitsGlyphsAndNotes() throws {
+        let privacy = AirPrivacyController()
+        privacy.loadViewIfNeeded()
+        let rows = privacy.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        for identifier in ["air.settings.privacy.lock", "air.settings.privacy.blocked", "air.settings.privacy.hidden"] {
+            let row = try XCTUnwrap(rows.first { $0.accessibilityIdentifier == identifier }, identifier)
+            XCTAssertNotNil(row.iconView, identifier)
+        }
+        let texts = privacy.view.allSubviews.compactMap { ($0 as? UILabel)?.text }
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_privacy_read_receipts_detail") }.count, 1)
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_blocked_title") }.count, 1)
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_hidden_title") }.count, 1)
+
+        let help = AirHelpController()
+        help.loadViewIfNeeded()
+        let helpRows = help.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertTrue(helpRows.allSatisfy { $0.iconView != nil })
+        XCTAssertTrue(helpRows[0].superview === helpRows[1].superview)
+        XCTAssertFalse(helpRows[1].superview === helpRows[2].superview)
+    }
+
+    /// KHANDAQ (redesign v2, C11 `blocked`): Unblock is the kit's link with its glyph, one button of a target's height;
+    /// with no key blocked the page is the kit's empty state with its words.
+    func testBlockedIsTheKitsCardsAndEmptyState() throws {
+        let link = AirGlyphLink(title: String(localized: "air_blocked_unblock"), icon: "lock-open")
+        link.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let size = link.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
+        XCTAssertGreaterThanOrEqual(size.height, KQSize.targetIos)
+        XCTAssertTrue(link.isAccessibilityElement)
+        XCTAssertEqual(link.accessibilityLabel, String(localized: "air_blocked_unblock"))
+
+        guard AirLocalStore.shared.blockedKeys.isEmpty else {
+            throw XCTSkip("this simulator's profile has blocked keys")
+        }
+        let blocked = AirBlockedKeysController()
+        blocked.loadViewIfNeeded()
+        let empty = try XCTUnwrap(blocked.view.allSubviews.first { $0.accessibilityIdentifier == "air.settings.blocked.empty" } as? UILabel)
+        XCTAssertEqual(empty.text, String(localized: "air_blocked_empty"))
+        XCTAssertTrue(blocked.view.allSubviews.contains { $0 is AirHeroTile })
+    }
+
+    /// KHANDAQ (redesign v2, C11): Hidden in groups has Blocked's pieces: with nobody hidden, the kit's empty state with
+    /// the eye over its words.
+    func testHiddenInGroupsHasTheKitsEmptyState() throws {
+        guard AirLocalStore.shared.hiddenMemberKeys.isEmpty else {
+            throw XCTSkip("this simulator's profile hides members")
+        }
+        let hidden = AirHiddenMembersController(submanagerObjects: nil)
+        hidden.loadViewIfNeeded()
+        let empty = try XCTUnwrap(hidden.view.allSubviews.first { $0.accessibilityIdentifier == "air.settings.hidden.empty" } as? UILabel)
+        XCTAssertEqual(empty.text, String(localized: "air_hidden_empty"))
+        XCTAssertTrue(hidden.view.allSubviews.contains { $0 is AirHeroTile })
+    }
+
+    /// KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs.
+    func testAppearanceRowsThatOpenHaveTheirGlyphs() {
+        let appearance = AirAppearanceController()
+        appearance.loadViewIfNeeded()
+        for row in [appearance.yourColoursRow, appearance.wallpaperRow, appearance.exportRow, appearance.importRow] {
+            XCTAssertNotNil(row.iconView, row.titleLabel.text ?? "")
+        }
+        XCTAssertNil(appearance.restoreRow.iconView)
+    }
+
+    /// KHANDAQ (redesign v2, C11 `appearance`): the theme cards stand in the kit's grid: three to a row on a phone of the
+    /// kit (3 x 2), two on a narrow one; the first at the start, the last of a row at its end, the rows apart; mirrored
+    /// right to left.
+    func testTheThemeCardsStandInTheKitsGrid() {
+        func grid(width: CGFloat, rightToLeft: Bool = false) -> AirThemeCardRow {
+            let row = AirThemeCardRow()
+            row.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            row.frame = CGRect(x: 0, y: 0, width: width, height: 400)
+            row.layoutIfNeeded()
+            return row
+        }
+        let phone = grid(width: 390 - 2 * KQSpace.x16)
+        XCTAssertEqual(phone.columns, 3)
+        let cards = phone.cards
+        XCTAssertEqual(cards.count, 6)
+        XCTAssertEqual(cards[0].frame.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(cards[2].frame.maxX, phone.bounds.width, accuracy: 0.5)
+        XCTAssertEqual(cards[0].frame.minY, cards[2].frame.minY, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(cards[3].frame.minY, cards[0].frame.maxY + KQSpace.x8 - 0.5)
+        XCTAssertEqual(cards[3].frame.minX, cards[0].frame.minX, accuracy: 0.5)
+        XCTAssertGreaterThan(phone.intrinsicContentSize.height, cards[3].frame.maxY - 0.5)
+
+        XCTAssertEqual(grid(width: 320 - 2 * KQSpace.x16).columns, 2)
+        let mirrored = grid(width: 390 - 2 * KQSpace.x16, rightToLeft: true)
+        XCTAssertEqual(mirrored.cards[0].frame.maxX, mirrored.bounds.width, accuracy: 0.5)
+        XCTAssertEqual(AirThemeCardRow.columns(width: 100, count: 6), 1)
+    }
+
+    /// KHANDAQ (redesign v2, C11 `wallpaper`): the sliders have the kit's minus and plus at their ends, pictures only;
+    /// Your photo is a row: its chevron before a photo, its check while the photo is chosen, the ring of the work.
+    func testTheWallpaperSlidersHaveTheirEndsAndYourPhotoIsARow() {
+        let slider = AirWallpaperSlider(setting: .brightness)
+        XCTAssertNotNil(slider.slider.minimumValueImage)
+        XCTAssertNotNil(slider.slider.maximumValueImage)
+        XCTAssertEqual(slider.slider.accessibilityLabel, AirWallpaperSetting.brightness.title)
+
+        let row = AirWallpaperPhotoRow()
+        XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_wallpaper_photo"))
+        XCTAssertFalse(row.hasPhoto)
+        XCTAssertEqual(row.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        row.show(hasPhoto: true, chosen: true, working: false)
+        XCTAssertTrue(row.isChosen)
+        XCTAssertNotEqual(row.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        row.show(hasPhoto: true, chosen: false, working: true)
+        XCTAssertFalse(row.isChosen)
+        XCTAssertTrue(row.progress.isAnimating)
     }
 
     func testThePrivacyWordsAreInEveryLanguage() {
@@ -1101,7 +1325,8 @@ class CallSettingsTests: XCTestCase {
         return controller
     }
 
-    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution; High and Standard first.
+    /// The rows in their order: Audio quality, echo and noise, the level, Camera resolution (a segment); High and Standard
+    /// first.
     func testTheCallsScreenHasTheRowsOfEveryClient() throws {
         let controller = screen()
         let ids = controller.view.allSubviews.compactMap { $0.accessibilityIdentifier }
@@ -1112,7 +1337,7 @@ class CallSettingsTests: XCTestCase {
         XCTAssertEqual(found.count, order.count, "\(ids)")
         XCTAssertEqual(found, found.sorted())
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [64])
-        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [false])
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 0, "Standard is the camera resolution until HD is picked")
         assertTranslated(["settings_call_quality", "settings_call_quality_high", "settings_call_quality_medium",
                           "settings_call_quality_low", "settings_call_quality_note", "settings_call_audio_vpio",
                           "settings_call_audio_vpio_detail", "settings_call_agc", "settings_call_agc_detail",
@@ -1126,9 +1351,12 @@ class CallSettingsTests: XCTestCase {
         controller.qualityRows[1].row.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.integer(forKey: AirCallsController.callAudioBitRateKey), 32)
         XCTAssertEqual(controller.qualityRows.filter { $0.row.isSelected }.map { $0.kbps }, [32])
-        controller.cameraRows[1].row.sendActions(for: .touchUpInside)
+        let hd = controller.view.allSubviews.compactMap { $0 as? UIControl }
+            .first { $0.accessibilityIdentifier == "settings.call-camera.hd" }
+        hd?.sendActions(for: .touchUpInside)
         XCTAssertEqual(suite.string(forKey: AirCallsController.callVideoResolutionKey), "hd")
-        XCTAssertEqual(controller.cameraRows.filter { $0.row.isSelected }.map { $0.hd }, [true])
+        XCTAssertEqual(controller.cameraControl.selectedIndex, 1)
+        XCTAssertEqual(screen().cameraControl.selectedIndex, 1, "HD is shown chosen when the screen opens again")
         let level = controller.view.allSubviews.compactMap { $0 as? UISwitch }
             .first { $0.accessibilityIdentifier == "settings.call-level" }
         XCTAssertEqual(level?.isOn, true)
@@ -1190,6 +1418,28 @@ class CallSettingsTests: XCTestCase {
                        "the screen's defaults, not the app's")
         assertTranslated(["settings_call_on_top", "settings_call_on_top_detail"])
     }
+}
+
+/// The sections Settings asked its coordinator to open, by name.
+private final class SettingsSectionsSpy: SettingsMainControllerDelegate {
+    private(set) var shown: [String] = []
+
+    func settingsMainControllerShowAppearance(_ controller: SettingsMainController) { shown.append("appearance") }
+    func settingsMainControllerShowLanguage(_ controller: SettingsMainController) { shown.append("language") }
+    func settingsMainControllerShowNotifications(_ controller: SettingsMainController) { shown.append("notifications") }
+    func settingsMainControllerShowSounds(_ controller: SettingsMainController) { shown.append("sounds") }
+    func settingsMainControllerShowPrivacy(_ controller: SettingsMainController) { shown.append("privacy") }
+    func settingsMainControllerShowChats(_ controller: SettingsMainController) { shown.append("chats") }
+    func settingsMainControllerShowDataAndStorage(_ controller: SettingsMainController) { shown.append("data") }
+    func settingsMainControllerShowCalls(_ controller: SettingsMainController) { shown.append("calls") }
+    func settingsMainControllerShowTransfer(_ controller: SettingsMainController) { shown.append("transfer") }
+    func settingsMainControllerShowAdvancedSettings(_ controller: SettingsMainController) { shown.append("network") }
+    func settingsMainControllerShowHelp(_ controller: SettingsMainController) { shown.append("help") }
+    func settingsMainControllerShowAboutScreen(_ controller: SettingsMainController) { shown.append("about") }
+    func settingsMainControllerShowProfile(_ controller: SettingsMainController) { shown.append("profile") }
+    func settingsMainControllerShowNetworkState(_ controller: SettingsMainController) { shown.append("network-state") }
+    // Not under DEBUG here: the app is built with it and the tests are not; a build without the row ignores it.
+    func settingsMainControllerShowDebug(_ controller: SettingsMainController) { shown.append("debug") }
 }
 
 private extension UIView {

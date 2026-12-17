@@ -35,8 +35,6 @@
     <string name="air_gs_saved">ذخیره شد</string>
     <string name="air_gs_not_here">این دستگاه اکنون در گروه نیست، پس تنظیمات گروه اینجا قابل تغییر نیست.</string>
     <string name="air_gs_history_title">تاریخچه برای اعضای جدید</string>
-    <string name="air_gs_history_visible">قابل مشاهده</string>
-    <string name="air_gs_history_hidden">پنهان</string>
     <string name="air_gs_history_visible_note">اعضای جدید حداکثر %1$d پیام از %2$d روز گذشته را از یک عضو آنلاین دریافت می‌کنند.</string>
     <string name="air_gs_history_hidden_note_public">اعضای جدید فقط پیام‌های حدود 2 ساعت گذشته را دریافت می‌کنند.</string>
     <string name="air_gs_history_hidden_note_private">اعضای جدید هیچ پیام قبلی دریافت نمی‌کنند.</string>

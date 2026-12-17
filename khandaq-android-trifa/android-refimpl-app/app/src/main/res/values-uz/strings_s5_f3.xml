@@ -35,8 +35,6 @@
     <string name="air_gs_saved">Saqlandi</string>
     <string name="air_gs_not_here">Bu qurilma hozir guruhda emas, shuning uchun uning sozlamalarini bu yerda oʻzgartirib boʻlmaydi.</string>
     <string name="air_gs_history_title">Yangi a’zolar uchun tarix</string>
-    <string name="air_gs_history_visible">Koʻrinadi</string>
-    <string name="air_gs_history_hidden">Yashirin</string>
     <string name="air_gs_history_visible_note">Yangi a’zolar onlayn a’zodan soʻnggi %2$d kunlik %1$d tagacha xabar oladi.</string>
     <string name="air_gs_history_hidden_note_public">Yangi a’zolar faqat taxminan soʻnggi 2 soatlik xabarlarni oladi.</string>
     <string name="air_gs_history_hidden_note_private">Yangi a’zolar avvalgi xabarlarni olmaydi.</string>

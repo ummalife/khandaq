@@ -177,7 +177,6 @@
     <string name="group_video_join_title">குழு வீடியோவில் சேரவா?</string>
     <string name="group_video_join_message">இந்த குழுவில் அனைவருக்கும் உங்கள் வீடியோ மற்றும் ஆடியோவை அனுப்ப?</string>
     <string name="group_video_join_confirm">ஆம், வீடியோ தொடங்கு</string>
-    <string name="group_video_join_decline">இல்லை</string>
     <string name="group_peer_unknown">அறியப்படாத</string>
     <string name="group_file_send_failed">குழுவில் கோப்பு அனுப்ப முடியவில்லை.</string>
     <string name="group_image_shrink_failed">அனுப்புவதற்கு படத்தை தயார் செய்ய முடியவில்லை.</string>

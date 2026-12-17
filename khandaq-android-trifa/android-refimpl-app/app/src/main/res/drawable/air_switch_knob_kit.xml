@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, X1 of the shots of W1): the knob of the kit's switch of the Android phone
+     (.id-switch:before), a disc of switch-android-knob in the surface colour (AirSettingRow.kitSwitch tints it with
+     air_switch_thumb), set in from the track's ends and centred in the track's height. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <solid android:color="?attr/kqSurface" />
+    <size
+        android:width="@dimen/kq_size_switch_android_knob"
+        android:height="@dimen/kq_size_switch_android_knob" />
+</shape>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2): a second action beside the main one (Share, Copy ID, Scan QR): a surface tile with the form radius of Android, selected while pressed, the focus ring under a keyboard. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:exitFadeDuration="@integer/kq_dur_tap">
+    <item android:state_enabled="false">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSunken" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="?attr/kqSurface" />
+                    <corners android:radius="@dimen/kq_radius_field_android" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="?attr/kqSelected" />
+                    <corners android:radius="@dimen/kq_radius_field_android" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSurface" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFocus" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSurface" />
+            <corners android:radius="@dimen/kq_radius_field_android" />
+        </shape>
+    </item>
+</selector>

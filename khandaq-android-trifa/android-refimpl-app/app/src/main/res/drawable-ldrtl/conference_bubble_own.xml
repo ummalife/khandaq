@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (01.12.2026, #102): the old conference screen takes the fills of the bubbles and their radius, nothing else:
+     ours, and chosen (activated). Redesign v2: the radii of the shell (AirBubbles), 16 outside and the tail corner
+     (kq_radius_tail, 4) at the author's bottom corner, a bubble alone as every bubble of the old screen is; the end
+     corner for ours, mirrored in drawable-ldrtl. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqBubbleOwnSelected" />
+            <corners
+                android:bottomLeftRadius="@dimen/kq_radius_tail"
+                android:bottomRightRadius="@dimen/kq_radius_bubble"
+                android:topLeftRadius="@dimen/kq_radius_bubble"
+                android:topRightRadius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqBubbleOwn" />
+            <corners
+                android:bottomLeftRadius="@dimen/kq_radius_tail"
+                android:bottomRightRadius="@dimen/kq_radius_bubble"
+                android:topLeftRadius="@dimen/kq_radius_bubble"
+                android:topRightRadius="@dimen/kq_radius_bubble" />
+        </shape>
+    </item>
+</selector>

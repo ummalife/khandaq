@@ -1,7 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ: caption input on the (always dark) media-send preview — dark pill instead of the
-     light date-separator background that stood out as a white bar on the black screen -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="#2E3335"/>
-    <corners android:radius="22dp"/>
-</shape>
+<!-- KHANDAQ (redesign v2, C05 preview): the caption pill of the media-send preview, on the media ground in both
+     themes: the translucent media control at the composer's radius, ringed in the action colour while the field or
+     its emoji button has the focus (the pill takes their states, addStatesFromChildren). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqMediaControl" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqAccent" />
+            <corners android:radius="@dimen/kq_radius_composer" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqMediaControl" />
+            <corners android:radius="@dimen/kq_radius_composer" />
+        </shape>
+    </item>
+</selector>

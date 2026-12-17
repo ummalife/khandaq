@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mein Profil</string>
     <string name="air_you_qr_title">Mein QR-Code</string>
     <string name="air_you_qr_scan">Scannen, um mich hinzuzufügen</string>
+    <string name="air_you_qr_bigger">Vergrößern</string>
     <string name="air_you_qr_opens">Öffnet den Code im Vollbild</string>
     <string name="air_you_more">Mehr</string>
     <string name="air_you_edit_name">Name bearbeiten</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">kein Netzwerk: Nachrichten warten</string>
     <string name="air_net_restricted">keine Verbindung über diesen Internetzugang</string>
     <string name="air_filter_all">Alle</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Anfragen</string>
     <string name="air_filter_transit">Unterwegs</string>
     <string name="air_section_live">Jetzt online</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">Hier sammeln sich Nachrichten, die darauf warten, dass jemand online kommt.</string>
     <string name="air_empty_no_favorites_title">Noch keine Favoriten</string>
     <string name="air_empty_no_favorites_body">Markieren Sie einen Chat in seinem Menü, dann erscheint er hier.</string>
+    <string name="air_empty_no_online_title">Niemand online</string>
+    <string name="air_empty_no_online_body">Kontakte erscheinen hier, solange sie online sind.</string>
     <string name="air_empty_show_all">Alle Chats anzeigen</string>
     <string name="air_request_declined">Anfrage abgelehnt</string>
     <string name="air_undo">Rückgängig</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">Umbenennen</string>
     <string name="air_dossier_rename_title">Spitzname</string>
     <string name="air_dossier_files_title">Dateien</string>
+    <string name="air_dossier_page_title">Kontaktprofil</string>
+    <string name="air_chat_call">Anrufen</string>
     <string name="air_dossier_files">Anhänge</string>
     <string name="air_dossier_block">Blockieren</string>
     <string name="air_dossier_block_title_format">%1$s blockieren?</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">Loslösen</string>
     <string name="air_chat_pin_limit">Sie können bis zu %1$d Chats anheften</string>
     <string name="air_row_pinned">angeheftet</string>
+    <string name="air_row_muted">stummgeschaltet</string>
+    <string name="air_search_close">Schließen</string>
     <string name="air_msg_menu_title">Nachrichtenaktionen</string>
     <string name="air_msg_copy_text">Text kopieren</string>
     <string name="air_msg_copy_link">Link kopieren</string>
     <string name="air_msg_copy_photo">Foto kopieren</string>
     <string name="air_msg_translate">Übersetzen</string>
     <string name="air_msg_forward">Weiterleiten</string>
+    <string name="air_msg_save_to_saved">In „Gespeicherte Nachrichten“ sichern</string>
+    <string name="air_msg_saved_to_saved">In „Gespeicherte Nachrichten“ gesichert</string>
     <string name="air_msg_select">Auswählen</string>
     <string name="air_msg_pinned_title">Angeheftete Nachricht</string>
     <string name="air_msg_pinned_count_format">Angeheftete Nachricht %1$d von %2$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">Nächste Erwähnung, %1$d</string>
     <string name="air_badge_next_reaction">Nächste Reaktion, %1$d</string>
     <string name="air_badge_mark_all_read">Alle als gelesen markieren</string>
+    <string name="air_join_title">Einer Gruppe beitreten</string>
+    <string name="air_join_key_placeholder">Ein Schlüssel aus 64 Zeichen</string>
+    <string name="air_join_key_hint">Der Gruppenschlüssel steht im Dossier der Gruppe: Bitten Sie ein Mitglied, dort auf „Kopieren“ zu tippen oder den QR-Code zu zeigen.</string>
+    <string name="air_join_key_partial_format">%1$d von 64 Zeichen</string>
+    <string name="air_join_key_not_key">Das ist kein Gruppenschlüssel: Ein Schlüssel hat 64 Zeichen, Ziffern und die Buchstaben A bis F.</string>
+    <string name="air_join_key_person">Das ist die ID einer Person, kein Gruppenschlüssel. Eine Person fügen Sie über „Neuer Kontakt“ hinzu.</string>
+    <string name="air_join_key_member">Sie sind bereits in dieser Gruppe.</string>
+    <string name="air_join_open_group">Gruppe öffnen</string>
+    <string name="air_join_password_placeholder">Falls der Gründer eines festgelegt hat</string>
+    <string name="air_join_password_note">Leer lassen, wenn die Gruppe keines hat.</string>
+    <string name="air_join_how">Die Gruppe wird gefunden, sobald eines ihrer Mitglieder online ist. Ist einer Ihrer Kontakte darunter, bittet Khandaq ihn, Ihnen eine Einladung zu senden.</string>
+    <string name="air_join_why_key">Zuerst der Gruppenschlüssel</string>
 </resources>

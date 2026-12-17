@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Enviar seu vídeo e áudio para todos neste grupo?</string>
     <string name="group_video_join_confirm">Sim, iniciar vídeo</string>
     <string name="group_video_join_failed">Não foi possível iniciar o vídeo em grupo</string>
-    <string name="group_video_join_decline">Não</string>
     <string name="call_start_failed">Falha ao iniciar a chamada.</string>
     <string name="call_log_failed">A chamada falhou</string>
     <string name="add_group_activity_add">Criar grupo</string>
@@ -384,6 +383,12 @@
     <string name="chat_report_action">Denunciar</string>
     <string name="delete_for_me">Excluir para mim</string>
     <string name="delete_for_everyone">Excluir para todos</string>
+    <string name="air_delete_message_question">Excluir esta mensagem?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Excluir %1$d mensagem?</item>
+        <item quantity="many">Excluir %1$d mensagens?</item>
+        <item quantity="other">Excluir %1$d mensagens?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Erro ao abrir o app de e-mail</string>
     <string name="MainActivity_no_email_app_found">Nenhum app de e-mail encontrado</string>
@@ -395,6 +400,7 @@
     <string name="voice_recording_send">Enviar mensagem de voz</string>
     <string name="voice_recording_pause">Pausar gravação</string>
     <string name="voice_recording_resume">Retomar gravação</string>
+    <string name="voice_recording_lock">Bloquear</string>
     <string name="voice_recording_too_short">Curto demais. Segure por mais tempo ou deslize para cima para gravar sem segurar.</string>
     <string name="message_list_open_friend_profile">Abrir o perfil do contato</string>
     <string name="group_open_group_info">Abrir as informações do grupo</string>
@@ -581,7 +587,6 @@
     <string name="media_label_video">Vídeo</string>
     <string name="media_label_audio">Áudio</string>
     <string name="chat_ft_generic_file">Arquivo</string>
-    <string name="attach_option_title">Anexar</string>
     <string name="attach_option_gallery">Galeria</string>
     <string name="attach_chip_camera">Câmera</string>
     <string name="attach_chip_video">Vídeo</string>

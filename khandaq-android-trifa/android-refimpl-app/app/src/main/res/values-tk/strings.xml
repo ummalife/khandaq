@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Wideoňyz we sesiňiz bu toparyň ähli agzalaryna iberilsinmi?</string>
     <string name="group_video_join_confirm">Hawa, wideony başla</string>
     <string name="group_video_join_failed">Topar wideosyny başladyp bolmady</string>
-    <string name="group_video_join_decline">Ýok</string>
     <string name="call_start_failed">Jaňy başladyp bolmady.</string>
     <string name="call_log_failed">Jaň başartmady</string>
     <string name="add_group_activity_add">Topar döret</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Şikaýat et</string>
     <string name="delete_for_me">Menden poz</string>
     <string name="delete_for_everyone">Hemmelerden poz</string>
+    <string name="air_delete_message_question">Bu habar pozulsynmy?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d habar pozulsynmy?</item>
+        <item quantity="other">%1$d habar pozulsynmy?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Bolýar</string>
     <string name="MainActivity_error_starting_email_app">E-poçta programmasyny açyp bolmady</string>
     <string name="MainActivity_no_email_app_found">E-poçta programmasy tapylmady</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Sesli habary iber</string>
     <string name="voice_recording_pause">Ýazgyny wagtlaýyn duruz</string>
     <string name="voice_recording_resume">Ýazgyny dowam et</string>
+    <string name="voice_recording_lock">Gulpla</string>
     <string name="voice_recording_too_short">Gaty gysga. Has uzak basyp saklaň ýa-da saklamazdan ýazmak üçin ýokary süýşüriň.</string>
     <string name="message_list_open_friend_profile">Kontaktyň profilini aç</string>
     <string name="group_open_group_info">Topar barada maglumaty aç</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Wideo</string>
     <string name="media_label_audio">Ses faýly</string>
     <string name="chat_ft_generic_file">Faýl</string>
-    <string name="attach_option_title">Goş</string>
     <string name="attach_option_gallery">Galereýa</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Wideo</string>

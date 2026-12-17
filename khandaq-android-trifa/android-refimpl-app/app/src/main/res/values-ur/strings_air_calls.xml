@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">آف</string>
     <string name="air_call_flip">پلٹیں</string>
     <string name="air_call_flip_camera">کیمرہ پلٹیں</string>
+    <string name="air_call_minimize">چھوٹا کریں</string>
+    <string name="air_call_in_call">کال میں</string>
+    <string name="air_call_return">واپس جائیں</string>
+    <string name="air_call_duration">دورانیہ %1$s</string>
+    <string name="air_call_back_to_chat">چیٹ پر واپس جائیں</string>
     <string name="air_call_camera">کیمرہ</string>
     <string name="air_call_camera_on">آن</string>
     <string name="air_call_camera_off">آف</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">براہ راست کنکشن</string>
     <string name="air_call_line_relay">ریلے کے ذریعے</string>
     <string name="air_call_line_none">ابھی کوئی کنکشن نہیں</string>
+    <string name="air_call_outgoing">جانے والی کال</string>
+    <string name="air_calls_empty">ابھی کوئی کال نہیں</string>
+    <string name="air_call_new">نئی کال</string>
+    <string name="air_group_video_stop_name">گروپ ویڈیو روکیں</string>
+    <string name="air_group_video_next">اگلی ویڈیو</string>
+    <string name="air_group_video_quality">ویڈیو کا معیار</string>
+    <string name="air_group_video_quality_high">اعلیٰ</string>
+    <string name="air_group_video_quality_low">کم</string>
+    <string name="air_conference_volume">والیوم</string>
 </resources>

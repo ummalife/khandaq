@@ -10,7 +10,8 @@ import XCTest
  The call screens of redesign stage 3 (E9), dark in both themes: an incoming call with Decline,
  Answer with video and Answer; a call that is on, with its timer in tabular figures, the link and the
  row of controls; the wait for someone offline. The row of four controls must fit the narrowest phone
- the app runs on (320 pt) without its circles touching.
+ the app runs on (320 pt) without its circles touching. KHANDAQ (redesign v2, C07): on call-ground under
+ the top bar with the mark, the name and the state in the call's own styles, 60 pt controls.
  */
 class CallScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -27,6 +28,77 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         verifyScreen(controller)
     }
 
+    /// C07: the person in the middle between the top bar and the controls; Decline, With video and Answer at 64,
+    /// With video neutral; the shade keeps its identifiers.
+    func testAnIncomingCallShowsThePersonInTheMiddle() {
+        let controller = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .direct
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+
+        XCTAssertTrue(controller.centresHead)
+        XCTAssertTrue(controller.linkChip.isBare)
+        let tile = controller.topContainer.subviews.first { $0 is AirTileView }
+        XCTAssertEqual(tile?.isHidden, false)
+        XCTAssertEqual(tile?.bounds.width ?? 0, 187, accuracy: 0.5)
+
+        let identifiers = ["air.call.decline", "air.call.answer.video", "air.call.answer"]
+        let buttons = identifiers.compactMap { view.firstSubview(withIdentifier: $0) as? CallButton }
+        XCTAssertEqual(buttons.count, identifiers.count)
+        for button in buttons {
+            XCTAssertEqual(button.bounds.size, CGSize(width: 64, height: 64))
+        }
+        XCTAssertEqual(buttons.first?.backgroundColor, KQColor.dangerFill)
+        XCTAssertEqual(buttons.dropFirst().first?.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(buttons.last?.backgroundColor, KQColor.liveFill)
+        let frames = buttons.map { $0.convert($0.bounds, to: view) }
+        for (left, right) in zip(frames, frames.dropFirst()) {
+            XCTAssertLessThan(left.maxX, right.minX, "two controls touch")
+        }
+
+        // The head between the top bar and the controls, in their middle, 16 clear of the controls.
+        let row = buttons.compactMap { $0.superview }.reduce(CGRect.null) { $0.union($1.convert($1.bounds, to: view)) }
+        let head = controller.topContainer.frame
+        XCTAssertGreaterThanOrEqual(head.minY, controller.topBar.frame.maxY - 0.5)
+        XCTAssertLessThanOrEqual(head.maxY, row.minY - 16 + 0.5)
+        XCTAssertEqual(head.midY, (controller.topBar.frame.maxY + row.minY) / 2, accuracy: 1)
+        XCTAssertEqual(row.maxY, view.bounds.height - view.safeAreaInsets.bottom - 32, accuracy: 1)
+    }
+
+    /// C07: the incoming screen is given the caller (AirCallPerson, as CallCoordinator gives it): without a photo the
+    /// initials of the name stay in their tone; a photo they chose shows instead.
+    func testAnIncomingCallWithoutAPhotoKeepsTheInitials() {
+        let friend = OCTFriend()
+        friend.publicKey = String(repeating: "C", count: 64)
+        friend.nickname = "Amina Karimova"
+        let person = AirCallPerson(name: "Amina Karimova", friend: friend)
+        XCTAssertNil(person.photo)
+        XCTAssertEqual(person.tile, .person(initials: AirInitials.from("Amina Karimova"), tone: AirTone.index(for: friend.publicKey)))
+        let controller = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        controller.person = person
+        host(controller, size: CGSize(width: 390, height: 844))
+        guard let tile = controller.topContainer.subviews.first(where: { $0 is AirTileView }) else {
+            return XCTFail("no tile")
+        }
+        let photo = tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden }
+        XCTAssertNil(photo, "a photo shows for a caller without one")
+        let initials = tile.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(initials?.text, AirInitials.from("Amina Karimova"))
+        XCTAssertEqual(initials?.isHidden, false)
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        friend.avatarData = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        controller.person = AirCallPerson(name: "Amina Karimova", friend: friend)
+        controller.view.layoutIfNeeded()
+        XCTAssertNotNil(tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden },
+                        "the photo they chose does not show")
+        XCTAssertTrue(initials?.text?.isEmpty ?? true)
+    }
+
     func testACallThatIsOn() {
         let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
         controller.link = .relay
@@ -34,9 +106,230 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         verifyScreen(controller)
     }
 
+    /// C07 (no mockup: the audio call's layout): a call that still reaches the person says Calling in the state line,
+    /// in the call's state type and its second ink, with no timer.
+    func testACallThatIsCalling() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .reaching
+        host(controller, size: CGSize(width: 390, height: 844))
+        assertTheStateLine(in: controller.view, says: String(localized: "air_call_calling"))
+        verifyView(controller.view)
+    }
+
+    /// C07 (no mockup): an ended call says Call ended in the same line and type until its screen goes.
+    func testACallThatHasEnded() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .active(duration: 252)
+        host(controller, size: CGSize(width: 390, height: 844))
+        controller.prepareForRemoval()
+        controller.view.layoutIfNeeded()
+        assertTheStateLine(in: controller.view, says: String(localized: "air_call_ended"))
+        verifyView(controller.view)
+    }
+
+    private func assertTheStateLine(in view: UIView, says words: String, file: StaticString = #file, line: UInt = #line) {
+        guard let state = view.descendants(of: UILabel.self).first(where: { !$0.isHidden && $0.text == words }) else {
+            XCTFail("no state line saying \(words)", file: file, line: line)
+            return
+        }
+        XCTAssertEqual(state.font.pointSize, KQFont.font(.callState).pointSize, accuracy: 0.01, file: file, line: line)
+        XCTAssertEqual(state.textColor, KQColor.callInk2, file: file, line: line)
+        XCTAssertFalse(view.descendants(of: UILabel.self).contains { !$0.isHidden && $0.text == "4:12" },
+                       "no timer beside it", file: file, line: line)
+    }
+
     func testWaitingForSomeoneOffline() {
         let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: true)
         verifyScreen(controller)
+    }
+
+    /// C07: the kit's waiting screen, as on Android: call-ground under the top bar, the person's tile at the call
+    /// screen's size, the name in Call.Name, what the app waits for in Call.State, what it does in the label size and
+    /// ink-2 at most 310 wide, all in the middle of the room over Cancel, the wide pill of call-control 32 in from the
+    /// safe sides and 28 over the safe bottom, which cancels.
+    func testTheWaitingScreenInTheKitsStyles() {
+        let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: true)
+        var cancelled = 0
+        controller.onCancel = { cancelled += 1 }
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+        let safe = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+
+        XCTAssertEqual(view.backgroundColor, KQColor.callGround)
+        guard let topBar = view.subviews.first(where: { $0 is AirCallTopBar }) else {
+            return XCTFail("no top bar")
+        }
+        XCTAssertEqual(topBar.frame.minY, safe.minY, accuracy: 0.5)
+        XCTAssertEqual(topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+
+        guard let cancel = view.firstSubview(withIdentifier: "air.call.waiting.cancel") as? AirCallPillButton else {
+            return XCTFail("no Cancel")
+        }
+        XCTAssertEqual(cancel.frame.minX, safe.minX + 32, accuracy: 0.5)
+        XCTAssertEqual(cancel.frame.maxX, safe.maxX - 32, accuracy: 0.5)
+        XCTAssertEqual(cancel.frame.maxY, safe.maxY - 28, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(cancel.frame.height, AirCallPillButton.minHeight - 0.5)
+        XCTAssertEqual(cancel.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(cancel.layer.cornerRadius, KQRadius.buttonIos)
+        XCTAssertEqual(cancel.titleLabel.font.pointSize, KQFont.font(.button).pointSize)
+        XCTAssertEqual(cancel.titleLabel.textColor, KQColor.callInk)
+        XCTAssertEqual(cancel.accessibilityLabel, String(localized: "air_call_cancel"))
+        XCTAssertNotEqual(cancel.accessibilityTraits & UIAccessibilityTraitButton, 0)
+        cancel.sendActions(for: .touchUpInside)
+        XCTAssertEqual(cancelled, 1)
+
+        let labels = view.visibleLabels().filter { !($0.superview is AirTileView) && !$0.isDescendant(of: topBar) }
+        let name = labels.first { $0.text == "Yusuf Rahman" }
+        let waiting = labels.first { $0.text == AirCallText.waiting(name: "Yusuf") }
+        let detail = labels.first { $0.text == AirCallText.waitingDetail(hasPush: true) }
+        XCTAssertEqual(name?.font.pointSize, KQFont.font(.callName).pointSize)
+        XCTAssertEqual(name?.textColor, KQColor.callInk)
+        XCTAssertEqual(waiting?.font.pointSize, KQFont.font(.callState).pointSize)
+        XCTAssertEqual(waiting?.textColor, KQColor.callInk2)
+        XCTAssertEqual(detail?.font.pointSize, KQFont.font(.label).pointSize)
+        XCTAssertEqual(detail?.textColor, KQColor.ink2)
+        XCTAssertLessThanOrEqual(detail?.bounds.width ?? .infinity, AirCallWaitingController.detailWidth + 0.5)
+
+        // The tile, the name, the state and the detail in the middle of the room between the bar and Cancel.
+        guard let tile = view.descendants(of: AirTileView.self).first else {
+            return XCTFail("no tile")
+        }
+        XCTAssertEqual(tile.bounds.width, 187, accuracy: 0.5)
+        XCTAssertEqual(tile.currentCornerRadius, 187 * AirCallStage.avatarCornerShare, accuracy: 0.01)
+        let tileFrame = tile.convert(tile.bounds, to: view)
+        let detailFrame = detail.map { $0.convert($0.bounds, to: view) } ?? .zero
+        let room = (top: topBar.frame.maxY, bottom: cancel.frame.minY - 14)
+        XCTAssertEqual((tileFrame.minY + detailFrame.maxY) / 2, (room.top + room.bottom) / 2, accuracy: 1)
+        XCTAssertEqual(tileFrame.midX, view.bounds.midX, accuracy: 0.5)
+    }
+
+    /// C07: the waiting screen shows the person's photo when they have one; at the largest text the head scrolls over
+    /// Cancel, which stays whole on the screen.
+    func testTheWaitingScreenShowsThePhotoAndScrollsAtTheLargestText() {
+        let friend = OCTFriend()
+        friend.publicKey = String(repeating: "D", count: 64)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        friend.avatarData = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: false,
+                                                  person: AirCallPerson(name: "Yusuf Rahman", friend: friend))
+        let holder = UIViewController()
+        holder.addChildViewController(controller)
+        holder.view.addSubview(controller.view)
+        controller.didMove(toParentViewController: holder)
+        holder.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge),
+                                          forChildViewController: controller)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 568))
+        window.rootViewController = holder
+        window.isHidden = false
+        self.window = window
+        holder.view.frame = window.bounds
+        controller.view.frame = holder.view.bounds
+        holder.view.layoutIfNeeded()
+        controller.view.layoutIfNeeded()
+        guard let tile = controller.view.descendants(of: AirTileView.self).first else {
+            return XCTFail("no tile")
+        }
+        XCTAssertNotNil(tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden },
+                        "the photo they chose does not show")
+
+        // With large text the tile takes min(36 % of the width, 138).
+        XCTAssertEqual(tile.bounds.width, AirCallStage.avatarSide(stageWidth: 320, largeText: true), accuracy: 0.5)
+        guard let scroll = controller.view.descendants(of: UIScrollView.self).first,
+              let cancel = controller.view.firstSubview(withIdentifier: "air.call.waiting.cancel") else {
+            return XCTFail("no scroll or no Cancel")
+        }
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, "the head does not scroll at the largest text")
+        XCTAssertLessThanOrEqual(cancel.frame.maxY, controller.view.bounds.maxY - controller.view.safeAreaInsets.bottom - 28 + 0.5)
+        XCTAssertGreaterThanOrEqual(cancel.frame.minY, scroll.frame.maxY + 14 - 0.5)
+    }
+
+    /// C07 (the kit's large text): at the largest text the words of the controls outgrow their columns, and the
+    /// controls of a call that is on stand two to a line, each circle at the tap size with its words beside it, in
+    /// their order; a call that rings keeps its row of three large circles.
+    func testAtTheLargestTextTheControlsStandTwoToALine() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .relay
+        controller.state = .active(duration: 252)
+        hostWithText(controller, size: CGSize(width: 390, height: 844), category: .accessibilityExtraExtraExtraLarge)
+        let view = controller.view!
+        XCTAssertTrue(controller.controlsInTwoRows)
+        let identifiers = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"]
+        let buttons = identifiers.compactMap { view.firstSubview(withIdentifier: $0) as? CallButton }
+        XCTAssertEqual(buttons.count, identifiers.count)
+        let frames = buttons.map { $0.convert($0.bounds, to: view) }
+        for (button, frame) in zip(buttons, frames) {
+            XCTAssertEqual(frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), button.accessibilityIdentifier ?? "")
+            XCTAssertEqual(button.layer.cornerRadius, KQSize.targetIos / 2)
+            // The words beside the circle, 6 after it.
+            let words = button.superview?.subviews.compactMap { $0 as? UILabel }.first
+            let wordsFrame = words.map { $0.convert($0.bounds, to: view) } ?? .zero
+            XCTAssertEqual(wordsFrame.minX, frame.maxX + 6, accuracy: 0.5, button.accessibilityIdentifier ?? "")
+            XCTAssertEqual(wordsFrame.midY, frame.midY, accuracy: 1)
+            // No word is cut in two: each fits the width of the words.
+            if let words = words, let text = words.text {
+                for word in text.split(separator: " ") {
+                    let width = (String(word) as NSString).size(withAttributes: [.font: words.font as Any]).width
+                    XCTAssertLessThanOrEqual(width, wordsFrame.width + 0.01, String(word))
+                }
+            }
+        }
+        // Microphone and Speaker on the first line, Camera and End on the second, 10 under it.
+        XCTAssertEqual(frames[0].midY, frames[1].midY, accuracy: 0.5)
+        XCTAssertEqual(frames[2].midY, frames[3].midY, accuracy: 0.5)
+        XCTAssertLessThan(frames[0].minX, frames[1].minX)
+        XCTAssertLessThan(frames[2].minX, frames[3].minX)
+        let lines = buttons.compactMap { $0.superview?.superview }
+        XCTAssertEqual(lines.count, 4)
+        XCTAssertTrue(lines[0] === lines[1])
+        XCTAssertTrue(lines[2] === lines[3])
+        XCTAssertEqual(lines[2].frame.minY - lines[0].frame.maxY, AirCallStage.controlsRowGap, accuracy: 0.5)
+        // The words of the first control of a line keep 12 from the circle of the second.
+        for pair in [(0, 1), (2, 3)] {
+            let first = buttons[pair.0].superview?.frame ?? .zero
+            let second = buttons[pair.1].superview?.frame ?? .zero
+            XCTAssertEqual(second.minX - first.maxX, AirCallStage.controlsColumnGap, accuracy: 0.5)
+        }
+        // Inside the safe area, the row's bottom where it was.
+        let safe = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+        for frame in frames {
+            XCTAssertTrue(safe.contains(frame))
+        }
+        let row = lines[2].convert(lines[2].bounds, to: view)
+        XCTAssertEqual(row.maxY, safe.maxY - 32, accuracy: 1)
+        verifyView(view)
+
+        // A call that rings keeps its row of three, the circles large to answer.
+        let incoming = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        hostWithText(incoming, size: CGSize(width: 390, height: 844), category: .accessibilityExtraExtraExtraLarge)
+        let ringing = ["air.call.decline", "air.call.answer.video", "air.call.answer"].compactMap {
+            incoming.view.firstSubview(withIdentifier: $0) as? CallButton
+        }
+        XCTAssertEqual(ringing.count, 3)
+        let ringFrames = ringing.map { $0.convert($0.bounds, to: incoming.view) }
+        for frame in ringFrames {
+            XCTAssertEqual(frame.size, CGSize(width: 64, height: 64))
+            XCTAssertEqual(frame.midY, ringFrames[0].midY, accuracy: 0.5)
+        }
+    }
+
+    /// At the usual text size the four controls stay on one line.
+    func testAtTheUsualTextTheControlsStayOnOneLine() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .active(duration: 5)
+        hostWithText(controller, size: CGSize(width: 320, height: 568), category: .large)
+        XCTAssertFalse(controller.controlsInTwoRows)
+        let frames = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"].compactMap {
+            controller.view.firstSubview(withIdentifier: $0)
+        }.map { $0.convert($0.bounds, to: controller.view) }
+        XCTAssertEqual(frames.count, 4)
+        for frame in frames {
+            XCTAssertEqual(frame.midY, frames[0].midY, accuracy: 0.5)
+            XCTAssertEqual(frame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        }
     }
 
     func testTheRowOfControlsFitsTheNarrowestPhone() {
@@ -54,7 +347,7 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         }
         XCTAssertEqual(frames.count, identifiers.count)
         for frame in frames {
-            XCTAssertEqual(frame.width, 64, accuracy: 0.5, "a control lost its 64 pt circle")
+            XCTAssertEqual(frame.width, 60, accuracy: 0.5, "a control lost its 60 pt circle")
             XCTAssertGreaterThanOrEqual(frame.minX, 0)
             XCTAssertLessThanOrEqual(frame.maxX, 320)
         }
@@ -64,9 +357,68 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(controller.view, identifier: "320")
     }
 
+    /// C07: the ground, the top bar, the name, the state and the link of a call without video as the kit draws them.
+    func testTheHeadOfACallInTheKitsStyles() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .direct
+        controller.state = .active(duration: 252)
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+
+        XCTAssertEqual(view.backgroundColor, KQColor.callGround)
+        XCTAssertEqual(controller.callerLabel.textColor, KQColor.callInk)
+        XCTAssertEqual(controller.callerLabel.font.pointSize, KQFont.font(.callName).pointSize)
+        XCTAssertEqual(controller.infoLabel.textColor, KQColor.callInk2)
+        XCTAssertEqual(controller.infoLabel.font.pointSize, KQFont.font(.callState).pointSize)
+        // The link bare in the middle, its words in the colour of the link.
+        XCTAssertTrue(controller.linkChip.isBare)
+        XCTAssertEqual(controller.linkChip.backgroundColor, .clear)
+        XCTAssertEqual(controller.linkChip.label.textColor, KQColor.callLink)
+
+        // The top bar: 54 under the safe top, its mark and word in the middle, not read by VoiceOver.
+        XCTAssertEqual(controller.topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+        XCTAssertEqual(controller.topBar.frame.minY, view.safeAreaInsets.top, accuracy: 0.5)
+        XCTAssertEqual(controller.topBarContentFrame().midX, view.bounds.midX, accuracy: 0.5)
+        XCTAssertTrue(controller.topBar.brand.accessibilityElementsHidden)
+        XCTAssertFalse(controller.topBar.brand.isAccessibilityElement)
+
+        // The person's tile: min(48 % of 390, 190) = 187, its corners 28 % of that, the head under the bar.
+        guard let tile = controller.topContainer.subviews.first(where: { $0 is AirTileView }) as? AirTileView else {
+            return XCTFail("no tile of the person")
+        }
+        XCTAssertEqual(tile.bounds.width, 187, accuracy: 0.5)
+        XCTAssertEqual(tile.currentCornerRadius, 187 * 0.28, accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(controller.topContainer.frame.minY, controller.topBar.frame.maxY - 0.5)
+
+        // A switch that is on: call-control-on with a glyph of the ground.
+        controller.mute = true
+        let mic = view.firstSubview(withIdentifier: "air.call.mic") as? CallButton
+        XCTAssertEqual(mic?.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(mic?.tintColor, KQColor.callGround)
+    }
+
     private func verifyScreen(_ controller: UIViewController) {
         host(controller, size: CGSize(width: 390, height: 844))
         verifyView(controller.view)
+    }
+
+    /// In a window of its own under a holder that gives it a text size, as the phone's setting would.
+    private func hostWithText(_ controller: UIViewController, size: CGSize, category: UIContentSizeCategory) {
+        let holder = UIViewController()
+        holder.addChildViewController(controller)
+        holder.view.addSubview(controller.view)
+        controller.didMove(toParentViewController: holder)
+        holder.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: category),
+                                          forChildViewController: controller)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = holder
+        window.isHidden = false
+        holder.view.frame = window.bounds
+        controller.view.frame = holder.view.bounds
+        holder.view.layoutIfNeeded()
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        self.window = window
     }
 
     /// In a window of its own, so the dark override of the call screens reaches every view as it does
@@ -161,22 +513,21 @@ class CallStageScreenshotTest: SnapshotBaseTest {
             checkRow(controller, device: device)
             checkNoDebugWords(controller, device: device)
 
-            // R9: the tile, 112 on phones and 128 on tablets, and the group in the middle between the
-            // safe top and the row. KHANDAQ (task 23): run on an iPad, every window has the tablet's traits; there a
-            // phone on its side has too little height for 128, and the tile gives way.
-            let tile = controller.topContainer.subviews.first { $0 is AirTileView }
+            // R9, C07: the tile, min(48 % of the width, 190), and the group in the middle between the top
+            // bar and the row. A phone on its side has too little height for it, and the tile gives way.
+            let tile = controller.topContainer.subviews.first { $0 is AirTileView } as? AirTileView
             XCTAssertEqual(tile?.isHidden, false, device.name)
-            let tablet = device.isPad || UIDevice.current.userInterfaceIdiom == .pad
-            let wanted: CGFloat = tablet ? 128 : 112
-            if tablet && !device.isPad && device.size.height < 500 {
+            let wanted = AirCallStage.avatarSide(stageWidth: device.size.width, largeText: false)
+            if device.size.height < 500 {
                 XCTAssertLessThanOrEqual(tile?.bounds.width ?? 0, wanted + 0.5, device.name)
-                XCTAssertGreaterThanOrEqual(tile?.bounds.width ?? 0, 112 - 0.5, device.name)
+                XCTAssertGreaterThan(tile?.bounds.width ?? 0, 0, device.name)
             }
             else {
                 XCTAssertEqual(tile?.bounds.width ?? 0, wanted, accuracy: 0.5, device.name)
             }
+            XCTAssertEqual(tile?.currentCornerRadius ?? 0, (tile?.bounds.width ?? 0) * AirCallStage.avatarCornerShare, accuracy: 0.01, device.name)
             let head = controller.topContainer.frame
-            let top = controller.view.safeAreaInsets.top
+            let top = controller.topBar.frame.maxY
             let row = rowFrame(controller)
             XCTAssertGreaterThanOrEqual(head.minY, top - 0.5, device.name)
             XCTAssertLessThanOrEqual(head.maxY, row.minY - 16 + 0.5, device.name)
@@ -195,12 +546,16 @@ class CallStageScreenshotTest: SnapshotBaseTest {
     func testTheBoxFollowsTheRowWhenTheControlsHide() {
         let device = devices[2]
         let (controller, image) = render(device, scene: .remotePortrait, controlsShown: false)
-        // 16 in from the safe bottom instead of 16 above the row.
+        // 16 in from the safe bottom instead of 16 above the row; C07: the stage the whole screen, no card.
         XCTAssertEqual(currentBox(controller)?.frame, CGRect(x: 275, y: 621, width: 102, height: 181))
+        let stage = controller.view.firstSubview(withIdentifier: "air.call.video.remote")
+        XCTAssertEqual(stage?.frame, controller.view.bounds)
+        XCTAssertEqual(stage?.layer.cornerRadius, 0)
         // Nothing of the row or the head is left in sight.
         let row = rowFrame(controller)
         XCTAssertGreaterThanOrEqual(row.minY, device.size.height)
         XCTAssertLessThanOrEqual(controller.topContainer.frame.maxY, 0.5)
+        XCTAssertLessThanOrEqual(controller.topBar.frame.maxY, 0.5)
         save(image, name: "\(device.name)-controls-hidden")
     }
 
@@ -208,11 +563,13 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         let device = devices[2]
         let (controller, image) = render(device, scene: .remotePortrait, rightToLeft: true)
         let box = currentBox(controller)
-        XCTAssertEqual(box?.frame.minX ?? 0, 16, accuracy: 0.5)
-        XCTAssertEqual(box?.frame.size, CGSize(width: 102, height: 181))
-        // The switch of the camera in the top trailing corner: the left one.
+        // C07: 16 in from the start of the video card, itself 10 in from the screen.
+        XCTAssertEqual(box?.frame.minX ?? 0, 26, accuracy: 0.5)
+        XCTAssertEqual(box?.frame.size, CGSize(width: 97, height: 172))
+        // The switch of the camera at the end of the top bar: the left one.
         let switchCamera = controller.view.firstSubview(withIdentifier: "air.call.switch.camera")
-        XCTAssertEqual(switchCamera?.frame, CGRect(x: 6, y: 6, width: 32, height: 32))
+        XCTAssertTrue(switchCamera?.superview === controller.topBar)
+        XCTAssertEqual(switchCamera?.frame.minX ?? 0, 10, accuracy: 0.5)
         checkStage(controller, device: device, scene: .remotePortrait)
         save(image, name: "\(device.name)-right-to-left")
     }
@@ -220,35 +577,40 @@ class CallStageScreenshotTest: SnapshotBaseTest {
     func testALandscapeCameraGivesALandscapeBox() {
         let device = devices[4]
         let (controller, image) = render(device, scene: .remotePortrait, ownFrame: CGSize(width: 1280, height: 720))
-        XCTAssertEqual(currentBox(controller)?.frame.size, CGSize(width: 181, height: 102))
+        // C07: the short side of the card (180) is short; the box keeps its least short side.
+        XCTAssertEqual(currentBox(controller)?.frame.size, CGSize(width: 156, height: 88))
         checkStage(controller, device: device, scene: .remotePortrait, ownFrame: CGSize(width: 1280, height: 720))
         save(image, name: "\(device.name)-own-landscape")
     }
 
-    func testTheSwitchOfTheCameraIsInTheBoxWithItsFullTarget() {
+    /// C07: the switch of the camera at the end of the top bar, the glyph alone on its 44 pt target, while your
+    /// camera is on: its word to VoiceOver and on a long press.
+    func testTheSwitchOfTheCameraIsAtTheEndOfTheTopBar() {
         let device = devices[2]
         let (controller, _) = render(device, scene: .remotePortrait)
-        guard let box = currentBox(controller), let button = controller.view.firstSubview(withIdentifier: "air.call.switch.camera") else {
-            return XCTFail("no box or no switch of the camera")
+        guard let button = controller.view.firstSubview(withIdentifier: "air.call.switch.camera") else {
+            return XCTFail("no switch of the camera")
         }
-        XCTAssertTrue(button.superview === box)
-        XCTAssertEqual(button.frame, CGRect(x: box.bounds.width - 38, y: 6, width: 32, height: 32))
-        // The 44 pt target around the 32 pt circle, all of it inside the box.
-        XCTAssertTrue(button.point(inside: CGPoint(x: -5.5, y: -5.5), with: nil))
-        XCTAssertTrue(button.point(inside: CGPoint(x: 37.5, y: 37.5), with: nil))
-        XCTAssertFalse(button.point(inside: CGPoint(x: -6.5, y: 16), with: nil))
+        XCTAssertTrue(button.superview === controller.topBar)
+        XCTAssertFalse(button.isHidden)
+        XCTAssertEqual(button.frame.size, CGSize(width: 44, height: 44))
+        XCTAssertEqual(button.frame.maxX, controller.topBar.bounds.width - 10, accuracy: 0.5)
+        XCTAssertEqual(button.frame.midY, controller.topBar.bounds.midY, accuracy: 0.5)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_call_switch_camera"))
+        XCTAssertTrue(button.showsLargeContentViewer)
+        XCTAssertNil(button.backgroundColor)
 
-        // After a swap it stays in the corner of the box, now the other person's video.
+        // After a swap it stays where it is.
         controller.boxTapped()
         controller.view.layoutIfNeeded()
-        let swappedBox = currentBox(controller)
-        XCTAssertEqual(swappedBox?.accessibilityIdentifier, "air.call.video.remote")
-        XCTAssertTrue(button.superview === swappedBox)
+        XCTAssertEqual(currentBox(controller)?.accessibilityIdentifier, "air.call.video.remote")
+        XCTAssertTrue(button.superview === controller.topBar)
+        XCTAssertFalse(button.isHidden)
         controller.boxTapped()
         controller.view.layoutIfNeeded()
         XCTAssertEqual(currentBox(controller)?.accessibilityIdentifier, "air.call.video.own")
 
-        // Your camera turned off while swapped: theirs takes the stage back and no switch is left on it.
+        // Your camera turned off while swapped: theirs takes the card back and the switch goes.
         controller.boxTapped()
         controller.view.layoutIfNeeded()
         controller.outgoingVideo = false
@@ -256,7 +618,47 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         controller.view.layoutIfNeeded()
         XCTAssertNil(currentBox(controller))
         XCTAssertTrue(button.isHidden)
-        XCTAssertEqual(controller.view.firstSubview(withIdentifier: "air.call.video.remote")?.frame, controller.view.bounds)
+        XCTAssertEqual(controller.view.firstSubview(withIdentifier: "air.call.video.remote")?.frame, controller.videoCard)
+    }
+
+    /// C07: the head at the top start of the video card over its gradient: the name and the state on one line in the
+    /// body size, the name giving way first, the link 6 under them.
+    func testTheHeadStandsAtTheTopStartOfTheVideoCard() {
+        let device = devices[2]
+        let (controller, _) = render(device, scene: .remotePortrait)
+        let view = controller.view!
+        guard let card = controller.videoCard else {
+            return XCTFail("no video card")
+        }
+        let name = controller.callerLabel.convert(controller.callerLabel.bounds, to: view)
+        let state = controller.infoLabel.convert(controller.infoLabel.bounds, to: view)
+        XCTAssertEqual(controller.topContainer.frame.minY, card.minY + 16, accuracy: 0.5)
+        XCTAssertEqual(name.minX, card.minX + 14, accuracy: 0.5)
+        XCTAssertEqual(state.minX, name.maxX + 6, accuracy: 0.5)
+        XCTAssertEqual(controller.callerLabel.font.pointSize, KQFont.font(.body, weight: 600).pointSize)
+        XCTAssertEqual(controller.callerLabel.numberOfLines, 1)
+        XCTAssertEqual(controller.infoLabel.font.pointSize, KQFont.font(.body).pointSize)
+        XCTAssertEqual(controller.infoLabel.textColor, KQColor.callInk)
+        XCTAssertFalse(controller.linkChip.isBare)
+        let link = controller.linkChip.convert(controller.linkChip.bounds, to: view)
+        XCTAssertEqual(link.minY, max(name.maxY, state.maxY) + 6, accuracy: 1)
+        XCTAssertEqual(link.minX, card.minX + 14, accuracy: 0.5)
+
+        let ground = view.subviews.first { $0 is AirCallHeadGround }
+        XCTAssertEqual(ground?.isHidden, false)
+        XCTAssertEqual(ground?.alpha, 1)
+        XCTAssertEqual(ground?.frame.minY ?? 0, card.minY, accuracy: 0.5)
+        XCTAssertEqual(ground?.frame.width ?? 0, card.width, accuracy: 0.5)
+        XCTAssertEqual(ground?.frame.maxY ?? 0, link.maxY + 40, accuracy: 1)
+
+        // A long name gives way to the timer, which stays whole on the card.
+        let (long, _) = render(device, scene: .remotePortrait, name: "Amina Karimova bint Abdurrahman al-Khwarizmi al-Andalusi")
+        guard let longCard = long.videoCard else {
+            return XCTFail("no video card for the long name")
+        }
+        let timer = long.infoLabel.convert(long.infoLabel.bounds, to: long.view)
+        XCTAssertLessThanOrEqual(timer.maxX, longCard.maxX - 14 + 0.5)
+        XCTAssertEqual(timer.width, long.infoLabel.intrinsicContentSize.width, accuracy: 0.5)
     }
 
     func testTheLightAndTheDarkThemeOfTheAppRenderTheSameCallScreen() {
@@ -277,8 +679,9 @@ class CallStageScreenshotTest: SnapshotBaseTest {
                         style: UIUserInterfaceStyle = .dark,
                         ownFrame: CGSize = CGSize(width: 720, height: 1280),
                         controlsShown: Bool = true,
-                        rightToLeft: Bool = false) -> (CallActiveController, UIImage) {
-        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+                        rightToLeft: Bool = false,
+                        name: String = "Amina Karimova") -> (CallActiveController, UIImage) {
+        let controller = CallActiveController(theme: theme, callerName: name)
         if device.isPad, #available(iOS 17.0, *) {
             controller.traitOverrides.userInterfaceIdiom = .pad
         }
@@ -417,9 +820,22 @@ class CallStageScreenshotTest: SnapshotBaseTest {
               let stage = videoSlots(controller).first(where: { !$0.isHidden && !$0.isBox }) else {
             return XCTFail("\(name): no stage or no box")
         }
-        XCTAssertEqual(stage.frame, view.bounds, name)
-        XCTAssertEqual(box.frame.size, AirCallStage.ownSize(frame: ownFrame, stage: view.bounds.size), name)
-        XCTAssertEqual(box.layer.cornerRadius, KQRadius.card, name)
+        // C07: the stage is the video card, 10 in from the safe sides, under the top bar, 20 above the row; the box
+        // takes its size from the card and stands 16 inside it.
+        guard let card = controller.videoCard else {
+            return XCTFail("\(name): no video card")
+        }
+        let safeArea = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+        XCTAssertEqual(card.minX, safeArea.minX + 10, accuracy: 0.5, name)
+        XCTAssertEqual(card.maxX, safeArea.maxX - 10, accuracy: 0.5, name)
+        XCTAssertEqual(card.minY, controller.topBar.frame.maxY, accuracy: 0.5, name)
+        XCTAssertEqual(card.maxY, rowFrame(controller).minY - 20, accuracy: 0.5, name)
+        XCTAssertEqual(stage.frame, card, name)
+        XCTAssertEqual(stage.layer.cornerRadius, KQRadius.callTile, name)
+        let area = card.insetBy(dx: 16, dy: 16)
+        XCTAssertEqual(box.frame.size, AirCallStage.fitInside(AirCallStage.ownSize(frame: ownFrame, stage: card.size), room: area.size), name)
+        XCTAssertEqual(box.layer.cornerRadius, KQRadius.callSelf, name)
+        XCTAssertTrue(area.insetBy(dx: -0.5, dy: -0.5).contains(box.frame), "\(name): the box leaves the card")
 
         // Every video in the shape of its frame.
         for slot in [stage, box] {
@@ -441,14 +857,14 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         let insets = view.safeAreaInsets
         let safe = UIEdgeInsetsInsetRect(view.bounds, insets).insetBy(dx: 16, dy: 16)
         XCTAssertTrue(safe.insetBy(dx: -0.5, dy: -0.5).contains(box.frame), "\(name): the box leaves the safe edges")
-        let clearances = [rowFrame(controller), controller.headContentFrame()].map { $0.insetBy(dx: -15.5, dy: -15.5) }
+        let clearances = [rowFrame(controller), controller.headContentFrame(), controller.topBarContentFrame()].map { $0.insetBy(dx: -15.5, dy: -15.5) }
         for clearance in clearances {
             XCTAssertFalse(clearance.intersects(box.frame), "\(name): the box is closer than 16 to the row or the head")
         }
         XCTAssertTrue(controller.headOverVideo, name)
     }
 
-    /// R7: four 64 pt circles in equal columns, at most 384 wide, in the middle of the safe width.
+    /// R7: four 60 pt circles (C07) in equal columns, at most 384 wide, in the middle of the safe width.
     private func checkRow(_ controller: CallActiveController, device: Device) {
         let view = controller.view!
         let row = rowFrame(controller)
@@ -457,17 +873,18 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         XCTAssertEqual(row.midX, safe.midX, accuracy: 0.5, device.name)
         XCTAssertEqual(row.maxY, safe.maxY - 32, accuracy: 1, device.name)
         for identifier in ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"] {
-            XCTAssertEqual(view.firstSubview(withIdentifier: identifier)?.bounds.size, CGSize(width: 64, height: 64), device.name)
+            XCTAssertEqual(view.firstSubview(withIdentifier: identifier)?.bounds.size, CGSize(width: 60, height: 60), device.name)
         }
     }
 
-    /// R10: the only words on the screen are the head's and the controls'.
+    /// R10: the only words on the screen are the head's, the controls' and the top bar's (C07).
     private func checkNoDebugWords(_ controller: CallActiveController, device: Device) {
         let row = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"].compactMap {
             controller.view.firstSubview(withIdentifier: $0)?.superview
         }
         for label in controller.view.visibleLabels() where !(label.text ?? "").isEmpty {
-            let owned = label.isDescendant(of: controller.topContainer) || row.contains { label.isDescendant(of: $0) }
+            let owned = label.isDescendant(of: controller.topContainer) || label.isDescendant(of: controller.topBar)
+                || row.contains { label.isDescendant(of: $0) }
             XCTAssertTrue(owned, "\(device.name): \"\(label.text ?? "")\" is on the call screen")
         }
     }
@@ -502,6 +919,82 @@ class CallStageScreenshotTest: SnapshotBaseTest {
                 image.draw(in: CGRect(x: x, y: gap, width: width, height: height))
                 x += width + gap
             }
+        }
+    }
+}
+
+/**
+ KHANDAQ (redesign v2, C07): the panel of a group's live video over its chat on the kit's group call: their video and
+ yours in the call-tile tiles, who sends at the bottom start of theirs, the quality on yours, Microphone and Stop under
+ them; left to right and mirrored.
+ */
+class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    func testTheGroupVideoPanel() {
+        let panel = GroupNgcVideoOverlayView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.overrideUserInterfaceStyle = .dark
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        self.window = window
+        host.view.addSubview(panel)
+        panel.frame = host.view.bounds
+        panel.setVisible(true)
+        panel.updateRemoteFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.1, green: 0.42, blue: 0.47, alpha: 1)))
+        panel.updateLocalFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.62, green: 0.33, blue: 0.12, alpha: 1)))
+        panel.setStreamInfo(String(localized: "group_live_video_streams_format", UInt64(2), "Amina Karimova" as NSString))
+        panel.setGroupName("Trip to Elbrus")
+        panel.setStarted(Date(timeIntervalSinceNow: -252))
+        panel.setHighQuality(true)
+        panel.setLiveAudio(true)
+        panel.layoutIfNeeded()
+        verifyView(panel)
+    }
+
+    /// C07 (the kit's calls/joining and calls/audio, as on Android): the panel before any picture: the group's face on
+    /// the sender's tile while nobody sends, with the words that say so, and your face on yours.
+    func testTheGroupVideoPanelWhileNobodySends() {
+        let panel = GroupNgcVideoOverlayView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.overrideUserInterfaceStyle = .dark
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        self.window = window
+        host.view.addSubview(panel)
+        panel.frame = host.view.bounds
+        panel.setFaces(group: .group(initials: AirInitials.from("Trip to Elbrus"), tone: 2),
+                       own: .me(initials: AirInitials.from("Amina Karimova")))
+        panel.setVisible(true)
+        panel.updateRemoteFrame(nil)
+        panel.setSenders(0)
+        panel.setStreamInfo(String(localized: "group_live_video_streams_empty"))
+        panel.setGroupName("Trip to Elbrus")
+        panel.layoutIfNeeded()
+        verifyView(panel)
+    }
+
+    /// A made-up frame: a ground with a white ring in its middle, so its shape shows.
+    private func picture(_ size: CGSize, color: UIColor) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            color.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let side = min(size.width, size.height) * 0.6
+            let ring = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+            UIColor.white.setStroke()
+            let path = UIBezierPath(ovalIn: ring)
+            path.lineWidth = side / 30
+            path.stroke()
         }
     }
 }
@@ -560,10 +1053,11 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
         guard let box = ownBox(controller) else {
             return XCTFail("no box")
         }
-        XCTAssertEqual(box.frame.size, CGSize(width: 102, height: 136), "the box is not upright 3:4")
-        // Bottom trailing, 16 in from the safe edge and 16 clear of the row.
-        XCTAssertEqual(box.frame.maxX, 377, accuracy: 0.5)
-        XCTAssertEqual(box.frame.maxY, rowFrame(controller).minY - 16, accuracy: 0.5)
+        XCTAssertEqual(box.frame.size, CGSize(width: 97, height: 129), "the box is not upright 3:4")
+        // C07: bottom trailing in the video card, 16 in from its edges; the card 10 in from the screen and 20
+        // above the row.
+        XCTAssertEqual(box.frame.maxX, 367, accuracy: 0.5)
+        XCTAssertEqual(box.frame.maxY, rowFrame(controller).minY - 36, accuracy: 0.5)
         assertUpright(image, box: box.frame)
         save(image, name: "self-view-upright")
         FBSnapshotVerifyView(controller.view, identifier: "upright")
@@ -595,7 +1089,7 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
                                        (.ended, .zero, CGPoint(x: -900, y: -1800))])
         controller.view.layoutIfNeeded()
         let topLeft = box.frame
-        XCTAssertEqual(topLeft.origin.x, 16, accuracy: 0.5, "the throw did not take the box to the left")
+        XCTAssertEqual(topLeft.origin.x, 26, accuracy: 0.5, "the throw did not take the box to the left")
         XCTAssertLessThan(topLeft.midY, uprightPhone.height / 2, "the throw did not take the box to the top")
 
         // In the background objcTox turned the preview by the phone; the app comes back.
@@ -618,7 +1112,8 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
         let (controller, image) = render(camera: camera, size: CGSize(width: 852, height: 393),
                                          insets: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59))
         XCTAssertEqual(camera.shownRotationAngle, 0)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 136, height: 102))
+        // C07: the card's short side is short on a phone on its side; the box keeps its least short side.
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 117, height: 88))
         assertUpright(image, box: ownBox(controller)?.frame)
         save(image, name: "self-view-landscape")
     }
@@ -627,22 +1122,31 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
     func testTurningTheScreenTurnsThePreviewAndTheBox() {
         let camera = MadeUpCameraPreview(sensor: CGSize(width: 1280, height: 720), angle: 90)
         let (controller, _) = render(camera: camera, size: uprightPhone, insets: uprightInsets)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 97, height: 172))
         camera.heldAngle = 0
         windows.last?.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
         controller.view.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
         controller.view.layoutIfNeeded()
         XCTAssertEqual(camera.shownRotationAngle, 0)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 181, height: 102))
+        // C07: on its side, from the video card, whose height the insets of the window decide.
+        let lying = ownBox(controller)?.frame.size ?? .zero
+        XCTAssertGreaterThan(lying.width, lying.height)
+        XCTAssertEqual(lying, boxSize(controller, frame: CGSize(width: 1280, height: 720)))
         // Upright again.
         camera.heldAngle = 90
         windows.last?.frame = CGRect(origin: .zero, size: uprightPhone)
         controller.view.frame = CGRect(origin: .zero, size: uprightPhone)
         controller.view.layoutIfNeeded()
         XCTAssertEqual(camera.shownRotationAngle, 90)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 97, height: 172))
         // Each turn asked once, only when the screen stood otherwise.
         XCTAssertEqual(camera.turnsAsked, [0, 90])
+    }
+
+    /// C07: the box your camera takes on the video card: its size from the card, inside it 16 in.
+    private func boxSize(_ controller: CallActiveController, frame: CGSize) -> CGSize {
+        let card = controller.videoCard ?? controller.view.bounds
+        return AirCallStage.fitInside(AirCallStage.ownSize(frame: frame, stage: card.size), room: card.insetBy(dx: 16, dy: 16).size)
     }
 
     // MARK: - Rendering
@@ -770,6 +1274,12 @@ private extension UIView {
 }
 
 private extension UIView {
+    func descendants<T: UIView>(of type: T.Type) -> [T] {
+        return subviews.flatMap { view -> [T] in
+            return ((view as? T).map { [$0] } ?? []) + view.descendants(of: type)
+        }
+    }
+
     func firstSubview(withIdentifier identifier: String) -> UIView? {
         if accessibilityIdentifier == identifier {
             return self

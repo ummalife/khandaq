@@ -7,9 +7,10 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (task 19A, APP-09): the overflow menu of a group conversation, what it shows and what each item does. A
- * short menu where every item acts: the four filters of the log, Search and the live video when the header has no room
- * for their icons (AirHeaderFit, below 400dp), Wallpaper (task 16, stage 3, part 2: the group's own), and Mute
- * notifications, which ChatMuteMenu adds with its own items.
+ * short menu where every item acts: the four filters of the log, Wallpaper (task 16, stage 3, part 2: the group's own),
+ * and Mute notifications, which ChatMuteMenu adds with its own items. Since the redesign v2 (W4, the kit's header) the
+ * live video is the header's icon at every width, and Search too where the kit's large phone has it
+ * ({@link #searchInHeader}); elsewhere Search is an item of this menu.
  * Members (a second member list in a hidden drawer) and Add (an old picker) are gone: the group dossier has both.
  * GroupMessageListActivity is the host; GroupChatOverflowTest presses every visible item.
  */
@@ -50,10 +51,26 @@ final class GroupChatOverflow
         show(menu, R.id.action_group_video, !videoInHeader && videoOffered);
     }
 
-    /** KHANDAQ (GRP-19): the live video's icon in the header: on a wide screen, never in a group we left. */
-    static boolean videoInHeader(final boolean wide, final boolean left)
+    /** The largest font scale at which Search stands in the header: the kit's header has it at 100% only, not at 130%. */
+    static final float SEARCH_IN_HEADER_MAX_SCALE = 1.3f;
+
+    /**
+     * KHANDAQ (redesign v2, W4): Search as an icon of the header, as the kit's header has it on its large phone (412dp)
+     * and not on its small one (360dp) nor at a larger text: {@code wide} from 380dp (R.bool.air_group_search_in_header)
+     * and the font scale below 1.3. Elsewhere the name keeps the room and Search is in the menu.
+     */
+    static boolean searchInHeader(final boolean wide, final float fontScale)
     {
-        return wide && !left;
+        return wide && fontScale < SEARCH_IN_HEADER_MAX_SCALE;
+    }
+
+    /**
+     * KHANDAQ (GRP-19): the live video's icon in the header, never in a group we left. Redesign v2 (W4): at every width,
+     * as the kit's header (it stood there from 400dp up).
+     */
+    static boolean videoInHeader(final boolean left)
+    {
+        return !left;
     }
 
     /** True when the item was one of this menu's and its action ran. */

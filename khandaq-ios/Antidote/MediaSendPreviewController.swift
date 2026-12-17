@@ -153,8 +153,6 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
     private static let captionMinHeight: CGFloat = 44
     private static let captionMaxHeight: CGFloat = 120
 
-    private static let brandTeal = UIColor(red: 0.01, green: 0.61, blue: 0.49, alpha: 1)
-
     private let closeButton = UIButton(type: .system)
     /// KHANDAQ (tester 8265): more photos and videos for the same send, top right, where the crop button was.
     private let addButton = UIButton(type: .system)
@@ -219,6 +217,9 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         self.offersAlbum = offersAlbum
         super.init()
         modalPresentationStyle = .fullScreen
+        // KHANDAQ (redesign v2, DESIGN.md "Media screens", c3b08921a): drawn in the dark side of the theme in force,
+        // black with the black background, with the person's dark colours.
+        overrideUserInterfaceStyle = .dark
         // The 21st is refused (section 1.1); the copy of a video made for it goes.
         refusedOnOpen = items.count > maxItemCount
         for case .video(let url, _) in items.dropFirst(maxItemCount) {
@@ -228,6 +229,23 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Whether the paper plane of Send is drawn mirrored now.
+    private var sendGlyphMirrored = false
+
+    /// KHANDAQ (redesign v2, C05 preview): the paper plane points the way a line is read, mirrored right to left, as
+    /// Android's air_media_send.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let rightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        guard rightToLeft != sendGlyphMirrored else {
+            return
+        }
+        sendGlyphMirrored = rightToLeft
+        let glyph = AirIcon.image("send-horizontal")
+        sendButton.setImage(rightToLeft ? glyph?.withHorizontallyFlippedOrientation().withRenderingMode(.alwaysTemplate) : glyph,
+                            for: .normal)
     }
 
     override func viewDidLoad() {
@@ -309,7 +327,8 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.adjustsFontSizeToFitWidth = true
         counterLabel.minimumScaleFactor = 0.7
         counterLabel.accessibilityIdentifier = "media.preview.counter"
-        counterLabel.isHidden = items.count <= 1
+        // KHANDAQ (redesign v2, C05 preview, as Android's f7d03dd9e): "1 / N" for one item too.
+        counterLabel.isHidden = false
 
         captionField.backgroundColor = UIColor(white: 0.15, alpha: 1)
         captionField.textColor = .white
@@ -338,11 +357,13 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         editButton.menu = makeEditMenu()
         editButton.showsMenuAsPrimaryAction = true
 
-        sendButton.setImage(AirIcon.image("arrow-up"), for: .normal)
-        sendButton.tintColor = .white
+        // KHANDAQ (redesign v2, C05 preview, as Android's f7d03dd9e): the kit's Send, the paper plane on the accent
+        // plate of the dark side, mirrored right to left with its glyph.
+        sendButton.setImage(AirIcon.image("send-horizontal"), for: .normal)
+        sendButton.tintColor = KQColor.onAccent
         sendButton.accessibilityLabel = String(localized: "air_compose_send")
         sendButton.accessibilityIdentifier = "media.preview.send"
-        sendButton.backgroundColor = Self.brandTeal
+        sendButton.backgroundColor = KQColor.accent
         sendButton.layer.cornerRadius = 24
 
         view.addSubview(imageView)
@@ -629,7 +650,7 @@ final class MediaSendPreviewController: KeyboardNotificationController, UITextVi
         counterLabel.text = offersAlbum
             ? String(localized: "media_send_chosen_format", items.count, maxItemCount)
             : String(localized: "media_send_counter_format", index + 1, items.count)
-        counterLabel.isHidden = items.count <= 1
+        counterLabel.isHidden = false
         addButton.isHidden = items.count >= maxItemCount
         refreshAlbumControls()
 
@@ -772,7 +793,9 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
 
         stripLayout.scrollDirection = .horizontal
-        stripLayout.itemSize = CGSize(width: 48, height: 48)
+        // KHANDAQ (redesign v2, C05 preview): the kit's strip thumbnail; the strip stands in the middle
+        // (insetForSectionAt).
+        stripLayout.itemSize = CGSize(width: KQSize.stripThumb, height: KQSize.stripThumb)
         stripLayout.minimumLineSpacing = 6
         strip.backgroundColor = .clear
         strip.showsHorizontalScrollIndicator = false
@@ -788,11 +811,12 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
             make.leading.equalToSuperview().offset(8)
             make.trailing.equalToSuperview().offset(-8)
             make.bottom.equalTo(bottomBar.snp.top).offset(-8)
-            make.height.equalTo(52)
+            make.height.equalTo(KQSize.stripThumb + 2 * KQSpace.x2)
         }
 
         summaryLabel.font = KQFont.font(.label)
-        summaryLabel.textColor = UIColor.white.withAlphaComponent(0.8)
+        // KHANDAQ (redesign v2, C05 preview, cb85e04ce): the second line on the media ground.
+        summaryLabel.textColor = KQColor.mediaInk2
         summaryLabel.adjustsFontSizeToFitWidth = true
         summaryLabel.minimumScaleFactor = 0.8
         groupLabel.text = String(localized: "media_album_group_switch")
@@ -844,7 +868,7 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
             return
         }
         summaryLabel.text = albumSummary
-        summaryLabel.textColor = captionFits ? UIColor.white.withAlphaComponent(0.8) : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
+        summaryLabel.textColor = captionFits ? KQColor.mediaInk2 : UIColor(red: 1, green: 0.55, blue: 0.49, alpha: 1)
         sendButton.isEnabled = sendAllowed
         sendButton.alpha = sendAllowed ? 1 : 0.4
     }
@@ -958,6 +982,16 @@ extension MediaSendPreviewController: UICollectionViewDataSource, UICollectionVi
         }
     }
 
+    /// KHANDAQ (redesign v2, C05 preview, as Android's f7d03dd9e): a strip narrower than the screen stands in its
+    /// middle; a longer one fills the width and scrolls.
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout,
+                        insetForSectionAt section: Int) -> UIEdgeInsets {
+        let count = CGFloat(collectionView.numberOfItems(inSection: section))
+        let content = count * stripLayout.itemSize.width + max(0, count - 1) * stripLayout.minimumLineSpacing
+        let side = max(0, ((collectionView.bounds.width - content) / 2).rounded(.down))
+        return UIEdgeInsets(top: 0, left: side, bottom: 0, right: side)
+    }
+
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return items.count
     }
@@ -1035,7 +1069,7 @@ private final class MediaSendStripCell: UICollectionViewCell {
 
     var isCurrent = false {
         didSet {
-            contentView.layer.borderWidth = isCurrent ? 2 : 0
+            contentView.layer.borderWidth = isCurrent ? KQStroke.rule : 0
         }
     }
 
@@ -1044,7 +1078,8 @@ private final class MediaSendStripCell: UICollectionViewCell {
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
         contentView.addSubview(imageView)
-        contentView.layer.cornerRadius = 6
+        contentView.layer.cornerRadius = KQRadius.stripThumb
+        contentView.layer.cornerCurve = .continuous
         contentView.layer.borderColor = UIColor.white.cgColor
         contentView.clipsToBounds = true
         contentView.backgroundColor = UIColor(white: 0.2, alpha: 1)
@@ -1101,6 +1136,8 @@ extension MediaSendPreviewController: TOCropViewControllerDelegate {
 final class KhandaqCropViewController: TOCropViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
+        // KHANDAQ (redesign v2, DESIGN.md "Media screens"): the edit of a photo in the dark side, as the preview.
+        overrideUserInterfaceStyle = .dark
         doneButtonTitle = String(localized: "nav_edit_done")
         cancelButtonTitle = String(localized: "alert_cancel")
         // KHANDAQ (09.12.2026): Cancel in the ink of media screens, fixed-white, as Android's crop bar (#1154). The
@@ -1235,6 +1272,8 @@ final class MediaMarkupEditor: NSObject {
         let controller = QLPreviewController()
         controller.dataSource = self
         controller.delegate = self
+        // KHANDAQ (redesign v2, DESIGN.md "Media screens"): the markup of a photo in the dark side, as the preview.
+        controller.overrideUserInterfaceStyle = .dark
         return controller
     }
 

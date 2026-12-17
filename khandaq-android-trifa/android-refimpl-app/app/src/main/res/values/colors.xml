@@ -18,9 +18,11 @@
     <color name="onboarding_btn_secondary_bg">#E1E7E5</color>
     <color name="onboarding_accent">#029B7D</color>
     <color name="onboarding_form_bg">#FFFFFF</color>
-    <!-- KHANDAQ (inbox #108): onboarding_form_bg of one theme each, whatever the phone's is (SplashTheme.Light, .Dark) -->
+    <!-- KHANDAQ (inbox #108): the launch ground of one theme each, whatever the phone's is (SplashTheme.Light, .Dark).
+         Redesign v2: the surface of that theme (kq_surface), the kit's system bars and top bar, so a start goes on into
+         the first page's bars without a step of colour. -->
     <color name="launch_bg_light">#FFFFFF</color>
-    <color name="launch_bg_dark">#171B24</color>
+    <color name="launch_bg_dark">#1C252F</color>
     <!-- KHANDAQ (task 18): the launch screen with the lock on, the lock's own ground (kq_lock_top) -->
     <color name="launch_bg_lock">#0F1218</color>
     <color name="onboarding_field_bg">#F2F4F6</color>

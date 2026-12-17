@@ -60,6 +60,8 @@ final class GroupMentionInputController
         final View content = LayoutInflater.from(activity).inflate(R.layout.group_mention_picker, null, false);
         mentionList = content.findViewById(R.id.group_mention_list);
         mentionList.setLayoutManager(new LinearLayoutManager(activity));
+        // KHANDAQ (redesign v2, C04): the kit's hairlines between the member rows.
+        mentionList.addItemDecoration(new AirRowHairline(activity));
         adapter = new MentionAdapter();
         mentionList.setAdapter(adapter);
 

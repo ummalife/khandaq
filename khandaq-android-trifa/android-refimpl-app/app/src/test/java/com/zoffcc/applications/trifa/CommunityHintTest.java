@@ -248,6 +248,11 @@ public class CommunityHintTest
         }
         assertTrue(layout.contains("android:paddingStart") && layout.contains("android:paddingEnd"));
         assertEquals("the title and the words from the start", 2, count(layout, "android:textAlignment=\"viewStart\""));
+        // Redesign v2 (C06): the base card of the request card, its inset and the body's size of its words.
+        assertTrue(layout.contains("android:background=\"@drawable/air_bg_card\""));
+        assertTrue(layout.contains("android:padding=\"@dimen/kq_space_16\""));
+        final String words = layout.substring(layout.indexOf("@+id/air_community_card_words"));
+        assertTrue(words.substring(0, words.indexOf("/>")).contains("@style/TextAppearance.KQ.Body"));
         final String gotIt = layout.substring(layout.indexOf("@+id/air_community_card_got_it"));
         assertTrue("Got it at the end", gotIt.substring(0, gotIt.indexOf("/>")).contains("android:layout_gravity=\"end\""));
         final String isolated = bare("NameRules.isolate(KhandaqCommunity.DISPLAY_NAME)");

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ṣé kí a fi fídíò àti ohùn yín ránṣẹ́ sí gbogbo ènìyàn nínú ẹgbẹ́ yìí?</string>
     <string name="group_video_join_confirm">Bẹ́ẹ̀ ni, bẹ̀rẹ̀ fídíò</string>
     <string name="group_video_join_failed">A kò lè bẹ̀rẹ̀ fídíò ẹgbẹ́</string>
-    <string name="group_video_join_decline">Rárá</string>
     <string name="call_start_failed">A kò lè bẹ̀rẹ̀ ìpè.</string>
     <string name="call_log_failed">Ìpè kò ṣiṣẹ́</string>
     <string name="add_group_activity_add">Ṣẹ̀dá ẹgbẹ́</string>
@@ -382,6 +381,10 @@
     <string name="chat_report_action">Ròyìn</string>
     <string name="delete_for_me">Pa rẹ́ fún mi</string>
     <string name="delete_for_everyone">Pa rẹ́ fún gbogbo ènìyàn</string>
+    <string name="air_delete_message_question">Pa ìfiránṣẹ́ yìí rẹ́?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">Pa ìfiránṣẹ́ %1$d rẹ́?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Ó dáa</string>
     <string name="MainActivity_error_starting_email_app">Àṣìṣe nígbà tí a ń ṣí áàpù ímeèlì</string>
     <string name="MainActivity_no_email_app_found">A kò rí áàpù ímeèlì kankan</string>
@@ -393,6 +396,7 @@
     <string name="voice_recording_send">Fi ìfiránṣẹ́ ohùn ránṣẹ́</string>
     <string name="voice_recording_pause">Dá ìgbohùnsílẹ̀ dúró</string>
     <string name="voice_recording_resume">Tẹ̀síwájú ìgbohùnsílẹ̀</string>
+    <string name="voice_recording_lock">Tìpa</string>
     <string name="voice_recording_too_short">Ó kúrú jù. Ẹ dì í mú pẹ́ díẹ̀, tàbí kí ẹ fà á sókè láti gbà á sílẹ̀ láìdì í mú.</string>
     <string name="message_list_open_friend_profile">Ṣí profáìlì olùbásọ̀rọ̀</string>
     <string name="group_open_group_info">Ṣí ìsọfúnni ẹgbẹ́</string>
@@ -571,7 +575,6 @@
     <string name="media_label_video">Fídíò</string>
     <string name="media_label_audio">Ọ́díò</string>
     <string name="chat_ft_generic_file">Fáìlì</string>
-    <string name="attach_option_title">So mọ́ ọn</string>
     <string name="attach_option_gallery">Àkójọ àwòrán</string>
     <string name="attach_chip_camera">Kámẹ́rà</string>
     <string name="attach_chip_video">Fídíò</string>

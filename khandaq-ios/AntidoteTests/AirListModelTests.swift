@@ -1334,3 +1334,226 @@ final class TransitEntriesTests: XCTestCase {
         return message
     }
 }
+
+/**
+ KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 7): every case of
+ tools/chatlist-filter/filter_vectors.json against the filters of the list: the order of the pills, a tap, a step of the
+ swipe and a kept name (`order`); whether a row shows under Online and in which section (`online`); the empty state under
+ Online (`empty`). A row's reach goes through `known(ownNode:)` as AirListDataSource gives it to the builder.
+ */
+final class ChatListFilterVectorsTests: XCTestCase {
+    private var vectors: [String: Any] = [:]
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        vectors = try AppearanceCascadeTests.json("tools/chatlist-filter/filter_vectors.json")
+    }
+
+    func testThePillsAreTheVectorsPills() throws {
+        let pills = try XCTUnwrap(vectors["pills"] as? [String])
+        XCTAssertEqual(AirFilter.pills.map { $0.accessibilityName }, pills)
+        XCTAssertEqual(AirFilter.swipeOrder, AirFilter.pills)
+        XCTAssertEqual(try XCTUnwrap(vectors["resting"] as? String), AirFilter.all.accessibilityName)
+        // Section 1: Online is appended, so the numbers of the filters that were stay.
+        XCTAssertEqual([AirFilter.all, .requests, .transit, .favorites, .online].map { $0.rawValue }, [0, 1, 2, 3, 4])
+    }
+
+    func testEveryOrderCase() throws {
+        let cases = try self.cases("order")
+        XCTAssertGreaterThanOrEqual(cases.count, 17)
+        for one in cases {
+            let name = one["name"] as? String ?? "?"
+            if let pills = one["pills"] as? [String] {
+                XCTAssertEqual(AirFilter.pills.map { $0.accessibilityName }, pills, name)
+            }
+            else if let tap = one["tap"] as? [String: String] {
+                let shown = AirFilter(name: tap["shown"] ?? "")
+                let after = shown.afterTap(on: AirFilter(name: tap["tapped"] ?? ""))
+                XCTAssertEqual(after.accessibilityName, one["shows"] as? String, name)
+            }
+            else if let swipe = one["swipe"] as? [String: Any] {
+                let shown = AirFilter(name: swipe["shown"] as? String ?? "")
+                let forward = (swipe["step"] as? Int) == 1
+                let expected = one["shows"] as? String
+                let ltr = ChatListSwipeNavigation.nextFilter(from: shown, swipingLeft: forward, isRightToLeft: false)
+                XCTAssertEqual(ltr?.accessibilityName, expected, name)
+                // A right-to-left layout mirrors the pills: the same step is a swipe the other way.
+                let rtl = ChatListSwipeNavigation.nextFilter(from: shown, swipingLeft: !forward, isRightToLeft: true)
+                XCTAssertEqual(rtl?.accessibilityName, expected, name + " (right to left)")
+            }
+            else if let kept = one["kept"] as? String {
+                XCTAssertEqual(AirFilter(name: kept).accessibilityName, one["shows"] as? String, name)
+            }
+            else {
+                XCTFail("a case of no kind: \(name)")
+            }
+        }
+    }
+
+    func testEveryOnlineCase() throws {
+        let cases = try self.cases("online")
+        XCTAssertGreaterThanOrEqual(cases.count, 24)
+        for one in cases {
+            let name = one["name"] as? String ?? "?"
+            let ownNode = try node(one["ownNode"] as? String)
+            let row = try XCTUnwrap(one["row"] as? [String: Any], name)
+            let (entries, requests) = try rows([row], ownNode: ownNode)
+            let snapshot = AirListBuilder.build(entries: entries, requests: requests, filter: .online, query: "",
+                                                ownNode: ownNode)
+            let found = snapshot.sections.first { section in section.items.contains { $0.id == "entry:row0" } }
+            XCTAssertEqual(found != nil, one["shows"] as? Bool, name)
+            XCTAssertFalse(snapshot.sections.contains { $0.kind == .requests }, name + ": a request card")
+            switch one["section"] as? String {
+                case "pinned"?:
+                    XCTAssertEqual(found?.kind, .pinned, name)
+                case "live"?:
+                    XCTAssertEqual(found?.kind, .live, name)
+                case nil:
+                    XCTAssertNil(found, name)
+                case let other?:
+                    XCTFail("\(name): no section \(other)")
+            }
+        }
+    }
+
+    func testEveryEmptyCase() throws {
+        let cases = try self.cases("empty")
+        XCTAssertGreaterThanOrEqual(cases.count, 13)
+        for one in cases {
+            let name = one["name"] as? String ?? "?"
+            let ownNode = try node(one["ownNode"] as? String)
+            let (entries, requests) = try rows(one["rows"] as? [[String: Any]] ?? [], ownNode: ownNode)
+            let searching = one["searching"] as? Bool ?? false
+            let hits = (0..<(one["messageHits"] as? Int ?? 0)).map {
+                AirMessageHit(id: "hit\($0)", chatId: "row0", title: "Amina", snippet: "Salam", timeText: "")
+            }
+            let snapshot = AirListBuilder.build(entries: entries, requests: requests, messageHits: hits,
+                                                filter: .online, query: searching ? "Amina" : "", ownNode: ownNode)
+            XCTAssertEqual(stateName(snapshot.emptyState), one["state"] as? String, name)
+            if case .presenceUnknown(let state)? = snapshot.emptyState {
+                XCTAssertEqual(state, ownNode, name)
+            }
+        }
+    }
+
+    /// Section 4: the title of the empty state while our node is not online is the app's word for that state.
+    func testPresenceUnknownSaysTheStateOfOurNode() {
+        XCTAssertEqual(AirNetworkReport(state: .connecting).title, String(localized: "air_network_title_connecting"))
+        XCTAssertEqual(AirNetworkReport(state: .restricted).title, String(localized: "air_network_title_restricted"))
+        XCTAssertEqual(AirNetworkReport(state: .offline).title, String(localized: "air_network_title_offline"))
+    }
+
+    // MARK: - Helpers
+
+    private func cases(_ group: String) throws -> [[String: Any]] {
+        let all = try XCTUnwrap(vectors["cases"] as? [String: Any], "the vectors have no cases")
+        return try XCTUnwrap(all[group] as? [[String: Any]], "the vectors have no \(group) cases")
+    }
+
+    private func node(_ name: String?) throws -> AirNetworkState {
+        switch name {
+            case "direct"?:
+                return .direct
+            case "relay"?:
+                return .relay
+            case "connecting"?:
+                return .connecting
+            case "restricted"?:
+                return .restricted
+            case "offline"?:
+                return .offline
+            default:
+                throw NSError(domain: "ChatListFilterVectorsTests", code: 1,
+                              userInfo: [NSLocalizedDescriptionKey: "no node state \(name ?? "nil")"])
+        }
+    }
+
+    private func reach(_ row: [String: Any]) throws -> AirReach {
+        switch row["reach"] as? String {
+            case "direct"?:
+                return .direct
+            case "relay"?:
+                return .relay
+            case "connecting"?:
+                return .connecting
+            case "away"?:
+                return .away(secondsAgo: 3600)
+            case "pending"?:
+                return .pending
+            case "group"?:
+                return .group(online: row["groupOnline"] as? Int ?? 0)
+            case "local"?:
+                return .local
+            case let other:
+                throw NSError(domain: "ChatListFilterVectorsTests", code: 2,
+                              userInfo: [NSLocalizedDescriptionKey: "no reach \(other ?? "nil")"])
+        }
+    }
+
+    /// The rows of a case as the list's entries and request cards; a row whose name does not match the search is
+    /// called Bilal, every other one Amina.
+    private func rows(_ rows: [[String: Any]], ownNode: AirNetworkState) throws -> ([AirEntry], [AirRequest]) {
+        var entries: [AirEntry] = []
+        var requests: [AirRequest] = []
+        for (index, row) in rows.enumerated() {
+            let id = "row\(index)"
+            let title = (row["nameMatches"] as? Bool ?? true) ? "Amina \(index)" : "Bilal \(index)"
+            let pinned = row["pinned"] as? Bool ?? false
+            let kindName = row["kind"] as? String ?? ""
+            if kindName == "request" {
+                requests.append(AirRequest(id: id, publicKey: String(repeating: "A", count: 64), message: "",
+                                           timeText: "", date: TimeInterval(index)))
+                continue
+            }
+            let kind: AirEntry.Kind
+            switch kindName {
+                case "person":
+                    kind = .direct
+                case "contact":
+                    kind = .contact
+                case "group", "community":
+                    kind = .group
+                case "saved":
+                    kind = .saved
+                default:
+                    throw NSError(domain: "ChatListFilterVectorsTests", code: 3,
+                                  userInfo: [NSLocalizedDescriptionKey: "no row kind \(kindName)"])
+            }
+            var entry = AirEntry(id: id,
+                                 kind: kind,
+                                 title: title,
+                                 reach: try reach(row).known(ownNode: ownNode),
+                                 preview: "",
+                                 previewStyle: .message,
+                                 lastDelivery: nil,
+                                 timeText: "",
+                                 activity: TimeInterval(index + 1),
+                                 transitCount: row["transit"] as? Int ?? 0,
+                                 unreadCount: 0,
+                                 isFavorite: row["favorite"] as? Bool ?? false,
+                                 avatarData: nil,
+                                 tone: AirTone.index(for: id),
+                                 isPinned: kindName == "community")
+            if pinned && kindName != "community" {
+                entry.pinOrder = kind == .saved ? 0 : index + 1
+            }
+            entries.append(entry)
+        }
+        return (entries, requests)
+    }
+
+    private func stateName(_ state: AirEmptyState?) -> String? {
+        switch state {
+            case .noOnline?:
+                return "noOnline"
+            case .presenceUnknown?:
+                return "presenceUnknown"
+            case .noMatch?:
+                return "noMatch"
+            case nil:
+                return nil
+            case let other?:
+                return "\(other)"
+        }
+    }
+}

@@ -215,7 +215,7 @@ rows follow the shared ones of their group.
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
 | 8 | Keep the call on top, the desktop's and iOS's (CALL-04, [CALL-ON-TOP.md](CALL-ON-TOP.md) sections 3 and 8.4), at the head of the page, on the desktop above the devices, whose part of the page scrolls by itself | On by default; the desktop's line "A small window of the call stays over other programs while Khandaq's window is minimised or behind them.", under Wayland off and not to be turned, its line "Wayland does not let a program keep its window over others."; iOS's line "A video call stays on the screen in picture in picture while you use other apps.", kept on the phone, the row only where the device has picture in picture | new (the desktop 14.12.2026, iOS 15.12.2026); Android's picture in picture is the system's setting of each app |
 
-iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
+iOS draws its four rows without these two headings: its two lists of choices stand under their own names. So does Android since the redesign v2 (17.12.2026): Audio quality as check rows and Camera resolution as a segment, each under its name with its line under it.
 
 **When a change takes effect** ([DESIGN-call-quality.md](DESIGN-call-quality.md) section 3: the row says so under
 it). A line ends with "Applies from the next call." where its setting is read as a call starts: Audio quality on every
@@ -247,7 +247,8 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 
 **The proxy.** One layout, Android's and the desktop's: the rows on the Network screen, not a page of their own; iOS
 moves them there, its Save becoming the moment the field is left, with the question of a restart it asks now (main,
-10.12.2026). **Proxy type, SOCKS5 or HTTP, on every client** (main's decision, 10.12.2026): the desktop has had both;
+10.12.2026). Android since the redesign v2 (17.12.2026) sets them apart on that screen as the kit groups them: Tor and
+the own proxy with its rows on a card of their own under the heading Proxy, the log for support alone on the last card. **Proxy type, SOCKS5 or HTTP, on every client** (main's decision, 10.12.2026): the desktop has had both;
 toxcore takes either (`TOX_PROXY_TYPE_SOCKS5`, `TOX_PROXY_TYPE_HTTP`, an HTTP proxy that answers CONNECT). iOS passes
 the type through objcTox, which has `OCTToxProxyTypeHTTP`. Android's native layer sets SOCKS5 whenever a proxy is on
 (`jni-c-toxcore.c`, `create_tox`), so HTTP there needs the type passed down and a rebuild of the native library, as

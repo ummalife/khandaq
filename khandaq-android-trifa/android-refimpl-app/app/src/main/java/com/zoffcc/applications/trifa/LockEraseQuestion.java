@@ -3,6 +3,7 @@ package com.zoffcc.applications.trifa;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.view.MotionEvent;
+import android.view.View;
 import android.widget.TextView;
 
 import org.khandaq.messenger.R;
@@ -31,8 +32,13 @@ final class LockEraseQuestion
         final NumberFormat numerals = AppDigits.integerFormat(AirUi.locale(activity));
         final String words = activity.getString(R.string.air_lock_erase_message) + " "
                              + activity.getString(R.string.air_lock_erase_hold, numerals.format(HOLD_SECONDS));
-        final AirSheet sheet = AirSheet.create(activity, activity.getString(R.string.air_lock_erase_everything),
-                                               words);
+        // KHANDAQ (redesign v2, C01, no mockup; as iOS's AirLockEraseController): the kit's question card, the bin on
+        // its disc in the danger colour over the question, the verb filled in the danger colour with the bin, Cancel
+        // as a link. The hold, its words and the question once more stay.
+        final View hero = AirScreenKit.heroDisc(activity, R.drawable.kq_ic_trash_2, R.color.kq_sunken,
+                                                R.color.kq_danger, R.dimen.air_hero_disc_glyph);
+        final AirSheet sheet = AirSheet.card(activity, hero, activity.getString(R.string.air_lock_erase_everything),
+                                             words);
         if (sheet == null)
         {
             return false;
@@ -42,7 +48,8 @@ final class LockEraseQuestion
             held[0] = true;
             sheet.dismissThen(erase);
         };
-        final TextView verb = sheet.verb(activity.getString(R.string.air_lock_erase_everything), true, v -> {
+        final TextView verb = sheet.fillVerb(activity.getString(R.string.air_lock_erase_everything),
+                                             R.drawable.kq_ic_trash_2, true, v -> {
             if (!held[0])
             {
                 // A press without the hold: asked once more, and that question acts on its verb.
@@ -67,7 +74,7 @@ final class LockEraseQuestion
             // The click still comes on the release; after a whole hold it finds held and does nothing.
             return false;
         });
-        sheet.cancel(null);
+        sheet.cancelLink();
         return sheet.show();
     }
 

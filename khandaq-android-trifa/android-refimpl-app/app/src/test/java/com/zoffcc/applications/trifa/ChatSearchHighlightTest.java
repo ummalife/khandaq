@@ -42,7 +42,8 @@ public class ChatSearchHighlightTest
     @Test
     public void a_bubble_marks_each_place_of_the_query_folded_where_it_stands()
     {
-        final Context context = ApplicationProvider.getApplicationContext();
+        // The mark's colours are tokens (ChatSearchMarks.mark, W9): read through the tokens' context.
+        final Context context = BubbleTokens.context(ApplicationProvider.getApplicationContext(), 1f);
         EmojiManager.install(new GoogleEmojiProvider());
         final EmojiTextViewLinks words = new EmojiTextViewLinks(context);
         words.setAutoLinkTextHighlight("İstanbul: Привет, ПРИВЕТ and привет", "привет");
@@ -62,12 +63,14 @@ public class ChatSearchHighlightTest
     @Test
     public void a_caption_or_a_files_name_marks_its_places_and_nothing_else()
     {
-        final CharSequence marked = ChatSearchMarks.marked("The-Route.PDF", "route.pdf");
+        // The mark's colours are tokens (ChatSearchMarks.mark, W9): read through the tokens' context.
+        final Context context = BubbleTokens.context(ApplicationProvider.getApplicationContext(), 1f);
+        final CharSequence marked = ChatSearchMarks.marked(context, "The-Route.PDF", "route.pdf");
         assertEquals(placesOf(new int[][]{{4, 9}}), marks((Spanned) marked));
         final String plain = "Sent you the route plan";
-        assertSame(plain, ChatSearchMarks.marked(plain, null));
-        assertSame(plain, ChatSearchMarks.marked(plain, "zzqxj"));
-        assertSame(plain, ChatSearchMarks.marked(plain, "　"));
+        assertSame(plain, ChatSearchMarks.marked(context, plain, null));
+        assertSame(plain, ChatSearchMarks.marked(context, plain, "zzqxj"));
+        assertSame(plain, ChatSearchMarks.marked(context, plain, "　"));
     }
 
     @Test
@@ -95,7 +98,7 @@ public class ChatSearchHighlightTest
         final String transcript = source("AirTranscript.java");
         assertFalse(transcript.contains("search_messages_text"));
         assertTrue(source("ChatCaptionHelper.java").contains("tv.setAutoLinkTextHighlight(caption, query);"));
-        assertTrue(source("AirFileEntry.java").contains("ChatSearchMarks.marked(e.name,"));
+        assertTrue(source("AirFileEntry.java").contains("ChatSearchMarks.marked(context, e.name,"));
     }
 
     private static List<String> marks(final Spanned words)

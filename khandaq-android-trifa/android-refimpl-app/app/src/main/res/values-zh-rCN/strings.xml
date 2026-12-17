@@ -222,7 +222,6 @@
     <string name="group_video_join_message">向群组中的所有人发送您的视频和音频？</string>
     <string name="group_video_join_confirm">是，开始视频</string>
     <string name="group_video_join_failed">无法开始群组视频</string>
-    <string name="group_video_join_decline">否</string>
     <string name="group_peer_unknown">未知</string>
     <string name="group_file_send_failed">群组文件发送失败。</string>
     <string name="group_image_shrink_failed">无法准备要发送的图片。</string>
@@ -492,10 +491,15 @@
     <string name="chat_report_action">举报</string>
     <string name="delete_for_me">仅删除我的</string>
     <string name="delete_for_everyone">为所有人删除</string>
+    <string name="air_delete_message_question">删除这条消息？</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">删除 %1$d 条消息？</item>
+    </plurals>
     <string name="voice_recording_cancel">取消</string>
     <string name="voice_recording_send">发送语音消息</string>
     <string name="voice_recording_pause">暂停录音</string>
     <string name="voice_recording_resume">继续录音</string>
+    <string name="voice_recording_lock">锁定</string>
     <string name="voice_recording_too_short">录音太短。请按住更久，或向上滑动开始录音，无需一直按住。</string>
     <string name="message_list_open_friend_profile">打开联系人资料</string>
     <string name="group_open_group_info">打开群组信息</string>
@@ -645,7 +649,6 @@
     <string name="media_label_video">视频</string>
     <string name="media_label_audio">音频</string>
     <string name="chat_ft_generic_file">文件</string>
-    <string name="attach_option_title">添加附件</string>
     <string name="attach_option_gallery">相册</string>
     <string name="attach_chip_camera">相机</string>
     <string name="attach_chip_video">视频</string>

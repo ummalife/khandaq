@@ -14,10 +14,18 @@ import androidx.annotation.Nullable;
  * client", Replies, forwards, reactions): chips 4 apart, wrapping within the width the row gives them, the widest
  * bubble's; each line starts at the start edge for theirs and ends at the end edge for ours. It takes the width its
  * lines need, so the row stands it at the bubble's own edge.
+ *
+ * <p>KHANDAQ (redesign v2, C03): on the phones the chips stand inside the bubble, one more piece of its meta before the
+ * time (AirEntryMetaLayout.adoptReactions), as the kit's .km-heart; there a chip that holds no reaction of ours is on
+ * field-fill (the kit's subtle), which the bubble's own colour would hide ({@link #setInside}).
  */
 public class AirReactionsLayout extends ViewGroup
 {
     private boolean atEnd;
+    /** Inside a bubble (AirEntryMetaLayout), not under it. */
+    private boolean inside;
+    /** The height of the last line of chips, as measured: the meta centres it on the line of the time. */
+    private int lastLine;
 
     public AirReactionsLayout(final Context context)
     {
@@ -42,6 +50,51 @@ public class AirReactionsLayout extends ViewGroup
             this.atEnd = atEnd;
             requestLayout();
         }
+    }
+
+    /**
+     * Inside a bubble or under it: a chip that holds no reaction of ours is on field-fill inside and on the colour of
+     * their bubbles under it; one that holds ours keeps the tint (AirTranscript.styleReactionChip).
+     */
+    void setInside(final boolean inside)
+    {
+        if (this.inside != inside)
+        {
+            this.inside = inside;
+            for (int i = 0; i < getChildCount(); i++)
+            {
+                ground(getChildAt(i));
+            }
+        }
+    }
+
+    boolean inside()
+    {
+        return inside;
+    }
+
+    /** The height of the last line of chips, as last measured; 0 with none. */
+    int lastLineHeight()
+    {
+        return lastLine;
+    }
+
+    @Override
+    public void onViewAdded(final View child)
+    {
+        super.onViewAdded(child);
+        ground(child);
+    }
+
+    /** The ground of a chip of theirs where the chips stand; ours keep theirs. */
+    private void ground(final View chip)
+    {
+        final Object own = chip.getTag(R.id.air_reaction_own);
+        if (!(own instanceof Boolean) || (Boolean) own)
+        {
+            return;
+        }
+        chip.setBackgroundResource(inside ? R.drawable.air_bg_reaction_inside : R.drawable.air_bg_reaction);
     }
 
     private int gap()
@@ -79,6 +132,7 @@ public class AirReactionsLayout extends ViewGroup
             widest = Math.max(widest, width);
             line = Math.max(line, chip.getMeasuredHeight());
         }
+        lastLine = line;
         setMeasuredDimension(resolveSize(widest, widthMeasureSpec), resolveSize(height + line, heightMeasureSpec));
     }
 

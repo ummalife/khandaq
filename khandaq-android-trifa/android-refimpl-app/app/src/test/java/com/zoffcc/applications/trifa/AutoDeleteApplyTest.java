@@ -95,7 +95,8 @@ public class AutoDeleteApplyTest
     public void settings_has_the_row_under_the_default_and_the_picker_takes_no_comment_then() throws Exception
     {
         final String settings = read("SettingsTabFragment.java");
-        assertTrue(settings.contains("AirScreenKit.plateOf(context, readReceipts, typing, autoDelete, applyToChats)"));
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, readReceipts, typing));"));
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, autoDelete, applyToChats)"));
         assertTrue(settings.contains("applyToChats.setOnClickListener(v -> AutoDeleteWords.applyToChats(context));"));
         final String picker = read("AirForwardPicker.java");
         assertTrue(picker.contains("if (verb == null)\n        {\n            bar.addView(comment, commentParams);"));

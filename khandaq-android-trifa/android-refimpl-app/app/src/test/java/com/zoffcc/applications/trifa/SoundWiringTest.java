@@ -228,7 +228,10 @@ public class SoundWiringTest
 
         final String settings = code("SettingsTabFragment.java");
         assertTrue(settings.contains("getString(R.string.air_settings_chat_sounds), false)"));
-        assertTrue(settings.contains("chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));"));
+        // KHANDAQ (redesign v2, C11): its note under its card, as the kit's footnote.
+        assertTrue(flat(settings).contains("AirScreenKit.addSection(sectionTop, null, "
+                                           + "getString(R.string.air_settings_chat_sounds_note), "
+                                           + "AirScreenKit.plateOf(context, chatSounds));"));
         assertTrue(settings.contains("chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> "
                                      + "ChatSoundPreference.set(prefs, checked));"));
     }
@@ -258,11 +261,12 @@ public class SoundWiringTest
                                      + "startActivity(new Intent(context, AirSoundSetActivity.class)));"));
         // Sounds opens a screen of its own since task 19C (G-28), whose header names it.
         assertTrue(settings.contains("AirScreenKit.addSection(sectionTop, null, null, "
-                                     + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
-                                     + "chatSounds));"));
+                                     + "AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs))); "
+                                     + "AirScreenKit.addSection(sectionTop, null, "
+                                     + "getString(R.string.air_settings_chat_sounds_note), "
+                                     + "AirScreenKit.plateOf(context, chatSounds));"));
         // Sounds in chat moved there: the notifications keep the rest (Notify and Sound since task 19C, NOT-05).
-        assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);"));
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, sound, busySound)"));
         assertEquals(1, count(settings, "chatSounds)"));
         // The value follows a choice made on its screen.
         assertTrue(body(settings, "public void onResume()").contains(

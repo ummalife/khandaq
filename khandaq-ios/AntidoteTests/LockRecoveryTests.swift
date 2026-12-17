@@ -92,6 +92,35 @@ final class LockRecoveryTests: XCTestCase {
         super.tearDown()
     }
 
+    /// KHANDAQ (redesign v2, C01): the recovery key is shown in the kit's ID card, its words read as before, under the
+    /// small tile of a secret; Erase everything stands under the kit's hero with its red bin.
+    func testTheRecoveryKeyAndEraseTakeTheKitsPieces() throws {
+        func views(_ root: UIView) -> [UIView] {
+            return root.subviews + root.subviews.flatMap { views($0) }
+        }
+        let recovery = AirRecoveryKeyController(recoveryKey: Data(repeating: 0x5A, count: LockVault.recoveryKeySize))
+        recovery.loadViewIfNeeded()
+        let all = views(recovery.view)
+        let key = try XCTUnwrap(all.first { $0.accessibilityIdentifier == "air.lock.recovery.key" } as? UILabel)
+        let text = LockVault.recoveryText(Data(repeating: 0x5A, count: LockVault.recoveryKeySize))
+        XCTAssertEqual(key.text, text.replacingOccurrences(of: "-", with: " "))
+        XCTAssertEqual(key.accessibilityLabel, String(localized: "air_lock_recovery_title"))
+        var card: UIView? = key
+        while let next = card, !(next is AirIdCard) {
+            card = next.superview
+        }
+        XCTAssertNotNil(card, "the key is not in the kit's ID card")
+        XCTAssertTrue(all.contains { $0 is AirHeroTile })
+        XCTAssertTrue(all.contains { $0.accessibilityIdentifier == "air.lock.recovery.kept" })
+
+        let erase = AirEraseController()
+        erase.loadViewIfNeeded()
+        let tile = try XCTUnwrap(views(erase.view).compactMap { $0 as? AirHeroTile }.first)
+        XCTAssertEqual(tile.iconView.tintColor, KQColor.danger)
+        let button = try XCTUnwrap(views(erase.view).first { $0.accessibilityIdentifier == "air.lock.erase.button" } as? AirButton)
+        XCTAssertEqual(button.backgroundColor, KQColor.danger)
+    }
+
     private func session() -> LockSession {
         let state = LockStateStore(recordURL: folder.appendingPathComponent("support/lock/state"), copy: copy,
                                    signer: LockTriesTests.signer(4), eraseOn: false)

@@ -109,6 +109,7 @@ public class HelperMsgNotification
     static void post_msg_notification(final Context context, final NotificationManager nm, final String key,
                                       final Notification n)
     {
+        with_lock_screen_version(context, n);
         if (is_chat_key(key))
         {
             NotificationGroup.post(context, nm, msg_notification_tag(key), MSG_NOTIFICATION_ID, n);
@@ -117,6 +118,25 @@ public class HelperMsgNotification
         {
             NotificationGroup.post(context, nm, null, Notification_new_message_ID, n);
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C12; decided 17.12.2026): what the lock screen shows of a message while the phone hides
+     * sensitive content: "Khandaq" and "New message", the words of the second space's lock screen
+     * (SpaceNotifications.publicVersion), with no name, photo, text or count, in the accent of the card. The card
+     * itself says what the notification level lets it say; at Off nothing is posted. Calls and requests keep theirs.
+     */
+    static void with_lock_screen_version(final Context context, final Notification n)
+    {
+        with_lock_screen_version(context, SpaceNotifications.wordsOf(context), n);
+    }
+
+    static void with_lock_screen_version(final Context context, final SpaceNotifications.Words words,
+                                         final Notification n)
+    {
+        n.visibility = Notification.VISIBILITY_PRIVATE;
+        n.publicVersion = SpaceNotifications.publicVersion(context, words, n.getChannelId());
+        n.publicVersion.color = n.color;
     }
 
     /**
@@ -1057,7 +1077,10 @@ public class HelperMsgNotification
                                                        vibrate_now, nf_key, nf_title, chat_sound));
 
                             b.setContentIntent(pendingIntent);
-                            b.setSmallIcon(R.drawable.circle_orange);
+                            // KHANDAQ (redesign v2, C12): the app's mark as every other notification of it, in the
+                            // accent; the orange disc it was came out as a white blot in the status bar.
+                            b.setSmallIcon(R.drawable.ic_stat_khandaq);
+                            b.setColor(AirUi.color(context_s, R.color.kq_accent));
                             b.setPriority(NotificationCompat.PRIORITY_HIGH);
                             b.setCategory(NotificationCompat.CATEGORY_MESSAGE);
                             b.setLights(Color.parseColor("#ffce00"), 500, 500);

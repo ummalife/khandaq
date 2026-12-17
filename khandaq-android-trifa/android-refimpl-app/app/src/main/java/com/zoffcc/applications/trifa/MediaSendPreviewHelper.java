@@ -152,6 +152,18 @@ public final class MediaSendPreviewHelper
         counter.setVisibility(android.view.View.VISIBLE);
     }
 
+    /**
+     * KHANDAQ (redesign v2, C05 preview): whether a video's length fits on its plate in a thumbnail of the strip: the
+     * text ({@code text} wide), the play glyph, the gap between them, the plate's sides and its margins no wider than
+     * the tile. Where it does not (large text), the plate shows the glyph alone and TalkBack says the length; a tile
+     * not measured yet takes no text.
+     */
+    static boolean lengthPlateFits(final float text, final int glyph, final int gap, final int sides,
+                                   final int margins, final int tile)
+    {
+        return (tile > 0) && (text + glyph + gap + sides + margins <= tile);
+    }
+
     /** One send's most: the picker's own limit (0 for none), at most an album's 20. */
     static int sendItemLimit(final int pickerLimit)
     {

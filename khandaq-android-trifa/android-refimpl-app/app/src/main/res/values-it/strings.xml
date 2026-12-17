@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Inviare il tuo video e audio a tutti in questo gruppo?</string>
     <string name="group_video_join_confirm">Sì, avvia il video</string>
     <string name="group_video_join_failed">Impossibile avviare il video di gruppo</string>
-    <string name="group_video_join_decline">No</string>
     <string name="call_start_failed">Impossibile avviare la chiamata.</string>
     <string name="call_log_failed">Chiamata non riuscita</string>
     <string name="add_group_activity_add">Crea gruppo</string>
@@ -384,6 +383,12 @@
     <string name="chat_report_action">Segnala</string>
     <string name="delete_for_me">Elimina per me</string>
     <string name="delete_for_everyone">Elimina per tutti</string>
+    <string name="air_delete_message_question">Eliminare questo messaggio?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">Eliminare %1$d messaggio?</item>
+        <item quantity="many">Eliminare %1$d messaggi?</item>
+        <item quantity="other">Eliminare %1$d messaggi?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">Errore durante l’avvio dell’app di posta</string>
     <string name="MainActivity_no_email_app_found">Nessuna app di posta trovata</string>
@@ -395,6 +400,7 @@
     <string name="voice_recording_send">Invia messaggio vocale</string>
     <string name="voice_recording_pause">Metti in pausa la registrazione</string>
     <string name="voice_recording_resume">Riprendi la registrazione</string>
+    <string name="voice_recording_lock">Blocca</string>
     <string name="voice_recording_too_short">Troppo breve. Tieni premuto più a lungo, o scorri verso l’alto per registrare a mani libere.</string>
     <string name="message_list_open_friend_profile">Apri il profilo del contatto</string>
     <string name="group_open_group_info">Apri le informazioni del gruppo</string>
@@ -581,7 +587,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">File</string>
-    <string name="attach_option_title">Allega</string>
     <string name="attach_option_gallery">Galleria</string>
     <string name="attach_chip_camera">Fotocamera</string>
     <string name="attach_chip_video">Video</string>

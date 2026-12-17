@@ -43,6 +43,7 @@
     <string name="air_you_page_title">زما پروفایل</string>
     <string name="air_you_qr_title">زما QR کوډ</string>
     <string name="air_you_qr_scan">سکن یې کړئ ترڅو ما زیات کړئ</string>
+    <string name="air_you_qr_bigger">لویول</string>
     <string name="air_you_qr_opens">کوډ په بشپړ سکرین پرانیزي</string>
     <string name="air_you_more">نور</string>
     <string name="air_you_edit_name">نوم سمول</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">شبکه نشته: پیغامونه انتظار کوي</string>
     <string name="air_net_restricted">د دې انټرنېټ له لارې نښلون نشته</string>
     <string name="air_filter_all">ټول</string>
+    <string name="air_filter_online">آنلاین</string>
     <string name="air_filter_requests">غوښتنې</string>
     <string name="air_filter_transit">په لاره کې</string>
     <string name="air_section_live">اوس آنلاین</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">هغه پیغامونه چې د چا د آنلاین کېدو په تمه دي، دلته راټولېږي.</string>
     <string name="air_empty_no_favorites_title">تر اوسه خوښې نشته</string>
     <string name="air_empty_no_favorites_body">چټ د هغه په مینو کې نښه کړئ، او دلته به وي.</string>
+    <string name="air_empty_no_online_title">هېڅوک آنلاین نه دي</string>
+    <string name="air_empty_no_online_body">اړیکې تر هغه وخته دلته ښکاري چې آنلاین وي.</string>
     <string name="air_empty_show_all">ټول چټونه ښودل</string>
     <string name="air_request_declined">غوښتنه رد شوه</string>
     <string name="air_undo">بېرته ګرځول</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">نوم بدلول</string>
     <string name="air_dossier_rename_title">لقب</string>
     <string name="air_dossier_files_title">فایلونه</string>
+    <string name="air_dossier_page_title">د اړیکې پروفایل</string>
+    <string name="air_chat_call">زنګ</string>
     <string name="air_dossier_files">ضمیمې</string>
     <string name="air_dossier_block">بندیز لګول</string>
     <string name="air_dossier_block_title_format">پر %1$s بندیز ولګېږي؟</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">پن لرې کول</string>
     <string name="air_chat_pin_limit">تاسو تر %1$d چټونو پورې پن کولی شئ</string>
     <string name="air_row_pinned">پن شوی</string>
+    <string name="air_row_muted">خبرتیاوې بندې</string>
+    <string name="air_search_close">بندول</string>
     <string name="air_msg_menu_title">د پیغام کړنې</string>
     <string name="air_msg_copy_text">متن کاپي کړئ</string>
     <string name="air_msg_copy_link">لینک کاپي کړئ</string>
     <string name="air_msg_copy_photo">انځور کاپي کړئ</string>
     <string name="air_msg_translate">ژباړل</string>
     <string name="air_msg_forward">وړاندې لېږل</string>
+    <string name="air_msg_save_to_saved">«ساتل شوي پیغامونه» ته خوندي کړئ</string>
+    <string name="air_msg_saved_to_saved">«ساتل شوي پیغامونه» ته خوندي شو</string>
     <string name="air_msg_select">ټاکل</string>
     <string name="air_msg_pinned_title">پن شوی پیغام</string>
     <string name="air_msg_pinned_count_format">پن شوی پیغام %1$d له %2$d څخه</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">بله یادونه، %1$d</string>
     <string name="air_badge_next_reaction">بل غبرګون، %1$d</string>
     <string name="air_badge_mark_all_read">ټول لوستل شوي وګڼئ</string>
+    <string name="air_join_title">ګروپ ته ورګډ شئ</string>
+    <string name="air_join_key_placeholder">د 64 تورو کیلي</string>
+    <string name="air_join_key_hint">د ګروپ کیلي د هغه په دوسیه کې ده: له یوه غړي څخه وغواړئ چې هلته «کاپي» کېکاږي یا QR کوډ وښيي.</string>
+    <string name="air_join_key_partial_format">%1$d له 64 تورو څخه</string>
+    <string name="air_join_key_not_key">دا د ګروپ کیلي نه ده: کیلي 64 توري لري، عددونه او له A څخه تر F پورې توري.</string>
+    <string name="air_join_key_person">دا د یو کس ID دی، د ګروپ کیلي نه. کس د «نوې اړیکه» له لارې زیاتېږي.</string>
+    <string name="air_join_key_member">تاسو له مخکې په دې ګروپ کې یاست.</string>
+    <string name="air_join_open_group">ګروپ پرانیزئ</string>
+    <string name="air_join_password_placeholder">که بنسټګر ټاکلی وي</string>
+    <string name="air_join_password_note">که ګروپ پاسورډ نه لري، تش یې پرېږدئ.</string>
+    <string name="air_join_how">ګروپ هغه وخت موندل کېږي چې یو غړی یې آنلاین وي. که ستاسو کومه اړیکه د هغوی په منځ کې وي، Khandaq له هغې غواړي چې تاسو ته بلنه درولېږي.</string>
+    <string name="air_join_why_key">لومړی د ګروپ کیلي</string>
 </resources>

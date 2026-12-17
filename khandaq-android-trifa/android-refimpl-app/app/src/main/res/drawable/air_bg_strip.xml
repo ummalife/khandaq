@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C02): the ground of a band of the kit (.netstrip): the sunken ground with a hairline under
+     it, as the band of no network draws it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqLine" />
+        </shape>
+    </item>
+    <item android:bottom="@dimen/kq_stroke_hairline">
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/kqSunken" />
+        </shape>
+    </item>
+</layer-list>

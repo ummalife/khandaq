@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Görüntünüz ve sesiniz bu gruptaki herkese gönderilsin mi?</string>
     <string name="group_video_join_confirm">Evet, videoyu başlat</string>
     <string name="group_video_join_failed">Grup videosu başlatılamadı</string>
-    <string name="group_video_join_decline">Hayır</string>
     <string name="call_start_failed">Arama başlatılamadı.</string>
     <string name="call_log_failed">Arama başarısız oldu</string>
     <string name="add_group_activity_add">Grup oluştur</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Şikâyet et</string>
     <string name="delete_for_me">Benden sil</string>
     <string name="delete_for_everyone">Herkesten sil</string>
+    <string name="air_delete_message_question">Bu mesaj silinsin mi?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d mesaj silinsin mi?</item>
+        <item quantity="other">%1$d mesaj silinsin mi?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Tamam</string>
     <string name="MainActivity_error_starting_email_app">E-posta uygulaması başlatılamadı</string>
     <string name="MainActivity_no_email_app_found">E-posta uygulaması bulunamadı</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Sesli mesaj gönder</string>
     <string name="voice_recording_pause">Kaydı duraklat</string>
     <string name="voice_recording_resume">Kayda devam et</string>
+    <string name="voice_recording_lock">Kilitle</string>
     <string name="voice_recording_too_short">Çok kısa. Daha uzun basılı tutun ya da eller serbest kayıt için yukarı kaydırın.</string>
     <string name="message_list_open_friend_profile">Kişinin profilini aç</string>
     <string name="group_open_group_info">Grup bilgisini aç</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Ses</string>
     <string name="chat_ft_generic_file">Dosya</string>
-    <string name="attach_option_title">Ekle</string>
     <string name="attach_option_gallery">Galeri</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

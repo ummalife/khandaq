@@ -106,6 +106,11 @@ class ChatInputViewManager: NSObject {
 
         inputView.delegate = self
         inputView.text = chat.enteredText ?? ""
+        // KHANDAQ (redesign v2, C04): the live wave of a voice recording reads the recorder's own level on the timer's
+        // tick (GroupVoiceMessageRecorder.currentLevel): nil while paused or with nothing recording.
+        inputView.recordingLevel = { [weak self] in
+            return self?.voiceRecorder.currentLevel()
+        }
         // KHANDAQ (#15): 1:1 chats get the same input bar as groups (attach + hold-to-record voice).
         inputView.cameraButtonEnabled = true
         // KHANDAQ (0.2.60): a pasted photo goes through the preview, as one from the library.

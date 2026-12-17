@@ -571,10 +571,51 @@ final class ChatListUiHelper
         return format_message_body(context, text, filename);
     }
 
+    /** {@link #air_message_body} with the kind of media its words name, for the glyph of the row (redesign v2). */
+    static Preview air_message_preview(final Context context, final String text, final String filename)
+    {
+        return message_preview(context, text, filename);
+    }
+
     /** Air's preview of a group message: "Sender: body" for others, the body alone for our own. */
     static String air_group_preview(final Context context, final GroupMessage message)
     {
         return format_group_message_preview(context, message, false);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02): {@link #air_group_preview} in its parts, as the kit's row draws them: the sender
+     * strong, a middle dot, the body. The author is "" for our own message and where no sender is known.
+     */
+    static Preview air_group_preview_parts(final Context context, final GroupMessage message)
+    {
+        return group_message_preview(context, message);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02): a preview in the parts the row draws apart: who wrote it ("" for none), its words, and
+     * the kind of media the words name.
+     */
+    static final class Preview
+    {
+        static final Preview EMPTY = new Preview("", "", AirModel.PreviewMedia.NONE);
+
+        final String author;
+        final String text;
+        final AirModel.PreviewMedia media;
+
+        Preview(final String author, final String text, final AirModel.PreviewMedia media)
+        {
+            this.author = author == null ? "" : author;
+            this.text = text == null ? "" : text;
+            this.media = media == null ? AirModel.PreviewMedia.NONE : media;
+        }
+
+        /** The same words under {@code who}. */
+        Preview by(final String who)
+        {
+            return new Preview(who, text, media);
+        }
     }
 
     /** Strip reply/mention wire metadata and return user-visible preview text. */
@@ -624,6 +665,23 @@ final class ChatListUiHelper
         {
             return "";
         }
+        final Preview preview = group_message_preview(context, message);
+        if (message.direction == 1)
+        {
+            return prefixOwn ? context.getString(R.string.chat_list_preview_you, preview.text) : preview.text;
+        }
+        return preview.author.isEmpty() ? preview.text
+                                        : context.getString(R.string.chat_list_preview_sender,
+                                                            NameRules.isolate(preview.author), preview.text);
+    }
+
+    /** A group message's preview in its parts: the sender of another member's message, the body, its media. */
+    private static Preview group_message_preview(final Context context, final GroupMessage message)
+    {
+        if (message == null)
+        {
+            return Preview.EMPTY;
+        }
 
         final String displayText = GroupMessageLayoutHelper.displayTextForMessage(context, message);
         // KHANDAQ (owner, 30.11.2026): a service line in its words, through no parser of a message: a member's name in
@@ -631,17 +689,24 @@ final class ChatListUiHelper
         final boolean serviceLine = TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY.equals(message.tox_group_peer_pubkey);
         // KHANDAQ (owner task 4): an album says "Album: 5 photos" (DESIGN-media-albums.md 5.5).
         final String album = serviceLine ? null : MediaAlbumUi.listPreview(context, message);
-        final String body = (album != null) ? truncate_preview(album)
-                            : serviceLine && !displayText.isEmpty()
-                            ? truncate_preview(displayText)
-                            : format_message_body(context, displayText, message.filename_fullpath);
-        final boolean outgoing = message.direction == 1;
+        final Preview body = (album != null) ? new Preview("", truncate_preview(album), AirModel.PreviewMedia.NONE)
+                             : serviceLine && !displayText.isEmpty()
+                             ? new Preview("", truncate_preview(displayText), AirModel.PreviewMedia.NONE)
+                             : message_preview(context, displayText, message.filename_fullpath);
+        final String sender = group_message_author(context, message);
+        return sender.isEmpty() ? body : body.by(sender);
+    }
 
-        if (outgoing)
+    /**
+     * Who wrote a group's message, as the list names them: "" for our own and for none. KHANDAQ (redesign v2, C02): the
+     * row of a chat and the row of a message found say it alike.
+     */
+    static String group_message_author(final Context context, final GroupMessage message)
+    {
+        if (message.direction == 1)
         {
-            return prefixOwn ? context.getString(R.string.chat_list_preview_you, body) : body;
+            return "";
         }
-
         // KHANDAQ (inbox #65, 29.11.2026): an entry the chat shows as of an author not confirmed (KQ-03) is so here too;
         // the name it claims is the one the chat withholds.
         // KHANDAQ (docs/NAMES.md §5, §6.2): the name the entry kept, cleaned, else the member's name by key; isolated.
@@ -656,11 +721,7 @@ final class ChatListUiHelper
         {
             sender = HelperFriend.resolve_name_for_pubkey(message.tox_group_peer_pubkey, "");
         }
-        if (TextUtils.isEmpty(sender))
-        {
-            return body;
-        }
-        return context.getString(R.string.chat_list_preview_sender, NameRules.isolate(sender), body);
+        return TextUtils.isEmpty(sender) ? "" : sender;
     }
 
     private static String format_message_preview(final Context context, final String text,
@@ -676,41 +737,53 @@ final class ChatListUiHelper
 
     private static String format_message_body(final Context context, final String text, final String filename)
     {
+        return message_preview(context, text, filename).text;
+    }
+
+    private static Preview message_preview(final Context context, final String text, final String filename)
+    {
         // KHANDAQ (QA live, F8): a file that reached us keeps TRIfA's text "[name]\n[N] bytes", and the row
         // showed it whole: "qa-note-win.txt 4440 bytes", a raw count in English words. A photo, a video or a
         // voice note reads as it does elsewhere in the list, any other file as its name.
         final String received = received_file_name(text);
         if (received != null)
         {
-            final String media = media_kind_label(context, filename, received);
-            return truncate_preview(media != null ? media : received);
+            final AirModel.PreviewMedia media = media_kind(filename, received);
+            return media != AirModel.PreviewMedia.NONE ? labelled(context, media)
+                                                       : new Preview("", truncate_preview(received), media);
         }
         // KHANDAQ (owner, 28.11): a place is named, not shown as its wire text "khandaq-location:…".
         // KHANDAQ (task 27, docs/DESIGN-emoji.md): the words as drawn, "Emoji hidden" when nothing is left of them.
         final String sanitized = sanitize_preview_body(text);
-        String body = HelperLocationMessage.previewText(context, KhandaqEmojiShown.line(context, sanitized));
+        final String body = HelperLocationMessage.previewText(context, KhandaqEmojiShown.line(context, sanitized));
         if (TextUtils.isEmpty(body))
         {
             if (!TextUtils.isEmpty(filename))
             {
-                body = media_preview_label(context, filename, text);
+                return media_preview(context, filename, text);
             }
-            else
+            return new Preview("", context.getString(R.string.chat_list_preview_empty), AirModel.PreviewMedia.NONE);
+        }
+        if (!TextUtils.isEmpty(filename) && (isVoiceMessagePath(filename) || isVoiceMessagePath(body)))
+        {
+            return labelled(context, AirModel.PreviewMedia.VOICE);
+        }
+        if (!TextUtils.isEmpty(filename) && body.startsWith("[KQ|"))
+        {
+            return media_preview(context, filename, text);
+        }
+        // KHANDAQ (redesign v2, C02, W1 on the device): the text of a file of ours is its name (a caption is a text of
+        // its own, MSG-27), and the row read "photo_2df8e347.jpg". A photo and a video of ours read by their kind, as
+        // one that reached us does; any other file keeps its name (MSG-26).
+        if (!TextUtils.isEmpty(filename))
+        {
+            final AirModel.PreviewMedia media = media_kind(filename, text);
+            if (media != AirModel.PreviewMedia.NONE)
             {
-                body = context.getString(R.string.chat_list_preview_empty);
+                return labelled(context, media);
             }
         }
-        else if (!TextUtils.isEmpty(filename)
-                && (isVoiceMessagePath(filename) || isVoiceMessagePath(body)))
-        {
-            body = context.getString(R.string.voice_message_label);
-        }
-        else if (!TextUtils.isEmpty(filename) && body.startsWith("[KQ|"))
-        {
-            body = media_preview_label(context, filename, text);
-        }
-
-        return truncate_preview(body);
+        return new Preview("", truncate_preview(body), AirModel.PreviewMedia.NONE);
     }
 
     /**
@@ -746,35 +819,57 @@ final class ChatListUiHelper
         return name.isEmpty() ? null : name;
     }
 
-    private static String media_preview_label(final Context context, final String filename, final String text)
+    private static Preview media_preview(final Context context, final String filename, final String text)
     {
-        final String media = media_kind_label(context, filename, text);
-        return media != null ? media : context.getString(R.string.chat_list_preview_file);
+        final AirModel.PreviewMedia media = media_kind(filename, text);
+        return media != AirModel.PreviewMedia.NONE
+               ? labelled(context, media)
+               : new Preview("", context.getString(R.string.chat_list_preview_file), media);
+    }
+
+    /** The label of a photo, a video or a voice note, with its kind for the row's glyph. */
+    private static Preview labelled(final Context context, final AirModel.PreviewMedia media)
+    {
+        final int label;
+        switch (media)
+        {
+            case VOICE:
+                label = R.string.voice_message_label;
+                break;
+            case VIDEO:
+                label = R.string.media_label_video;
+                break;
+            case PHOTO:
+            default:
+                label = R.string.media_label_photo;
+                break;
+        }
+        return new Preview("", context.getString(label), media);
     }
 
     /**
-     * The label of a photo, a video or a voice note; null for any other file, an audio file that is no voice note
-     * included: the list names it by its name, as every other file (docs/PARITY.md MSG-26; KHANDAQ, 15.12.2026: an mp3
-     * was named "Voice message" here, as iOS and the desktop never did).
+     * A photo, a video or a voice note; NONE for any other file, an audio file that is no voice note included: the
+     * list names it by its name, as every other file (docs/PARITY.md MSG-26; KHANDAQ, 15.12.2026: an mp3 was named
+     * "Voice message" here, as iOS and the desktop never did).
      */
-    private static String media_kind_label(final Context context, final String filename, final String text)
+    static AirModel.PreviewMedia media_kind(final String filename, final String text)
     {
         if (isVoiceMessagePath(filename) || isVoiceMessagePath(text)
                 || isVoiceMessagePath(display_name_from_message_text(text)))
         {
-            return context.getString(R.string.voice_message_label);
+            return AirModel.PreviewMedia.VOICE;
         }
 
         final String mime = guess_mime_type_from_filename(
                 !TextUtils.isEmpty(filename) ? filename : display_name_from_message_text(text));
         if (mime != null && mime.startsWith("image/"))
         {
-            return context.getString(R.string.media_label_photo);
+            return AirModel.PreviewMedia.PHOTO;
         }
         if (mime != null && mime.startsWith("video/"))
         {
-            return context.getString(R.string.media_label_video);
+            return AirModel.PreviewMedia.VIDEO;
         }
-        return null;
+        return AirModel.PreviewMedia.NONE;
     }
 }

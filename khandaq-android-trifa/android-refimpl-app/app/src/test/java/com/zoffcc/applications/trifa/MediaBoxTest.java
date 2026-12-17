@@ -38,9 +38,9 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (inbox #170 and #177, docs/MEDIA-BOX.md): the box of a photo or a video alone in its bubble on Android
  * against every case of tools/media-box/media_box_vectors.json, as iOS's MediaBoxTests and the desktop's
  * test_airmediabox read them: its size (MediaBox, as AirFileEntry sizes it; before its bytes by the shape of its kind),
- * its size in a narrower bubble and the caption under it, as wide as the box between the paddings (an
- * AirEntryMetaLayout laid out as a bubble lays it out, its caption with the margins of AirFileEntry.captionMargins);
- * and the shape of a video read from its header, which it took at 16:9 whatever it was.
+ * its size in a narrower bubble, the bubble and the caption under it (version 2: the picture 4 in from its bubble, the
+ * caption 10 in; an AirEntryMetaLayout laid out in an AirBubbleLayout, its caption with the margins of
+ * AirFileEntry.captionMargins); and the shape of a video read from its header, which it took at 16:9 whatever it was.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -97,6 +97,12 @@ public class MediaBoxTest
         assertEquals(1f, context.getResources().getDisplayMetrics().density, 0f);
         assertEquals(v.get("padding").getAsInt(), AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
         assertEquals(v.get("padding").getAsInt(), BubbleTokens.dimension("kq_space_12"), 0f);
+        // Version 2 (redesign v2): the picture's inset in its bubble, its corners and the caption's inset.
+        assertEquals(2, v.get("version").getAsInt());
+        assertEquals(v.get("inset").getAsInt(), AirBubbleLayout.PICTURE_INSET_DP);
+        assertEquals(v.get("radius").getAsInt(), AirBubbleLayout.PICTURE_RADIUS_DP);
+        assertEquals(v.get("captionInset").getAsInt(), AirEntryMetaLayout.INSET_PICTURE_SIDE_DP);
+        assertFalse("Android draws every field", v.getAsJsonObject("pending").has("android"));
         // Beyond the shapes, the box of the nearer one.
         assertArrayEquals(new int[]{300, 400}, MediaBox.box(0.5f));
         assertArrayEquals(new int[]{300, 169}, MediaBox.box(4f));
@@ -127,11 +133,13 @@ public class MediaBoxTest
             final LinearLayout body = new LinearLayout(context);
             body.setOrientation(LinearLayout.VERTICAL);
             body.addView(pictureView, new LinearLayout.LayoutParams(box[0], box[1]));
-            // The margins AirFileEntry.captionMargins gives a caption under a picture: the bubble's padding.
+            // The margins AirFileEntry.captionMargins gives a caption under a picture: 10 from the bubble's edge, in
+            // the frame the bubble sets 4 in.
+            final int side = AirEntryMetaLayout.INSET_PICTURE_SIDE_DP - AirBubbleLayout.PICTURE_INSET_DP;
             final LinearLayout.LayoutParams under = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                                   ViewGroup.LayoutParams.WRAP_CONTENT);
-            under.setMarginStart(AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
-            under.setMarginEnd(AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP);
+            under.setMarginStart(side);
+            under.setMarginEnd(side);
             body.addView(caption, under);
             final AirEntryMetaLayout frame = new AirEntryMetaLayout(context);
             frame.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -143,17 +151,22 @@ public class MediaBoxTest
                                                               ViewGroup.LayoutParams.WRAP_CONTENT));
             frame.setPicture(pictureView, box[0], box[1]);
             frame.setTailText(caption);
-            // As a bubble does: measured in the widest it may be, then laid out in the width its content takes.
-            frame.measure(View.MeasureSpec.makeMeasureSpec(widest, View.MeasureSpec.AT_MOST),
-                          View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            final int width = frame.getMeasuredWidth();
-            frame.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                          View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            frame.layout(0, 0, width, frame.getMeasuredHeight());
+            // In its bubble, as a row lays it out: `widest` is how wide the box may be, the bubble's two insets more.
+            final AirBubbleLayout bubble = new AirBubbleLayout(context);
+            bubble.setLook(AirBubbleLayout.Kind.BUBBLE, 0xFFFFFFFF, 0xFFDDE3E1, 0xFFEDF3F1, 0x420A0C10);
+            bubble.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                ViewGroup.LayoutParams.WRAP_CONTENT));
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(widest + 2 * AirBubbleLayout.PICTURE_INSET_DP,
+                                                            View.MeasureSpec.AT_MOST),
+                           View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            bubble.layout(0, 0, bubble.getMeasuredWidth(), bubble.getMeasuredHeight());
 
             assertArrayEquals(name, pair(expect.get("box")),
                               new int[]{pictureView.getWidth(), pictureView.getHeight()});
+            assertEquals(name, expect.get("bubble").getAsInt(), bubble.getWidth());
             assertEquals(name, expect.get("caption").getAsInt(), caption.getWidth());
+            assertEquals(name, AirEntryMetaLayout.INSET_PICTURE_SIDE_DP, frame.getLeft() + body.getLeft()
+                                                                         + caption.getLeft());
         }
     }
 
@@ -190,8 +203,10 @@ public class MediaBoxTest
         final String entry = new String(Files.readAllBytes(new File(JAVA + "AirFileEntry.java").toPath()),
                                         StandardCharsets.UTF_8).replaceAll("\\s+", "");
         assertTrue(entry.contains("finalint[]dp=MediaBox.box(shape);"));
-        // A caption under a picture keeps the bubble's padding, kq_space_12 (the same as UNDER_PICTURE_SIDE_DP).
-        assertTrue(entry.contains("finalintside=pictured?res.getDimensionPixelSize(R.dimen.kq_space_12):0;"));
+        // A caption under a picture stands 10 from the bubble's edge (INSET_PICTURE_SIDE_DP): since the redesign v2 the
+        // frame of a picture stands kq_space_4 in from it (AirBubbleLayout).
+        assertTrue(entry.contains("finalintside=pictured?res.getDimensionPixelSize(R.dimen.kq_space_10)"
+                                  + "-res.getDimensionPixelSize(R.dimen.kq_space_4):0;"));
         assertTrue(entry.contains("read=video?readVideoAspect(app,key):readAspect(app,key);"));
         assertTrue(entry.contains("finalint[]size=VideoPreview.uprightSize(context,path);"));
         // A video no longer stays at the shape of its kind.

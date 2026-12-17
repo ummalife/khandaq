@@ -2,7 +2,6 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.ContextThemeWrapper;
@@ -11,7 +10,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -25,8 +23,10 @@ import com.zoffcc.applications.sorm.Message;
 import org.khandaq.messenger.R;
 
 /**
- * KHANDAQ (task 16, stage 2b, part 2, design/DESIGN.md "Themes on the clients"): the Theme row of Settings >
- * Appearance, six cards that scroll sideways. A card is its theme on the side in force: the theme's chat-ground with
+ * KHANDAQ (task 16, stage 2b, part 2, design/DESIGN.md "Themes on the clients"): the Theme cards of Settings >
+ * Appearance. KHANDAQ (redesign v2, C11; DIFFS.md W1, main's decisions 17.12.2026): the six stand in the kit's grid,
+ * three to a row on the phone (as many as fit, two on a narrow one), where they scrolled sideways in one row before.
+ * A card is its theme on the side in force: the theme's chat-ground with
  * a bubble of theirs and one of ours with the seen mark, the entries of a conversation themselves (air_entry_text,
  * AirTranscript) made in a context of the theme's overlay, at the default text settings and drawn at three quarters of
  * their size, and the theme's name under it. The card marked (the theme in force, or the one previewed) has a ring of
@@ -78,45 +78,137 @@ final class AirThemeCards
     }
 
     /**
-     * The row of the six cards in the order of the tokens, {@code marked} ringed, each on {@code side}; it starts at
-     * the side inset of the plate's rows and keeps the marked card in sight.
+     * The six cards in the order of the tokens, {@code marked} ringed, each on {@code side}, in the kit's grid on the
+     * page under their heading (Grid).
      */
     @NonNull
-    static HorizontalScrollView row(@NonNull final Context context, @Nullable final String marked,
-                                    @NonNull final String side, @NonNull final Listener listener)
+    static Grid grid(@NonNull final Context context, @Nullable final String marked, @NonNull final String side,
+                     @NonNull final Listener listener)
     {
-        final Resources res = context.getResources();
-        final HorizontalScrollView scroller = new HorizontalScrollView(context);
-        scroller.setHorizontalScrollBarEnabled(false);
-        scroller.setClipToPadding(false);
-        // The ring stands 4 outside a card's conversation: the first conversation starts at the rows' 16.
-        final int ring = ringRoom(res);
-        final int side16 = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        scroller.setPaddingRelative(side16 - ring, res.getDimensionPixelSize(R.dimen.kq_space_12) - ring,
-                                    side16 - ring, res.getDimensionPixelSize(R.dimen.kq_space_8));
-        final LinearLayout cards = new LinearLayout(context);
-        cards.setOrientation(LinearLayout.HORIZONTAL);
-        View markedCard = null;
+        final Grid grid = new Grid(context);
         for (final String theme : KqPaletteTokens.THEMES)
         {
-            final boolean isMarked = theme.equals(marked);
-            final View card = card(context, theme, side, isMarked, listener);
-            cards.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (isMarked)
+            grid.addView(card(context, theme, side, theme.equals(marked), listener),
+                         new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                    ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        return grid;
+    }
+
+    /**
+     * The kit's grid of the cards: as many to a row as fit 8 apart (three on the kit's phone, so six make 3 x 2, two on
+     * a narrow one), the first at the start of the row and the last at its end, the spare width shared between them, a
+     * shorter last row in the same columns; the rows 8 apart. Mirrored right to left. The cards keep their measures.
+     * KHANDAQ (W9, 18.12.2026): as the kit's .id-themes, at most two to a row on a page narrower than 16 em (the body's
+     * size, so at the large text sizes), and a card's name takes the room of its column there, whole where it fits.
+     */
+    static final class Grid extends ViewGroup
+    {
+        /** The kit's container query: two columns below this many em of the body's size. */
+        static final int TWO_COLUMNS_BELOW_EM = 16;
+
+        private final int gap;
+        private final float em;
+        /** The columns the last measure decided, for the layout after it. */
+        private int columns = 1;
+
+        Grid(@NonNull final Context context)
+        {
+            super(context);
+            gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+            em = context.getResources().getDimension(R.dimen.kq_text_body);
+        }
+
+        /** At most two to a row on a page narrower than 16 em (the kit's container query), else as many as fit. */
+        static int columns(final int width, final int cell, final int gap, final int count, final float em)
+        {
+            final int fit = columns(width, cell, gap, count);
+            return width < TWO_COLUMNS_BELOW_EM * em ? Math.min(2, fit) : fit;
+        }
+
+        /** How many cells of {@code cell} fit in {@code width}, {@code gap} apart, for {@code count} of them. */
+        static int columns(final int width, final int cell, final int gap, final int count)
+        {
+            if (count <= 0 || cell <= 0)
             {
-                markedCard = card;
+                return 1;
+            }
+            return Math.max(1, Math.min(count, (width + gap) / (cell + gap)));
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            final int count = getChildCount();
+            final int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            // The cell of a card is its own least width, its picture's: a name longer than it does not widen the grid.
+            int cell = 0;
+            for (int i = 0; i < count; i++)
+            {
+                cell = Math.max(cell, getChildAt(i).getMinimumWidth());
+            }
+            final int sides = getPaddingLeft() + getPaddingRight();
+            final boolean unspecified = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED;
+            final int width = unspecified ? sides + count * cell + Math.max(0, count - 1) * gap
+                                          : MeasureSpec.getSize(widthMeasureSpec);
+            columns = unspecified ? Math.max(1, count) : columns(width - sides, cell, gap, count, em);
+            // Each card at most its column's share, so its name stands whole where that room holds it.
+            final int share = Math.max(cell, (width - sides - Math.max(0, columns - 1) * gap) / Math.max(1, columns));
+            int tallest = 0;
+            for (int i = 0; i < count; i++)
+            {
+                final View child = getChildAt(i);
+                child.measure(any, any);
+                if (!unspecified && child.getMeasuredWidth() > share)
+                {
+                    child.measure(MeasureSpec.makeMeasureSpec(share, MeasureSpec.AT_MOST), any);
+                }
+                tallest = Math.max(tallest, child.getMeasuredHeight());
+            }
+            // The cards of a grid are one width, the widest's, so their pictures stand in line in each column.
+            int widest = 0;
+            for (int i = 0; i < count; i++)
+            {
+                widest = Math.max(widest, getChildAt(i).getMeasuredWidth());
+            }
+            for (int i = 0; i < count; i++)
+            {
+                final View child = getChildAt(i);
+                if (child.getMeasuredWidth() != widest)
+                {
+                    child.measure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.EXACTLY), any);
+                    tallest = Math.max(tallest, child.getMeasuredHeight());
+                }
+            }
+            final int rows = (count + columns - 1) / columns;
+            final int height = getPaddingTop() + getPaddingBottom() + rows * tallest + Math.max(0, rows - 1) * gap;
+            setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec));
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
+        {
+            final int count = getChildCount();
+            int cell = 0;
+            int tallest = 0;
+            for (int i = 0; i < count; i++)
+            {
+                cell = Math.max(cell, getChildAt(i).getMeasuredWidth());
+                tallest = Math.max(tallest, getChildAt(i).getMeasuredHeight());
+            }
+            final int width = getWidth() - getPaddingLeft() - getPaddingRight();
+            final int columns = Math.max(1, this.columns);
+            final int step = cell + (columns > 1 ? Math.max(gap, (width - columns * cell) / (columns - 1)) : 0);
+            final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            for (int i = 0; i < count; i++)
+            {
+                final View child = getChildAt(i);
+                final int x = (i % columns) * step;
+                final int left = rtl ? getPaddingLeft() + width - x - cell : getPaddingLeft() + x;
+                final int top = getPaddingTop() + (i / columns) * (tallest + gap);
+                child.layout(left, top, left + child.getMeasuredWidth(), top + child.getMeasuredHeight());
             }
         }
-        scroller.addView(cards, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
-        if (markedCard != null)
-        {
-            final View shown = markedCard;
-            scroller.post(() -> scroller.requestChildRectangleOnScreen(
-                    shown, new Rect(0, 0, shown.getWidth(), shown.getHeight()), true));
-        }
-        return scroller;
     }
 
     /** The room of the ring around a conversation: its gap and its stroke. */
@@ -139,6 +231,8 @@ final class AirThemeCards
         final LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Its least width, the picture in its ring: the grid's cell (Grid); a longer name may take its column's room.
+        card.setMinimumWidth(width + 2 * ring);
 
         final FrameLayout frame = new FrameLayout(context);
         frame.setPadding(ring, ring, ring, ring);
@@ -164,7 +258,10 @@ final class AirThemeCards
         label.setGravity(Gravity.CENTER_HORIZONTAL);
         label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        card.addView(label, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // As wide as its words, within the room the grid gives the card (W9: whole at the large text sizes, where the
+        // kit's grid goes to two columns); cut at its end only where even that is too narrow.
+        card.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
 
         card.setContentDescription(context.getString(R.string.air_theme_card_said, name));
         card.setSelected(marked);

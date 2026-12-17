@@ -43,6 +43,7 @@
     <string name="air_you_page_title">میرا پروفائل</string>
     <string name="air_you_qr_title">میرا QR کوڈ</string>
     <string name="air_you_qr_scan">مینوں جوڑن لئی سکین کرو</string>
+    <string name="air_you_qr_bigger">وڈا کرو</string>
     <string name="air_you_qr_opens">کوڈ پوری سکرین اُتے کھولدا اے</string>
     <string name="air_you_more">ہور</string>
     <string name="air_you_edit_name">ناں بدلو</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">نیٹ ورک نہیں: سنیہے اڈیک رہے نیں</string>
     <string name="air_net_restricted">ایس انٹرنیٹ راہیں کنکشن نہیں بݨ رہیا</string>
     <string name="air_filter_all">ساریاں</string>
+    <string name="air_filter_online">آن لائن</string>
     <string name="air_filter_requests">درخواستاں</string>
     <string name="air_filter_transit">رستے وچ</string>
     <string name="air_section_live">ہݨ آن لائن</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">کسے دے آن لائن آوݨ دی اڈیک کرن والے سنیہے ایتھے کٹھے ہوندے نیں۔</string>
     <string name="air_empty_no_favorites_title">اجے کوئی پسندیدہ نہیں</string>
     <string name="air_empty_no_favorites_body">کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔</string>
+    <string name="air_empty_no_online_title">کوئی آن لائن نہیں</string>
+    <string name="air_empty_no_online_body">رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔</string>
     <string name="air_empty_show_all">ساریاں چیٹاں وکھاؤ</string>
     <string name="air_request_declined">درخواست توں انکار ہو گیا</string>
     <string name="air_undo">واپس لوو</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">ناں بدلو</string>
     <string name="air_dossier_rename_title">عرف</string>
     <string name="air_dossier_files_title">فائلاں</string>
+    <string name="air_dossier_page_title">رابطے دا پروفائل</string>
+    <string name="air_chat_call">کال کرو</string>
     <string name="air_dossier_files">اٹیچمنٹاں</string>
     <string name="air_dossier_block">بلاک کرو</string>
     <string name="air_dossier_block_title_format">%1$s نوں بلاک کرو؟</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">پن ہٹاؤ</string>
     <string name="air_chat_pin_limit">تسیں ودھ توں ودھ %1$d چیٹاں پن کر سکدے او</string>
     <string name="air_row_pinned">پن کیتا</string>
+    <string name="air_row_muted">اطلاعاں بند</string>
+    <string name="air_search_close">بند کرو</string>
     <string name="air_msg_menu_title">سنیہے دے کم</string>
     <string name="air_msg_copy_text">لکھت کاپی کرو</string>
     <string name="air_msg_copy_link">لنک کاپی کرو</string>
     <string name="air_msg_copy_photo">تصویر کاپی کرو</string>
     <string name="air_msg_translate">ترجمہ کرو</string>
     <string name="air_msg_forward">اگے گھلو</string>
+    <string name="air_msg_save_to_saved">“سانبھے سنیہے” وچ سانبھو</string>
+    <string name="air_msg_saved_to_saved">“سانبھے سنیہے” وچ سانبھیا گیا</string>
     <string name="air_msg_select">چݨو</string>
     <string name="air_msg_pinned_title">پن کیتا سنیہا</string>
     <string name="air_msg_pinned_count_format">پن کیتا سنیہا %2$d وچوں %1$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">اگلا ذکر، %1$d</string>
     <string name="air_badge_next_reaction">اگلا ری ایکشن، %1$d</string>
     <string name="air_badge_mark_all_read">سارے پڑھے ہوئے لاؤ</string>
+    <string name="air_join_title">گروپ وچ شامل ہووو</string>
+    <string name="air_join_key_placeholder">64 حرفاں دی کنجی</string>
+    <string name="air_join_key_hint">گروپ دی کنجی اوہدے ویروے وچ اے: کسے ممبر نوں کہو کہ اوتھے “کاپی کرو” دباوے یا QR کوڈ وکھاوے۔</string>
+    <string name="air_join_key_partial_format">64 وچوں %1$d حرف</string>
+    <string name="air_join_key_not_key">ایہہ گروپ دی کنجی نہیں: کنجی 64 حرفاں دی ہوندی اے، ہندسے تے A توں F تک اکھر۔</string>
+    <string name="air_join_key_person">ایہہ کسے بندے دی ID اے، گروپ دی کنجی نہیں۔ بندے نوں “نواں رابطہ” نال جوڑیا جاندا اے۔</string>
+    <string name="air_join_key_member">تسیں پہلاں ای ایس گروپ وچ او۔</string>
+    <string name="air_join_open_group">گروپ کھولو</string>
+    <string name="air_join_password_placeholder">جے بانی نے رکھیا ہووے</string>
+    <string name="air_join_password_note">جے گروپ دا پاس ورڈ نہیں تاں خالی چھڈو۔</string>
+    <string name="air_join_how">جدوں ایہدا کوئی ممبر آن لائن ہووے گا، گروپ لبھ جاوے گا۔ جے اوہناں وچ تہاڈا کوئی رابطہ اے، تاں Khandaq اوہنوں تہانوں سدّا گھلݨ لئی کہے گا۔</string>
+    <string name="air_join_why_key">پہلاں گروپ دی کنجی</string>
 </resources>

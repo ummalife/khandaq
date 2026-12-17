@@ -189,8 +189,12 @@ public class AppearanceSettingsRowsTest
         assertTrue("and the slider's value as the percentage",
                    text.contains("ViewCompat.setStateDescription(sliders[at], text);"));
         // The heading of the section names the size and the spacing; their segments stand without a title of their own.
-        assertTrue(text.contains("return SettingsTabFragment.controlRow(context, segments[at]);"));
-        assertTrue(text.contains("final View spacing = SettingsTabFragment.controlRow("));
+        // KHANDAQ (redesign v2, C11): and with no card, under the heading, as the kit draws them.
+        assertTrue(text.contains("return segments[at];"));
+        assertTrue(text.contains("return AirScreenKit.segment(context, name, labels, spacingIndex(), index -> {"));
+        assertTrue(tab.contains("text.messagePresets(), text.preview(), text.messagePlate());"));
+        assertTrue(tab.contains("text.interfacePresets(), text.interfacePlate());"));
+        assertTrue(tab.contains("text.spacingSegment(), text.spacingPlate());"));
         assertTrue(!text.contains("SettingsTabFragment.titledRow("));
         assertTrue("a new interface size makes the activity again, never during a call",
                    text.contains("if (Callstate.state == 0 && pickSize(kind, factor))")

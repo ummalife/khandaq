@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Schritt %1$d von %2$d</string>
     <string name="air_first_name_title">Wie sollen wir Sie nennen</string>
+    <string name="air_first_new_profile">Neues Profil</string>
     <string name="air_first_name_body">Nur Personen, die Sie hinzufügen, sehen diesen Namen.</string>
     <string name="air_first_name_placeholder">Name</string>
     <string name="air_first_name_first">Geben Sie zuerst einen Namen ein.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">Das Profil wurde nicht erstellt. Versuchen Sie es erneut.</string>
     <string name="air_first_id_title">Ihre ID ist bereit</string>
     <string name="air_first_id_body">Senden Sie Ihre ID an die Menschen, denen Sie schreiben möchten, oder zeigen Sie ihnen den QR-Code.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Fügen Sie den Link ein, den Sie erhalten haben: Er öffnet sich, sobald Sie angemeldet sind.</string>
     <string name="air_first_share">Teilen</string>
     <string name="air_first_add_person">Erste Person hinzufügen</string>
     <string name="air_field_show_password">Passwort anzeigen</string>

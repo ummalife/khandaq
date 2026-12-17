@@ -141,9 +141,10 @@ public class ChatWallpaperTest
     {
         final String tab = BubbleTokens.read(JAVA + "SettingsTabFragment.java");
         assertTrue("under Your colours", tab.contains(
-                "AirScreenKit.plateOf(context, themeCards(context), blackRow(context),\n"
-                + "                                                             coloursRow(context), "
-                + "wallpaperRow(context)));"));
+                "themeCards(context),\n"
+                + "                                        AirScreenKit.plateOf(context, blackRow(context), "
+                + "coloursRow(context),\n"
+                + "                                                             wallpaperRow(context)));"));
         assertTrue(tab.contains("row.setValue(AirWallpapers.value(context, ProfileAppearance.background()));"));
         assertTrue("its value again when Appearance comes back", tab.contains(
                 "wallpaperRow.setValue(AirWallpapers.value(context, ProfileAppearance.background()));"));
@@ -715,11 +716,12 @@ public class ChatWallpaperTest
         assertEquals("Как у всех чатов", AirWallpapers.dossierValue(words("values-ru", new Locale("ru")),
                 new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none())));
 
-        // A person's dossier: the row under Notifications; a group's: a plate of its own under Notifications.
+        // A person's dossier: the row under Notifications, before the key (the profile page of the redesign v2, C08);
+        // a group's: a plate of its own under Notifications.
         final String layout = BubbleTokens.read("src/main/res/layout/air_dossier.xml");
         final int mute = layout.indexOf("android:id=\"@+id/air_dossier_mute_row\"");
         final int row = layout.indexOf("android:id=\"@+id/air_dossier_wallpaper_row\"");
-        assertTrue(mute > 0 && row > mute && row < layout.indexOf("@string/air_dossier_verify_title"));
+        assertTrue(mute > 0 && row > mute && row < layout.indexOf("@string/air_dossier_key_title"));
         assertTrue(layout.contains("android:text=\"@string/air_wallpaper_chat\""));
         final String dossier = BubbleTokens.read(JAVA + "AirDossier.java");
         assertTrue(dossier.contains("wallpaper.setText(content.wallpaper);"));
@@ -908,5 +910,43 @@ public class ChatWallpaperTest
             }
         }
         assertTrue(missing.toString(), missing.isEmpty());
+    }
+
+    /** KHANDAQ (redesign v2, C11): one card per slider, as the kit draws them; Apply in the accent with its check. */
+    @Test
+    public void each_slider_has_its_card_and_apply_is_the_kits_main_button()
+    {
+        final String screen = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"));
+        assertTrue(screen.contains("cards.addView(AirScreenKit.plateOf(this,row),params);"));
+        assertTrue(screen.contains("finalAirGlyphButtonapply=AirScreenKit.accentButton(this,"
+                                   + "getString(R.string.air_theme_apply),R.drawable.kq_ic_check);"));
+        assertTrue(screen.contains("apply.setOnClickListener(v->apply());"));
+        assertTrue("Cancel stays", screen.contains("cancel.setOnClickListener(v->changed(this::cancelChoice));"));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C11 Wallpaper; DIFFS.md W1, main's decisions 17.12.2026): Your photo is the kit's row with
+     * its glyph on a card of its own under the tiles, where it was the last tile; each slider has the kit's minus and
+     * plus at its ends, pictures only.
+     */
+    @Test
+    public void your_photo_is_a_row_and_the_sliders_have_minus_and_plus()
+    {
+        final String screen = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"));
+        final String tiles = ChatPinsTest.bare(ChatPinsTest.body(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"),
+                                                                 "private View tiles()"));
+        assertTrue("no tile for the photo", tiles.contains("if(index==model.photoTile()){continue;}"));
+        assertTrue(tiles.contains("both.addView(photoRow(model.name(this,model.photoTile()),"
+                                  + "model.photoTile()==chosen),params);"));
+        assertTrue(screen.contains("finalAirSettingRowrow=newAirSettingRow(this,name,held==null)"
+                                   + ".icon(R.drawable.kq_ic_image);"));
+        assertTrue(screen.contains("returnAirScreenKit.plateOf(this,row);"));
+        assertTrue("minus, the slider, plus", screen.contains("track.addView(sliderEnd(R.drawable.kq_ic_minus));")
+                   && screen.indexOf("track.addView(slider,sliderParams);")
+                      > screen.indexOf("track.addView(sliderEnd(R.drawable.kq_ic_minus));")
+                   && screen.indexOf("track.addView(sliderEnd(R.drawable.kq_ic_plus));")
+                      > screen.indexOf("track.addView(slider,sliderParams);"));
+        assertTrue("pictures only", screen.contains("end.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"));
+        assertTrue(screen.contains("getDimensionPixelSize(R.dimen.kq_size_icon_small);"));
     }
 }

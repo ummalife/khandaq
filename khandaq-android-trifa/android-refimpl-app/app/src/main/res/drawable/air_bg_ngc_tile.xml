@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07): a tile of a group's live video, the kit's .km-tile: call-tile with corners 18; the
+     tile clips its picture to them (AirGroupVideoPanel.styleTiles). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqCallTile" />
+    <corners android:radius="@dimen/kq_radius_call_tile" />
+</shape>

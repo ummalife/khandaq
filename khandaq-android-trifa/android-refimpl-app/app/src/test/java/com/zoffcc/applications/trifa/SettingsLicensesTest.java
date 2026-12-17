@@ -59,7 +59,7 @@ public class SettingsLicensesTest
         final String list = read(LIST);
         for (final String part : new String[]{"c-toxcore", "libsodium", "Opus", "libvpx", "FFmpeg", "x264", "WebRTC",
                                               "SQLCipher", "IBM Plex", "Noto Naskh Arabic",
-                                              "Copyright 2022 The Noto Project Authors", "Kenney"})
+                                              "Copyright 2022 The Noto Project Authors", "Kenney", "Lucide"})
         {
             assertTrue(part, list.contains(part));
         }
@@ -67,7 +67,9 @@ public class SettingsLicensesTest
                                               "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007",
                                               "Version 2, June 1991", "Copyright (c) 2010, The WebM Project authors",
                                               "Copyright (c) 2011, The WebRTC project authors", "ISC License",
-                                              "Copyright (c) 2016 Mehdi Sakout"})
+                                              "Copyright (c) 2016 Mehdi Sakout",
+                                              "Copyright (c) 2026 Lucide Icons and Contributors",
+                                              "Copyright (c) 2013-present Cole Bemis"})
         {
             assertTrue(text, list.contains(text));
         }

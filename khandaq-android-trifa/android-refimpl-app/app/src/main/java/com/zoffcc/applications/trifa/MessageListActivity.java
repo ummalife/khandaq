@@ -56,9 +56,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.mikepenz.fontawesome_typeface_library.FontAwesome;
-import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.FriendList;
 import com.vanniktech.emoji.EmojiPopup;
 import com.vanniktech.emoji.listeners.OnEmojiBackspaceClickListener;
@@ -78,7 +75,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.view.ActionMode;
-import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.content.ContextCompat;
@@ -191,11 +187,10 @@ public class MessageListActivity extends KqActivity
     ImageView ml_status_icon = null;
     ImageButton ml_phone_icon = null;
     ImageButton ml_video_icon = null;
-    ImageButton ml_search_icon = null;
-    // KHANDAQ (redesign, stage 3b): Search (slot 0) and the chevron step aside for a long name (AirHeaderFit).
-    private AirHeaderFit headerFit = null;
     ImageButton ml_attach_button_01 = null;
     ImageButton ml_button_recaudio = null;
+    /** KHANDAQ (redesign v2, C04): the gesture of the microphone, for the recording bar's Lock. */
+    private AirVoiceHold voice_hold = null;
     static ChatVoiceRecordingUiHelper voiceRecordingUiHelper = null;
     static boolean ml_is_recording = false;
     static boolean ml_is_rec_ok = false;
@@ -216,13 +211,21 @@ public class MessageListActivity extends KqActivity
     AirChatPanel airPanel = null;
     /** KHANDAQ (redesign, E10): the chat opens with its dossier unfolded (Information in a row's menu). */
     static final String EXTRA_OPEN_DOSSIER = "open_dossier";
+    /**
+     * KHANDAQ (redesign v2, C07): the chat opens to call the person, as its own call button does (New call of the
+     * Calls tab: AirCallsPage). Once, on the first showing: never again on a rebuild or a restore.
+     */
+    static final String EXTRA_START_CALL = "air_start_call";
+    /** The call EXTRA_START_CALL asked for, still to start when the chat shows. */
+    private boolean startCallWhenShown = false;
     static ActionMode amode = null;
     static MenuItem amode_save_menu_item = null;
     static MenuItem amode_info_menu_item = null;
     static boolean oncreate_finished = false;
     private boolean pendingCallAfterPermission = false;
     CustomSpinner spinner_filter_msgs = null;
-    SearchView messageSearchView = null;
+    /** KHANDAQ (redesign v2, C03): the kit's search field in the header (ChatSearchField, in place of SearchView). */
+    ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the chat, its steps on the bar where the field of the message stands. */
     ChatSearchSession<Message> chatSearch = null;
     /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
@@ -310,6 +313,9 @@ public class MessageListActivity extends KqActivity
         {
             airPanel.openDossierWhenShown();
         }
+        // A restore gives the same intent back: the call it asked for is not placed twice.
+        startCallWhenShown = (savedInstanceState == null) && intent.getBooleanExtra(EXTRA_START_CALL, false);
+        intent.removeExtra(EXTRA_START_CALL);
 
         rootView = (ViewGroup) findViewById(R.id.emoji_bar);
         ml_new_message = (com.vanniktech.emoji.EmojiEditText) findViewById(R.id.ml_new_message);
@@ -318,7 +324,7 @@ public class MessageListActivity extends KqActivity
         // KHANDAQ (0.2.60): a photo or a video pasted into the field goes out through the send preview.
         ComposerMediaPaste.attach(ml_new_message, this::sendPickedMediaToPreview);
 
-        messageSearchView = (SearchView) findViewById(R.id.search_view_messages);
+        messageSearchView = ChatSearchField.bind(findViewById(R.id.search_view_messages));
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
         messageSearchView.setIconifiedByDefault(true);
         // KHANDAQ: search opens from the ⋮ overflow and fills the header; collapsing restores it.
@@ -484,21 +490,15 @@ public class MessageListActivity extends KqActivity
         ml_status_icon = (ImageView) findViewById(R.id.ml_status_icon);
         ml_phone_icon = (ImageButton) findViewById(R.id.ml_phone_icon);
         ml_video_icon = (ImageButton) findViewById(R.id.ml_video_icon);
-        ml_search_icon = (ImageButton) findViewById(R.id.ml_search_icon);
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setOnClickListener(v -> enterChatSearchMode());
-        }
         // KHANDAQ (#4): Saved Messages (Избранное) is a self-chat — no call affordance at all. The
         // header phone icon defaults to VISIBLE in the layout and was only hidden by the async
         // presence update, so a call button flashed (and stayed) in Saved. Set the header call
         // icons here, before first draw.
         applyHeaderCallIcons(friend_pubkey);
         apply_chat_header();
-        watchHeaderFit();
         ml_attach_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         voiceRecordingUiHelper = ChatVoiceRecordingUiHelper.bind(findViewById(R.id.emoji_bar),
                 new ChatVoiceRecordingUiHelper.RecordingActionListener()
                 {
@@ -525,6 +525,16 @@ public class MessageListActivity extends KqActivity
                         final VoiceNoteRecorder recorder = voice_note_recorder.get();
                         return (recorder != null) && ml_is_recording && recorder.togglePause();
                     }
+
+                    @Override
+                    public void onLock()
+                    {
+                        // KHANDAQ (redesign v2, C04): the bar's Lock, the slide up as a button.
+                        if (voice_hold != null)
+                        {
+                            voice_hold.lock(ml_button_recaudio);
+                        }
+                    }
                 });
 
         ml_is_recording = false;
@@ -550,7 +560,7 @@ public class MessageListActivity extends KqActivity
             });
         }
 
-        messageSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener()
+        messageSearchView.setOnQueryTextListener(new ChatSearchField.QueryListener()
         {
             @Override
             public boolean onQueryTextSubmit(String query)
@@ -578,10 +588,8 @@ public class MessageListActivity extends KqActivity
 
         setUpEmojiPopup();
 
-        final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                color(AirUi.color(this, R.color.kq_ink_2)).
-                sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+        // KHANDAQ (redesign v2, C04): the kit's smile inside the field, in the button's tint.
+        final Drawable d1 = AirChatPanel.emojiGlyph(this, false);
 
         insert_emoji.setImageDrawable(d1);
         // insert_emoji.setImageResource(R.drawable.emoji_ios_category_people);
@@ -595,12 +603,11 @@ public class MessageListActivity extends KqActivity
             }
         });
 
-        // KHANDAQ (18.08): one design across platforms — iOS opens the attachment menu from a "+" on the
-        // LEFT of the input bar (Figma), so Android uses the same glyph in the same slot. The emoji
-        // button moved to the right of the field; nothing was removed.
-        // KHANDAQ (redesign, stage 2): the design system's plus, tinted by the button; the send button is the
-        // ink plate with an arrow, as tall as the field, and the microphone is the design system's.
-        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_plus);
+        // KHANDAQ (18.08): one design across platforms: the attachment menu opens from the button at the start
+        // of the input bar, on iOS as here; nothing was removed.
+        // KHANDAQ (redesign v2, C04): the kit's paperclip, tinted by the button; the send button is the arrow on the
+        // round plate of the action colour (AirChatPanel.MIC_SEND_PLATE), and the microphone is the design system's.
+        final Drawable add_attachement_icon = ContextCompat.getDrawable(this, R.drawable.kq_ic_paperclip);
         final Drawable send_message_icon = AirChatPanel.sendIcon(this);
         final Drawable mic_icon = AirChatPanel.micIcon(this);
 
@@ -964,6 +971,7 @@ public class MessageListActivity extends KqActivity
 
                                 // A paused note's clock holds still, and so does the timer.
                                 set_recording_pop_text_s(seconds_time_format_or_empty(mAudioRecorder.elapsedSeconds()));
+                                set_recording_pop_level_s(mAudioRecorder.level());
                             }
                             // KHANDAQ: lifted before the thread started → discard (no send).
                             if (voice_rec_abort)
@@ -1075,7 +1083,7 @@ public class MessageListActivity extends KqActivity
         // start edge to cancel and up to lock, in dp and mirrored in a right-to-left interface, as in a group.
         // KHANDAQ (task 26): a tap switches the button between the microphone and the camera, and a hold records what
         // it shows: the voice note below, or a circle (CircleChat).
-        AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()
+        voice_hold = AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()
         {
             @Override
             public boolean sendsWords()
@@ -1198,7 +1206,7 @@ public class MessageListActivity extends KqActivity
         CirclePlayback.stopAll();
 
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         set_recording_pop_visibilty_s(false);
         ml_is_recording = false;
         ml_is_rec_ok = false;
@@ -1265,7 +1273,7 @@ public class MessageListActivity extends KqActivity
     {
         super.onStop();
         ChatInputBarHelper.resetMicSendIcon(ml_button_recaudio, AirChatPanel.micIcon(this));
-        ml_button_recaudio.setBackgroundResource(R.drawable.air_bg_composer_button);
+        ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
         ml_is_recording = false;
         ml_is_rec_ok = false;
     }
@@ -1313,6 +1321,31 @@ public class MessageListActivity extends KqActivity
         }
         wakeup_tox_thread();
         schedule_delayed_message_refresh();
+        startCallIfAsked();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): the call EXTRA_START_CALL asked for, once the chat shows with its person: the way of
+     * its own call button (start_audio_call_to_friend: the permissions, the question for someone offline). Never to
+     * Saved Messages.
+     */
+    private void startCallIfAsked()
+    {
+        if (!startCallWhenShown)
+        {
+            return;
+        }
+        startCallWhenShown = false;
+        if ((friendnum < 0) || FavoritesChatHelper.isFavoritesChat(friend_pubkey) || (mla_handler == null))
+        {
+            return;
+        }
+        mla_handler.post(() -> {
+            if (!isFinishing() && !isDestroyed())
+            {
+                start_audio_call_to_friend(null);
+            }
+        });
     }
 
     /**
@@ -1539,6 +1572,24 @@ public class MessageListActivity extends KqActivity
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C04; the owner, 16.12.2026): a level of the recorder, read on the timer's tick, for the
+     * live wave of the recording bar; NONE (paused, stopped) adds no bar.
+     */
+    static void set_recording_pop_level_s(final float level)
+    {
+        final Handler handler = mla_handler_s;
+        if (handler != null)
+        {
+            handler.post(() -> {
+                if (voiceRecordingUiHelper != null)
+                {
+                    voiceRecordingUiHelper.addLevel(level);
+                }
+            });
+        }
+    }
+
     /** KHANDAQ (UX-1): the recording goes on hands-free: the bar shows its pause, and its button sends. */
     static void lock_voice_recording()
     {
@@ -1683,10 +1734,7 @@ public class MessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupShown()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                        icon(FontAwesome.Icon.faw_keyboard).
-                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
-                        sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(MessageListActivity.this, true);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.about_icon_email);
@@ -1703,10 +1751,7 @@ public class MessageListActivity extends KqActivity
             @Override
             public void onEmojiPopupDismiss()
             {
-                final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                        icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                        color(AirUi.color(MessageListActivity.this, R.color.kq_ink_2)).
-                        sizeDp(ChatInputBarHelper.CHAT_INPUT_ICON_DP);
+                final Drawable d1 = AirChatPanel.emojiGlyph(MessageListActivity.this, false);
 
                 insert_emoji.setImageDrawable(d1);
                 // insert_emoji.setImageResource(R.drawable.emoji_ios_category_people);
@@ -1993,16 +2038,8 @@ public class MessageListActivity extends KqActivity
         final View content = getLayoutInflater().inflate(R.layout.bottomsheet_attach, null);
         // KHANDAQ (X-1): Camera and Video only where the device has a camera.
         AttachSheet.showCameraWhereThereIsOne(this, content);
-        // KHANDAQ (task 16, APP-01): the glyphs on the ink chips, in the palette in force (bottomsheet_attach.xml).
-        final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);
-        ((ImageView) content.findViewById(R.id.attach_chip_camera_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_camera).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_video_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_gallery_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_library).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_file_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_insert_drive_file).color(chipGlyph).sizeDp(26));
+        // KHANDAQ (redesign v2, C04): the kit's glyphs in the action colour on the tint, and the close of the title.
+        AttachSheet.styleOptions(this, content, sheet);
         content.findViewById(R.id.attach_chip_camera).setOnClickListener(v -> {
             sheet.dismiss();
             open_camera_capture(false);
@@ -2020,8 +2057,6 @@ public class MessageListActivity extends KqActivity
             open_file_picker();
         });
         // KHANDAQ (#T2): share current location as a map bubble.
-        ((ImageView) content.findViewById(R.id.attach_chip_location_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_place).color(chipGlyph).sizeDp(26));
         content.findViewById(R.id.attach_chip_location).setOnClickListener(v -> {
             sheet.dismiss();
             share_current_location();
@@ -2032,12 +2067,13 @@ public class MessageListActivity extends KqActivity
         // permission is missing the grid stays hidden and the Галерея chip (system picker) is the fallback.
         final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
-        final android.widget.TextView chosenCount = content.findViewById(R.id.attach_selected_count);
         // KHANDAQ (0.2.56): the recent media are read off the main thread, a spinner in their place meanwhile.
         // On a phone with a large gallery the query held the sheet back before it opened.
         if (MediaSendPreviewHelper.hasMediaReadPermission(this))
         {
             final View mediaLoading = content.findViewById(R.id.attach_media_loading);
+            // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
+            AttachSheet.oneRowTall(mediaLoading);
             mediaLoading.setVisibility(View.VISIBLE);
             final Context app = getApplicationContext();
             new Thread(() ->
@@ -2050,7 +2086,7 @@ public class MessageListActivity extends KqActivity
                     {
                         return;
                     }
-                    grid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 4));
+                    grid.setLayoutManager(AttachSheet.recentRow(this, grid));
                     grid.setAdapter(new MediaGridAdapter(recentMedia,
                             uri ->
                             {   // quick single send (no selection active)
@@ -2059,19 +2095,8 @@ public class MessageListActivity extends KqActivity
                             },
                             selectedList ->
                             {   // selection changed -> update the "Send (N)" button
-                                // KHANDAQ (task 14): and how many are chosen of the most an album takes.
-                                MediaSendPreviewHelper.showChosen(chosenCount, selectedList.size());
-                                if (selectedList.isEmpty())
-                                {
-                                    sendSelected.setVisibility(View.GONE);
-                                    sendSelected.setTag(null);
-                                }
-                                else
-                                {
-                                    sendSelected.setText(getString(R.string.attach_send_selected, selectedList.size()));
-                                    sendSelected.setTag(new java.util.ArrayList<>(selectedList));
-                                    sendSelected.setVisibility(View.VISIBLE);
-                                }
+                                // KHANDAQ (task 14; redesign v2, W2): how many are chosen and their Send, in the title row.
+                                AttachSheet.showChoice(content, selectedList);
                             }));
                     sendSelected.setOnClickListener(v ->
                     {
@@ -2091,20 +2116,8 @@ public class MessageListActivity extends KqActivity
                 });
             }, "attach-recent-media").start();
         }
-        else
-        {
-            try
-            {
-                final String[] perms = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
-                        ? new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
-                        android.Manifest.permission.READ_MEDIA_VIDEO}
-                        : new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
-                requestPermissions(perms, 9100);
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
+        // KHANDAQ (redesign v2, C04, W1): nothing asks for the photos as the sheet opens; Gallery's own picker needs no
+        // permission, and the recent media show once the phone lets the app read them.
 
         sheet.setContentView(content);
         // KHANDAQ (tester 23.11): whole, not at the peek height, so nothing of it waits below the screen.
@@ -3064,6 +3077,12 @@ public class MessageListActivity extends KqActivity
 
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (requestCode == ChatGalleryReturn.REQUEST_CODE)
+        {
+            on_gallery_result(resultCode, data);
+            return;
+        }
+
         if (requestCode == MEDIAPICK_ID_001 || requestCode == MediaSendPreviewHelper.REQUEST_PREVIEW
                 || requestCode == CAMERA_PHOTO_ID || requestCode == CAMERA_VIDEO_ID
                 || requestCode == FILEPICK_ID)
@@ -3869,15 +3888,16 @@ public class MessageListActivity extends KqActivity
         final MenuItem searchItem = menu.findItem(R.id.action_chat_search);
         if (searchItem != null)
         {
-            searchItem.setVisible(headerSearchInOverflow());
+            // KHANDAQ (redesign v2, W1): the kit's header is the call and the menu; Search is in the menu.
+            searchItem.setVisible(true);
         }
         // KHANDAQ: Saved Messages is a local self-chat; a video call to yourself makes no sense, so hide
         // that overflow item there.
         final MenuItem videoItem = menu.findItem(R.id.action_chat_video);
         if (videoItem != null)
         {
-            videoItem.setVisible(!FavoritesChatHelper.isFavoritesChat(get_friend_pubkey())
-                                 && !getResources().getBoolean(R.bool.air_chat_video_in_header));
+            // KHANDAQ (redesign v2, W1): the video call is in the menu, the call alone in the header.
+            videoItem.setVisible(!FavoritesChatHelper.isFavoritesChat(get_friend_pubkey()));
         }
         // KHANDAQ (task 16, stage 3, part 2): a person's own wallpaper; Saved messages draws the wallpaper of every chat.
         final MenuItem wallpaperItem = menu.findItem(R.id.action_chat_wallpaper);
@@ -3909,8 +3929,8 @@ public class MessageListActivity extends KqActivity
         }
         if (ml_video_icon != null)
         {
-            ml_video_icon.setVisibility(saved || !getResources().getBoolean(R.bool.air_chat_video_in_header)
-                                        ? View.GONE : View.VISIBLE);
+            // KHANDAQ (redesign v2, W1): the kit's header has the call and the menu; the video call is in the menu.
+            ml_video_icon.setVisibility(View.GONE);
         }
     }
 
@@ -3991,24 +4011,37 @@ public class MessageListActivity extends KqActivity
     }
 
     /**
-     * KHANDAQ (redesign, stage 2): the dossier's "Files": every attachment of the chat, as the overflow's
-     * filters show them; "All messages" in the overflow brings the whole log back.
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this chat went to one of its messages. A
+     * log the files filter cut down shows the whole chat again; the log onResume loads brings the message up (or says
+     * it is not on this device). A result of another chat, or none, leaves the conversation as it was.
      */
-    void show_all_attachments()
+    private void on_gallery_result(final int resultCode, @Nullable final Intent data)
     {
-        try
+        final long id = ChatGalleryReturn.messageFor(resultCode, data, get_friend_pubkey(), false);
+        if (id == ChatGalleryReturn.NONE)
         {
-            messageSearchView.setQuery("", false);
-            messageSearchView.setIconified(true);
-            show_only_files = true;
-            MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
-            search_messages_text = null;
-            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
-            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
+            return;
         }
-        catch (Exception e)
+        if (MessageListFragment.show_only_files)
         {
-            e.printStackTrace();
+            try
+            {
+                messageSearchView.setQuery("", false);
+                messageSearchView.setIconified(true);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+            // onActivityResult comes before onResume, which reloads the history without the filter.
+            MessageListFragment.show_only_files = false;
+            MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
+            MessageListFragment.search_messages_text = null;
+        }
+        final MessageListFragment log = MainActivity.message_list_fragment;
+        if (log != null)
+        {
+            log.land_gallery_message(id);
         }
     }
 
@@ -4030,10 +4063,6 @@ public class MessageListActivity extends KqActivity
         if (ml_video_icon != null)
         {
             ml_video_icon.setVisibility(View.GONE);
-        }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(View.GONE);
         }
         if (messageSearchView != null)
         {
@@ -4064,15 +4093,6 @@ public class MessageListActivity extends KqActivity
         if (profileTap != null)
         {
             profileTap.setVisibility(View.VISIBLE);
-        }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(headerSearchInOverflow() ? View.GONE : View.VISIBLE);
-        }
-        if (headerFit != null)
-        {
-            // The search field had the row: the name may have room again, or less.
-            headerFit.post();
         }
         // KHANDAQ (#4): don't resurrect the call icons in Saved Messages when leaving search.
         applyHeaderCallIcons(get_friend_pubkey());
@@ -4152,62 +4172,6 @@ public class MessageListActivity extends KqActivity
         {
             chatSearch.logChanged();
         }
-    }
-
-    /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */
-    private void watchHeaderFit()
-    {
-        if ((ml_maintext == null) || (ml_search_icon == null))
-        {
-            return;
-        }
-        headerFit = new AirHeaderFit(ml_maintext,
-                                     () -> isFinishing() || ((messageSearchView != null)
-                                                             && (messageSearchView.getVisibility() == View.VISIBLE)),
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             return getResources().getDimensionPixelSize(R.dimen.kq_size_target_android);
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             ml_search_icon.setVisibility(out ? View.GONE : View.VISIBLE);
-                                             invalidateOptionsMenu();
-                                         }
-                                     },
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             final View chevron = findViewById(R.id.air_chat_chevron);
-                                             if ((chevron == null) || (airPanel == null) || !airPanel.hasDossier())
-                                             {
-                                                 return 0;
-                                             }
-                                             final ViewGroup.MarginLayoutParams lp =
-                                                     (ViewGroup.MarginLayoutParams) chevron.getLayoutParams();
-                                             return lp.width + lp.getMarginStart() + lp.getMarginEnd();
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             if (airPanel != null)
-                                             {
-                                                 airPanel.setChevronDropped(out);
-                                             }
-                                         }
-                                     });
-    }
-
-    private boolean headerSearchInOverflow()
-    {
-        return (headerFit != null) && headerFit.isOut(0);
     }
 
     public void start_audio_call_to_friend(View view)
@@ -5020,6 +4984,20 @@ public class MessageListActivity extends KqActivity
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C07): opens the chat with the person to call them (New call of the Calls tab), as its call
+     * button does once it shows (EXTRA_START_CALL).
+     */
+    static void call_friend_from_chat(final Context c, final String friend_pubkey)
+    {
+        final Intent intent = new Intent(c, MessageListActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra("friendnum", tox_friend_by_public_key__wrapper(friend_pubkey));
+        intent.putExtra("friend_pubkey", friend_pubkey);
+        intent.putExtra(EXTRA_START_CALL, true);
+        c.startActivity(intent);
+    }
+
     static void show_messagelist_for_friend(Context c, String friend_pubkey, String fill_out_text)
     {
         Intent intent = new Intent(c, MessageListActivity.class);
@@ -5045,6 +5023,9 @@ public class MessageListActivity extends KqActivity
             {
                 airPanel.openDossierWhenShown();
             }
+            // The same person: onResume follows and places the call.
+            startCallWhenShown = intent.getBooleanExtra(EXTRA_START_CALL, false);
+            intent.removeExtra(EXTRA_START_CALL);
             return;
         }
         try
@@ -5087,8 +5068,8 @@ public class MessageListActivity extends KqActivity
         {
             do_fade_anim_on_fab(MainActivity.message_list_fragment.unread_messages_notice_button, false,
                                 this.getClass().getName());
-            MainActivity.message_list_fragment.unread_messages_notice_button.setSupportBackgroundTintList(
-                    (ContextCompat.getColorStateList(context_s, R.color.message_list_scroll_to_bottom_fab_bg_normal)));
+            // KHANDAQ (redesign v2): back to its quiet look in the palette in force, not the old literal grey.
+            MainActivity.message_list_fragment.tint_jump_button(false);
         }
         catch (Exception ignored)
         {

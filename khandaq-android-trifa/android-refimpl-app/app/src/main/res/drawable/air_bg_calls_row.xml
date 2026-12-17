@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07): a row of a day's box on the Calls tab: the surface (the kit's paper) under the states
+     of an Air row (sunken while pressed, the focus ring); the row's outline rounds the box (AirCallsPage.boxEdges). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <color android:color="?attr/kqSurface" />
+    </item>
+    <item android:drawable="@drawable/air_bg_row" />
+</layer-list>

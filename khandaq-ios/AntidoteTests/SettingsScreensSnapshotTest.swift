@@ -96,7 +96,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testSettings() {
-        let controller = SettingsMainController(theme: theme, submanagerObjects: nil)
+        // KHANDAQ (redesign v2, C11 `settings`): the profile card of a profile named Amina, our node online, the ID not
+        // there yet (the QR code at rest).
+        let user = OCTSubmanagerUserMock()
+        try? user.setUserName("Amina")
+        let controller = SettingsMainController(theme: theme, submanagerObjects: nil, submanagerUser: user)
+        controller.networkState = { .direct }
         host(controller, size: CGSize(width: 390, height: 900), style: .light)
         verifyView(controller.view)
     }
@@ -450,7 +455,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let controller = AirNotificationsController()
         // The system state is pinned: the simulator's own would make the picture depend on it.
         controller.readSystemState = { $0(SystemNotificationState(authorization: .authorized, sound: .enabled)) }
-        host(controller, size: CGSize(width: 390, height: 560), style: .light)
+        // KHANDAQ (redesign v2, C11 `notify`): the whole page, down to Groups.
+        host(controller, size: CGSize(width: 390, height: 1040), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

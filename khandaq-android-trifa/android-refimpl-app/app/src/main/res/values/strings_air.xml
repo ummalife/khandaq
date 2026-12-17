@@ -45,6 +45,7 @@
     <string name="air_you_page_title">My profile</string>
     <string name="air_you_qr_title">My QR code</string>
     <string name="air_you_qr_scan">Scan to add me</string>
+    <string name="air_you_qr_bigger">Make bigger</string>
     <string name="air_you_qr_opens">Opens the code full screen</string>
     <string name="air_you_more">More</string>
     <string name="air_you_edit_name">Edit name</string>
@@ -58,6 +59,7 @@
     <!-- KHANDAQ (RU 2026-11, C5): the Air line on a network that let nothing through for 3 minutes. -->
     <string name="air_net_restricted">no connection through this internet</string>
     <string name="air_filter_all">All</string>
+    <string name="air_filter_online">Online</string>
     <string name="air_filter_requests">Requests</string>
     <string name="air_filter_transit">In transit</string>
     <string name="air_section_live">Online now</string>
@@ -105,6 +107,8 @@
     <string name="air_empty_no_transit_body">Messages waiting for someone to come online gather here.</string>
     <string name="air_empty_no_favorites_title">No favorites yet</string>
     <string name="air_empty_no_favorites_body">Mark a chat in its menu and it will be here.</string>
+    <string name="air_empty_no_online_title">Nobody online</string>
+    <string name="air_empty_no_online_body">Contacts appear here while they are online.</string>
     <string name="air_empty_show_all">Show all chats</string>
     <string name="air_request_declined">Request declined</string>
     <string name="air_undo">Undo</string>
@@ -200,6 +204,8 @@
     <string name="air_dossier_rename">Rename</string>
     <string name="air_dossier_rename_title">Nickname</string>
     <string name="air_dossier_files_title">Files</string>
+    <string name="air_dossier_page_title">Contact profile</string>
+    <string name="air_chat_call">Call</string>
     <string name="air_dossier_files">Attachments</string>
     <string name="air_dossier_block">Block</string>
     <string name="air_dossier_block_title_format">Block %1$s?</string>
@@ -683,6 +689,8 @@
     <string name="air_chat_unpin">Unpin</string>
     <string name="air_chat_pin_limit">You can pin up to %1$d chats</string>
     <string name="air_row_pinned">pinned</string>
+    <string name="air_row_muted">muted</string>
+    <string name="air_search_close">Close</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">Message actions</string>
     <string name="air_msg_copy_text">Copy Text</string>
@@ -690,6 +698,8 @@
     <string name="air_msg_copy_photo">Copy Photo</string>
     <string name="air_msg_translate">Translate</string>
     <string name="air_msg_forward">Forward</string>
+    <string name="air_msg_save_to_saved">Save to Saved Messages</string>
+    <string name="air_msg_saved_to_saved">Saved to Saved Messages</string>
     <string name="air_msg_select">Select</string>
     <string name="air_msg_pinned_title">Pinned Message</string>
     <string name="air_msg_pinned_count_format">Pinned Message %1$d of %2$d</string>
@@ -719,4 +729,17 @@
     <string name="air_badge_next_mention">Next mention, %1$d</string>
     <string name="air_badge_next_reaction">Next reaction, %1$d</string>
     <string name="air_badge_mark_all_read">Mark all as read</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">Join a group</string>
+    <string name="air_join_key_placeholder">A key of 64 characters</string>
+    <string name="air_join_key_hint">The group key is in its dossier: ask a member to tap Copy there or show the QR code.</string>
+    <string name="air_join_key_partial_format">%1$d of 64 characters</string>
+    <string name="air_join_key_not_key">This is not a group key: a key has 64 characters, digits and the letters A to F.</string>
+    <string name="air_join_key_person">This is a person\'s ID, not a group key. A person is added with New contact.</string>
+    <string name="air_join_key_member">You are already in this group.</string>
+    <string name="air_join_open_group">Open the group</string>
+    <string name="air_join_password_placeholder">If the founder set one</string>
+    <string name="air_join_password_note">Leave it empty if the group has none.</string>
+    <string name="air_join_how">The group is found once one of its members is online. If a contact of yours is among them, Khandaq asks them to send you an invitation.</string>
+    <string name="air_join_why_key">The group key first</string>
 </resources>

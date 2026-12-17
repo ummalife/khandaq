@@ -139,7 +139,8 @@ extension XCUIApplication {
     }
 
     /// True when the Air screen is on top and takes touches: nothing pushed over it (its own
-    /// navigation bar is hidden), nothing presented, no alert.
+    /// navigation bar is hidden), nothing presented, no alert. With the tabs it is the root of Chats; the bar of
+    /// another tab's stack is out of the window while that tab is behind.
     var isOnAir: Bool {
         guard airCommand.exists, airCommand.isHittable else {
             return false
@@ -254,6 +255,14 @@ extension XCUIApplication {
                 continue
             }
 
+            // KHANDAQ (redesign v2, the tabs): the Air screen is the root of the tab Chats; another tab in front (the
+            // gear of the Air screen brings Settings) goes back to it by the tab, its root having no way back.
+            let chatsTab = tabBars.buttons["air.tab.chats"]
+            if chatsTab.exists, chatsTab.isHittable, !chatsTab.isSelected {
+                chatsTab.tap()
+                _ = airCommand.waitForExistence(timeout: 1)
+                continue
+            }
             let back = navigationBars.buttons["BackButton"]
             let closer = navigationBars.buttons.matching(NSPredicate(format: "label IN \(closeTitles)"))
                     .element(boundBy: 0)

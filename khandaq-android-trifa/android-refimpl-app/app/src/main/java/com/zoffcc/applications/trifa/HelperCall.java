@@ -354,6 +354,22 @@ public final class HelperCall
      */
     static boolean weCalled(final Message m)
     {
+        final Boolean kept = keptSide(m);
+        if (kept != null)
+        {
+            return kept;
+        }
+        final StoredCall call = context_s == null ? null : readStoredCall(m.text, callWords(context_s));
+        return (call == null) || (call.kind == StoredCall.NO_ANSWER);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): who called as the entry tells without reading its words in the app's languages:
+     * true ours, false theirs, as it keeps it since 0.2.99 or as the words of a call that came in before 0.2.46 say;
+     * null when only those words can tell ({@link #weCalled}, the Calls tab's AirCallHistory).
+     */
+    static Boolean keptSide(final Message m)
+    {
         if ((m.filetransfer_kind == CALLED_BY_US) || (m.filetransfer_kind == CALLED_BY_THEM))
         {
             return m.filetransfer_kind == CALLED_BY_US;
@@ -362,8 +378,7 @@ public final class HelperCall
         {
             return false;
         }
-        final StoredCall call = context_s == null ? null : readStoredCall(m.text, callWords(context_s));
-        return (call == null) || (call.kind == StoredCall.NO_ANSWER);
+        return null;
     }
 
     /**

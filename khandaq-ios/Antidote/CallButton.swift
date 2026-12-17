@@ -4,12 +4,18 @@
 
 import UIKit
 
-/// A button of the call screens (redesign stage 3, E9): a 64 pt circle for the thumb. Answer is filled
-/// green and decline or end filled red, both with a white icon; the switches (microphone, speaker,
-/// camera) are translucent over the dark ground and turn white with a dark icon while they are on.
-/// AirCallControl puts its word under it.
+/// A button of the call screens (redesign stage 3, E9): a circle for the thumb. Answer is filled green
+/// and decline or end filled red, both with a white icon, With video call-control; the switches (microphone, speaker, camera) are
+/// call-control at rest with a white icon and call-control-on with an icon of the ground while they are
+/// on (redesign v2, C07). AirCallControl puts its word under it. KHANDAQ (redesign v2, C07): the glyphs are
+/// the kit's line glyphs at 24 pt, as on Android: phone-off to end, phone to answer, video, mic and mic-off,
+/// volume-2, video and video-off.
 class CallButton: UIButton {
-    /// Both sizes are 64 pt now; the size is kept for the callers.
+    /// The side of the glyph in the circle (the kit's .km-act, ic(icon, 24)).
+    static let glyphSide: CGFloat = 24
+
+    /// KHANDAQ (redesign v2, C07): `small` is a control of a call that is on (60 pt), `big` one of a call
+    /// that rings (64 pt), as the kit sizes them.
     enum ButtonSize {
         case small
         case big
@@ -25,6 +31,9 @@ class CallButton: UIButton {
     }
 
     let type: ButtonType
+
+    /// The side of the circle.
+    let side: CGFloat
 
     override var isSelected: Bool {
         didSet {
@@ -47,29 +56,34 @@ class CallButton: UIButton {
     /// `theme` is no longer read: the colours come from the design tokens.
     init(theme: Theme?, type: ButtonType, buttonSize: ButtonSize) {
         self.type = type
+        switch buttonSize {
+            case .small:
+                side = KQSize.callButton
+            case .big:
+                side = KQSize.callButtonIncoming
+        }
         super.init(frame: .zero)
 
-        layer.cornerRadius = KQSpace.x64 / 2
+        layer.cornerRadius = side / 2
         layer.masksToBounds = true
 
         switch type {
             case .decline:
-                setImage(UIImage.templateNamed("end-call"), for: .normal)
+                setImage(CallButton.glyph("phone-off"), for: .normal)
             case .answerAudio:
-                setImage(UIImage.templateNamed("start-call-30"), for: .normal)
+                setImage(CallButton.glyph("phone"), for: .normal)
             case .answerVideo:
-                setImage(UIImage.templateNamed("video-call-30"), for: .normal)
+                setImage(CallButton.glyph("video"), for: .normal)
             case .video:
                 // KHANDAQ (calls stage, 26.11): the camera off is the camera crossed out, as the muted
-                // microphone is (R7); on, the plain camera on the white fill.
-                let camera = UIImage.templateNamed("video-call-30")
-                setImage(CallButton.crossedOut(camera), for: .normal)
-                setSelectedImage(camera)
+                // microphone is (R7); on, the plain camera on the call-control-on fill.
+                setImage(CallButton.glyph("video-off"), for: .normal)
+                setSelectedImage(CallButton.glyph("video"))
             case .mute:
-                setImage(UIImage.templateNamed("mute"), for: .normal)
-                setSelectedImage(UIImage.templateNamed("mute-selected"))
+                setImage(CallButton.glyph("mic"), for: .normal)
+                setSelectedImage(CallButton.glyph("mic-off"))
             case .speaker:
-                setImage(UIImage.templateNamed("speaker"), for: .normal)
+                setImage(CallButton.glyph("volume-2"), for: .normal)
         }
         accessibilityLabel = CallButton.title(for: type)
         applyState()
@@ -80,7 +94,17 @@ class CallButton: UIButton {
     }
 
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: KQSpace.x64, height: KQSpace.x64)
+        return CGSize(width: side, height: side)
+    }
+
+    /// C07: a circle at the side it is given, the tap size too when its words stand beside it at the large text
+    /// sizes (AirCallControl.wordsBeside).
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let radius = min(bounds.width, bounds.height) / 2
+        if radius > 0, layer.cornerRadius != radius {
+            layer.cornerRadius = radius
+        }
     }
 
     /// The word for the button where nothing more particular is said.
@@ -108,46 +132,15 @@ class CallButton: UIButton {
 
     /// KHANDAQ (calls stage, 26.11): a switch that is on keeps the glyph of its state while pressed and
     /// while disabled at the end of a call; UIButton takes the normal image for those mixed states.
-    private func setSelectedImage(_ image: UIImage) {
+    private func setSelectedImage(_ image: UIImage?) {
         setImage(image, for: .selected)
         setImage(image, for: [.selected, .highlighted])
         setImage(image, for: [.selected, .disabled])
     }
 
-    /// KHANDAQ (calls stage, 26.11): a glyph crossed out corner to corner, drawn as mute-selected crosses
-    /// the microphone: a slash with a gap cut along its upper side, so off reads at a glance (R7).
-    static func crossedOut(_ glyph: UIImage) -> UIImage {
-        let size = glyph.size
-        // The proportions of mute-selected: the slash about a ninth of the side thick, the gap a twelfth,
-        // its ends a twelfth in from the corners.
-        let slash = size.width / 9
-        let cut = size.width / 12
-        let end = size.width / 12
-        let start = CGPoint(x: end, y: end)
-        let finish = CGPoint(x: size.width - end, y: size.height - end)
-        // Towards the upper right of the slash, across it.
-        let normal = CGPoint(x: sqrt(0.5), y: -sqrt(0.5))
-
-        return UIGraphicsImageRenderer(size: size).image { context in
-            glyph.draw(in: CGRect(origin: .zero, size: size))
-            let cg = context.cgContext
-            cg.setLineCap(.round)
-
-            // The gap: the slash and the cut beside it cleared, then the slash drawn back.
-            let shift = cut / 2
-            cg.setBlendMode(.clear)
-            cg.setLineWidth(slash + cut)
-            cg.move(to: CGPoint(x: start.x + normal.x * shift, y: start.y + normal.y * shift))
-            cg.addLine(to: CGPoint(x: finish.x + normal.x * shift, y: finish.y + normal.y * shift))
-            cg.strokePath()
-
-            cg.setBlendMode(.normal)
-            cg.setStrokeColor(UIColor.black.cgColor)
-            cg.setLineWidth(slash)
-            cg.move(to: start)
-            cg.addLine(to: finish)
-            cg.strokePath()
-        }.withRenderingMode(.alwaysTemplate)
+    /// A glyph of the kit at the side of the circle's glyph.
+    static func glyph(_ name: String) -> UIImage? {
+        return AirIcon.image(name, side: glyphSide)
     }
 
     private var isSwitch: Bool {
@@ -164,12 +157,16 @@ class CallButton: UIButton {
             case .decline:
                 backgroundColor = KQColor.dangerFill
                 tintColor = KQColor.fixedWhite
-            case .answerAudio, .answerVideo:
+            case .answerAudio:
                 backgroundColor = KQColor.liveFill
                 tintColor = KQColor.fixedWhite
+            case .answerVideo:
+                // KHANDAQ (redesign v2, C07): a neutral control, so the camera is never turned on by mistake.
+                backgroundColor = KQColor.callControl
+                tintColor = KQColor.fixedWhite
             case .mute, .speaker, .video:
-                backgroundColor = isSelected ? KQColor.fixedWhite : KQColor.mediaControl
-                tintColor = isSelected ? KQColor.lockTop : KQColor.fixedWhite
+                backgroundColor = isSelected ? KQColor.callControlOn : KQColor.callControl
+                tintColor = isSelected ? KQColor.callGround : KQColor.fixedWhite
         }
         alpha = isEnabled ? 1 : 0.4
         transform = isHighlighted ? CGAffineTransform(scaleX: 0.97, y: 0.97) : .identity

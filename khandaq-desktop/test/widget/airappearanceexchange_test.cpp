@@ -817,15 +817,16 @@ void TestAirAppearanceExchange::aPersonsColoursWarnAndApplyWaitsForFix()
     QVERIFY(button(importing, "importApply")->isEnabled());
     const QJsonObject fixed = importing->look().value(QStringLiteral("custom")).toObject();
     QCOMPARE(fixed.value(QStringLiteral("light")).toObject().value(QStringLiteral("bubble-own")).toString(),
-             QStringLiteral("#a6a6a6"));
+             QStringLiteral("#ababab"));
     QCOMPARE(fixed.value(QStringLiteral("dark")).toObject().value(QStringLiteral("bubble-own")).toString(),
              QStringLiteral("#494949"));
     button(importing, "importApply")->click();
     QCOMPARE(settings->getAppearanceTheme(), QStringLiteral("custom"));
-    QCOMPARE(settings->getAppearanceColours().light.value(QStringLiteral("bubble-own")), QStringLiteral("#a6a6a6"));
-    // A warning that is not blocking has Keep, and Apply does not wait for it.
+    QCOMPARE(settings->getAppearanceColours().light.value(QStringLiteral("bubble-own")), QStringLiteral("#ababab"));
+    // A warning that is not blocking has Keep, and Apply does not wait for it: on the tokens of the kit v2
+    // #909090 is hard to read on both sides (derive.custom_palette), where #808080 now cannot be read by day.
     const QJsonObject hard =
-        parse(R"({"theme":"custom","custom":{"base":"air","bubble-own":"#808080"},"type":{}})");
+        parse(R"({"theme":"custom","custom":{"base":"air","bubble-own":"#909090"},"type":{}})");
     AirImportPage* const again = openImport();
     QJsonObject full = look;
     full.insert(QStringLiteral("custom"), hard.value(QStringLiteral("custom")));

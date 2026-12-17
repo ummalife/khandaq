@@ -145,6 +145,81 @@ final class KQDeriveTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, design/DESIGN.md "Mute switch"): the phones draw the kit's switch, a knob in surface on an
+    /// ink-2 track, accent when on. In every authored palette and every person's palette of the vectors the knob holds
+    /// 4.5:1 on both tracks and both tracks 3:1 on the grounds of a row, which the rules ink-2 on surface and accent on
+    /// surface keep.
+    func testThePhonesSwitchHoldsItsKnobAndTracksInEveryPalette() throws {
+        var palettes: [(name: String, palette: [UInt32])] = []
+        for theme in KQPalette.themes {
+            for variant in KQVariant.allCases {
+                let seeds = KQDerive.themeSeeds(theme, variant: variant)
+                palettes.append(("\(theme)-\(variant.rawValue)", KQDerive.palette(seeds, variant: variant).palette))
+            }
+        }
+        for vector in try cases("custom") {
+            let base = try XCTUnwrap(vector["base"] as? String)
+            let variant = try XCTUnwrap(KQVariant(rawValue: try XCTUnwrap(vector["variant"] as? String)))
+            let colours = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]))
+            palettes.append(("\(base)-\(variant.rawValue) \(colours.document)",
+                             KQDerive.custom(base: base, colours: colours, variant: variant).palette))
+        }
+        XCTAssertEqual(palettes.count, 18 + 12)
+        for (name, palette) in palettes {
+            guard palette.count == KQColorRole.allCases.count else {
+                XCTFail("\(name): \(palette.count) roles")
+                continue
+            }
+            let knob = palette[KQColorRole.surface.rawValue]
+            for track in [KQColorRole.ink2, .accent] {
+                let colour = palette[track.rawValue]
+                XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(knob, colour), 4.5,
+                                            "\(name) \(track.token) under the knob")
+                for ground in [KQColorRole.bg, .surface, .raised, .sunken] {
+                    XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(colour, palette[ground.rawValue]), 3.0,
+                                                "\(name) \(track.token) on \(ground.token)")
+                }
+            }
+        }
+    }
+
+    /// KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): the media screens are drawn in the dark side of the
+    /// theme in force. In every dark and black palette, authored or a person's of the vectors, the accent holds 4.5:1
+    /// on fixed-black and media-shade, and on-accent 4.5:1 on the accent.
+    func testTheAccentOfEveryDarkSideReadsOnTheMediaGrounds() throws {
+        var palettes: [(name: String, palette: [UInt32])] = []
+        for theme in KQPalette.themes {
+            for variant in KQVariant.allCases where variant != .light {
+                let seeds = KQDerive.themeSeeds(theme, variant: variant)
+                palettes.append(("\(theme)-\(variant.rawValue)", KQDerive.palette(seeds, variant: variant).palette))
+            }
+        }
+        for vector in try cases("custom") {
+            let base = try XCTUnwrap(vector["base"] as? String)
+            let variant = try XCTUnwrap(KQVariant(rawValue: try XCTUnwrap(vector["variant"] as? String)))
+            if variant == .light {
+                continue
+            }
+            let colours = KQSeeds(document: try XCTUnwrap(vector["custom"] as? [String: String]))
+            palettes.append(("\(base)-\(variant.rawValue) \(colours.document)",
+                             KQDerive.custom(base: base, colours: colours, variant: variant).palette))
+        }
+        XCTAssertGreaterThan(palettes.count, 12)
+        for (name, palette) in palettes {
+            guard palette.count == KQColorRole.allCases.count else {
+                XCTFail("\(name): \(palette.count) roles")
+                continue
+            }
+            let accent = palette[KQColorRole.accent.rawValue]
+            for ground in [KQColorRole.fixedBlack, .mediaShade] {
+                XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(accent, palette[ground.rawValue]), 4.5,
+                                            "\(name) accent on \(ground.token)")
+            }
+            XCTAssertGreaterThanOrEqual(KQDerive.worstContrast(palette[KQColorRole.onAccent.rawValue], accent), 4.5,
+                                        "\(name) on-accent")
+        }
+    }
+
     /// The swatches of Your colours, as derive.py makes them: computed from their spec on the phone and as build.py
     /// wrote them.
     func testTheSwatchesAreTheVectorsExactly() throws {

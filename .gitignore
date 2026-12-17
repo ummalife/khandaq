@@ -228,10 +228,16 @@ docs/**
 # tools/chat-search/ (the folding, the reference and the vectors); it travels with the code, like the other
 # contracts.
 !docs/CHAT-SEARCH.md
+# KHANDAQ (redesign v2, owner 16.12.2026): the Online filter of the chat list and the order of the filters, the
+# same on every client, with tools/chatlist-filter/ (the reference and the vectors); it travels with the code.
+!docs/DESIGN-chatlist-online-filter.md
 # KHANDAQ (GRP-25, 16.12.2026): the photo of a group, packets 02 6A to 02 6C, the same on every client, with
 # tools/groups/build_group_photo_vectors.py (the reference and the vectors); it travels with the code, like the other
 # contracts.
 !docs/GROUP-PHOTO.md
+# KHANDAQ (redesign v2, MED-29, 17.12.2026): the gallery of a chat, the same on both phones, with tools/chat-gallery/
+# (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/CHAT-GALLERY.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

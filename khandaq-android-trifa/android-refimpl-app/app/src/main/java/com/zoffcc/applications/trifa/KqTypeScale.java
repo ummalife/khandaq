@@ -36,10 +36,13 @@ final class KqTypeScale
     static final float LINE_NORMAL = 1.375f;
     static final float LINE_RELAXED = 1.5f;
 
-    /** tokens.json size.row-phone and size.row-phone-compact, and the two lines of a row (body, label), in dp. */
-    static final float ROW_PHONE = 68f;
+    /**
+     * tokens.json size.row-phone and size.row-phone-compact, and the two lines of a row (body, label) at their Android
+     * size and line (font.role android, the redesign v2), in dp.
+     */
+    static final float ROW_PHONE = 77f;
     static final float ROW_PHONE_COMPACT = 56f;
-    static final float[][] ROW_LINES = {{16f, 22f}, {14f, 18f}};
+    static final float[][] ROW_LINES = {{16f, 21.6f}, {15f, 20.4f}};
 
     enum Kind
     {

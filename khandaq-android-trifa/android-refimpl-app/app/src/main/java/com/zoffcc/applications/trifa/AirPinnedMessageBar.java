@@ -5,6 +5,8 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -169,6 +171,8 @@ final class AirPinnedMessageBar
         heading.setText(title);
         final TextView text = bar.findViewById(R.id.air_pinned_text);
         text.setText(line);
+        arrange(bar.findViewById(R.id.air_pinned_words), text,
+                KqInterfaceSize.systemScale(context.getResources()) >= AirTranscript.TILE_COLUMN_FONT_SCALE);
         bar.setContentDescription(title + ". " + line);
         bar.setOnClickListener(v -> {
             final int position = positionOf(log, plate.tap(pins));
@@ -189,6 +193,28 @@ final class AirPinnedMessageBar
             bind(screen, list, chatKey, log);
         });
         bar.setVisibility(View.VISIBLE);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03/C06): the title and the words on one line, the words taking what the title leaves, as
+     * the kit's pinned line; at the large text sizes ({@code stacked}) the words under the title, where the kit's line
+     * wraps, so they are never squeezed out. Only what changes is set again.
+     */
+    static void arrange(@Nullable final LinearLayout words, @Nullable final TextView text, final boolean stacked)
+    {
+        if ((words == null) || (text == null))
+        {
+            return;
+        }
+        final int orientation = stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL;
+        if (words.getOrientation() == orientation)
+        {
+            return;
+        }
+        words.setOrientation(orientation);
+        text.setLayoutParams(stacked ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                     ViewGroup.LayoutParams.WRAP_CONTENT)
+                                     : new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
     }
 
     /** The pin a plate shows once the pins are {@code pins}: see {@link Plate#look}; {@code seen} null: just opened. */

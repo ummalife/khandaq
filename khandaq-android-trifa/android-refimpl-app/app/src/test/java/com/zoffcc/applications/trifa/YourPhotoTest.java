@@ -1092,16 +1092,19 @@ public class YourPhotoTest
                 "            if (!picking)\n            {\n                cancelChoice();"));
         assertTrue("Apply during the work keeps the bar and the ring: the screen is drawn again, nothing cancelled",
                    screen.contains("            work.apply(model.pending(), true);\n            build();"));
-        assertTrue("the ring on a round plate, readable on any picture", screen.contains("frame.addView(workRing(),")
-                                                                          && screen.contains("round.setShape(GradientDrawable.OVAL);"));
+        // Redesign v2 (C11 Wallpaper, main 17.12.2026): Your photo is the kit's row; the ring of the work at its end.
+        assertTrue("the ring at the end of the row", screen.contains("row.addView(ring, row.getChildCount() - 1, params);")
+                                                      && screen.contains("if (work.busy())"));
         assertTrue("Cancel drops the work of an Apply", screen.contains(
                 "        applyWaits = false;\n        work.cancelApply();\n        model.cancel();"));
         assertTrue(screen.contains("failed.setText(R.string.air_wallpaper_photo_failed);"));
         assertTrue(screen.contains("getString(R.string.air_wallpaper_choose_another)"));
         assertTrue(screen.contains("line.setText(R.string.air_wallpaper_blur_again);"));
-        assertTrue("the plus in ink-3 on sunken", screen.contains("plus.setImageResource(R.drawable.kq_ic_plus);")
-                                                   && screen.contains("R.color.kq_ink_3")
-                                                   && screen.contains("R.color.kq_sunken"));
+        assertTrue("before a photo the row opens the picker", screen.contains(
+                "if (held == null)\n        {\n            row.setOnClickListener(v -> openPicker());"));
+        assertTrue("with one it is an answer of the choice", screen.contains(
+                "row.asChoice();\n            row.setChosen(marked);\n"
+                + "            row.setOnClickListener(v -> changed(model::pickHeldPhoto));"));
         for (final String file : new String[]{"AirWallpaperActivity.java", "KqPhotoWork.java",
                                               "KqPhotoPictures.java", "KqPhotoFolder.java"})
         {

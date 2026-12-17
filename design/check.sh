@@ -32,10 +32,15 @@ python3 -I "$ROOT/tools/group-contacts/build_member_proof_vectors.py" --check
 # The box of a photo or a video alone in its bubble (inbox #170 and #177): its size, its cut, the caption under it
 # (docs/MEDIA-BOX.md).
 python3 -I -W error "$ROOT/tools/media-box/build_media_box_vectors.py" --check
+# The gallery of a chat (redesign v2, MED-29): its tabs, what it shows, its order and days, an item not here
+# (docs/CHAT-GALLERY.md).
+python3 -I -W error "$ROOT/tools/chat-gallery/build_chat_gallery_vectors.py" --check
 # The search in a conversation (inbox #114, MSG-13): the folding of letters and the vectors (docs/CHAT-SEARCH.md).
 python3 -I -W error "$ROOT/tools/chat-search/build_case_folding.py" --check
 python3 -I -W error "$ROOT/tools/chat-search/build_chat_search_vectors.py" --check
 python3 -I -W error "$ROOT/tools/chat-search/gen_case_folding_tables.py" --check
+# The Online filter of the chat list and the order of the filters (docs/DESIGN-chatlist-online-filter.md).
+python3 -I -W error "$ROOT/tools/chatlist-filter/build_filter_vectors.py" --check
 python3 -I "$ROOT/tools/appearance/patterns.py" --check
 python3 -I "$ROOT/tools/appearance/script_runs_check.py"
 python3 -I "$ROOT/scripts/check-appearance-literals.py"
@@ -134,7 +139,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupModel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupPanel.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirGroupSettingsModel.java
-  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirHeaderFit.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirIdReadyActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirIdRulerView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirInviteStore.java
@@ -159,6 +163,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirNoNetworkBand.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPathView.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirPinnedMessageBar.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirProfileCard.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirProfileCheck.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQrFullScreen.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirQrView.java
@@ -176,6 +181,9 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSoundSetActivity.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirStepKit.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirSystemLine.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTabBar.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTabPage.java
+  khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTabs.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTextDirection.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTextPreview.java
   khandaq-android-trifa/android-refimpl-app/app/src/main/java/com/zoffcc/applications/trifa/AirTextSettings.java
@@ -237,14 +245,11 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_card.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer_button.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dossier.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dot.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_field.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_grip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_icon_button.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_input.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pill.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_cell_lock.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_pin_delete_lock.xml
@@ -261,7 +266,8 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_segment_option.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_service_plate.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_sheet.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_transit_flag.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tab_count.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tab_line.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_tray.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_call_bg_answer.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_call_bg_switch.xml
@@ -287,7 +293,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_eye.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_file.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_mic.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_panel.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_paperclip.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_phone.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/kq_ic_pin.xml
@@ -308,7 +313,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/activity_message_list.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/activity_rekey_progress.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_command_id_row.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_create_sheet.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_dossier.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_empty.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/layout/air_entry_text.xml
@@ -372,7 +376,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f7.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f8.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_links.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-w400dp/air_bools.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-w380dp/air_bools.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_band.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_calls.xml
@@ -661,6 +665,9 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/AirBubbleMotion.swift
   khandaq-ios/Antidote/AirBubbleViews.swift
   khandaq-ios/Antidote/AirCalls.swift
+  khandaq-ios/Antidote/AirCallsHistory.swift
+  khandaq-ios/Antidote/AirCallsPage.swift
+  khandaq-ios/Antidote/ChatGallery.swift
   khandaq-ios/Antidote/AirConversationModel.swift
   khandaq-ios/Antidote/AirConversationViews.swift
   khandaq-ios/Antidote/AirFileEntry.swift
@@ -750,6 +757,7 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/ToxFactory.swift
   khandaq-ios/Antidote/UIAlertControllerExtension.swift
   khandaq-ios/Antidote/UserDefaultsManager.swift
+  khandaq-ios/Antidote/VoiceRecordingWave.swift
   khandaq-ios/Antidote/ar.lproj/Localizable.strings
   khandaq-ios/Antidote/ar.lproj/Localizable.stringsdict
   khandaq-ios/Antidote/dark-theme.yaml
@@ -760,6 +768,9 @@ CLIENT_FILES=(
   khandaq-ios/Antidote/ru.lproj/Localizable.stringsdict
   khandaq-ios/Antidote/zh.lproj/Localizable.strings
   khandaq-ios/AntidoteTests/AirCallTests.swift
+  khandaq-ios/AntidoteTests/AirCallsHistoryTests.swift
+  khandaq-ios/AntidoteTests/AirCallsPageTests.swift
+  khandaq-ios/AntidoteTests/ChatGalleryVectorTests.swift
   khandaq-ios/AntidoteTests/AirConversationModelTests.swift
   khandaq-ios/AntidoteTests/AirEntryTextCellSnapshotTest.swift
   khandaq-ios/AntidoteTests/AirErrorTests.swift
@@ -785,6 +796,7 @@ CLIENT_FILES=(
   khandaq-ios/AntidoteTests/LocalizationTest.swift
   khandaq-ios/AntidoteTests/MediaScreensSnapshotTest.swift
   khandaq-ios/AntidoteTests/SettingsScreensSnapshotTest.swift
+  khandaq-ios/AntidoteTests/VoiceRecordingLevelsTests.swift
   khandaq-ios/AntidoteTests/YouScreenSnapshotTest.swift
   khandaq-ios/ScreenshotsUITests/GroupSmokeUITests.swift
   khandaq-ios/ScreenshotsUITests/ScreenshotsUITests.swift
@@ -809,4 +821,9 @@ CLIENT_FILES=(
   khandaq-desktop/translations/languages.cmake
 )
 
-python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "${CLIENT_FILES[@]/#/$ROOT/}"
+# The list goes through a file: on Windows hundreds of paths exceed the 32 767 characters of a command line.
+GLYPH_LIST=$(mktemp)
+trap 'rm -f "$GLYPH_LIST"' EXIT
+# Paths stay relative to the root (the script runs there): a Windows Python cannot read MSYS paths from a file.
+printf '%s\n' "${CLIENT_FILES[@]}" > "$GLYPH_LIST"
+(cd "$ROOT" && python3 "$ROOT/scripts/check-forbidden-glyphs.py" "$HERE/system" "@$GLYPH_LIST")

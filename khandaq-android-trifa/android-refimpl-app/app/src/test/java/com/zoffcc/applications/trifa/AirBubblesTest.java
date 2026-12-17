@@ -19,7 +19,7 @@ import static org.junit.Assert.assertTrue;
 public class AirBubblesTest
 {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
-    private static final AirBubbleRun.Sizes SIZES = new AirBubbleRun.Sizes(16, 6, 2, 8);
+    private static final AirBubbleRun.Sizes SIZES = new AirBubbleRun.Sizes(16, 6, 16, 2, 8);
     private static final long NOON = 1_796_126_400_000L;
     private static final long MINUTE = 60_000L;
 

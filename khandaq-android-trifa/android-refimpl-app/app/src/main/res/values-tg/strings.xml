@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Видео ва овози шумо ба ҳамаи аъзоёни ин гурӯҳ фиристода шавад?</string>
     <string name="group_video_join_confirm">Бале, оғоз кардани видео</string>
     <string name="group_video_join_failed">Видеои гурӯҳро оғоз кардан нашуд</string>
-    <string name="group_video_join_decline">Не</string>
     <string name="call_start_failed">Зангро оғоз кардан нашуд.</string>
     <string name="call_log_failed">Занг нашуд</string>
     <string name="add_group_activity_add">Сохтани гурӯҳ</string>
@@ -382,6 +381,10 @@
     <string name="chat_report_action">Шикоят кардан</string>
     <string name="delete_for_me">Нест кардан барои худам</string>
     <string name="delete_for_everyone">Нест кардан барои ҳама</string>
+    <string name="air_delete_message_question">Ин паём нест карда шавад?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="other">%1$d паём нест карда шавад?</item>
+    </plurals>
     <string name="MainActivity_button_ok">Хуб</string>
     <string name="MainActivity_error_starting_email_app">Хато ҳангоми оғози барномаи почтаи электронӣ</string>
     <string name="MainActivity_no_email_app_found">Барномаи почтаи электронӣ ёфт нашуд</string>
@@ -393,6 +396,7 @@
     <string name="voice_recording_send">Фиристодани паёми овозӣ</string>
     <string name="voice_recording_pause">Таваққуфи сабт</string>
     <string name="voice_recording_resume">Идомаи сабт</string>
+    <string name="voice_recording_lock">Қулф кардан</string>
     <string name="voice_recording_too_short">Хеле кӯтоҳ. Дарозтар нигоҳ доред ё барои сабт бе даст ба боло кашед.</string>
     <string name="message_list_open_friend_profile">Кушодани профили мухотаб</string>
     <string name="group_open_group_info">Кушодани маълумот дар бораи гурӯҳ</string>
@@ -571,7 +575,6 @@
     <string name="media_label_video">Видео</string>
     <string name="media_label_audio">Аудио</string>
     <string name="chat_ft_generic_file">Файл</string>
-    <string name="attach_option_title">Замима кардан</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Видео</string>

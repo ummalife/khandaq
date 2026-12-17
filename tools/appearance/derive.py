@@ -394,11 +394,11 @@ class Model:
             else:
                 p[f"bubble-{side}-link"] = ink
 
+        # Without an accent seed the accent is Air's own (a colour of tokens.json since the redesign v2, 16.12.2026),
+        # fitted by its rules like any other; before, it was the ink.
         self.apply_rules(p)
         if accent:
             p["switch-on"] = self.switch_track(p, accent, notes)
-        else:
-            p["accent"] = p["ink"]
         return p, notes, self.rule_failures(p, variant)
 
     @staticmethod

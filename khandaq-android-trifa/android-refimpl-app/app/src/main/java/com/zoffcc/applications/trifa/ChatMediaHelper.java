@@ -4,21 +4,27 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
 
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.drawable.DrawableCompat;
+
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
-import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -116,6 +122,7 @@ public final class ChatMediaHelper
         {
             return;
         }
+        darkStatusBar(activity);
         final View backButton = activity.findViewById(R.id.media_overlay_back);
         if (backButton != null)
         {
@@ -145,16 +152,57 @@ public final class ChatMediaHelper
         {
             if (timestampMillis > 0L)
             {
-                dateView.setText(android.text.format.DateUtils.formatDateTime(activity, timestampMillis,
-                        android.text.format.DateUtils.FORMAT_SHOW_DATE
-                                | android.text.format.DateUtils.FORMAT_SHOW_TIME
-                                | android.text.format.DateUtils.FORMAT_ABBREV_ALL));
+                dateView.setText(overlayWhen(activity, timestampMillis));
                 dateView.setVisibility(View.VISIBLE);
             }
             else
             {
                 dateView.setVisibility(View.GONE);
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05 viewer; DECISIONS-W1): when the item was sent, as the kit's viewer writes it under the
+     * sender: the day as the log marks it ("Today", "Yesterday", "11 November") and the time of day as the bubble writes
+     * it, apart by the app's middle dot (whenOf), in the digits of the language.
+     */
+    static String overlayWhen(final Context context, final long timestampMillis)
+    {
+        return AirUi.localDigits(context, whenOf(AirTranscript.dayText(context, timestampMillis),
+                                                 MessageClock.timeOfDay(context, timestampMillis)));
+    }
+
+    /** The day and the time apart by the app's middle dot (AirForward.DOT); the time alone without a day. */
+    static String whenOf(final String day, final String time)
+    {
+        return (day == null || day.isEmpty()) ? time : day + AirForward.DOT + time;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05 viewer; DECISIONS-W1): a viewer is black up to the top edge: the status bar takes the
+     * viewer's own ground, with light icons, in both themes, as the call screen's does.
+     */
+    static void darkStatusBar(final android.app.Activity activity)
+    {
+        try
+        {
+            final View content = activity.findViewById(android.R.id.content);
+            final View root = (content instanceof android.view.ViewGroup)
+                              && (((android.view.ViewGroup) content).getChildCount() > 0)
+                              ? ((android.view.ViewGroup) content).getChildAt(0) : content;
+            if ((root == null) || !(root.getBackground() instanceof android.graphics.drawable.ColorDrawable))
+            {
+                return;
+            }
+            final android.view.Window window = activity.getWindow();
+            window.setStatusBarColor(((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor());
+            androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView())
+                                        .setAppearanceLightStatusBars(false);
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "darkStatusBar:EE:" + e.getMessage());
         }
     }
 
@@ -734,10 +782,10 @@ public final class ChatMediaHelper
             onLength.onLength(-1);
         }
 
-        final android.graphics.drawable.Drawable playOverlay = new IconicsDrawable(context).
-                icon(GoogleMaterial.Icon.gmd_play_circle_filled).
-                backgroundColor(android.graphics.Color.TRANSPARENT).
-                color(android.graphics.Color.parseColor("#CCFFFFFF")).sizeDp(48);
+        // KHANDAQ (W2): where a video has no frame to show, the play plate its own 36 in the middle of the preview,
+        // never stretched over it by the preview's crop (centred).
+        final android.graphics.drawable.Drawable playOverlay =
+                centred(glyphOnMediaPlate(context, R.drawable.kq_ic_play_filled));
 
         new Thread()
         {
@@ -835,12 +883,9 @@ public final class ChatMediaHelper
                         }
                         else
                         {
-                            GlideApp.
-                                    with(context).
-                                    load(playOverlay).
-                                    diskCacheStrategy(DiskCacheStrategy.NONE).
-                                    apply(glideOptions).
-                                    into(previewImage);
+                            // Not through Glide, whose crop would stretch it: the plate as it is, in the middle.
+                            GlideApp.with(context).clear(previewImage);
+                            previewImage.setImageDrawable(playOverlay);
                         }
                     }
                 });
@@ -894,6 +939,71 @@ public final class ChatMediaHelper
         {
             return frame;
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05): a glyph of the kit in fixed-white on a round plate of media-shade, the plate as large
+     * as a control (kq_size_control) and the glyph as an icon (kq_size_icon), as the play mark of an album's video
+     * stands on its plate: the play mark over a video's frame in a bubble, Cancel and Retry of a transfer.
+     */
+    /**
+     * KHANDAQ (W2): {@code mark} at its own size in the middle of whatever box it is given: it has no size of its own,
+     * so an ImageView lays it over its whole box whatever its scale type (a crop does not stretch it) and it draws
+     * centred there.
+     */
+    static Drawable centred(final Drawable mark)
+    {
+        return new android.graphics.drawable.DrawableWrapper(mark)
+        {
+            @Override
+            public int getIntrinsicWidth()
+            {
+                return -1;
+            }
+
+            @Override
+            public int getIntrinsicHeight()
+            {
+                return -1;
+            }
+
+            @Override
+            protected void onBoundsChange(final android.graphics.Rect bounds)
+            {
+                final Drawable inner = getDrawable();
+                if (inner == null)
+                {
+                    return;
+                }
+                final int w = Math.max(0, inner.getIntrinsicWidth());
+                final int h = Math.max(0, inner.getIntrinsicHeight());
+                final int left = bounds.centerX() - w / 2;
+                final int top = bounds.centerY() - h / 2;
+                inner.setBounds(left, top, left + w, top + h);
+            }
+        };
+    }
+
+    static Drawable glyphOnMediaPlate(final Context context, final int glyph)
+    {
+        final Resources res = context.getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_control);
+        final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        final GradientDrawable plate = new GradientDrawable();
+        plate.setShape(GradientDrawable.OVAL);
+        plate.setColor(AirUi.color(context, R.color.kq_media_shade));
+        plate.setSize(side, side);
+        final Drawable source = AppCompatResources.getDrawable(context, glyph);
+        if (source == null)
+        {
+            return plate;
+        }
+        final Drawable mark = DrawableCompat.wrap(source.mutate());
+        DrawableCompat.setTint(mark, AirUi.color(context, R.color.kq_fixed_white));
+        final LayerDrawable layers = new LayerDrawable(new Drawable[]{plate, mark});
+        layers.setLayerSize(1, icon, icon);
+        layers.setLayerGravity(1, Gravity.CENTER);
+        return layers;
     }
 
     /**

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">منهنجو پروفائل</string>
     <string name="air_you_qr_title">منهنجو QR ڪوڊ</string>
     <string name="air_you_qr_scan">مون کي شامل ڪرڻ لاءِ اسڪين ڪريو</string>
+    <string name="air_you_qr_bigger">وڏو ڪريو</string>
     <string name="air_you_qr_opens">ڪوڊ پوري اسڪرين تي کولي ٿو</string>
     <string name="air_you_more">وڌيڪ</string>
     <string name="air_you_edit_name">نالو بدلايو</string>
@@ -55,6 +56,7 @@
     <string name="air_net_offline">نيٽ ورڪ ناهي: پيغام انتظار ڪن ٿا</string>
     <string name="air_net_restricted">هن انٽرنيٽ ذريعي ڪنيڪشن ناهي</string>
     <string name="air_filter_all">سڀ</string>
+    <string name="air_filter_online">آن لائين</string>
     <string name="air_filter_requests">درخواستون</string>
     <string name="air_filter_transit">رستي ۾</string>
     <string name="air_section_live">هن وقت آن لائين</string>
@@ -102,6 +104,8 @@
     <string name="air_empty_no_transit_body">جيڪي پيغام ڪنهن جي آن لائين ٿيڻ جو انتظار ڪن ٿا، اهي هتي گڏ ٿين ٿا.</string>
     <string name="air_empty_no_favorites_title">اڃا ڪا پسنديده چيٽ ناهي</string>
     <string name="air_empty_no_favorites_body">ڪنهن چيٽ کي ان جي مينيو مان نشان لڳايو، ته اها هتي هوندي.</string>
+    <string name="air_empty_no_online_title">ڪوبه آن لائين ناهي</string>
+    <string name="air_empty_no_online_body">رابطا جيستائين آن لائين هجن، هتي نظر اچن ٿا.</string>
     <string name="air_empty_show_all">سڀ چيٽون ڏيکاريو</string>
     <string name="air_request_declined">درخواست رد ٿي وئي</string>
     <string name="air_undo">واپس وٺو</string>
@@ -192,6 +196,8 @@
     <string name="air_dossier_rename">نالو بدلايو</string>
     <string name="air_dossier_rename_title">عرف</string>
     <string name="air_dossier_files_title">فائلون</string>
+    <string name="air_dossier_page_title">رابطي جو پروفائل</string>
+    <string name="air_chat_call">ڪال ڪريو</string>
     <string name="air_dossier_files">منسلڪ فائلون</string>
     <string name="air_dossier_block">بلاڪ ڪريو</string>
     <string name="air_dossier_block_title_format">%1$s کي بلاڪ ڪريو؟</string>
@@ -639,12 +645,16 @@
     <string name="air_chat_unpin">پن هٽايو</string>
     <string name="air_chat_pin_limit">اوهان %1$d تائين چيٽون پن ڪري سگھو ٿا</string>
     <string name="air_row_pinned">پن ٿيل</string>
+    <string name="air_row_muted">نوٽيفڪيشن خاموش</string>
+    <string name="air_search_close">بند ڪريو</string>
     <string name="air_msg_menu_title">پيغام جا عمل</string>
     <string name="air_msg_copy_text">لکت ڪاپي ڪريو</string>
     <string name="air_msg_copy_link">لنڪ ڪاپي ڪريو</string>
     <string name="air_msg_copy_photo">تصوير ڪاپي ڪريو</string>
     <string name="air_msg_translate">ترجمو ڪريو</string>
     <string name="air_msg_forward">اڳتي موڪليو</string>
+    <string name="air_msg_save_to_saved">“محفوظ ڪيل پيغام” ۾ محفوظ ڪريو</string>
+    <string name="air_msg_saved_to_saved">“محفوظ ڪيل پيغام” ۾ محفوظ ٿي ويو</string>
     <string name="air_msg_select">چونڊيو</string>
     <string name="air_msg_pinned_title">پن ٿيل پيغام</string>
     <string name="air_msg_pinned_count_format">پن ٿيل پيغام %2$d مان %1$d</string>
@@ -673,4 +683,16 @@
     <string name="air_badge_next_mention">ايندڙ ذڪر، %1$d</string>
     <string name="air_badge_next_reaction">ايندڙ ردعمل، %1$d</string>
     <string name="air_badge_mark_all_read">سڀ پڙهيل طور نشان لڳايو</string>
+    <string name="air_join_title">گروپ ۾ شامل ٿيو</string>
+    <string name="air_join_key_placeholder">64 اکرن جي ڪنجي</string>
+    <string name="air_join_key_hint">گروپ جي ڪنجي ان جي تفصيل واري صفحي ۾ آهي: ڪنهن ميمبر کي چئو ته اتي “ڪاپي ڪريو” دٻائي يا QR ڪوڊ ڏيکاري.</string>
+    <string name="air_join_key_partial_format">64 مان %1$d اکر</string>
+    <string name="air_join_key_not_key">هي گروپ جي ڪنجي ناهي: ڪنجي ۾ 64 اکر هوندا آهن، انگ ۽ A کان F تائين حرف.</string>
+    <string name="air_join_key_person">هي ڪنهن ماڻهوءَ جي ID آهي، گروپ جي ڪنجي نه. ماڻهو “نئون رابطو” سان شامل ڪيو ويندو آهي.</string>
+    <string name="air_join_key_member">اوهان اڳ ئي هن گروپ ۾ آهيو.</string>
+    <string name="air_join_open_group">گروپ کوليو</string>
+    <string name="air_join_password_placeholder">جيڪڏهن باني رکيو هجي</string>
+    <string name="air_join_password_note">جيڪڏهن گروپ جو پاسورڊ ناهي ته خالي ڇڏيو.</string>
+    <string name="air_join_how">گروپ تڏهن ملندو جڏهن ان جو ڪو ميمبر آن لائين هوندو. جيڪڏهن انهن ۾ اوهان جو ڪو رابطو آهي، ته Khandaq ان کي اوهان کي دعوت موڪلڻ لاءِ چوندو.</string>
+    <string name="air_join_why_key">پهريان گروپ جي ڪنجي</string>
 </resources>

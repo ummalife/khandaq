@@ -49,7 +49,8 @@ public class GroupServiceLineLookTest
         assertTrue(group.indexOf("bindTime(") < group.indexOf(bare("serviceLine(views, line);")));
         assertTrue(group.indexOf(bare("serviceLine(views, line);")) < group.indexOf("bindGroupState("));
         assertTrue(bare(body(transcript, "private static void bindGroupState(")).contains(
-                bare("spoken(context, entry.author, views.time.getText(),")));
+                bare("spoken(context, (entry.authorSpoken != null) ? entry.authorSpoken : entry.author,"
+                     + " views.time.getText(),")));
 
         final String line = bare(body(transcript, "private static void serviceLine("));
         assertTrue(line.contains(bare("views.text.setTextAlignment(line ? View.TEXT_ALIGNMENT_CENTER"
@@ -71,23 +72,28 @@ public class GroupServiceLineLookTest
         final AirConversationModel.RunKey line = AirConversationModel.RunKey.line(noon);
         final AirConversationModel.RunKey nextLine = AirConversationModel.RunKey.line(noon + 60_000L);
         final AirConversationModel.RunKey entry = new AirConversationModel.RunKey("A", noon + 120_000L, true);
-        final AirBubbleRun.Sizes sizes = new AirBubbleRun.Sizes(16, 6, 2, 8);
-        // Two lines beside each other, each on its own plate.
-        assertEquals(2, AirBubbleRun.of(line, false, nextLine, false, null, false, zone, sizes).gapAbove);
+        // Redesign v2 (16.12.2026): 4 within, 10 between (they were 2 and 8).
+        final AirBubbleRun.Sizes sizes = new AirBubbleRun.Sizes(16, 6, 4, 4, 10);
+        // Two lines beside each other, each on its own plate, round at every corner.
+        final AirBubbleRun.Answer second = AirBubbleRun.of(line, false, nextLine, false, null, false, zone, sizes);
+        assertEquals(4, second.gapAbove);
+        assertEquals(16, second.bottomStart);
+        assertEquals(16, second.bottomEnd);
         // A line after a message, a message after a line, and a line whose unread mark or day stands between.
-        assertEquals(8, AirBubbleRun.of(entry, false, nextLine, false, null, false, zone, sizes).gapAbove);
-        assertEquals(8, AirBubbleRun.of(nextLine, false, entry, false, null, false, zone, sizes).gapAbove);
-        assertEquals(8, AirBubbleRun.of(line, true, nextLine, false, null, false, zone, sizes).gapAbove);
-        assertEquals(8, AirBubbleRun.of(line, false, AirConversationModel.RunKey.line(noon + 86_400_000L), false, null,
-                                        false, zone, sizes).gapAbove);
+        assertEquals(10, AirBubbleRun.of(entry, false, nextLine, false, null, false, zone, sizes).gapAbove);
+        assertEquals(10, AirBubbleRun.of(nextLine, false, entry, false, null, false, zone, sizes).gapAbove);
+        assertEquals(10, AirBubbleRun.of(line, true, nextLine, false, null, false, zone, sizes).gapAbove);
+        assertEquals(10, AirBubbleRun.of(line, false, AirConversationModel.RunKey.line(noon + 86_400_000L), false, null,
+                                         false, zone, sizes).gapAbove);
 
         // The neighbour the list shows, past the rows it hides.
         final String rows = bare(code("AirBubbles.java"));
         assertTrue(rows.contains(bare("GroupMessageLayoutHelper.isRenderableMessage(")));
-        assertEquals("2dp", dimen("values/kq_dimens.xml", "kq_space_2"));
-        assertEquals("8dp", dimen("values/kq_dimens.xml", "kq_space_8"));
-        assertEquals("12.5sp", dimen("values/kq_dimens.xml", "kq_text_caption"));
-        assertEquals("16sp", dimen("values/kq_dimens.xml", "kq_line_caption"));
+        assertEquals("4dp", dimen("values/kq_dimens.xml", "kq_spacing_related"));
+        assertEquals("10dp", dimen("values/kq_dimens.xml", "kq_spacing_between"));
+        // The caption of Android since the redesign v2 (16.12.2026): the kit's 13sp at 1.38 (12.5/16 before).
+        assertEquals("13sp", dimen("values/kq_dimens.xml", "kq_text_caption"));
+        assertEquals("17.94sp", dimen("values/kq_dimens.xml", "kq_line_caption"));
         // No padding of its own holds a row apart any more.
         assertFalse(read(RES + "layout/air_entry_text.xml").contains("air_entry_inset"));
     }

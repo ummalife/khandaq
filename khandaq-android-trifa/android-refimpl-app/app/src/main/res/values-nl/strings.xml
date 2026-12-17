@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Je video en audio naar iedereen in deze groep versturen?</string>
     <string name="group_video_join_confirm">Ja, video starten</string>
     <string name="group_video_join_failed">Groepsvideo kon niet worden gestart</string>
-    <string name="group_video_join_decline">Nee</string>
     <string name="call_start_failed">Het gesprek kon niet worden gestart.</string>
     <string name="call_log_failed">Gesprek mislukt</string>
     <string name="add_group_activity_add">Groep maken</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">Melden</string>
     <string name="delete_for_me">Verwijderen voor mij</string>
     <string name="delete_for_everyone">Verwijderen voor iedereen</string>
+    <string name="air_delete_message_question">Dit bericht verwijderen?</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d bericht verwijderen?</item>
+        <item quantity="other">%1$d berichten verwijderen?</item>
+    </plurals>
     <string name="MainActivity_button_ok">OK</string>
     <string name="MainActivity_error_starting_email_app">De e-mailapp kon niet worden gestart</string>
     <string name="MainActivity_no_email_app_found">Geen e-mailapp gevonden</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">Spraakbericht versturen</string>
     <string name="voice_recording_pause">Opname pauzeren</string>
     <string name="voice_recording_resume">Opname hervatten</string>
+    <string name="voice_recording_lock">Vastzetten</string>
     <string name="voice_recording_too_short">Te kort. Houd langer ingedrukt, of veeg omhoog om handsfree op te nemen.</string>
     <string name="message_list_open_friend_profile">Profiel van contact openen</string>
     <string name="group_open_group_info">Groepsinfo openen</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Bestand</string>
-    <string name="attach_option_title">Bijvoegen</string>
     <string name="attach_option_gallery">Galerij</string>
     <string name="attach_chip_camera">Camera</string>
     <string name="attach_chip_video">Video</string>

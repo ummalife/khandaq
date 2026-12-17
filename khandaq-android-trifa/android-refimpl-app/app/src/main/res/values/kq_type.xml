@@ -43,4 +43,70 @@
         <item name="fontFamily">@font/ibm_plex_mono_regular</item>
         <item name="lineHeight">@dimen/kq_line_mono_entry</item>
     </style>
+    <style name="TextAppearance.KQ.Button" parent="">
+        <item name="android:textSize">@dimen/kq_text_button</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_button</item>
+    </style>
+    <style name="TextAppearance.KQ.Navigation" parent="">
+        <item name="android:textSize">@dimen/kq_text_navigation</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="lineHeight">@dimen/kq_line_navigation</item>
+    </style>
+    <style name="TextAppearance.KQ.Time" parent="">
+        <item name="android:textSize">@dimen/kq_text_time</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="lineHeight">@dimen/kq_line_time</item>
+    </style>
+    <style name="TextAppearance.KQ.Call.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_call_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_call_name</item>
+    </style>
+    <style name="TextAppearance.KQ.Call.State" parent="">
+        <item name="android:textSize">@dimen/kq_text_call_state</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="lineHeight">@dimen/kq_line_call_state</item>
+    </style>
+    <style name="TextAppearance.KQ.Tray.Title" parent="">
+        <item name="android:textSize">@dimen/kq_text_tray_title</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_tray_title</item>
+    </style>
+    <style name="TextAppearance.KQ.Quote.Title" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_title</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_quote_title</item>
+    </style>
+    <style name="TextAppearance.KQ.Quote.Text" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_text</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_regular</item>
+        <item name="lineHeight">@dimen/kq_line_quote_text</item>
+    </style>
+    <style name="TextAppearance.KQ.Author.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_author_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_author_name</item>
+    </style>
+    <style name="TextAppearance.KQ.Quote.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="lineHeight">@dimen/kq_line_quote_name</item>
+    </style>
+    <style name="TextAppearance.KQ.Section.Label" parent="">
+        <item name="android:textSize">@dimen/kq_text_section_label</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="lineHeight">@dimen/kq_line_section_label</item>
+    </style>
 </resources>

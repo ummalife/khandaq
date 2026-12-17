@@ -3,6 +3,7 @@
 <resources>
     <string name="air_first_step_format">Ìgbésẹ̀ %1$d nínú %2$d</string>
     <string name="air_first_name_title">Kí ni ká máa pè yín</string>
+    <string name="air_first_new_profile">Profáìlì tuntun</string>
     <string name="air_first_name_body">Àwọn tí ẹ bá fi kún un nìkan ni yóò rí orúkọ yìí.</string>
     <string name="air_first_name_placeholder">Orúkọ</string>
     <string name="air_first_name_first">Ẹ kọ́kọ́ tẹ orúkọ kan.</string>
@@ -27,6 +28,8 @@
     <string name="air_first_create_failed">A kò ṣẹ̀dá profáìlì náà. Ẹ tún gbìyànjú.</string>
     <string name="air_first_id_title">ID yín ti ṣetán</string>
     <string name="air_first_id_body">Ẹ fi ID yín ránṣẹ́ sí àwọn tí ẹ fẹ́ bá kọ̀wé, tàbí kí ẹ fi kóòdù QR hàn wọ́n.</string>
+    <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Ẹ lẹ ìjápọ̀ tí wọ́n fi ránṣẹ́ sí yín: yóò ṣí ní kété tí ẹ bá wọlé.</string>
     <string name="air_first_share">Pín</string>
     <string name="air_first_add_person">Ṣàfikún ẹni àkọ́kọ́</string>
     <string name="air_field_show_password">Fi ọ̀rọ̀ aṣínà hàn</string>

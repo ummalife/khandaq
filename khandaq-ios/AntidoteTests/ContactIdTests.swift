@@ -341,6 +341,140 @@ final class ContactIdTests: XCTestCase {
         XCTAssertNil(AirKeyLine.unknown.link)
     }
 
+    /// KHANDAQ (redesign v2, C08 requestSent, main's decision 17.12): a request sent turns the screen into the kit's hero:
+    /// the amber clock (said to VoiceOver as before), the title and words, the card of the whole ID it went to, Done
+    /// filled at the foot under the page; once they accept, their tile with the dot of someone online.
+    func testARequestSentShowsTheClockTheIdAndDoneAtTheFoot() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        XCTAssertTrue(screen.canSend)
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        screen.controller.view.layoutIfNeeded()
+
+        let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        XCTAssertEqual(title.text, String(localized: "air_nc_sent_title"))
+        XCTAssertNotNil(screen.element("air.newContact.clock") as? AirHeroTile)
+        XCTAssertNil(screen.element("air.newContact.tile"))
+        let top = try XCTUnwrap(screen.element("air.newContact.path"))
+        XCTAssertEqual(top.accessibilityLabel, String(localized: "air_nc_path_label_format", String(localized: "air_nc_them")))
+        let card = try XCTUnwrap(screen.element("air.newContact.sentId") as? AirIdCard)
+        XCTAssertEqual(card.keyLabel.text?.components(separatedBy: .whitespacesAndNewlines).joined(), vectorAddress)
+        let done = try XCTUnwrap(screen.element("air.newContact.done") as? AirButton)
+        let view: UIView = screen.controller.view
+        XCTAssertGreaterThan(done.convert(done.bounds, to: view).minY, card.convert(card.bounds, to: view).maxY)
+        XCTAssertEqual(done.bounds.height, AirButton.height, accuracy: 0.5)
+        XCTAssertNil(screen.element("air.newContact.send"))
+        done.sendActions(for: .touchUpInside)
+        XCTAssertEqual(screen.recorder.finished, 1)
+
+        let accepted = AirNewContactController.acceptedTile(initials: "AM", toneKey: aminaKey)
+        XCTAssertTrue(accepted.subviews.contains { $0 is AirTileView })
+        XCTAssertTrue(accepted.subviews.contains { $0 is AirOnlineDot })
+    }
+
+    /// KHANDAQ (redesign v2, C08 newContact): the kit's form: Clear at the end of the ID's heading, the bars of the
+    /// ruler in the action colour, the verdict of an ID in order after its tick in the action colour, a wrong check after
+    /// a warning in red, Send request with its glyph on the foot, your ID in the kit's ID card with Copy in its heading.
+    func testNewContactIsTheKitsForm() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        let view: UIView = screen.controller.view
+        let heading = try XCTUnwrap(screen.element("air.newContact.clear"))
+        let field = try XCTUnwrap(screen.element("air.newContact.id"))
+        XCTAssertFalse(heading.isHidden)
+        XCTAssertLessThan(heading.convert(heading.bounds, to: view).maxY, field.convert(field.bounds, to: view).minY)
+        let glyph = try XCTUnwrap(screen.element("air.newContact.verdictGlyph") as? UIImageView)
+        XCTAssertFalse(glyph.isHidden)
+        XCTAssertEqual(glyph.tintColor, KQColor.accent)
+        XCTAssertEqual((screen.element("air.newContact.verdict") as? UILabel)?.textColor, KQColor.accent)
+        let ownId = try XCTUnwrap(screen.element("air.newContact.ownId"))
+        var card: UIView? = ownId
+        while let next = card, !(next is AirIdCard) {
+            card = next.superview
+        }
+        XCTAssertNotNil(card, "your ID is not in the kit's ID card")
+        XCTAssertTrue(screen.element("air.newContact.copyOwn") is AirQuietButton)
+
+        let wrong = newContact(world, key: String(vectorAddress.dropLast()) + "3")
+        let wrongGlyph = try XCTUnwrap(wrong.element("air.newContact.verdictGlyph") as? UIImageView)
+        XCTAssertFalse(wrongGlyph.isHidden)
+        XCTAssertEqual(wrongGlyph.tintColor, KQColor.danger)
+    }
+
+    /// KHANDAQ (redesign v2, C08 scanQR): the scanner is the kit's page: Scan QR in the bar with Cancel, the camera's
+    /// dark plate with rounded corners, square in the column, and the four corner marks standing still inside it.
+    func testTheScannerIsTheKitsDarkPlateWithCornerMarks() throws {
+        let scanner = QRScannerController(theme: ThemeAppearance.resolvedTheme())
+        // Loaded and laid out only: on the screen it would ask for the camera.
+        scanner.loadViewIfNeeded()
+        scanner.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        scanner.view.layoutIfNeeded()
+        XCTAssertEqual(scanner.title, String(localized: "air_nc_scan"))
+        XCTAssertNotNil(scanner.navigationItem.leftBarButtonItem)
+        XCTAssertEqual(scanner.plate.layer.cornerRadius, KQRadius.sheetPhone)
+        XCTAssertEqual(scanner.plate.bounds.width, 390 - 2 * KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(scanner.plate.bounds.height, scanner.plate.bounds.width, accuracy: 0.5)
+        let frame = try XCTUnwrap(scanner.plate.subviews.first { $0 is QRScannerAimView })
+        XCTAssertEqual(frame.frame, scanner.plate.bounds.insetBy(dx: KQSpace.x32, dy: KQSpace.x32))
+        XCTAssertFalse(QRScannerAimView.marks(in: frame.bounds).isEmpty)
+        // The page's words under the plate, as on Android, in every language the app ships.
+        XCTAssertEqual(scanner.hintLabel.text, String(localized: "qr_scan_hint"))
+        XCTAssertGreaterThanOrEqual(scanner.hintLabel.frame.minY, scanner.plate.frame.maxY + KQSpace.x16 - 0.5)
+        assertTranslated(["qr_scan_hint"])
+    }
+
+    /// KHANDAQ (redesign v2, C08 `contacts`): the people of the Contacts page by name in the language's order, kept by
+    /// the search as the Air list matches a title (no case, no accents).
+    func testTheContactsPageOrdersAndFindsThePeople() {
+        let people = [("Zaid", "B"), ("Amina", "A"), ("Ömer", "C"), ("ahmad", "D")].map {
+            AirContactPerson(publicKey: $0.1, name: $0.0, reach: .direct, avatarData: nil, tone: 0)
+        }
+        XCTAssertEqual(AirContactPerson.listed(people, query: "", language: "en").map { $0.name }, ["ahmad", "Amina", "Ömer", "Zaid"])
+        XCTAssertEqual(AirContactPerson.listed(people, query: "  om ", language: "en").map { $0.name }, ["Ömer"])
+        XCTAssertEqual(AirContactPerson.listed(people, query: "a", language: "en").map { $0.name }, ["ahmad", "Amina", "Zaid"])
+    }
+
+    /// KHANDAQ (redesign v2, C08 `contacts`): the page of the Contacts tab: the title, the search, Requests and New
+    /// contact on a card, the people on theirs; a tap on a person opens them, the actions call out; while the search has
+    /// words the actions give way, and nothing found says so.
+    func testTheContactsPageShowsThePeopleAndItsActions() throws {
+        let world = try newContactWorld()
+        let page = AirContactsPage(objects: world.objects)
+        var opened: [String] = []
+        var newContact = 0
+        var requests = 0
+        page.onOpenPerson = { opened.append($0) }
+        page.onNewContact = { newContact += 1 }
+        page.onRequests = { requests += 1 }
+        page.loadViewIfNeeded()
+        XCTAssertEqual(page.title, String(localized: "contacts_title"))
+        XCTAssertEqual(page.navigationItem.rightBarButtonItem?.accessibilityLabel, String(localized: "air_new_contact"))
+        XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
+        XCTAssertNil(page.requestsRow.valueLabel.text, "a count with no request")
+
+        func all(_ view: UIView) -> [UIView] {
+            return view.subviews + view.subviews.flatMap { all($0) }
+        }
+        let row = try XCTUnwrap(all(page.view).compactMap { $0 as? AirContactRow }.first)
+        XCTAssertTrue(row.isAccessibilityElement)
+        XCTAssertTrue(row.accessibilityLabel?.contains("Amina") ?? false)
+        row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened, [aminaKey])
+        page.newContactRow.sendActions(for: .touchUpInside)
+        page.requestsRow.sendActions(for: .touchUpInside)
+        XCTAssertEqual(newContact, 1)
+        XCTAssertEqual(requests, 1)
+
+        page.search.onChange?("zzz")
+        XCTAssertTrue(page.shown.isEmpty)
+        let nothing = try XCTUnwrap(all(page.view).first { $0.accessibilityIdentifier == "air.contacts.nothing" })
+        XCTAssertFalse(nothing.isHidden)
+        XCTAssertTrue(page.requestsRow.superview?.superview?.superview?.isHidden ?? false, "the actions stay while searching")
+        page.search.onChange?("ami")
+        XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
+        XCTAssertTrue(nothing.isHidden)
+    }
+
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.
@@ -1063,6 +1197,11 @@ private struct NewContactScreen {
         (find("air.newContact.verdictLink") as? UIControl)?.sendActions(for: .touchUpInside)
     }
 
+    /// The view with `identifier` on the screen, or nil.
+    func element(_ identifier: String) -> UIView? {
+        return find(identifier)
+    }
+
     private func find(_ identifier: String, in root: UIView? = nil) -> UIView? {
         let root = root ?? controller.view!
         if root.accessibilityIdentifier == identifier {
@@ -1090,7 +1229,10 @@ private final class NewContactRecorder: AirNewContactControllerDelegate {
     func newContactOpenRequests(_ controller: AirNewContactController) {
     }
 
+    private(set) var finished = 0
+
     func newContactDidFinish(_ controller: AirNewContactController) {
+        finished += 1
     }
 }
 

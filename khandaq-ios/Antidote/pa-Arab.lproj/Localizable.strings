@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ریکارڈنگ روکو";
 
 "voice_recording_resume" = "ریکارڈنگ جاری رکھو";
+"voice_recording_lock" = "لاک کرو";
 
 "voice_recording_slide_hint" = "‹ رد کرو   ⌃ لاک کرو";
 
@@ -205,6 +206,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "بند کرو";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "کیمرہ QR کوڈ ول کرو";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "جاݨ والی فائل:";
@@ -863,8 +867,6 @@
 
 "group_video_join_confirm" = "ہاں، ویڈیو شروع کرو";
 
-"group_video_join_decline" = "نہیں";
-
 "group_live_video_stream_unknown_peer" = "اݨجاݨ";
 
 "group_live_media_not_connected" = "گروپ جڑیا ہویا نہیں۔ گروپ آن لائن ہوݨ تک اڈیکو، فیر کوشش کرو۔";
@@ -1026,6 +1028,10 @@
 "attachments_voice" = "آواز سنیہے";
 
 "attachments_empty" = "اجے ایتھے کجھ نہیں";
+"chat_gallery_tab_media" = "تصویراں تے ویڈیوز";
+"chat_gallery_tab_voice" = "آواز سنیہے";
+"chat_gallery_read_failed" = "اٹیچمنٹاں پڑھیاں نہیں جا سکیاں۔";
+"chat_gallery_show_in_chat" = "چیٹ وچ وکھاؤ";
 
 "attachments_not_downloaded" = "ایہہ فائل اجے ڈاؤن لوڈ نہیں ہوئی۔";
 
@@ -1381,6 +1387,8 @@
 "air_empty_no_favorites_title" = "اجے کوئی پسندیدہ نہیں";
 
 "air_empty_no_favorites_body" = "کسے چیٹ نوں اوہدے مینو وچ نشان لاؤ تے اوہ ایتھے آ جاوے گی۔";
+"air_empty_no_online_title" = "کوئی آن لائن نہیں";
+"air_empty_no_online_body" = "رابطے جد تک آن لائن ہوندے نیں، ایتھے دسدے نیں۔";
 
 "air_empty_show_all" = "ساریاں چیٹاں وکھاؤ";
 
@@ -1819,6 +1827,7 @@
 "air_dossier_clear_history_title" = "ایس چیٹ دی ہسٹری صاف کرو؟";
 
 "air_dossier_clear_history_message" = "سنیہے تے اوہناں دیاں فائلاں صرف ایس ڈیوائس توں ہٹدیاں نیں؛ دوجے بندے کول اوہناں دیاں رہندیاں نیں۔";
+"air_dossier_page_title" = "رابطے دا پروفائل";
 
 "air_group_settings" = "گروپ دیاں سیٹنگاں";
 
@@ -2162,6 +2171,11 @@
 
 "air_call_incoming" = "آوݨ والی کال";
 
+"air_call_outgoing" = "جاݨ والی کال";
+
+"air_calls_empty" = "اجے کوئی کال نہیں";
+"air_call_new" = "نویں کال";
+
 "air_call_ended" = "کال مک گئی";
 
 "air_call_line_direct" = "سدھا کنکشن";
@@ -2177,6 +2191,9 @@
 "air_call_answer_video" = "ویڈیو نال";
 
 "air_call_end" = "مکاؤ";
+"air_call_minimize" = "چھوٹا کرو";
+"air_group_video_stop_name" = "گروپ ویڈیو روکو";
+"air_group_video_next" = "اگلی ویڈیو";
 
 "air_call_mic" = "مائیکروفون";
 
@@ -2732,6 +2749,7 @@
 "air_first_id_title" = "تہاڈی ID تیار اے";
 
 "air_first_id_body" = "اپݨی ID اوہناں لوکاں نوں گھلو جنہاں نوں تسیں لکھݨا چاہندے او، یا اوہناں نوں QR کوڈ وکھاؤ۔";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "سانجھا کرو";
 
@@ -3179,6 +3197,14 @@
 "air_forward_read_only" = "صرف پڑھن لئی";
 
 "air_forward_files_away" = "جیہڑیاں فائلاں اجے ایس ڈیوائس اُتے نہیں، اوہ اگے نہیں گھلیاں جا سکدیاں";
+
+"air_msg_save_to_saved" = "“سانبھے سنیہے” وچ سانبھو";
+
+"air_msg_saved_to_saved" = "“سانبھے سنیہے” وچ سانبھیا گیا";
+"air_file_save" = "فون اُتے سانبھو";
+"air_file_export_title" = "فون اُتے کاپی سانبھو؟";
+"air_file_export_message" = "کاپی Khandaq توں باہر رکھی جاندی اے تے انکرپٹ نہیں ہوندی۔";
+"air_file_export_action" = "سانبھو";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "اپݨا پاس ورڈ پاؤ";

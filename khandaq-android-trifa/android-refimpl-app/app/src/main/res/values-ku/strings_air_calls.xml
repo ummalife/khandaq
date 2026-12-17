@@ -16,6 +16,11 @@
     <string name="air_call_speaker_off">girtî</string>
     <string name="air_call_flip">Bizivirînin</string>
     <string name="air_call_flip_camera">Kamerayê bizivirînin</string>
+    <string name="air_call_minimize">Biçûk bike</string>
+    <string name="air_call_in_call">Di bangê de</string>
+    <string name="air_call_return">Vegere</string>
+    <string name="air_call_duration">Dirêjahî %1$s</string>
+    <string name="air_call_back_to_chat">Vegere sohbetê</string>
     <string name="air_call_camera">Kamera</string>
     <string name="air_call_camera_on">vekirî</string>
     <string name="air_call_camera_off">girtî</string>
@@ -27,4 +32,13 @@
     <string name="air_call_line_direct">Pêwendiya rasterast</string>
     <string name="air_call_line_relay">Bi rêya navbeynkarekî</string>
     <string name="air_call_line_none">Niha pêwendî tune</string>
+    <string name="air_call_outgoing">Banga derketî</string>
+    <string name="air_calls_empty">Hîn bang tune</string>
+    <string name="air_call_new">Banga nû</string>
+    <string name="air_group_video_stop_name">Vîdyoya komê bisekinînin</string>
+    <string name="air_group_video_next">Vîdyoya din</string>
+    <string name="air_group_video_quality">Qalîteya vîdyoyê</string>
+    <string name="air_group_video_quality_high">bilind</string>
+    <string name="air_group_video_quality_low">nizm</string>
+    <string name="air_conference_volume">Asta dengî</string>
 </resources>

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">خپله ویډیو او غږ په دې ګروپ کې ټولو ته ولېږئ؟</string>
     <string name="group_video_join_confirm">هو، ویډیو پیل کړئ</string>
     <string name="group_video_join_failed">ګروپي ویډیو پیل نشوه</string>
-    <string name="group_video_join_decline">نه</string>
     <string name="call_start_failed">زنګ پیل نشو.</string>
     <string name="call_log_failed">زنګ ناکام شو</string>
     <string name="add_group_activity_add">ګروپ جوړ کړئ</string>
@@ -383,6 +382,11 @@
     <string name="chat_report_action">راپور ورکول</string>
     <string name="delete_for_me">زما لپاره ړنګ کړئ</string>
     <string name="delete_for_everyone">د ټولو لپاره ړنګ کړئ</string>
+    <string name="air_delete_message_question">دا پیغام ړنګ شي؟</string>
+    <plurals name="air_delete_messages_question">
+        <item quantity="one">%1$d پیغام ړنګ شي؟</item>
+        <item quantity="other">%1$d پیغامونه ړنګ شي؟</item>
+    </plurals>
     <string name="MainActivity_button_ok">سمه ده</string>
     <string name="MainActivity_error_starting_email_app">د برېښنالیک اپلیکېشن پیل نشو</string>
     <string name="MainActivity_no_email_app_found">د برېښنالیک اپلیکېشن ونه موندل شو</string>
@@ -394,6 +398,7 @@
     <string name="voice_recording_send">غږیز پیغام لېږل</string>
     <string name="voice_recording_pause">ثبت ودروئ</string>
     <string name="voice_recording_resume">ثبت ته دوام ورکړئ</string>
+    <string name="voice_recording_lock">قلف کړئ</string>
     <string name="voice_recording_too_short">ډېر لنډ دی. اوږد یې ونیسئ، یا پورته یې کش کړئ ترڅو له لاس پرته ثبت شي.</string>
     <string name="message_list_open_friend_profile">د اړیکې پروفایل پرانیزئ</string>
     <string name="group_open_group_info">د ګروپ معلومات پرانیزئ</string>
@@ -576,7 +581,6 @@
     <string name="media_label_video">ویډیو</string>
     <string name="media_label_audio">آډیو</string>
     <string name="chat_ft_generic_file">فایل</string>
-    <string name="attach_option_title">ضمیمه کول</string>
     <string name="attach_option_gallery">ګالري</string>
     <string name="attach_chip_camera">کمره</string>
     <string name="attach_chip_video">ویډیو</string>

@@ -31,7 +31,7 @@ final class AirGroupDossierController: AirScrollController {
     private var offersSearch = false
     /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute" (docs/SOUNDS.md,
     /// rule 11).
-    let notifyRow = AirNotifyRow(inset: KQSpace.x16)
+    let notifyRow = AirNotifyRow(inset: KQSpacing.rowInline)
     /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, on the plate of Notifications right under its row
     /// (design/DESIGN.md, "Where Wallpaper is"): the group's own wallpaper by its name, or "Same as all chats".
     let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"))
@@ -110,7 +110,8 @@ final class AirGroupDossierController: AirScrollController {
         membersHolder.spacing = KQSpace.x8
         memberList.axis = .vertical
         memberPlate.backgroundColor = KQColor.surface
-        memberPlate.layer.cornerRadius = KQRadius.card
+        memberPlate.layer.cornerRadius = KQRadius.cardPhone
+        memberPlate.layer.cornerCurve = .continuous
         memberPlate.clipsToBounds = true
         memberPlate.isHidden = true
         memberPlate.addSubview(memberList)
@@ -122,7 +123,8 @@ final class AirGroupDossierController: AirScrollController {
         oldHeading.isHidden = true
         oldList.axis = .vertical
         oldPlate.backgroundColor = KQColor.surface
-        oldPlate.layer.cornerRadius = KQRadius.card
+        oldPlate.layer.cornerRadius = KQRadius.cardPhone
+        oldPlate.layer.cornerCurve = .continuous
         oldPlate.clipsToBounds = true
         oldPlate.isHidden = true
         oldPlate.addSubview(oldList)
@@ -265,14 +267,17 @@ final class AirGroupDossierController: AirScrollController {
         if KhandaqCommunity.hint(explains: KhandaqCommunity.explainsItself(chat), member: true, seen: true).section {
             let words = AirKit.body(KhandaqCommunity.infoWords)
             words.accessibilityIdentifier = "air.group.dossier.communityHint"
-            addSection(String(localized: "air_community_hint_title"), views: [words])
+            addSection(String(localized: "air_community_hint_title"), views: [AirGroupCard.padded([words])])
         }
+
+        // KHANDAQ (redesign v2, C06): the sections without a mockup of their own (what this group is, your role, who can
+        // join, the key) stand on padded cards of the kit under their headings (AirGroupCard), as Android's dossier.
 
         // Your role, a member's by who writes (GRP-05).
         let roleText = AirKit.body(AirGroupRoles.explanation(role, voiceState: voiceState))
         roleText.accessibilityIdentifier = "air.group.dossier.role"
         roleLabel = roleText
-        addSection(String(localized: "air_group_your_role"), views: [roleText])
+        addSection(String(localized: "air_group_your_role"), views: [AirGroupCard.padded([roleText])])
 
         // The members.
         let heading = AirGroupDossierController.membersHeading(composeRight, ownNode: AirSelfNetwork.state)
@@ -308,7 +313,7 @@ final class AirGroupDossierController: AirScrollController {
             if !synced {
                 let line = AirKit.body(String(localized: "air_network_title_connecting"))
                 line.accessibilityIdentifier = "air.group.dossier.joinUnknown"
-                addSection(String(localized: "air_group_settings_join"), views: [line, AirKit.leading(invite)])
+                addSection(String(localized: "air_group_settings_join"), views: [AirGroupCard.padded([line, AirKit.leading(invite)])])
             }
             else if privacy == .inviteOnly {
                 let line = AirKit.body(privacy.consequence)
@@ -323,7 +328,8 @@ final class AirGroupDossierController: AirScrollController {
                         self?.openByKeyChanged(on)
                     })
                 }
-                addSection(String(localized: "air_group_settings_join"), views: [line, AirKit.leading(invite)], rows: rows)
+                addSection(String(localized: "air_group_settings_join"), views: [AirGroupCard.padded([line, AirKit.leading(invite)])],
+                           rows: rows)
             }
             else {
                 let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
@@ -339,7 +345,7 @@ final class AirGroupDossierController: AirScrollController {
                 qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
                 let buttons = AirKit.buttonRow([copy, invite], traits: traitCollection)
                 addSection(String(localized: "air_group_key"),
-                           views: [keyLabel, AirKit.note(privacy.consequence), buttons, AirKit.leading(qr)])
+                           views: [AirGroupCard.padded([keyLabel, AirKit.note(privacy.consequence), buttons, AirKit.leading(qr)])])
             }
         }
 
@@ -431,7 +437,8 @@ final class AirGroupDossierController: AirScrollController {
             let qr = AirButton(style: .normal, title: String(localized: "air_dossier_qr"), icon: "scan")
             qr.accessibilityIdentifier = "air.group.dossier.qr"
             qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
-            addSection(String(localized: "air_group_key"), views: [keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])
+            addSection(String(localized: "air_group_key"),
+                       views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])])
         }
 
         let files = AirSettingRow(title: String(localized: "air_dossier_files_title"))
@@ -618,6 +625,7 @@ final class AirGroupDossierController: AirScrollController {
                row.member.isSelf == member.isSelf,
                row.opens == opensActions(member) {
                 row.update(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                           presence: AirGroupRoster.presenceLine(for: member, now: now),
                            photo: memberPhotos.photo(forMember: member.publicKey))
                 rows.append(row)
             }
@@ -643,7 +651,8 @@ final class AirGroupDossierController: AirScrollController {
         }
     }
 
-    /// `rows` in `list`, in their order; a row that stood in the other list moves.
+    /// `rows` in `list`, in their order; a row that stood in the other list moves. KHANDAQ (redesign v2, C06): the kit's
+    /// rule between the rows of one plate (.row+.row), over every row but the first, the whole width.
     private func place(_ rows: [AirGroupMemberRow], in list: UIStackView) {
         for (index, row) in rows.enumerated() {
             if row.superview !== list {
@@ -653,6 +662,7 @@ final class AirGroupDossierController: AirScrollController {
             if index >= arranged.count || arranged[index] !== row {
                 list.insertArrangedSubview(row, at: index)
             }
+            AirRowHairline.rule(row).show(at: index)
         }
     }
 
@@ -720,7 +730,8 @@ final class AirGroupDossierController: AirScrollController {
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
     private func makeMemberRow(_ member: AirGroupMember, now: TimeInterval) -> AirGroupMemberRow {
         let opens = opensActions(member)
-        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens,
+        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                                    presence: AirGroupRoster.presenceLine(for: member, now: now), opens: opens,
                                     photo: memberPhotos.photo(forMember: member.publicKey))
         guard opens else {
             return row

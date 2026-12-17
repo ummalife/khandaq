@@ -169,7 +169,7 @@ public class AirForwardTest
         assertTrue(line.contains(bare("new SpannableString(forwardLine(context, forward, authorLabel))")));
         assertTrue(line.contains(bare("views.forward.setTextColor(AirUi.color(context, fill.meta));")));
         // The search of the chat is marked in it, as it is in the words.
-        assertTrue(line.contains(bare("AirSystemLine.markQuery(line, search);")));
+        assertTrue(line.contains(bare("AirSystemLine.markQuery(context, line, search);")));
         assertTrue(bare(body(transcript, "private static CharSequence spokenWords(")).contains(
                 bare("views.forward.getText() + \", \" + words")));
 

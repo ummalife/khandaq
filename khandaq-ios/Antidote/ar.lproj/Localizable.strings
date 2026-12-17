@@ -41,7 +41,7 @@
 "connecting_label" = "على قيد الإتصال...";
 
 /* Tab name and screen name */
-"contacts_title" = "القائمة";
+"contacts_title" = "الجهات";
 /* Tab name and screen name */
 "chats_title" = "المحادثات";
 /* Tab name and screen name */
@@ -109,6 +109,9 @@
 
 /* QR code screen button */
 "qr_close_button" = "إغلاق";
+
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "وجه الكاميرا نحو رمز QR";
 
 /* Chats screen message text */
 "chat_outgoing_file" = "الملف الصادر:";
@@ -308,7 +311,6 @@
 "group_video_join_title" = "الانضمام إلى فيديو المجموعة؟";
 "group_video_join_message" = "إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟";
 "group_video_join_confirm" = "نعم، بدء الفيديو";
-"group_video_join_decline" = "لا";
 "group_live_video_stream_unknown_peer" = "غير معروف";
 
 "microphone_access_denied_message" = "الوصول إلى الميكروفون معطل. اسمح بالميكروفون في الإعدادات لاستخدام هذه الميزة.";
@@ -333,6 +335,7 @@
 "voice_recording_send" = "إرسال رسالة صوتية";
 "voice_recording_pause" = "إيقاف التسجيل مؤقتًا";
 "voice_recording_resume" = "متابعة التسجيل";
+"voice_recording_lock" = "قفل";
 "voice_recording_slide_hint" = "‹ إلغاء   ⌃ قفل";
 "voice_recording_release_to_cancel" = "ارفع إصبعك للإلغاء";
 "global_search_no_results" = "لا توجد نتائج";
@@ -608,6 +611,10 @@
 "attachments_audio" = "الصوتيات";
 "attachments_voice" = "الرسائل الصوتية";
 "attachments_empty" = "لا شيء هنا بعد";
+"chat_gallery_tab_media" = "صور وفيديو";
+"chat_gallery_tab_voice" = "الرسائل الصوتية";
+"chat_gallery_read_failed" = "تعذّرت قراءة المرفقات.";
+"chat_gallery_show_in_chat" = "عرض في المحادثة";
 "attachments_not_downloaded" = "لم يتم تنزيل هذا الملف بعد.";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */
@@ -796,6 +803,8 @@
 "air_empty_no_transit_body" = "تتجمع هنا الرسائل التي تنتظر أن يتصل صاحبها.";
 "air_empty_no_favorites_title" = "المفضلة فارغة";
 "air_empty_no_favorites_body" = "ضع علامة على محادثة من قائمتها وستظهر هنا.";
+"air_empty_no_online_title" = "لا أحد متصل";
+"air_empty_no_online_body" = "تظهر هنا جهات الاتصال ما دامت متصلة.";
 "air_empty_show_all" = "عرض كل المحادثات";
 
 /* KHANDAQ redesign (B), stage 2: the conversation, the tray, the composer and the dossier. */
@@ -1024,6 +1033,7 @@
 "air_dossier_clear_history" = "مسح السجل";
 "air_dossier_clear_history_title" = "مسح سجل هذه المحادثة؟";
 "air_dossier_clear_history_message" = "تُحذف الرسائل وملفاتها من هذا الجهاز فقط، وتبقى لدى الطرف الآخر.";
+"air_dossier_page_title" = "الملف الشخصي";
 "air_group_settings" = "إعدادات المجموعة";
 "air_group_settings_detail" = "اسمك في المجموعة، الموضوع، من ينضم ومن يكتب";
 "air_group_settings_detail_group_name" = "اسمك في المجموعة، اسم المجموعة، من ينضم ومن يكتب";
@@ -1202,6 +1212,9 @@
 "air_call_audio_only" = "اتصال بلا فيديو";
 "air_call_calling" = "جارٍ الاتصال";
 "air_call_incoming" = "مكالمة واردة";
+"air_call_outgoing" = "مكالمة صادرة";
+"air_calls_empty" = "لا توجد مكالمات بعد";
+"air_call_new" = "مكالمة جديدة";
 "air_call_ended" = "انتهت المكالمة";
 "air_call_line_direct" = "اتصال مباشر";
 "air_call_line_relay" = "عبر مُرحِّل";
@@ -1210,6 +1223,9 @@
 "air_call_answer" = "رد";
 "air_call_answer_video" = "بالفيديو";
 "air_call_end" = "إنهاء";
+"air_call_minimize" = "تصغير";
+"air_group_video_stop_name" = "إيقاف فيديو المجموعة";
+"air_group_video_next" = "الفيديو التالي";
 "air_call_mic" = "الميكروفون";
 "air_call_mic_on" = "مفعّل";
 "air_call_mic_off" = "متوقف";
@@ -1502,6 +1518,7 @@
 "air_first_keychain_failed" = "لم تقبل سلسلة المفاتيح على هذا الجهاز المفتاحَ. عيّن كلمة مرور، وبها يُنشأ الملف الشخصي.";
 "air_first_id_title" = "معرّفك جاهز";
 "air_first_id_body" = "أرسل معرّفك إلى من تريد مراسلتهم، أو أرِهم رمز QR.";
+"air_id_card_title" = "المعرّف";
 "air_first_share" = "مشاركة";
 "air_first_add_person" = "إضافة أول شخص";
 "air_first_invite_title" = "هل لديك رابط دعوة؟";
@@ -1735,6 +1752,12 @@
 "air_forward_deleted" = "لم تتم إعادة توجيه رسالة محذوفة";
 "air_forward_read_only" = "للقراءة فقط";
 "air_forward_files_away" = "لا يمكن إعادة توجيه ملفات ليست على هذا الجهاز بعد";
+"air_msg_save_to_saved" = "حفظ في «الرسائل المحفوظة»";
+"air_msg_saved_to_saved" = "تم الحفظ في «الرسائل المحفوظة»";
+"air_file_save" = "حفظ على الهاتف";
+"air_file_export_title" = "حفظ نسخة على الهاتف؟";
+"air_file_export_message" = "تُحفظ النسخة خارج Khandaq وهي غير مشفرة.";
+"air_file_export_action" = "حفظ";
 
 /* KHANDAQ (task 18, I3): the lock over the vault, its waits and a PIN change (docs/DESIGN-spaces.md 7). */
 "air_lock_enter_password" = "أدخل كلمة المرور";

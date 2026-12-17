@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +48,8 @@ public class SettingsSectionScreensTest
     private static List<String> titleNames()
     {
         final List<String> names = new ArrayList<>();
-        final Matcher entry = Pattern.compile("\\b([A-Z_]+)\\(R\\.string\\.(\\w+)\\)").matcher(java("SettingsSection.java"));
+        final Matcher entry = Pattern.compile("\\b([A-Z_]+)\\(R\\.string\\.(\\w+)[,)]")
+                                     .matcher(java("SettingsSection.java"));
         while (entry.find())
         {
             names.add(entry.group(2));
@@ -91,6 +93,61 @@ public class SettingsSectionScreensTest
         assertEquals("Debugging", string("values", titleNames().get(12)));
     }
 
+    /** KHANDAQ (redesign v2, C11): the kit's groups, set apart by gaps, and the kit's glyph on every row. */
+    @Test
+    public void the_list_stands_in_the_kits_groups_each_row_with_its_glyph()
+    {
+        assertEquals(Arrays.asList(Collections.singletonList(SettingsSection.APPEARANCE),
+                                   Arrays.asList(SettingsSection.NOTIFICATIONS, SettingsSection.SOUNDS),
+                                   Arrays.asList(SettingsSection.PRIVACY, SettingsSection.CHATS,
+                                                 SettingsSection.DATA_AND_STORAGE, SettingsSection.CALLS),
+                                   Arrays.asList(SettingsSection.PROFILE_TRANSFER, SettingsSection.NETWORK,
+                                                 SettingsSection.STARTUP),
+                                   Arrays.asList(SettingsSection.HELP, SettingsSection.ABOUT)),
+                     SettingsSection.groups(false));
+        final List<List<SettingsSection>> debug = SettingsSection.groups(true);
+        assertEquals(6, debug.size());
+        assertEquals(Collections.singletonList(SettingsSection.DEBUGGING), debug.get(5));
+
+        final int[] glyphs = {R.drawable.kq_ic_palette, R.drawable.kq_ic_bell, R.drawable.kq_ic_volume_2,
+                              R.drawable.kq_ic_lock_keyhole, R.drawable.kq_ic_message_circle,
+                              R.drawable.kq_ic_hard_drive, R.drawable.kq_ic_phone, R.drawable.kq_ic_arrow_left_right,
+                              R.drawable.kq_ic_network, R.drawable.kq_ic_power, R.drawable.kq_ic_circle_help,
+                              R.drawable.kq_ic_info, R.drawable.kq_ic_code_xml};
+        for (int i = 0; i < glyphs.length; i++)
+        {
+            assertEquals(SettingsSection.values()[i].name(), glyphs[i], SettingsSection.values()[i].icon);
+        }
+        final String row = body(tab(), "private AirSettingRow sectionRow(final Context context, "
+                                       + "final SettingsSection section)");
+        assertTrue(row.contains("}).icon(section.icon);"));
+        assertTrue(row.contains("new AirSettingRow(context, getString(section.title), true).icon(section.icon);"));
+        assertTrue(body(tab(), "private AirSettingRow languageRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.settings_language), true)"
+                + " .icon(R.drawable.kq_ic_languages);"));
+        // A plate per group, a gap between them.
+        final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
+        assertTrue(view.contains("final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);"));
+        assertTrue(view.contains("AirScreenKit.addSection(column, null, null, flatRows(context, rows));"
+                                 + " ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;"));
+        // KHANDAQ (W1): flat on the page, as the kit's, no card under the rows.
+        assertFalse(body(tab(), "private static View flatRows(").contains("plate"));
+    }
+
+    /** KHANDAQ (redesign v2, C11): the rows of Appearance that open a page carry the kit's glyphs. */
+    @Test
+    public void appearance_rows_that_open_a_page_carry_the_kits_glyphs()
+    {
+        assertTrue(body(tab(), "private View coloursRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.air_colours_title), true) .icon(R.drawable.kq_ic_palette);"));
+        assertTrue(body(tab(), "private View wallpaperRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.air_wallpaper_title), true) .icon(R.drawable.kq_ic_image);"));
+        assertTrue(body(tab(), "private View exportAppearanceRow(final Context context)").contains(
+                ".icon(R.drawable.kq_ic_upload);"));
+        assertTrue(body(tab(), "private View importAppearanceRow(final Context context)").contains(
+                ".icon(R.drawable.kq_ic_download);"));
+    }
+
     @Test
     public void every_section_has_its_name_in_the_four_languages()
     {
@@ -122,8 +179,9 @@ public class SettingsSectionScreensTest
     public void settings_list_the_sections_and_appearance_shows_the_theme()
     {
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
-        assertTrue(view.contains("for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))"));
-        assertTrue(view.contains("final AirSettingRow row = sectionRow(context, section);"));
+        assertTrue(view.contains("for (final List<SettingsSection> group : SettingsSection.groups(BuildConfig.DEBUG))"));
+        assertTrue(view.contains("for (final SettingsSection section : group)"));
+        assertTrue(view.contains("final AirSettingRow row = sectionRow(context, section); rows.add(row);"));
         assertTrue(view.contains("showAppearanceValue();"));
         assertFalse(tab().contains("showAdvanced"));
         assertFalse(tab().contains("R.string.settings_advanced"));
@@ -141,26 +199,42 @@ public class SettingsSectionScreensTest
     {
         final String appearance = caseOf("APPEARANCE");
         assertTrue(appearance, appearance.contains(
-                "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, themeRow(context, prefs)));"));
+                "AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_mode), null, "
+                + "modeSegment(context));"));
         assertTrue(appearance, appearance.contains(
                 "AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));"));
         assertTrue(caseOf("NOTIFICATIONS").contains("addNotificationRows(context, prefs);"));
         assertTrue(body(tab(), "private void addNotificationRows(").contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound); "
+                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify); "
                 + "AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         assertTrue(caseOf("SOUNDS").contains("addSoundRows(context, prefs);"));
         final String privacy = body(tab(), "private void addPrivacyRows(");
         // KHANDAQ (task 31): the default timer of auto-delete after Show that I'm typing, Apply to chats under it.
-        assertTrue(privacy.contains("AirScreenKit.addSection(sectionTop, null, null, "
-                                    + "AirScreenKit.plateOf(context, readReceipts, typing, autoDelete, applyToChats));"));
+        // KHANDAQ (redesign v2, C11): the kit's card of the two switches, the note of the receipts under it, then the
+        // timer's card; the kit's glyphs on Password and PIN and on Blocked.
+        assertTrue(privacy.contains("AirScreenKit.addSection(sectionTop, null, "
+                                    + "getString(R.string.air_privacy_read_receipts_note), "
+                                    + "AirScreenKit.plateOf(context, readReceipts, typing)); "
+                                    + "AirScreenKit.addSection(sectionTop, null, null, "
+                                    + "AirScreenKit.plateOf(context, autoDelete, applyToChats));"));
+        assertFalse(privacy.contains("readReceipts.detail("));
+        assertTrue(privacy.contains("() -> startActivity(lockScreen)) .icon(R.drawable.kq_ic_key_round);"));
+        assertTrue(privacy.contains("getString(R.string.air_blocked_title), true).icon(R.drawable.kq_ic_ban);"));
+        // The client rows take iOS's glyphs (main, 17.12.2026): the timer on auto-delete, the eye on Hidden in groups.
+        assertTrue(privacy.contains("getString(R.string.air_hidden_title), true) .icon(R.drawable.kq_ic_eye);"));
+        assertTrue(privacy.contains("getString(R.string.air_autodelete_title), true) .icon(R.drawable.kq_ic_timer);"));
         // The keys blocked on this device close the section, under the keyboard and the screenshots.
         assertTrue(privacy.contains("AirScreenKit.addSection(sectionBottom, null, "
                                     + "getString(R.string.air_blocked_section_note), "
                                     + "AirScreenKit.plateOf(context, blockedRow));"));
-        assertTrue(caseOf("CHATS").contains("AirScreenKit.addSection(sectionBottom, null, null, "
-                                            + "AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));"));
-        assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadRow(context, prefs)"));
+        assertTrue(caseOf("CHATS").contains("AirScreenKit.addSection(sectionBottom, null, "
+                                            + "getString(R.string.settings_hide_living_emoji_hint), "
+                                            + "AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),"));
+        assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadChoices(context, prefs)"));
         assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
+        final String transfer = body(tab(), "private void addTransferRows(");
+        assertTrue(transfer.contains("this::startProfileExport).icon(R.drawable.kq_ic_upload),"));
+        assertTrue(transfer.contains("this::startProfileImport).icon(R.drawable.kq_ic_download));"));
         assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
         assertTrue(caseOf("HELP").contains("addHelpRows(context);"));
 
@@ -184,9 +258,9 @@ public class SettingsSectionScreensTest
     {
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
         assertTrue(view.contains("if (section == SettingsSection.APPEARANCE) { appearanceRow = row; "
-                                 + "tasks.add(languageRow(context)); }"));
+                                 + "rows.add(languageRow(context)); }"));
         // Appearance goes into the list before its language row.
-        assertTrue(view.indexOf("tasks.add(row);") < view.indexOf("tasks.add(languageRow(context));"));
+        assertTrue(view.indexOf("rows.add(row);") < view.indexOf("rows.add(languageRow(context));"));
         // The list builds the only language row: no section has one.
         final String code = tab();
         assertEquals(code.indexOf("languageRow(context)"), code.lastIndexOf("languageRow(context)"));
@@ -200,8 +274,9 @@ public class SettingsSectionScreensTest
         final String build = body(settings, "private void buildAirRows()");
         assertTrue(build.contains("if (only != null && SECTION_OF[section] != only) { continue; }"));
         assertTrue(build.contains("if (only != null && only != SettingsSection.DEBUGGING) { break; }"));
-        assertTrue(build.contains("addPlate(column, only == null || platesIn(only) > 1 ? "
-                                  + "getString(SECTION_TITLES[section]) : null, rows);"));
+        assertTrue(build.contains("CharSequence title = only == null || platesIn(only) > 1 ? "
+                                  + "getString(SECTION_TITLES[section]) : null;"));
+        assertTrue(build.contains("addPlate(column, title, rows);"));
         assertTrue(body(settings, "public View onCreateView(final LayoutInflater inflater,").contains(
                 "inflater.inflate(section() != null ? R.layout.air_pref_section : R.layout.air_pref_screen, "
                 + "container, false);"));
@@ -275,7 +350,7 @@ public class SettingsSectionScreensTest
         final String main = java("MainActivity.java");
         assertTrue(main.contains("case android.R.id.home: if (currentMainTab == R.id.bottom_nav_settings && "
                                  + "settingsFragment != null && settingsFragment.handleBackPress()) { break; } "
-                                 + "switchMainTab(R.id.main_screen_air);"));
+                                 + "switchMainTab(upFrom(currentMainTab));"));
         assertTrue(main.contains("tabTitleRes = settingsFragment != null ? settingsFragment.titleRes() : "
                                  + "R.string.tab_settings;"));
         // Left for another screen, Settings opens on its list again; not while the tabs are set up.
@@ -304,6 +379,8 @@ public class SettingsSectionScreensTest
         assertTrue(place.contains("fragments.findFragmentById(R.id.settings_tab_section_prefs);"));
         assertTrue(place.contains("fragments.beginTransaction().remove(shown).commitAllowingStateLoss();"));
         // A new language starts the app with Settings asked for; only the language row asks for it.
-        assertTrue(tab().contains("AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);"));
+        assertTrue(java("AirLanguageActivity.java").contains(
+                "AppLocaleHelper.applyLocaleAndRestart(this, AppLocaleHelper.CHOICE_CODES[which], true);"));
+        assertFalse(tab().contains("applyLocaleAndRestart("));
     }
 }

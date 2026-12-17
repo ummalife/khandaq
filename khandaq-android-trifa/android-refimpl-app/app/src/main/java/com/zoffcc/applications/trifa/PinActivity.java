@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
@@ -98,6 +99,10 @@ import javax.crypto.Cipher;
  * (EnterPinController on AirCallBackdropView): the wordmark with white letters, white words, the cells and
  * the keys translucent white with no outline, a key turning white while pressed. Setting or changing it is a
  * page on the background colour with the way back, and setting it has a note on what a forgotten PIN means.
+ * Redesign v2 (the kit's PIN): dots in place of the cells, white rings on the lock that fill white, rings of the
+ * second ink that fill with the action colour on a page; the keys are pills of 100 by 54dp (narrower on a narrow
+ * screen), Delete a glyph at the end of the last row, the fingerprint at its start. The lock still draws nothing
+ * of the profile: no photo and no name (the owner's choice).
  */
 public class PinActivity extends AirScreenActivity
 {
@@ -250,7 +255,7 @@ public class PinActivity extends AirScreenActivity
         return MODE_UNLOCK.equals(mode) || MODE_OPEN.equals(mode);
     }
 
-    /** The lock has no header, so no line under it; setting a PIN keeps both, as the other settings. */
+    /** The lock has no header, so no band; setting a PIN keeps the closed header of the other settings. */
     @Override
     protected boolean headerRule()
     {
@@ -516,6 +521,8 @@ public class PinActivity extends AirScreenActivity
     {
         final int ground = AirUi.color(this, R.color.kq_lock_top);
         findViewById(R.id.air_screen_root).setBackgroundColor(ground);
+        // Edge to edge the bars are clear over the content frame (AirScreenActivity.styleWindow).
+        findViewById(android.R.id.content).setBackgroundColor(ground);
         final Window window = getWindow();
         window.setStatusBarColor(ground);
         window.setNavigationBarColor(ground);
@@ -659,7 +666,7 @@ public class PinActivity extends AirScreenActivity
     }
 
     /**
-     * On a short screen (360 by 640, a large font) the keys shrink from 64dp towards the 48dp touch target
+     * On a short screen (360 by 640, a large font) the keys grow lower, from 54dp towards the 48dp touch target,
      * until the whole step fits without scrolling; past that the column scrolls, as on every Air screen.
      */
     private void fitKeypad(final LinearLayout keypad)
@@ -692,7 +699,6 @@ public class PinActivity extends AirScreenActivity
                     {
                         final View key = row.getChildAt(k);
                         final ViewGroup.LayoutParams params = key.getLayoutParams();
-                        params.width = next;
                         params.height = next;
                         key.setLayoutParams(params);
                     }
@@ -704,8 +710,10 @@ public class PinActivity extends AirScreenActivity
     // ---- the cells and the keypad ----
 
     /**
-     * The cells of kq-pin, 4 or 6, left to right in every language. TalkBack reads them as one: the title, and
-     * how many digits are in.
+     * The dots of the PIN, 4 or 6, left to right in every language, as the kit's: an empty ring for a digit to come,
+     * filled for one typed. On the lock white rings that fill white (the lock ground is dark in both themes); on a
+     * page, rings of the second ink that fill with the action colour. TalkBack reads them as one: the title, and how
+     * many digits are in.
      */
     private LinearLayout buildCells()
     {
@@ -715,26 +723,29 @@ public class PinActivity extends AirScreenActivity
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         ViewCompat.setScreenReaderFocusable(row, true);
-        final int width = res.getDimensionPixelSize(R.dimen.kq_size_target_ios);
-        final int height = res.getDimensionPixelSize(R.dimen.kq_size_pin_cell);
-        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        final int dotSize = res.getDimensionPixelSize(R.dimen.kq_size_dot);
-        // On the lock the cells are translucent white with white dots, as AirPinCell on iOS.
-        final ColorStateList ink = ColorStateList.valueOf(
-                AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink));
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_pin_dot);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int ring = res.getDimensionPixelSize(R.dimen.air_pin_dot_ring);
+        final int empty = AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink_2);
+        final ColorStateList full = ColorStateList.valueOf(
+                AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_accent));
         cells = new View[length];
         dots = new View[length];
         for (int i = 0; i < length; i++)
         {
             final FrameLayout cell = new FrameLayout(this);
-            cell.setBackgroundResource(unlockMode() ? R.drawable.air_bg_pin_cell_lock : R.drawable.air_bg_pin_cell);
+            final GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setStroke(ring, empty);
+            cell.setBackground(circle);
             cell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
             final View dot = new View(this);
             dot.setBackgroundResource(R.drawable.air_bg_dot);
-            dot.setBackgroundTintList(ink);
+            dot.setBackgroundTintList(full);
             dot.setVisibility(View.INVISIBLE);
-            cell.addView(dot, new FrameLayout.LayoutParams(dotSize, dotSize, Gravity.CENTER));
-            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
+            cell.addView(dot, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.MATCH_PARENT));
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(side, side);
             params.setMarginStart(i == 0 ? 0 : gap);
             row.addView(cell, params);
             cells[i] = cell;
@@ -750,7 +761,7 @@ public class PinActivity extends AirScreenActivity
         final LinearLayout keypad = new LinearLayout(this);
         keypad.setOrientation(LinearLayout.VERTICAL);
         keypad.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        final int down = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        final int down = getResources().getDimensionPixelSize(R.dimen.kq_space_10);
         for (int row = 0; row < 3; row++)
         {
             addKeyRow(keypad, row == 0 ? 0 : down, digitKey(numerals, row * 3 + 1), digitKey(numerals, row * 3 + 2),
@@ -763,14 +774,15 @@ public class PinActivity extends AirScreenActivity
     private void addKeyRow(final LinearLayout keypad, final int top, final View... keys)
     {
         final Resources res = getResources();
-        final int size = res.getDimensionPixelSize(R.dimen.kq_space_64);
-        final int across = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        final int width = keyWidth();
+        final int height = res.getDimensionPixelSize(R.dimen.kq_size_pin_key);
+        final int across = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         for (int i = 0; i < keys.length; i++)
         {
-            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
             params.setMarginStart(i == 0 ? 0 : across);
             row.addView(keys[i], params);
         }
@@ -778,6 +790,20 @@ public class PinActivity extends AirScreenActivity
                                                                                   ViewGroup.LayoutParams.WRAP_CONTENT);
         rowParams.topMargin = top;
         keypad.addView(row, rowParams);
+    }
+
+    /**
+     * The kit's key width, or a third of the page's room on a narrow screen (three keys and their gaps fit 320dp),
+     * never under the touch target.
+     */
+    private int keyWidth()
+    {
+        final Resources res = getResources();
+        final int most = res.getDimensionPixelSize(R.dimen.air_pin_key_width);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        final int room = res.getDisplayMetrics().widthPixels - column.getPaddingLeft() - column.getPaddingRight();
+        final int third = (room - 2 * gap) / 3;
+        return Math.max(res.getDimensionPixelSize(R.dimen.kq_size_target_android), Math.min(most, third));
     }
 
     /** A digit in the display face, in the numerals of the app's language (Arabic-Indic in Arabic). */
@@ -816,21 +842,24 @@ public class PinActivity extends AirScreenActivity
         return key;
     }
 
-    private TextView deleteKey()
+    /** Delete, the kit's glyph at the end of the last row, named for TalkBack. */
+    private View deleteKey()
     {
-        final TextView key = keyView(R.style.TextAppearance_KQ_Label,
-                                     unlockMode() ? R.drawable.air_bg_pin_delete_lock : R.drawable.air_bg_pin_delete);
-        if (unlockMode())
-        {
-            key.setTextColor(AirUi.color(this, R.color.kq_fixed_white));
-        }
-        key.setText(R.string.pin_delete);
+        final ImageView key = new ImageView(this);
+        key.setImageResource(R.drawable.kq_ic_delete);
+        key.setScaleType(ImageView.ScaleType.CENTER);
+        key.setBackgroundResource(unlockMode() ? R.drawable.air_bg_pin_delete_lock : R.drawable.air_bg_pin_delete);
+        key.setImageTintList(ColorStateList.valueOf(
+                AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink)));
         key.setContentDescription(getString(R.string.air_pin_delete_digit));
+        key.setClickable(true);
+        key.setFocusable(true);
         key.setOnClickListener(v -> onDelete());
+        AirUi.markAsButton(key);
         return key;
     }
 
-    /** A key: its label centred in the 64dp circle and shrunk at a large font size instead of clipped. */
+    /** A key: its label centred in the pill and shrunk at a large font size instead of clipped. */
     private TextView keyView(@StyleRes final int appearance, @DrawableRes final int background)
     {
         final TextView key = AirScreenKit.text(this, appearance, R.color.kq_ink);
@@ -1907,6 +1936,8 @@ public class PinActivity extends AirScreenActivity
     /**
      * The recovery key on its page, shown once (11): its 28 characters left to right, what it is for, and I wrote it
      * down, which closes the page; Back closes it too, as a key not kept, which one sentence says. Nothing copies it.
+     * KHANDAQ (redesign v2, C01, no mockup; as iOS's AirLockRecovery): the nearest pieces of the kit: the hero tile of a
+     * secret (the key) over the title, the key on the kit's card (the ID card's paper and mono), I wrote it down filled.
      */
     private void showKey(final byte[] key, final Runnable done)
     {
@@ -1914,16 +1945,24 @@ public class PinActivity extends AirScreenActivity
         afterKey = done;
         removeInput();
         length = 0;
-        // The mono face of the design system, as an ID is shown, so each character reads apart.
-        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_Mono,
-                                                unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink);
+        final int heroSide = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+        final View hero = AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_key_round,
+                                                                     R.color.kq_sunken, R.color.kq_accent),
+                                               heroSide, heroSide);
+        hero.setTag(R.id.air_screen_root, "recovery_hero");
+        column.addView(hero, column.indexOfChild(titleView), AirScreenKit.matchWidth());
+        // The mono face of the design system, as an ID is shown, so each character reads apart; on the kit's card, the
+        // paper of an ID card, in its ink whatever the ground of the lock.
+        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_MonoEntry, R.color.kq_ink);
         text.setText(LockVault.recoveryText(key));
         text.setTextDirection(View.TEXT_DIRECTION_LTR);
         text.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         text.setTextIsSelectable(false);
         text.setTag(R.id.air_screen_root, "recovery_key");
         centred(text);
-        column.addView(text, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
+        final LinearLayout card = AirScreenKit.card(this, true);
+        card.addView(text, AirScreenKit.matchWidth());
+        column.addView(card, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
         final TextView kept = AirScreenKit.button(this, getString(R.string.air_lock_recovery_kept), true);
         if (unlockMode())
         {

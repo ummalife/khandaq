@@ -418,14 +418,14 @@ enum QaCommandHandler {
             guard let chat = walkGroupChat(action: action, groupId: param("group_id"), toxManager: toxManager) else {
                 return
             }
-            let color = param("color") ?? ""
+            let seed = param("seed") ?? ""
             let side = Int(param("side") ?? "") ?? groupPhotoSideDefault
-            guard let picture = drawnGroupPhoto(color: color, side: side) else {
-                logFail(action, reason: "bad_color_or_side")
+            guard let picture = drawnGroupPhoto(seed: seed, side: side) else {
+                logFail(action, reason: "bad_seed_or_side")
                 return
             }
             toxManager.groups.setGroupPhoto(data: picture, in: chat) { result in
-                logDone(action, detail: "result=\(groupPhotoResultName(result)) color=\(color) side=\(side)")
+                logDone(action, detail: "result=\(groupPhotoResultName(result)) seed=\(seed) side=\(side)")
                 logGroupPhoto(chat: chat, toxManager: toxManager)
             }
 
@@ -885,42 +885,53 @@ enum QaCommandHandler {
         }
     }
 
-    /// RRGGBB in ASCII hex; nil for anything else.
-    static func groupPhotoColor(_ rgb: String) -> UIColor? {
-        guard isAsciiHex(rgb, count: 6), let value = UInt32(rgb, radix: 16) else {
-            return nil
+    /// 1 to 32 ASCII letters, digits, "-" or "_": the seed of a drawn photo.
+    static func isGroupPhotoSeed(_ seed: String) -> Bool {
+        return (1...32).contains(seed.utf8.count) && seed.utf8.allSatisfy { byte in
+            (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A)
+                || byte == 0x2D || byte == 0x5F
         }
-        return UIColor(red: CGFloat((value >> 16) & 0xFF) / 255,
-                       green: CGFloat((value >> 8) & 0xFF) / 255,
-                       blue: CGFloat(value & 0xFF) / 255,
-                       alpha: 1)
     }
 
-    /// A PNG square of the colour with a band and a disc of its inverse, so that each colour gives a picture of its own.
-    static func drawnGroupPhoto(color rgb: String, side: Int) -> Data? {
-        guard let color = groupPhotoColor(rgb), side >= 1, side <= groupPhotoSideMax else {
+    /// The figure of a seed on a square of the side: the band's width, the disc's x, its y, its radius, each from a byte
+    /// of the seed's hash (FNV-1a, the same on every run), so that two seeds draw two pictures even when their tones are
+    /// the same.
+    static func groupPhotoFigure(seed: String, side: Int) -> [Int] {
+        var hash: UInt32 = 2_166_136_261
+        for byte in seed.utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16_777_619
+        }
+        let part = { (shift: UInt32) -> Int in Int((hash >> shift) & 255) }
+        return [side / 16 + side * part(0) / 1024, side / 4 + side * part(8) / 512,
+                side / 4 + side * part(16) / 512, side / 10 + side * part(24) / 2048]
+    }
+
+    /// A PNG square of the seed's tone (the tones of the tiles, by key) with its figure, a band and a disc, in the ground
+    /// colour of the tokens: no colour of its own.
+    static func drawnGroupPhoto(seed: String, side: Int) -> Data? {
+        guard isGroupPhotoSeed(seed), side >= 1, side <= groupPhotoSideMax else {
             return nil
         }
-        var red: CGFloat = 0
-        var green: CGFloat = 0
-        var blue: CGFloat = 0
-        color.getRed(&red, green: &green, blue: &blue, alpha: nil)
-        let inverse = UIColor(red: 1 - red, green: 1 - green, blue: 1 - blue, alpha: 1)
+        let figure = groupPhotoFigure(seed: seed, side: side).map { CGFloat($0) }
+        let tone = AirTone.color(at: AirTone.index(for: seed))
+        let ground = KQColor.bg
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         let size = CGFloat(side)
         let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { context in
-            color.setFill()
+            tone.setFill()
             context.fill(CGRect(x: 0, y: 0, width: size, height: size))
-            inverse.setStroke()
-            inverse.setFill()
+            ground.setStroke()
+            ground.setFill()
             let band = UIBezierPath()
             band.move(to: CGPoint(x: 0, y: size))
             band.addLine(to: CGPoint(x: size, y: 0))
-            band.lineWidth = size / 8
+            band.lineWidth = figure[0]
             band.stroke()
-            UIBezierPath(ovalIn: CGRect(x: size * 0.3, y: size * 0.3, width: size * 0.4, height: size * 0.4)).fill()
+            UIBezierPath(ovalIn: CGRect(x: figure[1] - figure[3], y: figure[2] - figure[3],
+                                        width: 2 * figure[3], height: 2 * figure[3])).fill()
         }
         return UIImagePNGRepresentation(image)
     }

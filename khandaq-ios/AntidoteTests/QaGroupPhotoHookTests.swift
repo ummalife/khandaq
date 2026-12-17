@@ -7,21 +7,32 @@ import XCTest
 @testable import Antidote
 
 /// KHANDAQ (GRP-25): the QA hooks of a group's photo and of the roles of its members (QaCommandHandler, Debug builds)
-/// read their arguments strictly, as Android's QaGroupBroadcastReceiver does, and change only a group of a walk: each
-/// hook that changes something finds its chat through walkGroupChat before it acts.
+/// read their arguments strictly, as Android's QaGroupBroadcastReceiver does, draw a picture of its own for each seed
+/// from the tones and tokens (no colour literal, the appearance ratchet), and change only a group of a walk: each hook
+/// that changes something finds its chat through walkGroupChat before it acts.
 final class QaGroupPhotoHookTests: XCTestCase {
-    func testAColourIsSixAsciiHexDigits() throws {
-        let red = try XCTUnwrap(QaCommandHandler.groupPhotoColor("ff0000"))
-        var r: CGFloat = 0
-        var g: CGFloat = 0
-        var b: CGFloat = 0
-        red.getRed(&r, green: &g, blue: &b, alpha: nil)
-        XCTAssertEqual([r, g, b], [1, 0, 0])
-        XCTAssertNotNil(QaCommandHandler.groupPhotoColor("12Ab9f"))
-        for refused in ["", "ff000", "ff00000", "#ff000", "gg0000", "+fffff", "\u{0661}\u{0662}\u{0663}\u{0664}\u{0665}\u{0666}",
-                        "\u{FF10}\u{FF10}\u{FF10}\u{FF10}\u{FF10}\u{FF10}"] {
-            XCTAssertNil(QaCommandHandler.groupPhotoColor(refused), refused)
+    func testASeedIs1To32AsciiLettersDigitsDashesOrUnderscores() {
+        for seed in ["p1", "a-21_B", "abcdefghijklmnopqrstuvwxyz012345"] {
+            XCTAssertTrue(QaCommandHandler.isGroupPhotoSeed(seed), seed)
         }
+        for refused in ["", "abcdefghijklmnopqrstuvwxyz0123456", "p 1", "p1&x=2", "\u{0661}", "\u{00E9}", "\u{FF10}"] {
+            XCTAssertFalse(QaCommandHandler.isGroupPhotoSeed(refused), refused)
+        }
+    }
+
+    /// The walk's seeds (21 changes from each phone and those of the main walk) draw 50 figures, no two the same.
+    func testTheSeedsOfAWalkDrawFiguresNoTwoTheSameInsideTheSquare() {
+        var seeds = (1...21).flatMap { [String(format: "a%02d", $0), String(format: "i%02d", $0)] }
+        seeds += (1...8).map { "p\($0)" }
+        var seen = Set<String>()
+        for seed in seeds {
+            let figure = QaCommandHandler.groupPhotoFigure(seed: seed, side: 512)
+            XCTAssertTrue(seen.insert("\(figure)").inserted, seed)
+            XCTAssertTrue((32..<160).contains(figure[0]), seed)
+            XCTAssertTrue((128..<384).contains(figure[1]) && (128..<384).contains(figure[2]), seed)
+            XCTAssertTrue((51..<115).contains(figure[3]), seed)
+        }
+        XCTAssertEqual(seen.count, 50)
     }
 
     func testAMemberKeyIs64AsciiHexDigits() {
@@ -50,16 +61,16 @@ final class QaGroupPhotoHookTests: XCTestCase {
         }
     }
 
-    func testTheDrawnPhotoIsASquareOfItsSideAndEachColourGivesItsOwn() throws {
-        let red = try XCTUnwrap(QaCommandHandler.drawnGroupPhoto(color: "ff0000", side: 300))
-        let blue = try XCTUnwrap(QaCommandHandler.drawnGroupPhoto(color: "0000ff", side: 300))
-        let image = try XCTUnwrap(UIImage(data: red))
+    func testTheDrawnPhotoIsASquareOfItsSideAndEachSeedGivesItsOwn() throws {
+        let first = try XCTUnwrap(QaCommandHandler.drawnGroupPhoto(seed: "p1", side: 300))
+        let second = try XCTUnwrap(QaCommandHandler.drawnGroupPhoto(seed: "p2", side: 300))
+        let image = try XCTUnwrap(UIImage(data: first))
         XCTAssertEqual(image.size.width * image.scale, 300)
         XCTAssertEqual(image.size.height * image.scale, 300)
-        XCTAssertNotEqual(red, blue)
-        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(color: "ff0000", side: 0))
-        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(color: "ff0000", side: QaCommandHandler.groupPhotoSideMax + 1))
-        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(color: "red", side: 300))
+        XCTAssertNotEqual(first, second)
+        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(seed: "p1", side: 0))
+        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(seed: "p1", side: QaCommandHandler.groupPhotoSideMax + 1))
+        XCTAssertNil(QaCommandHandler.drawnGroupPhoto(seed: "p 1", side: 300))
     }
 
     func testEveryResultHasTheNameAndroidLogs() {

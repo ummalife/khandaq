@@ -52,7 +52,7 @@ public class PushRoutesTest
     private final List<Integer> answers = Collections.synchronizedList(new ArrayList<>());
     private final List<String> given = Collections.synchronizedList(new ArrayList<>());
     private final List<String> sent = Collections.synchronizedList(new ArrayList<>());
-    private final List<PushRoutes.Give> seenAtRefresh = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> seenAtRefresh = Collections.synchronizedList(new ArrayList<>());
 
     private PushRoutes.Packets keptPackets;
     private PushRoutes.Giving.Sink keptSink;
@@ -104,7 +104,9 @@ public class PushRoutesTest
                 {
                     throw new AssertionError(e);
                 }
-                seenAtRefresh.add(PushRoutes.choiceFor(FRIEND));
+                // What the friend is given while the refresh waits, and whether its address is held.
+                final String address = (PushRoutes.routeAddress() == null) ? ":no address" : "";
+                seenAtRefresh.add(PushRoutes.choiceFor(FRIEND) + address);
                 return answer("refresh");
             }
 
@@ -309,7 +311,7 @@ public class PushRoutesTest
         answers.addAll(Arrays.asList(404, 503));
         restart();
         assertEquals(Arrays.asList("new", "refresh", "new"), calls);
-        assertEquals(Arrays.asList(PushRoutes.Give.ROUTE), seenAtRefresh);
+        assertEquals(Arrays.asList("ROUTE"), seenAtRefresh);
         assertNull(PushRoutes.routeAddress());
         assertEquals(PushRoutes.Give.TOKEN, PushRoutes.choiceFor(FRIEND));
         PushRoutes.friendOnline(7, FRIEND);

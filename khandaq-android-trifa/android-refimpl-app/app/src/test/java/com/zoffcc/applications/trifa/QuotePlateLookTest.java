@@ -39,6 +39,9 @@ public class QuotePlateLookTest
         final Element stripe = PresenceInTitleTest.byId(bar, "chat_reply_accent_bar");
         assertEquals("?attr/kqAccent", stripe.getAttribute("android:background"));
         assertEquals("match_parent", stripe.getAttribute("android:layout_height"));
+        // The kit's rule of a quote, 3 (stroke-rule).
+        assertEquals("@dimen/kq_stroke_rule", stripe.getAttribute("android:layout_width"));
+        assertEquals(3f, BubbleTokens.dimension("kq_stroke_rule"), 0f);
         final Element quote = (Element) stripe.getParentNode();
         assertEquals("wrap_content", quote.getAttribute("android:layout_height"));
         assertEquals("@dimen/kq_space_12", quote.getAttribute("android:layout_marginEnd"));

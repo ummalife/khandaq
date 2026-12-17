@@ -450,7 +450,8 @@ public final class AirNewGroupActivity extends AirScreenActivity
         final AirTileView tile = new AirTileView(this);
         tile.bind(AirTileView.Kind.PERSON, candidate.name, AirModel.Tone.index(candidate.publicKey));
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+        // Redesign v2: the tile of a row, 44 (tile-row), as the kit's contact to invite.
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
         row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
 
         final LinearLayout texts = new LinearLayout(this);

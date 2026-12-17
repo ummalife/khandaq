@@ -2,11 +2,17 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.content.res.TypedArray;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 
 import java.util.ArrayList;
@@ -93,9 +99,11 @@ final class AutoDeleteWords
         }
         labels.add(context.getString(R.string.air_autodelete_other));
         final int checked = first.contains(held) ? first.indexOf(held) : first.size();
-        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
+        final String[] terms = labels.toArray(new String[0]);
+        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(context);
+        final AlertDialog dialog = builder
                 .setCustomTitle(head(context, title))
-                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (d, which) -> {
+                .setSingleChoiceItems(choiceRows(builder.getContext(), terms), checked, (d, which) -> {
                     d.dismiss();
                     if (which < first.size())
                     {
@@ -146,9 +154,10 @@ final class AutoDeleteWords
         {
             labels[i] = name(context, periods.get(i));
         }
-        final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(context)
+        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(context);
+        final AlertDialog dialog = builder
                 .setTitle(title)
-                .setSingleChoiceItems(labels, periods.indexOf(held), (d, which) -> {
+                .setSingleChoiceItems(choiceRows(builder.getContext(), labels), periods.indexOf(held), (d, which) -> {
                     d.dismiss();
                     if (periods.get(which) != held)
                     {
@@ -165,6 +174,53 @@ final class AutoDeleteWords
      * KHANDAQ (redesign v2, C03 auto): the kit's terms are rows with a hairline in the line colour between each two;
      * none over the notes that end the list.
      */
+    /**
+     * KHANDAQ (redesign v2, C03 auto): the terms of a timer as rows of settings (AirSettingRow): 48 at least
+     * (settings-row), 14 in from the sides and 10 over and under. The row is the dialog's own row of a single choice,
+     * the one its theme names (singleChoiceItemLayout, as setSingleChoiceItems with words takes it), so its radio, its
+     * words and what a tap does stay as they were.
+     */
+    static ListAdapter choiceRows(final Context themed, final CharSequence[] labels)
+    {
+        final TypedArray style = themed.obtainStyledAttributes(null, androidx.appcompat.R.styleable.AlertDialog,
+                                                               androidx.appcompat.R.attr.alertDialogStyle, 0);
+        final int layout = style.getResourceId(androidx.appcompat.R.styleable.AlertDialog_singleChoiceItemLayout,
+                                               android.R.layout.simple_list_item_single_choice);
+        style.recycle();
+        final Resources res = themed.getResources();
+        final int least = res.getDimensionPixelSize(R.dimen.kq_size_settings_row);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
+        return new ArrayAdapter<CharSequence>(themed, layout, android.R.id.text1, labels)
+        {
+            @Override
+            public boolean hasStableIds()
+            {
+                return true;
+            }
+
+            @Override
+            public long getItemId(final int position)
+            {
+                return position;
+            }
+
+            @NonNull
+            @Override
+            public View getView(final int position, @Nullable final View convertView, @NonNull final ViewGroup parent)
+            {
+                final View row = super.getView(position, convertView, parent);
+                row.setMinimumHeight(least);
+                if (row instanceof TextView)
+                {
+                    ((TextView) row).setMinHeight(least);
+                }
+                row.setPaddingRelative(side, vertical, side, vertical);
+                return row;
+            }
+        };
+    }
+
     private static void hairlines(final Context context, final AlertDialog dialog)
     {
         final ListView list = dialog.getListView();

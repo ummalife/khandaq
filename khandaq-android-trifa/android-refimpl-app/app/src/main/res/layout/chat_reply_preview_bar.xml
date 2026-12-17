@@ -36,7 +36,7 @@
 
         <View
             android:id="@+id/chat_reply_accent_bar"
-            android:layout_width="3dp"
+            android:layout_width="@dimen/kq_stroke_rule"
             android:layout_height="match_parent"
             android:layout_marginEnd="@dimen/kq_space_8"
             android:background="?attr/kqAccent" />

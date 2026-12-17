@@ -256,6 +256,10 @@ public class AirMessageMenuWiringTest
         assertTrue(row.contains("finalintside=res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);"));
         assertTrue(row.contains("finalintvertical=res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));
         assertTrue(row.contains("finalinttint=danger?R.color.kq_danger:R.color.kq_accent;"));
+        // The kit's .row: 54 at least (menu-row), not the bare target of 48.
+        assertTrue(row.contains("row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_menu_row));"));
+        assertFalse(row.contains("kq_size_target_android"));
+        assertEquals(54f, BubbleTokens.dimension("kq_size_menu_row"), 0f);
         assertTrue(row.contains("iconParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));"));
         assertTrue(bare(body(read(JAVA + "AirMessagePopup.java"), "private View hairline()"))
                            .contains("line.setBackgroundColor(AirUi.color(activity,R.color.kq_line));"));

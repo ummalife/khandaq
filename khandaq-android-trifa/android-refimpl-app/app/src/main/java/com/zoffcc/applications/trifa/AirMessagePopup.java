@@ -914,8 +914,8 @@ final class AirMessagePopup
     }
 
     /**
-     * An item: KHANDAQ (redesign v2, C03 menu) the kit's row, 14 in from the sides and 10 over and under, its icon in the
-     * action colour 12 before the words; Delete all in the danger colour.
+     * An item: KHANDAQ (redesign v2, C03 menu) the kit's row, 54 at least (menu-row, the kit's .row), 14 in from the
+     * sides and 10 over and under, its icon in the action colour 12 before the words; Delete all in the danger colour.
      */
     private View itemRow(final AirMessageMenu.Item item)
     {
@@ -928,7 +928,7 @@ final class AirMessagePopup
         final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
         row.setPaddingRelative(side, vertical, side, vertical);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_menu_row));
         row.setClickable(true);
         row.setFocusable(true);
 

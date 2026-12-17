@@ -966,7 +966,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         final String title = member.self ? getString(R.string.air_group_member_you_format, NameRules.isolate(member.name)) : member.name;
-        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyStrong, R.color.kq_ink);
+        // Redesign v2: the name of a person in a row at 500 (person-name), the kit's .km-name.
+        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_BodyMedium, R.color.kq_ink);
         nameView.setText(title);
         nameView.setMaxLines(2);
         nameView.setEllipsize(TextUtils.TruncateAt.END);

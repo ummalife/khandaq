@@ -254,6 +254,21 @@ public class AutoDeleteWiringTest
         // the notes.
         has("AutoDeleteWords.java", "list.setDivider(new ColorDrawable(AirUi.color(context, R.color.kq_line)));");
         has("AutoDeleteWords.java", "list.setFooterDividersEnabled(false);");
+        // The terms are rows of settings, 48 at least and 10 by 14 (AirSettingRow), in the dialog's own row of a single
+        // choice, in both lists.
+        final String rows = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(
+                "src/main/java/com/zoffcc/applications/trifa/AutoDeleteWords.java"), "static ListAdapter choiceRows("));
+        ChatPinsTest.assertInOrder(rows,
+                                   "androidx.appcompat.R.styleable.AlertDialog_singleChoiceItemLayout",
+                                   "res.getDimensionPixelSize(R.dimen.kq_size_settings_row);",
+                                   "res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);",
+                                   "res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);",
+                                   "row.setMinimumHeight(least);",
+                                   "row.setPaddingRelative(side,vertical,side,vertical);");
+        has("AutoDeleteWords.java",
+            ".setSingleChoiceItems(choiceRows(builder.getContext(), terms), checked, (d, which) -> {");
+        has("AutoDeleteWords.java",
+            ".setSingleChoiceItems(choiceRows(builder.getContext(), labels), periods.indexOf(held), (d, which) -> {");
         final String words = code("AutoDeleteWords.java");
         final String shown = "hairlines(context,dialog);AirUi.showDialog(context,dialog,false);";
         assertTrue(words.indexOf(shown) >= 0 && words.indexOf(shown) != words.lastIndexOf(shown));

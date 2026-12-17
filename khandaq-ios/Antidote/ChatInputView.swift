@@ -17,6 +17,16 @@ private struct Constants {
     static let MARGIN_MYHEIGHT: CGFloat = 5
 }
 
+/// KHANDAQ (redesign v2, C04): the plate of a voice note's Send in the recording bar, of the classic bar or of Air
+/// (useAirStyle). A circle's Stop leaves it for the kit's icon button (applyRecordingKind), and a voice note gets it
+/// back.
+private struct RecordingSendPlate {
+    let ground: UIColor
+    let radius: CGFloat
+    let tint: UIColor
+    let side: CGFloat
+}
+
 protocol ChatInputViewDelegate: class {
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView)
     func chatInputViewSendButtonPressed(_ view: ChatInputView)
@@ -247,8 +257,13 @@ class ChatInputView: UIView {
     fileprivate var recordingBar: UIView!
     fileprivate var recordingDot: UIView!
     fileprivate var recordingTimerLabel: UILabel!
-    fileprivate var recordingCancelButton: UIButton!
-    fileprivate var recordingSendButton: UIButton!
+    // KHANDAQ (redesign v2, C04): the kit's icon buttons while a circle records (applyRecordingKind); a voice note's
+    // Cancel and Send as before. Their sides change with them.
+    fileprivate var recordingCancelButton: VideoMessageIconButton!
+    fileprivate var recordingSendButton: VideoMessageIconButton!
+    fileprivate var recordingCancelSide: Constraint?
+    fileprivate var recordingSendSide: Constraint?
+    fileprivate var recordingSendPlate: RecordingSendPlate!
     // KHANDAQ (tester 8249): a hands-free recording can be paused and resumed, as in Telegram.
     fileprivate var recordingPauseButton: UIButton!
     fileprivate var recordingPaused = false
@@ -521,19 +536,35 @@ extension ChatInputView {
     }
 
     /// The bar of a circle: no Pause (v1 has none), Stop in place of Send, the trash for Cancel, "Slide to cancel".
+    /// KHANDAQ (redesign v2, C04; Android b0be0b1a4): a circle's Cancel and Stop are the kit's icon buttons, 44 square,
+    /// their glyphs in ink-2 on nothing (Stop the line square of Android's circle_ic_stop; it was a filled square on
+    /// the plate of Send); a voice note's Cancel and Send keep their words and their plate.
     fileprivate func applyRecordingKind() {
         if recordingIsVideo {
-            recordingSendButton.setImage(UIImage(systemName: "stop.fill"), for: .normal)
+            recordingSendButton.iconLook = true
+            recordingSendButton.setImage(VideoMessageIconButton.stopGlyph(), for: .normal)
             recordingSendButton.accessibilityLabel = String(localized: "video_message_stop")
+            recordingSendSide?.update(offset: KQSize.targetIos)
             recordingCancelButton.setTitle(nil, for: .normal)
-            recordingCancelButton.setImage(AirIcon.image("trash"), for: .normal)
-            recordingCancelButton.tintColor = KQColor.ink2
+            recordingCancelButton.setImage(AirIcon.image("trash", side: KQSize.icon), for: .normal)
+            recordingCancelButton.iconLook = true
             recordingCancelButton.accessibilityLabel = String(localized: "voice_recording_cancel")
+            recordingCancelSide?.activate()
             recordingPauseButton.isHidden = true
         }
         else {
+            recordingSendButton.iconLook = false
+            recordingSendButton.backgroundColor = recordingSendPlate.ground
+            recordingSendButton.layer.cornerRadius = recordingSendPlate.radius
+            recordingSendButton.tintColor = recordingSendPlate.tint
+            recordingSendButton.alpha = 1
             recordingSendButton.setImage(isAirStyle ? AirIcon.image("arrow-up") : UIImage(systemName: "arrow.up"), for: .normal)
             recordingSendButton.accessibilityLabel = String(localized: "voice_recording_send")
+            recordingSendSide?.update(offset: recordingSendPlate.side)
+            recordingCancelButton.iconLook = false
+            recordingCancelButton.backgroundColor = nil
+            recordingCancelButton.alpha = 1
+            recordingCancelSide?.deactivate()
             recordingCancelButton.setImage(nil, for: .normal)
             recordingCancelButton.setTitle(String(localized: "voice_recording_cancel"), for: .normal)
             recordingCancelButton.accessibilityLabel = nil
@@ -885,7 +916,7 @@ private extension ChatInputView {
         slideHintLabel.text = String(localized: "voice_recording_slide_hint")
         recordingBar.addSubview(slideHintLabel)
 
-        recordingCancelButton = UIButton(type: .system)
+        recordingCancelButton = VideoMessageIconButton(type: .system)
         recordingCancelButton.setTitle(String(localized: "voice_recording_cancel"), for: .normal)
         recordingCancelButton.setTitleColor(theme.colorForType(.LinkText), for: .normal)
         recordingCancelButton.titleLabel?.font = KQFont.font(.body)
@@ -901,11 +932,13 @@ private extension ChatInputView {
         recordingBar.addSubview(recordingPauseButton)
         updateRecordingPauseButton()
 
-        recordingSendButton = UIButton(type: .system)
-        recordingSendButton.backgroundColor = theme.colorForType(.LinkText)
-        recordingSendButton.layer.cornerRadius = 20.0
+        recordingSendButton = VideoMessageIconButton(type: .system)
+        recordingSendPlate = RecordingSendPlate(ground: theme.colorForType(.LinkText), radius: 20.0, tint: .white,
+                                                side: 40.0)
+        recordingSendButton.backgroundColor = recordingSendPlate.ground
+        recordingSendButton.layer.cornerRadius = recordingSendPlate.radius
         recordingSendButton.clipsToBounds = true
-        recordingSendButton.tintColor = .white
+        recordingSendButton.tintColor = recordingSendPlate.tint
         recordingSendButton.accessibilityLabel = String(localized: "voice_recording_send")
         if #available(iOS 13.0, *) {
             recordingSendButton.setImage(UIImage(systemName: "arrow.up"), for: .normal)
@@ -977,13 +1010,15 @@ private extension ChatInputView {
         recordingSendButton.snp.makeConstraints {
             $0.trailing.equalTo(recordingBar).offset(-Constants.Offset)
             $0.centerY.equalTo(recordingBar)
-            $0.width.height.equalTo(40.0)
+            recordingSendSide = $0.width.height.equalTo(recordingSendPlate.side).constraint
         }
 
         recordingCancelButton.snp.makeConstraints {
             $0.trailing.equalTo(recordingSendButton.snp.leading).offset(-12.0)
             $0.centerY.equalTo(recordingBar)
+            recordingCancelSide = $0.width.height.equalTo(KQSize.targetIos).constraint
         }
+        recordingCancelSide?.deactivate()
 
         recordingPauseButton.snp.makeConstraints {
             $0.trailing.equalTo(recordingCancelButton.snp.leading).offset(-8.0)
@@ -1297,9 +1332,11 @@ extension ChatInputView {
         recordingCancelButton.setTitleColor(KQColor.ink2, for: .normal)
         recordingCancelButton.titleLabel?.font = KQFont.font(.label)
         recordingPauseButton.tintColor = KQColor.ink2
-        recordingSendButton.backgroundColor = KQColor.ink
-        recordingSendButton.layer.cornerRadius = KQRadius.control
-        recordingSendButton.tintColor = KQColor.onInk
+        recordingSendPlate = RecordingSendPlate(ground: KQColor.ink, radius: KQRadius.control, tint: KQColor.onInk,
+                                                side: KQSize.targetIos)
+        recordingSendButton.backgroundColor = recordingSendPlate.ground
+        recordingSendButton.layer.cornerRadius = recordingSendPlate.radius
+        recordingSendButton.tintColor = recordingSendPlate.tint
         recordingSendButton.setTitle(nil, for: .normal)
         recordingSendButton.setImage(AirIcon.image("arrow-up"), for: .normal)
 
@@ -1349,7 +1386,7 @@ extension ChatInputView {
         recordingSendButton.snp.remakeConstraints {
             $0.trailing.equalTo(recordingBar).offset(-KQSpace.x4 + KQStroke.hairline)
             $0.centerY.equalTo(recordingBar)
-            $0.width.height.equalTo(KQSize.targetIos)
+            recordingSendSide = $0.width.height.equalTo(recordingSendPlate.side).constraint
         }
         layoutAirText()
 

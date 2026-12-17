@@ -5,6 +5,24 @@
 import XCTest
 @testable import Antidote
 
+private func defaultTheme() throws -> Theme {
+    let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
+    return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
+}
+
+/// The first view under `root`, itself included, with the accessibility identifier.
+private func find(_ identifier: String, in root: UIView) -> UIView? {
+    if root.accessibilityIdentifier == identifier {
+        return root
+    }
+    for subview in root.subviews {
+        if let found = find(identifier, in: subview) {
+            return found
+        }
+    }
+    return nil
+}
+
 private func allViews<T: UIView>(_ type: T.Type, in view: UIView) -> [T] {
     var found: [T] = []
     for subview in view.subviews {
@@ -50,11 +68,22 @@ private func shoot(_ view: UIView, named name: String) {
     view.overrideUserInterfaceStyle = .unspecified
 }
 
-/// KHANDAQ (redesign v2, C04; Android b0be0b1a4, ComposerPartsKitTest): parts of the composer with no mockup of
-/// their own take the kit's roles. The members "@" offers in a group are the kit's member rows (.km-person): the
-/// row's 10 by 14, a tile of 44, the name in personName, the handle in ink-2, the selected ground while pressed, a
-/// hairline between two rows.
+/// KHANDAQ (redesign v2, C04; Android b0be0b1a4, ComposerPartsKitTest): two parts of the composer with no mockup of
+/// their own take the kit's roles. The members "@" offers in a group are the kit's member rows (.km-person): the row's
+/// 10 by 14, a tile of 44, the name in personName, the handle in ink-2, the selected ground while pressed, a hairline
+/// between two rows. The buttons of a circle's recording are the kit's icon buttons: a circle's Cancel and Stop in the
+/// bar, its glyph in ink-2 on nothing, the selected ground and the ink while pressed, 40 percent while it waits;
+/// Switch camera and Delete over the dimmed conversation white, the media control's ground while pressed; a voice
+/// note's Send and the circle's Send keep their plates.
 final class ComposerPartsKitTests: XCTestCase {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
     func testTheMembersTheAtOffersAreTheKitsMemberRows() throws {
         let members = ["Bilal", "Chen", "Dana"].enumerated().map { index, name in
             AirGroupMember(peerId: UInt32(index + 1), name: name, publicKey: String(repeating: "A\(index)", count: 32),
@@ -103,5 +132,102 @@ final class ComposerPartsKitTests: XCTestCase {
             XCTAssertTrue(same(row.backgroundColor, KQColor.selected), "\(name): the row's press")
             row.isHighlighted = false
         }
+    }
+
+    func testACirclesCancelAndStopAreTheKitsIconButtons() throws {
+        let input = try composer()
+        input.beginLockedRecording(video: true)
+        input.layoutIfNeeded()
+        shoot(input, named: "circle-bar")
+
+        let cancel = try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? VideoMessageIconButton)
+        let stop = try XCTUnwrap(find("air.chat.recording.send", in: input) as? VideoMessageIconButton)
+        XCTAssertEqual(stop.accessibilityLabel, String(localized: "video_message_stop"))
+        XCTAssertEqual(cancel.accessibilityLabel, String(localized: "voice_recording_cancel"))
+        for (word, button) in [("cancel", cancel), ("stop", stop)] {
+            XCTAssertFalse(button.isHidden, word)
+            XCTAssertTrue(button.iconLook, word)
+            XCTAssertNotNil(button.image(for: .normal), "\(word): a glyph")
+            XCTAssertNil(button.title(for: .normal), "\(word): no words")
+            XCTAssertEqual(button.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), word)
+            XCTAssertEqual(button.layer.cornerRadius, KQRadius.control, word)
+            XCTAssertTrue(same(button.backgroundColor, .clear), "\(word): nothing under it at rest")
+            XCTAssertTrue(same(button.tintColor, KQColor.ink2), "\(word): ink-2 at rest")
+
+            button.isHighlighted = true
+            XCTAssertTrue(same(button.backgroundColor, KQColor.selected), "\(word): the selected ground while pressed")
+            XCTAssertTrue(same(button.tintColor, KQColor.ink), "\(word): the ink while pressed")
+            button.isHighlighted = false
+            button.isEnabled = false
+            XCTAssertEqual(button.alpha, 0.4, accuracy: 0.001, "\(word): 40 percent while it waits")
+            button.isEnabled = true
+            XCTAssertEqual(button.alpha, 1, accuracy: 0.001, word)
+        }
+
+        // A voice note after it: its Cancel says its word and its Send has the plate of the field again.
+        cancel.sendActions(for: .touchUpInside)
+        input.beginLockedRecording(video: false)
+        input.layoutIfNeeded()
+        XCTAssertFalse(stop.iconLook)
+        XCTAssertTrue(same(stop.backgroundColor, KQColor.ink), "a voice note's Send keeps its plate")
+        XCTAssertTrue(same(stop.tintColor, KQColor.onInk))
+        XCTAssertEqual(stop.layer.cornerRadius, KQRadius.control)
+        XCTAssertEqual(stop.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(stop.accessibilityLabel, String(localized: "voice_recording_send"))
+        XCTAssertFalse(cancel.iconLook)
+        XCTAssertEqual(cancel.title(for: .normal), String(localized: "voice_recording_cancel"))
+        XCTAssertNil(cancel.image(for: .normal))
+        XCTAssertNil(cancel.backgroundColor)
+        cancel.sendActions(for: .touchUpInside)
+    }
+
+    func testTheCirclesOwnButtonsAreTheKitsIconButtonsOverMedia() throws {
+        let live = VideoMessageRecordingView(source: CALayer())
+        live.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        live.layoutIfNeeded()
+        let preview = VideoMessagePreviewView(path: "/nonexistent/circle.mp4")
+        preview.frame = live.frame
+        preview.layoutIfNeeded()
+        shoot(live, named: "circle-live")
+        shoot(preview, named: "circle-preview")
+
+        for (word, button) in [("switch camera", live.switchButton), ("delete", preview.deleteButton)] {
+            XCTAssertTrue(button.iconLook, word)
+            XCTAssertTrue(button.onMedia, word)
+            XCTAssertNotNil(button.image(for: .normal), "\(word): a glyph")
+            XCTAssertEqual(button.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), word)
+            XCTAssertEqual(button.layer.cornerRadius, KQRadius.control, word)
+            XCTAssertTrue(same(button.backgroundColor, .clear), "\(word): nothing under it at rest")
+            XCTAssertTrue(same(button.tintColor, KQColor.fixedWhite), "\(word): white over the dimmed conversation")
+            button.isHighlighted = true
+            XCTAssertTrue(same(button.backgroundColor, KQColor.mediaControl),
+                          "\(word): the media control while pressed")
+            XCTAssertTrue(same(button.tintColor, KQColor.fixedWhite), word)
+            button.isHighlighted = false
+        }
+        XCTAssertTrue(same(preview.sendButton.backgroundColor, KQColor.accent), "the circle's Send keeps its plate")
+        XCTAssertEqual(preview.sendButton.layer.cornerRadius, KQSize.targetIos / 2)
+
+        let glyph = VideoMessageIconButton.stopGlyph()
+        XCTAssertEqual(glyph.size, CGSize(width: KQSize.icon, height: KQSize.icon))
+        XCTAssertEqual(glyph.renderingMode, .alwaysTemplate)
+    }
+
+    /// The field of a conversation in Air, alone in a window.
+    private func composer() throws -> ChatInputView {
+        let input = ChatInputView(theme: try defaultTheme())
+        input.useAirStyle()
+        input.voiceButtonEnabled = true
+        let screen = UIViewController()
+        screen.view.backgroundColor = .white
+        screen.view.addSubview(input)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = screen
+        window.isHidden = false
+        self.window = window
+        screen.view.layoutIfNeeded()
+        input.frame = CGRect(x: 0, y: screen.view.bounds.height - 64, width: screen.view.bounds.width, height: 64)
+        input.layoutIfNeeded()
+        return input
     }
 }

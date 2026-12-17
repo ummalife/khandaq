@@ -113,8 +113,56 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(frame("air.you.qr", in: view).width, KQSize.qrCompact, accuracy: 0.5)
         // The status bar and the navigation bar of a 390 x 844 phone take 47 + 44 points.
         XCTAssertLessThanOrEqual(card.maxY, 844 - 47 - 44)
-        XCTAssertEqual(tiles(of: controller).columns, 4)
+        // KHANDAQ (redesign v2, C10): two a row on a phone, as the kit draws them.
+        XCTAssertEqual(tiles(of: controller).columns, 2)
         XCTAssertEqual(controller.qrCard.shown, .beside)
+    }
+
+    /// KHANDAQ (redesign v2, C10 `profile`): the kit's page: the camera badge on the photo opens its menu, the state
+    /// in words with no dot on the photo, the status a plain line, the actions two a row with Share profile filled,
+    /// Details with Password and PIN in one card, Log out and Delete as rows of the last card.
+    func testMyProfileIsDrawnAsTheKitsPage() throws {
+        let controller = makeController()
+        try host(controller, size: CGSize(width: 390, height: 1500), style: .light, inScene: true)
+        let view: UIView = controller.view
+
+        let badge = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.photo.badge") as? UIControl)
+        let photo = frame("air.you.photo", in: view)
+        let badgeFrame = badge.convert(badge.bounds, to: view)
+        XCTAssertTrue(photo.contains(CGPoint(x: badgeFrame.midX, y: badgeFrame.midY)))
+        XCTAssertFalse(badge.isAccessibilityElement)
+        let hit = view.hitTest(CGPoint(x: badgeFrame.maxX - 2, y: badgeFrame.maxY - 2), with: nil)
+        XCTAssertTrue(hit === badge, "the badge's corner out of the photo takes no taps")
+        badge.sendActions(for: .touchUpInside)
+        XCTAssertTrue(controller.presentedViewController is UIAlertController)
+        dismissPresented(by: controller)
+        XCTAssertNotNil(controller.photoButton.network)
+
+        let statusCard = try XCTUnwrap(view.firstSubview(withAccessibilityIdentifier: "air.you.statusCard"))
+        XCTAssertEqual(statusCard.backgroundColor, UIColor.clear)
+        XCTAssertEqual(controller.presence.backgroundColor, UIColor.clear)
+
+        XCTAssertEqual(frame("air.you.share", in: view).minY, frame("air.you.copyLink", in: view).minY, accuracy: 0.5)
+        XCTAssertEqual(frame("air.you.copy", in: view).minY, frame("air.you.resetLink", in: view).minY, accuracy: 0.5)
+        XCTAssertGreaterThan(frame("air.you.copy", in: view).minY, frame("air.you.share", in: view).maxY)
+        XCTAssertEqual(controller.shareTile.backgroundColor, KQColor.accent)
+        XCTAssertEqual(controller.copyTile.backgroundColor, KQColor.surface)
+
+        func card(of identifier: String) -> UIView? {
+            var found = view.firstSubview(withAccessibilityIdentifier: identifier)
+            while let next = found, next.layer.cornerRadius == 0 || next.backgroundColor == nil || next.backgroundColor == UIColor.clear {
+                found = next.superview
+            }
+            return found
+        }
+        XCTAssertNotNil(card(of: "air.you.details"))
+        XCTAssertTrue(card(of: "air.you.details") === card(of: "air.you.security"))
+        XCTAssertTrue(card(of: "air.you.logout") === card(of: "air.you.delete"))
+        XCTAssertFalse(card(of: "air.you.details") === card(of: "air.you.logout"))
+        XCTAssertTrue(view.firstSubview(withAccessibilityIdentifier: "air.you.delete") is AirSettingRow)
+        XCTAssertGreaterThan(frame("air.you.delete", in: view).minY, frame("air.you.logout", in: view).maxY - 0.5)
+        window?.isHidden = true
+        window = nil
     }
 
     /// KHANDAQ (task 19C, CNT-11): Status, under the status card and above the actions, says Online, Away or Busy and

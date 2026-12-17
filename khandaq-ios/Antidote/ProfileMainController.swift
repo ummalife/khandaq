@@ -87,8 +87,10 @@ class ProfileMainController: AirScrollController {
     fileprivate weak var submanagerUser: OCTSubmanagerUser!
     fileprivate let theme: Theme
 
-    let photoButton = AirYouPhotoButton(side: KQSize.avatarLarge, cornerRadius: KQRadius.sheet,
+    // KHANDAQ (redesign v2, C10): the kit's face corners, and the camera badge on its corner.
+    let photoButton = AirYouPhotoButton(side: KQSize.avatarLarge, cornerRadius: KQSize.avatarLarge * KQRatio.avatarCorner,
                                         initialsFont: KQFont.font(.display))
+    fileprivate let cameraBadge = AirPhotoBadge()
     // KHANDAQ (task 20): the name wraps, as the status does, so a long name at a large size is never cut.
     let nameArea = AirYouTextArea(placeholder: String(localized: "air_you_name_placeholder"),
                                   maxBytes: Int(kOCTToxMaxNameLength), role: .display, centered: true)
@@ -101,13 +103,14 @@ class ProfileMainController: AirScrollController {
     fileprivate var refusedName: String?
     let presence = AirYouPresencePill()
     // KHANDAQ (tester 8254): the status wraps onto as many lines as it takes instead of running off the field.
+    // KHANDAQ (redesign v2, C10): a plain line in the middle under the state, the glyph right after it.
     let statusArea = AirYouTextArea(placeholder: String(localized: "air_you_status_placeholder"),
-                                    maxBytes: Int(kOCTToxMaxStatusMessageLength))
+                                    maxBytes: Int(kOCTToxMaxStatusMessageLength), centered: true)
     fileprivate lazy var statusCard = AirYouStatusCard(field: statusArea,
                                                        glyph: AirYouGlyphButton(icon: "edit", label: String(localized: "air_you_edit_status")))
     /// KHANDAQ (task 19C, CNT-11): Status, Online, Away or Busy, under the status card; it opens the three.
     let ownStatusRow = AirNotifyRow(inset: KQSpace.x16, compact: true)
-    let shareTile = AirYouTile(icon: "share", title: String(localized: "air_you_share"), danger: false)
+    let shareTile = AirYouTile(icon: "share", title: String(localized: "air_you_share"), danger: false, filled: true)
     let copyLinkTile = AirYouTile(icon: "link", title: String(localized: "air_you_copy_link"), danger: false)
     let copyTile = AirYouTile(icon: "copy", title: String(localized: "air_you_copy"), danger: false)
     // KHANDAQ (task 20, F1): Reset link keeps its name and its question; its glyph is in the danger colours.
@@ -192,7 +195,12 @@ private extension ProfileMainController {
         navigationItem.rightBarButtonItem = more
 
         // 1. Who you are: the photo with the state of your node, the name, the state in words.
+        // KHANDAQ (redesign v2, C10): the camera badge on the photo opens the same menu; the state is said in words
+        // under the name, so the photo carries no dot of it.
         photoButton.addTarget(self, action: #selector(photoTapped), for: .touchUpInside)
+        photoButton.showsStateDot = false
+        cameraBadge.accessibilityIdentifier = "air.you.photo.badge"
+        cameraBadge.addTarget(self, action: #selector(photoTapped), for: .touchUpInside)
         nameArea.textView.accessibilityIdentifier = "air.you.name"
         nameArea.textView.accessibilityLabel = String(localized: "air_you_name")
         nameArea.textView.returnKeyType = .done
@@ -210,10 +218,12 @@ private extension ProfileMainController {
         // Hidden while it says nothing, so the screen keeps its layout (the stack gives a hidden view no spacing).
         nameNote.isHidden = true
         presence.addTarget(self, action: #selector(openNetwork), for: .touchUpInside)
-        let who = AirKit.column([AirYouCentered(photoButton), nameRow, nameNote, AirYouCentered(presence)], spacing: KQSpace.x12)
-        who.setCustomSpacing(KQSpace.x16, after: who.arrangedSubviews[0])
+        let who = AirKit.column([AirYouPhotoRow(photo: photoButton, badge: cameraBadge), nameRow, nameNote,
+                                 AirYouCentered(presence), statusCard], spacing: KQSpace.x4)
+        who.setCustomSpacing(KQSpace.x12, after: who.arrangedSubviews[0])
 
         // 2. The status on a card of its own, after an opening quote.
+        // KHANDAQ (redesign v2, C10): a plain line in the middle with its glyph, under the state.
         statusArea.textView.accessibilityIdentifier = "air.you.status"
         statusArea.textView.accessibilityLabel = String(localized: "air_you_status")
         statusArea.textView.returnKeyType = .done
@@ -227,7 +237,6 @@ private extension ProfileMainController {
         // type sizes still leave items 1 to 5 in the first screen of a 390 x 844 phone.
         identity.spacing = KQSpacing.between
         identity.addArrangedSubview(who)
-        identity.addArrangedSubview(statusCard)
         // KHANDAQ (task 19C, CNT-11): your status for your contacts, one row on its plate under the status card.
         ownStatusRow.titleLabel.text = String(localized: "air_you_own_status")
         ownStatusRow.accessibilityLabel = ownStatusRow.titleLabel.text
@@ -265,28 +274,30 @@ private extension ProfileMainController {
         // 5. Details: the ID in its parts, closed; then the protection of the profile.
         details.addTarget(self, action: #selector(detailsTapped), for: .touchUpInside)
         idParts.isHidden = true
-        let security = AirSettingRow(title: String(localized: "air_you_security"))
+        let security = AirSettingRow(title: String(localized: "air_you_security"), icon: "key-round")
         security.accessibilityIdentifier = "air.you.security"
         security.addTarget(self, action: #selector(securityTapped), for: .touchUpInside)
         // KHANDAQ (task 18, I9, S2; DESIGN-spaces.md 3.1, 5.1, 13.3): the second space has no password, Log out or Delete
         // profile here (OpenSpace.offersProfileActions): its profile secret is random and kept only under its key, its
         // lock leaves it, and Delete this space on its Lock page erases it.
         let ownProfile = OpenSpace.offersProfileActions
-        addSection(nil, views: [details, idParts], rows: ownProfile ? [security] : [])
+        // KHANDAQ (redesign v2, C10): Details and Password and PIN as rows of one card with their glyphs; the parts of
+        // the ID open between them.
+        addSection(nil, rows: ownProfile ? [details, idParts, security] : [details, idParts])
 
         // 6. Log out, with what it means said before it is pressed.
+        // 7. Deleting the profile, set apart at the very bottom.
+        // KHANDAQ (redesign v2, C10): both as rows of the last card, as the kit draws them (Delete in the danger colour,
+        // and asked first as before); what Log out means stays said, as the card's footnote.
         if ownProfile {
-            let logout = AirButton(style: .normal, title: String(localized: "air_you_logout"))
+            let logout = AirSettingRow(title: String(localized: "air_you_logout"), icon: "log-out")
             logout.accessibilityIdentifier = "air.you.logout"
             logout.addTarget(self, action: #selector(logoutTapped), for: .touchUpInside)
-            let logoutSection = addSection(nil, views: [logout, logoutNote])
-
-            // 7. Deleting the profile, set apart at the very bottom.
-            let delete = AirButton(style: .danger, title: String(localized: "air_you_delete"))
+            let delete = AirSettingRow(title: String(localized: "air_you_delete"), danger: true, icon: "trash-2")
             delete.accessibilityIdentifier = "air.you.delete"
             delete.addTarget(self, action: #selector(deleteTapped), for: .touchUpInside)
-            column.setCustomSpacing(KQSpace.x48, after: logoutSection)
-            addSection(nil, views: [delete])
+            let leaving = addSection(nil, rows: [logout, delete])
+            leaving.addArrangedSubview(logoutNote)
         }
 
         arrange(wide: false)
@@ -299,6 +310,7 @@ private extension ProfileMainController {
             return
         }
         self.wide = wide
+        tiles.mostColumns = wide ? 4 : 2
         for view in head.arrangedSubviews {
             head.removeArrangedSubview(view)
             view.removeFromSuperview()
@@ -1222,6 +1234,12 @@ final class AirYouPhotoButton: UIControl {
     private let tile: AirTileView
     private let stateDot = UIView()
     private(set) var network: AirNetworkState?
+    /// KHANDAQ (redesign v2, C10): off where the state is said in words beside the photo; the state is still kept.
+    var showsStateDot = true {
+        didSet {
+            stateDot.isHidden = !showsStateDot || network == nil
+        }
+    }
 
     init(side: CGFloat = AirYouPhotoButton.side, cornerRadius: CGFloat = KQRadius.control,
          initialsFont: UIFont = KQFont.font(.caption, weight: 600)) {
@@ -1272,9 +1290,36 @@ final class AirYouPhotoButton: UIControl {
     /// The dot of the state of your node (D6), in the colour of the "you" block.
     func setState(_ state: AirNetworkState) {
         network = state
-        stateDot.isHidden = false
+        stateDot.isHidden = !showsStateDot
         stateDot.backgroundColor = AirYouPresencePill.dotColor(state)
         stateDot.layer.borderColor = airCGColor(KQColor.bg)
+    }
+}
+
+/// KHANDAQ (redesign v2, C10): the photo in the middle with the camera badge on its bottom trailing corner, reaching a
+/// little out of it as the kit draws it; the badge takes its taps there too.
+final class AirYouPhotoRow: UIView {
+    init(photo: UIView, badge: UIView) {
+        super.init(frame: .zero)
+        addSubview(photo)
+        addSubview(badge)
+        photo.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+        }
+        badge.snp.makeConstraints {
+            $0.centerX.equalTo(photo.snp.trailing).offset(-KQSpace.x12)
+            $0.centerY.equalTo(photo.snp.bottom).offset(-KQSpace.x12)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        return super.point(inside: point, with: event)
+            || subviews.contains { !$0.isHidden && $0.isUserInteractionEnabled && $0.frame.contains(point) }
     }
 }
 
@@ -1532,7 +1577,9 @@ final class AirYouPresencePill: UIControl {
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = KQColor.sunken
+        // KHANDAQ (redesign v2, C10): the kit's line of the state (.id-online): no plate, the words of online in the
+        // colour of its dot.
+        backgroundColor = UIColor.clear
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityHint = String(localized: "air_net_hint")
@@ -1584,6 +1631,7 @@ final class AirYouPresencePill: UIControl {
         network = state
         words.text = AirYouPresencePill.words(state)
         dot.backgroundColor = AirYouPresencePill.dotColor(state)
+        words.textColor = state == .direct || state == .relay ? KQColor.live : KQColor.ink2
         accessibilityLabel = words.text
     }
 
@@ -1637,47 +1685,31 @@ final class AirYouPresencePill: UIControl {
 
 /// The status on a card: an opening quote, the status, the edit glyph. A tap anywhere on the card but the field
 /// puts the caret in the field.
+///
+/// KHANDAQ (redesign v2, C10): the kit's status line (.id-edit.sub): no card and no quote, the words in the middle in the
+/// second ink with the glyph right after them, as the name has it; the whole line still puts the caret in the field.
 final class AirYouStatusCard: UIControl {
     let field: AirYouTextArea
     let glyph: AirYouGlyphButton
-    private let quote = AirKit.label(.display, color: KQColor.ink3)
+    private let row: AirYouHugRow
 
     init(field: AirYouTextArea, glyph: AirYouGlyphButton) {
         self.field = field
         self.glyph = glyph
+        row = AirYouHugRow(field: field, glyph: glyph)
         super.init(frame: .zero)
-        backgroundColor = KQColor.surface
-        layer.cornerRadius = KQRadius.card
+        backgroundColor = UIColor.clear
         accessibilityIdentifier = "air.you.statusCard"
         glyph.accessibilityIdentifier = "air.you.editStatus"
-        quote.isAccessibilityElement = false
-        quote.setContentHuggingPriority(.required, for: .horizontal)
-        addSubview(quote)
-        addSubview(field)
-        addSubview(glyph)
-        quote.snp.makeConstraints {
-            $0.leading.equalToSuperview().inset(KQSpace.x16)
-            $0.top.equalToSuperview().inset(KQSpace.x8)
-        }
-        field.snp.makeConstraints {
-            $0.leading.equalTo(quote.snp.trailing).offset(KQSpace.x4)
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x8)
-        }
-        glyph.snp.makeConstraints {
-            $0.leading.equalTo(field.snp.trailing)
-            $0.trailing.equalToSuperview().inset(KQSpace.x4)
-            $0.top.equalTo(field)
+        field.textView.textColor = KQColor.ink2
+        addSubview(row)
+        row.snp.makeConstraints {
+            $0.edges.equalToSuperview()
         }
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        // The quote opens the line in its direction.
-        quote.text = effectiveUserInterfaceLayoutDirection == .rightToLeft ? "\u{201D}" : "\u{201C}"
-        super.layoutSubviews()
     }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -1695,12 +1727,16 @@ final class AirYouStatusCard: UIControl {
 /// An action of your link: a round glyph over its label, at most two lines, or the glyph at the start and the
 /// label beside it when the tiles stand one a row. One a row with a word too wide to stand beside the glyph (the
 /// largest text sizes on the narrowest phone), the glyph stays over the label and the label takes the whole width.
+///
+/// KHANDAQ (redesign v2, C10): the kit's action (.id-act): the glyph in the action colour without its disc (the danger
+/// colour for Reset link), the label at the weight of a button; Share profile filled in the action colour.
 final class AirYouTile: UIControl {
     let title: String
     private let danger: Bool
+    private let filled: Bool
     private let circle = UIView()
     private let glyph = UIImageView()
-    let label = AirKit.label(.caption, color: KQColor.ink, lines: AirYouTiles.lines)
+    let label = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: AirYouTiles.lines)
     private var upright: [Constraint] = []
     private var beside: [Constraint] = []
 
@@ -1723,26 +1759,29 @@ final class AirYouTile: UIControl {
         }
     }
 
-    init(icon: String, title: String, danger: Bool) {
+    init(icon: String, title: String, danger: Bool, filled: Bool = false) {
         self.title = title
         self.danger = danger
+        self.filled = filled
         super.init(frame: .zero)
         backgroundColor = KQColor.surface
         layer.cornerRadius = KQRadius.card
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityLabel = title
-        circle.layer.cornerRadius = KQSize.tilePhone / 2
         circle.isUserInteractionEnabled = false
         glyph.image = AirIcon.image(icon)
         glyph.contentMode = .scaleAspectFit
         circle.addSubview(glyph)
         label.text = title
         label.isUserInteractionEnabled = false
+        // The kit's size and weight of a button grow no further than the fourth accessibility size, where the old
+        // caption ended: the longest Russian word of a tile stays whole on the narrowest phone.
+        label.maximumContentSizeCategory = .accessibilityExtraLarge
         addSubview(circle)
         addSubview(label)
         circle.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.icon)
         }
         glyph.snp.makeConstraints {
             $0.center.equalToSuperview()
@@ -1756,7 +1795,7 @@ final class AirYouTile: UIControl {
             beside.append($0.top.greaterThanOrEqualToSuperview().inset(KQSpace.x12).constraint)
         }
         label.snp.prepareConstraints {
-            upright.append($0.top.equalTo(circle.snp.bottom).offset(KQSpace.x8).constraint)
+            upright.append($0.top.equalTo(circle.snp.bottom).offset(KQSpace.x6).constraint)
             upright.append($0.leading.trailing.equalToSuperview().inset(KQSpace.x8).constraint)
             upright.append($0.bottom.lessThanOrEqualToSuperview().inset(KQSpace.x12).constraint)
             beside.append($0.leading.equalTo(circle.snp.trailing).offset(KQSpace.x12).constraint)
@@ -1792,7 +1831,7 @@ final class AirYouTile: UIControl {
 
     /// Whether every word of the label stands beside the glyph in a tile `width` wide.
     func wordsStandBeside(_ width: CGFloat) -> Bool {
-        return AirYouTiles.labelFits(title, font: label.font, width: width - 3 * KQSpace.x12 - KQSize.tilePhone,
+        return AirYouTiles.labelFits(title, font: label.font, width: width - 3 * KQSpace.x12 - KQSize.icon,
                                      lines: Int.max)
     }
 
@@ -1804,8 +1843,14 @@ final class AirYouTile: UIControl {
     }
 
     private func tint() {
-        circle.backgroundColor = danger ? KQColor.dangerSoft : KQColor.sunken
-        glyph.tintColor = !isEnabled ? KQColor.ink3 : danger ? KQColor.danger : KQColor.ink
+        if filled && isEnabled {
+            backgroundColor = KQColor.accent
+            glyph.tintColor = KQColor.onAccent
+            label.textColor = KQColor.onAccent
+            return
+        }
+        backgroundColor = KQColor.surface
+        glyph.tintColor = !isEnabled ? KQColor.ink3 : danger ? KQColor.danger : KQColor.accent
         label.textColor = isEnabled ? KQColor.ink : KQColor.ink3
     }
 }
@@ -1819,6 +1864,14 @@ final class AirYouTiles: UIView {
     let tiles: [AirYouTile]
     private let rows = UIStackView()
     private(set) var columns = 0
+    /// KHANDAQ (redesign v2, C10): two a row at most on a phone, as the kit draws them; four where the page is wide.
+    var mostColumns = 2 {
+        didSet {
+            if mostColumns != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
 
     init(tiles: [AirYouTile]) {
         self.tiles = tiles
@@ -1829,7 +1882,7 @@ final class AirYouTiles: UIView {
         rows.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
-        arrange(columns: 4)
+        arrange(columns: mostColumns)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1837,7 +1890,7 @@ final class AirYouTiles: UIView {
     }
 
     override func layoutSubviews() {
-        let count = AirYouTiles.columns(width: bounds.width, gap: KQSpace.x8) { width in
+        let count = AirYouTiles.columns(width: bounds.width, gap: KQSpace.x8, most: mostColumns) { width in
             self.tiles.allSatisfy { $0.fits(width) }
         }
         if bounds.width > 0 && count != columns {
@@ -1879,9 +1932,9 @@ final class AirYouTiles: UIView {
     }
 
     /// The columns of the tiles in `width`: four when `fits` says every label stands in the width of a tile of
-    /// four, else two, else one.
-    static func columns(width: CGFloat, gap: CGFloat, fits: (CGFloat) -> Bool) -> Int {
-        for columns in [4, 2] {
+    /// four, else two, else one; no more than `most`.
+    static func columns(width: CGFloat, gap: CGFloat, most: Int = 4, fits: (CGFloat) -> Bool) -> Int {
+        for columns in [4, 2] where columns <= most {
             let tile = (width - CGFloat(columns - 1) * gap) / CGFloat(columns)
             if fits(tile) {
                 return columns
@@ -2068,8 +2121,11 @@ final class AirYouQrCard: UIControl {
 }
 
 /// Details: a row that opens and closes the parts of your ID, its chevron turning.
+///
+/// KHANDAQ (redesign v2, C10): a row of the card it shares with Password and PIN (.id-row): the ID card's glyph, the
+/// title in ink, the chevron at the trailing end.
 final class AirYouDisclosure: UIControl {
-    private let titleLabel = AirKit.label(.label, color: KQColor.ink2, lines: 0)
+    private let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private(set) var isOpen = false
 
@@ -2080,22 +2136,32 @@ final class AirYouDisclosure: UIControl {
         accessibilityLabel = title
         accessibilityIdentifier = "air.you.details"
         titleLabel.text = title
-        chevron.tintColor = KQColor.ink3
-        let row = UIStackView(arrangedSubviews: [titleLabel, chevron])
+        chevron.tintColor = KQColor.ink2
+        let glyph = UIImageView(image: AirIcon.image("id-card"))
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        let row = UIStackView(arrangedSubviews: [glyph, titleLabel, chevron])
         row.axis = .horizontal
         row.alignment = .center
-        row.spacing = KQSpace.x4
+        row.spacing = KQSpace.x8
         row.isUserInteractionEnabled = false
         addSubview(row)
+        glyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
+        }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
+        for view in [glyph, chevron] {
+            view.setContentHuggingPriority(.required, for: .horizontal)
+            view.setContentCompressionResistancePriority(.required, for: .horizontal)
+        }
         row.snp.makeConstraints {
-            $0.leading.top.bottom.equalToSuperview()
-            $0.trailing.lessThanOrEqualToSuperview()
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos + KQSpace.x8)
         }
     }
 

@@ -119,6 +119,15 @@ class AirSettingsTests: XCTestCase {
         let restore = try XCTUnwrap(network.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                         .first { $0.accessibilityIdentifier == "settings.restore" })
         XCTAssertEqual(restore.titleLabel.text, String(localized: "air_settings_restore_network"))
+        // KHANDAQ (redesign v2, C11 `networkPrefs`): the header says the state in the words Connection shows, above it.
+        let state = try XCTUnwrap(network.view.allSubviews.first { $0.accessibilityIdentifier == "settings.network.state" } as? UILabel)
+        XCTAssertEqual(state.text, AirNetworkReport(state: AirSelfNetwork.state).title)
+        XCTAssertEqual(state.text, network.connectionRow.valueLabel.text)
+        XCTAssertNotNil(network.connectionRow.iconView)
+        network.view.frame = CGRect(x: 0, y: 0, width: 390, height: 1400)
+        network.view.layoutIfNeeded()
+        XCTAssertLessThan(state.convert(state.bounds, to: network.view).maxY,
+                          network.connectionRow.convert(network.connectionRow.bounds, to: network.view).minY)
         assertTranslated(["air_settings_chats", "air_settings_data_storage", "air_settings_help",
                           "air_settings_restore_network", "air_settings_calls", "air_settings_sounds"])
     }

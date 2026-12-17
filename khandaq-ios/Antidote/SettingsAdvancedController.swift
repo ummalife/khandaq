@@ -43,7 +43,11 @@ class SettingsAdvancedController: AirScrollController {
     private(set) lazy var restoreRow = AirSettingRow(title: String(localized: "air_settings_restore_network"), opens: false,
                                                       danger: true)
     /// KHANDAQ (X-2): the state of our own node, opening the screen of the network (AirNetworkController).
-    private(set) lazy var connectionRow = AirSettingRow(title: String(localized: "air_settings_connection"))
+    private(set) lazy var connectionRow = AirSettingRow(title: String(localized: "air_settings_connection"), icon: "network")
+    /// KHANDAQ (redesign v2, C11 `networkPrefs`): the kit's header, the state of our node in the words of the Network
+    /// screen's title under the network's tile; it follows the state as Connection does.
+    private(set) lazy var stateHero = AirHeroView(top: AirHeroTile(icon: "network"),
+                                                  title: AirNetworkReport(state: AirSelfNetwork.state).title, message: nil)
     /// KHANDAQ (task 19C, NET-02; X-2): Connect through your own proxy, the switch on this screen.
     private(set) lazy var proxyRow = AirSettingRow.toggle(title: String(localized: "air_settings_own_proxy"),
                                                            isOn: userDefaults.ownProxyEnabled,
@@ -86,6 +90,8 @@ class SettingsAdvancedController: AirScrollController {
         super.viewDidLoad()
         view.accessibilityIdentifier = "settings.network.screen"
 
+        stateHero.titleLabel.accessibilityIdentifier = "settings.network.state"
+        column.addArrangedSubview(stateHero)
         connectionRow.accessibilityIdentifier = "settings.connection"
         connectionRow.addTarget(self, action: #selector(showConnection), for: .touchUpInside)
         addSection(nil, rows: [connectionRow])
@@ -106,7 +112,7 @@ class SettingsAdvancedController: AirScrollController {
 
         buildProxy()
 
-        let connections = AirSettingRow(title: String(localized: "network_connections_title"))
+        let connections = AirSettingRow(title: String(localized: "network_connections_title"), icon: "notebook-text")
         connections.accessibilityIdentifier = "settings.connections"
         connections.addTarget(self, action: #selector(showNetworkDiagnostics), for: .touchUpInside)
         addSection(nil, rows: [connections], note: String(localized: "air_settings_log_note"))
@@ -159,7 +165,9 @@ class SettingsAdvancedController: AirScrollController {
 
 private extension SettingsAdvancedController {
     func updateConnection() {
-        connectionRow.setValue(AirNetworkReport(state: AirSelfNetwork.state).title)
+        let title = AirNetworkReport(state: AirSelfNetwork.state).title
+        connectionRow.setValue(title)
+        stateHero.titleLabel.text = title
     }
 
     @objc func showConnection() {

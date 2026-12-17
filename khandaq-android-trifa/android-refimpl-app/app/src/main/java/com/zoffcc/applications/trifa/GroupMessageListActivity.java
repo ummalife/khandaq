@@ -61,7 +61,6 @@ import android.util.Log;
 import android.util.Size;
 import android.view.KeyEvent;
 import android.view.MenuItem;
-import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
@@ -258,8 +257,8 @@ public class GroupMessageListActivity extends KqActivity
     ImageButton ngc_mute_button = null;
     ImageButton ngc_video_off_button = null;
     static TextView ngc_camera_info_text = null;
-    /** KHANDAQ (redesign v2, C07): Leave, and the faces of the two tiles (AirGroupVideoPanel). */
-    ImageButton ngc_leave_button = null;
+    /** KHANDAQ (redesign v2, C07): Stop (your group video), and the faces of the two tiles (AirGroupVideoPanel). */
+    ImageButton ngc_stop_video_button = null;
     AirTileView ngc_video_their_face = null;
     AirTileView ngc_video_own_face = null;
     static final int NGC_FRONT_CAMERA_USED = 1;
@@ -700,7 +699,7 @@ public class GroupMessageListActivity extends KqActivity
         ngc_mute_button = (ImageButton) findViewById(R.id.ngc_mute_button);
         ngc_video_off_button = (ImageButton) findViewById(R.id.ngc_video_off_button);
         ngc_camera_info_text = findViewById(R.id.ngc_camera_info_text);
-        ngc_leave_button = findViewById(R.id.ngc_leave_button);
+        ngc_stop_video_button = findViewById(R.id.ngc_stop_video_button);
         ngc_video_their_face = findViewById(R.id.ngc_video_their_face);
         ngc_video_own_face = findViewById(R.id.ngc_video_own_face);
         ml_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
@@ -773,22 +772,30 @@ public class GroupMessageListActivity extends KqActivity
                                        PREF__ngc_video_bitrate != LOWER_NGC_VIDEO_BITRATE);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_camera_toggle_button.setOnTouchListener(ngc_touch(this::ngc_flip_camera));
-        ngc_camera_next_button.setOnTouchListener(ngc_touch(this::ngc_next_sender));
+        // KHANDAQ (redesign v2, C07): the controls act on a click (a tap, TalkBack's double tap, a keyboard's
+        // Enter), no longer on a raw touch that TalkBack and a keyboard could not reach.
+        ngc_camera_toggle_button.setOnClickListener(v -> ngc_flip_camera());
+        ngc_camera_next_button.setOnClickListener(v -> ngc_next_sender());
 
         // on startup always mute mic
         ngc_audio_mute = true;
         ngc_audio_bar_in_v.setLevel(0);
         AirGroupVideoPanel.showMic(ngc_mute_button, ngc_audio_mute);
-        ngc_mute_button.setOnTouchListener(ngc_touch(this::ngc_toggle_mic));
+        ngc_mute_button.setOnClickListener(v -> ngc_toggle_mic());
 
         ngc_video_off = true;
         show_ngc_camera();
-        ngc_video_off_button.setOnTouchListener(ngc_touch(this::ngc_toggle_camera));
+        ngc_video_off_button.setOnClickListener(v -> ngc_toggle_camera());
 
-        ngc_video_quality_toggle_button.setOnTouchListener(ngc_touch(this::ngc_toggle_quality));
-        // Leave: the group video's own stop, as its icon in the header.
-        ngc_leave_button.setOnClickListener(this::toggle_group_video);
+        ngc_video_quality_toggle_button.setOnClickListener(v -> ngc_toggle_quality());
+        // Stop: your group video stops, as from its icon in the header; you stay in the group. Only a stop: it never
+        // asks to start.
+        ngc_stop_video_button.setOnClickListener(v -> {
+            if (sending_video_to_group)
+            {
+                toggle_group_video(v);
+            }
+        });
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         applyGroupVideoIcon();
@@ -4904,27 +4911,6 @@ public class GroupMessageListActivity extends KqActivity
         // update every x times per second -----------
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-    }
-
-    /**
-     * KHANDAQ (redesign v2, C07): a control of the group's live video acts as it lifts, as before; while held it shows
-     * pressed (its ripple), which the glyph in green used to show.
-     */
-    private static View.OnTouchListener ngc_touch(final Runnable action)
-    {
-        return (v, event) -> {
-            final int what = event.getAction();
-            if (what == MotionEvent.ACTION_UP)
-            {
-                v.setPressed(false);
-                action.run();
-            }
-            else
-            {
-                v.setPressed(what != MotionEvent.ACTION_CANCEL);
-            }
-            return true;
-        };
     }
 
     /** Flip: the other camera, opened again unless yours is off. */

@@ -29,4 +29,10 @@
     <string name="air_call_line_none">Hozir aloqa yoʻq</string>
     <string name="air_call_outgoing">Chiquvchi qoʻngʻiroq</string>
     <string name="air_calls_empty">Hozircha qoʻngʻiroqlar yoʻq</string>
+    <string name="air_group_video_stop">Toʻxtatish</string>
+    <string name="air_group_video_stop_name">Guruh videosini toʻxtatish</string>
+    <string name="air_group_video_next">Keyingi video</string>
+    <string name="air_group_video_quality">Video sifati</string>
+    <string name="air_group_video_quality_high">yuqori</string>
+    <string name="air_group_video_quality_low">past</string>
 </resources>

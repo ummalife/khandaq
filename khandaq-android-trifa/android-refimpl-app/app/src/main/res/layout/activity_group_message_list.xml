@@ -174,8 +174,8 @@
                  sender's tile and yours side by side, call-tile with corners 18, each its name at its bottom start
                  over a shade (AirGroupVideoPanel); the levels thin at their outer edges, the sound coming in at the
                  start and your microphone's at the end; under them the call's controls, 60 circles with their
-                 words: Microphone, Camera, Flip, Leave. Next (two senders or more) and Quality stand on the tiles
-                 they change. Every id and handler is kept. -->
+                 words: Microphone, Camera, Flip, Stop (your group video; you stay in the group). Next (two senders or
+                 more) and Quality stand on the tiles they change. Every id and handler is kept. -->
             <LinearLayout
                 android:id="@+id/ngc_video_view_container"
                 android:layout_width="match_parent"
@@ -240,6 +240,7 @@
 
                         <ImageButton
                             android:id="@+id/ngc_camera_next_button"
+                            android:contentDescription="@string/air_group_video_next"
                             style="@style/Widget.KQ.Air.CallSwitchGlyph"
                             android:layout_width="@dimen/kq_size_target_android"
                             android:layout_height="@dimen/kq_size_target_android"
@@ -293,6 +294,7 @@
 
                         <ImageButton
                             android:id="@+id/ngc_video_quality_toggle_button"
+                            android:contentDescription="@string/air_group_video_quality"
                             style="@style/Widget.KQ.Air.CallSwitchGlyph"
                             android:layout_width="@dimen/kq_size_target_android"
                             android:layout_height="@dimen/kq_size_target_android"
@@ -335,6 +337,7 @@
 
                         <ImageButton
                             android:id="@+id/ngc_mute_button"
+                            android:contentDescription="@string/air_call_mic"
                             style="@style/Widget.KQ.Air.CallSwitchGlyph"
                             android:layout_width="@dimen/kq_size_call_button"
                             android:layout_height="@dimen/kq_size_call_button"
@@ -360,6 +363,7 @@
 
                         <ImageButton
                             android:id="@+id/ngc_video_off_button"
+                            android:contentDescription="@string/air_call_camera"
                             style="@style/Widget.KQ.Air.CallSwitchGlyph"
                             android:layout_width="@dimen/kq_size_call_button"
                             android:layout_height="@dimen/kq_size_call_button"
@@ -385,6 +389,7 @@
 
                         <ImageButton
                             android:id="@+id/ngc_camera_toggle_button"
+                            android:contentDescription="@string/air_call_flip_camera"
                             style="@style/Widget.KQ.Air.CallSwitchGlyph"
                             android:layout_width="@dimen/kq_size_call_button"
                             android:layout_height="@dimen/kq_size_call_button"
@@ -409,11 +414,11 @@
                         android:orientation="vertical">
 
                         <ImageButton
-                            android:id="@+id/ngc_leave_button"
+                            android:id="@+id/ngc_stop_video_button"
                             android:layout_width="@dimen/kq_size_call_button"
                             android:layout_height="@dimen/kq_size_call_button"
                             android:background="@drawable/air_bg_call_decline"
-                            android:contentDescription="@string/air_call_end"
+                            android:contentDescription="@string/air_group_video_stop_name"
                             android:foreground="@drawable/air_ripple_on_lock"
                             android:scaleType="center"
                             android:src="@drawable/air_call_ic_end"
@@ -421,7 +426,7 @@
 
                         <TextView
                             style="@style/Widget.KQ.Air.GroupVideoWords"
-                            android:text="@string/air_call_end" />
+                            android:text="@string/air_group_video_stop" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

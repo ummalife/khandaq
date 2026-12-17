@@ -29,4 +29,10 @@
     <string name="air_call_line_none">Sem conexão no momento</string>
     <string name="air_call_outgoing">Chamada efetuada</string>
     <string name="air_calls_empty">Ainda sem chamadas</string>
+    <string name="air_group_video_stop">Parar</string>
+    <string name="air_group_video_stop_name">Parar o vídeo em grupo</string>
+    <string name="air_group_video_next">Próximo vídeo</string>
+    <string name="air_group_video_quality">Qualidade do vídeo</string>
+    <string name="air_group_video_quality_high">alta</string>
+    <string name="air_group_video_quality_low">baixa</string>
 </resources>

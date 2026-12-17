@@ -29,4 +29,10 @@
     <string name="air_call_line_none">Tiada sambungan sekarang</string>
     <string name="air_call_outgoing">Panggilan keluar</string>
     <string name="air_calls_empty">Belum ada panggilan</string>
+    <string name="air_group_video_stop">Hentikan</string>
+    <string name="air_group_video_stop_name">Hentikan video kumpulan</string>
+    <string name="air_group_video_next">Video seterusnya</string>
+    <string name="air_group_video_quality">Kualiti video</string>
+    <string name="air_group_video_quality_high">tinggi</string>
+    <string name="air_group_video_quality_low">rendah</string>
 </resources>

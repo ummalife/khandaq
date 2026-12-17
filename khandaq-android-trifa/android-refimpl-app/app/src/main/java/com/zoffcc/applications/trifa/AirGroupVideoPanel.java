@@ -8,7 +8,9 @@ import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
+import androidx.core.view.ViewCompat;
 
 import org.khandaq.messenger.R;
 
@@ -17,7 +19,8 @@ import org.khandaq.messenger.R;
  * (activity_group_message_list.xml, ngc_video_view_container), the kit's group call in its frame {@code single}: one
  * member's video shown at a time and yours beside it, each a tile of call-tile with corners 18 and its name at its
  * bottom start over a shade; the controls are the call's circles with the kit's glyphs, the switches lit
- * (call-control-on) as on a call. Only the look: what each control does stays in GroupMessageListActivity.
+ * (call-control-on) as on a call, each with its name and state to TalkBack. What each control does stays in
+ * GroupMessageListActivity.
  */
 final class AirGroupVideoPanel
 {
@@ -58,24 +61,36 @@ final class AirGroupVideoPanel
                                     new int[]{ColorUtils.setAlphaComponent(ground, 0), shade, shade});
     }
 
-    /** Microphone: its glyph, lit while it is off (muted), as on a call (CallingActivity.show_mic_switch). */
+    /**
+     * Microphone: its glyph, lit while it is off (muted), and the word TalkBack says of its state, as on a call
+     * (CallingActivity.show_mic_switch).
+     */
     static void showMic(final ImageButton button, final boolean muted)
     {
         button.setImageResource(muted ? R.drawable.air_call_ic_mic_off : R.drawable.kq_ic_mic);
         button.setActivated(muted);
+        say(button, muted ? R.string.air_call_mic_off : R.string.air_call_mic_on);
     }
 
-    /** Camera: its glyph, lit while it is on, as on a call (CallingActivity.show_camera_switch). */
+    /** Camera: its glyph, lit while it is on, and its state to TalkBack, as on a call (show_camera_switch). */
     static void showCamera(final ImageButton button, final boolean on)
     {
         button.setImageResource(on ? R.drawable.kq_ic_video : R.drawable.air_call_ic_video_off);
         button.setActivated(on);
+        say(button, on ? R.string.air_call_camera_on : R.string.air_call_camera_off);
     }
 
-    /** Quality: lit while your video goes at the higher bitrate. */
+    /** Quality: lit while your video goes at the higher bitrate, "high" or "low" to TalkBack. */
     static void showQuality(final ImageButton button, final boolean high)
     {
         button.setActivated(high);
+        say(button, high ? R.string.air_group_video_quality_high : R.string.air_group_video_quality_low);
+    }
+
+    /** The state TalkBack says after a control's name. */
+    private static void say(final View button, @StringRes final int state)
+    {
+        ViewCompat.setStateDescription(button, button.getContext().getString(state));
     }
 
     /** Next shows with two senders or more: with one, theirs is shown already. */

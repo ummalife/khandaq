@@ -29,4 +29,10 @@
     <string name="air_call_line_none">ابھی کوئی کنکشن نہیں</string>
     <string name="air_call_outgoing">جانے والی کال</string>
     <string name="air_calls_empty">ابھی کوئی کال نہیں</string>
+    <string name="air_group_video_stop">روکیں</string>
+    <string name="air_group_video_stop_name">گروپ ویڈیو روکیں</string>
+    <string name="air_group_video_next">اگلی ویڈیو</string>
+    <string name="air_group_video_quality">ویڈیو کا معیار</string>
+    <string name="air_group_video_quality_high">اعلیٰ</string>
+    <string name="air_group_video_quality_low">کم</string>
 </resources>

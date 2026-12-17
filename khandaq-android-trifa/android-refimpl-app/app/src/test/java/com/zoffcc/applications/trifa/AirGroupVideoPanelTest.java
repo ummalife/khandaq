@@ -15,7 +15,7 @@ import static org.junit.Assert.assertTrue;
  * KHANDAQ (redesign v2, C07): a group's live video in the panel over its chat takes the kit's group call (frame
  * {@code single}): call-ground, two tiles of call-tile with corners 18 and their names at the bottom start, the call's
  * circles with the kit's glyphs and their words, Next only with two senders, the sender's name instead of
- * "streams:N"; every id and what each control does are kept.
+ * "streams:N"; every id and what each control does are kept, now on a click, each control named to TalkBack.
  */
 public class AirGroupVideoPanelTest
 {
@@ -82,9 +82,9 @@ public class AirGroupVideoPanelTest
         assertFalse(panel.contains("md_always_black_1000"));
         assertFalse(panel.contains("circle_green"));
         assertFalse(panel.contains("textSize"));
-        // The controls: the call's 60 circles with their words, Leave on the end's red.
+        // The controls: the call's 60 circles with their words, Stop on the end's red.
         for (final String id : new String[]{"ngc_mute_button", "ngc_video_off_button", "ngc_camera_toggle_button",
-                                            "ngc_leave_button"})
+                                            "ngc_stop_video_button"})
         {
             assertTrue(id, view(panel, id).contains("android:layout_width=\"@dimen/kq_size_call_button\""));
         }
@@ -93,11 +93,25 @@ public class AirGroupVideoPanelTest
             assertTrue(id, view(panel, id).contains("android:layout_width=\"@dimen/kq_size_target_android\""));
         }
         assertTrue(panel.contains("android:background=\"@drawable/air_bg_call_decline\""));
-        assertTrue(panel.contains("android:id=\"@+id/ngc_leave_button\""));
-        for (final String words : new String[]{"air_call_mic", "air_call_camera", "air_call_flip", "air_call_end"})
+        for (final String words : new String[]{"air_call_mic", "air_call_camera", "air_call_flip",
+                                               "air_group_video_stop"})
         {
             assertTrue(words, panel.contains("android:text=\"@string/" + words + "\""));
         }
+        // Each control's name to TalkBack; Stop names your group video, not leaving the group.
+        final String[][] names = {{"ngc_mute_button", "air_call_mic"}, {"ngc_video_off_button", "air_call_camera"},
+                                  {"ngc_camera_toggle_button", "air_call_flip_camera"},
+                                  {"ngc_stop_video_button", "air_group_video_stop_name"},
+                                  {"ngc_camera_next_button", "air_group_video_next"},
+                                  {"ngc_video_quality_toggle_button", "air_group_video_quality"}};
+        for (final String[] name : names)
+        {
+            assertTrue(name[0], view(panel, name[0]).contains(
+                    "android:contentDescription=\"@string/" + name[1] + "\""));
+        }
+        final String strings = read(RES + "values/strings_air_calls.xml");
+        assertTrue(strings.contains("<string name=\"air_group_video_stop_name\">Stop group video</string>"));
+        assertFalse(panel.contains("air_call_end"));
     }
 
     @Test
@@ -109,13 +123,17 @@ public class AirGroupVideoPanelTest
         assertTrue(start > 0 && end > start);
         final String setup = activity.substring(start, end);
         assertFalse(setup.contains("IconicsDrawable"));
-        assertTrue(setup.contains("ngc_camera_toggle_button.setOnTouchListener(ngc_touch(this::ngc_flip_camera));"));
-        assertTrue(setup.contains("ngc_camera_next_button.setOnTouchListener(ngc_touch(this::ngc_next_sender));"));
-        assertTrue(setup.contains("ngc_mute_button.setOnTouchListener(ngc_touch(this::ngc_toggle_mic));"));
-        assertTrue(setup.contains("ngc_video_off_button.setOnTouchListener(ngc_touch(this::ngc_toggle_camera));"));
-        assertTrue(setup.contains(
-                "ngc_video_quality_toggle_button.setOnTouchListener(ngc_touch(this::ngc_toggle_quality));"));
-        assertTrue(setup.contains("ngc_leave_button.setOnClickListener(this::toggle_group_video);"));
+        // Clicks, which TalkBack and a keyboard reach, no longer raw touches.
+        assertFalse(setup.contains("setOnTouchListener"));
+        assertTrue(setup.contains("ngc_camera_toggle_button.setOnClickListener(v -> ngc_flip_camera());"));
+        assertTrue(setup.contains("ngc_camera_next_button.setOnClickListener(v -> ngc_next_sender());"));
+        assertTrue(setup.contains("ngc_mute_button.setOnClickListener(v -> ngc_toggle_mic());"));
+        assertTrue(setup.contains("ngc_video_off_button.setOnClickListener(v -> ngc_toggle_camera());"));
+        assertTrue(setup.contains("ngc_video_quality_toggle_button.setOnClickListener(v -> ngc_toggle_quality());"));
+        // Stop only stops: it never asks to start the group video.
+        assertTrue(setup.replaceAll("\\s+", " ").contains(
+                "ngc_stop_video_button.setOnClickListener(v -> { if (sending_video_to_group) {"
+                + " toggle_group_video(v); } });"));
         // What they do is what the touch listeners did as the finger lifted.
         assertTrue(activity.contains("            closeCamera();\n\n            if (ngc_video_off == false)"));
         assertTrue(activity.contains(
@@ -132,5 +150,11 @@ public class AirGroupVideoPanelTest
                 "button.setImageResource(muted ? R.drawable.air_call_ic_mic_off : R.drawable.kq_ic_mic);"));
         assertTrue(look.contains(
                 "button.setImageResource(on ? R.drawable.kq_ic_video : R.drawable.air_call_ic_video_off);"));
+        // The switches' states to TalkBack, with the call screen's words for the microphone and the camera.
+        assertTrue(look.contains("say(button, muted ? R.string.air_call_mic_off : R.string.air_call_mic_on);"));
+        assertTrue(look.contains("say(button, on ? R.string.air_call_camera_on : R.string.air_call_camera_off);"));
+        assertTrue(look.contains(
+                "say(button, high ? R.string.air_group_video_quality_high : R.string.air_group_video_quality_low);"));
+        assertTrue(look.contains("ViewCompat.setStateDescription(button, button.getContext().getString(state));"));
     }
 }

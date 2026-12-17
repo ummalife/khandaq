@@ -29,4 +29,10 @@
     <string name="air_call_line_none">አሁን ግንኙነት የለም</string>
     <string name="air_call_outgoing">ወጪ ጥሪ</string>
     <string name="air_calls_empty">እስካሁን ጥሪዎች የሉም</string>
+    <string name="air_group_video_stop">አቁም</string>
+    <string name="air_group_video_stop_name">የቡድን ቪዲዮ አቁም</string>
+    <string name="air_group_video_next">ቀጣይ ቪዲዮ</string>
+    <string name="air_group_video_quality">የቪዲዮ ጥራት</string>
+    <string name="air_group_video_quality_high">ከፍተኛ</string>
+    <string name="air_group_video_quality_low">ዝቅተኛ</string>
 </resources>

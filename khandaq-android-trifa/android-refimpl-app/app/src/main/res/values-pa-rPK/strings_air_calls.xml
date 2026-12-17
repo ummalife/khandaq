@@ -29,4 +29,10 @@
     <string name="air_call_line_none">ایس ویلے کوئی کنکشن نہیں</string>
     <string name="air_call_outgoing">جاݨ والی کال</string>
     <string name="air_calls_empty">اجے کوئی کال نہیں</string>
+    <string name="air_group_video_stop">روکو</string>
+    <string name="air_group_video_stop_name">گروپ ویڈیو روکو</string>
+    <string name="air_group_video_next">اگلی ویڈیو</string>
+    <string name="air_group_video_quality">ویڈیو دی کوالٹی</string>
+    <string name="air_group_video_quality_high">اُچی</string>
+    <string name="air_group_video_quality_low">نیویں</string>
 </resources>

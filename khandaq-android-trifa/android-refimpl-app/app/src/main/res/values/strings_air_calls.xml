@@ -34,4 +34,14 @@
          (AirCallHistory), with the iOS keys and words: an answered call of ours, and the tab with no entry. -->
     <string name="air_call_outgoing">Outgoing call</string>
     <string name="air_calls_empty">No calls yet</string>
+    <!-- KHANDAQ (redesign v2, C07): the controls of a group's live video in the panel over its chat
+         (AirGroupVideoPanel): the short word under the red circle and its full name to TalkBack (it stops your
+         group video, you stay in the group), the switch to the next member who sends video, and the quality of
+         your video with the word TalkBack says of its state. -->
+    <string name="air_group_video_stop">Stop</string>
+    <string name="air_group_video_stop_name">Stop group video</string>
+    <string name="air_group_video_next">Next video</string>
+    <string name="air_group_video_quality">Video quality</string>
+    <string name="air_group_video_quality_high">high</string>
+    <string name="air_group_video_quality_low">low</string>
 </resources>

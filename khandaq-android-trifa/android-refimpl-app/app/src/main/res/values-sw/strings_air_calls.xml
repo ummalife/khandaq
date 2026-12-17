@@ -29,4 +29,10 @@
     <string name="air_call_line_none">Hakuna muunganisho kwa sasa</string>
     <string name="air_call_outgoing">Simu inayotoka</string>
     <string name="air_calls_empty">Bado hakuna simu</string>
+    <string name="air_group_video_stop">Simamisha</string>
+    <string name="air_group_video_stop_name">Simamisha video ya kikundi</string>
+    <string name="air_group_video_next">Video inayofuata</string>
+    <string name="air_group_video_quality">Ubora wa video</string>
+    <string name="air_group_video_quality_high">juu</string>
+    <string name="air_group_video_quality_low">chini</string>
 </resources>

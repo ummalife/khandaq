@@ -29,4 +29,10 @@
     <string name="air_call_line_none">لا اتصال الآن</string>
     <string name="air_call_outgoing">مكالمة صادرة</string>
     <string name="air_calls_empty">لا توجد مكالمات بعد</string>
+    <string name="air_group_video_stop">إيقاف</string>
+    <string name="air_group_video_stop_name">إيقاف فيديو المجموعة</string>
+    <string name="air_group_video_next">الفيديو التالي</string>
+    <string name="air_group_video_quality">جودة الفيديو</string>
+    <string name="air_group_video_quality_high">عالية</string>
+    <string name="air_group_video_quality_low">منخفضة</string>
 </resources>

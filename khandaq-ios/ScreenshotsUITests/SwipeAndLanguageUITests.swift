@@ -3616,6 +3616,49 @@ final class SwipeAndLanguageUITests: XCTestCase {
                 .write(to: URL(fileURLWithPath: Self.artifactsDir + "settings-language-ru.png"))
     }
 
+    /// KHANDAQ (redesign v2, W1; as Android 754a1a744): no page of the first launch raises the keyboard by itself, so
+    /// what stands under the form (Move a profile, the invitation link; the choices of the password page) is in view; a
+    /// tap on a field brings it.
+    func testFirstLaunchRaisesNoKeyboardTillAFieldIsTapped() {
+        auditDir = Self.artifactsDir + "keyboard/"
+        try? FileManager.default.createDirectory(atPath: auditDir, withIntermediateDirectories: true)
+        let name = app.textFields["air.first.name"]
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !name.exists, !app.airCommand.exists {
+            if isOnSignIn {
+                guard createOwnProfileFromSignIn() else {
+                    return
+                }
+            }
+            sleep(1)
+        }
+        XCTAssertTrue(name.waitForExistence(timeout: 30), "the first launch did not start:\n\(app.debugDescription)")
+        // A keyboard that came with the page would be up by now.
+        XCTAssertFalse(app.keyboards.element.waitForExistence(timeout: 3), "the name page raised the keyboard by itself")
+        auditShot("k-name-page")
+        name.tap()
+        XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "a tap on the name brought no keyboard")
+        name.typeText(Self.nextOwnProfileName)
+        app.buttons["air.step.main"].tap()
+
+        let skip = app.descendants(matching: .any)["air.first.password.skip"]
+        XCTAssertTrue(skip.waitForExistence(timeout: 10), "no password page")
+        XCTAssertFalse(app.keyboards.element.waitForExistence(timeout: 3), "the password page raised the keyboard by itself")
+        auditShot("k-password-page")
+        let password = app.secureTextFields["air.first.password"]
+        if password.exists && password.isHittable {
+            password.tap()
+            XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "a tap on the password brought no keyboard")
+            auditShot("k-password-tapped")
+        }
+        skip.tap()
+        app.buttons["air.step.main"].tap()
+        XCTAssertTrue(app.buttons["air.first.share"].waitForExistence(timeout: 45), "no ID page")
+        XCTAssertFalse(app.keyboards.element.exists, "the ID page has the keyboard up")
+        auditShot("k-id-page")
+        app.buttons["air.step.main"].tap()
+    }
+
     /// KHANDAQ (ideas 1): the first page takes a photo from the library, with the square crop of You, and
     /// the profile made from it has that photo: the tile on You shows it instead of the initials. "Real"
     /// runs the real messenger, whose profile keeps an avatar (the mock drops it); "FirstLaunch" leaves the

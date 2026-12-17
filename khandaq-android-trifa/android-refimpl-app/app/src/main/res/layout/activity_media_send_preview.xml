@@ -94,10 +94,13 @@
             android:textColor="?attr/kqMediaInk2"
             android:visibility="gone" />
 
+        <!-- KHANDAQ (redesign v2, C05 preview; DECISIONS-W1): the strip in the middle, as the kit's; a long one fills
+             the width and scrolls. -->
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/media_preview_thumbs"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="@dimen/kq_space_64"
+            android:layout_gravity="center_horizontal"
             android:layout_marginBottom="@dimen/kq_space_6"
             android:clipToPadding="false"
             android:paddingStart="@dimen/kq_space_4"
@@ -203,7 +206,7 @@
                 android:contentDescription="@string/group_member_action_send"
                 android:padding="@dimen/kq_space_12"
                 android:scaleType="fitCenter"
-                android:src="@drawable/kq_ic_arrow_up"
+                android:src="@drawable/air_media_send"
                 app:tint="?attr/kqOnAccent" />
         </LinearLayout>
 

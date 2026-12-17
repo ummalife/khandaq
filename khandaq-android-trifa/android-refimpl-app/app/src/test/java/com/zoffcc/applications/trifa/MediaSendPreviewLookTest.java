@@ -100,7 +100,18 @@ public class MediaSendPreviewLookTest
         final Element send = byId(screen, "media_preview_send");
         assertEquals(AirChatPanel.MIC_SEND_PLATE, org.khandaq.messenger.R.drawable.air_bg_accent_round);
         assertEquals("@drawable/air_bg_accent_round", send.getAttribute("android:background"));
-        assertEquals("@drawable/kq_ic_arrow_up", send.getAttribute("android:src"));
+        // DECISIONS-W1: the kit's Send of the preview on Android, the paper plane, mirrored right to left.
+        assertEquals("@drawable/air_media_send", send.getAttribute("android:src"));
+        final String plane = read(RES + "drawable/air_media_send.xml");
+        assertTrue(plane.contains("android:autoMirrored=\"true\""));
+        assertTrue(plane.contains("@drawable/kq_ic_send_horizontal"));
+        // The strip in the middle, as the kit's.
+        final Element strip = byId(screen, "media_preview_thumbs");
+        assertEquals("wrap_content", strip.getAttribute("android:layout_width"));
+        assertEquals("center_horizontal", strip.getAttribute("android:layout_gravity"));
+        // "1 / N" for one item too.
+        final String screenCode = read("src/main/java/com/zoffcc/applications/trifa/MediaSendPreviewActivity.java");
+        assertTrue(!screenCode.contains("counterView.setVisibility((uris.size() > 1) ? View.VISIBLE : View.GONE);"));
         assertEquals("?attr/kqOnAccent", send.getAttribute("app:tint"));
 
         final Element group = byId(screen, "media_preview_group");

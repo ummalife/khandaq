@@ -147,11 +147,9 @@ public class MediaSendPreviewActivity extends KqActivity
             }
         });
 
-        if (uris.size() > 1)
-        {
-            counterView.setVisibility(View.VISIBLE);
-            updateCounter(0);
-        }
+        // KHANDAQ (redesign v2, C05 preview; DECISIONS-W1): the kit's "1 / N" in the top bar, for one item too.
+        counterView.setVisibility(View.VISIBLE);
+        updateCounter(0);
 
         // KHANDAQ (Khandaq Testers 8265): the strip shows for one item too, as it ends in the tile that adds more.
         thumbs.setVisibility(View.VISIBLE);
@@ -441,7 +439,7 @@ public class MediaSendPreviewActivity extends KqActivity
         final int shown = Math.min(position, uris.size() - 1);
         thumbAdapter.setSelected(shown);
         pager.setCurrentItem(shown, false);
-        counterView.setVisibility((uris.size() > 1) ? View.VISIBLE : View.GONE);
+        counterView.setVisibility(View.VISIBLE);
         updateCounter(shown);
         updateEditButtonVisibility(shown);
         refreshAlbumBar();
@@ -646,7 +644,7 @@ public class MediaSendPreviewActivity extends KqActivity
 
     /**
      * E21: an edit that failed is said at the top bar, next to the edit button, on the counter's plate,
-     * instead of in a toast; the counter (or nothing, for a single picture) comes back after the notice.
+     * instead of in a toast; the counter comes back after the notice.
      */
     private void sayEditFailed()
     {
@@ -667,7 +665,7 @@ public class MediaSendPreviewActivity extends KqActivity
         {
             return;
         }
-        if (uris != null && uris.size() > 1)
+        if (uris != null && !uris.isEmpty())
         {
             updateCounter(pager.getCurrentItem());
         }

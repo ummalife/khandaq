@@ -695,6 +695,23 @@ final class AirCommunityCardView: UIView {
     }
 }
 
+// MARK: - Padded card
+
+/// KHANDAQ (redesign v2, C06): a section of the group screens that has no mockup of its own, in the style of the kit's
+/// cards: its parts on a card of the kit (AirKit.card) 16 in from its edges, 8 apart, under the section's heading (as
+/// Android's AirGroupDossierActivity.card).
+enum AirGroupCard {
+    static func padded(_ parts: [UIView]) -> UIView {
+        let card = AirKit.card()
+        let column = AirKit.column(parts, spacing: KQSpace.x8)
+        card.addSubview(column)
+        column.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x16)
+        }
+        return card
+    }
+}
+
 // MARK: - Option row
 
 /// KHANDAQ (redesign v2, C06): the kit's option row (.km-option): the question, the value held and a chevron that points

@@ -767,6 +767,11 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(line.text, String(localized: "air_group_member_kept_link"))
         XCTAssertNotNil(shown("air.group.memberPage.key", on: amina), "the key as for anyone who is not a contact")
         XCTAssertNotNil(shown("air.group.memberPage.copyKey", on: amina))
+        // KHANDAQ (redesign v2, C06): the key, its sentence and Copy key on one card of the kit under their heading.
+        let keyCard = try XCTUnwrap(shown("air.group.memberPage.key", on: amina)?.superview?.superview)
+        XCTAssertEqual(keyCard.layer.cornerRadius, KQRadius.cardPhone)
+        XCTAssertEqual(keyCard.backgroundColor, KQColor.surface)
+        XCTAssertTrue(try XCTUnwrap(shown("air.group.memberPage.copyKey", on: amina)).isDescendant(of: keyCard))
         let texts = subviews(of: amina.view).compactMap { ($0 as? UILabel)?.text }
         XCTAssertFalse(texts.contains { $0.contains("Bilal") }, "the page names a contact")
         // A contact's page: no key and no line.

@@ -697,10 +697,10 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`. On
   Android since the redesign v2 (the kit's `.km-heart`) a chip is padded 4 and 10 with the count at 600,
   theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`.
-- **Reactions inside the bubble (the phones, redesign v2, C03).** On the phones (Android since 17.12.2026, iOS in
-  its pair) the chips are no longer under the bubble but inside it, as the kit's `.km-heart` stands in `.km-msg`
-  before `.km-clock`: they are one more piece of the meta, the first one. Everything below is what a client needs
-  to repeat it.
+- **Reactions inside the bubble (the phones, redesign v2, C03).** On the phones (Android since 17.12.2026, iOS
+  since 18.12.2026) the chips are no longer under the bubble but inside it, as the kit's `.km-heart` stands in
+  `.km-msg` before `.km-clock`: they are one more piece of the meta, the first one. Everything below is what a
+  client needs to repeat it.
   - **Order** from the start of the meta to the end edge: the chips, "edited", the time, our mark, 4 between
     each two (between the chips 4 too). In a right-to-left interface the same order from the end edge, mirrored:
     the mark at the left edge, then the time, then "edited", then the chips.
@@ -733,6 +733,10 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
     `AirBubbleRow.findParts`), `setReactionsUnder` (`AirFileEntry.stand`, `CircleEntry`), the drawable
     `air_bg_reaction_inside`; tests `AirEntryMetaLayoutTest` (the cases above) and `AirBubbleRowTest` (corners,
     run gap and tile with the chips inside).
+  - **iOS:** `AirEntryMeta.hold` (the chips are its first piece; `spansLines` when they wrap, `widest` the room
+    they wrap in), `BubbleView.reactionsStandUnder` and `homeReactions` (the exceptions; the row keeps them under
+    the bubble, `AirBubbleEntry`), `AirReactionChipsView.inside` (the look of a chip inside); tests
+    `AirReactionsInBubbleTests` (the cases above, a tap on a chip, chips that come later).
 
 #### Days, the unread mark, service lines
 

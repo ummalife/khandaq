@@ -56,8 +56,11 @@ enum AirEntryMetrics {
 /// the mark of our own entries, in the caption type with figures of one width and the inks of what it stands on
 /// (AirMarkGround). It stands at the end edge of the text's last line, or on a line of its own under the text
 /// (BubbleView.showTrailingMeta), and beside the lowest line of a file or a call. Under a large emoji and over a picture it
-/// is on a plate of its own.
+/// is on a plate of its own. KHANDAQ (redesign v2, C03): inside a bubble the reactions are its first piece (hold).
 final class AirEntryMeta: UIView {
+    /// Between two pieces of the meta: the chips, the time with "edited", the mark.
+    static let gap = KQSpace.x4
+
     let timeLabel = UILabel()
     let mark = AirStatusMarkView()
     var ground = AirMarkGround.row {
@@ -79,9 +82,33 @@ final class AirEntryMeta: UIView {
             setNeedsLayout()
         }
     }
+    /// KHANDAQ (redesign v2, C03; design/DESIGN.md, "Reactions inside the bubble"): the bubble's reactions while
+    /// they stand in the meta (BubbleView.homeReactions), its first piece: the chips, "edited" and the time, our
+    /// mark, 4 apart from the start edge, mirrored in a right-to-left row. Nil while they stand under the bubble.
+    private(set) var reactions: AirReactionChipsView?
+    /// The widest the meta may be: the room between the paddings of the widest bubble. Chips that leave the rest of the
+    /// meta no room on one line wrap in the room left before it, 4 apart.
+    var widest = CGFloat.greatestFiniteMagnitude {
+        didSet {
+            if widest != oldValue, shownReactions != nil {
+                invalidateIntrinsicContentSize()
+                setNeedsLayout()
+            }
+        }
+    }
     private var fontCategory: UIContentSizeCategory?
-    /// The time's size and the whole, measured once for what it shows.
-    private var known: (words: CGSize, whole: CGSize)?
+    /// The sizes of the pieces and of the whole, measured once for what the meta shows.
+    private var known: Measure?
+
+    private struct Measure {
+        /// The time with "edited".
+        var words: CGSize
+        /// The chips, in as many lines as they take; zero without them.
+        var chips: CGSize
+        /// How tall the line of the time is: the lowest line of the meta, which the chips' last line is centred on.
+        var line: CGFloat
+        var whole: CGSize
+    }
 
     init() {
         super.init(frame: .zero)
@@ -114,6 +141,52 @@ final class AirEntryMeta: UIView {
         setNeedsLayout()
     }
 
+    /// Takes `chips` in as the first piece of the meta, or gives up the ones it holds (nil); the bubble puts them back
+    /// under itself. The meta takes the touches of its chips and no other.
+    func hold(_ chips: AirReactionChipsView?) {
+        guard chips !== reactions else {
+            return
+        }
+        if let held = reactions, held.superview === self {
+            held.removeFromSuperview()
+        }
+        reactions = chips
+        if let chips = chips {
+            chips.transform = .identity
+            // The chips run the way the meta does, which runs the way its row does.
+            if semanticContentAttribute != .unspecified {
+                chips.semanticContentAttribute = semanticContentAttribute
+            }
+            addSubview(chips)
+        }
+        isUserInteractionEnabled = chips != nil
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    /// The chips it holds, while they show.
+    private var shownReactions: AirReactionChipsView? {
+        guard let chips = reactions, !chips.isHidden, !chips.chips.isEmpty else {
+            return nil
+        }
+        return chips
+    }
+
+    /// Whether its chips take more than one line: such a meta never shares a line with words (design/DESIGN.md,
+    /// "Reactions inside the bubble"), as its lines over the time would climb into them.
+    var spansLines: Bool {
+        guard let chips = shownReactions else {
+            return false
+        }
+        return measure().chips.height > chips.lineHeight + 0.5
+    }
+
+    override var semanticContentAttribute: UISemanticContentAttribute {
+        didSet {
+            reactions?.semanticContentAttribute = semanticContentAttribute
+        }
+    }
+
     /// From the sides and the top and the bottom of the plate to the words: none without one.
     private var padding: CGSize {
         switch ground {
@@ -129,20 +202,33 @@ final class AirEntryMeta: UIView {
     /// From the sides and the top and the bottom of a plate over a picture to its words.
     static let mediaPadding = CGSize(width: KQSpace.x6, height: KQSpace.x2)
 
-    private func measure() -> (words: CGSize, whole: CGSize) {
+    private func measure() -> Measure {
         if let known = known {
             return known
         }
         let text = timeLabel.intrinsicContentSize
         let words = CGSize(width: ceil(text.width), height: ceil(text.height))
-        var whole = words
+        var rest = words
         if !mark.isHidden {
-            whole.width += KQSpace.x4 + KQSize.mark
-            whole.height = max(whole.height, KQSize.mark)
+            rest.width += AirEntryMeta.gap + KQSize.mark
+            rest.height = max(rest.height, KQSize.mark)
         }
-        whole.width += 2 * padding.width
-        whole.height += 2 * padding.height
-        let made = (words: words, whole: whole)
+        var made = Measure(words: words, chips: .zero, line: rest.height, whole: rest)
+        if let chips = shownReactions {
+            // On one line before the rest where the widest bubble has the room, else wrapped in the room it leaves; a
+            // meta whose time alone fills the bubble lets them take its width.
+            let unbounded = CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+            let oneLine = chips.sizeThatFits(unbounded)
+            let room = widest - rest.width - AirEntryMeta.gap
+            made.chips = oneLine.width <= room + 0.01 ? oneLine
+                : chips.sizeThatFits(CGSize(width: room > 0 ? room : widest, height: CGFloat.greatestFiniteMagnitude))
+            let chipLine = chips.lineHeight
+            made.line = max(rest.height, chipLine)
+            made.whole = CGSize(width: made.chips.width + AirEntryMeta.gap + rest.width,
+                                height: made.chips.height - chipLine + made.line)
+        }
+        made.whole.width += 2 * padding.width
+        made.whole.height += 2 * padding.height
         known = made
         return made
     }
@@ -161,23 +247,38 @@ final class AirEntryMeta: UIView {
     }
 
     /// From the top of the meta to the baseline of its words, which stand on the baseline of the text's last line:
-    /// the words are centred in the meta's height, which the mark can make taller than their line.
+    /// the words are centred in the line of the time, which the mark and the chips can make taller than their line, and
+    /// which chips wrapped over it push down.
     var firstBaselineOffset: CGFloat {
         let font = timeLabel.font ?? KQTypeScale.font(.messageMeta)
-        return (measure().whole.height - font.lineHeight) / 2 + font.ascender
+        let made = measure()
+        return made.whole.height - padding.height - made.line + (made.line - font.lineHeight) / 2 + font.ascender
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let words = measure().words
+        let made = measure()
+        let words = made.words
         let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let markWidth = mark.isHidden ? 0 : KQSize.mark
-        let wordsX = rightToLeft ? bounds.width - padding.width - words.width : padding.width
-        timeLabel.frame = CGRect(x: wordsX, y: (bounds.height - words.height) / 2, width: words.width, height: words.height)
+        let lineTop = bounds.height - padding.height - made.line
+        let chips = shownReactions
+        let lead = chips == nil ? 0 : made.chips.width + AirEntryMeta.gap
+        let wordsX = rightToLeft ? bounds.width - padding.width - lead - words.width : padding.width + lead
+        timeLabel.frame = CGRect(x: wordsX, y: lineTop + (made.line - words.height) / 2,
+                                 width: words.width, height: words.height)
         mark.frame = CGRect(x: rightToLeft ? padding.width : bounds.width - padding.width - markWidth,
-                            y: (bounds.height - KQSize.mark) / 2,
+                            y: lineTop + (made.line - KQSize.mark) / 2,
                             width: KQSize.mark,
                             height: KQSize.mark)
+        if let chips = chips {
+            // Their last line centred on the line of the time, the lines over it going up.
+            let chipLine = chips.lineHeight
+            chips.frame = CGRect(x: rightToLeft ? bounds.width - padding.width - made.chips.width : padding.width,
+                                 y: lineTop + (made.line - chipLine) / 2 - (made.chips.height - chipLine),
+                                 width: made.chips.width,
+                                 height: made.chips.height)
+        }
         // A plain fill with a radius and nothing to clip: drawn in one pass.
         switch ground {
             case .row, .bubble:
@@ -187,6 +288,14 @@ final class AirEntryMeta: UIView {
             case .picture:
                 layer.cornerRadius = min(KQRadius.round, bounds.height / 2)
         }
+    }
+
+    /// The meta takes no touch of its own: a tap on a chip it holds is the chip's, any other is the bubble's under it.
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let chips = shownReactions, isUserInteractionEnabled, !isHidden, alpha > 0.01 else {
+            return nil
+        }
+        return chips.hitTest(convert(point, to: chips), with: event)
     }
 }
 

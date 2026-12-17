@@ -120,7 +120,8 @@ enum AirTextDirection {
 /// client"): its fill, and in it from the top the name, the private note, the forwarded line, the quote, a picture, a file
 /// or a call, and the text, whose last line the meta ends. It is placed by frames: the cell asks how tall it is at the
 /// widest the row allows (layout(widest:)), the text system measures the text once for that, and the bubble hugs it. The
-/// reactions belong to the bubble and stand under it, where the cell puts them.
+/// reactions belong to the bubble: the first piece of its meta (redesign v2, C03), or under it, where the cell puts
+/// them, with a picture without a caption, a circle and a large emoji (reactionsStandUnder).
 class BubbleView: UIView {
     fileprivate var textView: UITextView!
     fileprivate var mapImageView: UIImageView?
@@ -137,8 +138,11 @@ class BubbleView: UIView {
     var drawsAtDefaultText = false
     /// "Forwarded from" and the name, on a line of their own.
     let forwardedLabel = UILabel()
-    // KHANDAQ (#192, 0.2.61): the reactions under the text, as chips (AirReactionChipsView).
+    // KHANDAQ (#192, 0.2.61): the reactions under the text, as chips (AirReactionChipsView). KHANDAQ (redesign v2,
+    // C03): inside the bubble, the first piece of its meta, but where reactionsStandUnder says (homeReactions).
     let reactionsView = AirReactionChipsView()
+    /// Where the row holds the chips under the bubble while they stand in the meta.
+    private weak var reactionsHome: UIView?
     // KHANDAQ (owner, 28.11.2026): the line "Relayed from history, sender not verified" under a group entry is gone:
     // the owner found the yellow notice would annoy people. Every row from a client that does not sign (the desktop)
     // carried it. A synced row still never notifies (NotificationCoordinator), and an author whose signing key went
@@ -149,6 +153,8 @@ class BubbleView: UIView {
     private var trailingMeta: AirEntryMeta?
     /// The width the text keeps after its last character for the meta: the gap and the meta.
     private var trailingMetaRoom: CGFloat = 0
+    /// Between the end of the text and the meta.
+    private var trailingMetaGap: CGFloat = 0
     /// The size of the meta, and how far its baseline is from its top.
     private var trailingMetaSize = CGSize.zero
     private var trailingMetaBaseline: CGFloat = 0
@@ -503,6 +509,57 @@ class BubbleView: UIView {
     func bindReactions(_ chips: [AirReactionChip]) {
         reactionsView.bind(chips)
         reactionsView.isHidden = chips.isEmpty
+        // KHANDAQ (redesign v2, C03): chips inside the bubble are a piece of its meta, which is measured again.
+        trailingMeta?.invalidateIntrinsicContentSize()
+        invalidateBubbleLayout()
+    }
+
+    /// KHANDAQ (redesign v2, C03; design/DESIGN.md, "Reactions inside the bubble"): whether the chips stand under the
+    /// bubble, as before: under a large emoji and a circle, and under a photo, a video or an album without a caption,
+    /// whose meta is on a plate over it or ends the line of the file's actions. Anywhere else they are the first piece
+    /// of the meta, before "edited", the time and our mark.
+    var reactionsStandUnder: Bool {
+        return trailingMeta == nil || isLargeEmoji || standsBare || (pictureView != nil && words.length == 0)
+    }
+
+    /// Puts the chips where reactionsStandUnder says: into the meta, or back where the row holds them under the bubble.
+    private func homeReactions() {
+        let inside = !reactionsStandUnder
+        let holder = inside ? trailingMeta : nil
+        if let held = reactionsView.superview as? AirEntryMeta, held !== holder {
+            held.hold(nil)
+            reactionsHome?.addSubview(reactionsView)
+        }
+        reactionsView.inside = inside
+        if let meta = holder, reactionsView.superview !== meta {
+            reactionsHome = reactionsView.superview ?? reactionsHome
+            meta.hold(reactionsView)
+        }
+    }
+
+    /// The widest the meta may be in a bubble at most `widest` wide: the room between its paddings, over its picture.
+    private func metaWidest(_ widest: CGFloat) -> CGFloat {
+        let picture = pictureView == nil ? nil : MediaBox.within(pictureSize, room: widest).width
+        return AirBubbleLayout.inner(widest: widest, picture: picture)
+    }
+
+    /// KHANDAQ (redesign v2, C03): the chips where the bubble has them now, and the meta measured for a bubble at most
+    /// `widest` wide, its chips wrapped in it: the text keeps the room the meta takes now.
+    private func fitMeta(widest: CGFloat) {
+        homeReactions()
+        guard let meta = trailingMeta else {
+            return
+        }
+        meta.widest = metaWidest(widest)
+        let size = meta.intrinsicContentSize
+        let baseline = meta.firstBaselineOffset
+        guard size != trailingMetaSize || baseline != trailingMetaBaseline else {
+            return
+        }
+        trailingMetaSize = size
+        trailingMetaBaseline = baseline
+        trailingMetaRoom = trailingMetaGap + size.width
+        setNeedsText()
     }
 
     /// The note over a private message of a group, or nil for any other message.
@@ -714,6 +771,9 @@ class BubbleView: UIView {
         }
         meta.isHidden = false
         meta.ground = metaGround
+        trailingMetaGap = gap
+        homeReactions()
+        meta.widest = metaWidest(widest)
         trailingMetaSize = meta.intrinsicContentSize
         trailingMetaBaseline = meta.firstBaselineOffset
         trailingMetaRoom = gap + trailingMetaSize.width
@@ -781,8 +841,10 @@ class BubbleView: UIView {
         }
 
         // The end of a paragraph that runs against the interface (Arabic in a Russian row, Russian in an Arabic one)
-        // is at the far edge: its last line has no room at the trailing one.
-        trailingMetaOwnLine = AirTextDirection.lastParagraphRunsRightToLeft(text, interfaceRightToLeft: rightToLeft) != rightToLeft
+        // is at the far edge: its last line has no room at the trailing one. KHANDAQ (redesign v2, C03): a meta whose
+        // chips wrap takes a line of its own too, as its lines over the time would climb into the words.
+        trailingMetaOwnLine = meta.spansLines
+            || AirTextDirection.lastParagraphRunsRightToLeft(text, interfaceRightToLeft: rightToLeft) != rightToLeft
         // A line separator keeps the room's line in the paragraph, with its direction; a zero width space lets the
         // room wrap alone when the last word leaves too little after it.
         text.append(NSAttributedString(string: trailingMetaOwnLine ? "\u{2028}" : "\u{200B}", attributes: attributes))
@@ -888,6 +950,7 @@ class BubbleView: UIView {
         if rightToLeft != trailingMetaRightToLeft {
             textIsStale = true
         }
+        fitMeta(widest: widest)
         flushText()
         if let known = known, known.widest == widest, known.rightToLeft == rightToLeft {
             return known.layout
@@ -909,6 +972,7 @@ class BubbleView: UIView {
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize
             parts.metaBaseline = trailingMeta == nil ? nil : trailingMetaBaseline
+            parts.metaWraps = trailingMeta?.spansLines ?? false
         }
         let inner = AirBubbleLayout.inner(widest: widest, picture: parts.picture?.width)
         let room = CGSize(width: inner, height: CGFloat.greatestFiniteMagnitude)
@@ -2224,6 +2288,8 @@ private final class ChatMenuFadeView: UIView {
 /// (endAligned), and as many lines as they need: one that did not fit had been left out.
 final class AirReactionChipsView: UIView {
     static let padding = KQSpace.x8
+    /// KHANDAQ (redesign v2, C03): from the sides of a chip inside a bubble to its words (the kit's `.km-heart`).
+    static let insidePadding = KQSpace.x10
     static let verticalPadding = KQSpace.x4
     static let gap = KQSpace.x4
 
@@ -2234,6 +2300,18 @@ final class AirReactionChipsView: UIView {
         didSet {
             if endAligned != oldValue {
                 setNeedsLayout()
+            }
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C03; design/DESIGN.md, "Reactions inside the bubble"): the chips stand inside the bubble,
+    /// the first piece of its meta (AirEntryMeta.hold), not under it. There a chip has the kit's `.km-heart` look:
+    /// padded 4 and 10, the count at 600 (`reaction-count`); one that holds our reaction is on `selected` in `accent`,
+    /// one that does not on `field-fill` in `bubble-other-meta`, which the fill of their bubble would hide.
+    var inside = false {
+        didSet {
+            if inside != oldValue {
+                restyle()
             }
         }
     }
@@ -2264,6 +2342,11 @@ final class AirReactionChipsView: UIView {
         return plates
     }
 
+    /// How tall one line of chips is: 0 with none.
+    var lineHeight: CGFloat {
+        return labels.map { plateSize(for: $0).height }.max() ?? 0
+    }
+
     func bind(_ newChips: [AirReactionChip]) {
         if newChips != chips || plates.count != newChips.count {
             plates.forEach { $0.removeFromSuperview() }
@@ -2272,11 +2355,8 @@ final class AirReactionChipsView: UIView {
             for chip in newChips {
                 let plate = UIView()
                 plate.isUserInteractionEnabled = false
-                plate.backgroundColor = chip.own ? KQColor.bubbleOwn : KQColor.bubbleOther
                 let label = UILabel()
-                label.font = AirReactionChipsView.font
                 label.text = chip.text
-                label.textColor = KQColor.ink
                 label.textAlignment = .center
                 label.isAccessibilityElement = false
                 plate.addSubview(label)
@@ -2286,7 +2366,11 @@ final class AirReactionChipsView: UIView {
             }
             chips = newChips
             accessibilityLabel = spokenText
-            invalidateIntrinsicContentSize()
+            restyle()
+        }
+        else if labels.contains(where: { $0.font != font }) {
+            // The message size changed since the chips were made.
+            restyle()
         }
         setNeedsLayout()
     }
@@ -2317,7 +2401,7 @@ final class AirReactionChipsView: UIView {
             plate.frame = frame
             // A plain fill with a radius and nothing to clip: drawn in one pass.
             plate.layer.cornerRadius = min(KQRadius.round, frame.height / 2)
-            labels[index].frame = plate.bounds.insetBy(dx: AirReactionChipsView.padding, dy: 0)
+            labels[index].frame = plate.bounds.insetBy(dx: padding, dy: 0)
         }
     }
 
@@ -2327,19 +2411,39 @@ final class AirReactionChipsView: UIView {
         let category = UIApplication.shared.preferredContentSizeCategory
         if category != fontCategory {
             fontCategory = category
-            labels.forEach { $0.font = AirReactionChipsView.font }
-            invalidateIntrinsicContentSize()
-            setNeedsLayout()
+            restyle()
         }
     }
 
-    private static var font: UIFont {
-        return KQFont.tabular(KQFont.font(.caption))
+    /// The fills, the inks and the type of the chips, under a bubble or inside it.
+    private func restyle() {
+        let font = self.font
+        for (index, chip) in chips.enumerated() where index < plates.count {
+            if inside {
+                plates[index].backgroundColor = chip.own ? KQColor.selected : KQColor.fieldFill
+                labels[index].textColor = chip.own ? KQColor.accent : KQColor.bubbleOtherMeta
+            }
+            else {
+                plates[index].backgroundColor = chip.own ? KQColor.bubbleOwn : KQColor.bubbleOther
+                labels[index].textColor = KQColor.ink
+            }
+            labels[index].font = font
+        }
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
+    }
+
+    private var padding: CGFloat {
+        return inside ? AirReactionChipsView.insidePadding : AirReactionChipsView.padding
+    }
+
+    private var font: UIFont {
+        return KQFont.tabular(inside ? KQTypeScale.font(.reactionCount) : KQFont.font(.caption))
     }
 
     private func plateSize(for label: UILabel) -> CGSize {
         let text = label.intrinsicContentSize
-        return CGSize(width: ceil(text.width) + 2 * AirReactionChipsView.padding,
+        return CGSize(width: ceil(text.width) + 2 * padding,
                       height: ceil(text.height) + 2 * AirReactionChipsView.verticalPadding)
     }
 

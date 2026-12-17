@@ -1057,7 +1057,10 @@ public class HelperMsgNotification
                                                        vibrate_now, nf_key, nf_title, chat_sound));
 
                             b.setContentIntent(pendingIntent);
-                            b.setSmallIcon(R.drawable.circle_orange);
+                            // KHANDAQ (redesign v2, C12): the app's mark as every other notification of it, in the
+                            // accent; the orange disc it was came out as a white blot in the status bar.
+                            b.setSmallIcon(R.drawable.ic_stat_khandaq);
+                            b.setColor(AirUi.color(context_s, R.color.kq_accent));
                             b.setPriority(NotificationCompat.PRIORITY_HIGH);
                             b.setCategory(NotificationCompat.CATEGORY_MESSAGE);
                             b.setLights(Color.parseColor("#ffce00"), 500, 500);

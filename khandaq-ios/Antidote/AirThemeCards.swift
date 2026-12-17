@@ -167,10 +167,15 @@ final class AirThemeCard: UIControl {
         super.layoutSubviews()
         // The middle of the ring's stroke stands 3 outside the conversation: 2 apart, then 2 wide.
         let away = KQSpace.x2 + KQStroke.focus / 2
+        // The ring follows the card at once: a layer's path, frame and colour set here would otherwise each run Core
+        // Animation's implicit fade of a quarter second at every layout pass.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         ring.frame = bounds
         ring.path = UIBezierPath(roundedRect: picture.frame.insetBy(dx: -away, dy: -away),
                                  cornerRadius: KQRadius.card + away).cgPath
         ring.strokeColor = KQColor.ink.resolvedColor(with: traitCollection).cgColor
+        CATransaction.commit()
         refresh()
     }
 
@@ -277,7 +282,12 @@ final class AirThemeCardRow: UIView {
             for (column, card) in row.enumerated() {
                 let fromStart = CGFloat(column) * (KQSize.themeCard + gap)
                 let x = rightToLeft ? width - fromStart - KQSize.themeCard : fromStart
-                card.frame = CGRect(x: x, y: top, width: KQSize.themeCard, height: height)
+                let frame = CGRect(x: x, y: top, width: KQSize.themeCard, height: height)
+                // A frame the last pass gave stays as it is: set again with a measure a hair off, it laid the card out
+                // again at every pass.
+                if !AirThemeCardRow.same(card.frame, frame) {
+                    card.frame = frame
+                }
             }
             top += height + KQSpace.x8
         }
@@ -286,6 +296,12 @@ final class AirThemeCardRow: UIView {
             gridHeight = next
             invalidateIntrinsicContentSize()
         }
+    }
+
+    /// Whether two frames are the same but for the hair a measure can be off by.
+    private static func same(_ a: CGRect, _ b: CGRect) -> Bool {
+        return abs(a.minX - b.minX) < 0.01 && abs(a.minY - b.minY) < 0.01
+            && abs(a.width - b.width) < 0.01 && abs(a.height - b.height) < 0.01
     }
 
     /// The height of a card at its width, its name on as many lines as it takes.

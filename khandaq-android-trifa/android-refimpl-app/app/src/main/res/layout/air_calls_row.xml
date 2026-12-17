@@ -91,7 +91,6 @@
                     android:id="@+id/air_calls_row_length"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_6"
                     android:fontFeatureSettings="tnum"
                     android:maxLines="1"
                     android:textAppearance="@style/TextAppearance.KQ.Caption"

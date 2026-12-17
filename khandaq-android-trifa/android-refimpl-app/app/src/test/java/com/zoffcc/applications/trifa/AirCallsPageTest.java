@@ -243,6 +243,26 @@ public class AirCallsPageTest
         assertEquals(37, languages);
     }
 
+    /**
+     * W6: the kit writes the length after the words behind a middle dot ("Incoming call", the dot, "0:42"). The row
+     * takes the app's separator (AirForward.DOT, the gallery's and a file entry's) before the length, its spaces the
+     * gap, and TalkBack hears the length alone.
+     */
+    @Test
+    public void the_length_stands_after_the_app_separator() throws IOException
+    {
+        assertNull(AirCallsPage.lengthShown(null));
+        assertEquals(AirForward.DOT + "0:42", AirCallsPage.lengthShown("0:42"));
+        assertEquals("\u00b7", AirForward.DOT.trim());
+        final String java = read(JAVA + "AirCallsPage.java");
+        assertTrue(java.contains("length.setText(lengthShown(metaLength));"));
+        assertTrue(java.contains("itemView.setContentDescription(AirCallHistory.spoken(chat.title, meta, metaLength,"));
+        final String row = read(RES + "layout/air_calls_row.xml");
+        final int at = row.indexOf("android:id=\"@+id/air_calls_row_length\"");
+        assertTrue(at > 0);
+        assertFalse("the separator's spaces are the gap", row.substring(at, row.indexOf("/>", at)).contains("layout_marginStart"));
+    }
+
     @Test
     public void the_rows_take_the_kit_type() throws IOException
     {

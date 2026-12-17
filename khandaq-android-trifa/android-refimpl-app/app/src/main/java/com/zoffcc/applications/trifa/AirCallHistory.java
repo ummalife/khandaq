@@ -244,8 +244,8 @@ final class AirCallHistory
     }
 
     /**
-     * The length of an answered call, shown apart after the words with a space of the layout between, never a glyph
-     * (the redesign bans the middle dot): "4:12" in the app's digits; null where the words hold it or there is none.
+     * The length of an answered call, shown after the words behind the app's separator (AirCallsPage.lengthShown,
+     * AirForward.DOT, W6) and said alone: "4:12" in the app's digits; null where the words hold it or there is none.
      */
     static String metaLength(final Entry e, final Words words)
     {

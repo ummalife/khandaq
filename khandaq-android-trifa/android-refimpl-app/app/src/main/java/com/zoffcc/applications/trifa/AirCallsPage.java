@@ -48,7 +48,7 @@ import androidx.recyclerview.widget.RecyclerView;
  * KHANDAQ (redesign v2, C07; the owner's decision of 16.12.2026): the page of the Calls tab, the kit's {@code calls}.
  * The call entries the conversations keep (AirCallHistory), newest first, under their day, each day a box of rows on
  * the page's ground; a row is the person (the chat list's name, photo and online dot), the glyph and the words of the
- * call with its length apart, and the time it ended. A tap opens the conversation with the person; there is no call
+ * call with its length after the app's separator, and the time it ended. A tap opens the conversation with the person; there is no call
  * button on a row (a call from the history would be one tap from an unwanted call; the conversation has the call
  * buttons). The "+" of the bar is the kit's New call: the existing contact picker (FriendSelectSingleActivity, the
  * people offline too), then the conversation with the one chosen places the call as its own button does
@@ -155,6 +155,17 @@ public final class AirCallsPage extends Fragment implements AirTabPage
         {
             MessageListActivity.call_friend_from_chat(context, key);
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07; W6): the length of a call after its words as the kit writes it, "Incoming call, a
+     * middle dot, 0:42": the app's separator (AirForward.DOT, as the gallery's captions and a file's kind and size
+     * have it) before the length; TalkBack hears the length alone (AirCallHistory.spoken). Null without a length.
+     */
+    @Nullable
+    static String lengthShown(@Nullable final String length)
+    {
+        return (length == null) ? null : AirForward.DOT + length;
     }
 
     /**
@@ -620,7 +631,7 @@ public final class AirCallsPage extends Fragment implements AirTabPage
             ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(ink));
             words.setText(meta);
             words.setTextColor(ink);
-            length.setText(metaLength);
+            length.setText(lengthShown(metaLength));
             length.setVisibility((metaLength == null) ? View.GONE : View.VISIBLE);
             final String clock = AirUi.localDigits(context, MessageClock.timeOfDay(context, call.timeMs));
             time.setText(clock);

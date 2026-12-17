@@ -114,6 +114,11 @@ private extension LoginCoordinator {
         controller.onMoveProfile = { [weak self, weak controller] in
             self?.pickProfileFile(from: controller)
         }
+        // KHANDAQ (redesign v2, C01 `start`): an invitation pasted on the first page waits in the router while there is
+        // no profile, and opens once the profile is made and open: the path the ID page took.
+        controller.onInvitation = { link in
+            KhandaqLinkRouter.shared.receive(link)
+        }
         return controller
     }
 
@@ -176,18 +181,15 @@ private extension LoginCoordinator {
     }
 
     func showIdStep(address: String, name: String) {
-        // KHANDAQ (links, task 11): the QR code and Share hold the profile's link; an invitation pasted here waits in
-        // the router and opens its card once the profile is up, instead of the keyboard on the command line.
+        // KHANDAQ (links, task 11): the QR code and Share hold the profile's link. KHANDAQ (redesign v2, C01): the
+        // invitation is pasted on the first page now; it waits in the router and opens its card once the profile is up.
         let controller = AirIdReadyController(address: address, link: KhandaqLink.ownLink(address: address, name: name), name: name)
         controller.onAddFirstPerson = { [weak self] in
-            self?.finishFirstLaunch()
+            // An invitation pasted on the first page opens its card: no keyboard on the command line under it.
+            self?.finishFirstLaunch(focusCommandLine: KhandaqLinkRouter.shared.store.pending == nil)
         }
         // KHANDAQ (redesign v2, C01): Done in the bar goes in as an invitation does, without the command line's keyboard.
         controller.onDone = { [weak self] in
-            self?.finishFirstLaunch(focusCommandLine: false)
-        }
-        controller.onInvitation = { [weak self] link in
-            KhandaqLinkRouter.shared.receive(link)
             self?.finishFirstLaunch(focusCommandLine: false)
         }
         navigationController.setViewControllers([controller], animated: true)

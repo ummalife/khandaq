@@ -692,6 +692,11 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
     /// The name, and the photo chosen for the profile (nil when none was).
     var onNext: ((String, Data?) -> Void)?
     var onMoveProfile: (() -> Void)?
+    /// KHANDAQ (redesign v2, C01 `start`; main 17.12): an invitation link pasted on the first page, canonical. It waits in
+    /// the router until the profile is made and open (KhandaqLinkRouter), as it did from the ID page.
+    var onInvitation: ((String) -> Void)?
+    /// "Have an invitation link?" as the kit's link under Move a profile.
+    let invitePaste = AirInvitePasteView(collapsed: true)
 
     let nameField = AirLineField(placeholder: String(localized: "air_first_name_placeholder"), secret: false)
     /// KHANDAQ (names, docs/NAMES.md §3): what is wrong with the name, under the row of the field.
@@ -779,7 +784,11 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         moveRow.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
-        addBottomViews([moveCard])
+        invitePaste.onLink = { [weak self] link in
+            self?.onInvitation?(link)
+        }
+        let bottom = AirKit.column([moveCard, invitePaste], spacing: KQSpace.x8)
+        addBottomViews([bottom])
         update()
     }
 
@@ -1177,9 +1186,6 @@ final class AirIdReadyController: AirStepController {
     var onAddFirstPerson: (() -> Void)?
     /// KHANDAQ (redesign v2): Done in the bar: into the app, without the keyboard of the command line.
     var onDone: (() -> Void)?
-    /// KHANDAQ (links, task 11): an invitation link pasted here, canonical (AirInvitePasteView).
-    var onInvitation: ((String) -> Void)?
-    let invitePaste = AirInvitePasteView()
     /// Where Copy ID puts the ID: the clipboard; the tests give their own.
     var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
 
@@ -1241,11 +1247,7 @@ final class AirIdReadyController: AirStepController {
         buttons = AirKit.buttonRow([shareButton, copyButton], traits: traitCollection)
         buttons.spacing = KQSpace.x10
         column.addArrangedSubview(buttons)
-        invitePaste.onLink = { [weak self] link in
-            self?.onInvitation?(link)
-        }
-        column.addArrangedSubview(invitePaste)
-        column.setCustomSpacing(KQSpace.x24, after: buttons)
+
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

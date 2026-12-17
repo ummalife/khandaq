@@ -6,13 +6,16 @@ import SnapKit
 import UIKit
 import UniformTypeIdentifiers
 
-/// KHANDAQ (links, task 11): "Have an invitation link?" on the last page of first launch (docs/LINKS.md §9.2). An app
+/// KHANDAQ (links, task 11): "Have an invitation link?" on first launch (docs/LINKS.md §9.2). An app
 /// cannot learn the link that brought it from the App Store without fingerprinting, so the invitation page copies the
 /// link on the install tap and the person pastes it here.
 ///
 /// The clipboard is read only on a tap: iOS 16 and later through the system's Paste control, which hands over the
 /// text without the "allow paste" prompt; iOS 15 through a plain button that reads it in its action. Nothing reads it
 /// when the page opens. The text goes through find(_:); a link found goes to `onLink`, its canonical form.
+///
+/// KHANDAQ (redesign v2, C01 `start`): `collapsed`, as the kit's first page has it: "Have an invitation link?" is a
+/// link in the middle; its tap brings the paste and the line under it, the system's tap on Paste still reads the text.
 final class AirInvitePasteView: UIView {
     /// The link found, canonical: the router keeps it until the profile is open.
     var onLink: ((String) -> Void)?
@@ -26,28 +29,56 @@ final class AirInvitePasteView: UIView {
 
     let note = AirFieldNote(hint: String(localized: "air_first_invite_note"))
     private(set) var control: UIView!
+    /// The link that brings the paste, while it is collapsed; nil when the paste stands open.
+    private(set) var openLink: AirQuietButton?
+    private var controlPlace: UIView!
     private let readPasteboard: () -> String?
 
     /// `usesPasteControl` false gives the button of iOS 15; `readPasteboard` is what that button reads.
     init(usesPasteControl: Bool = AirInvitePasteView.pasteControlAvailable,
+         collapsed: Bool = false,
          readPasteboard: @escaping () -> String? = { UIPasteboard.general.string }) {
         self.readPasteboard = readPasteboard
         super.init(frame: .zero)
         accessibilityIdentifier = "air.first.invite"
-        let title = AirKit.label(.label, color: KQColor.ink, lines: 0)
-        title.text = String(localized: "air_first_invite_title")
-        title.accessibilityTraits = UIAccessibilityTraitHeader
+        let head: UIView
+        if collapsed {
+            let link = AirQuietButton(title: String(localized: "air_first_invite_title"))
+            link.accessibilityIdentifier = "air.first.invite.open"
+            link.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
+            openLink = link
+            head = AirKit.centred(link)
+        }
+        else {
+            let title = AirKit.label(.label, color: KQColor.ink, lines: 0)
+            title.text = String(localized: "air_first_invite_title")
+            title.accessibilityTraits = UIAccessibilityTraitHeader
+            head = title
+        }
         control = usesPasteControl ? makePasteControl() : makePasteButton()
         control.accessibilityIdentifier = "air.first.invite.paste"
         control.snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
         note.accessibilityIdentifier = "air.first.invite.note"
-        let stack = AirKit.column([title, AirKit.leading(control), note], spacing: KQSpace.x8)
+        controlPlace = collapsed ? AirKit.centred(control) : AirKit.leading(control)
+        controlPlace.isHidden = collapsed
+        note.isHidden = collapsed
+        let stack = AirKit.column([head, controlPlace, note], spacing: KQSpace.x8)
         addSubview(stack)
         stack.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
+    }
+
+    /// The link's tap: the paste and its line come under it, and VoiceOver goes to the paste.
+    @objc func openTapped() {
+        guard controlPlace.isHidden else {
+            return
+        }
+        controlPlace.isHidden = false
+        note.isHidden = false
+        UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, control)
     }
 
     required init?(coder aDecoder: NSCoder) {

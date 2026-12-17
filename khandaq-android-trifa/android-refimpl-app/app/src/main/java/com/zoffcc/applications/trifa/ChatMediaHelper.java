@@ -115,6 +115,7 @@ public final class ChatMediaHelper
         {
             return;
         }
+        darkStatusBar(activity);
         final View backButton = activity.findViewById(R.id.media_overlay_back);
         if (backButton != null)
         {
@@ -144,16 +145,57 @@ public final class ChatMediaHelper
         {
             if (timestampMillis > 0L)
             {
-                dateView.setText(android.text.format.DateUtils.formatDateTime(activity, timestampMillis,
-                        android.text.format.DateUtils.FORMAT_SHOW_DATE
-                                | android.text.format.DateUtils.FORMAT_SHOW_TIME
-                                | android.text.format.DateUtils.FORMAT_ABBREV_ALL));
+                dateView.setText(overlayWhen(activity, timestampMillis));
                 dateView.setVisibility(View.VISIBLE);
             }
             else
             {
                 dateView.setVisibility(View.GONE);
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05 viewer; DECISIONS-W1): when the item was sent, as the kit's viewer writes it under the
+     * sender: the day as the log marks it ("Today", "Yesterday", "11 November") and the time of day as the bubble writes
+     * it, apart by the app's middle dot (whenOf), in the digits of the language.
+     */
+    static String overlayWhen(final Context context, final long timestampMillis)
+    {
+        return AirUi.localDigits(context, whenOf(AirTranscript.dayText(context, timestampMillis),
+                                                 MessageClock.timeOfDay(context, timestampMillis)));
+    }
+
+    /** The day and the time apart by the app's middle dot (AirForward.DOT); the time alone without a day. */
+    static String whenOf(final String day, final String time)
+    {
+        return (day == null || day.isEmpty()) ? time : day + AirForward.DOT + time;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05 viewer; DECISIONS-W1): a viewer is black up to the top edge: the status bar takes the
+     * viewer's own ground, with light icons, in both themes, as the call screen's does.
+     */
+    static void darkStatusBar(final android.app.Activity activity)
+    {
+        try
+        {
+            final View content = activity.findViewById(android.R.id.content);
+            final View root = (content instanceof android.view.ViewGroup)
+                              && (((android.view.ViewGroup) content).getChildCount() > 0)
+                              ? ((android.view.ViewGroup) content).getChildAt(0) : content;
+            if ((root == null) || !(root.getBackground() instanceof android.graphics.drawable.ColorDrawable))
+            {
+                return;
+            }
+            final android.view.Window window = activity.getWindow();
+            window.setStatusBarColor(((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor());
+            androidx.core.view.WindowCompat.getInsetsController(window, window.getDecorView())
+                                        .setAppearanceLightStatusBars(false);
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "darkStatusBar:EE:" + e.getMessage());
         }
     }
 

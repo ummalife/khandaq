@@ -517,7 +517,7 @@ or what a message can do.
   when a bubble of the run stands above, the bottom one when one stands below. The other two stay 16. So a
   run reads as one shape that opens and closes round. Reactions between two bubbles change no corner.
 - **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
-  line; 4 from a bubble to its reactions.
+  line; 4 from a bubble to its reactions where they stand under it.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
   after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
 - **Android since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side inside a
@@ -584,7 +584,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 #### Text and its meta
 
 - **Order inside a bubble:** the name; the private note; the forwarded line; the quote; a picture; the text;
-  Read more and Retry; the meta. Reactions stand under the bubble.
+  Read more and Retry; the meta. Reactions stand under the bubble; on the phones since the redesign v2 they are
+  the first piece of the meta, inside the bubble (Replies, forwards, reactions).
 - **Meta** is "edited" when it was, the time (caption, tabular figures, the digits of the app's language) and
   our mark, 4 between them, in the bubble's meta colour, at the end edge of the bubble's bottom.
 - **It ends the last line of the text** when that line leaves 8 and the meta free within the widest bubble: a
@@ -695,6 +696,42 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   caption, tabular count) on `bubble-other`; one that holds our own reaction is on `bubble-own`. On
   Android since the redesign v2 (the kit's `.km-heart`) a chip is padded 4 and 10 with the count at 600,
   theirs in `bubble-other-meta`, ours on `selected` (the kit's tint) in `accent`.
+- **Reactions inside the bubble (the phones, redesign v2, C03).** On the phones (Android since 17.12.2026, iOS in
+  its pair) the chips are no longer under the bubble but inside it, as the kit's `.km-heart` stands in `.km-msg`
+  before `.km-clock`: they are one more piece of the meta, the first one. Everything below is what a client needs
+  to repeat it.
+  - **Order** from the start of the meta to the end edge: the chips, "edited", the time, our mark, 4 between
+    each two (between the chips 4 too). In a right-to-left interface the same order from the end edge, mirrored:
+    the mark at the left edge, then the time, then "edited", then the chips.
+  - **A chip inside** has the size and the words of a chip under a bubble (padding 4 and 10, `caption` at 600,
+    tabular count, radius `round`; 24 high on a phone). One that holds our reaction is on `selected` in
+    `accent`, as under a bubble. One that does not is on `field-fill` (the kit's `subtle`) in
+    `bubble-other-meta`: `bubble-other` would vanish on their bubble.
+  - **Vertically** the line of chips is centred on the line of the time (on "edited" without a time; on the
+    baseline without both); the text's baseline, the time's and "edited"'s stay one. The meta is as tall as its
+    tallest piece, so a chip makes the line of the meta 24 high.
+  - **Where the meta goes** follows the rule of the meta above, with the chips counted in its width: it ends the
+    last line of the text (or of a caption, or the line of a file's kind and size, or the line of Read more and
+    Retry) when that line leaves 8 and the whole meta, chips included, free within the widest bubble; a narrower
+    bubble grows for it; otherwise the meta takes a line of its own under the text, at the end edge. A bubble is
+    as wide as its widest line and its meta with the chips.
+  - **Too many chips** for one line with the rest of the meta: they wrap, 4 apart, in the width the widest
+    bubble leaves after the rest of the meta and the 4 before it; their last line stands on the line of the time
+    and the lines before it go up. Such a meta never shares a line with words (the lines over it would climb
+    into the text): it always takes a line of its own, as tall as all its lines.
+  - **Exceptions: under the bubble, as before** (4 below, at the author's side): a photo, a video, a round
+    video message or an album without a caption (their meta is on a plate over the picture, or ends the line of
+    the file's actions under it) and a large emoji (its meta is on a plate under it). With a caption the chips
+    are inside, on the caption's last line or the line under it. Nothing else changes: the corners of a bubble
+    still go by its place in its run, the gaps between bubbles by the run (2 inside a run, 8 between runs), the
+    group tile stays level with the bottom of the bubble, and a tap on a chip still toggles that reaction.
+  - **The desktop keeps the chips under the bubble** for every message: the phones come first in the redesign
+    (owner, 15.12.2026), and the desktop takes this when its bubbles take the v2 kit. Until then this is a
+    known difference of layout only (PARITY MSG-07), not of what the reactions are or do.
+  - **Android:** `AirEntryMetaLayout.adoptReactions` (the row hands it `reactions_row` from under the bubble,
+    `AirBubbleRow.findParts`), `setReactionsUnder` (`AirFileEntry.stand`, `CircleEntry`), the drawable
+    `air_bg_reaction_inside`; tests `AirEntryMetaLayoutTest` (the cases above) and `AirBubbleRowTest` (corners,
+    run gap and tile with the chips inside).
 
 #### Days, the unread mark, service lines
 

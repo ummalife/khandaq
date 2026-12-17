@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C03): a reaction inside a bubble that holds no reaction of ours: a pill on field-fill, the
+     kit's .km-heart on subtle (the bubble's own colour would hide one on it). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqFieldFill" />
+    <corners android:radius="@dimen/kq_radius_round" />
+</shape>

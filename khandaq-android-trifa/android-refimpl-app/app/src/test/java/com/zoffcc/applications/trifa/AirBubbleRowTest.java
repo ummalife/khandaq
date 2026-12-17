@@ -2,24 +2,29 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.khandaq.messenger.R;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.util.TimeZone;
 import androidx.test.core.app.ApplicationProvider;
 
 import static com.zoffcc.applications.trifa.BubbleRows.framesOnTheClock;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -228,6 +233,70 @@ public class AirBubbleRowTest
         layOut(shortOne, LOG);
         assertEquals(LOG - MARGIN, shortOne.row.bubbleBox().right);
         assertEquals(5 + 24, shortOne.row.bubbleBox().width());
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03): reactions inside the bubble, in its meta, as the phones have them: the bubble keeps the
+     * corners of its place in its run, the gap above it is its run's, the row ends with the bubble (nothing stands under
+     * it to push the next one away) and the tile stays level with its bottom.
+     */
+    @Test
+    public void reactions_inside_the_bubble_keep_its_corners_its_run_and_its_tile()
+    {
+        final Context context = BubbleTokens.context(app, 1f);
+        final AirBubbleRow row = new AirBubbleRow(context);
+        final AirTileView tile = new AirTileView(context);
+        row.addView(tile, new LinearLayout.LayoutParams(32, 32));
+        final LinearLayout body = new LinearLayout(context);
+        body.setOrientation(LinearLayout.VERTICAL);
+        row.addView(body, wrap());
+        final AirBubbleLayout bubble = new AirBubbleLayout(context);
+        bubble.setLook(AirBubbleLayout.Kind.BUBBLE, 0xFFD9EFEA, 0xFFC3E3DB, 0xFFF4F5F8, 0x420A0C10);
+        body.addView(bubble, wrap());
+        final AirEntryMetaLayout frame = new AirEntryMetaLayout(context);
+        frame.addView(new Block(context, 100, 20), wrap());
+        final TextView time = new TextView(context);
+        time.setId(R.id.date_time);
+        time.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12);
+        time.setIncludeFontPadding(false);
+        time.setText("12:34");
+        frame.addView(time, wrap());
+        bubble.addView(frame, wrap());
+        final AirReactionsLayout reactions = new AirReactionsLayout(context);
+        reactions.setId(R.id.reactions_row);
+        reactions.addView(new Block(context, 30, 24));
+        body.addView(reactions, wrap());
+        row.setSide(AirBubbleRow.Side.START);
+        assertSame(bubble, row.bubble());
+        assertSame(frame, reactions.getParent());
+
+        // The middle of a run of three of theirs, a minute apart, as AirBubbles.place sets it.
+        final AirBubbleRun.Sizes sizes = new AirBubbleRun.Sizes(16, 6, 4, 2, 8);
+        final TimeZone utc = TimeZone.getTimeZone("UTC");
+        final long noon = 1_764_590_400_000L;
+        final AirBubbleRun.Answer answer = AirBubbleRun.of(
+                new AirConversationModel.RunKey("AMINA", noon, true), false,
+                new AirConversationModel.RunKey("AMINA", noon + 60_000L, true), false,
+                new AirConversationModel.RunKey("AMINA", noon + 120_000L, true), false, utc, sizes);
+        assertTrue(answer.joinsAbove);
+        assertTrue(answer.joinsBelow);
+        row.setGapAbove(answer.gapAbove);
+        bubble.setCorners(answer.topStart, answer.topEnd, answer.bottomEnd, answer.bottomStart);
+        row.measure(View.MeasureSpec.makeMeasureSpec(LOG, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, LOG, row.getMeasuredHeight());
+
+        final float[] corners = bubble.corners();
+        assertEquals(answer.topStart, corners[0], 0f);
+        assertEquals(answer.topEnd, corners[1], 0f);
+        assertEquals(answer.bottomEnd, corners[2], 0f);
+        assertEquals(answer.bottomStart, corners[3], 0f);
+        assertEquals(answer.gapAbove, row.bubbleBox().top);
+        // The chips are in the bubble, and nothing of the row stands under it.
+        assertTrue(reactions.getWidth() > 0);
+        assertTrue(row.bubbleBox().height() >= 24);
+        assertEquals(row.bubbleBox().bottom, row.getHeight());
+        assertEquals(row.bubbleBox().bottom, tile.getBottom());
     }
 
     // ---- the tile ----

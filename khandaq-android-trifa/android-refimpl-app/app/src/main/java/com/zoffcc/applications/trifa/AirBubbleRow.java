@@ -20,7 +20,8 @@ import androidx.core.graphics.drawable.DrawableCompat;
 
 /**
  * KHANDAQ (01.12.2026, #102): the row of a message in a conversation (design/DESIGN.md, "Bubbles: the conversation on
- * every client", Sides and width): the bubble and its reactions at the end edge for ours and at the start edge for
+ * every client", Sides and width): the bubble and its reactions (inside it on the phones since the redesign v2, C03;
+ * under it with a picture without a caption and a large emoji) at the end edge for ours and at the start edge for
  * theirs, in a column at most the text measure wide and centred past it, the author's tile before it in a group, level
  * with the bottom of the bubble, and the gap above it its run says. It has no ground.
  *
@@ -102,7 +103,38 @@ public class AirBubbleRow extends LinearLayout
         bubble = bubbleIn(body);
         final View under = body == null ? null : body.findViewById(R.id.reactions_row);
         reactions = under instanceof AirReactionsLayout ? (AirReactionsLayout) under : null;
+        // KHANDAQ (redesign v2, C03): on the phones the reactions stand inside the bubble, in its meta, while the meta
+        // stands by the body; the meta hands them back here, under the bubble, with a picture without a caption and
+        // under a large emoji.
+        final AirEntryMetaLayout meta = metaIn(bubble);
+        if (meta != null && reactions != null)
+        {
+            meta.adoptReactions(reactions);
+        }
         placeUnder();
+    }
+
+    /** The meta of the bubble's message (air_entry_frame), the first found; null in a bubble without one. */
+    @Nullable
+    private static AirEntryMetaLayout metaIn(@Nullable final View view)
+    {
+        if (view instanceof AirEntryMetaLayout)
+        {
+            return (AirEntryMetaLayout) view;
+        }
+        if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                final AirEntryMetaLayout found = metaIn(group.getChildAt(i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     @Nullable

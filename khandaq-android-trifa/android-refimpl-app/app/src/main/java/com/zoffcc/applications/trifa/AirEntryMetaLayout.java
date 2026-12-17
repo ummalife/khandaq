@@ -137,7 +137,20 @@ public class AirEntryMetaLayout extends LinearLayout
     private View mark;
     private View actions;
     private View length;
-    private final View[] pieces = new View[3];
+    /** KHANDAQ (redesign v2, C03): the bubble's reactions while they stand here, the first piece of the meta. */
+    @Nullable
+    private AirReactionsLayout reactions;
+    private final View[] pieces = new View[4];
+    /** The reactions of the bubble this meta is in (adoptReactions), and where its row holds them under the bubble. */
+    @Nullable
+    private AirReactionsLayout adopted;
+    @Nullable
+    private ViewGroup reactionsHome;
+    private int reactionsHomeIndex;
+    @Nullable
+    private ViewGroup.LayoutParams reactionsHomeParams;
+    /** A photo or a video with no caption under it keeps its reactions under the bubble whatever the place. */
+    private boolean reactionsUnder;
     @Nullable
     private TextView measuredTail;
     private boolean metaOnLastLine;
@@ -235,6 +248,79 @@ public class AirEntryMetaLayout extends LinearLayout
             this.bodyAtEnd = bodyAtEnd;
             requestLayout();
         }
+        homeReactions();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03; design/DESIGN.md, Reactions): the reactions of the bubble this meta is in, its row's
+     * reactions_row. On the phones they stand here, the first piece of the meta, before the edited word, the time and
+     * our mark, while the meta stands by the body ({@link Place#BY_BODY}); under a large emoji ({@link Place#UNDER}),
+     * over a picture ({@link Place#OVER}) and with a photo or a video without a caption ({@link #setReactionsUnder}),
+     * whose meta stands on a plate with no room for them, they go back under the bubble, where the row holds them. Null
+     * for none.
+     */
+    void adoptReactions(@Nullable final AirReactionsLayout chips)
+    {
+        if (adopted != chips)
+        {
+            adopted = chips;
+            reactionsHome = null;
+            if (chips != null && chips.getParent() instanceof ViewGroup && chips.getParent() != this)
+            {
+                reactionsHome = (ViewGroup) chips.getParent();
+                reactionsHomeIndex = reactionsHome.indexOfChild(chips);
+                reactionsHomeParams = chips.getLayoutParams();
+            }
+        }
+        homeReactions();
+    }
+
+    /**
+     * A photo, a video, a circle or an album with no caption: its reactions stay under the bubble, as on the desktop,
+     * also while the meta stands on the line of the file's actions under the picture.
+     */
+    void setReactionsUnder(final boolean under)
+    {
+        reactionsUnder = under;
+        homeReactions();
+    }
+
+    /** Whether the reactions stand here, in the meta, rather than under the bubble. */
+    boolean reactionsInside()
+    {
+        return place == Place.BY_BODY && !reactionsUnder;
+    }
+
+    /** The adopted reactions where the place of the meta says: here before the meta, or back under the bubble. */
+    private void homeReactions()
+    {
+        final AirReactionsLayout chips = adopted;
+        if (chips == null || reactionsHome == null)
+        {
+            return;
+        }
+        final boolean here = reactionsInside();
+        final ViewParent parent = chips.getParent();
+        if (here && parent != this)
+        {
+            if (parent instanceof ViewGroup)
+            {
+                ((ViewGroup) parent).removeView(chips);
+            }
+            // After the body, so the words come first to TalkBack, then the chips, then the rest of the meta.
+            addView(chips, Math.min(1, getChildCount()), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        else if (!here && parent != reactionsHome)
+        {
+            if (parent instanceof ViewGroup)
+            {
+                ((ViewGroup) parent).removeView(chips);
+            }
+            reactionsHome.addView(chips, Math.min(reactionsHomeIndex, reactionsHome.getChildCount()),
+                                  reactionsHomeParams);
+        }
+        chips.setInside(here);
     }
 
     /** A body that takes all the width it can get, up to {@link #ELASTIC_WIDEST_DP}, leaves the meta its room. */
@@ -417,6 +503,7 @@ public class AirEntryMetaLayout extends LinearLayout
         mark = null;
         actions = null;
         length = null;
+        reactions = null;
         for (int i = 0; i < getChildCount(); i++)
         {
             final View child = getChildAt(i);
@@ -441,14 +528,19 @@ public class AirEntryMetaLayout extends LinearLayout
             {
                 length = child;
             }
+            else if (id == R.id.reactions_row && child instanceof AirReactionsLayout)
+            {
+                reactions = (AirReactionsLayout) child;
+            }
             else if (body == null)
             {
                 body = child;
             }
         }
-        pieces[0] = edited;
-        pieces[1] = time;
-        pieces[2] = mark;
+        pieces[0] = reactions;
+        pieces[1] = edited;
+        pieces[2] = time;
+        pieces[3] = mark;
     }
 
     private static boolean shown(@Nullable final View view)
@@ -458,7 +550,7 @@ public class AirEntryMetaLayout extends LinearLayout
 
     private boolean metaShown()
     {
-        return shown(edited) || shown(time) || shown(mark);
+        return shown(reactions) || shown(edited) || shown(time) || shown(mark);
     }
 
     /** The text the meta follows: the body when it is one, else the tail text while it shows inside the body. */
@@ -547,6 +639,15 @@ public class AirEntryMetaLayout extends LinearLayout
         if (count > 1)
         {
             metaWidth += (count - 1) * dp(GAP_IN_META_DP);
+        }
+        // KHANDAQ (redesign v2, C03): chips that leave the rest of the meta no room on one line wrap, 4 apart, in the
+        // room left before it.
+        if (shown(reactions) && limit < NO_LIMIT && metaWidth > limit)
+        {
+            final int rest = metaWidth - reactions.getMeasuredWidth();
+            reactions.measure(MeasureSpec.makeMeasureSpec(Math.max(0, limit - rest), MeasureSpec.AT_MOST),
+                              unspecified());
+            metaWidth = rest + reactions.getMeasuredWidth();
         }
         measureExtents();
         if (shown(actions))
@@ -695,12 +796,12 @@ public class AirEntryMetaLayout extends LinearLayout
         {
             if (act)
             {
-                metaBesideActions = actWidth + gap + metaWidth <= limit;
+                metaBesideActions = metaOnOneLine() && actWidth + gap + metaWidth <= limit;
                 wanted = Math.max(wanted, metaBesideActions ? actWidth + gap + metaWidth : metaWidth);
             }
             else
             {
-                metaOnLastLine = !lastAgainst && lastLine + textPaddings + gap + metaWidth <= limit;
+                metaOnLastLine = !lastAgainst && metaOnOneLine() && lastLine + textPaddings + gap + metaWidth <= limit;
                 wanted = Math.max(wanted, metaOnLastLine ? lastLine + textPaddings + gap + metaWidth : metaWidth);
             }
         }
@@ -783,7 +884,7 @@ public class AirEntryMetaLayout extends LinearLayout
         body.measure(width(limit, exact), unspecified());
         contentWidth = Math.max(body.getMeasuredWidth(), metaWidth);
         contentHeight = body.getMeasuredHeight();
-        metaOnLastLine = metaShown && fitsOnLastLine(tail.getLayout(), tail.getCompoundPaddingLeft(),
+        metaOnLastLine = metaShown && metaOnOneLine() && fitsOnLastLine(tail.getLayout(), tail.getCompoundPaddingLeft(),
                                                      tail.getMeasuredWidth(), isRtl(), metaWidth, gap);
         metaOnOwnLine = metaShown && !metaOnLastLine;
         if (metaOnLastLine)
@@ -828,6 +929,10 @@ public class AirEntryMetaLayout extends LinearLayout
      */
     private boolean measureAnchored(final TextView line, final int limit, final boolean exact)
     {
+        if (!metaOnOneLine())
+        {
+            return false;
+        }
         final int gap = dp(GAP_TO_TEXT_DP);
         rowMargins(0, 0);
         body.measure(width(limit, exact), unspecified());
@@ -991,6 +1096,14 @@ public class AirEntryMetaLayout extends LinearLayout
             final int markTop = markTop(0);
             top = any ? Math.min(top, markTop) : markTop;
             bottom = any ? Math.max(bottom, markTop + mark.getMeasuredHeight()) : markTop + mark.getMeasuredHeight();
+            any = true;
+        }
+        if (shown(reactions))
+        {
+            final int chipsTop = reactionsTop(0);
+            top = any ? Math.min(top, chipsTop) : chipsTop;
+            bottom = any ? Math.max(bottom, chipsTop + reactions.getMeasuredHeight())
+                         : chipsTop + reactions.getMeasuredHeight();
         }
         metaAbove = Math.max(0, -top);
         metaBelow = Math.max(0, bottom);
@@ -1011,6 +1124,29 @@ public class AirEntryMetaLayout extends LinearLayout
             return timeTop + (time.getMeasuredHeight() - mark.getMeasuredHeight()) / 2;
         }
         return baselineY - mark.getMeasuredHeight();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03): the meta takes one line, its chips too. Chips wrapped over more lines would climb
+     * into the line above, so such a meta never shares a line with words: it takes a line of its own.
+     */
+    private boolean metaOnOneLine()
+    {
+        return !shown(reactions) || reactions.lastLineHeight() <= 0
+               || reactions.getMeasuredHeight() <= reactions.lastLineHeight();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03): the top of the chips for a baseline at {@code baselineY}: their last line centred on
+     * the line of the time (of the edited word without one, else on the baseline), the lines over it going up.
+     */
+    private int reactionsTop(final int baselineY)
+    {
+        final int line = reactions.lastLineHeight() > 0 ? reactions.lastLineHeight() : reactions.getMeasuredHeight();
+        final TextView words = shown(time) ? time : (shown(edited) ? edited : null);
+        final int centre = words != null ? baselineY - baselineOf(words) + words.getMeasuredHeight() / 2
+                                         : baselineY - line / 2;
+        return centre + line / 2 - reactions.getMeasuredHeight();
     }
 
     private boolean isRtl()
@@ -1232,7 +1368,10 @@ public class AirEntryMetaLayout extends LinearLayout
         placeMeta(rtl, rtl ? edge + side : edge - side, bottom - vertical - metaBelow);
     }
 
-    /** The pieces in reading order from the end edge inwards: the mark at the edge, then the time, then edited. */
+    /**
+     * The pieces in reading order from the end edge inwards: the mark at the edge, then the time, then edited, then the
+     * reactions (C03).
+     */
     private void placeMeta(final boolean rtl, final int edge, final int baselineY)
     {
         final int gap = dp(GAP_IN_META_DP);
@@ -1251,7 +1390,9 @@ public class AirEntryMetaLayout extends LinearLayout
             }
             first = false;
             final int pieceWidth = piece.getMeasuredWidth();
-            final int top = piece == mark ? markTop(baselineY) : baselineY - baselineOf((TextView) piece);
+            final int top = piece == mark ? markTop(baselineY)
+                                          : piece == reactions ? reactionsTop(baselineY)
+                                                               : baselineY - baselineOf((TextView) piece);
             final int left = rtl ? x : x - pieceWidth;
             piece.layout(left, top, left + pieceWidth, top + piece.getMeasuredHeight());
             x = rtl ? x + pieceWidth : x - pieceWidth;

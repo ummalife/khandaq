@@ -13,6 +13,8 @@
     <item name="air_group_members_row" type="id" />
     <!-- KHANDAQ (redesign v2, C02): the rows of the create sheet (AirFragment.showCreateSheet). -->
     <item name="air_create_contact" type="id" />
+    <!-- KHANDAQ (redesign v2, C03): whether a reaction chip holds ours (AirTranscript.styleReactionChip). -->
+    <item name="air_reaction_own" type="id" />
     <item name="air_create_group" type="id" />
     <!-- KHANDAQ (redesign v2, C12): the close button of the in-app band (AirBandView). -->
     <item name="air_band_close" type="id" />

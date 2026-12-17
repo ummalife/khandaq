@@ -1859,7 +1859,7 @@ final class AirTranscript
     /**
      * A reaction under a bubble: a pill on the colour of their bubbles, one that holds ours on that of ours. Redesign
      * v2 (the kit's .km-heart): the count at 600, padding 4 and 10; ours on the tint (selected) in the action colour,
-     * theirs in the bubble's meta colour.
+     * theirs in the bubble's meta colour, on field-fill inside the bubble (the phones, C03).
      */
     static void styleReactionChip(final TextView chip, final boolean own)
     {
@@ -1872,6 +1872,8 @@ final class AirTranscript
         chip.setMaxLines(1);
         chip.setTextColor(AirUi.color(context, own ? R.color.kq_accent : AirBubbleFill.OTHER.meta));
         chip.setBackgroundResource(own ? R.drawable.air_bg_reaction_own : R.drawable.air_bg_reaction);
+        // KHANDAQ (redesign v2, C03): inside a bubble the ground of theirs is field-fill (AirReactionsLayout.setInside).
+        chip.setTag(R.id.air_reaction_own, own);
         final int h = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final int v = res.getDimensionPixelSize(R.dimen.kq_space_4);
         chip.setPaddingRelative(h, v, h, v);

@@ -74,6 +74,8 @@ final class CircleEntry
             frame.setElastic(false);
             frame.setPicture(tile, tile.sidePx(), tile.sidePx());
             frame.setPlace(over ? AirEntryMetaLayout.Place.OVER : AirEntryMetaLayout.Place.BY_BODY, false);
+            // Redesign v2, C03: a circle has no caption: its reactions stay under the bubble.
+            frame.setReactionsUnder(true);
             frame.setPlateColor(over ? AirUi.color(context, AirBubbleFill.SERVICE.fill) : Color.TRANSPARENT);
         }
         final int metaInk = AirUi.color(context, over ? AirBubbleFill.SERVICE.meta : fill.meta);

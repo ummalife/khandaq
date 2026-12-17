@@ -1363,6 +1363,8 @@ final class AirFileEntry
                 v.frame.setPicture(grid, ChatBubbleUiHelper.media_thumb_max_w_px(context), 0);
             }
             v.frame.setPlace(over ? AirEntryMetaLayout.Place.OVER : AirEntryMetaLayout.Place.BY_BODY, false);
+            // Redesign v2, C03: reactions inside the bubble, but under a photo, a video or an album without a caption.
+            v.frame.setReactionsUnder(pictured && !visible(v.caption));
             v.frame.setPlateColor(over ? AirUi.color(context, R.color.kq_media_shade) : Color.TRANSPARENT);
             // Redesign v2, C05 files: the meta of a file ends the line of its kind and size, as the kit's file does,
             // where that line leaves it room; a picture, a voice note and a caption keep their own places.

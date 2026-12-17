@@ -2,22 +2,36 @@ package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.widget.ImageViewCompat;
 
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 
@@ -25,25 +39,30 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (task 20, D2, docs/DESIGN-my-profile.md 4.3): your QR code full screen over My profile, so another phone
- * reads it easily: "My QR code", the code black on white at the largest whole-module side up to qr-max inside
- * space-24 margins, your name, "Scan to add me" and Close; Back closes it too. While it is shown the screen is at full
+ * reads it easily: the code black on white at the largest whole-module side up to qr-max inside space-24 margins, your
+ * name and "Scan to add me"; Back closes it, as the arrow of its bar does. While it is shown the screen is at full
  * brightness: the brightness is an attribute of this dialog's own window, so the system gives the earlier one back
- * when the window goes, and the activity's window is never touched.
+ * when the window goes, and the activity's window is never touched. Redesign v2, the kit's "My QR code": the bar with
+ * the arrow and the title on the surface, the code, the name and the words under it on the page's ground; from My
+ * profile also the whole ID on its card, Copy ID and Copy link side by side, and Share profile at the foot.
  */
 final class AirQrFullScreen
 {
+    private static final String TAG = "trifa.AirQrFullScreen";
+
     private AirQrFullScreen()
     {
     }
 
     /**
      * The code of {@code link} with {@code title} over it, {@code said} as TalkBack's name of the code, a name and
-     * {@code caption} (0 for none) under it, at {@code level}.
+     * {@code caption} (0 for none) under it, at {@code level}; with {@code ownId}, our own code, the ID and the
+     * actions of My profile under it.
      */
     @Nullable
     private static Dialog show(final Activity activity, final String link, @StringRes final int titleText,
                                @StringRes final int said, @Nullable final String name, @StringRes final int caption,
-                               final ErrorCorrectionLevel level)
+                               final ErrorCorrectionLevel level, @Nullable final String ownId)
     {
         if (activity.isFinishing() || activity.isDestroyed())
         {
@@ -54,17 +73,17 @@ final class AirQrFullScreen
         // KHANDAQ (task 18, A12b): Block screenshots covers the code as the screen under it.
         ScreenshotGuard.mark(dialog);
         final int margin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
+
+        final LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(AirUi.color(activity, R.color.kq_surface));
+        root.addView(bar(activity, dialog, titleText), AirScreenKit.matchWidth());
+
         final LinearLayout column = new LinearLayout(activity);
         column.setOrientation(LinearLayout.VERTICAL);
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         column.setPadding(margin, margin, margin, margin);
-
-        final TextView title = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        title.setText(titleText);
-        title.setGravity(Gravity.CENTER_HORIZONTAL);
-        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        ViewCompat.setAccessibilityHeading(title, true);
-        column.addView(title, AirScreenKit.matchWidth());
 
         final AirQrView code = new AirQrView(activity);
         code.setLevel(level);
@@ -74,59 +93,93 @@ final class AirQrFullScreen
         code.setSide(side(code.moduleCount(), Math.min(metrics.widthPixels, metrics.heightPixels) - 2 * margin,
                           res.getDimensionPixelSize(R.dimen.kq_size_qr_max),
                           res.getDimensionPixelSize(R.dimen.kq_size_qr_compact)));
-        final LinearLayout.LayoutParams codeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        codeParams.topMargin = margin;
-        column.addView(code, codeParams);
+        column.addView(code, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
 
         final String shown = NameRules.sanitizeIncomingName(name);
         if (!TextUtils.isEmpty(shown))
         {
-            final TextView person = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-            person.setText(shown);
-            person.setGravity(Gravity.CENTER_HORIZONTAL);
-            person.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            final TextView person = AirScreenKit.pageTitle(activity, shown);
             final LinearLayout.LayoutParams personParams = AirScreenKit.matchWidth();
-            personParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
+            personParams.topMargin = gap;
             column.addView(person, personParams);
         }
         if (caption != 0)
         {
-            final TextView scan = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-            scan.setText(caption);
-            scan.setGravity(Gravity.CENTER_HORIZONTAL);
-            scan.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+            final TextView scan = AirScreenKit.pageBody(activity, activity.getString(caption));
             final LinearLayout.LayoutParams scanParams = AirScreenKit.matchWidth();
             scanParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
             column.addView(scan, scanParams);
         }
+        if (ownId != null)
+        {
+            final LinearLayout.LayoutParams cardParams = AirScreenKit.matchWidth();
+            cardParams.topMargin = margin;
+            column.addView(AirStepKit.idCard(activity, activity.getString(R.string.profile_label_myid), ownId, null),
+                           cardParams);
+            final View copyId = AirScreenKit.softButton(activity, activity.getString(R.string.air_you_copy),
+                                                        R.drawable.kq_ic_copy, false);
+            copyId.setOnClickListener(v -> copy(root, ownId, R.string.profile_label_myid, R.string.air_you_copied));
+            final View copyLink = AirScreenKit.softButton(activity, activity.getString(R.string.link_copy),
+                                                          R.drawable.kq_ic_link, false);
+            copyLink.setOnClickListener(v -> copy(root, link, R.string.link_copy, R.string.link_copied));
+            final LinearLayout.LayoutParams rowParams = AirScreenKit.matchWidth();
+            rowParams.topMargin = gap;
+            column.addView(AirScreenKit.buttonRow(activity, copyId, copyLink), rowParams);
+        }
 
-        final TextView close = AirScreenKit.button(activity, activity.getString(R.string.air_you_qr_close), false);
-        close.setOnClickListener(v -> dialog.dismiss());
-        final LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        closeParams.topMargin = margin;
-        column.addView(close, closeParams);
-
-        // The column in the middle of the screen; a large font scrolls it instead of cutting it.
+        // The column in the middle of the page; a large font scrolls it instead of cutting it.
         final ScrollView scroller = new ScrollView(activity);
         scroller.setFillViewport(true);
+        scroller.setBackgroundColor(AirUi.color(activity, R.color.kq_bg));
         final LinearLayout middle = new LinearLayout(activity);
         middle.setGravity(Gravity.CENTER);
         middle.addView(column, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                              ViewGroup.LayoutParams.WRAP_CONTENT));
         scroller.addView(middle, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                             ViewGroup.LayoutParams.MATCH_PARENT));
-        dialog.setContentView(scroller);
+        root.addView(scroller, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        if (ownId != null)
+        {
+            // Share profile in the bottom bar, as the kit's page has it: our link, as My profile shares it.
+            final LinearLayout foot = new LinearLayout(activity);
+            foot.setOrientation(LinearLayout.VERTICAL);
+            final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
+            foot.setPadding(gap, vertical, gap, vertical);
+            final View share = AirScreenKit.accentButton(activity, activity.getString(R.string.link_share_profile),
+                                                         R.drawable.kq_ic_share);
+            share.setOnClickListener(v -> share(activity, link));
+            foot.addView(share, AirScreenKit.matchWidth());
+            root.addView(foot, AirScreenKit.matchWidth());
+        }
+        // Edge to edge: the bar clears the status bar and the foot the navigation bar, the surface under both.
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                                                 | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+
+        dialog.setContentView(root);
         final Window window = dialog.getWindow();
         if (window != null)
         {
             window.setBackgroundDrawable(new ColorDrawable(AirUi.color(activity, R.color.kq_bg)));
             window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            styleBars(window, activity);
             raiseBrightness(window);
         }
         dialog.show();
         return dialog;
+    }
+
+    @Nullable
+    private static Dialog show(final Activity activity, final String link, @StringRes final int titleText,
+                               @StringRes final int said, @Nullable final String name, @StringRes final int caption,
+                               final ErrorCorrectionLevel level)
+    {
+        return show(activity, link, titleText, said, name, caption, level, null);
     }
 
     /** Shows the code of {@code link} over {@code activity}; nothing when the activity is going. */
@@ -138,6 +191,17 @@ final class AirQrFullScreen
     }
 
     /**
+     * My profile's code: as {@link #show(Activity, String, String)}, then the whole ID {@code toxId} on its card, Copy
+     * ID and Copy link, and Share profile at the foot, each doing what My profile's own tile does.
+     */
+    @Nullable
+    static Dialog showOwn(final Activity activity, final String link, @Nullable final String name, final String toxId)
+    {
+        return show(activity, link, R.string.air_you_qr_title, R.string.air_you_qr, name, R.string.air_you_qr_scan,
+                    AirQrView.LEVEL, toxId);
+    }
+
+    /**
      * KHANDAQ (task 16, stage 5): the code of an appearance's link, "Export appearance" over it, no name and no words
      * under it, at error correction M (design/DESIGN.md "The link and its QR code").
      */
@@ -146,6 +210,98 @@ final class AirQrFullScreen
     {
         return show(activity, link, R.string.air_appearance_export, R.string.air_appearance_export, null, 0,
                     ErrorCorrectionLevel.M);
+    }
+
+    /** The kit's bar on the surface: the arrow that closes the page (TalkBack: Close), then the title. */
+    private static View bar(final Activity activity, final Dialog dialog, @StringRes final int titleText)
+    {
+        final Resources res = activity.getResources();
+        final LinearLayout bar = new LinearLayout(activity);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_bar_android));
+        final int small = res.getDimensionPixelSize(R.dimen.kq_space_4);
+        bar.setPaddingRelative(small, 0, res.getDimensionPixelSize(R.dimen.kq_space_16), 0);
+        final ImageView back = new ImageView(activity);
+        back.setImageResource(R.drawable.kq_ic_arrow_left);
+        ImageViewCompat.setImageTintList(back, ColorStateList.valueOf(AirUi.color(activity, R.color.kq_ink)));
+        back.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        final int pad = Math.max(0, (target - res.getDimensionPixelSize(R.dimen.kq_size_icon)) / 2);
+        back.setPadding(pad, pad, pad, pad);
+        back.setBackgroundResource(R.drawable.air_fg_press_veil);
+        back.setContentDescription(activity.getString(R.string.air_you_qr_close));
+        AirUi.markAsButton(back);
+        back.setOnClickListener(v -> dialog.dismiss());
+        bar.addView(back, new LinearLayout.LayoutParams(target, target));
+        final TextView title = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Air_BarTitle, R.color.kq_ink);
+        title.setText(titleText);
+        ViewCompat.setAccessibilityHeading(title, true);
+        final LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(0,
+                                                                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                                    1f);
+        titleParams.setMarginStart(small);
+        bar.addView(title, titleParams);
+        return bar;
+    }
+
+    /** The system bars on the surface over the page, their icons dark in a light theme, as AirScreenActivity's. */
+    @SuppressWarnings("deprecation")
+    private static void styleBars(final Window window, final Context context)
+    {
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        final int ground = AirUi.color(context, R.color.kq_surface);
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
+        final boolean night = HelperGeneric.is_nightmode_active(context);
+        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(!night);
+        bars.setAppearanceLightNavigationBars(!night);
+    }
+
+    /** Copies {@code text}; Android 13 and later show their own note of a copy, before it the page says it. */
+    private static void copy(final View root, final String text, @StringRes final int label,
+                             @StringRes final int copied)
+    {
+        final Context context = root.getContext();
+        try
+        {
+            final ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard == null)
+            {
+                return;
+            }
+            clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(label), text));
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "copy:EE:" + e.getClass().getSimpleName());
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        {
+            AirToast.show(root, context.getString(copied));
+        }
+        else
+        {
+            root.announceForAccessibility(context.getString(copied));
+        }
+    }
+
+    /** Our link to another app, in the words My profile's Share profile sends. */
+    private static void share(final Activity activity, final String link)
+    {
+        final Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(activity, link));
+        try
+        {
+            activity.startActivity(Intent.createChooser(send, activity.getString(R.string.link_share_profile)));
+        }
+        catch (ActivityNotFoundException e)
+        {
+            Log.i(TAG, "share:EE:" + e.getMessage());
+        }
     }
 
     /** Full brightness for this window while it is shown; the system restores the earlier one when it goes. */

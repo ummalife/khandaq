@@ -894,10 +894,12 @@ public class ProfileContentFragment extends Fragment
         public void showQr(final String link, @Nullable final String name)
         {
             // KHANDAQ (task 20, D2): the code full screen, the screen at full brightness while it is shown.
+            // Redesign v2: the kit's page of the code, with the whole ID, Copy ID, Copy link and Share profile.
             final Activity activity = getActivity();
-            if (activity != null && myIdNow() != null)
+            final String id = myIdNow();
+            if (activity != null && id != null)
             {
-                AirQrFullScreen.show(activity, link, name);
+                AirQrFullScreen.showOwn(activity, link, name, id);
             }
         }
 

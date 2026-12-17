@@ -201,6 +201,13 @@ of a 390 pt phone is 342 pt: 5.6 pt a module at worst.
 | Size | the largest whole-module side up to `qr-max` inside `space-24` margins | the same | the same, inside the `dialog` width |
 | Brightness | `UIScreen.main.brightness = 1` on appear; the earlier value back on disappear and when the app resigns active, raised again when it comes back while shown | `screenBrightness = BRIGHTNESS_OVERRIDE_FULL` on the dialog's window only; the system restores it when the window goes | n/a: none of the three desktop systems lets a program set the display's brightness without privileges |
 
+Android since the redesign v2 (17.12.2026, the kit's "My QR code"): the dialog draws the kit's bar on the surface,
+the arrow that closes it (TalkBack: Close, the words of the button it replaces) and the title; under it on `bg` the
+code, the name in `display` and "Scan to add me". Opened from My profile (`AirQrFullScreen.showOwn`) it adds the
+whole ID on its card in groups of four, Copy ID and Copy link side by side, and Share profile filled in `accent` at
+the foot, with the same clipboard words and the same link to another app as My profile's tiles. Opened from the
+profile card of Settings, and for an appearance's code, the code stays alone.
+
 ### 4.4 The decode test
 
 Each client, in its unit tests, on the image the page itself draws (not on the encoder's matrix):

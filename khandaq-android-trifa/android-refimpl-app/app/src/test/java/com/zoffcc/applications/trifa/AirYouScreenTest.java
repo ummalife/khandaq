@@ -199,6 +199,70 @@ public class AirYouScreenTest
         assertFalse(show.contains("getActivity().getWindow()") || show.contains("activity.getWindow()"));
     }
 
+    /**
+     * Redesign v2, the kit's "My QR code": the bar with the arrow that closes it (TalkBack: Close, the button it
+     * replaces) and the title; from My profile the whole ID, Copy ID and Copy link, and Share profile at the foot, the
+     * same clipboard words and the same link sent as My profile's tiles. Settings and the appearance keep the code
+     * alone.
+     */
+    @Test
+    public void the_full_screen_code_is_the_kit_s_page_with_my_profile_s_actions()
+    {
+        final String page = bare(code("AirQrFullScreen.java"));
+        final String bar = body(page, "private static View bar(final Activity activity, final Dialog dialog,");
+        assertTrue(bar.contains("back.setImageResource(R.drawable.kq_ic_arrow_left);"));
+        assertTrue(bar.contains("back.setContentDescription(activity.getString(R.string.air_you_qr_close));"));
+        assertTrue(bar.contains("back.setOnClickListener(v -> dialog.dismiss());"));
+        assertTrue(bar.contains("R.style.TextAppearance_KQ_Air_BarTitle"));
+        final String show = body(page, "static Dialog show(");
+        // Two branches of the one page: our own code (My profile) and the code alone (Settings, an appearance).
+        final int first = show.indexOf("if (ownId != null)");
+        final int second = show.indexOf("if (ownId != null)", first + 1);
+        assertTrue(first > 0 && second > first);
+        assertEquals("no third branch", -1, show.indexOf("if (ownId != null)", second + 1));
+        final String own = body(show.substring(first), "if (ownId != null)");
+        final int id = own.indexOf("AirStepKit.idCard(activity, activity.getString(R.string.profile_label_myid), "
+                                   + "ownId, null)");
+        final int copyId = own.indexOf("copy(root, ownId, R.string.profile_label_myid, R.string.air_you_copied)");
+        final int copyLink = own.indexOf("copy(root, link, R.string.link_copy, R.string.link_copied)");
+        assertTrue(id >= 0 && copyId > id && copyLink > copyId);
+        final String foot = body(show.substring(second), "if (ownId != null)");
+        assertTrue(foot.contains("share.setOnClickListener(v -> share(activity, link));"));
+        assertTrue(foot.contains("R.string.link_share_profile"));
+        // Nothing of ours outside the two branches: Share profile, the ID and the copies only with our own code.
+        assertEquals(1, show.split("R.string.link_share_profile", -1).length - 1);
+        assertEquals(1, show.split("AirStepKit.idCard\\(", -1).length - 1);
+        assertEquals(2, show.split("copy\\(root,", -1).length - 1);
+        assertEquals(2, own.split("copy\\(root,", -1).length - 1);
+        // My profile opens our own code; Settings and an appearance open the code alone.
+        assertTrue(body(page, "static Dialog showOwn(final Activity activity, final String link,")
+                           .contains("AirQrView.LEVEL, toxId);"));
+        assertTrue(body(page, "static Dialog show(final Activity activity, final String link, "
+                              + "@Nullable final String name)")
+                           .contains("R.string.air_you_qr_scan, AirQrView.LEVEL);"));
+        assertTrue(body(page, "private static Dialog show(final Activity activity, final String link, "
+                              + "@StringRes final int titleText, @StringRes final int said, @Nullable final String "
+                              + "name, @StringRes final int caption, final ErrorCorrectionLevel level)")
+                           .contains("return show(activity, link, titleText, said, name, caption, level, null);"));
+        final String settings = bare(code("SettingsTabFragment.java"));
+        assertTrue(settings.contains("AirQrFullScreen.show(activity, OwnLink.of(id, own), own);"));
+        assertFalse(settings.contains("AirQrFullScreen.showOwn("));
+        assertTrue(show.contains("ViewCompat.setOnApplyWindowInsetsListener(root,"));
+        assertTrue(show.contains("ScreenshotGuard.mark(dialog);"));
+        // The same words to another app as My profile's Share profile.
+        final String send = body(page, "private static void share(final Activity activity, final String link)");
+        assertTrue(send.contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(activity, link));"));
+        assertTrue(send.contains("Intent.createChooser(send, activity.getString(R.string.link_share_profile))"));
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        assertTrue(body(fragment, "public void shareProfile()")
+                           .contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));"));
+        // Settings and the appearance's export keep the code without our actions.
+        assertTrue(page.contains("static Dialog show(final Activity activity, final String link, "
+                                 + "@Nullable final String name) { return show(activity, link, "
+                                 + "R.string.air_you_qr_title,"));
+        assertFalse(page.contains("air_you_qr_close), false)"));
+    }
+
     // ---- the wide place (2.2) ----
 
     /**
@@ -574,7 +638,7 @@ public class AirYouScreenTest
         assertTrue(fragment.contains("you.bindNetwork(AirNetworkActivity.stateNow());"));
         // The card opens the code full screen.
         assertTrue(body(fragment, "public void showQr(final String link, @Nullable final String name)")
-                           .contains("AirQrFullScreen.show(activity, link, name);"));
+                           .contains("AirQrFullScreen.showOwn(activity, link, name, id);"));
     }
 
     /**

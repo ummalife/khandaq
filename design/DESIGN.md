@@ -1265,7 +1265,8 @@ the test that decodes the code the page draws. The owner's words: "You open it a
 - **The QR card** "My QR code" comes after them: "Scan to add me" beside the code at `qr-compact`, black on
   `fixed-white` in every theme, whole device pixels to a module and never under `qr-module-min`. A tap shows the
   code full screen up to `qr-max`; the phones turn the screen to full brightness while it is shown and give it back
-  when it closes or the app leaves the screen.
+  when it closes or the app leaves the screen. On Android since the redesign v2 the full screen is the kit's page:
+  a bar with the arrow and the title, and from My profile the whole ID, Copy ID, Copy link and Share profile.
 - **More** (the `more` glyph) holds Edit name, Edit status, Change photo, Show QR code and Log out.
 - **Details** is closed when the page opens: first Connection, the Network screen's Link row (Direct, Via a relay,
   Not yet) in the language's direction, then the ID in its three named parts (key, antispam, check) in groups of

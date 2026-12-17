@@ -194,6 +194,8 @@ public class MainApplication extends Application
         HelperToxNotification.ensureChannel(this);
         // KHANDAQ (sounds, 29.11): the chat sounds and the call tones load now, ready before the first one plays.
         KhandaqSounds.init(this);
+        // KHANDAQ (ANR, 17.12.2026): zxing readied off the main thread before a screen draws a code.
+        AirQrView.warmUp();
         org.khandaq.messenger.HelperCallNotification.ensureChannel(this);
         NotificationGroup.start(this);
         if (!Spaces.secondLive())

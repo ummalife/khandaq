@@ -7,20 +7,31 @@ import org.khandaq.messenger.BuildConfig;
 import org.khandaq.messenger.R;
 
 import com.zoffcc.applications.sorm.GroupDB;
+import com.zoffcc.applications.sorm.GroupMessage;
 
+import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.Locale;
+import java.util.function.BooleanSupplier;
+
+import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 
 public class QaGroupBroadcastReceiver extends BroadcastReceiver
 {
     private static final String TAG = "trifa.QaGroupRcvr";
+    /** Whether a screen of the app is in front now (app_in_front); a test sets its own. */
+    static volatile BooleanSupplier in_front = QaGroupBroadcastReceiver::app_in_front;
 
     public static final String ACTION_CREATE_PUBLIC = "org.khandaq.qa.CREATE_PUBLIC_GROUP";
     public static final String ACTION_CREATE_PRIVATE = "org.khandaq.qa.CREATE_PRIVATE_GROUP";
@@ -38,6 +49,11 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
     public static final String ACTION_LIST_TEMP_FILES = "org.khandaq.qa.LIST_TEMP_FILES";
     public static final String ACTION_REFUSE_GROUP_JOIN = "org.khandaq.qa.REFUSE_GROUP_JOIN";
     public static final String ACTION_GROUP_ROW = "org.khandaq.qa.GROUP_ROW";
+    // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photo of a group and the roles of its members, between two phones.
+    public static final String ACTION_SET_GROUP_PHOTO = "org.khandaq.qa.SET_GROUP_PHOTO";
+    public static final String ACTION_REMOVE_GROUP_PHOTO = "org.khandaq.qa.REMOVE_GROUP_PHOTO";
+    public static final String ACTION_GROUP_PHOTO = "org.khandaq.qa.GROUP_PHOTO";
+    public static final String ACTION_SET_GROUP_ROLE = "org.khandaq.qa.SET_GROUP_ROLE";
 
     public static final String EXTRA_NAME = "name";
     public static final String EXTRA_GROUP_ID = "group_id";
@@ -47,6 +63,25 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
     public static final String EXTRA_FAIL = "fail";
     /** GROUP_ROW: true removes the row after it is logged. */
     public static final String EXTRA_FORGET = "forget";
+    /**
+     * SET_GROUP_PHOTO: the seed of the drawn square, 1 to 32 ASCII letters, digits, '-' or '_': its tone and its figure,
+     * so that each seed gives a picture of its own.
+     */
+    public static final String EXTRA_SEED = "seed";
+    /** SET_GROUP_PHOTO: the side of the drawn square in pixels, 512 when left out. */
+    public static final String EXTRA_SIDE = "side";
+    /** SET_GROUP_ROLE: the member's public key in the group, 64 hex digits. */
+    public static final String EXTRA_PEER_KEY = "peer_key";
+    /** SET_GROUP_ROLE: moderator, user or observer. */
+    public static final String EXTRA_ROLE = "role";
+
+    /**
+     * The photo and role hooks change only a group of a walk, which its founder named so: never Khandaq Community, the
+     * Demo Group or any group of a person.
+     */
+    static final String WALK_GROUP_PREFIX = "GRP25 walk";
+    static final int PHOTO_SIDE_DEFAULT = 512;
+    static final int PHOTO_SIDE_MAX = 2048;
 
     private static String friendPublicKeyFromToxId(@Nullable final String toxId)
     {
@@ -70,14 +105,38 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
             return;
         }
 
+        final String action = intent.getAction();
+        // KHANDAQ (17.12.2026, the redesign's snapshot walk): a broadcast while the profile is not running and no
+        // screen of the app is in front (Back on its first page) started TrifaToxService from the background, whose
+        // startForeground Android 12+ refuses there: the app crashed (ForegroundServiceStartNotAllowedException). Then
+        // the broadcast does nothing; the app starts its service from its first screen, as at any start.
+        if (!TrifaToxService.TOX_SERVICE_STARTED && !in_front.getAsBoolean())
+        {
+            HelperGeneric.logI(TAG, "qa_group_broadcast:app in background, nothing done: action=" + action);
+            return;
+        }
+
         ensure_app_context(context);
 
-        final String action = intent.getAction();
         HelperGeneric.logI(TAG, "qa_group_broadcast:recv action=" + action);
 
         final Thread t = new Thread(() -> handle_action(context, action, intent), "qa-group-" + action);
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Whether a screen of the app is in front: its process is in the foreground, not only a receiver's. */
+    static boolean app_in_front()
+    {
+        final ActivityManager.RunningAppProcessInfo info = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(info);
+        return in_front_at(info.importance);
+    }
+
+    /** A screen in front (IMPORTANCE_FOREGROUND); a receiver at work alone, a service or a cached process are not. */
+    static boolean in_front_at(final int importance)
+    {
+        return importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
     }
 
     private static void ensure_app_context(@NonNull final Context context)
@@ -138,6 +197,7 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
                         R.string.add_public_group_failed,
                         "QA created public group");
                 HelperGeneric.logI(TAG, "qa_group_broadcast:done action=" + action + " ok=" + ok + " name=" + name);
+                logGroupIdsNamed(name);
                 return;
             }
             case ACTION_CREATE_PRIVATE:
@@ -360,8 +420,232 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
                 HelperGeneric.logI(TAG, "qa_group_broadcast:done action=" + action);
                 return;
             }
+            case ACTION_SET_GROUP_PHOTO:
+            {
+                final String groupId = walkGroupId(action, intent);
+                final String seed = intent.getStringExtra(EXTRA_SEED);
+                final int side = intent.getIntExtra(EXTRA_SIDE, PHOTO_SIDE_DEFAULT);
+                if (groupId == null)
+                {
+                    return;
+                }
+                if (!isSeed(seed) || side < 1 || side > PHOTO_SIDE_MAX)
+                {
+                    Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=bad_seed_or_side");
+                    return;
+                }
+                final Bitmap square = drawnSquare(context, seed, side);
+                final GroupPhotos.Result result = GroupPhotos.set(groupId, square);
+                square.recycle();
+                HelperGeneric.logI(TAG, "qa_group_photo:set result=" + result + " seed=" + seed + " side=" + side);
+                logGroupPhoto(context, groupId);
+                return;
+            }
+            case ACTION_REMOVE_GROUP_PHOTO:
+            {
+                final String groupId = walkGroupId(action, intent);
+                if (groupId == null)
+                {
+                    return;
+                }
+                HelperGeneric.logI(TAG, "qa_group_photo:remove result=" + GroupPhotos.remove(groupId));
+                logGroupPhoto(context, groupId);
+                return;
+            }
+            case ACTION_GROUP_PHOTO:
+            {
+                final String groupId = GroupPhotoBook.id(intent.getStringExtra(EXTRA_GROUP_ID));
+                if (groupId == null)
+                {
+                    Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=no_group_id");
+                    return;
+                }
+                logGroupPhoto(context, groupId);
+                return;
+            }
+            case ACTION_SET_GROUP_ROLE:
+            {
+                final String groupId = walkGroupId(action, intent);
+                final String peerKey = intent.getStringExtra(EXTRA_PEER_KEY);
+                final int role = parseRole(intent.getStringExtra(EXTRA_ROLE));
+                if (groupId == null)
+                {
+                    return;
+                }
+                if (peerKey == null || GroupPhotoBook.id(peerKey) == null || role < 0)
+                {
+                    Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=bad_peer_key_or_role");
+                    return;
+                }
+                final String failure = GroupMemberActions.setRole(groupId, peerKey.toUpperCase(Locale.ROOT), role);
+                HelperGeneric.logI(TAG, "qa_group_role:set role=" + intent.getStringExtra(EXTRA_ROLE) + " peer="
+                                        + peerKey.substring(0, 8) + " result=" + (failure == null ? "DONE" : failure));
+                return;
+            }
             default:
                 Log.w(TAG, "qa_group_broadcast:fail unknown action=" + action);
         }
+    }
+
+    /** KHANDAQ (GRP-25): the id of each group toxcore holds by that name, for a walk to join or drive it. */
+    private static void logGroupIdsNamed(final String name)
+    {
+        final long[] groups = MainActivity.tox_group_get_grouplist();
+        if (groups == null)
+        {
+            return;
+        }
+        for (final long groupNumber : groups)
+        {
+            if (groupNumber >= 0 && name.equals(MainActivity.tox_group_get_name(groupNumber)))
+            {
+                HelperGeneric.logI(TAG, "qa_group_created:gn=" + groupNumber + " id="
+                                        + HelperGroup.tox_group_by_groupnum__wrapper(groupNumber));
+            }
+        }
+    }
+
+    /**
+     * The group of the intent when it is a group of a walk this device holds (WALK_GROUP_PREFIX, by the name toxcore
+     * keeps); null after a line that says why not.
+     */
+    @Nullable
+    private static String walkGroupId(final String action, final Intent intent)
+    {
+        final String groupId = GroupPhotoBook.id(intent.getStringExtra(EXTRA_GROUP_ID));
+        if (groupId == null)
+        {
+            Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=no_group_id");
+            return null;
+        }
+        final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+        final String name = groupNumber < 0 ? null : MainActivity.tox_group_get_name(groupNumber);
+        if (!isWalkGroupName(name))
+        {
+            Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=not_a_walk_group");
+            return null;
+        }
+        return groupId;
+    }
+
+    static boolean isWalkGroupName(@Nullable final String name)
+    {
+        return name != null && name.startsWith(WALK_GROUP_PREFIX);
+    }
+
+    /** 1 to 32 ASCII letters, digits, '-' or '_'. */
+    static boolean isSeed(@Nullable final String seed)
+    {
+        if (seed == null || seed.isEmpty() || seed.length() > 32)
+        {
+            return false;
+        }
+        for (int i = 0; i < seed.length(); i++)
+        {
+            final char c = seed.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_'))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * The figure of a seed on a square of the side: {the band's width, the disc's x, its y, its radius}, each from a
+     * byte of the seed's hash (FNV-1a, as iOS draws it: String.hashCode leaves the high bytes of a short seed empty), so
+     * that two seeds draw two pictures even when their tones are the same.
+     */
+    static int[] figure(final String seed, final int side)
+    {
+        int h = (int) 2166136261L;
+        for (final byte value : seed.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+        {
+            h ^= (value & 255);
+            h *= 16777619;
+        }
+        return new int[]{side / 16 + side * (h & 255) / 1024, side / 4 + side * ((h >>> 8) & 255) / 512,
+                         side / 4 + side * ((h >>> 16) & 255) / 512, side / 10 + side * ((h >>> 24) & 255) / 2048};
+    }
+
+    /** toxcore's role for moderator, user or observer; -1 for anything else (a founder is never given). */
+    static int parseRole(@Nullable final String role)
+    {
+        if ("moderator".equals(role))
+        {
+            return ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_MODERATOR.value;
+        }
+        if ("user".equals(role))
+        {
+            return ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_USER.value;
+        }
+        if ("observer".equals(role))
+        {
+            return ToxVars.Tox_Group_Role.TOX_GROUP_ROLE_OBSERVER.value;
+        }
+        return -1;
+    }
+
+    /**
+     * A square of the seed's tone (the tones of the tiles, by key) with its figure, a band and a disc, in the ground
+     * colour of the tokens: no colour of its own.
+     */
+    private static Bitmap drawnSquare(final Context context, final String seed, final int side)
+    {
+        final int[] figure = figure(seed, side);
+        final Bitmap square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(square);
+        canvas.drawColor(AirUi.toneColor(context, AirModel.Tone.index(seed)));
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(AirUi.color(context, R.color.kq_bg));
+        paint.setStrokeWidth(figure[0]);
+        canvas.drawLine(0, side, side, 0, paint);
+        canvas.drawCircle(figure[1], figure[2], figure[3], paint);
+        return square;
+    }
+
+    /**
+     * One line of what this device holds of the group's photo: the state, the first 16 hex digits of its hash (a QA
+     * line of a debug build; the app's own logs hold none, rule 33), whether the JPEG is here and its SHA-256 is the
+     * hash, whether this device may change it, our role and key in the group, and the photo lines of the log, the last
+     * one as stored and as shown now.
+     */
+    private static void logGroupPhoto(final Context context, final String groupId)
+    {
+        final GroupPhotoBook book = GroupPhotoBook.app();
+        final GroupPhotoRules.State state = book.state(groupId);
+        final byte[] jpeg = book.jpeg(groupId, state);
+        final String hash = state == null ? "none" : state.hashHex().substring(0, 16);
+        final boolean matches = jpeg != null && state.hashIs(GroupPhotoRules.sha256(jpeg));
+        final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
+        final int role = groupNumber < 0 ? -1 : MainActivity.tox_group_self_get_role(groupNumber);
+        final String selfKey = groupNumber < 0 ? "none" : MainActivity.tox_group_self_get_public_key(groupNumber);
+        int lines = 0;
+        GroupMessage last = null;
+        GroupSystemLine.Stored lastStored = null;
+        for (final GroupMessage m : TrifaToxService.orma.selectFromGroupMessage().group_identifierEq(groupId)
+                                                       .tox_group_peer_pubkeyEq(TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY)
+                                                       .orderByIdAsc().toList())
+        {
+            final GroupSystemLine.Stored stored = GroupSystemLine.isLocalSystemRow(m) ? GroupSystemLine.parse(m.text)
+                                                                                     : null;
+            if (stored != null && (stored.kind == GroupSystemLine.Kind.PHOTO_CHANGED
+                                   || stored.kind == GroupSystemLine.Kind.PHOTO_REMOVED))
+            {
+                lines++;
+                last = m;
+                lastStored = stored;
+            }
+        }
+        final GroupSystemLine.Rendered now = last == null ? null : GroupSystemLine.renderRow(
+                GroupSystemLine.words(context), last);
+        HelperGeneric.logI(TAG, "qa_group_photo:state set_at=" + (state == null ? 0 : state.setAt) + " size=" + (
+                state == null ? 0 : state.size) + " hash16=" + hash + " jpeg=" + (jpeg == null ? 0 : 1)
+                                + " jpeg_matches=" + (matches ? 1 : 0) + " can_edit=" + (GroupPhotos.canEdit(groupId)
+                                                                                         ? 1 : 0) + " role=" + role
+                                + " self_key=" + selfKey + " photo_lines=" + lines + " last_kind=" + (
+                                        lastStored == null ? "none" : lastStored.kind.token) + " last_stored="
+                                + (lastStored == null ? "" : lastStored.shownWhenStored) + " last_now=" + (
+                                        now == null ? "" : now.text));
     }
 }

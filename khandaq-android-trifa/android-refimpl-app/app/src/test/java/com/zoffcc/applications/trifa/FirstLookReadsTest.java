@@ -29,8 +29,10 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.Assert.assertEquals;
@@ -43,6 +45,7 @@ import static org.junit.Assert.assertTrue;
  * shown registered the Battery Saver receiver there (CirclePlayback.watchPower, in a stop of 514 ms opening a chat
  * with a circle); the first file sent to a person read the chat's auto-delete timer in the database there
  * (AutoDeleteBook.DatabaseStore.timer, 337 ms), as the first look of the chat's header does. Both go off it now.
+ * The walk 10 caught a third: the first QR code made zxing ready on the main thread (AirQrView.encode, 316 ms).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -213,6 +216,46 @@ public class FirstLookReadsTest
                                                   friend.indexOf("    static void kick("));
         assertTrue(startCode.indexOf("sweeper.execute(() -> {") < startCode.indexOf(".warmPersonTimers();"));
         assertTrue(startCode.indexOf(".warmPersonTimers();") < startCode.indexOf("store.prune();"));
+    }
+
+    @Test
+    public void zxing_is_readied_once_at_the_start_off_the_main_thread() throws Exception
+    {
+        final Field warmedField = AirQrView.class.getDeclaredField("WARMED");
+        warmedField.setAccessible(true);
+        final AtomicBoolean warmed = (AtomicBoolean) warmedField.get(null);
+        final boolean warmedBefore = warmed.get();
+        final Runnable warmBefore = AirQrView.warm;
+        final List<Thread> ran = new CopyOnWriteArrayList<>();
+        final CountDownLatch done = new CountDownLatch(1);
+        warmed.set(false);
+        AirQrView.warm = () -> {
+            ran.add(Thread.currentThread());
+            done.countDown();
+        };
+        try
+        {
+            // The start of the app, then another start in the same process.
+            AirQrView.warmUp();
+            AirQrView.warmUp();
+            assertTrue(done.await(10, TimeUnit.SECONDS));
+            Thread.sleep(200L);
+            assertEquals("once a process", 1, ran.size());
+            assertNotSame("not on the main thread", Looper.getMainLooper().getThread(), ran.get(0));
+        }
+        finally
+        {
+            AirQrView.warm = warmBefore;
+            warmed.set(warmedBefore);
+        }
+        // What it runs makes a code, which readies zxing.
+        assertTrue(AirQrView.encode("KQ", AirQrView.LEVEL) != null);
+
+        final String app = new String(Files.readAllBytes(
+                Paths.get("src/main/java/com/zoffcc/applications/trifa/MainApplication.java")),
+                                      StandardCharsets.UTF_8);
+        final String start = app.substring(app.indexOf("    public void onCreate()"));
+        assertTrue(start.substring(0, start.indexOf("\n    }\n")).contains("AirQrView.warmUp();"));
     }
 
     private static Field powerWatched() throws Exception

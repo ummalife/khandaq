@@ -775,7 +775,7 @@
 "air_request_key_format" = "ключ %@. Имя станет известно, когда вы примете запрос";
 "air_request_from_group_format" = "Из группы «%@»";
 "air_reach_live" = "в сети";
-"air_reach_relay" = "в сети, узел";
+"air_reach_relay" = "в сети, ретранслятор";
 "air_reach_pending" = "ждёт ответа";
 "air_reach_connecting" = "подключаемся";
 "air_reach_group_online" = "%d в сети";

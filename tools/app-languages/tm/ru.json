@@ -2761,7 +2761,7 @@
   "online": "в сети",
   "online in «{1}»": "в сети в группе «{1}»",
   "online, direct": "в сети, напрямую",
-  "online, relay": "в сети, узел",
+  "online, relay": "в сети, ретранслятор",
   "online, via a relay": "в сети, через ретранслятор",
   "only on this device": "только на этом устройстве",
   "only you online": "в сети только вы",

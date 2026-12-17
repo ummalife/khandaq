@@ -1,6 +1,8 @@
 // QA automation: khandaq://qa/<action> or in-app QaDebugController (DEBUG builds).
 
+import CryptoKit
 import Foundation
+import UIKit
 
 enum QaCommandHandler {
     private static let logTag = "qa_ios"
@@ -410,6 +412,60 @@ enum QaCommandHandler {
             }
             probeGroupLiveVideo(chat: chat, toxManager: toxManager, action: action)
 
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md): the photo of a group and the roles of its members, between two phones.
+        // Each that changes something changes only a group of a walk (walkGroupChat).
+        case "set_group_photo":
+            guard let chat = walkGroupChat(action: action, groupId: param("group_id"), toxManager: toxManager) else {
+                return
+            }
+            let seed = param("seed") ?? ""
+            let side = Int(param("side") ?? "") ?? groupPhotoSideDefault
+            guard let picture = drawnGroupPhoto(seed: seed, side: side) else {
+                logFail(action, reason: "bad_seed_or_side")
+                return
+            }
+            toxManager.groups.setGroupPhoto(data: picture, in: chat) { result in
+                logDone(action, detail: "result=\(groupPhotoResultName(result)) seed=\(seed) side=\(side)")
+                logGroupPhoto(chat: chat, toxManager: toxManager)
+            }
+
+        case "remove_group_photo":
+            guard let chat = walkGroupChat(action: action, groupId: param("group_id"), toxManager: toxManager) else {
+                return
+            }
+            let result = toxManager.groups.removeGroupPhoto(in: chat)
+            logDone(action, detail: "result=\(groupPhotoResultName(result))")
+            logGroupPhoto(chat: chat, toxManager: toxManager)
+
+        case "log_group_photo":
+            guard let groupId = param("group_id"),
+                  let normalized = GroupJoinHelper.normalizedGroupChatIdHex(from: groupId),
+                  let chat = groupChat(for: normalized, toxManager: toxManager) else {
+                logFail(action, reason: "missing_group_or_chat")
+                return
+            }
+            logGroupPhoto(chat: chat, toxManager: toxManager)
+
+        case "set_group_role":
+            guard let chat = walkGroupChat(action: action, groupId: param("group_id"), toxManager: toxManager) else {
+                return
+            }
+            let name = param("role") ?? ""
+            guard let key = param("peer_key"), isHexKey(key), let role = groupRole(named: name) else {
+                logFail(action, reason: "bad_peer_key_or_role")
+                return
+            }
+            guard let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: toxManager.groups) else {
+                logFail(action, reason: "peer_not_found")
+                return
+            }
+            do {
+                try toxManager.groups.setPeerRole(role, peerId: UInt32(bitPattern: peer.peerId), in: chat)
+                logDone(action, detail: "role=\(name) peer=\(key.prefix(8)) result=DONE")
+            } catch let error as NSError {
+                logDone(action, detail: "role=\(name) peer=\(key.prefix(8)) result=error code=\(error.code)")
+            }
+
         default:
             logFail(action, reason: "unknown_action")
         }
@@ -776,6 +832,164 @@ enum QaCommandHandler {
         } catch let error as NSError {
             logDone(action, detail: "started=0 crashed=0 domain=\(error.domain) code=\(error.code)")
         }
+    }
+
+    /// KHANDAQ (GRP-25): the photo and role hooks change only a group of a walk, which its founder named so: never
+    /// Khandaq Community, the Demo Group or any group of a person.
+    static let walkGroupPrefix = "GRP25 walk"
+    static let groupPhotoSideDefault = 512
+    static let groupPhotoSideMax = 2048
+
+    /// The chat of the group when it is a group of a walk this device holds; nil after a line that says why not.
+    private static func walkGroupChat(action: String, groupId: String?, toxManager: OCTManager) -> OCTChat? {
+        guard let groupId = groupId,
+              let normalized = GroupJoinHelper.normalizedGroupChatIdHex(from: groupId),
+              let chat = groupChat(for: normalized, toxManager: toxManager) else {
+            logFail(action, reason: "missing_group_or_chat")
+            return nil
+        }
+        guard isWalkGroupName(chat.groupName) else {
+            logFail(action, reason: "not_a_walk_group")
+            return nil
+        }
+        return chat
+    }
+
+    static func isWalkGroupName(_ name: String?) -> Bool {
+        return name?.hasPrefix(walkGroupPrefix) ?? false
+    }
+
+    /// `count` ASCII hex digits, nothing else.
+    static func isAsciiHex(_ text: String, count: Int) -> Bool {
+        return text.utf8.count == count && text.utf8.allSatisfy { byte in
+            (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x46) || (byte >= 0x61 && byte <= 0x66)
+        }
+    }
+
+    /// 64 ASCII hex digits: a member's public key in a group.
+    static func isHexKey(_ key: String) -> Bool {
+        return isAsciiHex(key, count: 64)
+    }
+
+    /// toxcore's role for moderator, user or observer; nil for anything else (a founder is never given).
+    static func groupRole(named name: String) -> OCTToxGroupRole? {
+        switch name {
+        case "moderator":
+            return .moderator
+        case "user":
+            return .user
+        case "observer":
+            return .observer
+        default:
+            return nil
+        }
+    }
+
+    /// 1 to 32 ASCII letters, digits, "-" or "_": the seed of a drawn photo.
+    static func isGroupPhotoSeed(_ seed: String) -> Bool {
+        return (1...32).contains(seed.utf8.count) && seed.utf8.allSatisfy { byte in
+            (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A)
+                || byte == 0x2D || byte == 0x5F
+        }
+    }
+
+    /// The figure of a seed on a square of the side: the band's width, the disc's x, its y, its radius, each from a byte
+    /// of the seed's hash (FNV-1a, the same on every run), so that two seeds draw two pictures even when their tones are
+    /// the same.
+    static func groupPhotoFigure(seed: String, side: Int) -> [Int] {
+        var hash: UInt32 = 2_166_136_261
+        for byte in seed.utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16_777_619
+        }
+        let part = { (shift: UInt32) -> Int in Int((hash >> shift) & 255) }
+        return [side / 16 + side * part(0) / 1024, side / 4 + side * part(8) / 512,
+                side / 4 + side * part(16) / 512, side / 10 + side * part(24) / 2048]
+    }
+
+    /// A PNG square of the seed's tone (the tones of the tiles, by key) with its figure, a band and a disc, in the ground
+    /// colour of the tokens: no colour of its own.
+    static func drawnGroupPhoto(seed: String, side: Int) -> Data? {
+        guard isGroupPhotoSeed(seed), side >= 1, side <= groupPhotoSideMax else {
+            return nil
+        }
+        let figure = groupPhotoFigure(seed: seed, side: side).map { CGFloat($0) }
+        let tone = AirTone.color(at: AirTone.index(for: seed))
+        let ground = KQColor.bg
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = CGFloat(side)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size), format: format).image { context in
+            tone.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: size, height: size))
+            ground.setStroke()
+            ground.setFill()
+            let band = UIBezierPath()
+            band.move(to: CGPoint(x: 0, y: size))
+            band.addLine(to: CGPoint(x: size, y: 0))
+            band.lineWidth = figure[0]
+            band.stroke()
+            UIBezierPath(ovalIn: CGRect(x: figure[1] - figure[3], y: figure[2] - figure[3],
+                                        width: 2 * figure[3], height: 2 * figure[3])).fill()
+        }
+        return UIImagePNGRepresentation(image)
+    }
+
+    static func groupPhotoResultName(_ result: OCTGroupPhotoResult) -> String {
+        switch result {
+        case .done:
+            return "DONE"
+        case .notAllowed:
+            return "NOT_ALLOWED"
+        case .notConnected:
+            return "NOT_CONNECTED"
+        case .tooSmall:
+            return "TOO_SMALL"
+        case .unusable:
+            return "UNUSABLE"
+        case .failed:
+            return "FAILED"
+        @unknown default:
+            return "UNKNOWN_\(result.rawValue)"
+        }
+    }
+
+    /// One line of what this device holds of the group's photo, as Android's GROUP_PHOTO hook gives it: the state, the
+    /// first 16 hex digits of its hash (a QA line of a debug build; the app's own logs hold none, rule 33), whether the
+    /// JPEG is here and its SHA-256 is the hash, whether this device may change it, our role and key in the group, and
+    /// the photo lines of the log, the last one as stored and as shown now.
+    private static func logGroupPhoto(chat: OCTChat, toxManager: OCTManager) {
+        let action = "log_group_photo"
+        guard !chat.isInvalidated else {
+            logFail(action, reason: "chat_gone")
+            return
+        }
+        let hash = chat.groupPhotoHash ?? Data()
+        let jpeg = chat.groupPhotoData
+        let matches = jpeg.map { Data(SHA256.hash(data: $0)) == hash } ?? false
+        let hash16 = hash.count == 32 ? hash.prefix(8).map { String(format: "%02X", $0) }.joined() : "none"
+        let changed = "\"group_system_peer_changed_photo\""
+        let removed = "\"group_system_peer_removed_photo\""
+        let rows = toxManager.objects.messages(predicate: NSPredicate(
+            format: "chatUniqueIdentifier == %@ AND groupSystemMessage == YES AND "
+                + "(messageText.groupSystemPayload CONTAINS %@ OR messageText.groupSystemPayload CONTAINS %@)",
+            chat.uniqueIdentifier, changed, removed)).sortedResultsUsingProperty("dateInterval", ascending: true)
+        var kind = "none"
+        var stored = ""
+        var shown = ""
+        if let last = rows.object(at: rows.count - 1), !last.isInvalidated {
+            kind = (last.messageText?.groupSystemPayload ?? "").contains(removed) ? "photoRemoved" : "photo"
+            stored = last.messageText?.text ?? ""
+            shown = AirSystemLine.of(last).text
+        }
+        let detail = "set_at=\(chat.groupPhotoSetAt) size=\(chat.groupPhotoSize) hash16=\(hash16)"
+            + " jpeg=\(jpeg == nil ? 0 : 1) jpeg_matches=\(matches ? 1 : 0)"
+            + " can_edit=\(toxManager.groups.canEditGroupPhoto(in: chat) ? 1 : 0)"
+            + " role=\(toxManager.groups.selfRole(in: chat).rawValue)"
+            + " self_key=\(toxManager.groups.groupSelfPublicKey(for: chat) ?? "none")"
+            + " photo_lines=\(rows.count) last_kind=\(kind) last_stored=\(stored) last_now=\(shown)"
+        logDone(action, detail: detail)
     }
 
     private static func logDone(_ action: String, detail: String) {

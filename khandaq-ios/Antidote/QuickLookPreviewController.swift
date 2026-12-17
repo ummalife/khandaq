@@ -35,6 +35,11 @@ extension QuickLookPreviewController {
     /// until QuickLook is on screen. The cover also takes the touches meanwhile, so a second tap cannot try to
     /// present QuickLook again.
     static func present(_ controller: QuickLookPreviewController, from presenter: UIViewController) {
+        // KHANDAQ (redesign v2, DESIGN.md "Media screens", c3b08921a): a PDF is read in the dark side of the theme in
+        // force, as the viewers of photos and videos are; any other file as before.
+        if showsPDF(controller) {
+            controller.overrideUserInterfaceStyle = .dark
+        }
         // A presenter that already shows something, or is off screen, gets the presentation as before: UIKit
         // refuses it without calling the completion, so a cover would only come down on the timeout.
         guard presenter.presentedViewController == nil, let host = presenter.view, host.window != nil else {
@@ -53,6 +58,22 @@ extension QuickLookPreviewController {
                 cover.removeFromSuperview()
             }
         }
+    }
+}
+
+extension QuickLookPreviewController {
+    /// Whether the item QuickLook opens at is a PDF, by the name of its file.
+    static func showsPDF(_ controller: QLPreviewController) -> Bool {
+        guard let source = controller.dataSource else {
+            return false
+        }
+        let count = source.numberOfPreviewItems(in: controller)
+        guard count > 0 else {
+            return false
+        }
+        let index = min(max(0, controller.currentPreviewItemIndex), count - 1)
+        let url = source.previewController(controller, previewItemAt: index).previewItemURL
+        return url?.pathExtension.lowercased() == "pdf"
     }
 }
 

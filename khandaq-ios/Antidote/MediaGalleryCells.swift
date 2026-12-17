@@ -274,8 +274,9 @@ final class ThumbCell: UICollectionViewCell {
         super.init(frame: frame)
         imageView.contentMode = .scaleAspectFill
         imageView.clipsToBounds = true
-        imageView.layer.cornerRadius = 6
-        imageView.layer.borderColor = UIColor(red: 0.01, green: 0.61, blue: 0.49, alpha: 1).cgColor
+        // KHANDAQ (redesign v2, C05 viewer): the kit's strip thumbnail, its corners and the line of the one shown.
+        imageView.layer.cornerRadius = KQRadius.stripThumb
+        imageView.layer.cornerCurve = .continuous
         contentView.addSubview(imageView)
         imageView.snp.makeConstraints { $0.edges.equalToSuperview() }
 
@@ -298,7 +299,8 @@ final class ThumbCell: UICollectionViewCell {
     }
 
     func configure(with item: GalleryItem, selected: Bool) {
-        imageView.layer.borderWidth = selected ? 2 : 0
+        imageView.layer.borderWidth = selected ? KQStroke.rule : 0
+        imageView.layer.borderColor = KQColor.accent.resolvedColor(with: traitCollection).cgColor
         videoBadge.isHidden = !item.isVideo
         let url = item.url
         let isVideo = item.isVideo

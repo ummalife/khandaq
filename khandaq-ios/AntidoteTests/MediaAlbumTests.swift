@@ -1140,6 +1140,31 @@ final class MediaAlbumViewerTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(caption.superview).isHidden)
     }
 
+    /// KHANDAQ (redesign v2, C05 viewer, as Android's fd3ab77a5): under the sender, the day as the log marks it and the
+    /// time as the bubble writes it, apart by the app's dot, in the digits of the language; the viewer is drawn in the
+    /// dark side of the theme, its second line in media-ink-2.
+    func testTheViewerSaysTheDayAndTheTimeInTheDarkSide() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Istanbul") ?? .current
+        let now = Date(timeIntervalSince1970: 1_797_490_000)
+        let morning = calendar.date(bySettingHour: 8, minute: 12, second: 0, of: now) ?? now
+        let english = Locale(identifier: "en")
+        XCTAssertEqual(MediaGalleryViewController.when(morning, now: now, locale: english, calendar: calendar, twentyFourHours: true),
+                       String(localized: "air_day_today") + ForwardHeaders.dot + "08:12")
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: morning) ?? morning
+        XCTAssertEqual(MediaGalleryViewController.when(yesterday, now: now, locale: english, calendar: calendar, twentyFourHours: true),
+                       String(localized: "air_day_yesterday") + ForwardHeaders.dot + "08:12")
+        // The app's Arabic, its digits named (AppLanguage.locale), as the bubble writes its time.
+        let arabicLocale = AppLanguage.locale(forLanguage: "ar", system: Locale(identifier: "en_US"))
+        let arabic = MediaGalleryViewController.when(morning, now: now, locale: arabicLocale, calendar: calendar,
+                                                     twentyFourHours: true)
+        XCTAssertTrue(arabic.contains("\u{0661}\u{0662}"), arabic)
+        XCTAssertNil(arabic.rangeOfCharacter(from: CharacterSet(charactersIn: "0123456789")), arabic)
+
+        let gallery = MediaGalleryViewController(items: [], startIndex: 0)
+        XCTAssertEqual(gallery.overrideUserInterfaceStyle, .dark)
+    }
+
     /// The caption stands over the thumbnails, and the inline player of a video's page ends over the caption: the player's
     /// own bar at its bottom never lies under the words.
     func testTheCaptionOfAnAlbumStandsOverThePlayersBar() throws {

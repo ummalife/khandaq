@@ -4258,13 +4258,13 @@ void TestChatHistory::aPlaceThePersonChoseStaysWithAnInterruptedFileAfterARestar
         for (const QByteArray& id : {chosenId, placedId}) {
             const bool chosen = id == chosenId;
             const QString name = chosen ? QStringLiteral("film.mkv") : QStringLiteral("song.mp3");
-            ToxFile file = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
-            personHistory.onFileUpdated(maryam, file);
-            file.placeChosen = chosen;
-            file.status = ToxFile::TRANSMITTING;
-            personHistory.onFileUpdated(maryam, file);
-            file.status = ToxFile::BROKEN;
-            personHistory.onFileUpdated(maryam, file);
+            ToxFile offer = offeredFile(chosen ? 1 : 2, id, name, ToxFile::RECEIVING);
+            personHistory.onFileUpdated(maryam, offer);
+            offer.placeChosen = chosen;
+            offer.status = ToxFile::TRANSMITTING;
+            personHistory.onFileUpdated(maryam, offer);
+            offer.status = ToxFile::BROKEN;
+            personHistory.onFileUpdated(maryam, offer);
         }
         history->sync();
         QCoreApplication::processEvents();

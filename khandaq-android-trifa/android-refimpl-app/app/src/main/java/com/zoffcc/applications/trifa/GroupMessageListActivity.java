@@ -808,7 +808,10 @@ public class GroupMessageListActivity extends KqActivity
         // the chat back while the video goes on, the chat's video item brings the call again.
         show_ngc_speaker();
         ngc_speaker_button.setOnClickListener(v -> ngc_toggle_speaker());
-        ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container);
+        // The call is a layer over the whole chat, which stays as it is under it; as the layer goes the chat styles
+        // its bars its own way again (AirChatPanel.styleWindow, as AirGroupPanel.start does).
+        ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container,
+                                                 root -> AirChatPanel.styleWindow(this, root));
         findViewById(R.id.ngc_video_minimize_button).setOnClickListener(v -> minimize_ngc_call_screen());
         getOnBackPressedDispatcher().addCallback(this, ngc_call_screen_back);
         // Stop: your group video stops, as from its icon in the header; you stay in the group. Only a stop: it never

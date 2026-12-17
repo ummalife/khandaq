@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
+import android.content.Context;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -9,12 +11,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.Window;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import org.khandaq.messenger.R;
-
-import java.util.ArrayList;
-import java.util.List;
 
 import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
@@ -22,34 +23,38 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 /**
  * KHANDAQ (redesign v2, C07; W6, 17.12.2026): a group's live video as the kit's group call, on the whole screen: the
- * screen (activity_group_message_list.xml, ngc_video_view_container) takes the place of the chat's header, its log
- * and its composer while it shows, the system bars on the call's ground with light icons, the group's name and the
- * time since the video started over the tiles. Minimise and Back give the chat back while the video goes on; the
- * chat's video item brings the screen again. What the video sends, decodes and plays is GroupMessageListActivity's.
+ * screen (activity_group_message_list.xml, ngc_video_view_container) is a layer over the whole chat, its header, its
+ * log and its composer, which stay as they are under it: nothing of the chat is hidden or put back, so what changes
+ * under it while it shows (the band of a lost network, the line of who types) is right when it goes. While it shows,
+ * neither a touch nor TalkBack nor the keyboard's focus reaches the chat; the system bars take the call's ground with
+ * light icons, and the chat styles them again its own way when it goes. Over the tiles the group's name and the time
+ * since the video started. Minimise and Back give the chat back while the video goes on; the chat's video item brings
+ * the screen again. What the video sends, decodes and plays is GroupMessageListActivity's.
  */
 final class AirGroupCallScreen
 {
+    /** The chat's own way of styling the window's bars and ground (AirChatPanel.styleWindow), run as the screen goes. */
+    interface ChatLook
+    {
+        void apply(View chatRoot);
+    }
+
     private static final long TICK_MS = 1000L;
 
     private final Activity activity;
     private final View screen;
+    /** The chat's layout under the screen, the child of the window's content that held the screen. */
+    @Nullable
+    private final View chatRoot;
+    private final ChatLook chatLook;
     @Nullable
     private final TextView title;
     @Nullable
     private final TextView timer;
     private final Handler main = new Handler(Looper.getMainLooper());
-    /** The views the screen hid, each with its visibility before. */
-    private final List<View> hidden = new ArrayList<>();
-    private final List<Integer> hiddenWas = new ArrayList<>();
     private boolean shown = false;
     /** When the video started (the clock of the device since boot), 0 before. */
     private long startedAt = 0L;
-    private int statusBarWas;
-    private int navigationBarWas;
-    private boolean lightStatusWas;
-    private boolean lightNavigationWas;
-    @Nullable
-    private Drawable rootBackgroundWas = null;
 
     private final Runnable tick = new Runnable()
     {
@@ -64,12 +69,39 @@ final class AirGroupCallScreen
         }
     };
 
-    AirGroupCallScreen(final Activity activity, final View screen)
+    /**
+     * Takes the screen out of the chat's layout and lays it over the whole window's content, above the chat, as tall
+     * and wide as it, with the chat's insets of the system bars (followed while it shows); it takes every touch.
+     */
+    AirGroupCallScreen(final Activity activity, final View screen, final ChatLook chatLook)
     {
         this.activity = activity;
         this.screen = screen;
+        this.chatLook = chatLook;
+        this.chatRoot = rootOf(activity, screen);
         this.title = screen.findViewById(R.id.ngc_video_group_name);
         this.timer = screen.findViewById(R.id.ngc_video_timer);
+        final View content = activity.findViewById(android.R.id.content);
+        if ((content instanceof ViewGroup) && (screen.getParent() != content))
+        {
+            final ViewParent parent = screen.getParent();
+            if (parent instanceof ViewGroup)
+            {
+                ((ViewGroup) parent).removeView(screen);
+            }
+            ((ViewGroup) content).addView(screen, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                                ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        screen.setClickable(true);
+        if (chatRoot != null)
+        {
+            chatRoot.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (shown)
+                {
+                    followInsets();
+                }
+            });
+        }
     }
 
     /** The video starts: its clock from now. */
@@ -89,7 +121,7 @@ final class AirGroupCallScreen
         return shown;
     }
 
-    /** The screen over the chat with the group's name; nothing when it shows already. */
+    /** The screen over the chat with the group's name; nothing more when it shows already. */
     void show(final CharSequence groupName)
     {
         if (title != null)
@@ -97,12 +129,14 @@ final class AirGroupCallScreen
             title.setText(groupName);
         }
         screen.setVisibility(View.VISIBLE);
+        screen.bringToFront();
         if (shown)
         {
             return;
         }
         shown = true;
-        hideTheRest();
+        followInsets();
+        shutChat(true);
         callBars();
         main.removeCallbacks(tick);
         tick.run();
@@ -118,88 +152,79 @@ final class AirGroupCallScreen
         }
         shown = false;
         main.removeCallbacks(tick);
-        for (int i = 0; i < hidden.size(); i++)
+        shutChat(false);
+        if (chatRoot != null)
         {
-            hidden.get(i).setVisibility(hiddenWas.get(i));
+            chatLook.apply(chatRoot);
         }
-        hidden.clear();
-        hiddenWas.clear();
-        chatBars();
     }
 
     /**
-     * Every view beside the screen and beside each of the layouts around it, up to the content of the window, goes
-     * for as long as the screen shows: the chat's header, its log, its composer and what stands between them.
+     * While the screen shows, the chat under it takes no TalkBack (its views are left out of the tree) and no focus
+     * (the keyboard goes with the focus it had); after, both are the chat's again, as a layout has them by default.
      */
-    private void hideTheRest()
+    private void shutChat(final boolean shut)
     {
-        View child = screen;
-        ViewParent parent = screen.getParent();
-        final View content = activity.findViewById(android.R.id.content);
-        while ((parent instanceof ViewGroup) && (child != content))
+        if (!(chatRoot instanceof ViewGroup))
         {
-            final ViewGroup group = (ViewGroup) parent;
-            for (int i = 0; i < group.getChildCount(); i++)
+            return;
+        }
+        final ViewGroup chat = (ViewGroup) chatRoot;
+        final View focused = shut ? chat.findFocus() : null;
+        // Blocked first, so the focus that goes cannot land in the chat again.
+        chat.setDescendantFocusability(shut ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        if (focused != null)
+        {
+            final InputMethodManager keyboard = (InputMethodManager) activity.getSystemService(
+                    Context.INPUT_METHOD_SERVICE);
+            if (keyboard != null)
             {
-                final View other = group.getChildAt(i);
-                if ((other != child) && (other.getVisibility() != View.GONE))
-                {
-                    hidden.add(other);
-                    hiddenWas.add(other.getVisibility());
-                    other.setVisibility(View.GONE);
-                }
+                keyboard.hideSoftInputFromWindow(focused.getWindowToken(), 0);
             }
-            if (group == content)
-            {
-                break;
-            }
-            child = group;
-            parent = group.getParent();
+            focused.clearFocus();
+        }
+        chat.setImportantForAccessibility(shut ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                                               : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+    }
+
+    /** The screen keeps out of the system bars as the chat does (its padding is the bars' insets, edge to edge). */
+    private void followInsets()
+    {
+        if (chatRoot == null)
+        {
+            return;
+        }
+        if ((screen.getPaddingLeft() != chatRoot.getPaddingLeft()) || (screen.getPaddingTop() != chatRoot.getPaddingTop())
+            || (screen.getPaddingRight() != chatRoot.getPaddingRight())
+            || (screen.getPaddingBottom() != chatRoot.getPaddingBottom()))
+        {
+            screen.setPadding(chatRoot.getPaddingLeft(), chatRoot.getPaddingTop(), chatRoot.getPaddingRight(),
+                              chatRoot.getPaddingBottom());
         }
     }
 
-    /** The system bars on the call's ground with light icons, as the call screen has them, the chat's kept. */
+    /**
+     * The system bars on the call's ground with light icons, as the call screen has them: the screen's own ground
+     * (?attr/kqCallGround in its layout).
+     */
     @SuppressWarnings("deprecation")
     private void callBars()
     {
         final Window window = activity.getWindow();
+        final Drawable ground = screen.getBackground();
+        if (ground instanceof ColorDrawable)
+        {
+            window.setStatusBarColor(((ColorDrawable) ground).getColor());
+            window.setNavigationBarColor(((ColorDrawable) ground).getColor());
+        }
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
-        statusBarWas = window.getStatusBarColor();
-        navigationBarWas = window.getNavigationBarColor();
-        lightStatusWas = bars.isAppearanceLightStatusBars();
-        lightNavigationWas = bars.isAppearanceLightNavigationBars();
-        final View root = rootOf(screen);
-        rootBackgroundWas = (root == null) ? null : root.getBackground();
-        final int ground = AirUi.color(activity, R.color.kq_call_ground);
-        window.setStatusBarColor(ground);
-        window.setNavigationBarColor(ground);
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
-        if (root != null)
-        {
-            root.setBackgroundColor(ground);
-        }
     }
 
-    @SuppressWarnings("deprecation")
-    private void chatBars()
-    {
-        final Window window = activity.getWindow();
-        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
-        window.setStatusBarColor(statusBarWas);
-        window.setNavigationBarColor(navigationBarWas);
-        bars.setAppearanceLightStatusBars(lightStatusWas);
-        bars.setAppearanceLightNavigationBars(lightNavigationWas);
-        final View root = rootOf(screen);
-        if (root != null)
-        {
-            root.setBackground(rootBackgroundWas);
-        }
-    }
-
-    /** The layout of the activity, the child of the window's content that holds the screen. */
+    /** The layout of the activity that holds the screen: the child of the window's content on the screen's way up. */
     @Nullable
-    private View rootOf(final View view)
+    private static View rootOf(final Activity activity, final View view)
     {
         final View content = activity.findViewById(android.R.id.content);
         View child = view;

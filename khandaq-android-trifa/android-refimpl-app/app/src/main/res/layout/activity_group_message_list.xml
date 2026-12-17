@@ -147,7 +147,7 @@
             android:orientation="vertical">
 
             <!-- KHANDAQ (redesign v2, C07; W6): the live video of a group, the kit's group call on the whole screen
-                 (AirGroupCallScreen: the chat's header, log and composer give way while it shows) in its frame
+                 (AirGroupCallScreen lays it over the whole chat, which stays as it is under it) in its frame
                  `single`: the engine decodes one sender at a time, Next for the others (a grid is kit-only, P4).
                  On call-ground: the kit's top bar (Minimise, the mark and the word, Flip), the group's name and the
                  time since the video started, the sender's tile over yours, call-tile with corners 18, each its name

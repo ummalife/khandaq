@@ -192,7 +192,8 @@ public class AirGroupVideoPanelTest
         assertEquals("1:02:03", AirGroupCallScreen.clock(1000L, 3_724_000L));
 
         final String activity = read(JAVA + "GroupMessageListActivity.java");
-        assertTrue(activity.contains("ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container);"));
+        assertTrue(activity.contains("ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container,\n"
+                                     + "                                                 root -> AirChatPanel.styleWindow(this, root));"));
         assertTrue(activity.contains("findViewById(R.id.ngc_video_minimize_button).setOnClickListener(v -> minimize_ngc_call_screen());"));
         assertTrue(activity.contains("getOnBackPressedDispatcher().addCallback(this, ngc_call_screen_back);"));
         final String start = activity.substring(activity.indexOf("synchronized public static void start_group_video("));
@@ -215,10 +216,11 @@ public class AirGroupVideoPanelTest
         assertTrue(activity.contains("HelperGeneric.set_audio_to_loudspeaker(manager);"));
         assertTrue(read(JAVA + "AirGroupVideoPanel.java").contains(
                 "say(button, on ? R.string.air_call_speaker_on : R.string.air_call_speaker_off);"));
-        // The screen hides the rest and gives it back, the call's ground on the system bars.
+        // The screen is a layer over the chat, the call's ground on the system bars (AirGroupCallScreenTest).
         final String screen = read(JAVA + "AirGroupCallScreen.java");
-        assertTrue(screen.contains("hidden.get(i).setVisibility(hiddenWas.get(i));"));
-        assertTrue(screen.contains("final int ground = AirUi.color(activity, R.color.kq_call_ground);"));
+        assertFalse(screen.contains("hiddenWas"));
+        assertTrue(screen.contains("final Drawable ground = screen.getBackground();"));
+        assertTrue(view(layout, "ngc_video_view_container").contains("android:background=\"?attr/kqCallGround\""));
         assertTrue(screen.contains("bars.setAppearanceLightStatusBars(false);"));
     }
 

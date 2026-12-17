@@ -1016,10 +1016,12 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   never a checksum that New contact had found good (12.12.2026).
 - **Send request** sits on a bar above the keyboard with one line that says why it is off; the field
   being typed in scrolls clear of the bar. The message may stay empty: the greeting in the field is
-  sent then. After sending, "Request on its way" draws the path from you to them with running dashes
-  (standing still with reduced motion) and turns to "Request accepted" when they come online. Until
-  then a request they have accepted still reads as waiting for an answer: objcTox does not tell it
-  from one not answered yet.
+  sent then. After sending, "Request on its way" stands under an amber clock (the kit's requestSent,
+  the transit pair), over the card of the ID it went to, with Done at the foot; it turns to "Request
+  accepted" when they come online, the clock to their tile with the dot of someone online. How the
+  link goes, direct or through a relay, is in their profile, not here (redesign v2, both phones; the
+  path with running dashes stood here before). Until then a request they have accepted still reads as
+  waiting for an answer: objcTox does not tell it from one not answered yet.
 - **Command line (E3):** 12 to 76 hex characters with at least one digit, spaces and a "tox:" prefix
   aside, read as the start of an ID. A "New contact with this ID" row above the matches says how many
   characters are missing or what is wrong and opens New contact with them. Its note, short and in lower

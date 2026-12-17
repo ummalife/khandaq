@@ -117,4 +117,37 @@ public class AirNewContactKitTest
         final String show = method(source, "private void showOwnQr()");
         assertTrue(show.contains("AirQrFullScreen.showOwn(this, OwnLink.of(id, own), own, id);"));
     }
+
+    @Test
+    public void the_sent_state_is_the_kit_s_request_sent_and_keeps_its_words_and_turn() throws IOException
+    {
+        final String source = read(ACTIVITY);
+        final String sent = method(source, "private void showSent(final String key, @Nullable final String id,");
+        // The amber clock while the request waits, described as the path was; the page's title and words.
+        assertTrue(sent.contains("AirScreenKit.heroDisc(this, R.drawable.kq_ic_clock_3, R.color.kq_transit_soft,"));
+        assertTrue(sent.contains("R.color.kq_transit, R.dimen.air_nc_sent_glyph)"));
+        assertTrue(sent.contains("getString(R.string.air_nc_path_label_format, NameRules.isolate(them))"));
+        assertTrue(sent.contains("sentTitle = AirScreenKit.pageTitle(this, getString(R.string.air_nc_sent_title));"));
+        assertTrue(sent.contains("sentText = AirScreenKit.pageBody(this, getString(R.string.air_nc_sent_text));"));
+        // The card of the ID it went to, when the state has it (a state saved before it came has the key only).
+        assertTrue(sent.contains("if (id != null)"));
+        assertTrue(sent.contains("AirScreenKit.idCard(this, getString(R.string.air_nc_id_label), id)"));
+        assertTrue(source.contains("showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);"));
+        assertTrue(source.contains("showSent(sent, savedInstanceState.getString(STATE_SENT_ID), false);"));
+        assertTrue(source.contains("outState.putString(STATE_SENT_ID, sentId);"));
+        // Done at the foot, closing the screen as before; the title said to TalkBack as before.
+        assertTrue(sent.contains("done.setOnClickListener(v -> finish());"));
+        assertTrue(sent.contains("bottom.addView(done, AirScreenKit.matchWidth());"));
+        assertTrue(sent.contains("sentTitle.announceForAccessibility(getString(R.string.air_nc_sent_title));"));
+        // Once they accept: their tile with the dot of someone online, the same words and announcement; no path.
+        final String watch = method(source, "private void watchFriend()");
+        assertTrue(watch.contains("showAcceptedTile(name);"));
+        assertTrue(watch.contains("getString(R.string.air_nc_path_live_format, NameRules.isolate(name))"));
+        assertTrue(watch.contains("sentTitle.setText(R.string.air_nc_accepted_title);"));
+        assertTrue(watch.contains("sentTitle.announceForAccessibility(getString(R.string.air_nc_accepted_title));"));
+        final String tile = method(source, "private void showAcceptedTile(final String name)");
+        assertTrue(tile.contains("tile.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(sentKey));"));
+        assertTrue(tile.contains("tile.setPresence(true, AirUi.color(this, R.color.kq_bg), false);"));
+        assertFalse(source.contains("AirPathView"));
+    }
 }

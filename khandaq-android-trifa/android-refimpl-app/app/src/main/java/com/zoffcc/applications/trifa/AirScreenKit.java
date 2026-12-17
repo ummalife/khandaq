@@ -313,9 +313,16 @@ final class AirScreenKit
      */
     static View heroDisc(final Context context, @DrawableRes final int glyph)
     {
+        return heroDisc(context, glyph, R.color.kq_sunken, R.color.kq_accent, R.dimen.air_hero_disc_glyph);
+    }
+
+    /** The hero disc in other colours and glyph size: the kit's id-flag of a request on its way, in transit. */
+    static View heroDisc(final Context context, @DrawableRes final int glyph, @ColorRes final int groundRes,
+                         @ColorRes final int glyphRes, @DimenRes final int glyphSizeRes)
+    {
         final int side = context.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
-        return centred(glyphGround(context, glyph, R.color.kq_sunken, R.color.kq_accent, R.dimen.kq_radius_hero_disc,
-                                   R.dimen.air_hero_disc_glyph), side, side);
+        return centred(glyphGround(context, glyph, groundRes, glyphRes, R.dimen.kq_radius_hero_disc, glyphSizeRes),
+                       side, side);
     }
 
     /** A glyph centred on a rounded ground: the hero tile and the hero disc. TalkBack leaves it out. */

@@ -22,6 +22,7 @@ import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -57,6 +58,8 @@ public final class AirNewContactActivity extends AirScreenActivity
     private static final long WATCH_MS = 2000L;
     private static final int NAME_CHECKS = 15;
     private static final String STATE_SENT = "air_nc_sent_key";
+    /** The whole ID the request went to, for its card; a state saved before it came has the key only. */
+    private static final String STATE_SENT_ID = "air_nc_sent_id";
 
     private EditText idField;
     private EditText messageField;
@@ -89,7 +92,10 @@ public final class AirNewContactActivity extends AirScreenActivity
 
     @Nullable
     private String sentKey;
-    private AirPathView sentPath;
+    @Nullable
+    private String sentId;
+    /** The top of the sent state: the clock while the request waits, their tile once they accept. */
+    private FrameLayout sentHero;
     private TextView sentTitle;
     private TextView sentText;
     private boolean accepted = false;
@@ -167,7 +173,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         final String sent = savedInstanceState == null ? null : savedInstanceState.getString(STATE_SENT);
         if (sent != null)
         {
-            showSent(sent, false);
+            showSent(sent, savedInstanceState.getString(STATE_SENT_ID), false);
             return;
         }
         final String prefill = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_ID);
@@ -190,6 +196,10 @@ public final class AirNewContactActivity extends AirScreenActivity
         if (sentKey != null)
         {
             outState.putString(STATE_SENT, sentKey);
+            if (sentId != null)
+            {
+                outState.putString(STATE_SENT_ID, sentId);
+            }
         }
     }
 
@@ -899,14 +909,14 @@ public final class AirNewContactActivity extends AirScreenActivity
             sendError.announceForAccessibility(error);
             return;
         }
-        showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), true);
+        showSent(address.substring(0, AirNewContactModel.KEY_LENGTH), address, true);
     }
 
     @SuppressWarnings("deprecation")
-    private void showSent(final String key, final boolean animated)
+    private void showSent(final String key, @Nullable final String id, final boolean animated)
     {
         sentKey = key;
-        bottom.setVisibility(View.GONE);
+        sentId = id;
         final View focused = getCurrentFocus();
         if (focused != null)
         {
@@ -919,18 +929,38 @@ public final class AirNewContactActivity extends AirScreenActivity
             focused.clearFocus();
         }
         column.removeAllViews();
+        // Redesign v2 (the kit's requestSent): the amber clock while the request waits, the page's title and words
+        // under it, centred, and the card of the ID it went to; Done at the foot.
+        final Resources res = getResources();
         final String them = getString(R.string.air_nc_them);
-        sentPath = new AirPathView(this);
-        sentPath.configure(AirConversationModel.LinkState.NONE, "?", them);
-        sentPath.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        sentPath.setContentDescription(getString(R.string.air_nc_path_label_format, NameRules.isolate(them)));
-        sentTitle = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        sentTitle.setText(R.string.air_nc_sent_title);
-        ViewCompat.setAccessibilityHeading(sentTitle, true);
-        sentText = AirScreenKit.body(this, getString(R.string.air_nc_sent_text));
+        sentHero = new FrameLayout(this);
+        sentHero.addView(AirScreenKit.heroDisc(this, R.drawable.kq_ic_clock_3, R.color.kq_transit_soft,
+                                               R.color.kq_transit, R.dimen.air_nc_sent_glyph),
+                         heroLine());
+        sentHero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        sentHero.setContentDescription(getString(R.string.air_nc_path_label_format, NameRules.isolate(them)));
+        sentTitle = AirScreenKit.pageTitle(this, getString(R.string.air_nc_sent_title));
+        sentText = AirScreenKit.pageBody(this, getString(R.string.air_nc_sent_text));
+        final LinearLayout.LayoutParams heroParams = AirScreenKit.matchWidth();
+        heroParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+        column.addView(sentHero, heroParams);
+        final LinearLayout.LayoutParams titleParams = AirScreenKit.matchWidth();
+        titleParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        column.addView(sentTitle, titleParams);
+        final LinearLayout.LayoutParams textParams = AirScreenKit.matchWidth();
+        textParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_8);
+        column.addView(sentText, textParams);
+        if (id != null)
+        {
+            final LinearLayout.LayoutParams cardParams = AirScreenKit.matchWidth();
+            cardParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
+            column.addView(AirScreenKit.idCard(this, getString(R.string.air_nc_id_label), id), cardParams);
+        }
         final TextView done = AirScreenKit.button(this, getString(R.string.air_nc_done), true);
         done.setOnClickListener(v -> finish());
-        AirScreenKit.addSection(column, null, null, sentPath, sentTitle, sentText, done);
+        bottom.removeAllViews();
+        bottom.addView(done, AirScreenKit.matchWidth());
+        bottom.setVisibility(View.VISIBLE);
         if (animated)
         {
             column.setAlpha(0f);
@@ -941,7 +971,25 @@ public final class AirNewContactActivity extends AirScreenActivity
         handler.postDelayed(watch, WATCH_MS);
     }
 
-    /** While the screen is open, the line turns solid when the person accepts and comes online. */
+    private void showAcceptedTile(final String name)
+    {
+        final Resources res = getResources();
+        final AirTileView tile = new AirTileView(this);
+        tile.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
+        tile.bind(AirTileView.Kind.PERSON, name, AirModel.Tone.index(sentKey));
+        tile.setPresence(true, AirUi.color(this, R.color.kq_bg), false);
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        sentHero.removeAllViews();
+        sentHero.addView(AirScreenKit.centred(tile, side, side), heroLine());
+    }
+
+    private static FrameLayout.LayoutParams heroLine()
+    {
+        return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    /** While the screen is open, the clock turns to their tile when the person accepts and comes online. */
     @SuppressWarnings("deprecation")
     private void watchFriend()
     {
@@ -964,11 +1012,10 @@ public final class AirNewContactActivity extends AirScreenActivity
         nameChecksLeft = nameKnown ? 0 : nameChecksLeft - 1;
         if (nameKnown || first)
         {
-            final int connection = friend == null ? AirModel.TOX_CONNECTION_NONE : friend.TOX_CONNECTION;
-            sentPath.configure(connection == AirModel.TOX_CONNECTION_UDP
-                               ? AirConversationModel.LinkState.DIRECT : AirConversationModel.LinkState.RELAY,
-                               AirModel.Initials.from(name), name);
-            sentPath.setContentDescription(getString(R.string.air_nc_path_live_format, NameRules.isolate(name)));
+            // Their tile with the dot of someone online in place of the clock; how the link goes (direct or through a
+            // relay) is in their profile, as the chat's header has it.
+            showAcceptedTile(name);
+            sentHero.setContentDescription(getString(R.string.air_nc_path_live_format, NameRules.isolate(name)));
             sentTitle.setText(R.string.air_nc_accepted_title);
             sentText.setText(getString(R.string.air_nc_accepted_text_format, NameRules.isolate(name)));
         }

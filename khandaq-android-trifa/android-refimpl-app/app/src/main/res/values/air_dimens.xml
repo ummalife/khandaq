@@ -43,8 +43,6 @@
     <dimen name="air_segment_option_radius">6dp</dimen>
     <!-- The toast's lift: the elevation token "toast" drops its shadow 10 below it. -->
     <dimen name="air_toast_elevation">@dimen/kq_space_10</dimen>
-    <!-- C07: what the wait for a call did, no wider than this (the kit's waiting, 310). -->
-    <dimen name="air_call_waiting_detail">310dp</dimen>
     <!-- Testers' ideas (0.2.67): an emoji of the reaction bar over a held message, in its 48dp target; a glyph,
          so it keeps its size while the text grows. -->
     <dimen name="air_reaction_bar_emoji">24dp</dimen>

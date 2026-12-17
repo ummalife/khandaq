@@ -34,6 +34,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -395,7 +396,7 @@ final class AirCallStageController
     static void sizePersonTile(final AirTileView tile, final int side)
     {
         tile.setLargeInitials(side * AVATAR_INITIALS_SHARE);
-        tile.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);
+        tile.setCornerRadius(side * ResourcesCompat.getFloat(tile.getResources(), R.dimen.kq_ratio_call_portrait_corner));
     }
 
     /**

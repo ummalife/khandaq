@@ -556,7 +556,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="1dp"
-            android:layout_marginBottom="5dp"
+            android:layout_marginBottom="@dimen/kq_space_4"
             android:orientation="vertical">
 
             <LinearLayout

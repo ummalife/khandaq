@@ -23,14 +23,14 @@ final class AirCallStage
     static final float SNAP_PROJECTION_S = 0.15f;
     /**
      * R9, C07 (redesign v2, the kit's .km-portrait): the person's tile of an audio call takes 48 % of the stage's
-     * width up to 190 dp; with large text 36 % up to 138, so the words keep their room.
+     * width up to 190 dp, the tokens {@code kq_ratio_call_portrait} and {@code kq_size_call_portrait}, held here so the
+     * rule stays pure, and to the tokens by AirCallStageTest; with large text 36 % up to 138, so the words keep their
+     * room. Its corners take {@code kq_ratio_call_portrait_corner} (AirCallStageController.sizePersonTile).
      */
     static final float AVATAR_WIDTH_SHARE = 0.48f;
     static final int AVATAR_MAX_DP = 190;
     static final float AVATAR_LARGE_TEXT_SHARE = 0.36f;
     static final int AVATAR_LARGE_TEXT_MAX_DP = 138;
-    /** C07: the tile's corners, 28 % of its side. */
-    static final float AVATAR_CORNER_SHARE = 0.28f;
     /** R11: in a short window the tile gives way to the room the middle leaves, and under this it stays out. */
     static final int AVATAR_MIN_DP = 64;
     /** R7: four columns of 96 at most, so the circles do not drift apart on a tablet. */

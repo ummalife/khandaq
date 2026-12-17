@@ -210,7 +210,8 @@ public class CallingWaitingActivity extends KqActivity
 
     /**
      * KHANDAQ (redesign v2, C07): the tile at the call screen's size (AirCallStage.avatarDp): min(48 % of the width,
-     * 190), min(36 %, 138) with large text, its corners 28 %. The screen keeps itself through a turn and a change of
+     * 190) by the call-portrait tokens, min(36 %, 138) with large text, its corners kq_ratio_call_portrait_corner of its
+     * side (AirCallStageController.sizePersonTile). The screen keeps itself through a turn and a change of
      * text size (the manifest), so it sizes again then.
      */
     private void sizePerson()

@@ -475,6 +475,25 @@ public class AirCallStageTest
         assertEquals(0, AirCallStage.avatarDp(0f, false));
     }
 
+    /**
+     * C07: the rule's share and most are the kit's tokens, kq_ratio_call_portrait and kq_size_call_portrait (held here
+     * so the rule stays pure); the corners and the waiting detail read theirs, kq_ratio_call_portrait_corner and
+     * kq_size_call_detail.
+     */
+    @Test
+    public void theTileOfAnAudioCallTakesTheKitsTokens()
+    {
+        assertEquals(BubbleTokens.ratios().get("kq_ratio_call_portrait"), Float.toString(AirCallStage.AVATAR_WIDTH_SHARE));
+        assertEquals(BubbleTokens.dimension("kq_size_call_portrait"), AirCallStage.AVATAR_MAX_DP, 0f);
+        assertEquals("0.28", BubbleTokens.ratios().get("kq_ratio_call_portrait_corner"));
+        assertEquals(310f, BubbleTokens.dimension("kq_size_call_detail"), 0f);
+        final String stage = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirCallStageController.java");
+        assertTrue(stage.contains("R.dimen.kq_ratio_call_portrait_corner"));
+        final String waiting = BubbleTokens.read("src/main/res/layout/activity_calling_waiting.xml");
+        assertTrue(waiting.contains("android:maxWidth=\"@dimen/kq_size_call_detail\""));
+        assertFalse(BubbleTokens.read("src/main/res/values/air_dimens.xml").contains("air_call_waiting_detail"));
+    }
+
     @Test
     public void inAShortWindowTheTileGivesWayToTheWords()
     {

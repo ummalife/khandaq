@@ -103,7 +103,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/kq_space_10"
                 android:gravity="center"
-                android:maxWidth="@dimen/air_call_waiting_detail"
+                android:maxWidth="@dimen/kq_size_call_detail"
                 android:textAppearance="@style/TextAppearance.KQ.Label"
                 android:textColor="?attr/kqInk2" />
         </LinearLayout>

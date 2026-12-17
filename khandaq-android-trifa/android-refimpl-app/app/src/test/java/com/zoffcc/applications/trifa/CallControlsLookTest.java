@@ -180,7 +180,8 @@ public class CallControlsLookTest
     {
         final String stage = read(JAVA + "AirCallStageController.java");
         assertTrue(stage.contains("AirCallStage.avatarDp(stage.getWidth() / density, largeText)"));
-        assertTrue(stage.contains("tile.setCornerRadius(side * AirCallStage.AVATAR_CORNER_SHARE);"));
+        assertTrue(stage.contains(
+                "tile.setCornerRadius(side * ResourcesCompat.getFloat(tile.getResources(), R.dimen.kq_ratio_call_portrait_corner));"));
         assertTrue(stage.contains("sizePersonTile(avatar, side);"));
         assertTrue(stage.contains("final Drawable link = middle ? null : linkChip;"));
     }

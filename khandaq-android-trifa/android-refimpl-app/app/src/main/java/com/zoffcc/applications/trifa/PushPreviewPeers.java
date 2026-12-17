@@ -356,6 +356,13 @@ final class PushPreviewPeers
     {
         try
         {
+            if ((data != null) && (length >= 2) && (data.length >= length)
+                && (data[1] == PushRoutes.SUBTYPE_ROUTE_ABILITY))
+            {
+                // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1): 190/04, read whatever previews this phone can read.
+                PushRoutes.onAbility(friendNumber, data, length);
+                return;
+            }
             if (!usable() || (data == null) || (length < 3) || (data.length < length))
             {
                 return;

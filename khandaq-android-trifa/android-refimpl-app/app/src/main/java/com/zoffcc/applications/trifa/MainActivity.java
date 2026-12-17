@@ -175,7 +175,6 @@ import static com.zoffcc.applications.trifa.HelperFriend.get_friend_name_from_pu
 import static com.zoffcc.applications.trifa.HelperFriend.main_get_friend;
 import static com.zoffcc.applications.trifa.HelperFriend.send_friend_msg_receipt_v2_wrapper;
 import static com.zoffcc.applications.trifa.HelperFriend.send_pushurl_to_all_friends;
-import static com.zoffcc.applications.trifa.HelperFriend.send_pushurl_to_friend;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_get_public_key__wrapper;
 import static com.zoffcc.applications.trifa.HelperFriend.update_friend_in_db_capabilities;
@@ -912,6 +911,8 @@ public class MainActivity extends KqActivity
         FavoritesChatHelper.ensureInitialized(this);
         // KHANDAQ (0.2.56): the database is open now; store the FCM token that came before it was.
         HelperRelay.apply_notification_token_waiting_for_db();
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): the space's route id, refreshed when old, asked for when missing.
+        PushRoutes.started();
 
         //        try
         //        {
@@ -6721,6 +6722,9 @@ public class MainActivity extends KqActivity
                 if (f.TOX_CONNECTION_real == TOX_CONNECTION_NONE.value)
                 {
                     // ******** friend just came online ********
+                    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): 190/04 first of the packets of the connection, this
+                    // phone wakes a route address; what the friend says picks the address it is given (PushRoutes).
+                    PushRoutes.friendOnline(friend_number, f.tox_public_key_string);
                     // update and save this friends TOX CAPABILITIES
                     long friend_capabilities = tox_friend_get_capabilities(friend_number);
                     // HelperGeneric.logI(TAG, "" + get_friend_name_from_num(friend_number) + " friend_capabilities: " + friend_capabilities + " decoded:" + TOX_CAPABILITY_DECODE_TO_STRING(TOX_CAPABILITY_DECODE(friend_capabilities)) + " " + (1L << 63L));
@@ -6875,13 +6879,8 @@ public class MainActivity extends KqActivity
                 if (f.TOX_CONNECTION_real == TOX_CONNECTION_NONE.value)
                 {
                     // ******** friend just came online ********
-                    if (PREF__use_push_service)
-                    {
-                        if (!is_any_relay(f.tox_public_key_string))
-                        {
-                            send_pushurl_to_friend(f.tox_public_key_string);
-                        }
-                    }
+                    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P5): the push address goes by PushRoutes.friendOnline
+                    // above, at once to a friend that wakes routes, else once its 10 s to say so passed.
                 }
             }
 
@@ -6897,6 +6896,8 @@ public class MainActivity extends KqActivity
             {
                 if (a_TOX_CONNECTION == 0)
                 {
+                    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P3): its 10 s to send 190/04 end with the link.
+                    PushRoutes.friendOffline(f.tox_public_key_string);
                     // HelperGeneric.logI(TAG, "friend_connection_status:friend:" + friend_number + ":went offline");
                     // TODO: stop any active calls to/from this friend
                     try

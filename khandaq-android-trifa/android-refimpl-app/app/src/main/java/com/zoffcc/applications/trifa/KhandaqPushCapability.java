@@ -270,6 +270,46 @@ public final class KhandaqPushCapability
         }
     }
 
+    /**
+     * KHANDAQ (SEC-05, R2; docs/PUSH_RELAY.md "Route ids"): a challenge for the token, for PushRoutes' POST /route. The
+     * status of the challenge, or -1 when its push did not come within 30 s (no answer, docs/WAKE.md 2.1 P4); on 200
+     * {@code proof} holds {cid, nonce}. Blocking on the network.
+     */
+    static int challengeFor(final String ownFcmToken, final String[] proof)
+    {
+        try
+        {
+            final String[] response = new String[1];
+            final int code = postJson(CHALLENGE_URL,
+                    "{\"token\":" + org.khandaq.messenger.KhandaqPush.jsonString(ownFcmToken) + "}", response);
+            if (code != 200)
+            {
+                return code;
+            }
+            final String cid = (response[0] == null) ? "" : jsonValue(response[0], "cid");
+            if (cid.isEmpty())
+            {
+                return -1;
+            }
+            set_g_opts(PENDING_CID_KEY, cid);
+            final String nonce = awaitNonce(cid);
+            del_g_opts(PENDING_CID_KEY);
+            if ((nonce == null) || nonce.isEmpty())
+            {
+                return -1;
+            }
+            del_g_opts(nonceKey(cid));
+            proof[0] = cid;
+            proof[1] = nonce;
+            return 200;
+        }
+        catch (Exception e)
+        {
+            Log.i(TAG, "challengeFor:EE:" + e.getClass().getSimpleName());
+            return -1;
+        }
+    }
+
     // ------------------------------------------------------------------ the registration handshake
 
     /**
@@ -386,7 +426,9 @@ public final class KhandaqPushCapability
         try
         {
             final String pending = get_g_opts(PENDING_CID_KEY);
-            if (pending == null || !pending.equals(cid))
+            // KHANDAQ (SEC-05, R2): a challenge this process waits on is asked for too, though another one asked
+            // since took the pending key (a contact's capability and the route id at once).
+            if ((pending == null || !pending.equals(cid)) && !NONCE_WAITERS.containsKey(cid))
             {
                 // A challenge nobody asked for. Ignore it rather than storing it: the only party
                 // who can cause one is somebody who knows this token, and there is nothing here for
@@ -451,6 +493,12 @@ public final class KhandaqPushCapability
     static boolean relayHeld()
     {
         return NetworkHold.held() || MainActivity.PREF__own_proxy_fault != null;
+    }
+
+    /** KHANDAQ (SEC-05, R2): PushRoutes' calls to the relay, with the same hold and proxy as the registrations. */
+    static int postToRelay(final String url, final String body, final String[] out)
+    {
+        return postJson(url, body, out);
     }
 
     private static int postJson(final String url, final String body, final String[] out)

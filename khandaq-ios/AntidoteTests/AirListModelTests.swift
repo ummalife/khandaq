@@ -660,7 +660,7 @@ class AirListModelTests: XCTestCase {
         use("ru")
 
         XCTAssertEqual(AirRowCell.reachText(.direct), "в сети")
-        XCTAssertEqual(AirRowCell.reachText(.relay), "в сети, узел")
+        XCTAssertEqual(AirRowCell.reachText(.relay), "в сети, ретранслятор")
         XCTAssertEqual(AirRowCell.reachText(.pending), "ждёт ответа")
         XCTAssertEqual(AirRowCell.reachText(.connecting), "подключаемся")
         XCTAssertEqual(AirRowCell.reachText(.group(online: 3)), "3 в сети")

@@ -4,12 +4,13 @@
 
 import UIKit
 
-/// A button of the call screens (redesign stage 3, E9): a 64 pt circle for the thumb. Answer is filled
-/// green and decline or end filled red, both with a white icon; the switches (microphone, speaker,
-/// camera) are translucent over the dark ground and turn white with a dark icon while they are on.
-/// AirCallControl puts its word under it.
+/// A button of the call screens (redesign stage 3, E9): a circle for the thumb. Answer is filled green
+/// and decline or end filled red, both with a white icon; the switches (microphone, speaker, camera) are
+/// call-control at rest with a white icon and call-control-on with an icon of the ground while they are
+/// on (redesign v2, C07). AirCallControl puts its word under it.
 class CallButton: UIButton {
-    /// Both sizes are 64 pt now; the size is kept for the callers.
+    /// KHANDAQ (redesign v2, C07): `small` is a control of a call that is on (60 pt), `big` one of a call
+    /// that rings (64 pt), as the kit sizes them.
     enum ButtonSize {
         case small
         case big
@@ -25,6 +26,9 @@ class CallButton: UIButton {
     }
 
     let type: ButtonType
+
+    /// The side of the circle.
+    let side: CGFloat
 
     override var isSelected: Bool {
         didSet {
@@ -47,9 +51,15 @@ class CallButton: UIButton {
     /// `theme` is no longer read: the colours come from the design tokens.
     init(theme: Theme?, type: ButtonType, buttonSize: ButtonSize) {
         self.type = type
+        switch buttonSize {
+            case .small:
+                side = KQSize.callButton
+            case .big:
+                side = KQSize.callButtonIncoming
+        }
         super.init(frame: .zero)
 
-        layer.cornerRadius = KQSpace.x64 / 2
+        layer.cornerRadius = side / 2
         layer.masksToBounds = true
 
         switch type {
@@ -61,7 +71,7 @@ class CallButton: UIButton {
                 setImage(UIImage.templateNamed("video-call-30"), for: .normal)
             case .video:
                 // KHANDAQ (calls stage, 26.11): the camera off is the camera crossed out, as the muted
-                // microphone is (R7); on, the plain camera on the white fill.
+                // microphone is (R7); on, the plain camera on the call-control-on fill.
                 let camera = UIImage.templateNamed("video-call-30")
                 setImage(CallButton.crossedOut(camera), for: .normal)
                 setSelectedImage(camera)
@@ -80,7 +90,7 @@ class CallButton: UIButton {
     }
 
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: KQSpace.x64, height: KQSpace.x64)
+        return CGSize(width: side, height: side)
     }
 
     /// The word for the button where nothing more particular is said.
@@ -168,8 +178,8 @@ class CallButton: UIButton {
                 backgroundColor = KQColor.liveFill
                 tintColor = KQColor.fixedWhite
             case .mute, .speaker, .video:
-                backgroundColor = isSelected ? KQColor.fixedWhite : KQColor.mediaControl
-                tintColor = isSelected ? KQColor.lockTop : KQColor.fixedWhite
+                backgroundColor = isSelected ? KQColor.callControlOn : KQColor.callControl
+                tintColor = isSelected ? KQColor.callGround : KQColor.fixedWhite
         }
         alpha = isEnabled ? 1 : 0.4
         transform = isHighlighted ? CGAffineTransform(scaleX: 0.97, y: 0.97) : .identity

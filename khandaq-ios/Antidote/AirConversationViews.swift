@@ -38,6 +38,25 @@ final class AirLinkMarkView: UIView {
     private let farDot = CAShapeLayer()
     private(set) var state: AirLinkState = .none
 
+    /// KHANDAQ (redesign v2, C07): the colours of the mark while there is a link and while there is none; the call
+    /// screens draw it in their own (call-link, call-ink-2).
+    var liveColor = KQColor.live {
+        didSet {
+            apply()
+        }
+    }
+
+    var noneColor = KQColor.ink3 {
+        didSet {
+            apply()
+        }
+    }
+
+    /// The colour the mark is drawn in now, for words written beside it in the same colour.
+    var color: UIColor {
+        return state != .none ? liveColor : noneColor
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
@@ -105,7 +124,7 @@ final class AirLinkMarkView: UIView {
 
     private func apply() {
         let live = state != .none
-        let color = airCGColor(live ? KQColor.live : KQColor.ink3)
+        let color = airCGColor(self.color)
         nearDot.fillColor = color
         nearDot.strokeColor = UIColor.clear.cgColor
         line.strokeColor = color

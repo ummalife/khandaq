@@ -35,8 +35,8 @@ private final class SwitchCameraButton: UIButton {
 }
 
 /// A call that is ringing out or going on (redesign stage 3, E9): the person, "Calling" or the timer in
-/// tabular figures, the link, and the row of 64 pt controls at the bottom with their words: microphone,
-/// speaker, camera and end.
+/// tabular figures, the link, and the row of controls at the bottom with their words: microphone,
+/// speaker, camera and end (60 pt circles, redesign v2, C07).
 ///
 /// KHANDAQ (calls stage, 26.11): the video of the other person fills the stage in the shape of its frame
 /// (R1); yours stands in a box of the shape of your camera in a corner clear of the head and the row
@@ -681,12 +681,12 @@ private extension CallActiveController {
         return AirCallStage.ownArea(stage: view.bounds, safeInsets: view.safeAreaInsets)
     }
 
-    /// R5: the row and what shows of the head, while they show.
+    /// R5: the row and what shows of the head and of the top bar (C07), while they show.
     func ownObstacles() -> [CGRect] {
         guard showControls else {
             return []
         }
-        return [smallContainerView.frame, headContentFrame()]
+        return [smallContainerView.frame, headContentFrame(), topBarContentFrame()]
     }
 
     /// R1 to R5: the stage takes the whole screen behind the head and the controls; the box its size

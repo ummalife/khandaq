@@ -10,7 +10,8 @@ import XCTest
  The call screens of redesign stage 3 (E9), dark in both themes: an incoming call with Decline,
  Answer with video and Answer; a call that is on, with its timer in tabular figures, the link and the
  row of controls; the wait for someone offline. The row of four controls must fit the narrowest phone
- the app runs on (320 pt) without its circles touching.
+ the app runs on (320 pt) without its circles touching. KHANDAQ (redesign v2, C07): on call-ground under
+ the top bar with the mark, the name and the state in the call's own styles, 60 pt controls.
  */
 class CallScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -54,7 +55,7 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         }
         XCTAssertEqual(frames.count, identifiers.count)
         for frame in frames {
-            XCTAssertEqual(frame.width, 64, accuracy: 0.5, "a control lost its 64 pt circle")
+            XCTAssertEqual(frame.width, 60, accuracy: 0.5, "a control lost its 60 pt circle")
             XCTAssertGreaterThanOrEqual(frame.minX, 0)
             XCTAssertLessThanOrEqual(frame.maxX, 320)
         }
@@ -62,6 +63,46 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
             XCTAssertLessThan(left.maxX, right.minX, "two controls touch")
         }
         FBSnapshotVerifyView(controller.view, identifier: "320")
+    }
+
+    /// C07: the ground, the top bar, the name, the state and the link of a call without video as the kit draws them.
+    func testTheHeadOfACallInTheKitsStyles() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .direct
+        controller.state = .active(duration: 252)
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+
+        XCTAssertEqual(view.backgroundColor, KQColor.callGround)
+        XCTAssertEqual(controller.callerLabel.textColor, KQColor.callInk)
+        XCTAssertEqual(controller.callerLabel.font.pointSize, KQFont.font(.callName).pointSize)
+        XCTAssertEqual(controller.infoLabel.textColor, KQColor.callInk2)
+        XCTAssertEqual(controller.infoLabel.font.pointSize, KQFont.font(.callState).pointSize)
+        // The link bare in the middle, its words in the colour of the link.
+        XCTAssertTrue(controller.linkChip.isBare)
+        XCTAssertEqual(controller.linkChip.backgroundColor, .clear)
+        XCTAssertEqual(controller.linkChip.label.textColor, KQColor.callLink)
+
+        // The top bar: 54 under the safe top, its mark and word in the middle, not read by VoiceOver.
+        XCTAssertEqual(controller.topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+        XCTAssertEqual(controller.topBar.frame.minY, view.safeAreaInsets.top, accuracy: 0.5)
+        XCTAssertEqual(controller.topBarContentFrame().midX, view.bounds.midX, accuracy: 0.5)
+        XCTAssertTrue(controller.topBar.brand.accessibilityElementsHidden)
+        XCTAssertFalse(controller.topBar.brand.isAccessibilityElement)
+
+        // The person's tile: min(48 % of 390, 190) = 187, its corners 28 % of that, the head under the bar.
+        guard let tile = controller.topContainer.subviews.first(where: { $0 is AirTileView }) as? AirTileView else {
+            return XCTFail("no tile of the person")
+        }
+        XCTAssertEqual(tile.bounds.width, 187, accuracy: 0.5)
+        XCTAssertEqual(tile.currentCornerRadius, 187 * 0.28, accuracy: 0.01)
+        XCTAssertGreaterThanOrEqual(controller.topContainer.frame.minY, controller.topBar.frame.maxY - 0.5)
+
+        // A switch that is on: call-control-on with a glyph of the ground.
+        controller.mute = true
+        let mic = view.firstSubview(withIdentifier: "air.call.mic") as? CallButton
+        XCTAssertEqual(mic?.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(mic?.tintColor, KQColor.callGround)
     }
 
     private func verifyScreen(_ controller: UIViewController) {
@@ -161,22 +202,21 @@ class CallStageScreenshotTest: SnapshotBaseTest {
             checkRow(controller, device: device)
             checkNoDebugWords(controller, device: device)
 
-            // R9: the tile, 112 on phones and 128 on tablets, and the group in the middle between the
-            // safe top and the row. KHANDAQ (task 23): run on an iPad, every window has the tablet's traits; there a
-            // phone on its side has too little height for 128, and the tile gives way.
-            let tile = controller.topContainer.subviews.first { $0 is AirTileView }
+            // R9, C07: the tile, min(48 % of the width, 190), and the group in the middle between the top
+            // bar and the row. A phone on its side has too little height for it, and the tile gives way.
+            let tile = controller.topContainer.subviews.first { $0 is AirTileView } as? AirTileView
             XCTAssertEqual(tile?.isHidden, false, device.name)
-            let tablet = device.isPad || UIDevice.current.userInterfaceIdiom == .pad
-            let wanted: CGFloat = tablet ? 128 : 112
-            if tablet && !device.isPad && device.size.height < 500 {
+            let wanted = AirCallStage.avatarSide(stageWidth: device.size.width, largeText: false)
+            if device.size.height < 500 {
                 XCTAssertLessThanOrEqual(tile?.bounds.width ?? 0, wanted + 0.5, device.name)
-                XCTAssertGreaterThanOrEqual(tile?.bounds.width ?? 0, 112 - 0.5, device.name)
+                XCTAssertGreaterThan(tile?.bounds.width ?? 0, 0, device.name)
             }
             else {
                 XCTAssertEqual(tile?.bounds.width ?? 0, wanted, accuracy: 0.5, device.name)
             }
+            XCTAssertEqual(tile?.currentCornerRadius ?? 0, (tile?.bounds.width ?? 0) * AirCallStage.avatarCornerShare, accuracy: 0.01, device.name)
             let head = controller.topContainer.frame
-            let top = controller.view.safeAreaInsets.top
+            let top = controller.topBar.frame.maxY
             let row = rowFrame(controller)
             XCTAssertGreaterThanOrEqual(head.minY, top - 0.5, device.name)
             XCTAssertLessThanOrEqual(head.maxY, row.minY - 16 + 0.5, device.name)
@@ -201,6 +241,7 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         let row = rowFrame(controller)
         XCTAssertGreaterThanOrEqual(row.minY, device.size.height)
         XCTAssertLessThanOrEqual(controller.topContainer.frame.maxY, 0.5)
+        XCTAssertLessThanOrEqual(controller.topBar.frame.maxY, 0.5)
         save(image, name: "\(device.name)-controls-hidden")
     }
 
@@ -441,14 +482,14 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         let insets = view.safeAreaInsets
         let safe = UIEdgeInsetsInsetRect(view.bounds, insets).insetBy(dx: 16, dy: 16)
         XCTAssertTrue(safe.insetBy(dx: -0.5, dy: -0.5).contains(box.frame), "\(name): the box leaves the safe edges")
-        let clearances = [rowFrame(controller), controller.headContentFrame()].map { $0.insetBy(dx: -15.5, dy: -15.5) }
+        let clearances = [rowFrame(controller), controller.headContentFrame(), controller.topBarContentFrame()].map { $0.insetBy(dx: -15.5, dy: -15.5) }
         for clearance in clearances {
             XCTAssertFalse(clearance.intersects(box.frame), "\(name): the box is closer than 16 to the row or the head")
         }
         XCTAssertTrue(controller.headOverVideo, name)
     }
 
-    /// R7: four 64 pt circles in equal columns, at most 384 wide, in the middle of the safe width.
+    /// R7: four 60 pt circles (C07) in equal columns, at most 384 wide, in the middle of the safe width.
     private func checkRow(_ controller: CallActiveController, device: Device) {
         let view = controller.view!
         let row = rowFrame(controller)
@@ -457,17 +498,18 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         XCTAssertEqual(row.midX, safe.midX, accuracy: 0.5, device.name)
         XCTAssertEqual(row.maxY, safe.maxY - 32, accuracy: 1, device.name)
         for identifier in ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"] {
-            XCTAssertEqual(view.firstSubview(withIdentifier: identifier)?.bounds.size, CGSize(width: 64, height: 64), device.name)
+            XCTAssertEqual(view.firstSubview(withIdentifier: identifier)?.bounds.size, CGSize(width: 60, height: 60), device.name)
         }
     }
 
-    /// R10: the only words on the screen are the head's and the controls'.
+    /// R10: the only words on the screen are the head's, the controls' and the top bar's (C07).
     private func checkNoDebugWords(_ controller: CallActiveController, device: Device) {
         let row = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"].compactMap {
             controller.view.firstSubview(withIdentifier: $0)?.superview
         }
         for label in controller.view.visibleLabels() where !(label.text ?? "").isEmpty {
-            let owned = label.isDescendant(of: controller.topContainer) || row.contains { label.isDescendant(of: $0) }
+            let owned = label.isDescendant(of: controller.topContainer) || label.isDescendant(of: controller.topBar)
+                || row.contains { label.isDescendant(of: $0) }
             XCTAssertTrue(owned, "\(device.name): \"\(label.text ?? "")\" is on the call screen")
         }
     }

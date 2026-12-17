@@ -123,9 +123,23 @@ enum AirCallStage {
     static let releaseProjection: CGFloat = 0.15
     /// R7: the row of controls is four columns of 96 at most, in the middle of a wider stage.
     static let rowMaxWidth: CGFloat = 4 * 96
-    /// R9: the person's tile on a call without video.
-    static let avatarSidePhone: CGFloat = 112
-    static let avatarSideTablet: CGFloat = 128
+    /// R9, KHANDAQ (redesign v2, C07): the person's tile on a call without video takes this share of the stage's
+    /// width, up to the most; with large text a smaller share and most, so the words keep their room. Its corners
+    /// are a share of its side, and its letters (AirCallStage on Android: the same numbers).
+    static let avatarWidthShare: CGFloat = 0.48
+    static let avatarMax: CGFloat = 190
+    static let avatarLargeTextShare: CGFloat = 0.36
+    static let avatarLargeTextMax: CGFloat = 138
+    static let avatarCornerShare: CGFloat = 0.28
+    static let avatarInitialsShare: CGFloat = 0.36
+
+    /// R9: the side of the person's tile on a stage `stageWidth` wide. Short of height it gives way below this
+    /// (CallBaseController), so the name and the state are never cut off for it.
+    static func avatarSide(stageWidth: CGFloat, largeText: Bool) -> CGFloat {
+        let share = largeText ? avatarLargeTextShare : avatarWidthShare
+        let most = largeText ? avatarLargeTextMax : avatarMax
+        return max(0, min(most, (stageWidth * share).rounded()))
+    }
 
     /// Portrait is taller than wide; a square counts as landscape.
     static func isPortrait(_ size: CGSize) -> Bool {
@@ -580,12 +594,16 @@ enum AirCallAccess {
 
 // MARK: - Views
 
-/// The ground of the call screens and of the PIN lock: one flat lock-top colour, dark in both themes, so
-/// the white words and the filled buttons read the same by day and by night. Flat, because the brief
-/// allows no gradients (it was lock-top to lock-bottom until stage 5).
+/// The ground of the call screens and of the PIN lock: one flat colour, dark in both themes, so the white
+/// words and the filled buttons read the same by day and by night. Flat, because the brief allows no
+/// gradients (it was lock-top to lock-bottom until stage 5). KHANDAQ (redesign v2, C07): the call screens
+/// stand on call-ground, the lock keeps lock-top.
 final class AirCallBackdropView: UIView {
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    private let ground: UIColor
+
+    init(ground: UIColor = KQColor.lockTop) {
+        self.ground = ground
+        super.init(frame: .zero)
         applyColors()
     }
 
@@ -599,11 +617,62 @@ final class AirCallBackdropView: UIView {
     }
 
     private func applyColors() {
-        backgroundColor = KQColor.lockTop
+        backgroundColor = ground
     }
 }
 
-/// A control of a call: the 64 pt circle and its word under it.
+/// KHANDAQ (redesign v2, C07): the top bar of a call screen, 54 high: the Khandaq mark and word in the middle, a
+/// decoration VoiceOver does not read, as the kit draws it.
+final class AirCallTopBar: UIView {
+    /// The mark and the word.
+    let brand = UIStackView()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+
+        let mark = UIImageView(image: AirIcon.image("brand-mark"))
+        mark.tintColor = KQColor.callMark
+        mark.contentMode = .scaleAspectFit
+
+        let word = UILabel()
+        word.text = AirCallTopBar.word
+        // The words of a bar of fixed height keep their size, as its glyphs do.
+        word.font = KQFont.unscaled(.heading)
+        word.textColor = KQColor.callInk
+
+        brand.addArrangedSubview(mark)
+        brand.addArrangedSubview(word)
+        brand.axis = .horizontal
+        brand.alignment = .center
+        brand.spacing = KQSpace.x6
+        brand.isAccessibilityElement = false
+        brand.accessibilityElementsHidden = true
+        addSubview(brand)
+
+        snp.makeConstraints {
+            $0.height.equalTo(KQSize.callTop)
+        }
+        brand.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x10)
+            $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x10)
+        }
+        // The mark at the icon's width in its own shape (40 by 46).
+        mark.snp.makeConstraints {
+            $0.width.equalTo(KQSize.icon)
+            $0.height.equalTo(mark.snp.width).multipliedBy(46.0 / 40.0)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The name of the app, the same in every language.
+    static let word = "Khandaq"
+}
+
+/// A control of a call: the circle and its word under it.
 final class AirCallControl: UIView {
     let button: CallButton
     private let caption = UILabel()
@@ -616,9 +685,10 @@ final class AirCallControl: UIView {
         addSubview(button)
 
         caption.text = title
-        // KHANDAQ (calls stage, 26.11): one line in the label style that shrinks to 80 % before it would
-        // wrap (R7); a second line ("Switch camera" in Russian on Android) pushed its circle out of line.
-        caption.font = KQFont.font(.label)
+        // KHANDAQ (calls stage, 26.11): one line that shrinks to 80 % before it would wrap (R7); a second
+        // line ("Switch camera" in Russian on Android) pushed its circle out of line. KHANDAQ (redesign v2,
+        // C07): the caption size at 500, as the kit writes the words of a call's controls.
+        caption.font = KQFont.font(.caption, weight: 500)
         caption.adjustsFontForContentSizeCategory = true
         caption.textColor = KQColor.fixedWhite
         caption.textAlignment = .center
@@ -630,7 +700,7 @@ final class AirCallControl: UIView {
 
         button.snp.makeConstraints {
             $0.top.centerX.equalToSuperview()
-            $0.size.equalTo(KQSpace.x64)
+            $0.size.equalTo(button.side)
             $0.leading.greaterThanOrEqualToSuperview()
             $0.trailing.lessThanOrEqualToSuperview()
         }
@@ -639,7 +709,7 @@ final class AirCallControl: UIView {
             $0.leading.trailing.bottom.equalToSuperview()
             // The width it takes alone; a row of controls shares its width out equally instead, so four
             // fit on a 320 pt screen.
-            $0.width.equalTo(KQSpace.x64 + KQSpace.x24).priority(.high)
+            $0.width.equalTo(button.side + KQSpace.x24).priority(.high)
         }
     }
 
@@ -780,13 +850,24 @@ final class AirCallLinkChip: UIView {
     let label = UILabel()
     private let mark = AirLinkMarkView()
 
+    /// KHANDAQ (redesign v2, C07): bare, with no chip under it, in the middle of a call without video, as the kit
+    /// draws it; the chip on the dark scrim stays over video (R8).
+    var isBare = false {
+        didSet {
+            applyGround()
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
-        backgroundColor = KQColor.scrim
+        applyGround()
 
-        label.font = KQFont.font(.label)
+        // KHANDAQ (redesign v2, C07): the mark and its words in the call's own colours, the words in the mark's.
+        mark.liveColor = KQColor.callLink
+        mark.noneColor = KQColor.callInk2
+        label.font = KQFont.font(.caption, weight: 500)
         label.adjustsFontForContentSizeCategory = true
-        label.textColor = KQColor.fixedWhite
+        label.textColor = mark.color
         label.numberOfLines = 0
         label.isAccessibilityElement = true
         // Short of room on the call screen the person's tile gives way before the words.
@@ -810,11 +891,16 @@ final class AirCallLinkChip: UIView {
     func configure(_ link: AirLinkState) {
         mark.configure(link)
         label.text = AirCallText.line(link)
+        label.textColor = mark.color
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = min(KQRadius.round, bounds.height / 2)
+    }
+
+    private func applyGround() {
+        backgroundColor = isBare ? .clear : KQColor.scrim
     }
 }
 

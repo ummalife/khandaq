@@ -104,7 +104,25 @@ class AirCallTests: XCTestCase {
         let end = CallButton(theme: nil, type: .decline, buttonSize: .small)
         XCTAssertEqual(end.accessibilityLabel, "End")
         XCTAssertNil(end.accessibilityValue)
-        XCTAssertEqual(end.intrinsicContentSize, CGSize(width: 64, height: 64))
+    }
+
+    /// C07: 60 on a call that is on, 64 while it rings; a switch at rest is call-control with a white glyph, on it is
+    /// call-control-on with a glyph of the ground.
+    func testTheControlsOfACallTakeTheKitsSizesAndColours() {
+        let end = CallButton(theme: nil, type: .decline, buttonSize: .small)
+        XCTAssertEqual(end.intrinsicContentSize, CGSize(width: 60, height: 60))
+        XCTAssertEqual(end.layer.cornerRadius, 30)
+        XCTAssertEqual(end.backgroundColor, KQColor.dangerFill)
+        let decline = CallButton(theme: nil, type: .decline, buttonSize: .big)
+        XCTAssertEqual(decline.intrinsicContentSize, CGSize(width: 64, height: 64))
+        XCTAssertEqual(decline.layer.cornerRadius, 32)
+
+        let speaker = CallButton(theme: nil, type: .speaker, buttonSize: .small)
+        XCTAssertEqual(speaker.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(speaker.tintColor, KQColor.fixedWhite)
+        speaker.isSelected = true
+        XCTAssertEqual(speaker.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(speaker.tintColor, KQColor.callGround)
     }
 
     func testAControlKeepsItsWordUnderTheCircle() {
@@ -112,6 +130,50 @@ class AirCallTests: XCTestCase {
         XCTAssertEqual(control.button.accessibilityLabel, "Decline")
         control.title = "Cancel"
         XCTAssertEqual(control.button.accessibilityLabel, "Cancel")
+
+        // C07: the circle at its own side, the word under it in the caption size at 500.
+        let small = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        small.frame = CGRect(x: 0, y: 0, width: 84, height: 100)
+        small.layoutIfNeeded()
+        XCTAssertEqual(small.button.frame.size, CGSize(width: 60, height: 60))
+        let caption = small.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(caption?.font.pointSize, KQFont.font(.caption, weight: 500).pointSize)
+        XCTAssertEqual(caption?.frame.minY ?? 0, 68, accuracy: 0.5)
+    }
+
+    /// C07: the link bare in the middle of a call without video, a chip over video; its words in the colour of its
+    /// mark, call-link while there is a link and call-ink-2 while there is none.
+    func testTheLinkOfACallIsWrittenInTheColourOfItsMark() {
+        let chip = AirCallLinkChip()
+        XCTAssertEqual(chip.backgroundColor, KQColor.scrim)
+        chip.configure(.direct)
+        XCTAssertEqual(chip.label.textColor, KQColor.callLink)
+        chip.configure(.relay)
+        XCTAssertEqual(chip.label.textColor, KQColor.callLink)
+        chip.configure(.none)
+        XCTAssertEqual(chip.label.textColor, KQColor.callInk2)
+        chip.isBare = true
+        XCTAssertEqual(chip.backgroundColor, .clear)
+        chip.isBare = false
+        XCTAssertEqual(chip.backgroundColor, KQColor.scrim)
+
+        // The mark elsewhere keeps the colours of the app.
+        let mark = AirLinkMarkView()
+        mark.configure(.direct)
+        XCTAssertEqual(mark.color, KQColor.live)
+        mark.configure(.none)
+        XCTAssertEqual(mark.color, KQColor.ink3)
+    }
+
+    /// C07: the top bar is a decoration: 54 high, its mark and word not read by VoiceOver.
+    func testTheTopBarOfACallIsADecoration() {
+        let bar = AirCallTopBar()
+        let size = bar.systemLayoutSizeFitting(CGSize(width: 390, height: 0), withHorizontalFittingPriority: .required,
+                                               verticalFittingPriority: .fittingSizeLevel)
+        XCTAssertEqual(size.height, KQSize.callTop)
+        XCTAssertTrue(bar.brand.accessibilityElementsHidden)
+        XCTAssertFalse(bar.brand.isAccessibilityElement)
+        XCTAssertEqual(bar.brand.arrangedSubviews.compactMap { ($0 as? UILabel)?.text }, ["Khandaq"])
     }
 
     private func use(_ language: String) {
@@ -430,6 +492,36 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(feed.frame.height, 321.7778, accuracy: 0.001)
         XCTAssertEqual(slot.layer.cornerRadius, KQRadius.card)
         XCTAssertEqual(slot.layer.borderWidth, KQStroke.hairline)
+    }
+
+    /// R9, C07: the person's tile takes min(48 % of the stage's width, 190), with large text min(36 %, 138), as on
+    /// Android (AirCallStage.avatarDp); its corners 28 % of its side, its letters 36 %.
+    func testThePersonsTileTakesItsShareOfTheWidth() {
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 320, largeText: false), 154)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 375, largeText: false), 180)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 393, largeText: false), 189)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 396, largeText: false), 190)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 1180, largeText: false), 190)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 320, largeText: true), 115)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 390, largeText: true), 138)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 0, largeText: false), 0)
+
+        let tile = AirTileView(side: 190, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        tile.configure(style: .person(initials: "AK", tone: 0), photo: nil)
+        tile.frame = CGRect(x: 0, y: 0, width: 190, height: 190)
+        tile.layoutIfNeeded()
+        // Without shares the radius it was made with.
+        XCTAssertEqual(tile.currentCornerRadius, KQRadius.sheet)
+        tile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
+        tile.layoutIfNeeded()
+        XCTAssertEqual(tile.currentCornerRadius, 53.2, accuracy: 0.001)
+        let letters = tile.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(letters?.font.pointSize, 68)
+        // Short of room the tile gives way, and its corners and letters with it.
+        tile.frame = CGRect(x: 0, y: 0, width: 100, height: 100)
+        tile.layoutIfNeeded()
+        XCTAssertEqual(tile.currentCornerRadius, 28, accuracy: 0.001)
+        XCTAssertEqual(letters?.font.pointSize, 36)
     }
 
     func testTheCameraOfACallIsCrossedOutWhileOff() {

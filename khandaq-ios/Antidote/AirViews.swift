@@ -185,6 +185,24 @@ final class AirTileView: UIView {
     private let photoView = UIImageView()
     private var style: Style = .person(initials: "", tone: 0)
 
+    /// KHANDAQ (redesign v2, C07): for a tile whose side follows its place (the person on a call without video), its
+    /// corners and its letters as shares of the side it has now, in place of the radius and the font it was made with.
+    /// The letters keep their size whatever the text size, as the tile does.
+    var sideShares: (corner: CGFloat, initials: CGFloat)? {
+        didSet {
+            initialsLabel.adjustsFontForContentSizeCategory = sideShares == nil
+            setNeedsLayout()
+        }
+    }
+
+    /// The radius of the corners as the tile draws them now.
+    var currentCornerRadius: CGFloat {
+        guard let shares = sideShares else {
+            return cornerRadius
+        }
+        return bounds.width * shares.corner
+    }
+
     /// KHANDAQ (calls stage, 26.11): `initialsFont` and `cornerRadius` for a tile far larger than a row's,
     /// such as the person on a call without video (R9); the tiles of rows keep their caption letters and
     /// control corners.
@@ -265,14 +283,22 @@ final class AirTileView: UIView {
         super.layoutSubviews()
         let inset = KQStroke.hairline / 2
         let rect = bounds.insetBy(dx: inset, dy: inset)
-        let path = UIBezierPath(roundedRect: rect, cornerRadius: cornerRadius).cgPath
+        let radius = currentCornerRadius
+        photoView.layer.cornerRadius = radius
+        if let shares = sideShares, bounds.width > 0 {
+            let size = (bounds.width * shares.initials).rounded()
+            if initialsLabel.font.pointSize != size {
+                initialsLabel.font = initialsLabel.font.withSize(size)
+            }
+        }
+        let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
         fill.path = path
         border.path = path
 
         // The second tile peeks out behind a group, towards the trailing edge and up.
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let offset = CGPoint(x: isRightToLeft ? -KQSpace.x4 : KQSpace.x4, y: -KQSpace.x4)
-        backTile.path = UIBezierPath(roundedRect: rect.offsetBy(dx: offset.x, dy: offset.y), cornerRadius: cornerRadius).cgPath
+        backTile.path = UIBezierPath(roundedRect: rect.offsetBy(dx: offset.x, dy: offset.y), cornerRadius: radius).cgPath
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {

@@ -1161,8 +1161,7 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 // Invitations are answered right in the Air list, with the requests.
-                iPhone.chatsInFront().popToRootViewController(animated: false)
-                iPhone.chatsCoordinator.listController?.showRequests()
+                showRequestsInChats(animated: false)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
         }
@@ -1234,8 +1233,7 @@ extension ActiveSessionCoordinator: FriendsTabCoordinatorDelegate {
     func friendsTabCoordinatorShowRequests(_ coordinator: FriendsTabCoordinator) {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.chatsInFront().popToRootViewController(animated: true)
-                iPhone.chatsCoordinator.listController?.showRequests()
+                showRequestsInChats(animated: true)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
                 friendsCoordinator.navigationController.popToRootViewController(animated: true)
@@ -1504,7 +1502,24 @@ private extension ActiveSessionCoordinator {
     /// stack of its own. A tab with no page is not shown, as on Android.
     func tabPage(_ tab: AirTab) -> UIViewController? {
         switch tab {
-            case .contacts, .calls:
+            case .contacts:
+                // The page of dsg-ios-onboard (C08): New contact opens on the tab's own stack, Requests and a person
+                // on Chats, where they are answered and talked to.
+                let page = AirContactsPage(objects: toxManager.objects)
+                page.onNewContact = { [weak self, weak page] in
+                    guard let self = self, let navigation = page?.navigationController else {
+                        return
+                    }
+                    self.friendsCoordinator.showAddFriend(prefilledAddress: nil, animated: true, on: navigation)
+                }
+                page.onRequests = { [weak self] in
+                    self?.showRequestsInChats(animated: true)
+                }
+                page.onOpenPerson = { [weak self] publicKey in
+                    self?.openChatWithSenderPublicKey(publicKey)
+                }
+                return page
+            case .calls:
                 return nil
             case .chats, .settings:
                 // Built by their coordinators.
@@ -1580,12 +1595,18 @@ private extension ActiveSessionCoordinator {
         }
     }
 
+    /// KHANDAQ (redesign v2, the tabs): the requests on the phone, answered right in the Air list: Chats in front, at
+    /// its root, showing them.
+    func showRequestsInChats(animated: Bool) {
+        iPhone.chatsInFront().popToRootViewController(animated: animated)
+        iPhone.chatsCoordinator.listController?.showRequests()
+    }
+
     func showFriendRequest(_ request: OCTFriendRequest) {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 // Requests are answered right in the Air list.
-                iPhone.chatsInFront().popToRootViewController(animated: false)
-                iPhone.chatsCoordinator.listController?.showRequests()
+                showRequestsInChats(animated: false)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
                 friendsCoordinator.showRequest(request, animated: false)

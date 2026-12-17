@@ -22,7 +22,7 @@
         android:importantForAccessibility="no"
         android:maxLines="1"
         android:textAlignment="viewStart"
-        android:textAppearance="@style/TextAppearance.KQ.Label"
+        android:textAppearance="@style/TextAppearance.KQ.Section.Label"
         android:textColor="?attr/kqInk2" />
 
     <com.zoffcc.applications.trifa.AirRollingLabel

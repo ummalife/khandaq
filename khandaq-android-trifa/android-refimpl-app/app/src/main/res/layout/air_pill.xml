@@ -47,7 +47,7 @@
         <View
             android:id="@+id/air_pill_line"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/air_tab_line"
+            android:layout_height="@dimen/kq_stroke_rule"
             android:background="@drawable/air_bg_tab_line" />
     </LinearLayout>
 </FrameLayout>

@@ -238,11 +238,73 @@ final class GroupSettingsContractTests: XCTestCase {
         chat.groupPrivacyState = Int32(OCTToxGroupPrivacyState.public.rawValue)
         let settings = try open(GroupInfoController(chat: chat, submanagerGroups: groups))
 
-        let join = try row(settings, "air.group.settings.join")
-        XCTAssertEqual(join.titleLabel.text, "Connecting")
+        let join = try optionRow(settings, "air.group.settings.join")
+        XCTAssertEqual(join.titleLabel.text, "Who can join")
+        XCTAssertEqual(join.valueLabel.text, "Connecting")
+        XCTAssertFalse(join.opens)
         let texts = labels(in: settings.view)
         XCTAssertFalse(texts.contains(String(localized: "air_group_privacy_open_note")), "\(texts)")
         XCTAssertNil(view(in: settings.view, "air.group.settings.limit"), "a limit toxcore does not know")
+    }
+
+    /// KHANDAQ (redesign v2, C06): the founder's Who can join, Who can write and History for new members are the kit's
+    /// option rows, the question with the value held, under no heading; the menu of each checks the value held, a pick
+    /// is applied as the choice rows applied it, and the words under a row say what the value shown means.
+    func testTheFoundersChoicesAreOptionRowsWithWhatTheValueMeansUnderThem() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        groups.selfRoles[9] = .founder
+        let settings = try open(GroupInfoController(chat: try groupChat(password: "", limit: 50), submanagerGroups: groups))
+
+        let join = try optionRow(settings, "air.group.settings.join")
+        XCTAssertTrue(join.opens)
+        XCTAssertEqual(join.titleLabel.text, "Who can join")
+        XCTAssertEqual(join.valueLabel.text, "By invitation only")
+        XCTAssertEqual(menuItems(join), ["air.group.settings.inviteOnly": true, "air.group.settings.open": false])
+        XCTAssertEqual((view(in: settings.view, "air.group.settings.join.note") as? UILabel)?.text,
+                       AirGroupPrivacy.inviteOnly.consequence)
+
+        let write = try optionRow(settings, "air.group.settings.voice")
+        XCTAssertEqual(write.valueLabel.text, String(localized: "group_voice_all"))
+        XCTAssertEqual(menuItems(write), ["air.group.settings.voice.0": true, "air.group.settings.voice.1": false,
+                                          "air.group.settings.voice.2": false])
+        write.pick(1)
+        XCTAssertEqual(write.valueLabel.text, "Moderators and founder")
+        XCTAssertEqual(menuItems(write)["air.group.settings.voice.1"], true)
+        XCTAssertTrue(try XCTUnwrap(view(in: settings.view, "air.group.settings.voice.note")).isHidden,
+                      "no words under Moderators and founder")
+
+        let history = try optionRow(settings, "air.group.settings.history")
+        XCTAssertEqual(history.valueLabel.text, "Hidden")
+        history.pick(0)
+        XCTAssertEqual(history.valueLabel.text, "Visible")
+        XCTAssertEqual((view(in: settings.view, "air.group.settings.history.note") as? UILabel)?.text,
+                       AirNewMemberHistory.note(visible: true, publicGroup: false))
+
+        let headings = views(in: settings.view).compactMap { $0 as? UILabel }
+            .filter { $0.accessibilityTraits & UIAccessibilityTraitHeader != 0 }.compactMap { $0.text }
+        for question in ["Who can join", "Who can write", "History for new members"] {
+            XCTAssertFalse(headings.contains(question), "a heading over \(question)")
+        }
+    }
+
+    /// A member sees the questions with the values, which open nothing, and what the value means under each.
+    func testAMemberSeesTheQuestionsWithTheirValues() throws {
+        // The settings hold their submanager weakly: the test keeps it.
+        let groups = OCTSubmanagerGroupsMock()
+        let settings = try open(GroupInfoController(chat: try groupChat(password: "", limit: 50), submanagerGroups: groups))
+        let join = try optionRow(settings, "air.group.settings.join")
+        XCTAssertFalse(join.opens)
+        XCTAssertNil(join.menu())
+        XCTAssertEqual(join.valueLabel.text, "By invitation only")
+        let write = try optionRow(settings, "air.group.settings.voice")
+        XCTAssertFalse(write.opens)
+        XCTAssertEqual(write.valueLabel.text, String(localized: "group_voice_all"))
+        let texts = labels(in: settings.view)
+        XCTAssertTrue(texts.contains(AirGroupPrivacy.inviteOnly.consequence), "\(texts)")
+        XCTAssertTrue(texts.contains(String(localized: "air_group_voice_all_note") + " "
+                                     + String(localized: "air_group_settings_founder_only")), "\(texts)")
+        XCTAssertNil(view(in: settings.view, "air.group.settings.history"), "History for new members is the founder's")
+        withExtendedLifetime(groups) {}
     }
 
     /// Section 6, rule 6: the dossier of a group that has not synced shows no key, no Copy and no QR code, and Who can
@@ -578,6 +640,19 @@ final class GroupSettingsContractTests: XCTestCase {
 
     private func row(_ settings: UIViewController, _ identifier: String) throws -> AirSettingRow {
         return try XCTUnwrap(view(in: settings.view, identifier) as? AirSettingRow, "no \(identifier)")
+    }
+
+    private func optionRow(_ settings: UIViewController, _ identifier: String) throws -> AirOptionRow {
+        return try XCTUnwrap(view(in: settings.view, identifier) as? AirOptionRow, "no \(identifier)")
+    }
+
+    /// The items of an option row's menu by their identifiers, each with whether it is checked.
+    private func menuItems(_ row: AirOptionRow) -> [String: Bool] {
+        var items: [String: Bool] = [:]
+        for case let action as UIAction in row.menu()?.children ?? [] {
+            items[action.identifier.rawValue] = action.state == .on
+        }
+        return items
     }
 
     private func view(in root: UIView, _ identifier: String) -> UIView? {

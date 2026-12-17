@@ -694,3 +694,146 @@ final class AirCommunityCardView: UIView {
         onGotIt?()
     }
 }
+
+// MARK: - Option row
+
+/// KHANDAQ (redesign v2, C06): the kit's option row (.km-option): the question, the value held and a chevron that points
+/// down. A tap opens the choices as the system's menu, a check by the one held: the kit's select as iOS draws one, as the
+/// dossier's Notifications open theirs. A pick goes to `onPick`; the screen applies it and shows what is held then with
+/// `choose(_:)`. A row that only says its value (`opens` false) has no chevron and opens nothing.
+final class AirOptionRow: UIControl {
+    /// One answer: its words in the menu, and the identifier of its item there.
+    struct Choice: Equatable {
+        let title: String
+        let identifier: String
+    }
+
+    /// The index of the answer picked in the menu, also the one held.
+    var onPick: ((Int) -> Void)?
+
+    let opens: Bool
+    let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+    let valueLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 2)
+    private(set) var choices: [Choice] = []
+    /// The answer held, an index of `choices`; nil while none of them is.
+    private(set) var chosen: Int?
+    private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
+    private let texts = UIStackView()
+
+    init(title: String, value: String? = nil, opens: Bool, inset: CGFloat = KQSpacing.rowInline) {
+        self.opens = opens
+        super.init(frame: .zero)
+        titleLabel.text = title
+        titleLabel.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
+        valueLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        valueLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        chevron.tintColor = KQColor.ink2
+        chevron.contentMode = .scaleAspectFit
+        chevron.isHidden = !opens
+        chevron.isAccessibilityElement = false
+        texts.addArrangedSubview(titleLabel)
+        texts.addArrangedSubview(valueLabel)
+        texts.spacing = KQSpace.x8
+        let stack = UIStackView(arrangedSubviews: [texts, chevron])
+        stack.axis = .horizontal
+        stack.alignment = .center
+        stack.spacing = KQSpace.x8
+        stack.isUserInteractionEnabled = false
+        addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(inset)
+        }
+        chevron.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
+        }
+        isAccessibilityElement = true
+        accessibilityTraits = opens ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText
+        accessibilityLabel = title
+        isUserInteractionEnabled = opens
+        isContextMenuInteractionEnabled = opens
+        showsMenuAsPrimaryAction = opens
+        setValue(value)
+        arrange()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The answers the menu offers, `chosen` held among them.
+    func setChoices(_ choices: [Choice], chosen: Int?) {
+        self.choices = choices
+        choose(chosen)
+    }
+
+    /// Holds the answer at `index`: the value says it, the menu checks it.
+    func choose(_ index: Int?) {
+        chosen = index.flatMap { choices.indices.contains($0) ? $0 : nil }
+        if let chosen = chosen {
+            setValue(choices[chosen].title)
+        }
+    }
+
+    func setValue(_ value: String?) {
+        valueLabel.text = value
+        valueLabel.isHidden = (value ?? "").isEmpty
+        accessibilityValue = value
+    }
+
+    /// The answer at `index` picked, as its item in the menu picks it.
+    func pick(_ index: Int) {
+        guard choices.indices.contains(index) else {
+            return
+        }
+        onPick?(index)
+    }
+
+    /// The menu of the answers, read as it opens; nil for a row that opens nothing.
+    func menu() -> UIMenu? {
+        guard opens, !choices.isEmpty else {
+            return nil
+        }
+        let actions = choices.enumerated().map { index, choice in
+            UIAction(title: choice.title, identifier: UIAction.Identifier(choice.identifier),
+                     state: index == chosen ? .on : .off) { [weak self] _ in
+                self?.pick(index)
+            }
+        }
+        return UIMenu(title: "", children: actions)
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            backgroundColor = isHighlighted ? KQColor.selected : .clear
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        arrange()
+    }
+
+    override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                         configurationForMenuAtLocation location: CGPoint) -> UIContextMenuConfiguration? {
+        guard let menu = menu() else {
+            return nil
+        }
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { _ in
+            return menu
+        }
+    }
+
+    /// At the accessibility text sizes the value goes under the question, as in the system Settings.
+    private func arrange() {
+        let under = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        texts.axis = under ? .vertical : .horizontal
+        texts.alignment = under ? .leading : .center
+        valueLabel.numberOfLines = under ? 0 : 2
+        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
+        valueLabel.textAlignment = under ? .natural : (rightToLeft ? .left : .right)
+    }
+}

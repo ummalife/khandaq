@@ -1168,16 +1168,24 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(topicValue.contains("2026"), "the new topic is not on its row: \(topicValue)")
         auditShot("s-topic-saved")
 
-        let moderators = app.descendants(matching: .any)["air.group.settings.voice.1"]
-        for _ in 0..<3 where !(moderators.exists && moderators.isHittable) {
+        // Who can write is the kit's option row (redesign v2, C06): its menu offers the answers, a check by the one held.
+        let write = app.descendants(matching: .any)["air.group.settings.voice"]
+        for _ in 0..<3 where !(write.exists && write.isHittable) {
             settingsScroll.swipeUp()
         }
-        XCTAssertTrue(moderators.exists, "no choice of who can write")
+        XCTAssertTrue(write.exists, "no choice of who can write")
+        let everyone = write.value as? String ?? ""
+        write.tap()
+        let moderators = app.descendants(matching: .any)["air.group.settings.voice.1"]
+        XCTAssertTrue(moderators.waitForExistence(timeout: 3), "the menu of who can write did not open")
         moderators.tap()
-        XCTAssertTrue(moderators.isSelected, "the choice of who can write did not stay")
+        XCTAssertNotEqual(write.value as? String ?? "", everyone, "the choice of who can write did not stay")
         auditShot("s-write-moderators")
         // Back to everyone, as the demo group was.
-        app.descendants(matching: .any)["air.group.settings.voice.0"].tap()
+        write.tap()
+        let all = app.descendants(matching: .any)["air.group.settings.voice.0"]
+        XCTAssertTrue(all.waitForExistence(timeout: 3), "the menu of who can write did not open again")
+        all.tap()
 
         let password = app.descendants(matching: .any)["air.group.settings.password"]
         for _ in 0..<3 where !(password.exists && password.isHittable) {

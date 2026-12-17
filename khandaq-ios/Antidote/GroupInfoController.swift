@@ -33,14 +33,18 @@ final class GroupInfoController: AirScrollController {
     /// KHANDAQ (X-3, section 6, rule 6): toxcore holds its own defaults, not the group's, before the group synced here.
     private var synced = true
 
-    private var privacyRows: [AirChoiceRow] = []
-    private var voiceRows: [AirChoiceRow] = []
+    /// KHANDAQ (redesign v2, C06): the founder's choices as the kit's option rows (AirOptionRow), each with what the
+    /// value shown means under it; nil where the founder does not choose.
+    private var joinRow: AirOptionRow?
+    private var writeRow: AirOptionRow?
+    private let joinNote = AirKit.note("")
+    private let writeNote = AirKit.note("")
     private let joinFailure = AirKit.note("")
     private let writeFailure = AirKit.note("")
     /// KHANDAQ (inbox #137): History for new members, the founder's alone (AirNewMemberHistory).
     private var canChooseHistory = false
     private var historyVisible = false
-    private var historyRows: [AirChoiceRow] = []
+    private var historyRow: AirOptionRow?
     private let historyNote = AirKit.note("")
     private let historyFailure = AirKit.note("")
     private var privacyToken: RLMNotificationToken?
@@ -192,45 +196,58 @@ final class GroupInfoController: AirScrollController {
         topicRow.addTarget(self, action: #selector(topicTapped), for: .touchUpInside)
         addSection(nil, rows: [topicRow], note: words.note(canEdit: canEditTopic, locked: topicLocked))
 
-        // Who can join. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore
+        // Who can join, as the kit's option row with no heading over it (redesign v2, C06); under it what the value
+        // shown means. KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 6, rule 6): before the group synced here toxcore
         // holds its own default (public), which is no privacy of the group: Connecting, without a note.
+        joinRow = nil
+        writeRow = nil
+        historyRow = nil
+        let joinQuestion = String(localized: "air_group_settings_join")
         if !synced {
-            let row = AirSettingRow(title: String(localized: "air_network_title_connecting"), opens: false)
-            row.isUserInteractionEnabled = false
-            row.accessibilityTraits = UIAccessibilityTraitStaticText
+            let row = AirOptionRow(title: joinQuestion, value: String(localized: "air_network_title_connecting"), opens: false)
             row.accessibilityIdentifier = "air.group.settings.join"
-            addSection(String(localized: "air_group_settings_join"), rows: [row])
+            addSection(nil, rows: [row])
         }
         else if isFounder {
-            privacyRows = [AirGroupPrivacy.inviteOnly, AirGroupPrivacy.openById].map { option in
-                let row = AirChoiceRow(title: option.title, detail: option.consequence)
-                row.accessibilityIdentifier = option == .inviteOnly ? "air.group.settings.inviteOnly" : "air.group.settings.open"
-                row.addTarget(self, action: #selector(privacyTapped(_:)), for: .touchUpInside)
-                return row
+            let row = AirOptionRow(title: joinQuestion, opens: true)
+            row.accessibilityIdentifier = "air.group.settings.join"
+            row.setChoices(GroupInfoController.privacyOptions.map { option in
+                AirOptionRow.Choice(title: option.title,
+                                    identifier: option == .inviteOnly ? "air.group.settings.inviteOnly" : "air.group.settings.open")
+            }, chosen: nil)
+            row.onPick = { [weak self] index in
+                self?.choosePrivacy(GroupInfoController.privacyOptions[index])
             }
-            let join = addSection(String(localized: "air_group_settings_join"), rows: privacyRows)
+            joinRow = row
+            joinNote.accessibilityIdentifier = "air.group.settings.join.note"
+            let join = addSection(nil, rows: [row])
+            join.addArrangedSubview(joinNote)
             join.addArrangedSubview(joinFailure)
             updateChoices()
         }
         else {
-            let row = AirSettingRow(title: privacy.title, detail: privacy.consequence, opens: false)
-            row.isUserInteractionEnabled = false
-            row.accessibilityTraits = UIAccessibilityTraitStaticText
+            let row = AirOptionRow(title: joinQuestion, value: privacy.title, opens: false)
             row.accessibilityIdentifier = "air.group.settings.join"
-            addSection(String(localized: "air_group_settings_join"), rows: [row])
+            addSection(nil, rows: [row], note: privacy.consequence)
         }
         buildPasswordAndLimit()
 
-        // Who can write.
-        let states: [OCTToxGroupVoiceState] = [.all, .moderator, .founder]
+        // Who can write, as Who can join.
+        let writeQuestion = String(localized: "air_group_settings_write")
         if isFounder {
-            voiceRows = states.map { state in
-                let row = AirChoiceRow(title: AirGroupSettingsText.voiceTitle(state), detail: AirGroupSettingsText.voiceDetail(state))
-                row.accessibilityIdentifier = "air.group.settings.voice.\(state.rawValue)"
-                row.addTarget(self, action: #selector(voiceTapped(_:)), for: .touchUpInside)
-                return row
+            let row = AirOptionRow(title: writeQuestion, opens: true)
+            row.accessibilityIdentifier = "air.group.settings.voice"
+            row.setChoices(GroupInfoController.voiceStates.map { state in
+                AirOptionRow.Choice(title: AirGroupSettingsText.voiceTitle(state),
+                                    identifier: "air.group.settings.voice.\(state.rawValue)")
+            }, chosen: nil)
+            row.onPick = { [weak self] index in
+                self?.chooseVoice(GroupInfoController.voiceStates[index])
             }
-            let write = addSection(String(localized: "air_group_settings_write"), rows: voiceRows)
+            writeRow = row
+            writeNote.accessibilityIdentifier = "air.group.settings.voice.note"
+            let write = addSection(nil, rows: [row])
+            write.addArrangedSubview(writeNote)
             write.addArrangedSubview(writeFailure)
             updateChoices()
 
@@ -242,25 +259,27 @@ final class GroupInfoController: AirScrollController {
             addSection(nil, rows: [lock])
         }
         else {
-            let row = AirSettingRow(title: AirGroupSettingsText.voiceTitle(voice), detail: AirGroupSettingsText.voiceDetail(voice), opens: false)
-            row.isUserInteractionEnabled = false
-            row.accessibilityTraits = UIAccessibilityTraitStaticText
+            let row = AirOptionRow(title: writeQuestion, value: AirGroupSettingsText.voiceTitle(voice), opens: false)
             row.accessibilityIdentifier = "air.group.settings.voice"
-            addSection(String(localized: "air_group_settings_write"), rows: [row],
-                       note: String(localized: "air_group_settings_founder_only"))
+            let notes = [AirGroupSettingsText.voiceDetail(voice), String(localized: "air_group_settings_founder_only")]
+            addSection(nil, rows: [row], note: notes.compactMap { $0 }.joined(separator: " "))
         }
 
         // KHANDAQ (inbox #137, docs/DESIGN-history-new-members.md section 1): History for new members, offered to the
-        // founder alone and never for Khandaq Community; the note under the choices is the one of the value shown.
-        historyRows = []
+        // founder alone and never for Khandaq Community, as the kit's option row; the note under it is the one of the
+        // value shown.
         if canChooseHistory {
-            historyRows = [true, false].map { visible in
-                let row = AirChoiceRow(title: AirNewMemberHistory.choiceTitle(visible: visible))
-                row.accessibilityIdentifier = visible ? "air.group.settings.history.visible" : "air.group.settings.history.hidden"
-                row.addTarget(self, action: #selector(historyTapped(_:)), for: .touchUpInside)
-                return row
+            let row = AirOptionRow(title: AirNewMemberHistory.title, opens: true)
+            row.accessibilityIdentifier = "air.group.settings.history"
+            row.setChoices([true, false].map { visible in
+                AirOptionRow.Choice(title: AirNewMemberHistory.choiceTitle(visible: visible),
+                                    identifier: visible ? "air.group.settings.history.visible" : "air.group.settings.history.hidden")
+            }, chosen: nil)
+            row.onPick = { [weak self] index in
+                self?.chooseHistory(visible: index == 0)
             }
-            let history = addSection(AirNewMemberHistory.title, rows: historyRows)
+            historyRow = row
+            let history = addSection(nil, rows: [row])
             historyNote.accessibilityIdentifier = "air.group.settings.history.note"
             history.addArrangedSubview(historyNote)
             history.addArrangedSubview(historyFailure)
@@ -350,26 +369,26 @@ final class GroupInfoController: AirScrollController {
         row.accessibilityTraits = off ? UIAccessibilityTraitStaticText | UIAccessibilityTraitNotEnabled : UIAccessibilityTraitStaticText
     }
 
+    /// The answers of Who can join and of Who can write, in the order their menus offer them.
+    private static let privacyOptions: [AirGroupPrivacy] = [.inviteOnly, .openById]
+    private static let voiceStates: [OCTToxGroupVoiceState] = [.all, .moderator, .founder]
+
+    /// The values the option rows hold, and under each what the value shown means.
     private func updateChoices() {
-        for (row, option) in zip(privacyRows, [AirGroupPrivacy.inviteOnly, AirGroupPrivacy.openById]) {
-            row.isSelected = option == privacy
-        }
-        for (row, state) in zip(voiceRows, [OCTToxGroupVoiceState.all, .moderator, .founder]) {
-            row.isSelected = state == voice
-        }
-        for (row, visible) in zip(historyRows, [true, false]) {
-            row.isSelected = visible == historyVisible
-        }
+        joinRow?.choose(GroupInfoController.privacyOptions.firstIndex(of: privacy))
+        joinNote.text = privacy.consequence
+        writeRow?.choose(GroupInfoController.voiceStates.firstIndex(of: voice))
+        let voiceNote = AirGroupSettingsText.voiceDetail(voice)
+        writeNote.text = voiceNote
+        writeNote.isHidden = voiceNote == nil
+        historyRow?.choose(historyVisible ? 0 : 1)
         historyNote.text = AirNewMemberHistory.note(visible: historyVisible, publicGroup: privacy == .openById)
     }
 
     // MARK: Changes on this screen
 
-    @objc private func privacyTapped(_ row: AirChoiceRow) {
-        guard let index = privacyRows.firstIndex(where: { $0 === row }) else {
-            return
-        }
-        let choice: AirGroupPrivacy = index == 0 ? .inviteOnly : .openById
+    /// Who can join picked in its menu.
+    private func choosePrivacy(_ choice: AirGroupPrivacy) {
         guard choice != privacy else {
             return
         }
@@ -385,11 +404,8 @@ final class GroupInfoController: AirScrollController {
         }
     }
 
-    @objc private func voiceTapped(_ row: AirChoiceRow) {
-        guard let index = voiceRows.firstIndex(where: { $0 === row }) else {
-            return
-        }
-        let state = [OCTToxGroupVoiceState.all, .moderator, .founder][index]
+    /// Who can write picked in its menu.
+    private func chooseVoice(_ state: OCTToxGroupVoiceState) {
         guard state != voice else {
             return
         }
@@ -405,11 +421,8 @@ final class GroupInfoController: AirScrollController {
         }
     }
 
-    @objc private func historyTapped(_ row: AirChoiceRow) {
-        guard let index = historyRows.firstIndex(where: { $0 === row }) else {
-            return
-        }
-        let visible = index == 0
+    /// History for new members picked in its menu.
+    private func chooseHistory(visible: Bool) {
         guard visible != historyVisible else {
             return
         }

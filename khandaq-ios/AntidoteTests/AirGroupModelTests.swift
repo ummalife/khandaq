@@ -949,7 +949,7 @@ class AirGroupModelTests: XCTestCase {
             XCTAssertEqual(groups.callsInsideAWrite, [], "role \(role.rawValue)")
             XCTAssertEqual(groups.refreshes, 1, "an unchanged state rebuilt the screen, role \(role.rawValue)")
             if role == .founder {
-                XCTAssertEqual((view(in: settings, "air.group.settings.open") as? UIControl)?.isSelected, true)
+                XCTAssertEqual((view(in: settings, "air.group.settings.join") as? AirOptionRow)?.chosen, 1, "open by its key")
             }
 
             // The founder closes the group elsewhere: the screen follows, once.
@@ -963,7 +963,7 @@ class AirGroupModelTests: XCTestCase {
             XCTAssertEqual(groups.refreshes, 2, "role \(role.rawValue)")
             XCTAssertEqual(groups.callsInsideAWrite, [], "role \(role.rawValue)")
             if role == .founder {
-                XCTAssertEqual((view(in: settings, "air.group.settings.inviteOnly") as? UIControl)?.isSelected, true)
+                XCTAssertEqual((view(in: settings, "air.group.settings.join") as? AirOptionRow)?.chosen, 0, "by invitation only")
             }
         }
     }

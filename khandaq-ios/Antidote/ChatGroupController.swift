@@ -894,7 +894,13 @@ class ChatGroupController: PortraitChatController {
 
         // KHANDAQ (ideas 1): the search jump takes priority over the first-unread jump.
         unreadBand.takeJump()
-        scrollToMessageAndLight(messageId)
+        // KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 6, item 7): Show in chat of the chat's gallery
+        // comes this way too, back to a group that may have a search open: it closes, and the whole log shows. A
+        // message the log no longer holds (it went meanwhile) says so, as a quote does.
+        _ = closeMessageSearch()
+        if !scrollToMessageAndLight(messageId) {
+            AirToast.show(String(localized: "chat_reply_target_missing"), in: view, above: groupToastAnchor)
+        }
     }
 
     /// KHANDAQ (#64; task 19 B, the jump buttons and the open at a mark): brings the row that shows `messageId` to the

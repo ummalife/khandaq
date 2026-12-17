@@ -109,6 +109,20 @@ final class AppearanceYourColoursTests: XCTestCase {
 
     /// The documents of the vectors read as derive.resolve reads them, and the colours of each side are those of
     /// the side asked.
+    /// KHANDAQ (redesign v2, C11 `customColors`; Android 0352b7409): Apply is the kit's main button with its check; the
+    /// preview bar of Appearance keeps its words alone.
+    func testApplyOfYourColoursHasTheKitsCheck() {
+        func glyphs(_ button: AirButton) -> [UIImageView] {
+            func walk(_ view: UIView) -> [UIView] {
+                return view.subviews.flatMap { [$0] + walk($0) }
+            }
+            return walk(button).compactMap { $0 as? UIImageView }.filter { !$0.isHidden && $0.image != nil }
+        }
+        let colours = AirYourColoursController()
+        XCTAssertEqual(glyphs(colours.bar.applyButton).count, 1, "Apply of Your colours has no check")
+        XCTAssertEqual(glyphs(AirThemePreviewBar().applyButton).count, 0)
+    }
+
     func testTheVectorsDocumentsReadTheirColours() throws {
         let vectors = try AppearanceCascadeTests.json("tools/appearance/theme_vectors.json")
         let documents = try XCTUnwrap(vectors["documents"] as? [[String: Any]])

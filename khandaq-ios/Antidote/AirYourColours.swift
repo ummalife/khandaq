@@ -584,7 +584,8 @@ final class AirYourColoursController: AirScrollController {
         selectedIndex: editsDark ? 1 : 0)
     let groups: [AirColourGroup] = KQSeed.allCases.map { AirColourGroup(seed: $0) }
     let resetRow = AirSettingRow(title: String(localized: "settings_colours_reset"), opens: false)
-    let bar = AirThemePreviewBar()
+    /// KHANDAQ (redesign v2, C11 `customColors`; Android 0352b7409): Apply is the kit's main button with its check.
+    let bar = AirThemePreviewBar(applyIcon: "check")
 
     override func viewDidLoad() {
         super.viewDidLoad()

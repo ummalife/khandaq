@@ -299,6 +299,49 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (redesign v2, C10 qr): your own code full screen is the kit's page: the code at the top with whole
+    /// modules in the kit's share of the column, the name and the scan line under it, the ID card, Copy ID and Copy
+    /// link with what they copy, and Share profile at the bottom.
+    func testYourCodeCarriesTheIdCopyAndShare() throws {
+        let controller = makeController()
+        var copied = [String]()
+        controller.copyText = { copied.append($0) }
+        try host(controller, size: CGSize(width: 390, height: 844), style: .light, inScene: true)
+        controller.qrCard.sendActions(for: .touchUpInside)
+        let navigation = try XCTUnwrap(controller.presentedViewController as? UINavigationController)
+        let viewer = try XCTUnwrap(navigation.viewControllers.first as? QRViewerController)
+        viewer.view.layoutIfNeeded()
+
+        let scale = viewer.view.contentScaleFactor
+        let span = CGFloat(viewer.codeView.moduleCount + 2 * AirQRView.quietModules)
+        XCTAssertEqual((viewer.codeView.side * scale).truncatingRemainder(dividingBy: span), 0, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(viewer.codeView.side, (390 - 2 * KQSpace.x24) * QRViewerController.ownCodeShare)
+        XCTAssertGreaterThan(viewer.codeView.side, KQSize.qrCompact)
+
+        let words = viewer.view.labels().compactMap { $0.text }
+        XCTAssertTrue(words.contains("Samir Valiev"))
+        XCTAssertTrue(words.contains(String(localized: "air_you_qr_scan")))
+        let heading = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.heading"))
+        XCTAssertGreaterThan(heading.convert(heading.bounds, to: viewer.view).minY,
+                             viewer.codeView.convert(viewer.codeView.bounds, to: viewer.view).maxY)
+
+        let card = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.id") as? AirIdCard)
+        XCTAssertEqual(card.keyLabel.text?.components(separatedBy: .whitespacesAndNewlines).joined(), OCTManagerMock.demoOwnAddress)
+        for id in ["air.qr.copyId", "air.qr.copyLink"] {
+            let button = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: id) as? UIControl, id)
+            button.sendActions(for: .touchUpInside)
+        }
+        XCTAssertEqual(copied, [OCTManagerMock.demoOwnAddress,
+                                KhandaqLink.ownLink(address: OCTManagerMock.demoOwnAddress, name: "Samir Valiev")])
+        let share = try XCTUnwrap(viewer.shareButton)
+        XCTAssertEqual(share.accessibilityLabel, String(localized: "air_you_share"))
+        XCTAssertGreaterThan(share.convert(share.bounds, to: viewer.view).minY,
+                             card.convert(card.bounds, to: viewer.view).maxY)
+
+        viewer.closeButtonPressed()
+        waitUntil { controller.presentedViewController == nil }
+    }
+
     /// D2, F7: the card opens the code full screen at full brightness; the earlier brightness comes back in the
     /// background and when it closes, full brightness again when the app comes back.
     func testTheCodeOpensFullScreenAtFullBrightness() throws {

@@ -432,8 +432,9 @@ private extension ProfileMainController {
     }
 
     /// The QR card and More: your code full screen, the screen at full brightness while it is shown (D2, F7).
+    /// KHANDAQ (redesign v2, C10 qr): with the ID, Copy ID, Copy link and Share profile under the code.
     @objc func showQrFullScreen() {
-        guard idReady, let link = ownLink, presentedViewController == nil else {
+        guard idReady, let link = ownLink, let address = submanagerUser?.userAddress, presentedViewController == nil else {
             return
         }
         let name = NameDisplay.own(submanagerUser?.userName() ?? "")
@@ -441,8 +442,10 @@ private extension ProfileMainController {
                                         text: link,
                                         heading: name.isEmpty ? nil : name,
                                         subtitle: String(localized: "air_you_qr_scan"),
+                                        own: QRViewerController.Own(address: address, link: link),
                                         brightness: screenBrightness)
         viewer.delegate = self
+        viewer.copyText = copyText
         let navigation = KhandaqNavigationController(rootViewController: viewer)
         navigation.modalPresentationStyle = .fullScreen
         present(navigation, animated: true, completion: nil)

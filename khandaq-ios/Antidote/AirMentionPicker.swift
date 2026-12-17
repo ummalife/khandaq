@@ -63,10 +63,12 @@ final class AirMentionPickerView: UIView {
             self.candidates = candidates
             self.photos = photos
             stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-            for candidate in candidates {
+            for (index, candidate) in candidates.enumerated() {
                 let key = candidate.member.publicKey
                 let row = AirMentionRow(candidate: candidate, photo: key.isEmpty ? nil : photos[key])
                 row.addTarget(self, action: #selector(rowPressed(_:)), for: .touchUpInside)
+                // KHANDAQ (redesign v2, C04; Android b0be0b1a4): the kit's hairline between two member rows.
+                AirRowHairline.rule(row).show(at: index)
                 stack.addArrangedSubview(row)
             }
             scroll.contentOffset = .zero
@@ -121,13 +123,17 @@ final class AirMentionPickerView: UIView {
     }
 }
 
-/// A member in the list of "@": the tile with the dot of one online now, the name and the @handle.
+/// A member in the list of "@": the tile with the dot of one online now, the name and the @handle. KHANDAQ (redesign
+/// v2, C04; Android b0be0b1a4): the kit's member row (.km-person), as no mockup draws this list: the row's 10 by 14
+/// (spacing.row), a tile of 44 (tile-row, it was 32), the name in personName (500), the handle in ink-2 (it was ink-3),
+/// the selected ground while pressed and a hairline between two rows (AirRowHairline).
 final class AirMentionRow: UIControl {
     let candidate: GroupMentionHelper.Candidate
-    private let tile = AirTileView(side: KQSize.tileDesk)
+    private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
     private let dot = UIView()
-    private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 1)
-    private let handleLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
+    private let nameLabel = AirKit.label(use: .personName, color: KQColor.ink, lines: 1)
+    private let handleLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 1)
 
     init(candidate: GroupMentionHelper.Candidate, photo: UIImage? = nil) {
         self.candidate = candidate
@@ -160,11 +166,11 @@ final class AirMentionRow: UIControl {
         addSubview(dot)
 
         row.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x6)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tileDesk)
+            $0.size.equalTo(KQSize.tileRow)
         }
         dot.snp.makeConstraints {
             $0.size.equalTo(KQSize.dot + 2 * KQStroke.hairline)
@@ -172,7 +178,7 @@ final class AirMentionRow: UIControl {
             $0.bottom.equalTo(tile).offset(KQStroke.hairline)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.rowDeskCompact)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
         applyDotBorder()
     }

@@ -132,6 +132,7 @@
 		KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
 		KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */; };
+		KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */; };
 		KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */; };
 		KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */; };
 		KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */; };
@@ -997,6 +998,7 @@
 		KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLineTests.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
 		KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StalledDownloadTests.swift; sourceTree = "<group>"; };
+		KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ComposerPartsKitTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNoticesTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileRulesTests.swift; sourceTree = "<group>"; };
 		KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqBrandingTest.swift; sourceTree = "<group>"; };
@@ -1893,6 +1895,7 @@
 				KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
 				KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */,
+				KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */,
 				KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */,
 				KHLARGEFILERULES00T1B202 /* LargeFileRulesTests.swift */,
 				KHLOCTEST000000000000006 /* KhandaqBrandingTest.swift */,
@@ -3827,6 +3830,7 @@
 				KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
 				KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */,
+				KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */,
 				KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */,
 				KHLARGEFILERULES00T1B201 /* LargeFileRulesTests.swift in Sources */,
 				KHLOCTEST000000000000005 /* KhandaqBrandingTest.swift in Sources */,

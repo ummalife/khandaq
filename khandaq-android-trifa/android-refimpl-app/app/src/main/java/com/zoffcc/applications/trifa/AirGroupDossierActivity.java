@@ -13,15 +13,13 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
-import android.view.inputmethod.EditorInfo;
+import android.view.ViewGroup;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -30,7 +28,6 @@ import androidx.annotation.StringRes;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.widget.TextViewCompat;
 
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -136,7 +133,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private TextView roleText;
     private TextView membersHeading;
     private TextView membersNote;
-    private EditText search;
+    /** The kit's search of the members (.km-find): the shared field, shown as AirGroupModel.offersSearch says. */
+    private View search;
     private LinearLayout membersHolder;
     /** E21: what a member's action could not do (a role, a removal, adding them), under the members. */
     @Nullable
@@ -151,6 +149,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
     private View copyButton;
     @Nullable
     private View qrLine;
+    /** The card the key, what it lets in, Copy, Invite and the QR code stand on; gone with nothing on it. */
+    @Nullable
+    private View keyCard;
     private View invite;
     @Nullable
     private TextView inviteNote;
@@ -549,6 +550,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         {
             invite.setVisibility(s.left ? View.GONE : View.VISIBLE);
         }
+        showKeyCard();
         if (s.left)
         {
             endInviteNote();
@@ -617,12 +619,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                           NameRules.isolate(KhandaqCommunity.DISPLAY_NAME)));
         communityWords.setId(R.id.air_community_hint_section);
         communitySection = AirScreenKit.addSection(column, getString(R.string.air_community_hint_title), null,
-                                                   communityWords);
+                                                   card(communityWords));
         communitySection.setVisibility(View.GONE);
 
         // Your role and what it allows.
         roleText = AirScreenKit.body(this, "");
-        roleSection = AirScreenKit.addSection(column, getString(R.string.air_group_your_role), null, roleText);
+        roleSection = AirScreenKit.addSection(column, getString(R.string.air_group_your_role), null, card(roleText));
 
         // Who gets a message now, or the members of a group this phone only reads.
         membersHeading = AirScreenKit.heading(this, "");
@@ -655,10 +657,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
             // E21: what stopped an invitation stands under the Invite button.
             inviteNote = AirScreenKit.note(this, "");
             inviteNote.setVisibility(View.GONE);
+            final View keyParts = card(keyLines, privacyNote, AirScreenKit.buttonRow(this, copy, invite), qrLine);
+            keyCard = keyParts;
             final LinearLayout keySection = AirScreenKit.addSection(column, getString(R.string.air_group_key), null,
-                                                                    keyLines, privacyNote,
-                                                                    AirScreenKit.buttonRow(this, copy, invite),
-                                                                    inviteNote, qrLine);
+                                                                    keyParts, inviteNote);
             // addSection puts the heading first when it is given one.
             keyHeading = (TextView) keySection.getChildAt(0);
         }
@@ -728,24 +730,63 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         deleteSection.setVisibility(View.GONE);
     }
 
-    private EditText searchField()
+    /**
+     * KHANDAQ (redesign v2, C06): a section of the dossier that has no mockup of its own, in the style of the kit's
+     * cards: its parts on a padded card under its heading, 8 apart.
+     */
+    private LinearLayout card(final View... parts)
     {
-        final EditText field = new EditText(this);
-        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        field.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        field.setSingleLine(true);
-        TextViewCompat.setTextAppearance(field, R.style.TextAppearance_KQ_Body);
-        field.setTextColor(AirUi.color(this, R.color.kq_ink));
-        field.setHintTextColor(AirUi.color(this, R.color.kq_ink_3));
-        field.setHint(R.string.air_group_search_members);
-        field.setBackgroundResource(R.drawable.air_bg_input);
-        final int pad = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        field.setPaddingRelative(pad, pad, pad, pad);
-        field.setMinHeight(getResources().getDimensionPixelSize(R.dimen.kq_size_target_android));
-        field.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        field.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        field.setVisibility(View.GONE);
-        field.addTextChangedListener(new TextWatcher()
+        final LinearLayout card = AirScreenKit.card(this, true);
+        final int gap = getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        for (final View part : parts)
+        {
+            if (part == null)
+            {
+                continue;
+            }
+            final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+            params.topMargin = card.getChildCount() == 0 ? 0 : gap;
+            card.addView(part, params);
+        }
+        return card;
+    }
+
+    /** The key's card stands while something on it shows; an empty card goes. */
+    private void showKeyCard()
+    {
+        if (!(keyCard instanceof ViewGroup))
+        {
+            return;
+        }
+        final ViewGroup card = (ViewGroup) keyCard;
+        boolean any = false;
+        for (int i = 0; i < card.getChildCount() && !any; i++)
+        {
+            final View part = card.getChildAt(i);
+            any = part.getVisibility() == View.VISIBLE && !(part instanceof ViewGroup && emptyRow((ViewGroup) part));
+        }
+        card.setVisibility(any ? View.VISIBLE : View.GONE);
+    }
+
+    /** A row of buttons none of which shows. */
+    private static boolean emptyRow(final ViewGroup row)
+    {
+        for (int i = 0; i < row.getChildCount(); i++)
+        {
+            if (row.getChildAt(i).getVisibility() == View.VISIBLE)
+            {
+                return false;
+            }
+        }
+        return row.getChildCount() > 0;
+    }
+
+    /** The kit's search of the members (.km-find): the shared field, with the same filter by name as before. */
+    private View searchField()
+    {
+        final AirQueryField field = AirQueryField.inflate(this, R.string.air_group_search_members);
+        field.root.setVisibility(View.GONE);
+        field.input.addTextChangedListener(new TextWatcher()
         {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after)
@@ -764,7 +805,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                 showMembers();
             }
         });
-        return field;
+        return field.root;
     }
 
     /** The members as the last read found them, filtered by the search. */
@@ -907,7 +948,8 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        // KHANDAQ (redesign v2, C06): the kit's member row (.km-person), 14 at the sides around a tile of 44.
+        final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
         row.setPaddingRelative(side, vertical, side, vertical);
         row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
@@ -918,7 +960,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                   AirModel.Tone.index(member.toneKey()));
         ChatBubbleUiHelper.show_member_photo(tile, photo);
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+        final int tileSize = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
         row.addView(tile, new LinearLayout.LayoutParams(tileSize, tileSize));
 
         final LinearLayout texts = new LinearLayout(this);

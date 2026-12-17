@@ -362,7 +362,8 @@ def save_tm(root: Path, tm: dict) -> None:
     tm["same_as_english"] = sorted(set(tm.get("same_as_english", [])))
     path = tm_path(root, tm["language"])
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(tm, ensure_ascii=False, indent=1, sort_keys=True) + "\n", "utf-8")
+    # Bytes, so a Windows checkout gets the LF of every other platform, not CRLF.
+    path.write_bytes((json.dumps(tm, ensure_ascii=False, indent=1, sort_keys=True) + "\n").encode("utf-8"))
 
 
 def lookup(tm: dict, unit: Unit):
@@ -686,10 +687,8 @@ def write(root: Path, written: Written) -> None:
                 path.unlink()
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        if isinstance(content, bytes):
-            path.write_bytes(content)
-        else:
-            path.write_text(content, "utf-8")
+        # Bytes either way, so a Windows checkout writes LF as every other platform does, not CRLF.
+        path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
 
 
 # ---- comparing the TM with the files ---------------------------------------------------------------------------------
@@ -1059,10 +1058,7 @@ class SelfTest(unittest.TestCase):
         self.addCleanup(lambda: shutil.rmtree(root))
         for rel, content in files.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            if isinstance(content, bytes):
-                (root / rel).write_bytes(content)
-            else:
-                (root / rel).write_text(content, "utf-8")
+            (root / rel).write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
         return root
 
     def test_placeholders_round_trip(self):
@@ -1201,6 +1197,10 @@ class SelfTest(unittest.TestCase):
             with self.subTest(client=result.client):
                 self.assertEqual({k: v for k, v in result.problems.items() if v}, {})
                 self.assertEqual(result.present, result.total)
+        # Every written file and the TM keep LF, on Windows as well (a text write there gives CRLF).
+        for rel in [*(str(p.relative_to(root)) for p in root.rglob("*") if p.is_file() and ".git" not in p.parts)]:
+            with self.subTest(lf=rel):
+                self.assertNotIn(b"\r", (root / rel).read_bytes())
         ios = (root / apps.IOS_DIR / "fa.lproj/Localizable.strings").read_text("utf-8")
         self.assertIn('"from" = "%2$d پرونده از %1$@";', ios)
         # A count of iOS is in Localizable.strings too, its form for "other", as English, Russian and Arabic have it:

@@ -6,7 +6,11 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.zoffcc.applications.trifa.SettingsParitySource.JAVA;
 import static com.zoffcc.applications.trifa.SettingsParitySource.RES;
@@ -107,5 +111,65 @@ public class NaskhFirstStylesTest
         }
         assertEquals(KqFontCascade.Face.NASKH,
                      KqFontCascade.chain(KqFontCascade.ownArabic("sd"), "sd").get(0));
+    }
+
+    /**
+     * KHANDAQ (redesign v2): a style of values/ in a Latin face of Plex Sans has its twin in values-ar in the same
+     * weight of Plex Sans Arabic; without it an Arabic interface draws the style's Arabic in the system's face (the
+     * title of the kit's Android bar did, until 17.12.2026). Plex Mono has no Arabic and stays. The word Khandaq of the
+     * top bar of Chats is Latin in every language and is the one style left out.
+     */
+    @Test
+    public void every_style_in_a_latin_face_has_its_arabic_twin()
+    {
+        final List<String> wrong = new ArrayList<>();
+        for (final String file : FILES)
+        {
+            final Map<String, String[]> latin = faces(read(RES + "values/" + file));
+            final Map<String, String[]> arabic = faces(read(RES + "values-ar/" + file));
+            for (final Map.Entry<String, String[]> style : latin.entrySet())
+            {
+                final String name = style.getKey();
+                final String face = style.getValue()[0];
+                if (face == null || name.equals("TextAppearance.KQ.Air.Wordmark"))
+                {
+                    continue;
+                }
+                final String twin = face.startsWith("ibm_plex_sans_") ? face.replace("ibm_plex_sans_",
+                                                                                     "ibm_plex_sans_arabic_") : face;
+                final String[] found = arabic.get(name);
+                if (face.startsWith("ibm_plex_mono_") && found == null)
+                {
+                    continue;
+                }
+                if (found == null || !twin.equals(found[0]) || !twin.equals(found[1]))
+                {
+                    wrong.add(file + " " + name + ": " + (found == null ? "none" : found[0] + "/" + found[1]));
+                }
+            }
+        }
+        assertEquals(new ArrayList<String>(), wrong);
+        assertTrue("the word Khandaq stays Latin", !read(RES + "values-ar/air_type.xml").contains(
+                "<style name=\"TextAppearance.KQ.Air.Wordmark\""));
+    }
+
+    /** Each style of a type file: its android:fontFamily and its fontFamily (null for none). */
+    private static Map<String, String[]> faces(final String xml)
+    {
+        final Map<String, String[]> out = new LinkedHashMap<>();
+        final Matcher style = Pattern.compile("<style name=\"([^\"]+)\"[^>]*>(.*?)</style>", Pattern.DOTALL)
+                                     .matcher(xml);
+        while (style.find())
+        {
+            out.put(style.group(1), new String[]{font(style.group(2), "android:fontFamily"),
+                                                 font(style.group(2), "fontFamily")});
+        }
+        return out;
+    }
+
+    private static String font(final String body, final String item)
+    {
+        final Matcher m = Pattern.compile("<item name=\"" + item + "\">@font/([a-z_]+)</item>").matcher(body);
+        return m.find() ? m.group(1) : null;
     }
 }

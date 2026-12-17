@@ -69,9 +69,6 @@
     <!-- The glyph before New contact's verdict (the kit's id-note): the check, or the alert. -->
     <dimen name="air_nc_verdict_glyph">18dp</dimen>
     <dimen name="air_card_padding">15dp</dimen>
-    <dimen name="air_page_button">50dp</dimen>
-    <!-- The height of a page's field (AirStepKit.LineField.pageLook). -->
-    <dimen name="air_page_field">52dp</dimen>
     <!-- The side of the QR card on a page of its own (Your ID is ready), as the kit's. -->
     <dimen name="air_qr_page">268dp</dimen>
     <!-- The profile's tile over its name on the sign-in page, as the kit's. -->

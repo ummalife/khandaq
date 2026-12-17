@@ -70,7 +70,8 @@ public class AirPageKitTest
         assertTrue("TalkBack hears a heading", heading.contains("ViewCompat.setAccessibilityHeading(view, true);"));
         assertTrue("addSection puts it over the parts",
                    kit.contains("section.addView(heading(context, title), matchWidth());"));
-        assertTrue(BubbleTokens.read("../../../design/DESIGN.md").contains("| `section-head` | `heading` 600 | interface |"));
+        assertTrue(BubbleTokens.read("../../../design/DESIGN.md").contains(
+                "| `section-head` | `heading` 600 | interface |"));
     }
 
     @Test
@@ -96,7 +97,11 @@ public class AirPageKitTest
     public void every_page_button_keeps_a_48dp_target_and_grows_rather_than_cuts()
     {
         final String dimens = BubbleTokens.read(RES + "values/air_dimens.xml");
-        assertTrue(dp(dimens, "air_page_button") >= 48);
+        final String tokens = BubbleTokens.read(RES + "values/kq_dimens.xml");
+        assertTrue(dp(tokens, "kq_size_page_button") >= 48);
+        assertTrue(dp(tokens, "kq_size_page_field") >= 48);
+        assertFalse("the hand-made sizes went for the tokens", dimens.contains("air_page_button")
+                                                               || dimens.contains("air_page_field"));
         assertTrue(dp(dimens, "air_hero_tile") >= 48);
         final String styles = BubbleTokens.read(RES + "values/air_styles.xml");
         assertTrue("the link button is a Widget.KQ.Air.Button, 48dp at least",
@@ -105,9 +110,35 @@ public class AirPageKitTest
         assertTrue(styles.contains("<style name=\"Widget.KQ.Air.ButtonSoft\" parent=\"Widget.KQ.Air.ButtonRow\">"));
         final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
         assertTrue("the accent and danger buttons stand 50dp at least", kit.contains(
-                "button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.air_page_button));"));
+                "button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.kq_size_page_button));"));
+        assertTrue(BubbleTokens.read(JAVA + "AirStepKit.java").contains(
+                "setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_page_field));"));
         assertTrue("a soft button's words take two lines rather than an ellipsis",
                    kit.contains("text.setEllipsize(null);\n        text.setMaxLines(2);"));
+    }
+
+    /**
+     * The kit's .id-row, a settings row and an answer of a choice alike (the token settings-row, 48; row-block 10 and
+     * row-inline 14), so a page has no rows of 56 among rows of 48; the whole row stays a target of 48 at least.
+     */
+    @Test
+    public void a_settings_row_and_a_choice_are_the_kits_row_of_48()
+    {
+        final String tokens = BubbleTokens.read(RES + "values/kq_dimens.xml");
+        assertTrue(dp(tokens, "kq_size_settings_row") >= 48);
+        assertTrue(dp(tokens, "kq_spacing_row_block") == 10);
+        assertTrue(dp(tokens, "kq_spacing_row_inline") == 14);
+        final String row = BubbleTokens.read(JAVA + "AirSettingRow.java");
+        assertTrue(row.contains("setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_settings_row));"));
+        assertTrue(row.contains("final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);"));
+        assertTrue(row.contains("final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));
+        assertFalse(row.contains("kq_size_target_android"));
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        final String choice = kit.substring(kit.indexOf("static LinearLayout choiceRow("),
+                                            kit.indexOf("static void applyChoice("));
+        assertTrue(choice.contains("final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));
+        assertTrue(choice.contains("row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_settings_row));"));
+        assertTrue(choice.contains("context.getResources().getDimensionPixelSize(R.dimen.kq_spacing_row_inline));"));
     }
 
     @Test

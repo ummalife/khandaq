@@ -216,7 +216,7 @@ final class AirScreenKit
                                              @DrawableRes final int glyph)
     {
         final AirGlyphButton button = new AirGlyphButton(context, style, words);
-        button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.air_page_button));
+        button.setMinHeight(context.getResources().getDimensionPixelSize(R.dimen.kq_size_page_button));
         button.setText(label);
         button.setGlyph(glyph);
         AirUi.markAsButton(button);
@@ -234,7 +234,7 @@ final class AirScreenKit
         final LinearLayout button = new LinearLayout(context, null, 0,
                                                      onCard ? R.style.Widget_KQ_Air_ButtonSoft_OnCard
                                                             : R.style.Widget_KQ_Air_ButtonSoft);
-        button.setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_page_button));
+        button.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_page_button));
         final ImageView image = new ImageView(context);
         image.setImageResource(icon);
         ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent)));
@@ -526,7 +526,8 @@ final class AirScreenKit
 
     /**
      * One answer of a choice (kq-radio): a round mark, filled while chosen, then the title and, when given,
-     * its consequence under it. sidePadding is the row's own inset at the start and the end.
+     * its consequence under it. sidePadding is the row's own inset at the start and the end. KHANDAQ (redesign v2):
+     * the kit's .id-row as the settings row is, 48 high at least (settings-row), 10 above and below (row-block).
      */
     static LinearLayout choiceRow(final Context context, final CharSequence title,
                                   @Nullable final CharSequence detail, final int sidePadding)
@@ -535,9 +536,9 @@ final class AirScreenKit
         final LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBackgroundResource(R.drawable.air_bg_row);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
         row.setPaddingRelative(sidePadding, vertical, sidePadding, vertical);
-        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_settings_row));
         row.setClickable(true);
         row.setFocusable(true);
 
@@ -590,11 +591,11 @@ final class AirScreenKit
         return row;
     }
 
-    /** One answer of a choice with the row inset of a list (kq_space_16 at both sides). */
+    /** One answer of a choice with the row inset of a list (row-inline, 14 at both sides, as AirSettingRow). */
     static LinearLayout choiceRow(final Context context, final CharSequence title, @Nullable final CharSequence detail)
     {
         return choiceRow(context, title, detail,
-                         context.getResources().getDimensionPixelSize(R.dimen.kq_space_16));
+                         context.getResources().getDimensionPixelSize(R.dimen.kq_spacing_row_inline));
     }
 
     /** Fills or empties the mark of a choiceRow. */

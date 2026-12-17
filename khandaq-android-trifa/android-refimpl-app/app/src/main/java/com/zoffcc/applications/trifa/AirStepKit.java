@@ -222,7 +222,7 @@ final class AirStepKit
         {
             final Resources res = getResources();
             setBackgroundResource(R.drawable.air_bg_page_field);
-            setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_page_field));
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_page_field));
             final int side = res.getDimensionPixelSize(R.dimen.kq_space_14);
             edit.setPaddingRelative(side, edit.getPaddingTop(), toggle == null ? side : 0, edit.getPaddingBottom());
             if (toggle == null && endGlyph != 0)

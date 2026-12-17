@@ -27,7 +27,8 @@ import org.khandaq.messenger.R;
 /**
  * KHANDAQ (redesign, Air): one settings row, as AirSettingRow on iOS. The title and an optional detail
  * line; at the trailing side the value and a chevron when the row opens something, or a switch that the
- * whole row toggles. Rows sit flush on a plate (AirScreenKit.plateOf), 56dp high at least. When the
+ * whole row toggles. Rows sit flush on a plate (AirScreenKit.plateOf), 48dp high at least (KHANDAQ, redesign v2:
+ * the kit's .id-row, the token settings-row, 10 above and below and 14 at the sides). When the
  * value beside the title would leave the title too narrow for its widest word (a large font), the value
  * goes under the title instead, where it has the whole width.
  */
@@ -55,12 +56,12 @@ final class AirSettingRow extends LinearLayout
         final Resources res = context.getResources();
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android)
-                         + res.getDimensionPixelSize(R.dimen.kq_space_8));
+        // The whole row is the target: settings-row is 48, Android's least.
+        setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_settings_row));
         // The background first: its focus ring is an inset, and setting it resets the padding to that inset.
         setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_12);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
         setPaddingRelative(side, vertical, side, vertical);
         setClickable(true);
         setFocusable(true);

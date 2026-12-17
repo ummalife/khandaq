@@ -246,7 +246,7 @@
    "en": "online, relay",
    "note": "own node or contact: through a TCP relay",
    "source": "site",
-   "ru": "в сети, узел",
+   "ru": "в сети, ретранслятор",
    "ar": "متصل، عبر وسيط",
    "tr": "çevrimiçi, aktarıcıyla",
    "id": "online, lewat relay",

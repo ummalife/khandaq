@@ -67,7 +67,7 @@
     <string name="air_request_tag">Входящий запрос</string>
     <string name="air_request_key_format">ключ %1$s. Имя станет известно, когда вы примете запрос</string>
     <string name="air_reach_live">в сети</string>
-    <string name="air_reach_relay">в сети, узел</string>
+    <string name="air_reach_relay">в сети, ретранслятор</string>
     <string name="air_reach_pending">ждёт ответа</string>
     <string name="air_reach_connecting">подключаемся</string>
     <string name="air_reach_group_online">%1$d в сети</string>

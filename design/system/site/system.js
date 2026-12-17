@@ -659,7 +659,7 @@
   const LIST = [
     { section: "live", tile: "ЮК", tone: 1, name: "Юсуф Каримов", reach: "в сети", live: true, time: "12:41", last: "И горелку, если твоя на ремонте", unread: 2 },
     { section: "live", tile: "ПЭ", tone: 2, group: true, name: "Поход на Эльбрус", reach: "4 в сети", live: true, time: "12:22", last: "Зайд: Меня возьмите!", unread: 5, mention: true, reaction: "😂" },
-    { section: "live", tile: "ОХ", tone: 2, name: "Омар Хасанов", reach: "в сети, узел", live: true, time: "вчера", last: "Голосовое, 0:42", reaction: "❤️" },
+    { section: "live", tile: "ОХ", tone: 2, name: "Омар Хасанов", reach: "в сети, ретранслятор", live: true, time: "вчера", last: "Голосовое, 0:42", reaction: "❤️" },
     { section: "off", tile: "АС", tone: 3, name: "Амина Сафина", reach: "25 мин", time: "12:31", last: "И напомни, сколько брать воды", mine: "wait", transit: 2 },
     { section: "off", tile: "ХЮ", tone: 4, name: "Хадиджа Юнусова", reach: "3 дн", time: "пн", last: "Спасибо, дошло", mine: "done", muted: true },
     { section: "off", tile: "СН", pending: true, name: "Саид Нуриев", reach: "ждёт ответа", time: "11:02", last: "запрос отправлен" },

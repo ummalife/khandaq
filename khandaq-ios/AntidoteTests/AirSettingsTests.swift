@@ -634,6 +634,30 @@ class AirSettingsTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C11 `privacy`, `help`): the rows with the kit's glyphs; what read receipts mean is the note
+    /// under the switches' card, said once; Blocked and Hidden in groups have no heading repeating their titles; Copy
+    /// diagnostics stands in a card of its own.
+    func testPrivacyAndHelpHaveTheKitsGlyphsAndNotes() throws {
+        let privacy = AirPrivacyController()
+        privacy.loadViewIfNeeded()
+        let rows = privacy.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        for identifier in ["air.settings.privacy.lock", "air.settings.privacy.blocked", "air.settings.privacy.hidden"] {
+            let row = try XCTUnwrap(rows.first { $0.accessibilityIdentifier == identifier }, identifier)
+            XCTAssertNotNil(row.iconView, identifier)
+        }
+        let texts = privacy.view.allSubviews.compactMap { ($0 as? UILabel)?.text }
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_privacy_read_receipts_detail") }.count, 1)
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_blocked_title") }.count, 1)
+        XCTAssertEqual(texts.filter { $0 == String(localized: "air_hidden_title") }.count, 1)
+
+        let help = AirHelpController()
+        help.loadViewIfNeeded()
+        let helpRows = help.view.allSubviews.compactMap { $0 as? AirSettingRow }
+        XCTAssertTrue(helpRows.allSatisfy { $0.iconView != nil })
+        XCTAssertTrue(helpRows[0].superview === helpRows[1].superview)
+        XCTAssertFalse(helpRows[1].superview === helpRows[2].superview)
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

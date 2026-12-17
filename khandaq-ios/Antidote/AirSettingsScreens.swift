@@ -396,7 +396,8 @@ final class AirNotificationsController: AirScrollController {
     /// the settings opens. This phone's, or a test's own.
     var readSystemState: (@escaping (SystemNotificationState) -> Void) -> Void = SystemNotificationState.read
     var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
-    private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"))
+    // KHANDAQ (redesign v2, C11 `notify`): the kit's bell on the row that opens the system's page.
+    private(set) lazy var notifyRow = AirSettingRow(title: String(localized: "air_settings_notify"), icon: "bell")
     private(set) lazy var soundRow = AirSettingRow(title: String(localized: "air_settings_notification_sound"))
     /// KHANDAQ (GRP-08): the switch of Groups, Only when someone mentions you.
     private(set) var mentionsOnlySwitch: UISwitch?
@@ -830,7 +831,9 @@ final class AirHelpController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_help")
         view.accessibilityIdentifier = "settings.help.screen"
-        let faq = AirSettingRow(title: String(localized: "settings_faq"))
+        // KHANDAQ (redesign v2, C11 `help`): FAQ and Report a problem with their glyphs in one card, Copy diagnostics,
+        // which acts in place, in a card of its own.
+        let faq = AirSettingRow(title: String(localized: "settings_faq"), icon: "circle-help")
         faq.accessibilityIdentifier = "settings.faq"
         faq.onTap { [weak self] in
             self?.onShowFaq?()
@@ -838,7 +841,7 @@ final class AirHelpController: AirScrollController {
         // KHANDAQ (task 19C, G-20): Report a problem is a mail to support with the system and the versions, as on
         // Android and the desktop. Without a mail app the address and those lines are copied, and a toast says so.
         // iOS keeps no log file, so it has no Send logs by mail.
-        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"))
+        let report = AirSettingRow(title: String(localized: "air_settings_report_problem"), icon: "mail")
         report.accessibilityIdentifier = "settings.report"
         report.onTap { [weak self] in
             guard let self = self else {
@@ -855,7 +858,7 @@ final class AirHelpController: AirScrollController {
         }
         // KHANDAQ (task 19C, SET-13): Copy diagnostics in Help too, as on Android and the desktop; the Network screen
         // keeps its own. Nothing is sent anywhere: the text goes to this phone's clipboard.
-        let diagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false)
+        let diagnostics = AirSettingRow(title: String(localized: "air_network_copy_diagnostics"), opens: false, icon: "copy")
         diagnostics.accessibilityIdentifier = "settings.copy-diagnostics"
         diagnostics.onTap { [weak self] in
             guard let self = self else {
@@ -870,7 +873,8 @@ final class AirHelpController: AirScrollController {
                 _ = AirToast.show(String(localized: "air_network_diagnostics_copied"), in: view)
             }
         }
-        addSection(nil, rows: [faq, report, diagnostics])
+        addSection(nil, rows: [faq, report])
+        addSection(nil, rows: [diagnostics])
     }
 }
 
@@ -883,14 +887,15 @@ final class AirTransferController: AirScrollController {
         super.viewDidLoad()
         title = String(localized: "air_settings_transfer")
         view.accessibilityIdentifier = "settings.transfer.screen"
-        let export = AirSettingRow(title: String(localized: "export_profile"))
+        // KHANDAQ (redesign v2, C01 `transfer`): Export and Import with their glyphs, the note under the card.
+        let export = AirSettingRow(title: String(localized: "export_profile"), icon: "upload")
         export.accessibilityIdentifier = "settings.export"
         export.onTap { [weak self] in
             if let self = self {
                 self.onExport?(self)
             }
         }
-        let importRow = AirSettingRow(title: String(localized: "import_profile"))
+        let importRow = AirSettingRow(title: String(localized: "import_profile"), icon: "download")
         importRow.accessibilityIdentifier = "settings.import"
         importRow.onTap { [weak self] in
             if let self = self {
@@ -983,10 +988,11 @@ final class AirPrivacyController: AirScrollController {
     var onApplyAutoDelete: (() -> Void)?
 
     private let userDefaults = UserDefaultsManager()
-    private let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"))
+    // KHANDAQ (redesign v2, C11 `privacy`): the rows with the kit's glyphs, the notes under their cards.
+    private let autoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_title"), icon: "timer")
     private let applyAutoDeleteRow = AirSettingRow(title: String(localized: "air_autodelete_apply"))
-    private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"))
-    private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"))
+    private let blockedRow = AirSettingRow(title: String(localized: "air_blocked_title"), icon: "ban")
+    private let hiddenRow = AirSettingRow(title: String(localized: "air_hidden_title"), icon: "eye")
     private var observer: NSObjectProtocol?
 
     override func viewDidLoad() {
@@ -994,7 +1000,6 @@ final class AirPrivacyController: AirScrollController {
         title = String(localized: "air_privacy_title")
         view.accessibilityIdentifier = "settings.privacy.screen"
         let receipts = AirSettingRow.toggle(title: String(localized: "air_privacy_read_receipts"),
-                                            detail: String(localized: "air_privacy_read_receipts_detail"),
                                             isOn: userDefaults.sendReadReceipts,
                                             identifier: "settings.read-receipts") { [weak self] on in
             self?.userDefaults.sendReadReceipts = on
@@ -1005,7 +1010,7 @@ final class AirPrivacyController: AirScrollController {
                                           identifier: "settings.typing") { [weak self] on in
             self?.userDefaults.sendTypingIndicator = on
         }
-        addSection(nil, rows: [receipts, typing])
+        addSection(nil, rows: [receipts, typing], note: String(localized: "air_privacy_read_receipts_detail"))
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 10 rules 1 and 3): the default timer of new chats, after "Show that I'm
         // typing", and Apply to chats under it.
         if autoDeleteBook != nil {
@@ -1015,17 +1020,18 @@ final class AirPrivacyController: AirScrollController {
             applyAutoDeleteRow.addTarget(self, action: #selector(applyAutoDeleteTapped), for: .touchUpInside)
             addSection(nil, rows: [autoDeleteRow, applyAutoDeleteRow], note: String(localized: "air_autodelete_default_note"))
         }
-        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"))
+        let lockRow = AirSettingRow(title: String(localized: "air_security_lock"), icon: "key-round")
         lockRow.accessibilityIdentifier = "air.settings.privacy.lock"
         lockRow.addTarget(self, action: #selector(lockTapped), for: .touchUpInside)
         addSection(nil, rows: [lockRow])
         blockedRow.accessibilityIdentifier = "air.settings.privacy.blocked"
         blockedRow.addTarget(self, action: #selector(blockedTapped), for: .touchUpInside)
-        addSection(String(localized: "air_blocked_title"), rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
+        // The row says what it is: no heading over it repeats its title (the kit's Privacy).
+        addSection(nil, rows: [blockedRow], note: String(localized: "air_blocked_section_note"))
         // KHANDAQ (GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): the members whose messages this device hides.
         hiddenRow.accessibilityIdentifier = "air.settings.privacy.hidden"
         hiddenRow.addTarget(self, action: #selector(hiddenTapped), for: .touchUpInside)
-        addSection(String(localized: "air_hidden_title"), rows: [hiddenRow], note: String(localized: "air_hidden_section_note"))
+        addSection(nil, rows: [hiddenRow], note: String(localized: "air_hidden_section_note"))
         observer = NotificationCenter.default.addObserver(forName: .airLocalStoreDidChange, object: AirLocalStore.shared, queue: .main) { [weak self] _ in
             self?.refresh()
         }

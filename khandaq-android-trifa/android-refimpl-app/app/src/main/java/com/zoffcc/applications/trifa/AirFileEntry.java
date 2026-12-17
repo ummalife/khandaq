@@ -433,7 +433,7 @@ final class AirFileEntry
      * A finished transfer is a cancelled one with the whole file: ours once their side holds it all
      * (filedb_id), theirs once it is complete here. A paused one not accepted yet waits for an answer.
      */
-    private static State directState(final Message m, final boolean outgoing, final boolean complete)
+    static State directState(final Message m, final boolean outgoing, final boolean complete)
     {
         if (m.state == TOX_FILE_CONTROL_CANCEL.value)
         {
@@ -886,7 +886,7 @@ final class AirFileEntry
         }
     }
 
-    private static Filetransfer transferOf(final Message m)
+    static Filetransfer transferOf(final Message m)
     {
         if (m.filetransfer_id <= 0)
         {

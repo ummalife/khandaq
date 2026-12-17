@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tab of the gallery of a chat (MED-29, docs/CHAT-GALLERY.md section 3): its photos and videos -->
+    <string name="chat_gallery_tab_media">照片和视频</string>
+    <!-- The gallery of a chat: a tab with nothing in it -->
+    <string name="chat_gallery_empty">这里还没有内容</string>
+    <!-- The gallery of a chat: its read of this device failed -->
+    <string name="chat_gallery_read_failed">无法读取附件。</string>
+    <!-- The gallery of a chat: the button under its failed read, which reads again -->
+    <string name="chat_gallery_retry">重试</string>
+    <!-- The gallery of a chat: the one choice of the menu of an item; the gallery closes and the chat brings its message up -->
+    <string name="chat_gallery_show_in_chat">在聊天中显示</string>
+</resources>

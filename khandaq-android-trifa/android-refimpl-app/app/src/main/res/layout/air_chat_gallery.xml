@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md): the gallery of a chat (ChatMediaGalleryActivity). The
+    header of air_screen, the three tabs under it, then one list of the current tab's days, or in its place the line
+    of an empty tab or of a read that failed with Retry.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/air_screen_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/kqBg"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/air_screen_toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqSurface"
+        android:minHeight="@dimen/kq_size_bar_android"
+        app:buttonGravity="center_vertical"
+        app:maxButtonHeight="@dimen/kq_size_target_android"
+        app:popupTheme="@style/KhandaqPopupOverlay"
+        app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
+
+    <LinearLayout
+        android:id="@+id/chat_gallery_tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chat_gallery_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/kq_space_14"
+            android:paddingTop="@dimen/kq_space_12"
+            android:paddingEnd="@dimen/kq_space_14"
+            android:paddingBottom="@dimen/kq_space_20"
+            android:scrollbars="vertical" />
+
+        <LinearLayout
+            android:id="@+id/chat_gallery_message"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/kq_space_24"
+            android:paddingEnd="@dimen/kq_space_24"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/chat_gallery_message_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textAppearance="@style/TextAppearance.KQ.Body"
+                android:textColor="?attr/kqInk2" />
+
+            <TextView
+                android:id="@+id/chat_gallery_retry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_8"
+                android:background="?attr/selectableItemBackground"
+                android:gravity="center"
+                android:minWidth="@dimen/kq_size_target_android"
+                android:minHeight="@dimen/kq_size_target_android"
+                android:paddingStart="@dimen/kq_space_16"
+                android:paddingEnd="@dimen/kq_space_16"
+                android:text="@string/chat_gallery_retry"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqAccent"
+                android:visibility="gone" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/air_screen_bottom"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:visibility="gone" />
+</LinearLayout>

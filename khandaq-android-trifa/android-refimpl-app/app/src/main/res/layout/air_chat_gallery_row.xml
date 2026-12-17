@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md section 5): a row of Files or Voice messages in the gallery of a
+    chat (ChatMediaGalleryActivity), with the mark of its day over it when it is the first of the day. The glyph of
+    its kind on the tinted plate of a file's entry, Play or Pause for what plays in its row, the round picture of a
+    circle, or the mark of one that is not here; its name or what it is; under it its kind, size or length, its time
+    and in a group who sent it. The whole row is one target: a tap does what section 6 says, a long press offers
+    Show in chat.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/chat_gallery_day"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="@dimen/kq_space_20"
+        android:paddingBottom="@dimen/kq_space_10"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+        android:textColor="?attr/kqInk"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/chat_gallery_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_tile_phone"
+        android:orientation="horizontal"
+        android:paddingTop="@dimen/kq_space_10"
+        android:paddingBottom="@dimen/kq_space_10">
+
+        <FrameLayout
+            android:layout_width="@dimen/kq_space_40"
+            android:layout_height="@dimen/kq_space_40"
+            android:importantForAccessibility="noHideDescendants">
+
+            <ImageView
+                android:id="@+id/chat_gallery_glyph"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/air_file_glyph_plate"
+                android:padding="@dimen/kq_space_8"
+                android:scaleType="fitCenter"
+                android:src="@drawable/kq_ic_file"
+                android:tint="?attr/kqAccent" />
+
+            <ImageView
+                android:id="@+id/chat_gallery_circle"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/chat_gallery_progress"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/air_file_glyph_plate"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
+                android:textColor="?attr/kqAccent"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_10"
+            android:layout_weight="1"
+            android:importantForAccessibility="noHideDescendants"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/chat_gallery_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqInk" />
+
+            <TextView
+                android:id="@+id/chat_gallery_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqInk2"
+                android:textDirection="anyRtl" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -995,7 +995,9 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         historySystemCount = systemCount;
         historyPlate.removeAllViews();
-        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files_title), true);
+        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 1): Attachments, as the person's dossier says it; the
+        // conversation opens the gallery of the chat on ACTION_FILES.
+        final AirSettingRow files = new AirSettingRow(this, getString(R.string.air_dossier_files), true);
         files.setOnClickListener(v -> finishWith(ACTION_FILES));
         historyPlate.addView(files, AirScreenKit.matchWidth());
         if (systemCount > 0)

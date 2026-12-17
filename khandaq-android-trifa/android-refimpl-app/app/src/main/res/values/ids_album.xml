@@ -6,4 +6,7 @@
     <item name="air_album_views" type="id" />
     <!-- Owner task 4: the caption over the photo in the viewer of an album (MediaAlbumViewer). -->
     <item name="media_album_caption" type="id" />
+    <!-- MED-29: Show in chat, the one choice of the menu of an item of the gallery of a chat, and the tag of its
+         action for the screen reader (ChatMediaGalleryActivity). -->
+    <item name="chat_gallery_show_in_chat" type="id" />
 </resources>

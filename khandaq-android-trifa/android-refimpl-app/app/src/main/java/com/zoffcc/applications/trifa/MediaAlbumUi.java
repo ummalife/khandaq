@@ -1754,6 +1754,16 @@ final class MediaAlbumUi
 
         Object model()
         {
+            return modelOf(path, storageFramework);
+        }
+
+        /**
+         * What Glide loads the picture of a file from: the system's URI of one chosen through it, the plain file, or
+         * the file of the encrypted store; null for no path. KHANDAQ (MED-29): the tiles of the chat's gallery too.
+         */
+        @Nullable
+        static Object modelOf(@Nullable final String path, final boolean storageFramework)
+        {
             if (path == null)
             {
                 return null;

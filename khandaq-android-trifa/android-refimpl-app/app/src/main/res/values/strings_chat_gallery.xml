@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tab of the gallery of a chat (MED-29, docs/CHAT-GALLERY.md section 3): its photos and videos -->
+    <string name="chat_gallery_tab_media">Photos and videos</string>
+    <!-- The gallery of a chat: a tab with nothing in it -->
+    <string name="chat_gallery_empty">Nothing here yet</string>
+    <!-- The gallery of a chat: its read of this device failed -->
+    <string name="chat_gallery_read_failed">The attachments could not be read.</string>
+    <!-- The gallery of a chat: the button under its failed read, which reads again -->
+    <string name="chat_gallery_retry">Retry</string>
+    <!-- The gallery of a chat: the one choice of the menu of an item; the gallery closes and the chat brings its message up -->
+    <string name="chat_gallery_show_in_chat">Show in chat</string>
+</resources>

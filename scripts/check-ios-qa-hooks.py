@@ -12,12 +12,13 @@ may stand outside once, as the value of a constant CONSTANTS lists, and every us
 inside `#if DEBUG` in turn. The test targets, which set the variables and ship in no build, are not read.
 
     python3 scripts/check-ios-qa-hooks.py
+    python3 scripts/check-ios-qa-hooks.py --self-test   the rules on made-up text and paths
 """
 from __future__ import annotations
 
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePath, PurePosixPath, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parent.parent
 IOS = ROOT / "khandaq-ios"
@@ -52,6 +53,12 @@ def sources() -> list[Path]:
     return sorted(out)
 
 
+def repo_path(path: PurePath, root: PurePath) -> str:
+    """The file's path from the repository's root with forward slashes, as CONSTANTS names it, on any system: on
+    Windows the relative path keeps its backslashes, and no file matched its key there."""
+    return path.relative_to(root).as_posix()
+
+
 def declares(line: str, held: str, name: str) -> bool:
     """Whether a line declares the constant with the name as its value: `let held = "NAME"`, or `held = @"NAME"`."""
     return re.search(rf'\b{re.escape(held)}\s*=\s*@?"{re.escape(name)}"', line) is not None
@@ -81,12 +88,50 @@ def outside_debug(text: str, pattern: re.Pattern[str] = NAME) -> list[tuple[int,
     return found
 
 
+def self_test() -> int:
+    """The rules on made-up text and paths: a name inside the DEBUG branch is fine, in its #else or with no #if it is
+    not; a constant's declaration is told from its use; a path of Windows names the same key as one of macOS."""
+    failed = []
+    key = "khandaq-ios/Antidote/KhandaqCommunity.swift"
+    for path, root in ((PureWindowsPath(r"C:\src\khandaq\khandaq-ios\Antidote\KhandaqCommunity.swift"),
+                        PureWindowsPath(r"C:\src\khandaq")),
+                       (PurePosixPath("/Users/q/Khandaq/khandaq-ios/Antidote/KhandaqCommunity.swift"),
+                        PurePosixPath("/Users/q/Khandaq"))):
+        file = repo_path(path, root)
+        if file != key or (file, "KHANDAQ_QA_COMMUNITY") not in CONSTANTS:
+            failed.append(f"{path}: read as {file!r}, not as the key {key!r} of CONSTANTS")
+    cases = [
+        ('#if DEBUG\nlet a = "KHANDAQ_QA_X"\n#endif', 0),
+        ('let a = "KHANDAQ_QA_X"', 1),
+        ('#if DEBUG\nlet a = 1\n#else\nlet a = "KHANDAQ_QA_X"\n#endif', 1),
+        ('#if DEBUG\n#if os(iOS)\nlet a = "KHANDAQ_QA_X"\n#endif\n#endif', 0),
+        ('#if os(iOS)\nlet a = "KHANDAQ_QA_X"\n#endif', 1),
+    ]
+    for text, expected in cases:
+        found = len(outside_debug(text))
+        if found != expected:
+            failed.append(f"{text!r}: {found} names outside #if DEBUG, expected {expected}")
+    for line, expected in (('    static let qaCommunityVariable = "KHANDAQ_QA_COMMUNITY"', True),
+                           ('held = @"KHANDAQ_QA_COMMUNITY";', False),
+                           ("    let on = env[qaCommunityVariable] != nil", False)):
+        if declares(line, "qaCommunityVariable", "KHANDAQ_QA_COMMUNITY") != expected:
+            failed.append(f"{line!r}: declares the constant {not expected}, expected {expected}")
+    for line in failed:
+        print("iOS QA hooks self-test: " + line, file=sys.stderr)
+    if failed:
+        return 1
+    print("iOS QA hooks self-test: ok")
+    return 0
+
+
 def main() -> int:
+    if "--self-test" in sys.argv:
+        return self_test()
     problems = []
     seen: set[str] = set()
     for path in sources():
         text = path.read_text(encoding="utf-8", errors="replace")
-        file = str(path.relative_to(ROOT))
+        file = repo_path(path, ROOT)
         lines = text.split("\n")
         seen.update(NAME.findall(text))
         for number, name in outside_debug(text) if "KHANDAQ_QA_" in text else []:

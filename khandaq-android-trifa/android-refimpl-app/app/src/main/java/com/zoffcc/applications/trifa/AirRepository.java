@@ -1560,7 +1560,9 @@ final class AirRepository
         }
         else
         {
-            preview = context.getString(R.string.air_hint_saved);
+            // KHANDAQ (redesign v2, C02; main, 17.12.2026): "only on this device" moved to the header of Saved Messages
+            // (AirChatPanel); with nothing saved the row says so, as a chat with no messages does.
+            preview = context.getString(R.string.air_hint_no_messages);
             style = AirModel.PreviewStyle.HINT;
         }
         return new AirModel.Entry(SAVED_ID, AirModel.EntryKind.SAVED, context.getString(R.string.favorites_chat_title),

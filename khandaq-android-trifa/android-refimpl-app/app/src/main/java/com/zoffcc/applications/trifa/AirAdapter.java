@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -18,6 +19,7 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
@@ -929,6 +931,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
         final class Holder extends RecyclerView.ViewHolder
         {
+            final ImageView glyph;
             final TextView title;
             final TextView body;
             final TextView action;
@@ -936,6 +939,16 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             Holder(final View view)
             {
                 super(view);
+                // KHANDAQ (redesign v2, C02): the kit's badge of a state, the soft accent at state-badge with the
+                // corners of a tile of its side (avatar-corner), as the kit's .vbadge.
+                final Context context = view.getContext();
+                final Resources res = context.getResources();
+                final GradientDrawable ground = new GradientDrawable();
+                ground.setColor(AirUi.color(context, R.color.kq_selected));
+                ground.setCornerRadius(res.getDimension(R.dimen.kq_size_state_badge)
+                                       * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner));
+                view.findViewById(R.id.air_empty_badge).setBackground(ground);
+                glyph = view.findViewById(R.id.air_empty_glyph);
                 title = view.findViewById(R.id.air_empty_title);
                 body = view.findViewById(R.id.air_empty_body);
                 action = view.findViewById(R.id.air_empty_action);
@@ -950,6 +963,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
             void bind(final AirModel.EmptyState next, final AirModel.NetworkState ownNode)
             {
+                glyph.setImageResource(glyphOf(next));
                 switch (next)
                 {
                     case NO_ONLINE:
@@ -991,6 +1005,37 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
                         break;
                 }
             }
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C02): the glyph on the badge of an empty state: the list's own (messages) when there is
+     * nothing yet, else the glyph of what is missing.
+     */
+    @DrawableRes
+    static int glyphOf(@Nullable final AirModel.EmptyState state)
+    {
+        if (state == null)
+        {
+            return R.drawable.kq_ic_messages_square;
+        }
+        switch (state)
+        {
+            case NO_MATCH:
+                return R.drawable.kq_ic_search;
+            case NO_REQUESTS:
+                return R.drawable.kq_ic_user_plus;
+            case NO_TRANSIT:
+                return R.drawable.kq_ic_clock_3;
+            case NO_FAVORITES:
+                return R.drawable.kq_ic_heart;
+            case NO_ONLINE:
+                return R.drawable.kq_ic_users;
+            case PRESENCE_UNKNOWN:
+                return R.drawable.kq_ic_network;
+            case NOTHING_YET:
+            default:
+                return R.drawable.kq_ic_messages_square;
         }
     }
 

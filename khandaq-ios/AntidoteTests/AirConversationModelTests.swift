@@ -49,7 +49,8 @@ class AirConversationModelTests: XCTestCase {
     }
 
     func testEveryStatusHasItsIconAndWords() {
-        XCTAssertEqual(AirEntryStatus.transit.iconName, "clock")
+        XCTAssertEqual(AirEntryStatus.transit.iconName, "clock-3")
+        XCTAssertEqual(AirEntryStatus.sending.iconName, "clock-3")
         XCTAssertEqual(AirEntryStatus.sent.iconName, "check")
         XCTAssertEqual(AirEntryStatus.delivered.iconName, "check-double")
         XCTAssertEqual(AirEntryStatus.failed.iconName, "alert")

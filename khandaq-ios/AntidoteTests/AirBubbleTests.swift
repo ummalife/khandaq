@@ -55,20 +55,23 @@ final class AirBubbleTests: XCTestCase {
     private let middle = AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)
     private let last = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)
 
-    /// Round at 16; the two corners on the author's side that face a neighbour of the run take 6.
+    /// Round at 16; the corners on the author's side that face a neighbour of the run take the tail, 4, and so does
+    /// the author's bottom corner of the last bubble of a run and of a bubble alone (redesign v2; it was 6 and 16).
     func testOnlyTheCornersOnTheAuthorsSideThatFaceTheRunAreInner() {
         func corners(_ side: AirBubbleSide, _ place: AirBubbleRunPlace, _ rightToLeft: Bool = false) -> [CGFloat] {
             let made = AirBubbleCorners.of(side: side, place: place, rightToLeft: rightToLeft, height: 80)
             return [made.topLeft, made.topRight, made.bottomLeft, made.bottomRight]
         }
-        XCTAssertEqual(corners(.own, .alone), [16, 16, 16, 16])
-        XCTAssertEqual(corners(.own, first), [16, 16, 16, 6])
-        XCTAssertEqual(corners(.own, middle), [16, 6, 16, 6])
-        XCTAssertEqual(corners(.own, last), [16, 6, 16, 16])
-        XCTAssertEqual(corners(.other, .alone), [16, 16, 16, 16])
-        XCTAssertEqual(corners(.other, first), [16, 16, 6, 16])
-        XCTAssertEqual(corners(.other, middle), [6, 16, 6, 16])
-        XCTAssertEqual(corners(.other, last), [6, 16, 16, 16])
+        // Redesign v2: the author's corners inside a run and the author's bottom corner of the last bubble of a run
+        // and of a bubble alone take the tail, 4, so a run ends pointing at its author.
+        XCTAssertEqual(corners(.own, .alone), [16, 16, 16, 4])
+        XCTAssertEqual(corners(.own, first), [16, 16, 16, 4])
+        XCTAssertEqual(corners(.own, middle), [16, 4, 16, 4])
+        XCTAssertEqual(corners(.own, last), [16, 4, 16, 4])
+        XCTAssertEqual(corners(.other, .alone), [16, 16, 4, 16])
+        XCTAssertEqual(corners(.other, first), [16, 16, 4, 16])
+        XCTAssertEqual(corners(.other, middle), [4, 16, 4, 16])
+        XCTAssertEqual(corners(.other, last), [4, 16, 4, 16])
         // Mirrored in a right-to-left interface.
         XCTAssertEqual(corners(.own, middle, true), corners(.other, middle))
         XCTAssertEqual(corners(.other, first, true), corners(.own, first))
@@ -76,7 +79,7 @@ final class AirBubbleTests: XCTestCase {
 
     func testACornerIsAtMostHalfOfTheBubble() {
         let low = AirBubbleCorners.of(side: .own, place: middle, rightToLeft: false, height: 20)
-        XCTAssertEqual(low, AirBubbleCorners(topLeft: 10, topRight: 6, bottomLeft: 10, bottomRight: 6))
+        XCTAssertEqual(low, AirBubbleCorners(topLeft: 10, topRight: 4, bottomLeft: 10, bottomRight: 4))
         let lowest = AirBubbleCorners.of(side: .own, place: middle, rightToLeft: false, height: 8)
         XCTAssertEqual(lowest, AirBubbleCorners(all: 4))
         XCTAssertEqual(AirBubbleCorners.of(side: .own, place: .alone, rightToLeft: false, height: 0), AirBubbleCorners(all: 0))
@@ -107,27 +110,36 @@ final class AirBubbleTests: XCTestCase {
 
     // MARK: - Room
 
-    func testTwoBubblesOfARunStandTwoApartAndTwoRunsEight() {
+    /// Redesign v2: `spacing.related` (4) inside a run, `spacing.between` (10) between runs; they were 2 and 8.
+    func testTwoBubblesOfARunStandFourApartAndTwoRunsTen() {
         func gap(_ upper: AirBubbleRunPlace, _ lower: AirBubbleRunPlace) -> CGFloat {
             return AirBubbleMetrics.rowInsets(upper).bottom + AirBubbleMetrics.rowInsets(lower).top
         }
-        XCTAssertEqual(gap(first, middle), 2)
-        XCTAssertEqual(gap(middle, last), 2)
-        XCTAssertEqual(gap(last, first), 8)
-        XCTAssertEqual(gap(.alone, .alone), 8)
+        XCTAssertEqual(gap(first, middle), 4)
+        XCTAssertEqual(gap(middle, last), 4)
+        XCTAssertEqual(gap(last, first), 10)
+        XCTAssertEqual(gap(.alone, .alone), 10)
+        XCTAssertEqual(AirBubbleMetrics.paddingY, 9, "spacing.bubble-block")
+        XCTAssertEqual(AirBubbleMetrics.paddingX, 12, "spacing.bubble-inline")
+        // The logs guess a row they have not laid out at the height of a one-line text: 20, 2 x 9, 2 x 5.
+        XCTAssertEqual(AirBubbleMetrics.estimatedRowHeight, 48)
     }
 
-    /// The smaller of 0.8 of the column, rounded down, and 520; the whole column at the accessibility text sizes.
+    /// The smaller of 0.94 of the column between its margins (`ratio.bubble-width`, redesign v2, as the kit's 94% of
+    /// the log inside its padding and Android; it was 0.8 of the whole column), rounded down, and 520; the whole
+    /// column between its margins at the accessibility text sizes.
     func testTheWidestBubble() {
-        func widest(_ column: CGFloat, _ margin: CGFloat = 8, _ category: UIContentSizeCategory = .large) -> CGFloat {
+        func widest(_ column: CGFloat, _ margin: CGFloat = 12, _ category: UIContentSizeCategory = .large) -> CGFloat {
             return AirBubbleMetrics.widestBubble(column: column, margin: margin, category: category)
         }
-        XCTAssertEqual(widest(320), 256)
-        XCTAssertEqual(widest(375), 300)
-        XCTAssertEqual(widest(390), 312)
-        XCTAssertEqual(widest(402), 321)
+        XCTAssertEqual(widest(320), 278)
+        XCTAssertEqual(widest(360), 315, "Android's (360 - 24) * 0.94")
+        XCTAssertEqual(widest(374), 329, "350 * 0.94 is whole, and stays so")
+        XCTAssertEqual(widest(375), 329)
+        XCTAssertEqual(widest(390), 344)
+        XCTAssertEqual(widest(402), 355)
         XCTAssertEqual(widest(760, 16), 520)
-        XCTAssertEqual(widest(320, 8, .accessibilityMedium), 304)
+        XCTAssertEqual(widest(320, 12, .accessibilityMedium), 296)
         XCTAssertEqual(widest(760, 16, .accessibilityExtraExtraExtraLarge), 728)
         XCTAssertGreaterThan(widest(760, 16, .extraExtraExtraLarge), 520, "the measure does not follow the message size")
         XCTAssertLessThan(widest(760, 16, .extraSmall), 520)
@@ -149,10 +161,11 @@ final class AirBubbleTests: XCTestCase {
     }
 
     func testABubbleStandsAtTheMarginOfItsSide() {
-        XCTAssertEqual(row(390, .other).x(width: 100), 8)
-        XCTAssertEqual(row(390, .own).x(width: 100), 390 - 8 - 100)
-        XCTAssertEqual(row(390, .other, rightToLeft: true).x(width: 100), 390 - 8 - 100)
-        XCTAssertEqual(row(390, .own, rightToLeft: true).x(width: 100), 8)
+        // Redesign v2: 12 on a phone (`spacing.chat`, it was 8).
+        XCTAssertEqual(row(390, .other).x(width: 100), 12)
+        XCTAssertEqual(row(390, .own).x(width: 100), 390 - 12 - 100)
+        XCTAssertEqual(row(390, .other, rightToLeft: true).x(width: 100), 390 - 12 - 100)
+        XCTAssertEqual(row(390, .own, rightToLeft: true).x(width: 100), 12)
         // An iPad: at the edges of the log, as in Telegram, right to left too.
         XCTAssertEqual(row(1024, .other, tablet: true).x(width: 100), 16)
         XCTAssertEqual(row(1024, .own, tablet: true).x(width: 100), 1024 - 16 - 100)
@@ -162,21 +175,23 @@ final class AirBubbleTests: XCTestCase {
 
     /// The tile of another member takes a column of its own at the start edge: 28 and 8 after the margin.
     func testTheTileHasAColumnBesideAnothersBubbles() {
-        XCTAssertEqual(row(390, .other, tile: true).tileX, 8)
-        XCTAssertEqual(row(390, .other, tile: true).x(width: 100), 8 + 28 + 8)
-        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).tileX, 390 - 8 - 28)
-        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).x(width: 100), 390 - 8 - 28 - 8 - 100)
-        XCTAssertEqual(row(390, .own, tile: true).x(width: 100), 390 - 8 - 100, "our bubble keeps a column for a tile")
-        XCTAssertEqual(row(390, .other, tile: true, category: .accessibilityLarge).x(width: 100), 8, "a column at the accessibility sizes")
-        XCTAssertEqual(row(390, .other, tile: true).widest, 312, "the tile is not counted in the widest bubble")
-        XCTAssertEqual(row(390, .own).widest, 312)
+        XCTAssertEqual(row(390, .other, tile: true).tileX, 12)
+        XCTAssertEqual(row(390, .other, tile: true).x(width: 100), 12 + 28 + 8)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).tileX, 390 - 12 - 28)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).x(width: 100), 390 - 12 - 28 - 8 - 100)
+        XCTAssertEqual(row(390, .own, tile: true).x(width: 100), 390 - 12 - 100, "our bubble keeps a column for a tile")
+        XCTAssertEqual(row(390, .other, tile: true, category: .accessibilityLarge).x(width: 100), 12, "a column at the accessibility sizes")
+        // The tile is not counted in the share; beside it the bubble keeps to the room the tile's column leaves.
+        XCTAssertEqual(row(390, .other, tile: true).widest, 390 - 24 - 36)
+        XCTAssertEqual(row(390, .own).widest, 344)
+        XCTAssertEqual(row(1024, .other, tile: true, tablet: true).widest, 520, "the measure, the tile beside it")
         // Where the two do not fit, the bubble gives way.
-        XCTAssertEqual(row(160, .other, tile: true).widest, 160 - 16 - 36)
+        XCTAssertEqual(row(160, .other, tile: true).widest, 160 - 24 - 36)
     }
 
     // MARK: - Parts
 
-    /// The name, the note, the forwarded line, the quote and the text, 8 from the top and the bottom and 12 from the sides,
+    /// The name, the note, the forwarded line, the quote and the text, 9 from the top and the bottom and 12 from the sides,
     /// with 2 under the name and 4 under the others. The bubble is as wide as its widest part.
     func testThePartsStandOneUnderAnother() {
         var parts = AirBubbleParts()
@@ -186,12 +201,12 @@ final class AirBubbleTests: XCTestCase {
         parts.quote = CGSize(width: 100, height: 40)
         parts.text = CGSize(width: 60.4, height: 20.3)
         let layout = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(layout.name, CGRect(x: 12, y: 8, width: 80, height: 16))
-        XCTAssertEqual(layout.note, CGRect(x: 12, y: 26, width: 90, height: 18))
-        XCTAssertEqual(layout.forwarded, CGRect(x: 12, y: 48, width: 70, height: 16))
-        XCTAssertEqual(layout.quote, CGRect(x: 12, y: 68, width: 100, height: 40))
-        XCTAssertEqual(layout.text, CGRect(x: 12, y: 112, width: 100, height: 21), "the text takes the whole width")
-        XCTAssertEqual(layout.size, CGSize(width: 124, height: 141))
+        XCTAssertEqual(layout.name, CGRect(x: 12, y: 9, width: 80, height: 16))
+        XCTAssertEqual(layout.note, CGRect(x: 12, y: 27, width: 90, height: 18))
+        XCTAssertEqual(layout.forwarded, CGRect(x: 12, y: 49, width: 70, height: 16))
+        XCTAssertEqual(layout.quote, CGRect(x: 12, y: 69, width: 100, height: 40))
+        XCTAssertEqual(layout.text, CGRect(x: 12, y: 113, width: 100, height: 21), "the text takes the whole width")
+        XCTAssertEqual(layout.size, CGSize(width: 124, height: 143))
 
         let turned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true)
         XCTAssertEqual(turned.name?.maxX, 112, "in a right-to-left interface the name starts at the right")
@@ -202,7 +217,7 @@ final class AirBubbleTests: XCTestCase {
     func testABubbleHugsItsTextAndNeverPassesTheWidest() {
         var parts = AirBubbleParts()
         parts.text = CGSize(width: 40.2, height: 20)
-        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).size, CGSize(width: 65, height: 36))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).size, CGSize(width: 65, height: 38))
         parts.text = CGSize(width: 400, height: 20)
         let layout = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
         XCTAssertEqual(layout.size.width, 256)
@@ -217,13 +232,13 @@ final class AirBubbleTests: XCTestCase {
         parts.text = CGSize(width: 90, height: 16)
         let captioned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
         XCTAssertEqual(captioned.picture, CGRect(x: 0, y: 0, width: 256, height: 120))
-        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 128, width: 232, height: 16))
-        XCTAssertEqual(captioned.size, CGSize(width: 256, height: 152))
+        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 129, width: 232, height: 16))
+        XCTAssertEqual(captioned.size, CGSize(width: 256, height: 154))
 
         parts.name = CGSize(width: 80, height: 16)
         let named = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(named.name?.minY, 8)
-        XCTAssertEqual(named.picture?.minY, 28)
+        XCTAssertEqual(named.name?.minY, 9)
+        XCTAssertEqual(named.picture?.minY, 29)
         XCTAssertEqual(named.picture?.minX, 0)
 
         // A narrow one stands in the middle of the narrowest bubble.
@@ -269,9 +284,9 @@ final class AirBubbleTests: XCTestCase {
         parts.meta = CGSize(width: 70, height: 18)
         parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 60), lastLine: 90)
         let moving = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(moving.body, CGRect(x: 12, y: 188, width: 200, height: 60))
-        XCTAssertEqual(moving.meta, CGRect(x: 158, y: 230, width: 70, height: 18))
-        XCTAssertEqual(moving.size, CGSize(width: 240, height: 256))
+        XCTAssertEqual(moving.body, CGRect(x: 12, y: 189, width: 200, height: 60))
+        XCTAssertEqual(moving.meta, CGRect(x: 158, y: 231, width: 70, height: 18))
+        XCTAssertEqual(moving.size, CGSize(width: 240, height: 258))
     }
 
     /// The meta stands beside the lowest line of a file or a call where that leaves 8, level with its bottom; the bubble
@@ -281,9 +296,9 @@ final class AirBubbleTests: XCTestCase {
         parts.body = AirBubbleBodySize(size: CGSize(width: 100, height: 36), lastLine: 80)
         parts.meta = CGSize(width: 60.2, height: 18)
         let beside = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(beside.size, CGSize(width: 24 + 80 + 8 + 61, height: 52))
-        XCTAssertEqual(beside.body, CGRect(x: 12, y: 8, width: 100, height: 36))
-        XCTAssertEqual(beside.meta, CGRect(x: 100, y: 26, width: 61, height: 18))
+        XCTAssertEqual(beside.size, CGSize(width: 24 + 80 + 8 + 61, height: 54))
+        XCTAssertEqual(beside.body, CGRect(x: 12, y: 9, width: 100, height: 36))
+        XCTAssertEqual(beside.meta, CGRect(x: 100, y: 27, width: 61, height: 18))
         let turned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true)
         XCTAssertEqual(turned.meta?.minX, 12)
         XCTAssertEqual(turned.body?.maxX, turned.size.width - 12)
@@ -291,14 +306,14 @@ final class AirBubbleTests: XCTestCase {
         // The body is wider than its lowest line and the meta: the bubble is the body's.
         parts.body = AirBubbleBodySize(size: CGSize(width: 232, height: 36), lastLine: 163)
         let name = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(name.size, CGSize(width: 256, height: 52))
-        XCTAssertEqual(name.meta, CGRect(x: 183, y: 26, width: 61, height: 18))
+        XCTAssertEqual(name.size, CGSize(width: 256, height: 54))
+        XCTAssertEqual(name.meta, CGRect(x: 183, y: 27, width: 61, height: 18))
 
         // One point less, and the meta goes under it.
         parts.body = AirBubbleBodySize(size: CGSize(width: 232, height: 36), lastLine: 164)
         let under = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(under.meta, CGRect(x: 183, y: 46, width: 61, height: 18))
-        XCTAssertEqual(under.size, CGSize(width: 256, height: 72))
+        XCTAssertEqual(under.meta, CGRect(x: 183, y: 47, width: 61, height: 18))
+        XCTAssertEqual(under.size, CGSize(width: 256, height: 74))
         XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta?.minX, 12)
 
         // A caption under the body holds the meta: it takes the whole width.
@@ -306,7 +321,7 @@ final class AirBubbleTests: XCTestCase {
         parts.text = CGSize(width: 50, height: 20)
         let captioned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
         XCTAssertNil(captioned.meta)
-        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 48, width: 232, height: 20))
+        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 49, width: 232, height: 20))
 
         // A body lower than the meta goes down to it.
         var low = AirBubbleParts()
@@ -314,7 +329,7 @@ final class AirBubbleTests: XCTestCase {
         low.meta = CGSize(width: 30, height: 18)
         let lowered = AirBubbleLayout(parts: low, widest: 256, rightToLeft: false)
         XCTAssertEqual(lowered.body?.maxY, lowered.meta?.maxY)
-        XCTAssertEqual(lowered.size.height, 34)
+        XCTAssertEqual(lowered.size.height, 36)
     }
 
     func testTheMetaOfALargeEmojiStandsUnderItAtItsEnd() {
@@ -423,14 +438,15 @@ final class AirBubbleTests: XCTestCase {
 
     // MARK: - Service plate
 
+    /// Redesign v2: the gap between runs is 10 (`spacing.between`, it was 8), half of it above and below the marks.
     func testTheMarksOverARowStandOneUnderAnotherInTheMiddle() {
         let marks = AirServiceMarks(day: CGSize(width: 60, height: 24), unread: CGSize(width: 120, height: 24), logWidth: 320)
-        XCTAssertEqual(marks.day, CGRect(x: 130, y: 4, width: 60, height: 24))
-        XCTAssertEqual(marks.unread, CGRect(x: 100, y: 36, width: 120, height: 24))
-        XCTAssertEqual(marks.height, 64)
+        XCTAssertEqual(marks.day, CGRect(x: 130, y: 5, width: 60, height: 24))
+        XCTAssertEqual(marks.unread, CGRect(x: 100, y: 39, width: 120, height: 24))
+        XCTAssertEqual(marks.height, 68)
         let unread = AirServiceMarks(day: nil, unread: CGSize(width: 120, height: 24), logWidth: 320)
-        XCTAssertEqual(unread.unread?.minY, 4)
-        XCTAssertEqual(unread.height, 32)
+        XCTAssertEqual(unread.unread?.minY, 5)
+        XCTAssertEqual(unread.height, 34)
         XCTAssertEqual(AirServiceMarks(day: nil, unread: nil, logWidth: 320).height, 0)
     }
 
@@ -639,23 +655,23 @@ final class AirBubbleCellTests: CellSnapshotTest {
     /// The bubble goes to its new place in its run without a new set up: its corners and its room follow.
     func testABubbleMovesInItsRun() {
         let shown = cell(entry("Salam", outgoing: true))
-        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(all: 16))
+        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 16, bottomRight: 4))
         let height = shown.frame.height
 
         XCTAssertFalse(shown.move(to: .alone))
         XCTAssertTrue(shown.move(to: AirBubbleRunPlace(joinsAbove: true, joinsBelow: true)))
         layoutAsTheLogDoes(shown)
-        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 6, bottomLeft: 16, bottomRight: 6))
+        XCTAssertEqual(shown.bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 4, bottomLeft: 16, bottomRight: 4))
         XCTAssertEqual(shown.frame.height, height - 6, "the room of the row")
-        XCTAssertEqual(shown.bubbleView.frame.minY, 1)
+        XCTAssertEqual(shown.bubbleView.frame.minY, 2)
     }
 
     func testTheCornersFollowTheDirectionOfTheInterface() {
         let model = entry("Salam", outgoing: true)
         model.runPlace = AirBubbleRunPlace(joinsAbove: false, joinsBelow: true)
-        XCTAssertEqual(cell(model).bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 16, bottomRight: 6))
+        XCTAssertEqual(cell(model).bubbleView.fillView.corners, AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 16, bottomRight: 4))
         XCTAssertEqual(cell(model, rightToLeft: true).bubbleView.fillView.corners,
-                       AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 6, bottomRight: 16))
+                       AirBubbleCorners(topLeft: 16, topRight: 16, bottomLeft: 4, bottomRight: 16))
     }
 
     /// One to three emoji stand without a bubble, at 48 points, with the time on a service plate 2 under them.
@@ -670,7 +686,7 @@ final class AirBubbleCellTests: CellSnapshotTest {
         XCTAssertEqual(shown.meta.ground, .service)
         XCTAssertEqual(shown.meta.backgroundColor, KQColor.servicePlate)
         XCTAssertEqual(shown.meta.frame.minY, text.frame.maxY + 2, accuracy: 0.5)
-        XCTAssertEqual(shown.bubbleView.frame.maxX, 312, accuracy: 0.5)
+        XCTAssertEqual(shown.bubbleView.frame.maxX, 320 - 12, accuracy: 0.5)
         XCTAssertEqual(shown.meta.frame.maxX, shown.bubbleView.bounds.maxX, accuracy: 0.5)
 
         // The same row shows a text next (the log reuses its rows).
@@ -774,8 +790,8 @@ final class AirBubbleCellTests: CellSnapshotTest {
     func testTheBubbleOfTheLargestTextTakesTheWholeColumn() {
         let row = AirBubbleRow(logWidth: 320, side: .other, hasTile: true, rightToLeft: false, tablet: false,
                                category: .accessibilityExtraExtraExtraLarge)
-        XCTAssertEqual(row.widest, 304)
-        XCTAssertEqual(row.x(width: 304), 8)
+        XCTAssertEqual(row.widest, 320 - 2 * 12)
+        XCTAssertEqual(row.x(width: 296), 12)
         XCTAssertEqual(row.tileColumn, 0)
     }
 
@@ -1244,5 +1260,49 @@ final class MediaBoxTests: XCTestCase {
                 XCTAssertEqual(AirBubbleLayout.inner(widest: widest, picture: box.width), caption, name)
             }
         }
+    }
+}
+/// KHANDAQ (17.12.2026): a jump of the log to a row far off (Show in chat, a search hit) goes by the estimated heights
+/// of the rows it has not laid out; where it lands short, the row is put in sight again, now measured
+/// (ResumePlaceChatTests, a group taken back to its fifth message of sixty with a search open).
+final class AirLogJumpTests: XCTestCase {
+    private final class Rows: NSObject, UITableViewDataSource, UITableViewDelegate {
+        func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            return 100
+        }
+
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            return UITableViewCell()
+        }
+
+        func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+            return 80
+        }
+    }
+
+    func testAJumpThatLandedShortIsPutOnItsRow() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let table = UITableView(frame: window.bounds)
+        let rows = Rows()
+        table.dataSource = rows
+        table.delegate = rows
+        table.estimatedRowHeight = 20
+        window.addSubview(table)
+        window.isHidden = false
+        table.reloadData()
+        table.layoutIfNeeded()
+
+        let far = IndexPath(row: 90, section: 0)
+        XCTAssertFalse((table.indexPathsForVisibleRows ?? []).contains(far))
+        AirLogJump.settle(table, on: far)
+        XCTAssertTrue((table.indexPathsForVisibleRows ?? []).contains(far), "the row is not in sight")
+
+        // In sight: left where it is; a row the log no longer has: nothing.
+        let offset = table.contentOffset
+        AirLogJump.settle(table, on: far)
+        XCTAssertEqual(table.contentOffset, offset)
+        AirLogJump.settle(table, on: IndexPath(row: 500, section: 0))
+        XCTAssertEqual(table.contentOffset, offset)
+        window.isHidden = true
     }
 }

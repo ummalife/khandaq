@@ -889,6 +889,9 @@ class ChatPrivateController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    // The animated scroll goes by the estimated heights of the rows it has not laid out yet: far
+                    // off, it lands short of the row. It is put in the middle again, now with the rows measured.
+                    AirLogJump.settle(tableView, on: indexPath)
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)
                     }
@@ -2153,14 +2156,13 @@ extension ChatPrivateController: UIScrollViewDelegate {
         // KHANDAQ (task 19 B): a look at what is seen once the log stands still for a moment.
         badgeJumps?.scheduleSeenCheck()
 
-        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height) {
+        // The window only grows, as in a group: capped at the messages there are now, it shrank when a message went
+        // before the log heard of it, and the deletion then took one row more off it.
+        if tableView.contentOffset.y > (tableView.contentSize.height - tableView.frame.size.height),
+           visibleMessages < messages.count {
             let previous = visibleMessages
 
-            visibleMessages = visibleMessages + Constants.MessagesPortionSize
-
-            if visibleMessages > messages.count {
-                visibleMessages = messages.count
-            }
+            visibleMessages = min(visibleMessages + Constants.MessagesPortionSize, messages.count)
 
             if visibleMessages != previous {
                 // KHANDAQ (overlap fix): never reloadData synchronously from a scroll callback —
@@ -2578,7 +2580,7 @@ private extension ChatPrivateController {
         tableView.scrollIndicatorInsets.top = 10.0
         tableView.scrollsToTop = false
         tableView.allowsSelection = false
-        tableView.estimatedRowHeight = 44.0
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         // KHANDAQ (owner, 01.12.2026, bubbles): the log stands on the ground the bubbles are told by; the bars around it
         // keep the surface of the screen. KHANDAQ (task 16, part 3): that ground is `chat-ground`, the theme's or the
         // person's Chat background (Air's is `bg`). KHANDAQ (task 16, stage 3): the wallpaper under the log draws it

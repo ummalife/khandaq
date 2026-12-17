@@ -137,7 +137,7 @@ final class ChatPreviewController: UIViewController {
         tableView.separatorStyle = .none
         tableView.allowsSelection = false
         tableView.dataSource = self
-        tableView.estimatedRowHeight = 44.0
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         tableView.rowHeight = UITableViewAutomaticDimension
         tableView.register(BubbleCell.self, forCellReuseIdentifier: BubbleCell.reuseId)
         view.addSubview(tableView)

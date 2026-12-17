@@ -287,7 +287,7 @@ class ChatGroupController: PortraitChatController {
         loadViewWithBackgroundColor(KQColor.surface)
 
         tableView = UITableView()
-        tableView.estimatedRowHeight = 44.0
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         // KHANDAQ (owner, 01.12.2026, bubbles): the ground of the log, as in the conversation with one person
         // (`chat-ground`, task 16), drawn by the wallpaper under it (task 16, stage 3).
         tableView.separatorStyle = .none
@@ -981,6 +981,9 @@ class ChatGroupController: PortraitChatController {
             DispatchQueue.main.async {
                 tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    // The animated scroll goes by the estimated heights of the rows it has not laid out yet: far
+                    // off, it lands short of the row. It is put in the middle again, now with the rows measured.
+                    AirLogJump.settle(tableView, on: indexPath)
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)
                     }

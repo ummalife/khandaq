@@ -267,11 +267,11 @@ final class AirBubbleTableTests: CellSnapshotTest {
         shown.setupWithTheme(theme, model: text("Salam") { $0.runPlace = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false) })
         layoutAsTheLogDoes(shown)
         let height = shown.frame.height
-        XCTAssertEqual(shown.bubbleView.frame.minY, 1)
+        XCTAssertEqual(shown.bubbleView.frame.minY, AirBubbleMetrics.gapInRun / 2)
 
         XCTAssertTrue(shown.move(to: AirBubbleRunPlace(joinsAbove: false, joinsBelow: true)))
         shown.layoutIfNeeded()
-        XCTAssertEqual(shown.bubbleView.frame.minY, 4)
+        XCTAssertEqual(shown.bubbleView.frame.minY, AirBubbleMetrics.gapBetweenRuns / 2)
         XCTAssertEqual(shown.systemLayoutSizeFitting(CGSize(width: 320, height: 0),
                                                      withHorizontalFittingPriority: .required,
                                                      verticalFittingPriority: .fittingSizeLevel).height, height, accuracy: 1)

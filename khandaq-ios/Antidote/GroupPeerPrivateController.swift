@@ -158,7 +158,7 @@ class GroupPeerPrivateController: PortraitChatController {
         }
 
         tableView = UITableView(frame: .zero, style: .plain)
-        tableView.estimatedRowHeight = 44
+        tableView.estimatedRowHeight = AirBubbleMetrics.estimatedRowHeight
         tableView.rowHeight = UITableViewAutomaticDimension
         tableView.separatorStyle = .none
         // The ground of a conversation's log (`chat-ground`, task 16), drawn by the wallpaper under it (stage 3).

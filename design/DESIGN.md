@@ -489,9 +489,9 @@ or what a message can do.
   (owner, 04.12.2026, inbox #138). Until then it stopped at `text-measure` (760) in the middle of the ground,
   and in a wide window both sides stood in the middle. The widest bubble below keeps the lines short.
 - **Widest bubble:** the smaller of 0.8 of the column, rounded down, and `bubble-measure` (520 at the default
-  message size, in proportion with a larger or smaller one), the tile beside it not counted. On Android since the
-  redesign v2 the share is `bubble-width` (0.94) instead of 0.8, of the column between its margins (the kit's 94% of
-  the log inside its padding); iOS and the desktop keep 0.8 until their stage. At the
+  message size, in proportion with a larger or smaller one), the tile beside it not counted. On Android and iOS
+  since the redesign v2 the share is `bubble-width` (0.94) instead of 0.8, of the column between its margins (the
+  kit's 94% of the log inside its padding); the desktop keeps 0.8 until its stage. At the
   accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
   A bubble is as wide as its content needs up to that, never stretched to it.
 - **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28; on Android
@@ -520,13 +520,14 @@ or what a message can do.
   line; 4 from a bubble to its reactions where they stand under it.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
   after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
-- **Android since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side inside a
-  run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and of a
-  bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps
+- **Android and iOS since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side
+  inside a run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and
+  of a bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps
   are `spacing.related` (4) inside a run and between two service lines, `spacing.between` (10) between runs
   and around a day, an unread mark and a service line. The padding is `spacing.bubble-block` 9 by
-  `spacing.bubble-inline` 12, and the meta (the time, the edited word) is Android's `time` role, 12/15.6.
-  iOS and the desktop keep the rules above until their stage.
+  `spacing.bubble-inline` 12, and the meta (the time, the edited word) is the `time` role, 12/15.6 (Android's
+  own role; on iOS `messageMeta`). The marks On its way and sending are the kit's `clock-3`. The desktop keeps
+  the rules above until its stage.
 - **No tail.** The side, the tint and the rounded end of a run already say whose a bubble is and where the run
   ends, and the tile stands exactly there in a group. The owner turned the tail down when it was the sign of
   a direction (B Tail, above); a drawn one would need its own path in three clients, in the mask of every

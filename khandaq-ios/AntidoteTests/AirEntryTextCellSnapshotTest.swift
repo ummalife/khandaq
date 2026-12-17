@@ -314,18 +314,19 @@ class AirEntryMetaTests: CellSnapshotTest {
     func testABubbleStandsAtItsSideAsWideAsItsWordsAndItsTime() throws {
         let theirs = textCell(entry("Done.", time: "9:46"))
         let theirBubble = frame(of: try XCTUnwrap(theirs.bubbleView), in: theirs)
-        XCTAssertEqual(theirBubble.minX, 8, accuracy: 0.5)
+        XCTAssertEqual(theirBubble.minX, AirBubbleMetrics.margin(tablet: false), accuracy: 0.5)
         let words = ("Done." as NSString).size(withAttributes: [.font: KQFont.font(.body)]).width
         let room = AirBubbleMetrics.metaGap + theirs.meta.intrinsicContentSize.width
         XCTAssertEqual(theirBubble.width, words + room + 24, accuracy: 2, "the bubble does not hug its words and its time")
 
         let ours = textCell(entry("Done.", time: "9:46", status: .delivered))
         let ourBubble = frame(of: try XCTUnwrap(ours.bubbleView), in: ours)
-        XCTAssertEqual(ourBubble.maxX, AirEntryMetaTests.rowWidth - 8, accuracy: 0.5)
+        XCTAssertEqual(ourBubble.maxX, AirEntryMetaTests.rowWidth - AirBubbleMetrics.margin(tablet: false), accuracy: 0.5)
         XCTAssertEqual(ourBubble.width - theirBubble.width, KQSpace.x4 + KQSize.mark, accuracy: 1, "our mark")
 
         let arabic = textCell(entry("مرحبا", time: "9:46", status: .delivered), rightToLeft: true)
-        XCTAssertEqual(frame(of: try XCTUnwrap(arabic.bubbleView), in: arabic).minX, 8, accuracy: 0.5)
+        XCTAssertEqual(frame(of: try XCTUnwrap(arabic.bubbleView), in: arabic).minX, AirBubbleMetrics.margin(tablet: false),
+                       accuracy: 0.5)
     }
 
     func testTheTimeEndsTheLastLineWhenTheLineLeavesItRoom() throws {
@@ -354,12 +355,13 @@ class AirEntryMetaTests: CellSnapshotTest {
         XCTAssertLessThanOrEqual(bubble.width, AirEntryMetaTests.widest + 0.5)
     }
 
-    /// A long text wraps at the widest a bubble may be, 0.8 of the row, and no line of it is cut.
+    /// A long text wraps at the widest a bubble may be, 0.94 of the row between its margins (redesign v2), and no line
+    /// of it is cut.
     func testALongTextWrapsInTheWidestBubble() throws {
         let text = (1...40).map { "word\($0)" }.joined(separator: " ")
         let cell = textCell(entry(text, time: "9:49", status: .sent))
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
-        XCTAssertLessThanOrEqual(bubble.width, 256)
+        XCTAssertLessThanOrEqual(bubble.width, 278)
         XCTAssertGreaterThan(bubble.width, 200)
         let view = try textView(in: cell)
         XCTAssertEqual(view.sizeThatFits(CGSize(width: view.bounds.width, height: CGFloat.greatestFiniteMagnitude)).height,
@@ -373,7 +375,8 @@ class AirEntryMetaTests: CellSnapshotTest {
         let lines = try lineRects(in: cell)
         XCTAssertEqual(lines.count, 2)
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
-        XCTAssertEqual(bubble.minX, 8, accuracy: 0.5, "the bubble stands by its author, whatever it says")
+        XCTAssertEqual(bubble.minX, AirBubbleMetrics.margin(tablet: false), accuracy: 0.5,
+                       "the bubble stands by its author, whatever it says")
         XCTAssertEqual(try line(of: "مرحبا بكم جميعا", in: cell).maxX, bubble.maxX - 12, accuracy: 1, "the words stand at the right")
         let meta = frame(of: cell.meta, in: cell)
         XCTAssertGreaterThanOrEqual(meta.minY, lines[0].maxY - 0.5)
@@ -385,7 +388,8 @@ class AirEntryMetaTests: CellSnapshotTest {
         let cell = textCell(entry("مرحبا", time: "9:50"), rightToLeft: true)
         XCTAssertEqual(try lineRects(in: cell).count, 1)
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
-        XCTAssertEqual(bubble.maxX, AirEntryMetaTests.rowWidth - 8, accuracy: 0.5, "another's bubble starts at the right")
+        XCTAssertEqual(bubble.maxX, AirEntryMetaTests.rowWidth - AirBubbleMetrics.margin(tablet: false), accuracy: 0.5,
+                       "another's bubble starts at the right")
         XCTAssertEqual(try line(of: "مرحبا", in: cell).maxX, bubble.maxX - 12, accuracy: 1, "the Arabic words start at the right edge")
         XCTAssertEqual(frame(of: cell.meta, in: cell).minX, bubble.minX + 12, accuracy: 0.5, "the time stands at the left edge")
         XCTAssertEqual(try timeBaseline(in: cell), try lastBaseline(in: cell), accuracy: 1)
@@ -485,14 +489,14 @@ class AirEntryMetaTests: CellSnapshotTest {
         model.authorTile = AirAuthorTile(style: .person(initials: "A", tone: 2), shows: true, onTap: nil)
         let cell = textCell(model)
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
-        XCTAssertEqual(frame(of: cell.authorTile, in: cell).minX, 8, accuracy: 0.5)
-        XCTAssertEqual(bubble.minX, 8 + KQSize.tileCompact + KQSpace.x8, accuracy: 0.5)
+        XCTAssertEqual(frame(of: cell.authorTile, in: cell).minX, 12, accuracy: 0.5)
+        XCTAssertEqual(bubble.minX, 12 + KQSize.tileCompact + KQSpace.x8, accuracy: 0.5)
         XCTAssertEqual(frame(of: cell.meta, in: cell).maxX, bubble.maxX - 12, accuracy: 0.5)
 
         let turned = textCell(model, rightToLeft: true)
-        XCTAssertEqual(frame(of: turned.authorTile, in: turned).maxX, AirEntryMetaTests.rowWidth - 8, accuracy: 0.5)
+        XCTAssertEqual(frame(of: turned.authorTile, in: turned).maxX, AirEntryMetaTests.rowWidth - 12, accuracy: 0.5)
         XCTAssertEqual(frame(of: try XCTUnwrap(turned.bubbleView), in: turned).maxX,
-                       AirEntryMetaTests.rowWidth - 8 - KQSize.tileCompact - KQSpace.x8, accuracy: 0.5)
+                       AirEntryMetaTests.rowWidth - 12 - KQSize.tileCompact - KQSpace.x8, accuracy: 0.5)
     }
 
     func testAFileHasItsTimeBesideItsLowestLine() throws {
@@ -503,7 +507,8 @@ class AirEntryMetaTests: CellSnapshotTest {
         let bubble = frame(of: cell.bubbleView, in: cell)
         let meta = frame(of: cell.entry.meta, in: cell)
         let row = frame(of: cell.fileRow, in: cell)
-        XCTAssertEqual(bubble.maxX, AirEntryMetaTests.rowWidth - 8, accuracy: 0.5, "ours stands at the end")
+        XCTAssertEqual(bubble.maxX, AirEntryMetaTests.rowWidth - AirBubbleMetrics.margin(tablet: false), accuracy: 0.5,
+                       "ours stands at the end")
         XCTAssertEqual(row.minX, bubble.minX + 12, accuracy: 0.5)
         XCTAssertEqual(meta.maxX, bubble.maxX - 12, accuracy: 0.5)
         XCTAssertEqual(meta.maxY, row.maxY, accuracy: 0.5, "the time stands level with the bottom of the file")
@@ -566,7 +571,8 @@ class AirEntryMetaTests: CellSnapshotTest {
             cell.setupWithTheme(theme, model: model)
             layoutAsTheLogDoes(cell)
             let bubble = frame(of: cell.bubbleView, in: cell)
-            XCTAssertEqual(atEnd ? AirEntryMetaTests.rowWidth - bubble.maxX : bubble.minX, 8, accuracy: 0.5)
+            XCTAssertEqual(atEnd ? AirEntryMetaTests.rowWidth - bubble.maxX : bubble.minX, AirBubbleMetrics.margin(tablet: false),
+                           accuracy: 0.5)
             XCTAssertEqual(cell.bubbleView.fill, atEnd ? .own : .other)
         }
     }
@@ -816,7 +822,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         XCTAssertTrue(hit(cell, tile, CGPoint(x: tile.bounds.midX, y: tile.bounds.midY)) === tile)
         tile.perform(Selector(("tapped")))
         XCTAssertEqual(opened, 1)
-        let column = 8 + KQSize.tileCompact + KQSpace.x8
+        let column = AirBubbleMetrics.margin(tablet: false) + KQSize.tileCompact + KQSpace.x8
         XCTAssertEqual(frame(of: cell.bubbleView, in: cell).minX, column, accuracy: 0.5)
         XCTAssertEqual(frame(of: cell.entry.authorLabel, in: cell).minX, column + 12, accuracy: 0.5)
 
@@ -824,7 +830,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         cell.setupWithTheme(theme, model: model)
         layoutAsTheLogDoes(cell)
         XCTAssertTrue(tile.isHidden, "a file of a conversation with one person has no tile")
-        XCTAssertEqual(frame(of: cell.bubbleView, in: cell).minX, 8, accuracy: 0.5)
+        XCTAssertEqual(frame(of: cell.bubbleView, in: cell).minX, AirBubbleMetrics.margin(tablet: false), accuracy: 0.5)
     }
 
     /// A location of another member keeps its map in the column beside the tile, inside its row, on a narrow phone.

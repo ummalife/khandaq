@@ -484,9 +484,10 @@ class AirLargeTextLayoutTests: XCTestCase {
         AirEntryMetrics.show(author: "Максимилиан", color: KQColor.ink, category: .large, in: label)
         XCTAssertEqual(label.text, "Максимилиан")
         XCTAssertEqual(label.numberOfLines, 2)
-        // The author's name at the message size (use author-name), the same face as the role at M.
+        // The author's name at the message size (use author-name, 14/600 since f8310aee9; it was the label 15/600),
+        // the same face as the role at M.
         XCTAssertSameFace(label.font, KQTypeScale.font(.authorName))
-        XCTAssertEqual(label.font.pointSize, KQFont.font(.label, weight: 600).pointSize, accuracy: 0.001,
+        XCTAssertEqual(label.font.pointSize, KQTypeScale.font(.authorName).pointSize, accuracy: 0.001,
                        "the head left its font on the author")
     }
 

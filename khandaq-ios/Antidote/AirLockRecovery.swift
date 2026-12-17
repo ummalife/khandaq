@@ -9,6 +9,9 @@ import UIKit
  KHANDAQ (task 18, I11; docs/DESIGN-spaces.md 11): a new recovery key, shown once, in seven groups of four. "I wrote it
  down" keeps it; closing the sheet without it says, in one sentence, what a forgotten PIN means without the key. The key
  is not copied anywhere: it is written down by hand or not at all.
+
+ KHANDAQ (redesign v2, C01, no mockup): the nearest pieces of the kit: the small tile of a secret over what the key is
+ for, the key in the kit's ID card (mono groups of four, left to right), "I wrote it down" as the filled button.
  */
 final class AirRecoveryKeyController: AirScrollController {
     /// The sheet is done: kept (true) or not (false).
@@ -28,27 +31,25 @@ final class AirRecoveryKeyController: AirScrollController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.lock.recovery"
-        let key = AirKit.label(.mono, color: KQColor.ink, lines: 0)
+        let hero = AirHeroView(top: AirHeroTile.small(icon: "key-round"), title: nil,
+                               message: String(localized: "air_lock_recovery_message"))
+        let card = AirIdCard(title: String(localized: "air_lock_recovery_title"), key: "")
+        card.titleLabel.isAccessibilityElement = false
+        let key = card.keyLabel
         key.text = text.replacingOccurrences(of: "-", with: " ")
-        key.textAlignment = .center
         key.accessibilityIdentifier = "air.lock.recovery.key"
         // Read out group by group, each character on its own.
         key.accessibilityLabel = String(localized: "air_lock_recovery_title")
         key.accessibilityValue = text.split(separator: "-").map { $0.map(String.init).joined(separator: " ") }
             .joined(separator: ", ")
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.addSubview(key)
-        key.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
-        }
         let kept = AirButton(style: .ink, title: String(localized: "air_lock_recovery_kept"))
         kept.accessibilityIdentifier = "air.lock.recovery.kept"
         kept.onTap { [weak self] in
             self?.onDone?(true)
         }
-        addSection(nil, views: [plate, AirKit.body(String(localized: "air_lock_recovery_message")), kept])
+        column.addArrangedSubview(hero)
+        let section = addSection(nil, views: [card, kept])
+        section.spacing = KQSpace.x14
         // Our word, not the system's item: UIKit names it in English in the languages it has no words for.
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localized: "qr_close_button"), style: .plain,
                                                            target: self, action: #selector(declined))
@@ -85,13 +86,16 @@ final class AirRecoveryKeyController: AirScrollController {
 /**
  KHANDAQ (task 18, I11; docs/DESIGN-spaces.md 11, 13.3): Erase everything, asked every time with what it erases, and
  done only once its button is held for 3 seconds. A press without the hold, as VoiceOver's, says how and asks once more.
+
+ KHANDAQ (redesign v2, C01, no mockup): the kit's hero, the bin on its tile in red over what is erased, and the button
+ filled in red with its glyph; the hold and its words stay.
  */
 final class AirEraseController: AirScrollController {
     /// Held for 3 seconds: erase.
     var onErase: (() -> Void)?
     var onCancel: (() -> Void)?
     static let hold: TimeInterval = 3
-    private let button = AirButton(style: .danger, title: String(localized: "air_lock_erase"))
+    private let button = AirButton(style: .dangerFill, title: String(localized: "air_lock_erase"), icon: "trash-2")
     private let howTo = AirKit.note("")
 
     override func viewDidLoad() {
@@ -107,7 +111,10 @@ final class AirEraseController: AirScrollController {
         }
         howTo.isHidden = true
         howTo.accessibilityIdentifier = "air.lock.erase.how"
-        addSection(nil, views: [AirKit.body(String(localized: "air_lock_erase_message")), button, howTo])
+        column.addArrangedSubview(AirHeroView(top: AirHeroTile(icon: "trash-2", tint: KQColor.danger), title: nil,
+                                              message: String(localized: "air_lock_erase_message")))
+        let section = addSection(nil, views: [button, howTo])
+        section.spacing = KQSpace.x10
         // Our word, not the system's item: UIKit says "Cancel" in English in the languages it has no words for.
         navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localized: "alert_cancel"), style: .plain,
                                                            target: self, action: #selector(cancelled))

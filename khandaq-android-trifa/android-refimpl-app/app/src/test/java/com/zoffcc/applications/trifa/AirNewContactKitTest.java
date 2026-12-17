@@ -93,4 +93,28 @@ public class AirNewContactKitTest
         assertTrue(form.contains("AirScreenKit.fieldLabel(this, getString(R.string.air_nc_message_label),"));
         assertTrue(form.contains("ViewCompat.setAccessibilityHeading(messageLabel, true);"));
     }
+
+    @Test
+    public void send_is_the_filled_action_and_our_code_is_one_row_away() throws IOException
+    {
+        final String source = read(ACTIVITY);
+        // Send request: the kit's filled action with its glyph (sunken, its words in the quiet ink, while it is off);
+        // the same send, the same reason under it.
+        final String bar = method(source, "private void buildSendBar()");
+        assertTrue(bar.contains("send = AirScreenKit.accentButton(this, getString(R.string.air_nc_send), "
+                                + "R.drawable.kq_ic_user_round_plus);"));
+        assertTrue(bar.contains("send.setOnClickListener(v -> sendRequest());"));
+        assertTrue(bar.contains("info.setHintText(why.getText());"));
+        // Show QR code: our code full screen as My profile shows it, only once our ID is there; Your ID and Copy ID
+        // stay above it.
+        final String form = method(source, "private void buildForm()");
+        final int own = form.indexOf("getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),");
+        final int row = form.indexOf("new AirSettingRow(this, getString(R.string.profile_show_qr), true)");
+        assertTrue(own > 0 && row > own);
+        assertTrue(form.indexOf("if (ProfileContentFragment.myIdNow() != null)") < row);
+        assertTrue(form.contains(".icon(R.drawable.kq_ic_qr_code);"));
+        assertTrue(form.contains("qr.setOnClickListener(v -> showOwnQr());"));
+        final String show = method(source, "private void showOwnQr()");
+        assertTrue(show.contains("AirQrFullScreen.showOwn(this, OwnLink.of(id, own), own, id);"));
+    }
 }

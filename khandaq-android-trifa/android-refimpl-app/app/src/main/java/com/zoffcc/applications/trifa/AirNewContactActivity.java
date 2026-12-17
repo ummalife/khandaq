@@ -344,6 +344,25 @@ public final class AirNewContactActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),
                                 ownId, AirScreenKit.leading(copy));
+        // Redesign v2 (the kit's newContact): our own code full screen, as My profile shows it, once our ID is there.
+        if (ProfileContentFragment.myIdNow() != null)
+        {
+            final AirSettingRow qr = new AirSettingRow(this, getString(R.string.profile_show_qr), true)
+                    .icon(R.drawable.kq_ic_qr_code);
+            qr.setOnClickListener(v -> showOwnQr());
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, qr));
+        }
+    }
+
+    /** Our code full screen with our ID, Copy ID, Copy link and Share profile (AirQrFullScreen.showOwn). */
+    private void showOwnQr()
+    {
+        final String id = ProfileContentFragment.myIdNow();
+        if (id != null)
+        {
+            final String own = TRIFAGlobals.global_my_name;
+            AirQrFullScreen.showOwn(this, OwnLink.of(id, own), own, id);
+        }
     }
 
     private void buildSendBar()
@@ -352,7 +371,8 @@ public final class AirNewContactActivity extends AirScreenActivity
         why = AirScreenKit.note(this, "");
         sendError = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_danger);
         sendError.setVisibility(View.GONE);
-        send = AirScreenKit.button(this, getString(R.string.air_nc_send), true);
+        // Redesign v2: the kit's filled action with its glyph; sunken while it is off.
+        send = AirScreenKit.accentButton(this, getString(R.string.air_nc_send), R.drawable.kq_ic_user_round_plus);
         send.setOnClickListener(v -> sendRequest());
         // TalkBack hears why the button is off as its hint, as VoiceOver does on iOS.
         ViewCompat.setAccessibilityDelegate(send, new AccessibilityDelegateCompat()

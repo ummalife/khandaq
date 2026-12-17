@@ -994,7 +994,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   redesign v2 (the kit's newContact) Paste or Clear stands at the end of the field's name, which takes
   the heading face; the fields are the kit's fields of a page (surface, the form radius, the accent edge
   with the focus), the verdict has the check or the alert before it in its colour, and Scan QR and QR
-  from a photo stand side by side, each with its glyph.
+  from a photo stand side by side, each with its glyph. Send request is the kit's filled action with
+  its glyph, and under Your ID a row, Show QR code, opens our own code full screen as My profile does.
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the
   ID itself, and one under the other at the accessibility text sizes. The proportions give way to a

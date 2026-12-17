@@ -28,6 +28,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -519,18 +520,18 @@ public class GroupPhotosTest
         final String[] refused = {"../x", "", GROUP.substring(1), GROUP + "a", "zz" + GROUP.substring(2),
                                   "../" + GROUP.substring(3), GROUP.substring(0, 60) + "/../",
                                   "\u0663" + GROUP.substring(1), GROUP.substring(0, 63) + "g"};
-        // What each would reach were it taken: a row under its name, and its JPEG where its folder would be.
-        // The root is made first: POSIX resolves "groupphoto/../x" only when groupphoto exists (Windows folds the
-        // ".." by its text), so without it the JPEG of "../x" could not be written on a Mac or Linux.
-        assertTrue(new File(root).mkdirs() || new File(root).isDirectory());
+        // What each would reach were it taken: a row under its name, and its JPEG where its folder would be. That
+        // place is its path with every ".." folded by its text (Path.normalize), as Windows folds it: POSIX resolves
+        // "a/../b" through a, so "groupphoto/../x" (#1770) and "groupphoto/<60 hex>/../" could not be written there
+        // while groupphoto or <60 hex> did not exist, and the test was red on a Mac and Linux alone.
         for (final String id : refused)
         {
             final String lower = id.toLowerCase(Locale.ROOT);
             db.execSQL("INSERT INTO " + GroupPhotoBook.TABLE + " VALUES (?, ?, ?, ?)",
                        new Object[]{lower, state.setAt, state.size, state.hashHex()});
-            final File jpeg = new File(root + lower + "/" + GroupPhotoBook.fileName(state));
-            jpeg.getParentFile().mkdirs();
-            Files.write(jpeg.toPath(), square);
+            final Path jpeg = new File(root + lower + "/" + GroupPhotoBook.fileName(state)).toPath().normalize();
+            Files.createDirectories(jpeg.getParent());
+            Files.write(jpeg, square);
         }
         final Map<String, Long> tree = tree(folder.getRoot());
         final long rows = AppSchemaForTest.number(db, "SELECT count(*) FROM " + GroupPhotoBook.TABLE);

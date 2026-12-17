@@ -921,7 +921,7 @@ def self_test():
     assert not items["kq_ic_play"]["fill"]
     vector_drawable(load_item(items["kq_ic_play_filled"]), stroke=1.8)
     sets = {item["asset"]: item for item in ios_image_sets()}
-    assert sets["kq-play-filled"]["fill"] and not sets["kq-play"]["fill"]
+    assert sets["kq-play-filled"]["fill"] and not sets["kq-play"]["fill"] and sets["kq-pause-filled"]["fill"]
     assert sets["kq-trash"]["icon"] == "trash-2" and sets["kq-reply"]["mirrored"] and not sets["kq-x"]["mirrored"]
     assert {item["asset"] for item in sets.values() if item["kind"] == "icon"} == {
         "kq-" + name for name, _, _ in catalog_icons()}

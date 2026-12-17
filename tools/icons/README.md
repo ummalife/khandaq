@@ -67,8 +67,8 @@ each icon, the kit's semantic and action icons, the Android names).
   `trash-2`). Swift takes `AirIcon.image("<kit name>")`.
 - `catalog.json` `variants` draws an icon of the set another way: `play-filled` is `play` filled in its
   ink and still stroked with its round joins (`kq_ic_play_filled`, `kq-play-filled`), as the kit's page
-  draws play under `svg{fill:currentColor}` on a video's length plate. `verify_render.py` draws the
-  source under that same rule.
+  draws play under `svg{fill:currentColor}` on a video's length plate; `pause-filled` likewise for the
+  video's play bar. `verify_render.py` draws the source under that same rule.
 - The kit's brand mark (`brand/mark.svg`, `catalog.json` `brand`) is generated whole at its own size:
   Android `kq_brand_mark`, filled with `?attr/kqAccent` (no colour literal; a view's tint still
   overrides it), and iOS `kq-brand-mark`, a template image set in black coloured by the view's tint.

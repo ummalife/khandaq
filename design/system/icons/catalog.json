@@ -217,7 +217,8 @@
     "failed": "circle-alert"
   },
   "variants": {
-    "play-filled": {"icon": "play", "fill": true, "role": "Play, filled: the length plate of a video (the kit draws play under svg{fill:currentColor})"}
+    "play-filled": {"icon": "play", "fill": true, "role": "Play, filled: the length plate of a video (the kit draws play under svg{fill:currentColor})"},
+    "pause-filled": {"icon": "pause", "fill": true, "role": "Pause, filled: the play bar of a video (the kit draws svg.i-pause under fill:currentColor)"}
   },
   "brand": {
     "mark": {"source": "brand/mark.svg", "role": "The Khandaq mark (call and waiting screens, About)", "ink": "#066755", "android": "kq_brand_mark", "ios": "kq-brand-mark", "colour": "?attr/kqAccent"}

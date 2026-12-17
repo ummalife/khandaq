@@ -3485,6 +3485,9 @@ private extension ChatPrivateController {
             titleView.opensDossier = false
             if chat.isSavedMessages {
                 titleView.configure(name: String(localized: "saved_messages_title"), style: .saved, photo: nil)
+                // KHANDAQ (redesign v2, C09; Android 73e5da23e): no presence here; the line under the name says where
+                // they are kept, in the words of their row in the list.
+                titleView.presence = String(localized: "air_hint_saved")
                 setBarItem(audioButton, enabled: false)
                 setBarItem(videoButton, enabled: false)
                 chatInputView.cameraButtonEnabled = true

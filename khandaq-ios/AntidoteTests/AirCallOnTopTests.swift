@@ -349,11 +349,198 @@ final class AirCallPictureLifeTests: XCTestCase {
 }
 
 /// KHANDAQ (CALL-04): a made-up picture in picture: what the call screen asked of it.
+/// KHANDAQ (redesign v2, C07; W6, parity with Android): the minimise of the call screen. It shows only where picture in
+/// picture would show the call; a tap starts it and, once it shows the call, the screen goes; a tap on the picture or
+/// its close brings the screen back; a call that ends minimised only lets its picture go; a second call that comes
+/// meanwhile is turned away by the coordinator, as one call at a time always was.
+final class AirCallMinimiseTests: XCTestCase {
+    private var made: [MadeUpPictureController] = []
+    private var savedMake: Any?
+    private let defaults = UserDefaults(suiteName: "AirCallMinimiseTests")!
+    private var controller: CallActiveController!
+    private var hides = 0
+    private var shows = 0
+    private var minimiser: AirCallMinimiser!
+
+    override func setUp() {
+        super.setUp()
+        defaults.removePersistentDomain(forName: "AirCallMinimiseTests")
+        AirCallOnTop.defaults = defaults
+        AirCallOnTop.systemCanForTests = true
+        AirCallOnTop.lockedForTests = false
+        if #available(iOS 15.0, *) {
+            savedMake = AirCallPicture.makeController
+            AirCallPicture.makeController = { [unowned self] _, _ in
+                let made = MadeUpPictureController()
+                self.made.append(made)
+                return made
+            }
+        }
+        controller = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Amina Karimova")
+        hides = 0
+        shows = 0
+        minimiser = AirCallMinimiser(hideScreen: { [unowned self] in self.hides += 1 },
+                                     showScreen: { [unowned self] in self.shows += 1 })
+    }
+
+    override func tearDown() {
+        if #available(iOS 15.0, *), let saved = savedMake as? (UIView, AirCallPicture) -> AirCallPictureController? {
+            AirCallPicture.makeController = saved
+        }
+        AirCallOnTop.defaults = .standard
+        AirCallOnTop.systemCanForTests = nil
+        AirCallOnTop.lockedForTests = nil
+        defaults.removePersistentDomain(forName: "AirCallMinimiseTests")
+        controller = nil
+        minimiser = nil
+        super.tearDown()
+    }
+
+    private func minimiseButton() -> UIButton? {
+        return controller.topBar.startControl as? UIButton
+    }
+
+    /// A video call that is on, minimised: picture in picture asked for and showing the call, the screen gone.
+    @available(iOS 15.0, *)
+    private func minimisedVideoCall() throws -> AirCallPicture {
+        _ = controller.view
+        controller.state = .active(duration: 4)
+        controller.outgoingVideo = true
+        let picture = try XCTUnwrap(controller.callPicture)
+        minimiser.minimise(picture)
+        XCTAssertEqual(made.last?.starts, 1, "picture in picture asked for")
+        XCTAssertEqual(hides, 0, "the screen stays until picture in picture shows the call")
+        picture.willStart()
+        picture.didStart()
+        XCTAssertTrue(minimiser.isMinimised)
+        XCTAssertEqual(hides, 1)
+        return picture
+    }
+
+    func testTheMinimiseShowsOnlyWherePictureInPictureWouldShowTheCall() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        _ = controller.view
+        let button = try XCTUnwrap(minimiseButton())
+        XCTAssertEqual(button.accessibilityIdentifier, "air.call.minimize")
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_call_minimize"))
+        controller.state = .active(duration: 4)
+        XCTAssertTrue(button.isHidden, "a call without video has no picture in picture")
+        controller.outgoingVideo = true
+        XCTAssertFalse(button.isHidden)
+        defaults.set(false, forKey: AirCallOnTop.enabledKey)
+        controller.updatePicture()
+        XCTAssertTrue(button.isHidden, "Keep the call on top off")
+        defaults.set(true, forKey: AirCallOnTop.enabledKey)
+        controller.updatePicture()
+        XCTAssertFalse(button.isHidden)
+
+        AirCallOnTop.systemCanForTests = false
+        let without = CallActiveController(theme: ThemeAppearance.resolvedTheme(), callerName: "Yusuf")
+        _ = without.view
+        without.state = .active(duration: 1)
+        without.outgoingVideo = true
+        XCTAssertTrue((without.topBar.startControl as? UIButton)?.isHidden ?? false, "a device without it")
+    }
+
+    func testMinimiseHidesTheScreenOncePictureInPictureShowsTheCall() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        _ = try minimisedVideoCall()
+        // A second tap changes nothing.
+        minimiser.minimise(try XCTUnwrap(controller.callPicture))
+        XCTAssertEqual(made.last?.starts, 1)
+        XCTAssertEqual(hides, 1)
+        XCTAssertEqual(shows, 0)
+    }
+
+    func testATapOnThePictureBringsTheScreenBack() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        let picture = try minimisedVideoCall()
+        // The system restores the interface and stops picture in picture.
+        picture.didStop()
+        XCTAssertFalse(minimiser.isMinimised)
+        XCTAssertEqual(shows, 1)
+        // Picture in picture that starts later by itself (Khandaq leaving the screen) hides nothing.
+        picture.willStart()
+        picture.didStart()
+        XCTAssertEqual(hides, 1)
+        picture.didStop()
+        XCTAssertEqual(shows, 1)
+    }
+
+    func testItsCloseBringsTheScreenBackToo() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        let picture = try minimisedVideoCall()
+        // The close of the picture stops it without a restore: the call goes on, its screen comes back.
+        picture.didStop()
+        XCTAssertEqual(shows, 1)
+        XCTAssertFalse(minimiser.isMinimised)
+        // Minimised again, as often as asked.
+        made.last?.isActive = false
+        minimiser.minimise(picture)
+        picture.didStart()
+        XCTAssertEqual(hides, 2)
+        XCTAssertTrue(minimiser.isMinimised)
+    }
+
+    func testACallThatEndsMinimisedLetsItsPictureGoAndDoesNotComeBack() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        let picture = try minimisedVideoCall()
+        let made = try XCTUnwrap(self.made.last)
+        // CallCoordinator.declineCall: the minimiser first, then the screen's removal, which ends the picture.
+        minimiser.callEnded()
+        controller.prepareForRemoval()
+        XCTAssertEqual(made.stops, 1, "picture in picture goes with the call")
+        XCTAssertEqual(made.dropped, 1)
+        // The system then says it stopped: nothing comes back.
+        picture.didStop()
+        XCTAssertEqual(shows, 0)
+        XCTAssertFalse(minimiser.isMinimised)
+    }
+
+    /// One call at a time, as always: a call that comes while ours is minimised is turned away before anything of it
+    /// shows, so the minimised call stays as it is. The coordinator dismisses only a screen that is up.
+    func testACallThatComesWhileMinimisedIsTurnedAway() throws {
+        let coordinator = try Self.source("Antidote/CallCoordinator.swift")
+        let receive = try XCTUnwrap(coordinator.range(of: "receive call: OCTCall!, audioEnabled: Bool, videoEnabled: Bool) {"))
+        let head = String(coordinator[receive.upperBound...].prefix(260))
+        XCTAssertTrue(head.contains("guard activeCall == nil else {"))
+        XCTAssertTrue(head.contains("_ = try? submanagerCalls.send(.cancel, to: call)\n            return"))
+        XCTAssertTrue(coordinator.contains("activeCall.minimiser.minimise(picture)"))
+        XCTAssertTrue(coordinator.contains("activeCall.minimiser.callEnded()\n        if let controller = activeCall.navigation.topViewController as? CallBaseController {\n            controller.prepareForRemoval()"))
+        XCTAssertTrue(coordinator.contains("if let presenting = activeCall.navigation.presentingViewController {\n                presenting.dismiss(animated: true, completion: then)\n            }\n            else {\n                then?()\n            }"))
+    }
+
+    private static func source(_ path: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(path)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+}
+
 final class MadeUpPictureController: AirCallPictureController {
     var startsAutomatically = false
     var isActive = false
+    var canStart = true
+    private(set) var starts = 0
     private(set) var stops = 0
     private(set) var dropped = 0
+
+    func start() {
+        starts += 1
+        isActive = true
+    }
 
     func stop() {
         stops += 1

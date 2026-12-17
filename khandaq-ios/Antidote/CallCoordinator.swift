@@ -42,6 +42,8 @@ private class ActiveCall {
     fileprivate var ringHeldSession = false
     /// KHANDAQ (CALL-04): our call as CallKit carries it; nil for theirs, and where ours do not go through CallKit.
     fileprivate var ourCallKit: OurCallKitCall?
+    /// KHANDAQ (redesign v2, C07; W6): the screen of the call hidden behind picture in picture, and back.
+    fileprivate var minimiser = AirCallMinimiser(hideScreen: {}, showScreen: {})
 
     init(call: OCTCall, navigation: UINavigationController) {
         self.call = call
@@ -307,6 +309,15 @@ extension CallCoordinator: CallIncomingControllerDelegate {
 }
 
 extension CallCoordinator: CallActiveControllerDelegate {
+    /// KHANDAQ (redesign v2, C07; W6, parity with Android): the minimise of the call screen: picture in picture shows
+    /// the call and the screen goes, the app under it; a tap on the picture or its close brings it back.
+    func callActiveControllerMinimise(_ controller: CallActiveController) {
+        guard #available(iOS 15.0, *), let activeCall = activeCall, let picture = controller.callPicture else {
+            return
+        }
+        activeCall.minimiser.minimise(picture)
+    }
+
     func callActiveController(_ controller: CallActiveController, mute: Bool) {
         submanagerCalls.enableMicrophone = !mute
         // KHANDAQ (CALL-04): the system's call bar shows the microphone of a call CallKit has, ours or theirs.
@@ -404,6 +415,9 @@ extension CallCoordinator {
         // KHANDAQ (sounds, 29.11.2026): the loops stop, and the end plays its tone once (updateCallTones).
         let tonesHeldSession = updateCallTones(ended: true)
 
+        // KHANDAQ (W6): a call minimised to picture in picture ends: its picture goes (prepareForRemoval) and its
+        // screen does not come back.
+        activeCall.minimiser.callEnded()
         if let controller = activeCall.navigation.topViewController as? CallBaseController {
             controller.prepareForRemoval()
         }
@@ -419,7 +433,13 @@ extension CallCoordinator {
 
         let delayTime = DispatchTime.now() + Double(Int64(Constants.DeclineAfterInterval * Double(NSEC_PER_SEC))) / Double(NSEC_PER_SEC)
         DispatchQueue.main.asyncAfter(deadline: delayTime) { [weak self] in
-            self?.presentingController.dismiss(animated: true, completion: then)
+            // KHANDAQ (W6): a minimised call has no screen up: nothing else of the app is dismissed for it.
+            if let presenting = activeCall.navigation.presentingViewController {
+                presenting.dismiss(animated: true, completion: then)
+            }
+            else {
+                then?()
+            }
             self?.activeCall = nil
             // The end tone took the session up again after the call let it go, or the ring or the ringback held
             // it: other audio goes on now.
@@ -456,6 +476,20 @@ extension CallCoordinator {
 
         activeCall = ActiveCall(call: call, navigation: navigation)
         activeCall!.ourCallKit = ourCallKit
+        // KHANDAQ (redesign v2, C07; W6): minimised, the screen goes from over the app and comes back over whatever
+        // the app shows then.
+        activeCall!.minimiser = AirCallMinimiser(hideScreen: { [weak navigation] in
+            navigation?.presentingViewController?.dismiss(animated: true)
+        }, showScreen: { [weak self, weak navigation] in
+            guard let self = self, let navigation = navigation, navigation.presentingViewController == nil,
+                  var top = self.presentingController else {
+                return
+            }
+            while let shown = top.presentedViewController {
+                top = shown
+            }
+            top.present(navigation, animated: true)
+        })
 
         let predicate = NSPredicate(format: "uniqueIdentifier == %@", call.uniqueIdentifier)
         let results = submanagerObjects.calls(predicate: predicate)

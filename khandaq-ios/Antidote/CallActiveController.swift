@@ -12,6 +12,8 @@ protocol CallActiveControllerDelegate: class {
     func callActiveController(_ controller: CallActiveController, outgoingVideo: Bool)
     func callActiveControllerDecline(_ controller: CallActiveController)
     func callActiveControllerSwitchCamera(_ controller: CallActiveController)
+    /// KHANDAQ (redesign v2, C07; W6): the minimise of the top bar: the call goes on in picture in picture.
+    func callActiveControllerMinimise(_ controller: CallActiveController)
 }
 
 private struct Constants {
@@ -81,6 +83,11 @@ class CallActiveController: CallBaseController {
     // KHANDAQ (CALL-04): the system's picture in picture of this call (AirCallPicture, iOS 15 and later, where the
     // device has it).
     fileprivate var picture: AnyObject?
+
+    /// KHANDAQ (redesign v2, C07; W6, parity with Android): the kit's minimise at the start of the top bar: the call goes
+    /// on in picture in picture and the app shows under it (CallCoordinator). No button where picture in picture would
+    /// not show the call (a call without video, the setting off, a device without it).
+    fileprivate var minimiseButton: UIButton!
 
     // KHANDAQ (#121): local smooth call-duration timer (see the .active state case).
     fileprivate var callDurationTimer: Timer?
@@ -385,10 +392,13 @@ extension CallActiveController {
 
     @objc func updatePicture() {
         guard #available(iOS 15.0, *), let callPicture = picture as? AirCallPicture else {
+            minimiseButton?.isHidden = true
             return
         }
         callPicture.content.show(person: person, name: callerName, calling: pictureCall == .ours)
         callPicture.scene = pictureScene
+        // The minimise only where picture in picture would show the call.
+        minimiseButton?.isHidden = !callPicture.shownWhenLeaving
     }
 
     /// While picture in picture shows the call, a feed that comes or goes is its: true then.
@@ -622,6 +632,22 @@ private extension CallActiveController {
         switchCameraButton.isHidden = true
         AirLargeContent.show(on: switchCameraButton, title: title, image: glyph)
         topBar.endControl = switchCameraButton
+
+        let minimiseTitle = String(localized: "air_call_minimize")
+        let minimiseGlyph = AirIcon.image("chevron-down", side: KQSize.iconBar)
+        minimiseButton = UIButton(type: .custom)
+        minimiseButton.tintColor = KQColor.callInk2
+        minimiseButton.setImage(minimiseGlyph, for: UIControlState())
+        minimiseButton.accessibilityLabel = minimiseTitle
+        minimiseButton.accessibilityIdentifier = "air.call.minimize"
+        minimiseButton.addTarget(self, action: #selector(CallActiveController.minimiseButtonPressed), for: .touchUpInside)
+        minimiseButton.isHidden = true
+        AirLargeContent.show(on: minimiseButton, title: minimiseTitle, image: minimiseGlyph)
+        topBar.startControl = minimiseButton
+    }
+
+    @objc func minimiseButtonPressed() {
+        delegate?.callActiveControllerMinimise(self)
     }
 
     /// The slot that is the box right now, if any.

@@ -150,9 +150,12 @@ public class ChatCaptionHelper
         }
         // KHANDAQ (task 24, docs/LARGE-FILES.md section 11.1): a photo or a video of theirs before its bytes stands in
         // the box of its kind, by its name, and its caption under it, as under a picture.
+        // KHANDAQ (ANR, 17.12.2026): whole by its facts on the main thread (FileRowFacts.complete): every bind of a
+        // file row and of the text after it asked FileDB and the store here (the walk caught the main thread in its
+        // stat in a frame of 618 ms, opening a chat of 55 files).
         if ((m.direction == 0)
             && (!shows_media_inline(m.direction, m.state, m.filedb_id, m.filetransfer_id)
-                || !HelperFiletransfer.is_message_file_complete(m)))
+                || !FileRowFacts.complete(m)))
         {
             return AirFileEntry.beforeBytes(AirFileEntry.directFileName(m)) != null;
         }

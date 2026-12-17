@@ -932,6 +932,9 @@ public class MessageListFragment extends Fragment
                         on_log_loaded();
                     }
                 });
+                // KHANDAQ (ANR, 16.12.2026): what the rows of its newest files draw is read here (FileRowFacts),
+                // after the log is handed over: a row bound before a read draws from its message and asks one.
+                FileRowFacts.keep(ml);
             }
         });
     }

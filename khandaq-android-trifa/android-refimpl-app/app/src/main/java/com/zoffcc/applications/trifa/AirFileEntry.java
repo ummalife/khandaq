@@ -32,7 +32,6 @@ import androidx.annotation.Nullable;
 import androidx.core.widget.ImageViewCompat;
 
 import com.luseen.autolinklibrary.EmojiTextViewLinks;
-import com.zoffcc.applications.sorm.FileDB;
 import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
@@ -50,7 +49,6 @@ import java.util.concurrent.Executors;
 
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
-import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 
 /**
  * KHANDAQ (redesign, stage 3b; #102, 01.12.2026): a file, a photo, a video or a voice note as a bubble of the
@@ -242,7 +240,9 @@ final class AirFileEntry
         e.searchName = HelperFiletransfer.outgoingFileName(m);
         e.fileName = directFileName(m);
         e.path = m.filename_fullpath;
-        e.state = directState(m, outgoing, HelperFiletransfer.is_message_file_complete(m));
+        // KHANDAQ (ANR, 16.12.2026): whole or not, its stored size and its transfer: the facts read off the main
+        // thread (FileRowFacts), as below in storedSize and transferOf.
+        e.state = directState(m, outgoing, FileRowFacts.of(m).complete);
         // KHANDAQ (0.2.56): from Send on, while the copy is made; the row's flag also outlives the copy's process.
         final OutgoingFilePreparation.Job copy = outgoing ? OutgoingFilePreparation.ACTIVE.get(m.id) : null;
         if (outgoing && ((copy != null) || m.ft_outgoing_preparing))
@@ -867,8 +867,7 @@ final class AirFileEntry
         }
         try
         {
-            final FileDB file = orma.selectFromFileDB().idEq(m.filedb_id).get(0);
-            return file == null ? 0L : Math.max(0L, file.filesize);
+            return FileRowFacts.of(m).storedSize;
         }
         catch (Exception e)
         {
@@ -884,7 +883,7 @@ final class AirFileEntry
         }
         try
         {
-            return orma.selectFromFiletransfer().idEq(m.filetransfer_id).get(0);
+            return FileRowFacts.of(m).transfer;
         }
         catch (Exception e)
         {

@@ -208,12 +208,16 @@ public class MessageListHolder_file_incoming_state_pause_not_yet_accepted extend
         HelperGeneric.set_avatar_img_height_in_chat(img_avatar);
 
         // KHANDAQ (redesign, stage 3b): the entry's Accept and Decline do what the old buttons did.
+        // KHANDAQ (ANR, 16.12.2026): drawn from a guess, Accept waits for the facts (FileRowFacts.whenKnown).
+        final FileRowFacts.Facts drawn = FileRowFacts.drawnFrom(message);
         AirFileEntry.setAcceptActions(itemView, new AirFileEntry.AcceptActions()
         {
             @Override
             public void accept()
             {
-                accept_incoming_filetransfer(message);
+                FileRowFacts.whenKnown(message, drawn, () -> {
+                    accept_incoming_filetransfer(message);
+                });
             }
 
             @Override

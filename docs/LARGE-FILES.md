@@ -272,7 +272,7 @@ Vectors: `longSendAsk` (the threshold and both paces are in `constants`: `longSe
   written every 16 chunks and on pause.
 - Both survive a restart on all three clients.
 - At start, parts without a row, and parts older than 7 days, are deleted.
-- iOS keeps parts and received files out of the iCloud backup (`isExcludedFromBackup`).
+- iOS keeps parts out of the iCloud backup (`isExcludedFromBackup`); a received file is in it like any other.
 
 **Copies.**
 - An outgoing copy is moved onto its place only when it is complete.

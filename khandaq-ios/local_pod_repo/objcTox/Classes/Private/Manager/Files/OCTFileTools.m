@@ -140,6 +140,11 @@
     return [[NSFileManager defaultManager] fileExistsAtPath:filePath];
 }
 
++ (BOOL)setExcludedFromBackup:(BOOL)excluded atPath:(nonnull NSString *)path
+{
+    return [[NSURL fileURLWithPath:path] setResourceValue:@(excluded) forKey:NSURLIsExcludedFromBackupKey error:nil];
+}
+
 + (void)getBaseString:(NSString **)baseString andSuffix:(NSInteger *)suffix fromString:(NSString *)original
 {
     NSString *tempBase = original;

@@ -250,6 +250,14 @@ static int64_t OCTFilesNowMs(void)
                [fileManager contentsOfDirectoryAtPath:downloads error:nil]);
     [fileManager removeItemAtPath:downloads error:nil];
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the parts a person's and a group's files left go out of the
+    // iCloud backup, as a part does from its start now; a walk of the disk, off the main thread.
+    NSString *received = [self downloadsDirectory];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSUInteger marked = [OCTFilePathOutput keepPartialFilesOutOfBackupUnderDirectory:received];
+        OCTLogInfo(@"parts taken out of the backup: %lu", (unsigned long)marked);
+    });
+
     [self scheduleFilesCleanup];
 }
 

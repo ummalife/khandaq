@@ -357,7 +357,9 @@ enum AirLanguageSheet {
         guard code == nil ? !AppLanguage.followsSystem : (AppLanguage.followsSystem || code != AppLanguage.current) else {
             return
         }
-        let before = AppLanguage.current
+        // What the words speak before and after (AppLanguage.applied): a language passed at launch holds `current`
+        // whatever is picked, and the interface stayed in the old language's layout under the new words.
+        let before = AppLanguage.applied ?? AppLanguage.current
         if let code = code {
             AppLanguage.set(code)
         }
@@ -365,7 +367,7 @@ enum AirLanguageSheet {
             AppLanguage.followSystem()
         }
         chosen()
-        if AppLanguage.current != before {
+        if (AppLanguage.applied ?? AppLanguage.current) != before {
             rebuildInterface(window: window)
         }
     }

@@ -2818,8 +2818,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("s-language")
         back.tap()
 
-        // 4. Notifications: whether the text shows, and what that means.
-        openSection("settings.notifications", expecting: app.switches["settings.preview"])
+        // 4. Notifications: Notify about new messages (the system's), what a notification shows, and what that means.
+        openSection("settings.notifications", expecting: app.buttons["settings.notify"])
         auditShot("s-notifications")
         back.tap()
 
@@ -4457,7 +4457,10 @@ private extension SwipeAndLanguageUITests {
     private static var ownProfilesMade = 0
     private static var nextOwnProfileName: String {
         ownProfilesMade += 1
-        return ownProfilesMade == 1 ? "DsgIosBaseUi" : "DsgIosBaseUi\(ownProfilesMade)"
+        // The window that runs the walk names its profiles (KHANDAQ_UITEST_PROFILE), so it removes only its own.
+        let base = ProcessInfo.processInfo.environment["KHANDAQ_UITEST_PROFILE"].flatMap { $0.isEmpty ? nil : $0 }
+            ?? "DsgIosBaseUi"
+        return ownProfilesMade == 1 ? base : base + String(ownProfilesMade)
     }
 
     /// Whether sign-in, with the profiles of this device listed, is on screen.

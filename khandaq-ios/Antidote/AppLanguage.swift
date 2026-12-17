@@ -157,7 +157,13 @@ import UIKit
         apply(current)
     }
 
+    /// KHANDAQ (redesign v2, 17.12.2026): the language the app's words were last given (apply): `current` as a rule. A
+    /// language passed at launch (-khandaq_app_language, the UI walks) keeps `current` on it for the whole run, while
+    /// a pick in Settings still gives the words its own; a pick is told by what the words speak, not by `current`.
+    private(set) static var applied: String?
+
     private static func apply(_ code: String) {
+        applied = code
         let path = Bundle.main.path(forResource: code, ofType: "lproj")
             ?? Bundle.main.path(forResource: "en", ofType: "lproj")
         Bundle.setLanguageBundle(path.flatMap(Bundle.init(path:)))

@@ -455,7 +455,8 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let controller = AirNotificationsController()
         // The system state is pinned: the simulator's own would make the picture depend on it.
         controller.readSystemState = { $0(SystemNotificationState(authorization: .authorized, sound: .enabled)) }
-        host(controller, size: CGSize(width: 390, height: 560), style: .light)
+        // KHANDAQ (redesign v2, C11 `notify`): the whole page, down to Groups.
+        host(controller, size: CGSize(width: 390, height: 1040), style: .light)
         FBSnapshotVerifyView(controller.view)
     }
 

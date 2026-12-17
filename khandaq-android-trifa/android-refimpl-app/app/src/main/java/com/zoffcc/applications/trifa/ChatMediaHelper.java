@@ -4,21 +4,27 @@ import org.khandaq.messenger.R;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
 
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.drawable.DrawableCompat;
+
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
 import com.bumptech.glide.request.RequestOptions;
-import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
 
@@ -763,10 +769,7 @@ public final class ChatMediaHelper
             onLength.onLength(-1);
         }
 
-        final android.graphics.drawable.Drawable playOverlay = new IconicsDrawable(context).
-                icon(GoogleMaterial.Icon.gmd_play_circle_filled).
-                backgroundColor(android.graphics.Color.TRANSPARENT).
-                color(android.graphics.Color.parseColor("#CCFFFFFF")).sizeDp(48);
+        final android.graphics.drawable.Drawable playOverlay = glyphOnMediaPlate(context, R.drawable.kq_ic_play_filled);
 
         new Thread()
         {
@@ -922,6 +925,33 @@ public final class ChatMediaHelper
         {
             return frame;
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C05): a glyph of the kit in fixed-white on a round plate of media-shade, the plate as large
+     * as a control (kq_size_control) and the glyph as an icon (kq_size_icon), as the play mark of an album's video
+     * stands on its plate: the play mark over a video's frame in a bubble, Cancel and Retry of a transfer.
+     */
+    static Drawable glyphOnMediaPlate(final Context context, final int glyph)
+    {
+        final Resources res = context.getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_control);
+        final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+        final GradientDrawable plate = new GradientDrawable();
+        plate.setShape(GradientDrawable.OVAL);
+        plate.setColor(AirUi.color(context, R.color.kq_media_shade));
+        plate.setSize(side, side);
+        final Drawable source = AppCompatResources.getDrawable(context, glyph);
+        if (source == null)
+        {
+            return plate;
+        }
+        final Drawable mark = DrawableCompat.wrap(source.mutate());
+        DrawableCompat.setTint(mark, AirUi.color(context, R.color.kq_fixed_white));
+        final LayerDrawable layers = new LayerDrawable(new Drawable[]{plate, mark});
+        layers.setLayerSize(1, icon, icon);
+        layers.setLayerGravity(1, Gravity.CENTER);
+        return layers;
     }
 
     /**

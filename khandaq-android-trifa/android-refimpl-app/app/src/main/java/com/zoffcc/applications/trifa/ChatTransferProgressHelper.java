@@ -10,8 +10,6 @@ import android.widget.ImageButton;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
-import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.GroupMessage;
 import com.zoffcc.applications.sorm.Message;
@@ -551,10 +549,7 @@ final class ChatTransferProgressHelper
                     {
                         okBtn.setVisibility(View.GONE);
                     }
-                    final Drawable cancelIcon = new IconicsDrawable(context).
-                            icon(GoogleMaterial.Icon.gmd_close).
-                            backgroundColor(android.graphics.Color.TRANSPARENT).
-                            color(android.graphics.Color.parseColor("#CCFFFFFF")).sizeDp(28);
+                    final Drawable cancelIcon = ChatMediaHelper.glyphOnMediaPlate(context, R.drawable.kq_ic_x);
                     cancelBtn.setImageDrawable(cancelIcon);
                     cancelBtn.setOnClickListener(v -> {
                         if (callbacks != null)
@@ -571,10 +566,7 @@ final class ChatTransferProgressHelper
                 if (okBtn != null)
                 {
                     okBtn.setVisibility(View.VISIBLE);
-                    final android.graphics.drawable.Drawable retryIcon = new IconicsDrawable(context).
-                            icon(GoogleMaterial.Icon.gmd_refresh).
-                            backgroundColor(android.graphics.Color.TRANSPARENT).
-                            color(android.graphics.Color.parseColor("#CCFFFFFF")).sizeDp(28);
+                    final Drawable retryIcon = ChatMediaHelper.glyphOnMediaPlate(context, R.drawable.kq_ic_rotate_ccw);
                     okBtn.setImageDrawable(retryIcon);
                     okBtn.setOnClickListener(v -> {
                         if (callbacks != null)
@@ -600,10 +592,7 @@ final class ChatTransferProgressHelper
                     {
                         okBtn.setVisibility(View.GONE);
                     }
-                    final Drawable pendingCancelIcon = new IconicsDrawable(context).
-                            icon(GoogleMaterial.Icon.gmd_close).
-                            backgroundColor(android.graphics.Color.TRANSPARENT).
-                            color(android.graphics.Color.parseColor("#CCFFFFFF")).sizeDp(28);
+                    final Drawable pendingCancelIcon = ChatMediaHelper.glyphOnMediaPlate(context, R.drawable.kq_ic_x);
                     cancelBtn.setImageDrawable(pendingCancelIcon);
                     cancelBtn.setOnClickListener(v -> {
                         if (callbacks != null)

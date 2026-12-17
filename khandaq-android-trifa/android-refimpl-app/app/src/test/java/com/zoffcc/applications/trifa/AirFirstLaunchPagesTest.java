@@ -146,8 +146,17 @@ public class AirFirstLaunchPagesTest
         final String poll = page.substring(page.indexOf("private final Runnable namePoll"),
                                            page.indexOf("static boolean openIfPending(")).replaceAll("\\s+", "");
         assertTrue(poll.contains("if(hasName()){showName();if(shownId!=null){drawQr(shownId);}}"
-                                 + "else{main.postDelayed(this,POLL_MS);}"));
-        assertTrue(page.contains("main.postDelayed(namePoll, POLL_MS);"));
+                                 + "elseif(--namePollsLeft>0){main.postDelayed(this,POLL_MS);}"));
+        // At most 10 seconds each time the page is shown, and never while it is stopped.
+        assertTrue(page.contains("private static final int NAME_POLLS = 40;"));
+        assertTrue(page.contains("private static final long POLL_MS = 250;"));
+        final String flat = page.replaceAll("\\s+", "");
+        assertTrue(flat.contains("privatevoidaskForName(){main.removeCallbacks(namePoll);"
+                                 + "if(shownId!=null&&!hasName()){namePollsLeft=NAME_POLLS;"
+                                 + "main.postDelayed(namePoll,POLL_MS);}}"));
+        assertTrue(flat.contains("protectedvoidonStart(){super.onStart();askForName();}"));
+        assertTrue(flat.contains("protectedvoidonStop(){main.removeCallbacks(namePoll);super.onStop();}"));
+        assertTrue(flat.contains("main.removeCallbacksAndMessages(null);"));
         assertTrue("both wait for the ID", page.contains("share.setEnabled(true);\n        copy.setEnabled(true);"));
         assertTrue(page.contains("new AirStepKit.MainBar(this, getString(R.string.air_first_add_person),"
                                  + " R.drawable.kq_ic_user_round_plus,"));

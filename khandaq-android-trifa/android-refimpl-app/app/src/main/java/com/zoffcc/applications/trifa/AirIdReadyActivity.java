@@ -84,10 +84,15 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         }
     };
 
+    /** How long the page asks for the name at most each time it is shown: 40 times 250 ms, 10 seconds. */
+    private static final int NAME_POLLS = 40;
+    /** The times the page may still ask for the name; while stopped it does not ask. */
+    private int namePollsLeft = 0;
+
     /**
      * The name comes to Tox with the new profile, at times a moment after its ID: until then the page asks again,
-     * and the code takes the name once it is there, as the You screen's does (W1: the name under the code was
-     * missing).
+     * for 10 seconds at most while it is shown, and the code takes the name once it is there, as the You screen's
+     * does (W1: the name under the code was missing). Without a name the page stays as it was: the code and the ID.
      */
     private final Runnable namePoll = new Runnable()
     {
@@ -106,12 +111,23 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
                     drawQr(shownId);
                 }
             }
-            else
+            else if (--namePollsLeft > 0)
             {
                 main.postDelayed(this, POLL_MS);
             }
         }
     };
+
+    /** Asks for the name again, from a full allowance, when the ID is shown and the name is not. */
+    private void askForName()
+    {
+        main.removeCallbacks(namePoll);
+        if (shownId != null && !hasName())
+        {
+            namePollsLeft = NAME_POLLS;
+            main.postDelayed(namePoll, POLL_MS);
+        }
+    }
 
     /**
      * Opens the page once after a new profile was made on first launch (AirFirstLaunchActivity). True when
@@ -238,6 +254,20 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     }
 
     @Override
+    protected void onStart()
+    {
+        super.onStart();
+        askForName();
+    }
+
+    @Override
+    protected void onStop()
+    {
+        main.removeCallbacks(namePoll);
+        super.onStop();
+    }
+
+    @Override
     protected void onPause()
     {
         super.onPause();
@@ -288,11 +318,7 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         share.setEnabled(true);
         copy.setEnabled(true);
         showName();
-        if (!hasName())
-        {
-            main.removeCallbacks(namePoll);
-            main.postDelayed(namePoll, POLL_MS);
-        }
+        askForName();
         AirStepKit.assemble(groups, animate);
     }
 

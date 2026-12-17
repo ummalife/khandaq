@@ -1,7 +1,6 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -11,7 +10,6 @@ import android.text.Layout;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
-import android.text.style.BackgroundColorSpan;
 import android.text.style.CharacterStyle;
 import android.text.style.UpdateAppearance;
 import android.view.MotionEvent;
@@ -127,8 +125,9 @@ final class AirSystemLine
      * The line as the text shows it: each name that opens a member in their tone and a step bolder; every other name
      * plain words. {@code query}, the chat's search, is marked as in any other entry.
      */
-    static SpannableString spans(final GroupSystemLine.Rendered line, final List<GroupSystemLine.Name> tappable,
-                                 final Style style, @Nullable final String query)
+    static SpannableString spans(final Context context, final GroupSystemLine.Rendered line,
+                                 final List<GroupSystemLine.Name> tappable, final Style style,
+                                 @Nullable final String query)
     {
         final SpannableString text = new SpannableString(line.text);
         for (final GroupSystemLine.Name name : tappable)
@@ -141,7 +140,7 @@ final class AirSystemLine
                 text.setSpan(new AirAdapter.FaceSpan(face), name.start, name.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
-        markQuery(text, query);
+        markQuery(context, text, query);
         return text;
     }
 
@@ -158,7 +157,7 @@ final class AirSystemLine
         // Never a link: the movement method an entry's text had with its links goes (it also makes the text
         // focusable and clickable again, so that is set after it).
         text.setMovementMethod(null);
-        text.setText(spans(shown, names, style, query), TextView.BufferType.SPANNABLE);
+        text.setText(spans(text.getContext(), shown, names, style, query), TextView.BufferType.SPANNABLE);
         // As the text of any entry (GroupMentionHelper.bindMessageText): the touch is the text's, and the holder
         // hands a long press on it to the entry.
         text.setOnClickListener(null);
@@ -207,8 +206,11 @@ final class AirSystemLine
         return tag instanceof NameButtons ? (NameButtons) tag : null;
     }
 
-    /** The chat's search in the line, as EmojiTextViewLinks marks it in the other entries; in a forwarded line too. */
-    static void markQuery(final SpannableString text, @Nullable final String query)
+    /**
+     * The chat's search in the line, in the kit's mark as EmojiTextViewLinks marks it in the other entries
+     * (ChatSearchMarks.mark, W9); in a forwarded line too.
+     */
+    static void markQuery(final Context context, final SpannableString text, @Nullable final String query)
     {
         if (query == null || query.isEmpty())
         {
@@ -224,8 +226,7 @@ final class AirSystemLine
         int at = haystack.indexOf(needle);
         while (at >= 0)
         {
-            text.setSpan(new BackgroundColorSpan(Color.YELLOW), at, at + needle.length(),
-                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ChatSearchMarks.mark(context, text, at, at + needle.length());
             at = haystack.indexOf(needle, at + needle.length());
         }
     }

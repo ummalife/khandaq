@@ -737,7 +737,7 @@ final class AirTranscript
         }
         final Context context = views.forward.getContext();
         final SpannableString line = new SpannableString(forwardLine(context, forward, authorLabel));
-        AirSystemLine.markQuery(line, search);
+        AirSystemLine.markQuery(context, line, search);
         views.forward.setText(line);
         views.forward.setTextColor(AirUi.color(context, fill.meta));
     }

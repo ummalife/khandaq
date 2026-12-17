@@ -1214,8 +1214,9 @@ final class AirFileEntry
             // KHANDAQ (MSG-13, docs/CHAT-SEARCH.md section 3): the name a search found the file by shows its places; a
             // word that stands for it (Photo, Voice message) is not what it was found by.
             final boolean named = (e.searchName != null) && e.searchName.equals(String.valueOf(e.name));
-            v.name.setText(named ? ChatSearchMarks.marked(e.name, e.group ? GroupMessageListFragment.group_search_messages_text
-                                                                          : MessageListFragment.search_messages_text)
+            v.name.setText(named ? ChatSearchMarks.marked(context, e.name,
+                                                          e.group ? GroupMessageListFragment.group_search_messages_text
+                                                                  : MessageListFragment.search_messages_text)
                                  : e.name);
             v.name.setTextColor(ink);
         }

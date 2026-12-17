@@ -272,6 +272,8 @@ public class AirSystemLineTest
     @Test
     public void the_chats_search_is_marked_in_the_line()
     {
+        // The mark's colours are tokens (ChatSearchMarks.mark, W9): read through the tokens' context.
+        context = BubbleTokens.context(context, 1f);
         final GroupSystemLine.Rendered line = joined(AMINA, "Amina");
         final TextView text = bound(line, SELF, "JOINED");
         final Spanned shown = (Spanned) text.getText();

@@ -703,6 +703,32 @@ inline = body(java_code("ChatCaptionHelper.java"), r"static boolean file_shows_i
 if "is_message_file_complete(" in inline or "FileRowFacts.complete(m)" not in inline:
     failures.append("ChatCaptionHelper.java: the caption rule asks whether a file is whole on the main thread again, "
                     "not FileRowFacts.complete - re-aim check 18")
+# 17.12.2026 (the second walk): Cancel of a file of theirs removed its temp bytes in the store on the main thread
+# (323 ms for the part of 419 MB); IncomingTempDeletes removes them on its own thread, and Download again and Accept
+# wait for that removal, not on the main thread. A quote of a circle asked FileDB and the store at every bind, and the
+# long press of our file asked them for a fact its mark never uses.
+helper = java_code("HelperFiletransfer.java")
+cancel = body(helper, r"static void cancel_incoming_filetransfer\(")
+if "delete_filetransfer_tmpfile(" in cancel or "IncomingTempDeletes.remove(message.filetransfer_id);" not in cancel:
+    failures.append("HelperFiletransfer.java: Cancel of a file of theirs removes its temp bytes on the main thread "
+                    "again, not IncomingTempDeletes.remove - re-aim check 18")
+for method in ("retry_incoming_filetransfer", "accept_incoming_filetransfer_by_person"):
+    waits = f"IncomingTempDeletes.after(message.filetransfer_id, () -> {method}(message))"
+    if waits not in body(helper, rf"static synchronized void {method}\("):
+        failures.append(f"HelperFiletransfer.java: {method} no longer waits for the removal of the bytes a cancel "
+                        "left (IncomingTempDeletes.after): the new file could hold the old part - re-aim check 18")
+deletes = java_code("IncomingTempDeletes.java")
+if "REMOVER.execute(" not in body(deletes, r"static void remove\(") \
+        or "Looper.myLooper() != Looper.getMainLooper()" not in body(deletes, r"static void remove\("):
+    failures.append("IncomingTempDeletes.java: a cancel on the main thread no longer leaves the removal to REMOVER "
+                    "- re-aim check 18")
+quote_here = body(java_code("CircleQuote.java"), r"private static boolean here\(")
+if "is_message_file_complete(" in quote_here or "FileRowFacts.complete(m)" not in quote_here:
+    failures.append("CircleQuote.java: here asks FileDB and the store on the main thread again, not "
+                    "FileRowFacts.complete - re-aim check 18")
+if "is_message_file_complete(" in body(entry, r"static AirConversationModel\.EntryStatus outgoingDirectStatus\("):
+    failures.append("AirFileEntry.java: outgoingDirectStatus reads whether our file is whole on the main thread, a "
+                    "fact its mark never uses - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")

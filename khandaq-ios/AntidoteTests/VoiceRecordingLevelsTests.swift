@@ -79,6 +79,44 @@ class VoiceRecordingLevelsTests: XCTestCase {
         XCTAssertEqual(ring.capacity, 2)
     }
 
+    /// The bars stand 2 wide and 2 apart from the end edge, the newest last, each as tall as its level and centred, a
+    /// flat one as tall as it is wide; from the left edge in a language written from the right.
+    func testTheBarsStandFromTheEndEdge() {
+        let size = CGSize(width: 30, height: 20)
+        let bars = VoiceRecordingLevels.bars([0, 0.5, 1], in: size, rightToLeft: false)
+        XCTAssertEqual(bars, [CGRect(x: 20, y: 9, width: 2, height: 2),
+                              CGRect(x: 24, y: 5, width: 2, height: 10),
+                              CGRect(x: 28, y: 0, width: 2, height: 20)])
+        let mirrored = VoiceRecordingLevels.bars([0, 0.5, 1], in: size, rightToLeft: true)
+        XCTAssertEqual(mirrored.map { $0.minX }, [8, 4, 0])
+        XCTAssertEqual(mirrored.map { $0.height }, [2, 10, 20])
+    }
+
+    /// The wave takes as many bars as its width holds, keeps the newest as it narrows, says when it has no room for its
+    /// fewest bars (the still dot stays then), adds nothing for a level that does not come, and is no VoiceOver element.
+    func testTheWaveKeepsTheBarsItsWidthHolds() {
+        let wave = VoiceRecordingWaveView(frame: CGRect(x: 0, y: 0, width: 62, height: 24))
+        wave.layoutIfNeeded()
+        XCTAssertEqual(wave.ring.capacity, 16)
+        XCTAssertTrue(wave.hasRoom)
+        XCTAssertFalse(wave.isAccessibilityElement)
+        for step in 0..<20 {
+            wave.add(Float(step) / 20)
+        }
+        wave.add(nil)
+        XCTAssertEqual(wave.ring.levels.count, 16)
+        XCTAssertEqual(wave.ring.levels.last ?? 0, 0.95, accuracy: 0.001)
+        XCTAssertEqual(wave.barFrames.last?.maxX, 62)
+
+        wave.frame.size.width = 26
+        wave.layoutIfNeeded()
+        XCTAssertEqual(wave.ring.capacity, 7)
+        XCTAssertFalse(wave.hasRoom, "fewer than 8 bars draw a wave")
+        XCTAssertEqual(wave.ring.levels.last ?? 0, 0.95, accuracy: 0.001)
+        wave.clear()
+        XCTAssertTrue(wave.ring.levels.isEmpty)
+    }
+
     func testARecorderThatDoesNotRecordGivesNoLevel() {
         // No recording started: the wave stands still rather than drawing a flat bar.
         XCTAssertNil(GroupVoiceMessageRecorder().currentLevel())

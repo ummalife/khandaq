@@ -4,6 +4,7 @@
 
 import CoreGraphics
 import Foundation
+import UIKit
 
 /// KHANDAQ (redesign v2, C04; the owner, 16.12.2026): the live wave of a voice recording, drawn from the recorder's own
 /// levels (AVAudioRecorder metering in GroupVoiceMessageRecorder.currentLevel: no new permission, no second stream),
@@ -68,5 +69,105 @@ enum VoiceRecordingLevels {
                 levels.removeFirst(levels.count - capacity)
             }
         }
+    }
+}
+
+extension VoiceRecordingLevels {
+    /// Where fewer bars than this fit, the bar of the recording keeps its still dot instead of the wave (Android's rule).
+    static let fewestBars = 8
+
+    /// The frames of the bars of `levels` (the oldest first) in a wave of `size`: 2 wide and 2 apart, the newest at the
+    /// end edge (the left one in a language written from the right), each as tall as its level and centred, a flat bar
+    /// as tall as it is wide.
+    static func bars(_ levels: [Float], in size: CGSize, rightToLeft: Bool) -> [CGRect] {
+        let step = barWidth + barGap
+        let count = levels.count
+        return levels.enumerated().map { index, level in
+            let fromEnd = CGFloat(count - 1 - index) * step
+            let x = rightToLeft ? fromEnd : size.width - barWidth - fromEnd
+            let shown = level.isNaN ? 0 : min(1, max(0, level))
+            let height = max(barWidth, (size.height * CGFloat(shown)).rounded())
+            return CGRect(x: x, y: ((size.height - height) / 2).rounded(), width: barWidth, height: height)
+        }
+    }
+}
+
+/// KHANDAQ (redesign v2, C04; the owner, 16.12.2026): the live wave of a recording, as Android's VoiceRecordingWaveView.
+/// The bars of the last levels (VoiceRecordingLevels.bars) in the action colour; a new level draws it once, nothing is
+/// eased and nothing runs between two levels, so the wave stands still while the recording is paused. It is no
+/// accessibility element: the timer is what VoiceOver hears of the recording.
+final class VoiceRecordingWaveView: UIView {
+    private(set) var ring = VoiceRecordingLevels.Ring(capacity: 0)
+
+    /// The colour of the bars.
+    var barColor = KQColor.accent {
+        didSet {
+            setNeedsDisplay()
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isOpaque = false
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        contentMode = .redraw
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Whether the wave has the room for its fewest bars; the bar of the recording shows its still dot when it has not.
+    var hasRoom: Bool {
+        return ring.capacity >= VoiceRecordingLevels.fewestBars
+    }
+
+    /// A level of the recorder came (GroupVoiceMessageRecorder.currentLevel): one bar more at the end edge. Nil, while
+    /// paused or stopped, adds nothing.
+    func add(_ level: Float?) {
+        guard let level = level else {
+            return
+        }
+        ring.append(level)
+        setNeedsDisplay()
+    }
+
+    /// A new recording starts flat.
+    func clear() {
+        ring.clear()
+        setNeedsDisplay()
+    }
+
+    /// The frames the bars are drawn in now.
+    var barFrames: [CGRect] {
+        return VoiceRecordingLevels.bars(ring.levels, in: bounds.size,
+                                         rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let capacity = VoiceRecordingLevels.capacity(width: bounds.width)
+        if capacity != ring.capacity {
+            ring.resize(to: capacity)
+            setNeedsDisplay()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsDisplay()
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else {
+            return
+        }
+        context.setFillColor(barColor.resolvedColor(with: traitCollection).cgColor)
+        for frame in barFrames {
+            context.addPath(UIBezierPath(roundedRect: frame, cornerRadius: VoiceRecordingLevels.barWidth / 2).cgPath)
+        }
+        context.fillPath()
     }
 }

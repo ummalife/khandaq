@@ -72,7 +72,6 @@ import static com.zoffcc.applications.trifa.GroupMessageListActivity.NGC_VIDEO_I
 import static com.zoffcc.applications.trifa.GroupMessageListActivity.NGC_VIDEO_ICON_STATE_INCOMING;
 import static com.zoffcc.applications.trifa.GroupMessageListActivity.lookup_ngc_incoming_video_peer_list;
 import static com.zoffcc.applications.trifa.GroupMessageListActivity.ml_video_icon;
-import static com.zoffcc.applications.trifa.GroupMessageListActivity.ngc_camera_info_text;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.get_incoming_filetransfer_local_filename;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.save_group_incoming_file;
 import static com.zoffcc.applications.trifa.HelperGeneric.bytebuffer_to_hexstring;
@@ -15467,29 +15466,6 @@ public class HelperGroup
             catch (Exception e)
             {
                 e.printStackTrace();
-            }
-        };
-        if (main_handler_s != null)
-        {
-            main_handler_s.post(myRunnable);
-        }
-    }
-
-    static void ngc_set_video_info_text(final String text)
-    {
-        final Runnable myRunnable = new Runnable()
-        {
-            @Override
-            public void run()
-            {
-                try
-                {
-                    ngc_camera_info_text.setText(text);
-                }
-                catch (Exception e)
-                {
-                    e.printStackTrace();
-                }
             }
         };
         if (main_handler_s != null)

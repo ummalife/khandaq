@@ -31,7 +31,6 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.ImageFormat;
 import android.graphics.drawable.Drawable;
 import android.hardware.camera2.CameraAccessException;
@@ -107,7 +106,6 @@ import java.util.concurrent.TimeUnit;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
-import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
@@ -139,7 +137,6 @@ import static com.zoffcc.applications.trifa.HelperGroup.insert_into_group_messag
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_get_index_video_incoming_peer_list;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_purge_video_incoming_peer_list;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_set_video_call_icon;
-import static com.zoffcc.applications.trifa.HelperGroup.ngc_set_video_info_text;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_update_video_incoming_peer_list;
 import static com.zoffcc.applications.trifa.HelperGroup.ngc_update_video_incoming_peer_list_ts;
 import static com.zoffcc.applications.trifa.HelperGroup.send_group_file;
@@ -261,6 +258,10 @@ public class GroupMessageListActivity extends KqActivity
     ImageButton ngc_mute_button = null;
     ImageButton ngc_video_off_button = null;
     static TextView ngc_camera_info_text = null;
+    /** KHANDAQ (redesign v2, C07): Leave, and the faces of the two tiles (AirGroupVideoPanel). */
+    ImageButton ngc_leave_button = null;
+    AirTileView ngc_video_their_face = null;
+    AirTileView ngc_video_own_face = null;
     static final int NGC_FRONT_CAMERA_USED = 1;
     static final int NGC_BACK_CAMERA_USED = 2;
     static int ngc_active_camera_type = NGC_BACK_CAMERA_USED;
@@ -699,6 +700,9 @@ public class GroupMessageListActivity extends KqActivity
         ngc_mute_button = (ImageButton) findViewById(R.id.ngc_mute_button);
         ngc_video_off_button = (ImageButton) findViewById(R.id.ngc_video_off_button);
         ngc_camera_info_text = findViewById(R.id.ngc_camera_info_text);
+        ngc_leave_button = findViewById(R.id.ngc_leave_button);
+        ngc_video_their_face = findViewById(R.id.ngc_video_their_face);
+        ngc_video_own_face = findViewById(R.id.ngc_video_own_face);
         ml_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
         ngc_audio_bar_in_v = (BarLevelDrawable) findViewById(R.id.ngc_audio_bar_in_v);
@@ -752,414 +756,39 @@ public class GroupMessageListActivity extends KqActivity
         }
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        final Drawable d9 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_rotate_right).backgroundColor(
-                Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-        ngc_camera_next_button.setImageDrawable(d9);
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+        // KHANDAQ (redesign v2, C07): the panel's look, the kit's group call (AirGroupVideoPanel): the tiles clipped
+        // to their corners, a shade under their names, the faces while nobody sends and while your camera is off,
+        // the controls' glyphs and states from the kit's icons (the Iconics glyphs and their green press went).
+        AirGroupVideoPanel.styleTiles(findViewById(R.id.ngc_video_their_tile), findViewById(R.id.ngc_video_own_tile),
+                                      ngc_camera_info_text, findViewById(R.id.ngc_video_own_name));
+        bind_ngc_faces();
+        show_ngc_senders_now(0, "");
 
         // on startup always use back camera
         ngc_active_camera_type = NGC_BACK_CAMERA_USED;
-
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
-        {
-            final Drawable d5 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_camera_front).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_camera_toggle_button.setImageDrawable(d5);
-            HelperGeneric.logI(TAG, "ngc_active_camera_type(5)=" + ngc_active_camera_type);
-        }
-        else
-        {
-            final Drawable d6 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_camera_rear).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_camera_toggle_button.setImageDrawable(d6);
-            HelperGeneric.logI(TAG, "ngc_active_camera_type(6)=" + ngc_active_camera_type);
-        }
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+        HelperGeneric.logI(TAG, "ngc_active_camera_type(6)=" + ngc_active_camera_type);
 
         PREF__ngc_video_bitrate = LOWER_NGC_VIDEO_BITRATE;
-        if (PREF__ngc_video_bitrate == LOWER_NGC_VIDEO_BITRATE)
-        {
-            Drawable d2a = new IconicsDrawable(this).icon(
-                    GoogleMaterial.Icon.gmd_photo_size_select_small).backgroundColor(Color.TRANSPARENT).color(
-                    getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-            ngc_video_quality_toggle_button.setImageDrawable(d2a);
-        }
-        else
-        {
-            Drawable d2a = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_hd).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-            ngc_video_quality_toggle_button.setImageDrawable(d2a);
-        }
+        AirGroupVideoPanel.showQuality(ngc_video_quality_toggle_button,
+                                       PREF__ngc_video_bitrate != LOWER_NGC_VIDEO_BITRATE);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_camera_toggle_button.setOnTouchListener(new View.OnTouchListener()
-        {
-            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() != MotionEvent.ACTION_UP)
-                {
-                    HelperGeneric.logI(TAG, "active_camera_type(7)=" + ngc_active_camera_type);
-
-                    if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_camera_front).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_camera_toggle_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_camera_rear).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_camera_toggle_button.setImageDrawable(d2a);
-                    }
-                }
-                else
-                {
-                    HelperGeneric.logI(TAG, "ngc_active_camera_type(8)=" + ngc_active_camera_type);
-
-                    if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_camera_rear).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_camera_toggle_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_camera_front).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_camera_toggle_button.setImageDrawable(d2a);
-                    }
-
-                    try
-                    {
-                        if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
-                        {
-                            ngc_active_camera_type = NGC_BACK_CAMERA_USED;
-                            HelperGeneric.logI(TAG, "ngc_active_camera_type(8a)=" + ngc_active_camera_type);
-                        }
-                        else
-                        {
-                            ngc_active_camera_type = NGC_FRONT_CAMERA_USED;
-                            HelperGeneric.logI(TAG, "ngc_active_camera_type(8b)=" + ngc_active_camera_type);
-                        }
-                        closeCamera();
-
-                        if (ngc_video_off == false)
-                        {
-                            openCamera();
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return true;
-            }
-        });
-
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_camera_next_button.setOnTouchListener(new View.OnTouchListener()
-        {
-            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() != MotionEvent.ACTION_UP)
-                {
-                    Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                            GoogleMaterial.Icon.gmd_rotate_right).backgroundColor(Color.TRANSPARENT).color(
-                            getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                    ngc_camera_next_button.setImageDrawable(d2a);
-                }
-                else
-                {
-                    Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                            GoogleMaterial.Icon.gmd_rotate_right).backgroundColor(Color.TRANSPARENT).color(
-                            getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                    ngc_camera_next_button.setImageDrawable(d2a);
-
-                    try
-                    {
-                        // toggle to next ngc peer with incoming video
-                        if (ngc_incoming_video_peer_toggle_current_index < 1000)
-                        {
-                            ngc_incoming_video_peer_toggle_current_index++;
-                        }
-                        else
-                        {
-                            ngc_incoming_video_peer_toggle_current_index = 0;
-                        }
-                        flush_decoder = 1;
-                        ngc_video_showing_video_from_peer_pubkey = ngc_get_index_video_incoming_peer_list(
-                                ngc_incoming_video_peer_toggle_current_index);
-                        ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return true;
-            }
-        });
+        ngc_camera_toggle_button.setOnTouchListener(ngc_touch(this::ngc_flip_camera));
+        ngc_camera_next_button.setOnTouchListener(ngc_touch(this::ngc_next_sender));
 
         // on startup always mute mic
         ngc_audio_mute = true;
         ngc_audio_bar_in_v.setLevel(0);
-
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-
-        if (ngc_audio_mute == true)
-        {
-            final Drawable d5 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_mic_off).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_mute_button.setImageDrawable(d5);
-        }
-        else
-        {
-            final Drawable d6 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_mic).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_mute_button.setImageDrawable(d6);
-        }
-
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_mute_button.setOnTouchListener(new View.OnTouchListener()
-        {
-            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() != MotionEvent.ACTION_UP)
-                {
-                    if (ngc_audio_mute == true)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_mic_off).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_mute_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_mic).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_mute_button.setImageDrawable(d2a);
-                    }
-                }
-                else
-                {
-                    if (ngc_audio_mute == true)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_mic).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_mute_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_mic_off).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_mute_button.setImageDrawable(d2a);
-                    }
-
-                    try
-                    {
-                        if (ngc_audio_mute == true)
-                        {
-                            ngc_audio_mute = false;
-                            try
-                            {
-                                if (AudioRecording.stopped)
-                                {
-                                    audio_thread = new AudioRecording();
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                        else
-                        {
-                            ngc_audio_mute = true;
-                            ngc_audio_bar_in_v.setLevel(0);
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return true;
-            }
-        });
+        AirGroupVideoPanel.showMic(ngc_mute_button, ngc_audio_mute);
+        ngc_mute_button.setOnTouchListener(ngc_touch(this::ngc_toggle_mic));
 
         ngc_video_off = true;
-        if (ngc_video_off == true)
-        {
-            final Drawable d5 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam_off).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_video_off_button.setImageDrawable(d5);
-        }
-        else
-        {
-            final Drawable d6 = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam).backgroundColor(
-                    Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-            ngc_video_off_button.setImageDrawable(d6);
-        }
+        show_ngc_camera();
+        ngc_video_off_button.setOnTouchListener(ngc_touch(this::ngc_toggle_camera));
 
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_video_off_button.setOnTouchListener(new View.OnTouchListener()
-        {
-            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() != MotionEvent.ACTION_UP)
-                {
-                    if (ngc_video_off == true)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_videocam_off).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_video_off_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_videocam).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_video_off_button.setImageDrawable(d2a);
-                    }
-                }
-                else
-                {
-                    if (ngc_video_off == true)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_videocam).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_video_off_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_videocam_off).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_video_off_button.setImageDrawable(d2a);
-                    }
-
-                    try
-                    {
-                        if (ngc_video_off == true)
-                        {
-                            ngc_video_off = false;
-                            try
-                            {
-                                openCamera();
-                            }
-                            catch (Exception e)
-                            {
-                            }
-                        }
-                        else
-                        {
-                            ngc_video_off = true;
-                            try
-                            {
-                                closeCamera();
-                                // clear preview View
-                                final Bitmap empty_bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
-                                ngc_video_own_view.setBitmap(empty_bitmap);
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return true;
-            }
-        });
-
-        if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        ngc_video_quality_toggle_button.setOnTouchListener(new View.OnTouchListener()
-        {
-            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
-            {
-                if (event.getAction() != MotionEvent.ACTION_UP)
-                {
-                    if (PREF__ngc_video_bitrate == LOWER_NGC_VIDEO_BITRATE)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_photo_size_select_small).backgroundColor(
-                                Color.TRANSPARENT).color(getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_video_quality_toggle_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_hd).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.md_green_600)).sizeDp(7);
-                        ngc_video_quality_toggle_button.setImageDrawable(d2a);
-                    }
-                }
-                else
-                {
-                    if (PREF__ngc_video_bitrate == LOWER_NGC_VIDEO_BITRATE)
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_hd).backgroundColor(Color.TRANSPARENT).color(
-                                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_video_quality_toggle_button.setImageDrawable(d2a);
-                    }
-                    else
-                    {
-                        Drawable d2a = new IconicsDrawable(v.getContext()).icon(
-                                GoogleMaterial.Icon.gmd_photo_size_select_small).backgroundColor(
-                                Color.TRANSPARENT).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(7);
-                        ngc_video_quality_toggle_button.setImageDrawable(d2a);
-                    }
-
-                    try
-                    {
-                        if (PREF__ngc_video_bitrate == LOWER_NGC_VIDEO_BITRATE)
-                        {
-                            PREF__ngc_video_bitrate = HIGHER_NGC_VIDEO_BITRATE;
-                            PREF__ngc_video_max_quantizer = HIGHER_NGC_VIDEO_QUANTIZER;
-                            HelperGeneric.logI(TAG, "PREF__ngc_video_bitrate(8a)=" + PREF__ngc_video_bitrate);
-                        }
-                        else
-                        {
-                            PREF__ngc_video_bitrate = LOWER_NGC_VIDEO_BITRATE;
-                            PREF__ngc_video_max_quantizer = LOWER_NGC_VIDEO_QUANTIZER;
-                            HelperGeneric.logI(TAG, "PREF__ngc_video_bitrate(8b)=" + PREF__ngc_video_bitrate);
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return true;
-            }
-        });
+        ngc_video_quality_toggle_button.setOnTouchListener(ngc_touch(this::ngc_toggle_quality));
+        // Leave: the group video's own stop, as its icon in the header.
+        ngc_leave_button.setOnClickListener(this::toggle_group_video);
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
         applyGroupVideoIcon();
@@ -1801,15 +1430,8 @@ public class GroupMessageListActivity extends KqActivity
                                     peer_name_txt = getString(R.string.group_peer_unknown);
                                 }
                             }
-                            if (lookup_ngc_incoming_video_peer_list.isEmpty())
-                            {
-                                ngc_set_video_info_text("streams:0");
-                            }
-                            else
-                            {
-                                ngc_set_video_info_text(
-                                        "streams:" + lookup_ngc_incoming_video_peer_list.size() + "\n" + peer_name_txt);
-                            }
+                            // KHANDAQ (redesign v2, C07): the name of the one shown under their tile, Next with two.
+                            show_ngc_senders(lookup_ngc_incoming_video_peer_list.size(), peer_name_txt);
                         }
 
                         try
@@ -4913,6 +4535,12 @@ public class GroupMessageListActivity extends KqActivity
         NGC_Group_audio_record_thread_running = false;
         HelperGeneric.logI(TAG, "NGC_Group_video_play_thread_running:false:002");
         ngc_video_view_container.setVisibility(View.VISIBLE);
+        // KHANDAQ (redesign v2, C07): the tiles' faces with the names the chat list has now.
+        final GroupMessageListActivity shown = MainActivity.group_message_list_activity;
+        if (shown != null)
+        {
+            shown.bind_ngc_faces();
+        }
         sending_video_to_group = true;
         ngc_set_video_call_icon(NGC_VIDEO_ICON_STATE_ACTIVE);
 
@@ -5276,6 +4904,232 @@ public class GroupMessageListActivity extends KqActivity
         // update every x times per second -----------
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): a control of the group's live video acts as it lifts, as before; while held it shows
+     * pressed (its ripple), which the glyph in green used to show.
+     */
+    private static View.OnTouchListener ngc_touch(final Runnable action)
+    {
+        return (v, event) -> {
+            final int what = event.getAction();
+            if (what == MotionEvent.ACTION_UP)
+            {
+                v.setPressed(false);
+                action.run();
+            }
+            else
+            {
+                v.setPressed(what != MotionEvent.ACTION_CANCEL);
+            }
+            return true;
+        };
+    }
+
+    /** Flip: the other camera, opened again unless yours is off. */
+    private void ngc_flip_camera()
+    {
+        try
+        {
+            if (ngc_active_camera_type == NGC_FRONT_CAMERA_USED)
+            {
+                ngc_active_camera_type = NGC_BACK_CAMERA_USED;
+                HelperGeneric.logI(TAG, "ngc_active_camera_type(8a)=" + ngc_active_camera_type);
+            }
+            else
+            {
+                ngc_active_camera_type = NGC_FRONT_CAMERA_USED;
+                HelperGeneric.logI(TAG, "ngc_active_camera_type(8b)=" + ngc_active_camera_type);
+            }
+            closeCamera();
+
+            if (ngc_video_off == false)
+            {
+                openCamera();
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    /** Next: the next member sending video. */
+    private void ngc_next_sender()
+    {
+        try
+        {
+            // toggle to next ngc peer with incoming video
+            if (ngc_incoming_video_peer_toggle_current_index < 1000)
+            {
+                ngc_incoming_video_peer_toggle_current_index++;
+            }
+            else
+            {
+                ngc_incoming_video_peer_toggle_current_index = 0;
+            }
+            flush_decoder = 1;
+            ngc_video_showing_video_from_peer_pubkey = ngc_get_index_video_incoming_peer_list(
+                    ngc_incoming_video_peer_toggle_current_index);
+            ngc_video_frame_last_incoming_ts = System.currentTimeMillis();
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
+    /** Microphone: on or off; its recording starts again when it comes on. */
+    private void ngc_toggle_mic()
+    {
+        try
+        {
+            if (ngc_audio_mute == true)
+            {
+                ngc_audio_mute = false;
+                try
+                {
+                    if (AudioRecording.stopped)
+                    {
+                        audio_thread = new AudioRecording();
+                    }
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
+            }
+            else
+            {
+                ngc_audio_mute = true;
+                ngc_audio_bar_in_v.setLevel(0);
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        AirGroupVideoPanel.showMic(ngc_mute_button, ngc_audio_mute);
+    }
+
+    /** Camera: on or off; off, the camera closes and your tile shows your face. */
+    private void ngc_toggle_camera()
+    {
+        try
+        {
+            if (ngc_video_off == true)
+            {
+                ngc_video_off = false;
+                try
+                {
+                    openCamera();
+                }
+                catch (Exception e)
+                {
+                }
+            }
+            else
+            {
+                ngc_video_off = true;
+                try
+                {
+                    closeCamera();
+                    // clear preview View
+                    final Bitmap empty_bitmap = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+                    ngc_video_own_view.setBitmap(empty_bitmap);
+                }
+                catch (Exception e)
+                {
+                    e.printStackTrace();
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        show_ngc_camera();
+    }
+
+    /** Quality: the higher or the lower bitrate of your video. */
+    private void ngc_toggle_quality()
+    {
+        try
+        {
+            if (PREF__ngc_video_bitrate == LOWER_NGC_VIDEO_BITRATE)
+            {
+                PREF__ngc_video_bitrate = HIGHER_NGC_VIDEO_BITRATE;
+                PREF__ngc_video_max_quantizer = HIGHER_NGC_VIDEO_QUANTIZER;
+                HelperGeneric.logI(TAG, "PREF__ngc_video_bitrate(8a)=" + PREF__ngc_video_bitrate);
+            }
+            else
+            {
+                PREF__ngc_video_bitrate = LOWER_NGC_VIDEO_BITRATE;
+                PREF__ngc_video_max_quantizer = LOWER_NGC_VIDEO_QUANTIZER;
+                HelperGeneric.logI(TAG, "PREF__ngc_video_bitrate(8b)=" + PREF__ngc_video_bitrate);
+            }
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+        AirGroupVideoPanel.showQuality(ngc_video_quality_toggle_button,
+                                       PREF__ngc_video_bitrate != LOWER_NGC_VIDEO_BITRATE);
+    }
+
+    /** KHANDAQ (redesign v2, C07): the Camera control and your tile: your picture while it is on, your face off. */
+    private void show_ngc_camera()
+    {
+        AirGroupVideoPanel.showCamera(ngc_video_off_button, !ngc_video_off);
+        if (ngc_video_own_face != null)
+        {
+            ngc_video_own_face.setVisibility(ngc_video_off ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): the faces of the tiles, the group's on the sender's tile while nobody sends and
+     * yours on your tile while your camera is off, from the chat list's snapshot (no read of the database).
+     */
+    void bind_ngc_faces()
+    {
+        if ((ngc_video_their_face == null) || (ngc_video_own_face == null))
+        {
+            return;
+        }
+        final AirRepository.Data data = AirRepository.snapshot();
+        final String groupKey = AirRepository.GROUP_PREFIX + group_id;
+        final AirModel.Entry group = data.entry(groupKey);
+        ngc_video_their_face.bind(AirTileView.Kind.GROUP, (group == null) ? "" : group.title,
+                                  (group == null) ? AirModel.Tone.index(groupKey) : group.tone);
+        ngc_video_own_face.bind(AirTileView.Kind.ME,
+                                data.selfName.isEmpty() ? getString(R.string.air_you) : data.selfName, 0);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): who sends video, from the panel's thread: the name of the one shown under their
+     * tile (no longer "streams:N" and the name), Next with two senders or more, the group's face while nobody sends.
+     */
+    private void show_ngc_senders(final int senders, final String name)
+    {
+        runOnUiThread(() -> show_ngc_senders_now(senders, name));
+    }
+
+    private void show_ngc_senders_now(final int senders, final String name)
+    {
+        try
+        {
+            final String shown = AirGroupVideoPanel.senderName(senders, name);
+            ngc_camera_info_text.setText(shown);
+            ngc_camera_info_text.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+            ngc_camera_next_button.setVisibility(AirGroupVideoPanel.nextShown(senders) ? View.VISIBLE : View.GONE);
+            ngc_video_their_face.setVisibility((senders == 0) ? View.VISIBLE : View.GONE);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
     }
 
     public void toggle_group_video(final View view)

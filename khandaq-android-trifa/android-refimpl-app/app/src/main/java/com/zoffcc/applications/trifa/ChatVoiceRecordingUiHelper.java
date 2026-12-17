@@ -290,7 +290,15 @@ final class ChatVoiceRecordingUiHelper
         {
             if (airStyle)
             {
-                sendButton.setImageResource(locked ? R.drawable.kq_ic_arrow_up : R.drawable.kq_ic_mic);
+                // KHANDAQ (redesign v2, C04): the composer's Send, the kit's paper plane, mirrored right to left.
+                if (locked)
+                {
+                    sendButton.setImageDrawable(AirChatPanel.sendIcon(sendButton.getContext()));
+                }
+                else
+                {
+                    sendButton.setImageResource(R.drawable.kq_ic_mic);
+                }
             }
             else
             {

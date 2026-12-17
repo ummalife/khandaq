@@ -120,6 +120,13 @@ public class ComposerLookTest
         assertTrue(ChatPinsTest.bare(panel).contains("staticfinalintMIC_SEND_PLATE=R.drawable.air_bg_accent_round;"));
         final String send = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Drawable sendIcon(final Context context)"));
         assertTrue(send.contains("newLayerDrawable(newDrawable[]{arrow});"));
+        // KHANDAQ (redesign v2, C04): the kit's paper plane of Android, mirrored right to left; the locked recording's
+        // Send is the same glyph.
+        assertTrue(send.contains("R.drawable.kq_ic_send_horizontal"));
+        assertTrue(send.contains("layers.setAutoMirrored(true);"));
+        assertFalse(send.contains("kq_ic_arrow_up"));
+        assertTrue(ChatPinsTest.bare(ChatPinsTest.read(JAVA + "ChatVoiceRecordingUiHelper.java"))
+                               .contains("sendButton.setImageDrawable(AirChatPanel.sendIcon(sendButton.getContext()));"));
         assertTrue(send.contains("AirUi.color(context,R.color.kq_on_accent)"));
         assertFalse(send.contains("kq_on_ink"));
         assertFalse(panel.contains("inkPlate("));

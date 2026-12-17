@@ -2516,14 +2516,17 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     static final int MIC_SEND_PLATE = R.drawable.air_bg_accent_round;
 
     /**
-     * The send button's arrow, in the colour on the action plate (MIC_SEND_PLATE) it stands on, the size of the
-     * microphone it replaces, in the middle of the button.
+     * The send button's glyph, in the colour on the action plate (MIC_SEND_PLATE) it stands on, the size of the
+     * microphone it replaces, in the middle of the button. KHANDAQ (redesign v2, C04): the kit's paper plane of
+     * Android (send-horizontal; was the arrow up), pointing the way the words run: mirrored right to left, as the
+     * preview's Send.
      */
     static Drawable sendIcon(final Context context)
     {
-        final Drawable arrow = Objects.requireNonNull(ContextCompat.getDrawable(context, R.drawable.kq_ic_arrow_up))
-                                      .mutate();
+        final Drawable arrow = Objects.requireNonNull(
+                ContextCompat.getDrawable(context, R.drawable.kq_ic_send_horizontal)).mutate();
         final LayerDrawable layers = new LayerDrawable(new Drawable[]{arrow});
+        layers.setAutoMirrored(true);
         // KHANDAQ (0.2.60): the arrow drew in its own black, a black square on the ink plate. In send mode
         // ChatInputBarHelper clears the button's image tint (setImageTintList(null)); the ImageView mutates the
         // drawable and hands the cleared tint to every layer, so a tint on the arrow went. A colour filter outlives

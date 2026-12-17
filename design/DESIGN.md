@@ -944,7 +944,8 @@ what differs from iOS, or is particular to Android, is listed here.
   Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it, 10 in from
   the sides and the top and 2 over the hint; the paperclip, the write field 48 high at `composer` 20 on
   `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
-  open) and the action colour round it while it has the focus, and the microphone or the send arrow in
+  open) and the action colour round it while it has the focus, and the microphone or Send (the kit's paper
+  plane on Android, send-horizontal, mirrored right to left; the locked recording's Send too) in
   `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
   too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
   (`icon-composer`, AirChatPanel.styleComposer).

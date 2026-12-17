@@ -166,8 +166,9 @@ final class CircleTileView extends FrameLayout
     }
 
     /**
-     * The look of the theme on screen: the type of its words, the sunken disc, the service plate, the accent of the ring
-     * and of the dot. Called by the entry on each draw (CircleEntry); the unit tests, which have no app resources, draw
+     * The look of the theme on screen: the type of its words, the sunken disc, the plate of the media under its time (as
+     * the length of a video in an album, redesign v2, C05: the media's shade, white words), the accent of the ring and
+     * of the dot. Called by the entry on each draw (CircleEntry); the unit tests, which have no app resources, draw
      * without it.
      */
     void restyle()
@@ -178,12 +179,12 @@ final class CircleTileView extends FrameLayout
         size.setTextAppearance(R.style.TextAppearance_KQ_Caption);
         plate.setTextAppearance(R.style.TextAppearance_KQ_Caption);
         plate.setFontFeatureSettings("tnum");
-        plate.setBackgroundResource(R.drawable.air_bg_service_plate);
+        plate.setBackgroundResource(R.drawable.air_bg_media_plate);
         plate.setPadding(dp(8), dp(2), dp(8), dp(2));
         face.setBackgroundColor(AirUi.color(c, R.color.kq_sunken));
         length.setTextColor(AirUi.color(c, R.color.kq_ink));
         size.setTextColor(AirUi.color(c, R.color.kq_ink_2));
-        plate.setTextColor(AirUi.color(c, AirBubbleFill.SERVICE.meta));
+        plate.setTextColor(AirUi.color(c, R.color.kq_fixed_white));
         final GradientDrawable round = new GradientDrawable();
         round.setShape(GradientDrawable.OVAL);
         round.setColor(AirUi.color(c, R.color.kq_accent));

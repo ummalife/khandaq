@@ -191,8 +191,9 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertTrue(own.hasOwnEntry)
         XCTAssertTrue(isShown(own.resetButton), "Reset for this chat while the chat has its own entry")
         XCTAssertTrue(own.bar.isHidden)
-        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all.filter { $0 != .photo } + [.solid, .photo],
-                       "Solid colour, then Your photo last")
+        // KHANDAQ (redesign v2, C11 `wallpaper`): Solid colour is the last tile; Your photo is the row under them.
+        XCTAssertEqual(own.tiles.map { $0.kind }, AirWallpaperTileKind.all.filter { $0 != .photo } + [.solid],
+                       "Solid colour last of the tiles")
 
         let other = screen(target(ChatOwnWallpaperTests.bilal, name: "Bilal"))
         XCTAssertEqual(other.title, "Bilal")

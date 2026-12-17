@@ -722,6 +722,54 @@ class AirSettingsTests: XCTestCase {
         XCTAssertNil(appearance.restoreRow.iconView)
     }
 
+    /// KHANDAQ (redesign v2, C11 `appearance`): the theme cards stand in the kit's grid: three to a row on a phone of the
+    /// kit (3 x 2), two on a narrow one; the first at the start, the last of a row at its end, the rows apart; mirrored
+    /// right to left.
+    func testTheThemeCardsStandInTheKitsGrid() {
+        func grid(width: CGFloat, rightToLeft: Bool = false) -> AirThemeCardRow {
+            let row = AirThemeCardRow()
+            row.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            row.frame = CGRect(x: 0, y: 0, width: width, height: 400)
+            row.layoutIfNeeded()
+            return row
+        }
+        let phone = grid(width: 390 - 2 * KQSpace.x16)
+        XCTAssertEqual(phone.columns, 3)
+        let cards = phone.cards
+        XCTAssertEqual(cards.count, 6)
+        XCTAssertEqual(cards[0].frame.minX, 0, accuracy: 0.5)
+        XCTAssertEqual(cards[2].frame.maxX, phone.bounds.width, accuracy: 0.5)
+        XCTAssertEqual(cards[0].frame.minY, cards[2].frame.minY, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(cards[3].frame.minY, cards[0].frame.maxY + KQSpace.x8 - 0.5)
+        XCTAssertEqual(cards[3].frame.minX, cards[0].frame.minX, accuracy: 0.5)
+        XCTAssertGreaterThan(phone.intrinsicContentSize.height, cards[3].frame.maxY - 0.5)
+
+        XCTAssertEqual(grid(width: 320 - 2 * KQSpace.x16).columns, 2)
+        let mirrored = grid(width: 390 - 2 * KQSpace.x16, rightToLeft: true)
+        XCTAssertEqual(mirrored.cards[0].frame.maxX, mirrored.bounds.width, accuracy: 0.5)
+        XCTAssertEqual(AirThemeCardRow.columns(width: 100, count: 6), 1)
+    }
+
+    /// KHANDAQ (redesign v2, C11 `wallpaper`): the sliders have the kit's minus and plus at their ends, pictures only;
+    /// Your photo is a row: its chevron before a photo, its check while the photo is chosen, the ring of the work.
+    func testTheWallpaperSlidersHaveTheirEndsAndYourPhotoIsARow() {
+        let slider = AirWallpaperSlider(setting: .brightness)
+        XCTAssertNotNil(slider.slider.minimumValueImage)
+        XCTAssertNotNil(slider.slider.maximumValueImage)
+        XCTAssertEqual(slider.slider.accessibilityLabel, AirWallpaperSetting.brightness.title)
+
+        let row = AirWallpaperPhotoRow()
+        XCTAssertEqual(row.accessibilityLabel, String(localized: "settings_wallpaper_photo"))
+        XCTAssertFalse(row.hasPhoto)
+        XCTAssertEqual(row.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        row.show(hasPhoto: true, chosen: true, working: false)
+        XCTAssertTrue(row.isChosen)
+        XCTAssertNotEqual(row.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        row.show(hasPhoto: true, chosen: false, working: true)
+        XCTAssertFalse(row.isChosen)
+        XCTAssertTrue(row.progress.isAnimating)
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

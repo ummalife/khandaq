@@ -7,8 +7,9 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (task 19A, APP-09): the overflow menu of a group conversation, what it shows and what each item does. A
- * short menu where every item acts: the four filters of the log, Search and the live video when the header has no room
- * for their icons (AirHeaderFit, below 400dp), Wallpaper (task 16, stage 3, part 2: the group's own), and Mute
+ * short menu where every item acts: the four filters of the log, Search (always since the redesign v2: the kit's header
+ * is the video and the menu), the live video when the header has no room for its icon (below 400dp), Wallpaper (task
+ * 16, stage 3, part 2: the group's own), and Mute
  * notifications, which ChatMuteMenu adds with its own items.
  * Members (a second member list in a hidden drawer) and Add (an old picker) are gone: the group dossier has both.
  * GroupMessageListActivity is the host; GroupChatOverflowTest presses every visible item.

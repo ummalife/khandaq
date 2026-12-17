@@ -268,9 +268,6 @@ public class GroupMessageListActivity extends KqActivity
     static final int NGC_VIDEO_ICON_STATE_INACTIVE = 0;
     static final int NGC_VIDEO_ICON_STATE_INCOMING = 1;
     static final int NGC_VIDEO_ICON_STATE_ACTIVE = 2;
-    ImageButton ml_search_icon = null;
-    // KHANDAQ (redesign, stage 3b): Search (slot 0) and the chevron step aside for a long name (AirHeaderFit).
-    private AirHeaderFit headerFit = null;
     ImageButton ml_button_01 = null;
     ImageButton ml_button_recaudio = null;
     /** KHANDAQ (redesign v2, C04): the gesture of the microphone, for the recording bar's Lock. */
@@ -684,13 +681,7 @@ public class GroupMessageListActivity extends KqActivity
         ml_maintext = (TextView) findViewById(R.id.ml_maintext);
         ChatBubbleUiHelper.apply_chat_input_bar_theme(findViewById(R.id.emoji_bar));
         ml_video_icon = (ImageButton) findViewById(R.id.ml_video_icon);
-        ml_search_icon = (ImageButton) findViewById(R.id.ml_search_icon);
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setOnClickListener(v -> enterGroupSearchMode());
-        }
         apply_chat_header();
-        watchHeaderFit();
         ngc_video_view_container = findViewById(R.id.ngc_video_view_container);
         ngc_video_view = findViewById(R.id.ngc_video_view);
         ngc_video_own_view = findViewById(R.id.ngc_video_own_view);
@@ -3421,9 +3412,9 @@ public class GroupMessageListActivity extends KqActivity
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu)
     {
+        // KHANDAQ (redesign v2, W1): the kit's header: Search is in the menu (searchOut always).
         getMenuInflater().inflate(R.menu.menu_group_chat_header, menu);
-        GroupChatOverflow.prepare(menu, (headerFit != null) && headerFit.isOut(0),
-                                  getResources().getBoolean(R.bool.air_chat_video_in_header),
+        GroupChatOverflow.prepare(menu, true, getResources().getBoolean(R.bool.air_chat_video_in_header),
                                   !HelperGroup.is_group_we_left(group_id));
         return super.onCreateOptionsMenu(menu);
     }
@@ -3536,10 +3527,6 @@ public class GroupMessageListActivity extends KqActivity
         {
             infoTap.setVisibility(View.GONE);
         }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(View.GONE);
-        }
         if (ml_video_icon != null)
         {
             ml_video_icon.setVisibility(View.GONE);
@@ -3574,16 +3561,7 @@ public class GroupMessageListActivity extends KqActivity
         {
             infoTap.setVisibility(View.VISIBLE);
         }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(((headerFit != null) && headerFit.isOut(0)) ? View.GONE : View.VISIBLE);
-        }
         applyGroupVideoIcon();
-        if (headerFit != null)
-        {
-            // The search field had the row: the name may have room again, or less.
-            headerFit.post();
-        }
     }
 
     /**
@@ -3663,50 +3641,6 @@ public class GroupMessageListActivity extends KqActivity
         {
             chatSearch.logChanged();
         }
-    }
-
-    /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */
-    private void watchHeaderFit()
-    {
-        final View chevron = findViewById(R.id.air_group_chevron);
-        if ((ml_maintext == null) || (ml_search_icon == null) || (chevron == null))
-        {
-            return;
-        }
-        headerFit = new AirHeaderFit(ml_maintext,
-                                     () -> isFinishing() || ((messageSearchView != null)
-                                                             && (messageSearchView.getVisibility() == View.VISIBLE)),
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             return getResources().getDimensionPixelSize(R.dimen.kq_size_target_android);
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             ml_search_icon.setVisibility(out ? View.GONE : View.VISIBLE);
-                                             invalidateOptionsMenu();
-                                         }
-                                     },
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             final ViewGroup.MarginLayoutParams lp =
-                                                     (ViewGroup.MarginLayoutParams) chevron.getLayoutParams();
-                                             return lp.width + lp.getMarginStart() + lp.getMarginEnd();
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             chevron.setVisibility(out ? View.GONE : View.VISIBLE);
-                                         }
-                                     });
     }
 
     /**

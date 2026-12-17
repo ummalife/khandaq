@@ -140,7 +140,7 @@ public class GroupChatOverflowTest
         final String activity = ChatPinsTest.bare(ChatPinsTest.read(
                 "src/main/java/com/zoffcc/applications/trifa/GroupMessageListActivity.java"));
         assertTrue(activity.contains("getMenuInflater().inflate(R.menu.menu_group_chat_header,menu);"
-                                     + "GroupChatOverflow.prepare(menu,(headerFit!=null)&&headerFit.isOut(0),"
+                                     + "GroupChatOverflow.prepare(menu,true,"
                                      + "getResources().getBoolean(R.bool.air_chat_video_in_header),"
                                      + "!HelperGroup.is_group_we_left(group_id));"));
         // KHANDAQ (GRP-19): no live video from a group we left, in the header nor by the button's own tap.

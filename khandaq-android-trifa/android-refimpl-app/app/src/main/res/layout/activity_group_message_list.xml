@@ -78,17 +78,6 @@
                             android:textAlignment="viewStart"
                             android:textAppearance="@style/TextAppearance.KQ.Heading"
                             android:textColor="?attr/kqInk" />
-
-                        <ImageView
-                            android:id="@+id/air_group_chevron"
-                            android:layout_width="@dimen/kq_size_icon_small"
-                            android:layout_height="@dimen/kq_size_icon_small"
-                            android:layout_marginStart="@dimen/kq_space_4"
-                            android:layout_marginEnd="@dimen/kq_space_4"
-                            android:contentDescription="@null"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/kq_ic_chevron_down"
-                            app:tint="?attr/kqInk3" />
                     </LinearLayout>
 
                     <!-- KHANDAQ (task 19A, GRP-14): "128 members, 37 online", the line under the name; the
@@ -108,21 +97,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- As on iOS and in the conversation with one person: search and the group's live video are
-                 icons in the header. Below 400dp the video moves to the overflow; when the name would still
-                 show fewer than about ten characters, search moves there too and then the chevron goes
-                 (AirHeaderFit). -->
-            <ImageButton
-                android:id="@+id/ml_search_icon"
-                android:layout_width="@dimen/kq_size_target_android"
-                android:layout_height="@dimen/kq_size_target_android"
-                android:layout_gravity="center_vertical"
-                android:background="@drawable/air_bg_icon_button"
-                android:contentDescription="@string/chat_action_search"
-                android:scaleType="center"
-                android:src="@drawable/kq_ic_search"
-                app:tint="@color/air_icon_button_tint" />
-
+            <!-- KHANDAQ (redesign v2, W1): the kit's header: the group's live video from 400dp up (below, in the
+                 overflow) and the menu; Search is in the menu, and a tap on the name opens the dossier (no
+                 chevron). -->
             <ImageButton
                 android:id="@+id/ml_video_icon"
                 android:layout_width="@dimen/kq_size_target_android"
@@ -136,7 +113,7 @@
                 android:visibility="gone"
                 app:tint="@color/air_icon_button_tint" />
 
-            <!-- Search opens from its icon and fills the row while it is open. -->
+            <!-- Search opens from the menu and fills the row while it is open. -->
             <androidx.appcompat.widget.SearchView
                 android:id="@+id/group_search_view_messages"
                 android:layout_width="match_parent"

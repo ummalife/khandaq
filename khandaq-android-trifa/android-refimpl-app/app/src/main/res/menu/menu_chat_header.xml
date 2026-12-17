@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ chat header overflow (redesign, stage 3): search, video and call are header icons; the
-     overflow keeps the log filters, the video call below 400dp where the header has no room, and Search
-     when the name would show fewer than about ten characters (MessageListActivity.fitHeaderToName). KHANDAQ (task 16,
+<!-- KHANDAQ chat header overflow (redesign, stage 3): the log filters. KHANDAQ (redesign v2, W1): the kit's
+     header has the call and the menu: Search and the video call are always here (not the video in Saved
+     messages). KHANDAQ (task 16,
      stage 3, part 2): Wallpaper after the filters, before Mute notifications (ChatMuteMenu); not in Saved messages. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">

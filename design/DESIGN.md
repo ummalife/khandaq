@@ -1664,7 +1664,8 @@ particular to Android, is listed here.
   01.12.2026. The line under the group's name says who is here ("128 members, 37 online"; a band under
   the bar until task 19A) and the line under the field only what keeps a message from going (no
   connection, alone, nobody online), by `docs/MEMBERS.md` (GRP-14). The overflow menu has the four
-  filters and Mute notifications, with Search and video when the header has no room for them
+  filters and Mute notifications, with Search (always, since the redesign v2) and video when the header has
+  no room for it
   (`GroupChatOverflow`, APP-09); Information in a group's menu in the list opens the group dossier.
   The group dossier
   (`AirGroupDossierActivity`) is drawn as the dossier of a person: the members with presence and roles
@@ -1792,9 +1793,10 @@ particular to Android, is listed here.
   المفضلة, 收藏) and the conversation with yourself is Saved Messages (Избранное, الرسائل المحفوظة,
   收藏夹) in every string that names it. Its title is always the string of the app's language, whatever
   name an older build stored for it.
-- **The conversation header** gives the name its room first (3b, `AirHeaderFit`): when the name would
-  show fewer than ten characters (a large font, a narrow screen), Search moves into the overflow menu,
-  then the chevron goes, since tapping the name opens the dossier anyway.
+- **The conversation header** gave the name its room first (3b, `AirHeaderFit`) until the redesign v2;
+  since W1 (17.12.2026) Android's is the kit's: the call and the menu (a group: its live video from 400 dp
+  and the menu), Search and a person's video call always in the menu, no chevron (a tap on the name opens
+  the dossier), so nothing steps aside for a long name any more.
 - **Theme** in Settings is a segment whose parts keep one line each, sized to their words; when the
   three do not fit (a large font, a long translation) the same choice is three radio rows (3b).
 - **New contact** sets its hint in the body face; only the typed ID is in mono (3b). **You:** the name

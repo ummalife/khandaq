@@ -188,9 +188,6 @@ public class MessageListActivity extends KqActivity
     ImageView ml_status_icon = null;
     ImageButton ml_phone_icon = null;
     ImageButton ml_video_icon = null;
-    ImageButton ml_search_icon = null;
-    // KHANDAQ (redesign, stage 3b): Search (slot 0) and the chevron step aside for a long name (AirHeaderFit).
-    private AirHeaderFit headerFit = null;
     ImageButton ml_attach_button_01 = null;
     ImageButton ml_button_recaudio = null;
     /** KHANDAQ (redesign v2, C04): the gesture of the microphone, for the recording bar's Lock. */
@@ -493,18 +490,12 @@ public class MessageListActivity extends KqActivity
         ml_status_icon = (ImageView) findViewById(R.id.ml_status_icon);
         ml_phone_icon = (ImageButton) findViewById(R.id.ml_phone_icon);
         ml_video_icon = (ImageButton) findViewById(R.id.ml_video_icon);
-        ml_search_icon = (ImageButton) findViewById(R.id.ml_search_icon);
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setOnClickListener(v -> enterChatSearchMode());
-        }
         // KHANDAQ (#4): Saved Messages (Избранное) is a self-chat — no call affordance at all. The
         // header phone icon defaults to VISIBLE in the layout and was only hidden by the async
         // presence update, so a call button flashed (and stayed) in Saved. Set the header call
         // icons here, before first draw.
         applyHeaderCallIcons(friend_pubkey);
         apply_chat_header();
-        watchHeaderFit();
         ml_attach_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
         ml_button_recaudio = (ImageButton) findViewById(R.id.ml_button_recaudio);
         ml_button_recaudio.setBackgroundResource(AirChatPanel.MIC_SEND_PLATE);
@@ -3897,15 +3888,16 @@ public class MessageListActivity extends KqActivity
         final MenuItem searchItem = menu.findItem(R.id.action_chat_search);
         if (searchItem != null)
         {
-            searchItem.setVisible(headerSearchInOverflow());
+            // KHANDAQ (redesign v2, W1): the kit's header is the call and the menu; Search is in the menu.
+            searchItem.setVisible(true);
         }
         // KHANDAQ: Saved Messages is a local self-chat; a video call to yourself makes no sense, so hide
         // that overflow item there.
         final MenuItem videoItem = menu.findItem(R.id.action_chat_video);
         if (videoItem != null)
         {
-            videoItem.setVisible(!FavoritesChatHelper.isFavoritesChat(get_friend_pubkey())
-                                 && !getResources().getBoolean(R.bool.air_chat_video_in_header));
+            // KHANDAQ (redesign v2, W1): the video call is in the menu, the call alone in the header.
+            videoItem.setVisible(!FavoritesChatHelper.isFavoritesChat(get_friend_pubkey()));
         }
         // KHANDAQ (task 16, stage 3, part 2): a person's own wallpaper; Saved messages draws the wallpaper of every chat.
         final MenuItem wallpaperItem = menu.findItem(R.id.action_chat_wallpaper);
@@ -3937,8 +3929,8 @@ public class MessageListActivity extends KqActivity
         }
         if (ml_video_icon != null)
         {
-            ml_video_icon.setVisibility(saved || !getResources().getBoolean(R.bool.air_chat_video_in_header)
-                                        ? View.GONE : View.VISIBLE);
+            // KHANDAQ (redesign v2, W1): the kit's header has the call and the menu; the video call is in the menu.
+            ml_video_icon.setVisibility(View.GONE);
         }
     }
 
@@ -4072,10 +4064,6 @@ public class MessageListActivity extends KqActivity
         {
             ml_video_icon.setVisibility(View.GONE);
         }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(View.GONE);
-        }
         if (messageSearchView != null)
         {
             messageSearchView.setVisibility(View.VISIBLE);
@@ -4105,15 +4093,6 @@ public class MessageListActivity extends KqActivity
         if (profileTap != null)
         {
             profileTap.setVisibility(View.VISIBLE);
-        }
-        if (ml_search_icon != null)
-        {
-            ml_search_icon.setVisibility(headerSearchInOverflow() ? View.GONE : View.VISIBLE);
-        }
-        if (headerFit != null)
-        {
-            // The search field had the row: the name may have room again, or less.
-            headerFit.post();
         }
         // KHANDAQ (#4): don't resurrect the call icons in Saved Messages when leaving search.
         applyHeaderCallIcons(get_friend_pubkey());
@@ -4193,62 +4172,6 @@ public class MessageListActivity extends KqActivity
         {
             chatSearch.logChanged();
         }
-    }
-
-    /** KHANDAQ (redesign, stage 3b): Search, then the chevron, step aside when the name gets too little room. */
-    private void watchHeaderFit()
-    {
-        if ((ml_maintext == null) || (ml_search_icon == null))
-        {
-            return;
-        }
-        headerFit = new AirHeaderFit(ml_maintext,
-                                     () -> isFinishing() || ((messageSearchView != null)
-                                                             && (messageSearchView.getVisibility() == View.VISIBLE)),
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             return getResources().getDimensionPixelSize(R.dimen.kq_size_target_android);
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             ml_search_icon.setVisibility(out ? View.GONE : View.VISIBLE);
-                                             invalidateOptionsMenu();
-                                         }
-                                     },
-                                     new AirHeaderFit.Slot()
-                                     {
-                                         @Override
-                                         public int width()
-                                         {
-                                             final View chevron = findViewById(R.id.air_chat_chevron);
-                                             if ((chevron == null) || (airPanel == null) || !airPanel.hasDossier())
-                                             {
-                                                 return 0;
-                                             }
-                                             final ViewGroup.MarginLayoutParams lp =
-                                                     (ViewGroup.MarginLayoutParams) chevron.getLayoutParams();
-                                             return lp.width + lp.getMarginStart() + lp.getMarginEnd();
-                                         }
-
-                                         @Override
-                                         public void setOut(final boolean out)
-                                         {
-                                             if (airPanel != null)
-                                             {
-                                                 airPanel.setChevronDropped(out);
-                                             }
-                                         }
-                                     });
-    }
-
-    private boolean headerSearchInOverflow()
-    {
-        return (headerFit != null) && headerFit.isOut(0);
     }
 
     public void start_audio_call_to_friend(View view)

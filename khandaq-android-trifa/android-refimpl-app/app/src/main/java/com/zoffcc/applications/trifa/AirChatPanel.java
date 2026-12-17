@@ -346,7 +346,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     /** KHANDAQ (task 31): the small timer at the picture while the chat's auto-delete timer is on. */
     private final ImageView autoDeleteMark;
     private final TextView name;
-    private final View chevron;
     private final ImageButton phone;
     private final ImageButton video;
     /** The line under the name: "online", "typing", "offline for 25 minutes". */
@@ -382,8 +381,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     private boolean dossierOnFirstShow = false;
     /** Whether the header opens the dossier, as last set; null before the first bind. */
     private Boolean headerOpens = null;
-    /** Set by the activity when the header leaves the name too little room for the chevron as well. */
-    private boolean chevronDropped = false;
     private String trayHeadAction = null;
     private boolean resumed = false;
     private boolean destroyed = false;
@@ -469,7 +466,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // One line that ends in an ellipsis: with maxLines alone a name cut at a space shows its first word
         // and nothing after it, as if that were the whole name.
         name.setSingleLine(true);
-        chevron = activity.findViewById(R.id.air_chat_chevron);
         phone = activity.findViewById(R.id.ml_phone_icon);
         video = activity.findViewById(R.id.ml_video_icon);
         presence = activity.findViewById(R.id.ml_presence_status);
@@ -734,13 +730,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     boolean hasDossier()
     {
         return dossier != null && (shown == null ? friendExists : shown.exists);
-    }
-
-    /** The name still opens the dossier without its chevron (MessageListActivity.fitHeaderToName). */
-    void setChevronDropped(final boolean dropped)
-    {
-        chevronDropped = dropped;
-        chevron.setVisibility(hasDossier() && !dropped ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -1204,7 +1193,6 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final String title = saved ? FavoritesChatHelper.displayName(activity) : AirTranscript.personName;
         setText(name, title);
         tile.bind(saved ? AirTileView.Kind.SAVED : AirTileView.Kind.PERSON, title, AirModel.Tone.index(publicKey));
-        chevron.setVisibility(hasDossier() && !chevronDropped ? View.VISIBLE : View.GONE);
         if (saved)
         {
             // KHANDAQ (redesign v2, C09): Saved Messages say where they are kept, in the presence line's place.
@@ -1305,9 +1293,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         if (headerOpens == null || headerOpens != opens)
         {
             // Notes to yourself, and a contact removed meanwhile: the name is a heading, not a button. KHANDAQ (task
-            // 19A, APP-09): not even in what TalkBack says of it, and with no chevron.
+            // 19A, APP-09): not even in what TalkBack says of it. KHANDAQ (redesign v2, W1): no chevron for any, as the
+            // kit's header: a tap on the name opens the dossier.
             headerOpens = opens;
-            chevron.setVisibility(opens && !chevronDropped ? View.VISIBLE : View.GONE);
             profileTap.setClickable(opens);
             if (opens)
             {

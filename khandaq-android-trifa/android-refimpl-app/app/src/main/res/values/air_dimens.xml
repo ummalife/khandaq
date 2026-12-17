@@ -32,8 +32,7 @@
     <!-- The conversation (01.12.2026, #102): the margin of the column of bubbles, the kit's spacing.chat (12, redesign
          v2; it was 8); 16 on a tablet (values-sw600dp). -->
     <dimen name="air_bubble_margin">@dimen/kq_spacing_chat</dimen>
-    <!-- The tile beside the name in the chat header: the kit's 40 (redesign v2); AirHeaderFit still keeps
-         about ten characters of the name. -->
+    <!-- The tile beside the name in the chat header: the kit's 40 (redesign v2). -->
     <dimen name="air_header_tile">@dimen/kq_size_tile_header</dimen>
     <!-- A segmented control option: the field radius less the 2dp the well pads it with. -->
     <dimen name="air_segment_option_radius">6dp</dimen>

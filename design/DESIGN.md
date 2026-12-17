@@ -922,6 +922,10 @@ what differs from iOS, or is particular to Android, is listed here.
   its rows filling it with a hairline between each two, 14 in from the sides and 10 over and under, the icon in
   `accent` 12 before the words (Delete all in `danger`); the line of delivery and of auto-delete stand 14 in too.
   It still opens beside the message, and the items and their order are docs/MESSAGE-MENU.md's.
+  Forward's choice of chats (AirForwardPicker, the sheet Share and the choice of a chat use too) searches in the
+  kit's search field (AirQueryField: `field-fill` at `query-android` 25, the search glyph, the X that clears it)
+  and its rows are the kit's, 10 over and under with a tile of 40 (`tile-header`), a hairline between each two
+  (AirRowHairline); what it lists, marks and sends is as before.
 - **Pinned messages** (wave 1; several in a chat since inbox #110, 04.12.2026). On this device only, as before:
   nobody else learns of a pin.
   - Pin adds the message to the pins of its chat, after the others. The menu of a pinned message offers Unpin in

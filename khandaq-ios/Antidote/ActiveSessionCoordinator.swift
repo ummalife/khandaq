@@ -1520,7 +1520,12 @@ private extension ActiveSessionCoordinator {
                 }
                 return page
             case .calls:
-                return nil
+                // KHANDAQ (redesign v2, C07 `calls`): the calls with people; a row opens the person's conversation.
+                let page = AirCallsPage(objects: toxManager.objects)
+                page.onOpenChat = { [weak self] publicKey in
+                    self?.openChatWithSenderPublicKey(publicKey)
+                }
+                return page
             case .chats, .settings:
                 // Built by their coordinators.
                 return nil
@@ -1545,9 +1550,12 @@ private extension ActiveSessionCoordinator {
                     }
                 }
                 let tabs = AirTabsController(theme: theme, pages: pages)
-                tabs.onReselect = { [weak chatsCoordinator] tab in
+                tabs.onReselect = { [weak chatsCoordinator, weak tabs] tab in
                     if tab == .chats {
                         chatsCoordinator?.listController?.scrollToTop()
+                    }
+                    if tab == .calls {
+                        (tabs?.navigation(for: .calls)?.viewControllers.first as? AirCallsPage)?.scrollToTop()
                     }
                 }
                 iPhone = IphoneObjects(chatsCoordinator: chatsCoordinator, navigationController: navigationController,

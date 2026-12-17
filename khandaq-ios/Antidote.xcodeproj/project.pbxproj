@@ -509,6 +509,7 @@
 		B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344205657780000000002 /* CallScreenSnapshotTest.swift */; };
 		B3C344196753640000000003 /* AirCallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753640000000002 /* AirCallTests.swift */; };
 		D5C0CA11A157000000000B03 /* AirCallsHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */; };
+		D5C0CA11A157000000000F03 /* AirCallsPageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */; };
 		D5C0CA11A157000000000D03 /* VoiceRecordingLevelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */; };
 		C0440CA1100000000000B003 /* AirCallOnTopTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1100000000000B002 /* AirCallOnTopTests.swift */; };
 		C0440CA1200000000000B003 /* OurCallKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1200000000000B002 /* OurCallKitTests.swift */; };
@@ -623,6 +624,7 @@
 		B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344287040630000000002 /* AirNetworkScreen.swift */; };
 		B3C344196753430000000003 /* AirCalls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344196753430000000002 /* AirCalls.swift */; };
 		D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000A02 /* AirCallsHistory.swift */; };
+		D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000E02 /* AirCallsPage.swift */; };
 		C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1100000000000A002 /* AirCallOnTop.swift */; };
 		B3C344184016020000000003 /* AirFileEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344184016020000000002 /* AirFileEntry.swift */; };
 		B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344149902240000000010 /* ChatGroupController+Air.swift */; };
@@ -1374,6 +1376,7 @@
 		B3C344205657780000000002 /* CallScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		B3C344196753640000000002 /* AirCallTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallTests.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistoryTests.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPageTests.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceRecordingLevelsTests.swift; sourceTree = "<group>"; };
 		C0440CA1100000000000B002 /* AirCallOnTopTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallOnTopTests.swift; sourceTree = "<group>"; };
 		C0440CA1200000000000B002 /* OurCallKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = OurCallKitTests.swift; sourceTree = "<group>"; };
@@ -1488,6 +1491,7 @@
 		B3C344287040630000000002 /* AirNetworkScreen.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirNetworkScreen.swift; sourceTree = "<group>"; };
 		B3C344196753430000000002 /* AirCalls.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCalls.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000A02 /* AirCallsHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistory.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000000E02 /* AirCallsPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPage.swift; sourceTree = "<group>"; };
 		C0440CA1100000000000A002 /* AirCallOnTop.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallOnTop.swift; sourceTree = "<group>"; };
 		B3C344184016020000000002 /* AirFileEntry.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirFileEntry.swift; sourceTree = "<group>"; };
 		B3C344149902240000000010 /* ChatGroupController+Air.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "ChatGroupController+Air.swift"; sourceTree = "<group>"; };
@@ -1796,6 +1800,7 @@
 				B3C344205657780000000002 /* CallScreenSnapshotTest.swift */,
 				B3C344196753640000000002 /* AirCallTests.swift */,
 				D5C0CA11A157000000000B02 /* AirCallsHistoryTests.swift */,
+				D5C0CA11A157000000000F02 /* AirCallsPageTests.swift */,
 				D5C0CA11A157000000000D02 /* VoiceRecordingLevelsTests.swift */,
 				C0440CA1100000000000B002 /* AirCallOnTopTests.swift */,
 				C0440CA1200000000000B002 /* OurCallKitTests.swift */,
@@ -2471,6 +2476,7 @@
 				B3C344287040630000000002 /* AirNetworkScreen.swift */,
 				B3C344196753430000000002 /* AirCalls.swift */,
 				D5C0CA11A157000000000A02 /* AirCallsHistory.swift */,
+				D5C0CA11A157000000000E02 /* AirCallsPage.swift */,
 				C0440CA1100000000000A002 /* AirCallOnTop.swift */,
 				B3C344184016020000000002 /* AirFileEntry.swift */,
 				B3C344149902240000000010 /* ChatGroupController+Air.swift */,
@@ -3307,6 +3313,7 @@
 				B3C344287040630000000003 /* AirNetworkScreen.swift in Sources */,
 				B3C344196753430000000003 /* AirCalls.swift in Sources */,
 				D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */,
+				D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */,
 				C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */,
 				B3C344184016020000000003 /* AirFileEntry.swift in Sources */,
 				B3C344149902240000000011 /* ChatGroupController+Air.swift in Sources */,
@@ -3737,6 +3744,7 @@
 				B3C344205657780000000003 /* CallScreenSnapshotTest.swift in Sources */,
 				B3C344196753640000000003 /* AirCallTests.swift in Sources */,
 				D5C0CA11A157000000000B03 /* AirCallsHistoryTests.swift in Sources */,
+				D5C0CA11A157000000000F03 /* AirCallsPageTests.swift in Sources */,
 				D5C0CA11A157000000000D03 /* VoiceRecordingLevelsTests.swift in Sources */,
 				C0440CA1100000000000B003 /* AirCallOnTopTests.swift in Sources */,
 				C0440CA1200000000000B003 /* OurCallKitTests.swift in Sources */,

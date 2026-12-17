@@ -132,13 +132,21 @@ enum AirCallsHistoryRows {
         }
     }
 
-    /// The length of an answered call, shown apart after the words with a space of the layout between, never a glyph
-    /// (the redesign bans the middle dot): "4:12" in the app's digits; nil for the other outcomes.
+    /// The length of an answered call, "4:12" in the app's digits, as VoiceOver hears it, alone; nil for the other
+    /// outcomes. The row shows it after the app's separator (lengthShown).
     static func length(_ entry: Entry) -> String? {
         guard entry.outcome == .answered else {
             return nil
         }
         return AirCallText.duration(entry.duration)
+    }
+
+    /// KHANDAQ (redesign v2, C07, W6; Android's AirCallsPage.lengthShown, d9edd7003): the length as the row shows it,
+    /// after the words, as the kit writes a call ("Incoming call", the dot, "0:42"): the app's separator
+    /// (ForwardHeaders.dot, Android's AirForward.DOT, the one of a forwarded name's group), its spaces the gap; nil
+    /// where there is no length.
+    static func lengthShown(_ entry: Entry) -> String? {
+        return length(entry).map { ForwardHeaders.dot + $0 }
     }
 
     /// What VoiceOver says of a row, in reading order: the name isolated (docs/NAMES.md 6.2), the words, the length,

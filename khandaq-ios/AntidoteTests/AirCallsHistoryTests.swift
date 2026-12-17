@@ -159,13 +159,17 @@ class AirCallsHistoryTests: XCTestCase {
         use("ar")
         XCTAssertEqual(Rows.length(entry(answered: true, duration: 252, outgoing: false)), "٤:١٢")
 
-        // The words never carry the length nor a joining glyph: the layout sets the two apart.
+        // The words never carry the length nor a joining glyph; the row shows the length after the app's separator
+        // (redesign v2, W6, as Android's d9edd7003), and VoiceOver hears it alone.
         use("en")
         let answered = entry(answered: true, duration: 252, outgoing: true)
         XCTAssertFalse(Rows.words(answered).contains("4:12"))
         for glyph in ["\u{00B7}", "\u{2022}", "\u{2013}", "\u{2014}", "\u{2026}"] {
             XCTAssertFalse(Rows.words(answered).contains(glyph))
         }
+        XCTAssertEqual(Rows.lengthShown(answered), ForwardHeaders.dot + "4:12")
+        XCTAssertEqual(ForwardHeaders.dot, " \u{00B7} ", "the app's separator")
+        XCTAssertNil(Rows.lengthShown(entry(answered: false, outgoing: false)))
     }
 
     func testVoiceOverHearsTheNameTheWordsTheLengthAndTheTime() {

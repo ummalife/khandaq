@@ -712,6 +712,16 @@ class AirSettingsTests: XCTestCase {
         XCTAssertTrue(hidden.view.allSubviews.contains { $0 is AirHeroTile })
     }
 
+    /// KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs.
+    func testAppearanceRowsThatOpenHaveTheirGlyphs() {
+        let appearance = AirAppearanceController()
+        appearance.loadViewIfNeeded()
+        for row in [appearance.yourColoursRow, appearance.wallpaperRow, appearance.exportRow, appearance.importRow] {
+            XCTAssertNotNil(row.iconView, row.titleLabel.text ?? "")
+        }
+        XCTAssertNil(appearance.restoreRow.iconView)
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

@@ -34,11 +34,12 @@ final class AirAppearanceController: AirScrollController {
         title: String(localized: "settings_black"), isOn: ThemeAppearance.black, identifier: "settings.black") { on in
             ThemeAppearance.chooseBlack(on)
         }
-    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"))
-    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"))
+    // KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs, as the mockup.
+    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"), icon: "swatch-book")
+    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"), icon: "wallpaper")
     /// KHANDAQ (task 16, stage 5): Export appearance and Import appearance, above Restore default appearance.
-    let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"))
-    let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"))
+    let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"), icon: "upload")
+    let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"), icon: "download")
     let restoreRow = AirSettingRow(title: String(localized: "settings_restore_appearance"), opens: false, danger: true)
     let previewBar = AirThemePreviewBar()
     /// Choose a file: the system's picker of any data; a test stands in.

@@ -175,7 +175,7 @@ public class AirGroupPhotoScreensTest
                       "state.photo=GroupPhotos.photo(groupId);", "returnstate;");
         assertInOrder(method("AirGroupDossierActivity.java", "private void build(final State s)"),
                       "headTile=newAirTileView(this);", "R.dimen.kq_size_avatar_large",
-                      "head.setClipChildren(false);", "head.addView(headTile,tileParams);",
+                      "head.addView(headTile,tileParams);",
                       "name=AirScreenKit.text(");
         final String tile = method("AirGroupDossierActivity.java", "private void showHeadTile(final State s)");
         assertInOrder(tile, "if(headTile==null||shows.equals(headTileShows)){return;}",

@@ -589,14 +589,12 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         final LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 34 and 35): the group's tile first, 96, its photo or
-        // its initials; a tap on a photo opens it whole. Its back tile peeks out above it, inside the head.
+        // its initials; a tap on a photo opens it whole. A single tile, as the kit's (X3): nothing peeks out above it.
         headTile = new AirTileView(this);
         headTileShows = null;
         final int tileSide = res.getDimensionPixelSize(R.dimen.kq_size_avatar_large);
         final LinearLayout.LayoutParams tileParams = new LinearLayout.LayoutParams(tileSide, tileSide);
-        tileParams.topMargin = (int) Math.ceil(res.getDimension(R.dimen.air_back_tile_offset));
         tileParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        head.setClipChildren(false);
         head.addView(headTile, tileParams);
         name = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
         ViewCompat.setAccessibilityHeading(name, true);

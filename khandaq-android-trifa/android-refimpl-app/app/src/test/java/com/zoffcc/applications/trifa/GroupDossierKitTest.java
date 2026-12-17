@@ -55,6 +55,17 @@ public class GroupDossierKitTest
     }
 
     @Test
+    public void the_group_tile_is_single_and_nothing_makes_room_above_it() throws IOException
+    {
+        final String s = dossier();
+        assertFalse(s.contains("air_back_tile_offset"));
+        assertFalse(s.contains("head.setClipChildren(false);"));
+        assertFalse(new java.io.File("src/main/res/values/air_dimens.xml").exists()
+                    && new String(Files.readAllBytes(Paths.get("src/main/res/values/air_dimens.xml")),
+                                  StandardCharsets.UTF_8).contains("air_back_tile_offset"));
+    }
+
+    @Test
     public void the_sections_without_a_mockup_stand_on_cards() throws IOException
     {
         final String s = dossier();

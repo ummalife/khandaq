@@ -431,8 +431,9 @@ public class MediaAlbumWiringTest
         assertEquals(2, entry.split("offerCopy\\(itemRoot,e,m\\);", -1).length - 1);
         // KHANDAQ (15.12.2026, MED-06): an audio file that is no voice note is saved and shared as any file; a voice
         // note alone is not (AudioFileIsAFileTest).
+        // KHANDAQ (MESSAGE-MENU version 3): a picture's Save is in the menu (Save to phone), not under it.
         assertTrue(body(entry, "privatestaticvoidofferCopy(").startsWith(
-                "{if(e.voiceNote){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
+                "{if(e.voiceNote||e.picture){return;}if(e.outgoing){e.save=view->askExport(view,()->MediaAlbumActions.saveOne("
                 + "view.getContext(),row));return;}"));
         final String chat = java("MessageListActivity.java");
         assertEquals(2, chat.split("if\\(!HelperFiletransfer\\.isVoiceMessage\\(message_\\)\\)\\{"

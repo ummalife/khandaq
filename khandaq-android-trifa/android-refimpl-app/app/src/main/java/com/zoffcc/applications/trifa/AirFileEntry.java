@@ -798,7 +798,9 @@ final class AirFileEntry
      */
     private static void offerCopy(final View itemRoot, final Entry e, final Object row)
     {
-        if (e.voiceNote)
+        // KHANDAQ (docs/MESSAGE-MENU.md version 3; W1): a photo or a video is the kit's picture and its time only: its
+        // Save is in the menu (Save to phone) and in the viewer, its Share in the viewer; a file keeps both here.
+        if (e.voiceNote || e.picture)
         {
             return;
         }

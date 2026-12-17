@@ -48,6 +48,11 @@ final class AirMessageMenu
          * the picker (AirForwardSend.saveToSaved).
          */
         SAVE_TO_SAVED,
+        /**
+         * KHANDAQ (docs/MESSAGE-MENU.md 2.1 item 10, version 3): a photo or a video that is here, into the phone's
+         * gallery (MediaAlbumActions.saveOne), as Save all puts the items of an album there.
+         */
+        SAVE_TO_PHONE,
         /** An album's: accept every item still offered. */
         DOWNLOAD_ALL,
         /** An album's: every item that is here into the gallery. */
@@ -100,6 +105,11 @@ final class AirMessageMenu
          * offers Copy Photo, as on iOS.
          */
         boolean photoHere;
+        /**
+         * KHANDAQ (docs/MESSAGE-MENU.md version 3): a photo or a video of its own (no album) whose bytes are here: it
+         * can be saved into the phone's gallery (Save to phone).
+         */
+        boolean pictureHere;
         /** Of an album: an item someone else sent is here (it can be saved into the gallery). */
         boolean albumSavable;
         /** Of an album: an item of it is offered and not accepted. */
@@ -161,6 +171,11 @@ final class AirMessageMenu
             {
                 items.add(Item.SAVE_TO_SAVED);
             }
+        }
+        // KHANDAQ (docs/MESSAGE-MENU.md version 3): the bubble of a picture carries no Save of its own any more.
+        if (!facts.album && facts.pictureHere)
+        {
+            items.add(Item.SAVE_TO_PHONE);
         }
         if (facts.album && facts.albumWaiting)
         {

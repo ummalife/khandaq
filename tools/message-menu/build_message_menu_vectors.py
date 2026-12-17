@@ -23,16 +23,16 @@ RULE = "docs/MESSAGE-MENU.md"
 CHATS = ("person", "group", "saved")
 KINDS = ("text", "photo", "file", "album")
 MENU_ITEMS = ("reply", "edit", "pin", "unpin", "copyText", "copyCaption", "copyLink", "copyPhoto", "translate",
-              "forward", "saveToSaved", "downloadAll", "saveAll", "sendAgain", "cancelSending", "delete", "report",
-              "select")
+              "forward", "saveToSaved", "saveToPhone", "downloadAll", "saveAll", "sendAgain", "cancelSending", "delete",
+              "report", "select")
 # The clients whose tests read these cases.
 CLIENTS = ("android", "ios", "desktop")
 # Items of menuItems a client does not offer yet, by a decision docs/MESSAGE-MENU.md section 7 writes down: its test
 # takes them out of what each case expects, and nothing else. Save to Saved Messages (version 2): the phones first
-# (the owner's rule), the desktop later.
-PENDING = {"desktop": ["saveToSaved"]}
+# (the owner's rule), the desktop later. Save to phone (version 3): the phones' alone, Android first, iOS next.
+PENDING = {"desktop": ["saveToSaved", "saveToPhone"], "ios": ["saveToPhone"]}
 MENU_FACTS = {"chat", "kind", "ours", "words", "link", "here", "editable", "canWrite", "pinned", "translates", "album",
-              "inTransit"}
+              "inTransit", "picture"}
 ALBUM_FACTS = {"waiting", "savable", "failed", "going"}
 
 MARKS = ("none", "transit", "sending", "sent", "delivered", "seen", "failed")
@@ -94,6 +94,10 @@ def menu(facts):
         # Save to Saved Messages: where Forward is, but not in Saved Messages itself (version 2, 16.12.2026).
         if chat != "saved":
             items.append("saveToSaved")
+    # Save to phone (version 3, 17.12.2026): a photo, or a file the chat draws as a picture (a video: "picture"), that
+    # is here, into the phone's gallery; an album has Save all.
+    if kind != "album" and here and (kind == "photo" or facts.get("picture", False)):
+        items.append("saveToPhone")
     if kind == "album":
         if album.get("waiting", False):
             items.append("downloadAll")
@@ -228,15 +232,16 @@ def menu_cases():
     yield case("m05 a pinned text offers Unpin in the place of Pin",
                ["reply", "unpin", "copyText", "forward", "saveToSaved", "delete", "select"], pinned=True, **text_theirs)
     yield case("m06 a photo of theirs without words, here",
-               ["reply", "pin", "copyPhoto", "forward", "saveToSaved", "delete", "select"],
+               ["reply", "pin", "copyPhoto", "forward", "saveToSaved", "saveToPhone", "delete", "select"],
                chat="person", kind="photo", ours=False, here=True)
     yield case("m07 a photo of theirs without words, not here: no Copy Photo, no Forward",
                ["reply", "pin", "delete", "select"], chat="person", kind="photo", ours=False, here=False)
     yield case("m08 a photo of ours with a caption that may change and has a link: Copy Text, not Copy Photo",
-               ["reply", "edit", "pin", "copyText", "copyLink", "forward", "saveToSaved", "delete", "select"],
+               ["reply", "edit", "pin", "copyText", "copyLink", "forward", "saveToSaved", "saveToPhone", "delete",
+                "select"],
                chat="person", kind="photo", ours=True, words=True, link=True, here=True, editable=True)
     yield case("m09 a photo of theirs with a caption, on a device that translates",
-               ["reply", "pin", "copyText", "translate", "forward", "saveToSaved", "delete", "select"],
+               ["reply", "pin", "copyText", "translate", "forward", "saveToSaved", "saveToPhone", "delete", "select"],
                chat="person", kind="photo", ours=False, words=True, here=True, translates=True)
     yield case("m10 a video, a voice note or a file of theirs, here",
                ["reply", "pin", "forward", "saveToSaved", "delete", "select"],
@@ -264,7 +269,7 @@ def menu_cases():
                ["reply", "edit", "pin", "copyText", "forward", "delete", "select"],
                chat="saved", kind="text", words=True, editable=True)
     yield case("m19 a photo without words in Saved Messages",
-               ["reply", "pin", "copyPhoto", "forward", "delete", "select"],
+               ["reply", "pin", "copyPhoto", "forward", "saveToPhone", "delete", "select"],
                chat="saved", kind="photo", here=True)
     yield case("m20 an album of theirs, every item here, its caption with a link, on a device that translates",
                ["reply", "pin", "copyCaption", "copyLink", "translate", "forward", "saveToSaved", "saveAll", "delete",
@@ -293,7 +298,7 @@ def menu_cases():
                ["reply", "pin", "delete", "select"],
                chat="person", kind="text", ours=False, words=False)
     yield case("m27 a pinned photo of ours with a caption past the edit rules",
-               ["reply", "unpin", "copyText", "forward", "saveToSaved", "delete", "select"],
+               ["reply", "unpin", "copyText", "forward", "saveToSaved", "saveToPhone", "delete", "select"],
                chat="person", kind="photo", ours=True, words=True, here=True, editable=False, pinned=True)
     yield case("m28 an album of Saved Messages with a caption that may change",
                ["reply", "edit", "pin", "copyCaption", "forward", "saveAll", "delete", "select"],
@@ -312,6 +317,17 @@ def menu_cases():
                ["reply", "pin", "delete", "report", "select"], chat="group", kind="file", ours=False, here=False)
     yield case("m33 a file of Saved Messages, here: Forward, and no Save to Saved Messages where it is kept already",
                ["reply", "pin", "forward", "delete", "select"], chat="saved", kind="file", here=True)
+    # Version 3 (17.12.2026, the phones): Save to phone for a photo or a video that is here, after Save to Saved
+    # Messages; a file that is no picture and anything not here has none; an album keeps Save all.
+    yield case("m34 a video of theirs, here: Save to phone",
+               ["reply", "pin", "forward", "saveToSaved", "saveToPhone", "delete", "select"],
+               chat="person", kind="file", ours=False, here=True, picture=True)
+    yield case("m35 a video of ours still going into a group is here: Save to phone",
+               ["reply", "pin", "forward", "saveToSaved", "saveToPhone", "delete", "select"],
+               chat="group", kind="file", ours=True, here=True, picture=True, inTransit=True)
+    yield case("m36 a video of theirs in a group, not here yet: no Save to phone",
+               ["reply", "pin", "delete", "report", "select"],
+               chat="group", kind="file", ours=False, here=False, picture=True)
 
 
 def footer_cases():

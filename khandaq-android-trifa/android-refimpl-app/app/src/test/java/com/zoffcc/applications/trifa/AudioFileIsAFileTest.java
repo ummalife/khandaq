@@ -143,7 +143,8 @@ public class AudioFileIsAFileTest
         assertTrue(render.contains("v.icon.setImageResource(headIcon(e.voiceNote,e.video,e.fileName));"));
         final String copy = bare(body(entry, "private static void offerCopy(final View itemRoot, final Entry e,"
                                              + " final Object row)"));
-        assertTrue(copy.startsWith("{if(e.voiceNote){return;}"));
+        // KHANDAQ (MESSAGE-MENU version 3): a picture has its Save in the menu; an audio file is no picture.
+        assertTrue(copy.contains("if(e.voiceNote||e.picture){return;}"));
         final String direct = bare(body(entry, "static void applyDirectState(@Nullable final Context context,"
                                                + " @Nullable final View itemRoot,"));
         assertTrue(direct.contains("e.name=directName(context,m,e.voice&&!e.voiceNote);"));

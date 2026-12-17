@@ -12,6 +12,7 @@
   "translate",
   "forward",
   "saveToSaved",
+  "saveToPhone",
   "downloadAll",
   "saveAll",
   "sendAgain",
@@ -22,7 +23,11 @@
  ],
  "pending": {
   "desktop": [
-   "saveToSaved"
+   "saveToSaved",
+   "saveToPhone"
+  ],
+  "ios": [
+   "saveToPhone"
   ]
  },
  "footerStates": [
@@ -206,6 +211,7 @@
       "copyPhoto",
       "forward",
       "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -250,6 +256,7 @@
       "copyLink",
       "forward",
       "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -274,6 +281,7 @@
       "translate",
       "forward",
       "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -480,6 +488,7 @@
       "pin",
       "copyPhoto",
       "forward",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -683,6 +692,7 @@
       "copyText",
       "forward",
       "saveToSaved",
+      "saveToPhone",
       "delete",
       "select"
      ],
@@ -812,6 +822,71 @@
       "pin",
       "forward",
       "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m34 a video of theirs, here: Save to phone",
+    "facts": {
+     "chat": "person",
+     "kind": "file",
+     "ours": false,
+     "here": true,
+     "picture": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "saveToSaved",
+      "saveToPhone",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m35 a video of ours still going into a group is here: Save to phone",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": true,
+     "here": true,
+     "picture": true,
+     "inTransit": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "forward",
+      "saveToSaved",
+      "saveToPhone",
+      "delete",
+      "select"
+     ],
+     "reactions": true
+    }
+   },
+   {
+    "name": "m36 a video of theirs in a group, not here yet: no Save to phone",
+    "facts": {
+     "chat": "group",
+     "kind": "file",
+     "ours": false,
+     "here": false,
+     "picture": true
+    },
+    "expect": {
+     "items": [
+      "reply",
+      "pin",
+      "delete",
+      "report",
       "select"
      ],
      "reactions": true

@@ -142,6 +142,8 @@ public class MessageMenuVectorsTest
         facts.fileHere = !facts.album && !"text".equals(kind) && here;
         // AirPhotoCopy.of: a picture whose bytes are here, asked only for one without words.
         facts.photoHere = "photo".equals(kind) && here && !facts.hasText;
+        // KHANDAQ (version 3): AirMessagePopup.isPicture of a file here, not an album: a photo, or a video ("picture").
+        facts.pictureHere = facts.fileHere && ("photo".equals(kind) || bool(f, "picture", false));
         final JsonObject album = f.has("album") ? f.getAsJsonObject("album") : new JsonObject();
         facts.albumWaiting = facts.album && bool(album, "waiting", false);
         facts.albumSavable = facts.album && bool(album, "savable", false);
@@ -177,6 +179,8 @@ public class MessageMenuVectorsTest
                 return "forward";
             case SAVE_TO_SAVED:
                 return "saveToSaved";
+            case SAVE_TO_PHONE:
+                return "saveToPhone";
             case DOWNLOAD_ALL:
                 return "downloadAll";
             case SAVE_ALL:

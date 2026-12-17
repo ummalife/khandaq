@@ -165,6 +165,8 @@ final class AirMessagePopup
         GroupMessage captionGroup;
         /** KHANDAQ (MSG-06): the photo Copy Photo copies, of a photo without words; null for any other. */
         AirPhotoCopy.Source photo;
+        /** KHANDAQ (MESSAGE-MENU version 3): the message Save to phone puts into the gallery, a Message or GroupMessage. */
+        Object message;
 
         /** The row a reaction anchors on: item 0 of an album (DESIGN-media-albums.md 5.4), else the message. */
         long reactedId()
@@ -216,6 +218,10 @@ final class AirMessagePopup
         held.photo = (isFile && !callRow && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m)
                                                                                           : null;
         held.facts.photoHere = held.photo != null;
+        // KHANDAQ (MESSAGE-MENU version 3): a photo or a video whose bytes are here goes into the gallery from the menu.
+        held.message = m;
+        held.facts.pictureHere = held.facts.fileHere
+                                 && isPicture(HelperFiletransfer.guess_message_file_mime_type(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): the menu of a photo, a video, a file or an album of ours edits its caption, a text of its
         // own that the chat draws under it.
@@ -274,6 +280,10 @@ final class AirMessagePopup
         // KHANDAQ (MSG-06): as in a chat with a person.
         held.photo = (isFile && (held.album == null) && !held.facts.hasText) ? AirPhotoCopy.of(context, m) : null;
         held.facts.photoHere = held.photo != null;
+        // KHANDAQ (MESSAGE-MENU version 3): as in a chat with a person.
+        held.message = m;
+        held.facts.pictureHere = held.facts.fileHere && (HelperFiletransfer.isGroupImageMessage(context, m)
+                                                         || HelperFiletransfer.isGroupVideoMessage(context, m));
         held.facts.canReply = HelperReply.canReplyToCurrentSelection();
         // KHANDAQ (task 24): as in a chat with a person.
         if (isFile)
@@ -1024,6 +1034,12 @@ final class AirMessagePopup
                                                                      TimeZone.getDefault(), locale, words));
     }
 
+    /** KHANDAQ (MESSAGE-MENU version 3): a type the chat draws as a picture, a photo or a video. */
+    static boolean isPicture(@Nullable final String mime)
+    {
+        return (mime != null) && (mime.startsWith("image/") || mime.startsWith("video/"));
+    }
+
     @DrawableRes
     static int iconOf(final AirMessageMenu.Item item)
     {
@@ -1048,6 +1064,7 @@ final class AirMessagePopup
                 return R.drawable.ic_msg_action_forward;
             case SAVE_TO_SAVED:
                 return R.drawable.kq_ic_bookmark;
+            case SAVE_TO_PHONE:
             case DOWNLOAD_ALL:
             case SAVE_ALL:
                 return R.drawable.ic_msg_action_save;
@@ -1090,6 +1107,8 @@ final class AirMessagePopup
                 return R.string.air_msg_forward;
             case SAVE_TO_SAVED:
                 return R.string.air_msg_save_to_saved;
+            case SAVE_TO_PHONE:
+                return R.string.air_file_save;
             case COPY_CAPTION:
                 return R.string.album_copy_caption;
             case DOWNLOAD_ALL:
@@ -1204,6 +1223,19 @@ final class AirMessagePopup
                 MediaAlbumActions.saveAll(activity, held.album);
                 end.run();
                 break;
+            case SAVE_TO_PHONE:
+            {
+                // KHANDAQ (docs/MESSAGE-MENU.md 2.2, version 3): asked first as the Save of a file is, then into the
+                // gallery the way Save all puts each item there.
+                final Object message = held.message;
+                final View anchor = held.row;
+                end.run();
+                if (anchor != null)
+                {
+                    AirFileEntry.askExport(anchor, () -> MediaAlbumActions.saveOne(activity, message));
+                }
+                break;
+            }
             case SEND_AGAIN:
                 MediaAlbumActions.sendAgain(activity, held.album);
                 end.run();

@@ -52,7 +52,9 @@ class ChatPrivateController: PortraitChatController {
         AppDelegate.location_sharing_contact_pubkey == friend?.publicKey
     }
     fileprivate let theme: Theme
-    fileprivate weak var submanagerChats: OCTSubmanagerChats!
+    /// KHANDAQ (17.12.2026): optional, never unwrapped. The screen can outlive the profile's manager (a space closed,
+    /// a log out), and a redraw then read a submanager of chats that had gone: the tray, "Unexpectedly found nil".
+    fileprivate weak var submanagerChats: OCTSubmanagerChats?
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects!
     fileprivate weak var submanagerFiles: OCTSubmanagerFiles!
     fileprivate weak var submanagerUser: OCTSubmanagerUser!
@@ -541,7 +543,7 @@ class ChatPrivateController: PortraitChatController {
         // via the coordinator's one-shot path (like groups), which never sets the continuous-sharing
         // pubkey — the old guard silently dropped every one-shot 1:1 location so nothing was sent. The
         // continuous path already checks the pubkey in didUpdateLocations before calling this.
-        submanagerChats.sendMessage(to: chat, text: payload, type: .normal, successBlock: nil, failureBlock: nil)
+        submanagerChats?.sendMessage(to: chat, text: payload, type: .normal, successBlock: nil, failureBlock: nil)
     }
 
     fileprivate func startLocationSharing(sendImmediately: Bool) {
@@ -1057,13 +1059,13 @@ extension ChatPrivateController {
                                     sourceView: nil,
                                     deleteForMe: { [unowned self] in
             self.toggleTableViewEditing(false, animated: true)
-            self.submanagerChats.removeMessages(stillHere())
+            self.submanagerChats?.removeMessages(stillHere())
         }, deleteForEveryone: { [unowned self] in
             self.toggleTableViewEditing(false, animated: true)
             // Own messages are retracted on the peer (KQ delete packet); incoming ones fall back to
             // plain local removal inside deleteMessageForBoth.
             for message in stillHere() {
-                self.submanagerChats.deleteMessage(forBoth: message)
+                self.submanagerChats?.deleteMessage(forBoth: message)
             }
         })
     }
@@ -1095,7 +1097,7 @@ extension ChatPrivateController {
                                         showFromItem: barButtonItem,
                                         deleteClosure: { [unowned self] in
             ResumePlaceStore.chatGone(self.chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
-            self.submanagerChats.removeAllMessages(in: self.chat, removeChat: false)
+            self.submanagerChats?.removeAllMessages(in: self.chat, removeChat: false)
         })
     }
 
@@ -1362,11 +1364,11 @@ extension ChatPrivateController {
                                             barButtonItem: nil,
                                             sourceView: cell,
                                             deleteForMe: { [weak self] in
-                    self?.submanagerChats.removeMessages(rows.filter { !$0.isInvalidated })
+                    self?.submanagerChats?.removeMessages(rows.filter { !$0.isInvalidated })
                 }, deleteForEveryone: { [weak self] in
                     // The delete packet of each item and of the caption (section 5.3).
                     for row in rows where !row.isInvalidated {
-                        self?.submanagerChats.deleteMessage(forBoth: row)
+                        self?.submanagerChats?.deleteMessage(forBoth: row)
                     }
                 })
             default:
@@ -2188,11 +2190,11 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
             // uncatchable RLMException. Bail if it's gone.
             let here = rows.filter { !$0.isInvalidated }
             guard !here.isEmpty else { return }
-            self.submanagerChats.removeMessages(here)
+            self.submanagerChats?.removeMessages(here)
         }, deleteForEveryone: { [unowned self] in
             // KHANDAQ (#179): own message is also retracted on the peer (KQ delete packet).
             for row in rows where !row.isInvalidated {
-                self.submanagerChats.deleteMessage(forBoth: row)
+                self.submanagerChats?.deleteMessage(forBoth: row)
             }
         })
     }
@@ -2443,7 +2445,7 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
                               dark: ThemeAppearance.isDarkMode) { [weak self] emoji in
             // KHANDAQ (audit #11): the message can be retracted by the peer while the reaction bar is open.
             guard let self = self, !message.isInvalidated else { return }
-            self.submanagerChats.toggleReaction(onMessage: message, emoji: emoji)
+            self.submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
         }
     }
 }
@@ -2659,7 +2661,7 @@ private extension ChatPrivateController {
                                   onPick: { [weak self] emoji in
                                       // KHANDAQ (audit #11): guard against a peer-retracted (invalidated) message.
                                       guard let self = self, !message.isInvalidated else { return }
-                                      self.submanagerChats.toggleReaction(onMessage: message, emoji: emoji)
+                                      self.submanagerChats?.toggleReaction(onMessage: message, emoji: emoji)
                                   },
                                   onDismiss: { editable?.willHideMenu() })
     }
@@ -2782,8 +2784,8 @@ private extension ChatPrivateController {
             return nil
         }
         return ChatMessageMenuFooter.make(status: status,
-                                          seenAt: submanagerChats.seenDate(ofMessage: message),
-                                          deliveredAt: submanagerChats.deliveredDate(ofMessage: message))
+                                          seenAt: submanagerChats?.seenDate(ofMessage: message),
+                                          deliveredAt: submanagerChats?.deliveredDate(ofMessage: message))
     }
 
     func createTableHeaderViews() {
@@ -2911,7 +2913,7 @@ private extension ChatPrivateController {
                                               chats.changeQueuedText(message, toText: text, completion: done)
                                           },
                                           save: { [weak self] message, text in
-                                              self?.submanagerChats.editMessage(message, newText: text)
+                                              self?.submanagerChats?.editMessage(message, newText: text)
                                           })
         messageEditor.onRefused = { [weak self] notice in
             guard let self = self else {
@@ -2926,10 +2928,10 @@ private extension ChatPrivateController {
                 return
             }
             if self.chat.isSavedMessages {
-                self.submanagerChats.removeMessages([caption])
+                self.submanagerChats?.removeMessages([caption])
             }
             else {
-                self.submanagerChats.deleteMessage(forBoth: caption)
+                self.submanagerChats?.deleteMessage(forBoth: caption)
             }
         }
         chatInputViewManager.messageEditor = messageEditor
@@ -4979,7 +4981,7 @@ extension ChatPrivateController {
         if let friend = friend, !friend.isInvalidated {
             let name = AirTranscript.shortName(personName(friend))
             // KHANDAQ (NOT-03, D5): a signal is said only when one can go (docs/WAKE.md W3, 5.6).
-            let hasPush = submanagerChats.canWake(friend)
+            let hasPush = submanagerChats?.canWake(friend) ?? false
             detail = String(localized: hasPush ? "air_tray_wait_push_format" : "air_tray_wait_format", name)
         }
         let wasHidden = trayView.isHidden
@@ -5123,7 +5125,7 @@ extension ChatPrivateController {
                         continue
                     }
                     // Gone here, and retracted on the person's device if a copy ever reached it.
-                    submanagerChats.deleteMessage(forBoth: row)
+                    submanagerChats?.deleteMessage(forBoth: row)
                 }
                 if let failure = failure {
                     handleErrorWithType(.cancelFileTransfer, error: failure)
@@ -5442,7 +5444,7 @@ extension ChatPrivateController {
         }
 
         // KHANDAQ (NOT-03): their notifications are an address of the contract that is alive.
-        let hasPush = submanagerChats.friendHasWakeAddress(friend)
+        let hasPush = submanagerChats?.friendHasWakeAddress(friend) ?? false
         let initials = AirInitials.from(name)
         var content = AirDossierContent(
                 name: name,
@@ -5670,7 +5672,7 @@ extension ChatPrivateController {
             }
             self.closeDossier()
             ResumePlaceStore.chatGone(self.chat.uniqueIdentifier) // KHANDAQ (inbox #123): and its place
-            self.submanagerChats.removeAllMessages(in: self.chat, removeChat: false)
+            self.submanagerChats?.removeAllMessages(in: self.chat, removeChat: false)
         }
         present(sheet, animated: true, completion: nil)
     }
@@ -6064,7 +6066,7 @@ private extension ChatPrivateController {
             return
         }
         let name = AirTranscript.shortName(personName(friend))
-        let hasPush = submanagerChats.canWake(friend)
+        let hasPush = submanagerChats?.canWake(friend) ?? false
         let alert = UIAlertController(title: AirCallText.offlineTitle(name: name),
                                       message: AirCallText.offlineDetail(hasPush: hasPush),
                                       preferredStyle: .alert)
@@ -6079,7 +6081,7 @@ private extension ChatPrivateController {
         guard callWaiting == nil, let friend = friend, !friend.isInvalidated else {
             return
         }
-        let hasPush = submanagerChats.canWake(friend)
+        let hasPush = submanagerChats?.canWake(friend) ?? false
         let waiting = AirCallWaitingController(name: personName(friend),
                                                shortName: AirTranscript.shortName(personName(friend)),
                                                hasPush: hasPush)
@@ -6093,7 +6095,7 @@ private extension ChatPrivateController {
         // KHANDAQ (NOT-03, CALL-02; docs/WAKE.md W1, W4, W6): their phone is woken by the slots of the contract while the
         // wait goes on, a silent wake (never a visible "calling you" text); it ends with the wait. It went 9 times 21 s
         // apart and on after the wait ended.
-        submanagerChats.startWakingForCall(in: chat)
+        submanagerChats?.startWakingForCall(in: chat)
         // The friend notification calls checkCallWaiting too; the timer is the safety net it was before.
         callWaitingTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             self?.checkCallWaiting()

@@ -198,9 +198,10 @@ public class MainApplication extends Application
         AirQrView.warmUp();
         org.khandaq.messenger.HelperCallNotification.ensureChannel(this);
         NotificationGroup.start(this);
-        if (!Spaces.secondLive())
+        if (!Spaces.secondLive() || PushRoutes.secondRegisters())
         {
-            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space registers no push until R2.
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space registers push by route ids only
+            // (R2 A6), while neither its level nor the main space's is Off.
             org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(this);
         }
 

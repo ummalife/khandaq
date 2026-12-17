@@ -72,6 +72,9 @@ final class KhandaqPushManager {
         guard FirebaseApp.app() != nil else {
             return
         }
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): a start of the route id (at Off too: a revoke still due), by the
+        // way of this profile's core.
+        KhandaqPushRoutes.shared.started(route: KhandaqRelayRoute.route(of: toxManager.configuration()))
         // KHANDAQ (SEC-05): at Off a token a deletion missed before goes now, at the start of each session.
         guard !OCTPushPreview.ownPushOff else {
             deleteToken()
@@ -120,7 +123,9 @@ final class KhandaqPushManager {
         if UserDefaultsManager().LongerbgMode {
             manager.chats.sendOwnPush()
         }
-        manager.chats.broadcastOwnPushURLToConnectedFriends()
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P5): every friend online gets what P4 gives now, and the route id of
+        // the old token is asked for anew.
+        KhandaqPushRoutes.shared.tokenChanged()
     }
 
     // MARK: - The level Off (SEC-05)
@@ -155,9 +160,12 @@ final class KhandaqPushManager {
         OCTPushPreview.ownPushOff = off
         tokenOps.setAutoInit(!off)
         if off {
+            // KHANDAQ (SEC-05, R2): no address goes, and the route id is revoked.
+            KhandaqPushRoutes.shared.levelOff()
             deleteToken()
             return
         }
+        KhandaqPushRoutes.shared.levelOn()
         fetchToken()
     }
 

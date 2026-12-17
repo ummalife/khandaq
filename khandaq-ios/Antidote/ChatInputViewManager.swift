@@ -84,10 +84,12 @@ class ChatInputViewManager: NSObject {
     /// alert is shown. The text is the one that went out, with its reply header.
     var onSendFailed: ((String, NSError?) -> Bool)?
 
+    /// submanagerChats is held weakly, as it may have gone already (KHANDAQ 17.12.2026: the chat screen holds it as an
+    /// optional).
     init(inputView: ChatInputView,
          theme: Theme,
          chat: OCTChat,
-         submanagerChats: OCTSubmanagerChats,
+         submanagerChats: OCTSubmanagerChats?,
          submanagerFiles: OCTSubmanagerFiles,
          submanagerObjects: OCTSubmanagerObjects,
          presentingViewController: UIViewController) {

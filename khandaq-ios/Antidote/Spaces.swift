@@ -476,6 +476,9 @@ final class OpenSpace {
         SpaceDefaults.store = settings
         OCTProfileDefaults.spaceStore = settings
         OCTPushPreview.ownPushRegistered = false
+        // KHANDAQ (SEC-05, R2 I4): it registers push by route ids while neither its level nor the main space's is Off.
+        OCTPushPreview.secondPushRegistered = UserDefaultsManager().notificationLevel != .off
+            && !OCTPushPreview.ownPushOff
         OCTPushPreview.forgetHeld()
         // Anything a run cut short left plain in its folder is sealed before the space is used.
         _ = OCTSpaceFiles.sweepFolderSkipping(ownEncryption)
@@ -494,6 +497,7 @@ final class OpenSpace {
         SpaceDefaults.store = nil
         OCTProfileDefaults.spaceStore = nil
         OCTPushPreview.ownPushRegistered = true
+        OCTPushPreview.secondPushRegistered = false
         OCTPushPreview.forgetHeld()
         settings.close()
         fileKey.resetBytes(in: fileKey.startIndex..<fileKey.endIndex)

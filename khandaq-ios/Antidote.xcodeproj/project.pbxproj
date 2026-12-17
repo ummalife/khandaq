@@ -175,6 +175,7 @@
 		KQN664CB36D615DA04B00000 /* WakeFactsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN664CB36D615DA04R00000 /* WakeFactsTests.swift */; };
 		KQNF4A443BEA842603B00000 /* WakeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */; };
 		KQN6B15CBE2B2A7443B00000 /* WakeVectorsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */; };
+		KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSEC05R2T1000000000000R /* PushRoutesTests.swift */; };
 		KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */; };
 		KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */; };
 		KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */; };
@@ -710,6 +711,7 @@
 		KHNDQNETLOG007A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */; };
 		KHNDQNETLOG008A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */; };
 		KHNDQPUSH002A1B2C3D4E5F60002 /* KhandaqPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQPUSH001A1B2C3D4E5F60001 /* KhandaqPush.swift */; };
+		KQSEC05R2A1000000000000B /* KhandaqPushRoutes.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQSEC05R2A1000000000000R /* KhandaqPushRoutes.swift */; };
 		KHNDQPUSH004A1B2C3D4E5F60004 /* KhandaqPushManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQPUSH003A1B2C3D4E5F60003 /* KhandaqPushManager.swift */; };
 		KHNDQPUSH006A1B2C3D4E5F60006 /* KhandaqPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQPUSH001A1B2C3D4E5F60001 /* KhandaqPush.swift */; };
 		KHNDQPUSH008A1B2C3D4E5F60008 /* KhandaqPushManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHNDQPUSH003A1B2C3D4E5F60003 /* KhandaqPushManager.swift */; };
@@ -1040,6 +1042,7 @@
 		KQN664CB36D615DA04R00000 /* WakeFactsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeFactsTests.swift; sourceTree = "<group>"; };
 		KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeServiceTests.swift; sourceTree = "<group>"; };
 		KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeVectorsTests.swift; sourceTree = "<group>"; };
+		KQSEC05R2T1000000000000R /* PushRoutesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PushRoutesTests.swift; sourceTree = "<group>"; };
 		KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRouteTests.swift; sourceTree = "<group>"; };
 		KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkSwitchesTests.swift; sourceTree = "<group>"; };
 		KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AutoDeleteBackupTests.swift; sourceTree = "<group>"; };
@@ -1569,6 +1572,7 @@
 		KHNDQNETLOG002A1B2C3D4E5F6 /* NetworkDiagnosticsLog.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsLog.swift; sourceTree = "<group>"; };
 		KHNDQNETLOG006A1B2C3D4E5F6 /* NetworkDiagnosticsDetailController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticsDetailController.swift; sourceTree = "<group>"; };
 		KHNDQPUSH001A1B2C3D4E5F60001 /* KhandaqPush.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqPush.swift; sourceTree = "<group>"; };
+		KQSEC05R2A1000000000000R /* KhandaqPushRoutes.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqPushRoutes.swift; sourceTree = "<group>"; };
 		KHNDQPUSH003A1B2C3D4E5F60003 /* KhandaqPushManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqPushManager.swift; sourceTree = "<group>"; };
 		KHNDQTOXR002A1B2C3D4E5F60102 /* ToxOptionsRestartScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ToxOptionsRestartScheduler.swift; sourceTree = "<group>"; };
 		KHPORTRAIT001A1B2C3D4E5F601 /* PortraitChatController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PortraitChatController.swift; sourceTree = "<group>"; };
@@ -2104,6 +2108,7 @@
 				KQN664CB36D615DA04R00000 /* WakeFactsTests.swift */,
 				KQNF4A443BEA842603R00000 /* WakeServiceTests.swift */,
 				KQN6B15CBE2B2A7443R00000 /* WakeVectorsTests.swift */,
+				KQSEC05R2T1000000000000R /* PushRoutesTests.swift */,
 				KQNA2639D5722DFD8DR00000 /* WakeRouteTests.swift */,
 				KQN84FDCD8A3949D46R00000 /* NetworkSwitchesTests.swift */,
 				KQV46DA3C4A5DC6B3BR00000 /* AutoDeleteBackupTests.swift */,
@@ -2622,6 +2627,7 @@
 				KQLANG250000000000000002 /* AppLanguageList.swift */,
 				KQLANG250000000000000001 /* AppStrings.swift */,
 				KHNDQPUSH001A1B2C3D4E5F60001 /* KhandaqPush.swift */,
+				KQSEC05R2A1000000000000R /* KhandaqPushRoutes.swift */,
 				KHNDQPUSH003A1B2C3D4E5F60003 /* KhandaqPushManager.swift */,
 				1164764419794D3300DB20B8 /* Images.xcassets */,
 				11D17CE81DD11F10006B2910 /* dummy-photo.jpg */,
@@ -3492,6 +3498,7 @@
 				110E078F1EB0756C00B2CA9D /* ResultsExtension.swift in Sources */,
 				11FA0ED41BC5842800F3DA5B /* AppDelegate.swift in Sources */,
 				KHNDQPUSH002A1B2C3D4E5F60002 /* KhandaqPush.swift in Sources */,
+				KQSEC05R2A1000000000000B /* KhandaqPushRoutes.swift in Sources */,
 				KHNDQPUSH004A1B2C3D4E5F60004 /* KhandaqPushManager.swift in Sources */,
 				11B253FB1C52C0A10068F47C /* StaticTableSwitchCell.swift in Sources */,
 				113F03421CB31DD60009ABE1 /* AlertAudioPlayer.swift in Sources */,
@@ -3632,6 +3639,7 @@
 				KQN664CB36D615DA04B00000 /* WakeFactsTests.swift in Sources */,
 				KQNF4A443BEA842603B00000 /* WakeServiceTests.swift in Sources */,
 				KQN6B15CBE2B2A7443B00000 /* WakeVectorsTests.swift in Sources */,
+				KQSEC05R2T1000000000000B /* PushRoutesTests.swift in Sources */,
 				KQNA2639D5722DFD8DB00000 /* WakeRouteTests.swift in Sources */,
 				KQN84FDCD8A3949D46B00000 /* NetworkSwitchesTests.swift in Sources */,
 				KQV46DA3C4A5DC6B3BB00000 /* AutoDeleteBackupTests.swift in Sources */,

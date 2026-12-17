@@ -1500,6 +1500,8 @@ private:
     void handleGroupInviteRequestPacket(uint32_t friendId, const uint8_t* data, size_t length);
     /** KHANDAQ (29.11.2026): our whole ID to a friend, lossless packet 161. */
     void sendOwnId(uint32_t friendId);
+    /** KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): packet 190/04 to a friend whose connection starts. */
+    void sendRouteAbility(uint32_t friendId);
     void handleContactIdPacket(uint32_t friendId, const uint8_t* data, size_t length);
     void handleWakeAddressPacket(uint32_t friendId, const uint8_t* data, size_t length);
     void handlePushPreviewPacket(uint32_t friendId, const uint8_t* data, size_t length);

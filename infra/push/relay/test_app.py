@@ -862,6 +862,33 @@ def test_bare_register_is_still_not_a_thing(relay):
 # extracting the shared secret from a published binary must not let you wake somebody else's device.
 
 
+def test_a_challenge_push_fcm_refuses_is_logged_with_its_code_and_nothing_of_the_body(relay, caplog, tmp_path):
+    """The log of a challenge FCM would not deliver says FCM's code, so the reason is known; never the body."""
+    m = relay()
+    account = tmp_path / "account.json"
+    account.write_text("{}")
+    m.FCM_SERVICE_ACCOUNT_FILE = str(account)
+    m._get_access_token = lambda: "access"
+
+    class Refused:
+        status_code = 400
+        text = "The registration token " + TOKEN + " is not a valid FCM registration token"
+
+        def json(self):
+            return {"error": {"message": self.text, "details": [
+                {"@type": "type.googleapis.com/google.firebase.fcm.v1.FcmError", "errorCode": "INVALID_ARGUMENT"}]}}
+
+    m.requests.post = lambda *args, **kwargs: Refused()
+    assert m._send_fcm_data(TOKEN, {"khandaq_reg_nonce": "n"}) == (False, "FCM v1 HTTP 400 [INVALID_ARGUMENT]")
+    with caplog.at_level("WARNING"):
+        r = m.app.test_client().post("/register/challenge", json={"token": TOKEN})
+    assert r.status_code == 502
+    logged = " | ".join(rec.getMessage() for rec in caplog.records)
+    assert "register challenge send failed: FCM v1 HTTP 400 [INVALID_ARGUMENT]" in logged
+    for leak in (TOKEN, "registration token"):
+        assert leak not in logged, f"{leak!r} was logged"
+
+
 def _stub_challenge(m):
     """Capture the nonce the relay pushes, instead of sending it to Google."""
     m.pushed = []

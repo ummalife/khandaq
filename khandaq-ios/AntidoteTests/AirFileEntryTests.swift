@@ -1587,6 +1587,52 @@ final class ChatScreenOutlivesItsSubmanagersTests: XCTestCase {
         screen = nil
     }
 
+    /// KHANDAQ (17.12.2026): the waiting tray, the dossier and Wait and call ask the submanager of chats whether a
+    /// signal can go (NOT-03). Once it went they say none can and wake nobody: the tray, drawn again when the friend's
+    /// row changed (the test above), unwrapped the gone submanager and the test host crashed
+    /// (ChatPrivateController.refreshTray). A call to the offline friend from such a screen asks to wait and
+    /// promises no signal.
+    func testACallFromAScreenWhoseSubmanagerOfChatsWentPromisesNoSignal() throws {
+        let (realmManager, chat) = try profile()
+        let realm: RLMRealm = realmManager.realm
+        var chats: OCTSubmanagerChatsMock? = OCTSubmanagerChatsMock(realm: realm)
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let user = OCTSubmanagerUserMock()
+        let delegate = QuietChatScreen()
+        weak var goneChats: OCTSubmanagerChatsMock? = chats
+        var screen: ChatPrivateController?
+        try autoreleasepool {
+            let made = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(),
+                                             chat: chat,
+                                             submanagerChats: try XCTUnwrap(chats),
+                                             submanagerObjects: objects,
+                                             submanagerFiles: files,
+                                             submanagerUser: user,
+                                             delegate: delegate)
+            made.loadViewIfNeeded()
+            made.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            made.view.layoutIfNeeded()
+            screen = made
+            chats = nil
+        }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        XCTAssertNil(goneChats, "something else holds the submanager of chats")
+
+        let made = try XCTUnwrap(screen)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = made
+        window.makeKeyAndVisible()
+        made.audioCallButtonPressed()
+        let alert = try XCTUnwrap(made.presentedViewController as? UIAlertController, "no question before the call")
+        XCTAssertEqual(alert.message, AirCallText.offlineDetail(hasPush: false))
+        alert.dismiss(animated: false)
+        window.isHidden = true
+        window.rootViewController = nil
+        withExtendedLifetime((realmManager, objects, files, user, delegate)) {}
+        screen = nil
+    }
+
     /// Each submanager is asked on its own: the draft is kept while the submanager of objects is here, though the one
     /// of chats has gone.
     func testTheFieldKeepsItsDraftWhenTheSubmanagerOfChatsWentFirst() throws {

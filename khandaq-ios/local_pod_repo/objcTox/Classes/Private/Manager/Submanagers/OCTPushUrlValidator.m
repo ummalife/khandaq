@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTPushUrlValidator.h"
+#import "OCTProfileDefaults.h"
 #import <Security/Security.h>
 
 /**
@@ -31,6 +32,12 @@ static NSString *khandaqCapabilityValue(NSString *account)
     if (account.length == 0) {
         return nil;
     }
+    // KHANDAQ (SEC-05, R2 I4): the second space keeps its contacts' capabilities in its own sealed store, never in the
+    // Keychain the main space reads (a contact's key is in the name of each).
+    if (OCTProfileDefaults.spaceStore != nil) {
+        id value = [OCTProfileDefaults objectForKey:account];
+        return ([value isKindOfClass:[NSString class]] && [value length] > 0) ? value : nil;
+    }
     NSDictionary *query = @{
         (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,
         (__bridge id)kSecAttrService : kCapabilityKeychainService,
@@ -57,14 +64,11 @@ static NSString *khandaqCapabilityValue(NSString *account)
     return legacy.length > 0 ? legacy : nil;
 }
 
-@implementation OCTPushUrlValidator
-
-+ (NSString *)ownWakeURLForToken:(NSString *)fcmToken friendPublicKey:(nullable NSString *)friendPublicKey
+/// The capability this device issued to the contact for `fcmToken`, or nil.
+static NSString *khandaqOwnCapability(NSString *fcmToken, NSString *friendPublicKey)
 {
-    NSString *base = [NSString stringWithFormat:@"https://%@%@?id=%@&type=1",
-                                                kKhandaqRelayHost, kWakePath, fcmToken ?: @""];
     if (fcmToken.length == 0 || friendPublicKey.length == 0) {
-        return base;
+        return nil;
     }
 
     NSString *registeredFor = khandaqCapabilityValue(kCapabilityTokenKey);
@@ -73,15 +77,30 @@ static NSString *khandaqCapabilityValue(NSString *account)
         // never be used again, so publishing one would be worse than publishing none: the relay
         // would be handed a capability it does not recognise. The app re-registers against the new
         // token and the next publish carries the new capability.
-        return base;
+        return nil;
     }
 
     NSString *key = [kCapabilityDefaultsPrefix stringByAppendingString:friendPublicKey.uppercaseString];
     NSString *cap = khandaqCapabilityValue(key);
-    if (cap.length == 0) {
-        return base;
-    }
-    return [NSString stringWithFormat:@"%@&cap=%@", base, cap];
+    return cap.length > 0 ? cap : nil;
+}
+
+@implementation OCTPushUrlValidator
+
++ (NSString *)ownWakeURLForToken:(NSString *)fcmToken friendPublicKey:(nullable NSString *)friendPublicKey
+{
+    NSString *base = [NSString stringWithFormat:@"https://%@%@?id=%@&type=1",
+                                                kKhandaqRelayHost, kWakePath, fcmToken ?: @""];
+    NSString *cap = khandaqOwnCapability(fcmToken, friendPublicKey);
+    return cap == nil ? base : [NSString stringWithFormat:@"%@&cap=%@", base, cap];
+}
+
++ (NSString *)ownWakeURLForRouteAddress:(NSString *)routeAddress
+                                  token:(NSString *)fcmToken
+                        friendPublicKey:(nullable NSString *)friendPublicKey
+{
+    NSString *cap = khandaqOwnCapability(fcmToken, friendPublicKey);
+    return cap == nil ? routeAddress : [NSString stringWithFormat:@"%@&cap=%@", routeAddress, cap];
 }
 
 + (nullable NSString *)routeIdInPushURL:(nullable NSString *)pushUrl

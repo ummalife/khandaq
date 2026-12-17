@@ -568,9 +568,14 @@ extension PushPreviewStore {
 
 /**
  KHANDAQ (task 18, I10; docs/DESIGN-spaces.md 10, 9.2): the second space's own items for the extension: its M, the
- senders it allows and its level, under accounts of their own (".2"). The app writes them only when the second space
- registers push, with the route ids of R2; until then there are none, and no wake of the second space comes. A push of
- the second space is marked with its tag and its category, whose preview is hidden on the lock screen.
+ senders it allows and its level, under accounts of their own (".2"). A push of the second space would be marked with
+ its tag and its category, whose preview is hidden on the lock screen.
+
+ KHANDAQ (SEC-05, R2 I4; the lead, 17 December 2026): the app writes none of them, and must not. Items of the second
+ space in the Keychain group it shares with this extension would tell anyone who copies the device's data that a second
+ space exists, and its secret weighs more than its previews. So this reading stays as it is and finds nothing: the
+ extension knows nothing of a second space, and a wake of the second space looks like the main space's generic one
+ (WAKE.md 2.1 P9), as on Android.
  */
 struct PushSpaceKeys {
     static let suffix = ".2"

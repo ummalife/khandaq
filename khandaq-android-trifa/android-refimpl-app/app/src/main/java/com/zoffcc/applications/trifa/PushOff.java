@@ -161,6 +161,11 @@ public final class PushOff
     {
         if (Spaces.secondLive())
         {
+            // KHANDAQ (SEC-05, R2 A6): the second space's own level: Off revokes its route id, leaving it asks again.
+            if (PushRoutes.secondLevelChanged())
+            {
+                org.khandaq.messenger.KhandaqPushHelper.initIfAvailable(context);
+            }
             return;
         }
         final boolean now = mainLevelOff(context);
@@ -173,12 +178,16 @@ public final class PushOff
         {
             TRIFAGlobals.global_notification_token = null;
             HelperRelay.remove_own_pushurl_in_db();
+            // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P6): the space's route id is revoked at the relay.
+            PushRoutes.levelOff();
             if (calls.ready())
             {
                 stop();
             }
             return;
         }
+        // KHANDAQ (SEC-05, R2): a revoke still due is dropped, the new token's route id replaces it.
+        PushRoutes.levelOn();
         if (calls.ready())
         {
             calls.autoInit(true);

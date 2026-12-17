@@ -42,6 +42,9 @@ constexpr unsigned char packetId = 190;
 constexpr unsigned char subtypeKey = 0x01;
 constexpr unsigned char subtypePresence = 0x02;
 constexpr unsigned char subtypeGroupWake = 0x03;
+/** KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1): 190/04, whether this client wakes a route address, in bit 0. */
+constexpr unsigned char subtypeRouteAbility = 0x04;
+constexpr unsigned char wakesRoute = 0x01;
 constexpr unsigned char packetVersion = 0x01;
 /** K, and the length of packet 190/01: the id, the subtype, the version and K. */
 constexpr int keyBytes = 32;
@@ -58,6 +61,13 @@ constexpr int reactedTextCharacters = 80;
 constexpr int nameCharacters = 48;
 /** The relay's event id: 32 lowercase hex characters. */
 constexpr int eventIdChars = 32;
+
+/**
+ * KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1, P2): packet 190/04 of this client, its id first: BE 04 01, then bit 0 set,
+ * as the desktop wakes the route addresses of its friends' phones. It has nothing to do with push, which the desktop
+ * has none of.
+ */
+QByteArray routeAbilityPacket();
 
 /** K of a whole packet 190/01 (its id included), or an empty array for any other length, subtype or version. */
 QByteArray keyFromPacket(const QByteArray& packet);

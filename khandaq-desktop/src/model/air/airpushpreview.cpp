@@ -161,6 +161,16 @@ QByteArray hmac(const QByteArray& key, const QByteArray& message)
 }
 } // namespace
 
+QByteArray routeAbilityPacket()
+{
+    QByteArray packet;
+    packet.append(static_cast<char>(packetId));
+    packet.append(static_cast<char>(subtypeRouteAbility));
+    packet.append(static_cast<char>(packetVersion));
+    packet.append(static_cast<char>(wakesRoute));
+    return packet;
+}
+
 QByteArray keyFromPacket(const QByteArray& packet)
 {
     if (packet.size() != keyPacketBytes || static_cast<unsigned char>(packet.at(0)) != packetId

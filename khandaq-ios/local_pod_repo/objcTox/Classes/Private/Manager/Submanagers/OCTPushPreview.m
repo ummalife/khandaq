@@ -39,6 +39,8 @@ static NSData *sOCTPushPreviewMasterKey = nil;
 static BOOL sOCTOwnPushRegistered = YES;
 /// KHANDAQ (SEC-05): whether the main space's level is Off (ownPushOff).
 static BOOL sOCTOwnPushOff = NO;
+/// KHANDAQ (SEC-05, R2 I4): whether the open second space registers push by route ids (secondPushRegistered).
+static BOOL sOCTSecondPushRegistered = NO;
 static NSMutableDictionary<NSString *, NSString *> *OCTPushPreviewAlbumCaptions(void);
 static NSMutableDictionary<NSString *, NSArray<NSString *> *> *OCTPushPreviewForwardLines(void);
 
@@ -468,10 +470,24 @@ static NSArray<NSString *> *OCTPushPreviewStoredHashList(NSString *prefix, NSStr
     }
 }
 
++ (BOOL)secondPushRegistered
+{
+    @synchronized(self) {
+        return sOCTSecondPushRegistered;
+    }
+}
+
++ (void)setSecondPushRegistered:(BOOL)secondPushRegistered
+{
+    @synchronized(self) {
+        sOCTSecondPushRegistered = secondPushRegistered;
+    }
+}
+
 + (nullable NSString *)ownWakeToken:(nullable NSString *)token
 {
     @synchronized(self) {
-        return (sOCTOwnPushRegistered && ! sOCTOwnPushOff) ? token : nil;
+        return ((sOCTOwnPushRegistered || sOCTSecondPushRegistered) && ! sOCTOwnPushOff) ? token : nil;
     }
 }
 

@@ -1316,8 +1316,11 @@ void Core::onConnectionStatusChanged(Tox* tox, uint32_t friendId, Tox_Connection
 
     // KHANDAQ (29.11.2026): our whole ID, once per connection (DESIGN-contact-ids.md §1). toxcore
     // marks the friend online before it calls this, so the packet goes from here.
+    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): packet 190/04 first of the packets of a connection, so a friend's
+    // phone gives the desktop its route address in place of its token address.
     const ToxPk friendPk = core->getFriendPublicKey(friendId);
     if (core->ownIdConnections.changed(friendPk.getByteArray(), status != TOX_CONNECTION_NONE)) {
+        core->sendRouteAbility(friendId);
         core->sendOwnId(friendId);
     }
 
@@ -7946,6 +7949,15 @@ void Core::setNospam(uint32_t nospam)
         if (isFriendOnline(friendId)) {
             sendOwnId(friendId);
         }
+    }
+}
+
+void Core::sendRouteAbility(uint32_t friendId)
+{
+    QMutexLocker ml{&coreLoopLock};
+
+    if (!sendFriendLosslessPacket(friendId, Air::PushPreview::routeAbilityPacket())) {
+        qDebug() << "Packet 190/04 did not go to friend" << friendId << "on this connection";
     }
 }
 

@@ -265,14 +265,17 @@ final class AirGroupDossierController: AirScrollController {
         if KhandaqCommunity.hint(explains: KhandaqCommunity.explainsItself(chat), member: true, seen: true).section {
             let words = AirKit.body(KhandaqCommunity.infoWords)
             words.accessibilityIdentifier = "air.group.dossier.communityHint"
-            addSection(String(localized: "air_community_hint_title"), views: [words])
+            addSection(String(localized: "air_community_hint_title"), views: [AirGroupCard.padded([words])])
         }
+
+        // KHANDAQ (redesign v2, C06): the sections without a mockup of their own (what this group is, your role, who can
+        // join, the key) stand on padded cards of the kit under their headings (AirGroupCard), as Android's dossier.
 
         // Your role, a member's by who writes (GRP-05).
         let roleText = AirKit.body(AirGroupRoles.explanation(role, voiceState: voiceState))
         roleText.accessibilityIdentifier = "air.group.dossier.role"
         roleLabel = roleText
-        addSection(String(localized: "air_group_your_role"), views: [roleText])
+        addSection(String(localized: "air_group_your_role"), views: [AirGroupCard.padded([roleText])])
 
         // The members.
         let heading = AirGroupDossierController.membersHeading(composeRight, ownNode: AirSelfNetwork.state)
@@ -308,7 +311,7 @@ final class AirGroupDossierController: AirScrollController {
             if !synced {
                 let line = AirKit.body(String(localized: "air_network_title_connecting"))
                 line.accessibilityIdentifier = "air.group.dossier.joinUnknown"
-                addSection(String(localized: "air_group_settings_join"), views: [line, AirKit.leading(invite)])
+                addSection(String(localized: "air_group_settings_join"), views: [AirGroupCard.padded([line, AirKit.leading(invite)])])
             }
             else if privacy == .inviteOnly {
                 let line = AirKit.body(privacy.consequence)
@@ -323,7 +326,8 @@ final class AirGroupDossierController: AirScrollController {
                         self?.openByKeyChanged(on)
                     })
                 }
-                addSection(String(localized: "air_group_settings_join"), views: [line, AirKit.leading(invite)], rows: rows)
+                addSection(String(localized: "air_group_settings_join"), views: [AirGroupCard.padded([line, AirKit.leading(invite)])],
+                           rows: rows)
             }
             else {
                 let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
@@ -339,7 +343,7 @@ final class AirGroupDossierController: AirScrollController {
                 qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
                 let buttons = AirKit.buttonRow([copy, invite], traits: traitCollection)
                 addSection(String(localized: "air_group_key"),
-                           views: [keyLabel, AirKit.note(privacy.consequence), buttons, AirKit.leading(qr)])
+                           views: [AirGroupCard.padded([keyLabel, AirKit.note(privacy.consequence), buttons, AirKit.leading(qr)])])
             }
         }
 
@@ -431,7 +435,8 @@ final class AirGroupDossierController: AirScrollController {
             let qr = AirButton(style: .normal, title: String(localized: "air_dossier_qr"), icon: "scan")
             qr.accessibilityIdentifier = "air.group.dossier.qr"
             qr.addTarget(self, action: #selector(qrTapped), for: .touchUpInside)
-            addSection(String(localized: "air_group_key"), views: [keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])
+            addSection(String(localized: "air_group_key"),
+                       views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])])
         }
 
         let files = AirSettingRow(title: String(localized: "air_dossier_files_title"))

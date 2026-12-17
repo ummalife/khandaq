@@ -307,6 +307,26 @@ final class GroupSettingsContractTests: XCTestCase {
         withExtendedLifetime(groups) {}
     }
 
+    /// KHANDAQ (redesign v2, C06): the dossier's sections without a mockup of their own stand on padded cards of the kit
+    /// under their headings: your role, and the key with what it lets in, Copy, Invite and the QR code on one card.
+    func testTheDossierSectionsWithoutAMockupStandOnCards() throws {
+        let (dossier, _, _) = try groupDossier(privacy: .public)
+        host(UINavigationController(rootViewController: dossier))
+        dossier.viewWillAppear(false)
+        func card(of identifier: String) throws -> UIView {
+            var current = try XCTUnwrap(view(in: dossier.view, identifier), "no \(identifier)").superview
+            while let one = current, one.layer.cornerRadius != KQRadius.cardPhone {
+                current = one.superview
+            }
+            return try XCTUnwrap(current, "\(identifier) is on no card")
+        }
+        XCTAssertEqual(try card(of: "air.group.dossier.role").backgroundColor, KQColor.surface)
+        let key = try card(of: "air.group.dossier.key")
+        for identifier in ["air.group.dossier.copy", "air.group.dossier.invite", "air.group.dossier.qr"] {
+            XCTAssertTrue(try XCTUnwrap(view(in: dossier.view, identifier)).isDescendant(of: key), identifier)
+        }
+    }
+
     /// Section 6, rule 6: the dossier of a group that has not synced shows no key, no Copy and no QR code, and Who can
     /// join says Connecting; Invite stays.
     func testTheDossierOfAGroupThatHasNotSyncedSharesNoKey() throws {

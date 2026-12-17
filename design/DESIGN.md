@@ -98,13 +98,16 @@ Rules on top of the generated palette below:
   state under the name `call-ink-2`, the words of the connection `call-link`, and the mark in the top
   strip (`call-top`, 54) `call-mark`; the name is the type role `call-name` (28 at 600, line 1.16) and
   the state `call-state` (18), on Android and iOS alike. One's own video in its corner has the radius
-  `call-self` 14. The header of the On its way tray is `tray-title` on Android and iOS (14 at 600, the
-  kit's `.tray b`), and the icons of the composer are `icon-composer` 22. The reply plate over the
-  composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and the words in
-  `quote-text` (14), on Android and iOS. Inside a bubble the author's name over a message is the
-  role `author-name` (14 at 600, the kit's `.km-author`) and the name over a quote `quote-name` (13 at
-  500, the kit's `.km-quote b`), on Android and iOS; both stay uses of the message size, and their
-  colours are those of before. Where the kit and a rule of this
+  `call-self` 14. The portrait of the other side while a call rings or waits is `call-portrait` (0.48) of
+  the width and never above `size.call-portrait` 190, its corner `call-portrait-corner` (0.28) of its side
+  (the kit's `.km-portrait`), and the words of a call that waits stop at `call-detail` 310. The labels under
+  the round buttons stand 8 under them (the kit's 9). The header of the On its way tray is `tray-title` on
+  Android and iOS (14 at 600, the kit's `.tray b`), and the icons of the composer are `icon-composer` 22.
+  The reply plate over the composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and
+  the words in `quote-text` (14), on Android and iOS. Inside a bubble the author's name over a message is
+  the role `author-name` (14 at 600, the kit's `.km-author`) and the name over a quote `quote-name` (13 at
+  500, the kit's `.km-quote b`), on Android and iOS; both stay uses of the message size, and their colours
+  are those of before. Where the kit and a rule of this
   file disagreed, the rule won by the least step: the light `accent` is the kit's teal turned 5 degrees
   of hue (`#00675a`, the separation `accent-meaning` from `live`), `live` keeps the green of its hue at
   the kit's lightness (Emerald and Sand keep their accent apart from it), and the selected fills of the
@@ -131,6 +134,14 @@ Rules on top of the generated palette below:
   iOS (`use-role`, their `phone` variant) take them: a chat's title the heading, message text and the
   composer `message`, its time `time`, a screen's title `title`, a button `button`. The desktop keeps
   its `desk` pairs until its stage of the redesign.
+- **The kit's other weights (redesign v2).** The label over a section of a list is the role
+  `section-label`, 14 at 500, on Android and iOS (the kit's `.sec-cap`). The kit's other words are roles
+  at another weight, each a use of `use-role` so that no screen picks one by hand: `day-mark` the day and
+  the unread mark of a conversation (`time` at 500 on the phones), `person-name` a person's name in a
+  list (`body` at 500, `.km-name`), `person-role` the role or meta at the end of that row (`caption` at
+  500), `file-name` the name of a file (`label` at 600, `.mm-file-name strong`), `counter` a count of
+  unread (`time` at 600 on the phones) and `reaction-count` the count on a reaction (`caption` at 600,
+  `.km-heart`).
 - iOS scales every role with the person's text size (`UIFontMetrics`, see `KQFont` in
   `DesignTokens.swift`); the system face stands in until the Plex files are in the app bundle. The words of
   a bar or a frame of fixed height (a header, the bars of the composer, a menu card, a picker row, the
@@ -194,7 +205,22 @@ Rules on top of the generated palette below:
   (`.km-banner`). On a page of the
   kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
   (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
-  below the touch target of either.
+  below the touch target of either. A card's own inset is `spacing.card` 15 (`.id-fill`); the tile with
+  a glyph over a page's title is `hero-tile` 54 (`.id-lock`) and the badge of an empty or failed state
+  `state-badge` 72 (`.vbadge`), both with the corner of `avatar-corner`; the PIN's dots are `pin-dot` 14
+  and its keys `pin-key` 54 high (`.id-dots`, `.id-keys`); the QR card of a page of its own is
+  `qr-page` 268 at most (`.id-qr-frame.big`), an action of My profile `you-action` 76 high
+  (`.id-vertical .id-act`) and the profile's photo on the sign-in page `signin-portrait` 88. The pictures
+  of a grid stand `media-gap` 3 apart wherever the kit draws one (`.mm-grid`): an album in a bubble, the
+  gallery of a chat and the photos of the attachment sheet; the album's cells of
+  DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
+  a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
+  the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius
+  `file-glyph` 12 (`.mm-file-name i`). One line of `stroke.rule` 3 in the accent marks what is chosen or
+  quoted: the line under the filter shown, the rule of the reply plate, the ring of the thumbnail shown
+  and the ring of the camera on a photo. Where the kit steps between the named insets the next step is
+  taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9 becomes 8, 7
+  becomes 6 and 5 becomes 4.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 

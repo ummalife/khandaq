@@ -147,7 +147,7 @@ public class NoNetworkNoticeTest
     public void the_band_stands_under_the_header_of_the_list_and_of_a_chat()
     {
         // Under the header and above what it pushes down: the list, the conversation with its message field.
-        between("layout/fragment_air.xml", "android:id=\"@+id/air_pills_scroll\"", "android:id=\"@+id/air_list\"");
+        between("layout/fragment_air.xml", "android:id=\"@+id/air_pills\"", "android:id=\"@+id/air_list\"");
         between("layout/activity_message_list.xml", "android:id=\"@+id/air_chat_rule\"",
                 "android:id=\"@+id/air_chat_body\"");
         between("layout/activity_group_message_list.xml", "android:id=\"@+id/air_group_rule\"",

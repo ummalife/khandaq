@@ -181,26 +181,16 @@
         </LinearLayout>
 
         <!-- KHANDAQ (redesign v2): the filter tabs of the kit, across the width (AirFragment.setUpPills), the line
-             of the one shown right over the rows; they scroll sideways only when they do not fit. -->
-        <HorizontalScrollView
-            android:id="@+id/air_pills_scroll"
+             of the one shown right over the rows. KHANDAQ (W3, main 17.12.2026): with the phone's largest text they
+             take a second row as the kit's, none cut (AirPillFlow), where they scrolled sideways. -->
+        <com.zoffcc.applications.trifa.AirPillFlow
+            android:id="@+id/air_pills"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/kq_space_4"
             android:layout_marginBottom="@dimen/kq_space_6"
-            android:fillViewport="true"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/air_pills"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/kq_space_16"
-                android:paddingEnd="@dimen/kq_space_16" />
-        </HorizontalScrollView>
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingEnd="@dimen/kq_space_16" />
     </LinearLayout>
 
     <!-- KHANDAQ (0.2.57): the "no network" band, under the header; it pushes the list down. -->

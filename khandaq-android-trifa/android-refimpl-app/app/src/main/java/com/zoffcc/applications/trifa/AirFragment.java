@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
-import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,10 +29,8 @@ import android.view.animation.Interpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
-import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.Space;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResult;
@@ -111,7 +108,6 @@ public class AirFragment extends Fragment
      */
     static volatile boolean focusCommandOnResume = false;
     private TextView cancel;
-    private HorizontalScrollView pillsScroll;
     private RecyclerView list;
     private AirAdapter adapter;
     /** ProfileAppearance.generation() the rows were bound in. */
@@ -227,7 +223,6 @@ public class AirFragment extends Fragment
         commandClear = root.findViewById(R.id.air_command_clear);
         commandScan = root.findViewById(R.id.air_command_scan);
         cancel = root.findViewById(R.id.air_cancel);
-        pillsScroll = root.findViewById(R.id.air_pills_scroll);
         list = root.findViewById(R.id.air_list);
         choiceBar = root.findViewById(R.id.air_choice_bar);
         choiceLine = root.findViewById(R.id.air_choice_line);
@@ -1352,18 +1347,13 @@ public class AirFragment extends Fragment
      * and the last at the other, the room between them shared (a gap of at least 8 when they fit, the scroll when they
      * do not, as at the largest text).
      */
-    private void setUpPills(final LayoutInflater inflater, final LinearLayout container)
+    private void setUpPills(final LayoutInflater inflater, final ViewGroup container)
     {
         container.removeAllViews();
         final Context context = container.getContext();
-        final int gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+        // KHANDAQ (W3): AirPillFlow sets them apart and wraps them; no spaces between them any more.
         for (final AirModel.Filter pillFilter : AirModel.Filter.PILLS)
         {
-            if (container.getChildCount() > 0)
-            {
-                final View between = new Space(context);
-                container.addView(between, new LinearLayout.LayoutParams(gap, 1, 1f));
-            }
             final View view = inflater.inflate(R.layout.air_pill, container, false);
             final Pill pill = new Pill(view);
             pill.title.setText(pillTitle(pillFilter));
@@ -1457,18 +1447,7 @@ public class AirFragment extends Fragment
         {
             list.scrollToPosition(0);
         }
-        final Pill pill = pills.get(next);
-        if (pill != null)
-        {
-            // The scroller brings the chosen pill fully into view.
-            pill.root.post(() -> pill.root.requestRectangleOnScreen(
-                    new Rect(0, 0, pill.root.getWidth(), pill.root.getHeight()), false));
-        }
-        else if (pillsScroll != null)
-        {
-            final boolean rtl = pillsScroll.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
-            pillsScroll.smoothScrollTo(rtl ? pillsScroll.getChildAt(0).getWidth() : 0, 0);
-        }
+        // Every pill is in sight (AirPillFlow wraps them), so none is scrolled to.
     }
 
     // ---- list ----

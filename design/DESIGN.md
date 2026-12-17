@@ -1255,7 +1255,9 @@ the test that decodes the code the page draws. The owner's words: "You open it a
 - **Four actions** as tiles: Share profile, Copy link, Copy ID, Reset link. Reset link carries the `refresh` glyph in
   `danger` on `danger-soft` and asks first: "Old links, QR codes and your old ID will stop taking new requests.
   Your contacts stay." It is the one place that changes the antispam; Change antispam is no longer a second
-  button. Until the node has an ID the tiles are off and the QR card says "Loading your ID".
+  button. Until the node has an ID the tiles are off and the QR card says "Loading your ID". On Android since the
+  redesign v2 the tiles stand two a row, the glyph over the label without a circle, Share profile filled in `accent`;
+  the QR card adds the kit's "Make bigger" under its words.
 - **The QR card** "My QR code" comes after them: "Scan to add me" beside the code at `qr-compact`, black on
   `fixed-white` in every theme, whole device pixels to a module and never under `qr-module-min`. A tap shows the
   code full screen up to `qr-max`; the phones turn the screen to full brightness while it is shown and give it back

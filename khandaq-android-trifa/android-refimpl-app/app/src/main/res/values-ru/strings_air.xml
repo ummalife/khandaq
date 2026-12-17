@@ -45,6 +45,7 @@
     <string name="air_you_page_title">Мой профиль</string>
     <string name="air_you_qr_title">Мой QR-код</string>
     <string name="air_you_qr_scan">Отсканируйте, чтобы добавить меня</string>
+    <string name="air_you_qr_bigger">Увеличить</string>
     <string name="air_you_qr_opens">Открывает код во весь экран</string>
     <string name="air_you_more">Ещё</string>
     <string name="air_you_edit_name">Изменить имя</string>

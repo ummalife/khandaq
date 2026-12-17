@@ -45,6 +45,7 @@
     <string name="air_you_page_title">我的资料</string>
     <string name="air_you_qr_title">我的二维码</string>
     <string name="air_you_qr_scan">扫码添加我</string>
+    <string name="air_you_qr_bigger">放大</string>
     <string name="air_you_qr_opens">全屏显示二维码</string>
     <string name="air_you_more">更多</string>
     <string name="air_you_edit_name">编辑名字</string>

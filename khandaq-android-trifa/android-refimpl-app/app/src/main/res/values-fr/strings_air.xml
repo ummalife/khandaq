@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mon profil</string>
     <string name="air_you_qr_title">Mon QR code</string>
     <string name="air_you_qr_scan">Scannez pour m’ajouter</string>
+    <string name="air_you_qr_bigger">Agrandir</string>
     <string name="air_you_qr_opens">Ouvre le code en plein écran</string>
     <string name="air_you_more">Plus</string>
     <string name="air_you_edit_name">Modifier le nom</string>

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">የእኔ መገለጫ</string>
     <string name="air_you_qr_title">የእኔ QR ኮድ</string>
     <string name="air_you_qr_scan">እኔን ለማከል ይቃኙ</string>
+    <string name="air_you_qr_bigger">አስፋ</string>
     <string name="air_you_qr_opens">ኮዱን በሙሉ ማያ ገጽ ይከፍታል</string>
     <string name="air_you_more">ተጨማሪ</string>
     <string name="air_you_edit_name">ስም አስተካክል</string>

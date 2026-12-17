@@ -78,6 +78,11 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    new), Copy link (`link`), Copy ID (`copy`), Reset link (`refresh`, new, in `danger` on `danger-soft`; the others
    `ink` on `sunken`). One row of four when every label fits its tile; else two rows of two; else one tile per row,
    glyph at the start and the label beside it (the largest text sizes).
+   **Android since the redesign v2** (the kit's profile): two rows of two, else one a row; no circle, the `icon` (20)
+   glyph over the label (`label`, semibold), at least 76 high; Share profile is filled in `accent` under `on-accent`
+   (the Android button radius, `sunken` while it waits); the others are `surface` plates, their glyph in `accent`,
+   Reset link's in `danger`. Item 5: "Make bigger" (the `maximize-2` glyph, `label`, `accent`) under "Scan to add me"
+   while there is a code; the whole card stays the one button and TalkBack hears its hint as before.
 5. **QR card** "My QR code". `surface`, radius `card`, padding `space-16`, one button. At the start: "My QR code"
    (`heading`) over "Scan to add me" (`caption`, `ink-2`). At the end: the code on `fixed-white`, radius `card`,
    `qr-compact` (160) a side, modules in `fixed-black`. When the words do not fit beside the code (large text), they

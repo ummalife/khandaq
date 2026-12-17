@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Мій профіль</string>
     <string name="air_you_qr_title">Мій QR-код</string>
     <string name="air_you_qr_scan">Відскануйте, щоб додати мене</string>
+    <string name="air_you_qr_bigger">Збільшити</string>
     <string name="air_you_qr_opens">Відкриває код на весь екран</string>
     <string name="air_you_more">Більше</string>
     <string name="air_you_edit_name">Змінити ім’я</string>

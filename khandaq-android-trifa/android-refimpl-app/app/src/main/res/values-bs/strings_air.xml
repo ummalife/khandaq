@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Moj profil</string>
     <string name="air_you_qr_title">Moj QR kod</string>
     <string name="air_you_qr_scan">Skenirajte da me dodate</string>
+    <string name="air_you_qr_bigger">Povećaj</string>
     <string name="air_you_qr_opens">Otvara kod preko cijelog ekrana</string>
     <string name="air_you_more">Više</string>
     <string name="air_you_edit_name">Uredi ime</string>

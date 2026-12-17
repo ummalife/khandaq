@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -249,11 +250,12 @@ final class AirYouScreen
                                        statusRow, AirScreenKit.plateOf(context, ownStatusRow));
 
         // 2. The four actions. KHANDAQ (links, task 11): Share profile, Copy link, Copy ID; KHANDAQ (task 20, F1,
-        // F2): Reset link, the one change of the antispam, its glyph in the danger colours.
-        tiles = new Tile[]{new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, false),
-                           new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, false),
-                           new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, false),
-                           new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, true)};
+        // F2): Reset link, the one change of the antispam, its glyph in the danger colour. Redesign v2: Share
+        // profile is the filled one, as in the kit.
+        tiles = new Tile[]{new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, Tile.Tone.FILLED),
+                           new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, Tile.Tone.PLAIN),
+                           new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, Tile.Tone.PLAIN),
+                           new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, Tile.Tone.DANGER)};
         tiles[0].setOnClickListener(v -> actions.shareProfile());
         tiles[1].setOnClickListener(v -> actions.copyLink());
         tiles[2].setOnClickListener(v -> actions.copyId());
@@ -431,6 +433,7 @@ final class AirYouScreen
         }
         qrCard.setEnabled(ready);
         qrCard.hint.setText(ready ? R.string.air_you_qr_scan : R.string.myid_not_ready);
+        qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);
         qrCard.setContentDescription(context.getString(R.string.air_you_qr_title) + ". " + qrCard.hint.getText());
     }
 
@@ -851,61 +854,68 @@ final class AirYouScreen
     }
 
     /**
-     * The columns of the four tiles in {@code width}: four when every label stands in its tile, else two, else one
-     * a row, the glyph at the start and the label beside it (docs/DESIGN-my-profile.md 2.1, item 4).
+     * The columns of the four tiles in {@code width}: two, as the kit's profile has them, when every label stands in
+     * its tile; else one a row, the glyph at the start and the label beside it (docs/DESIGN-my-profile.md 2.1, item 4).
      */
     static int tileColumns(final int width, final int gap, final int padding, final List<? extends LabelFit> labels)
     {
-        for (final int columns : new int[]{4, 2})
+        final int inner = (width - gap) / 2 - 2 * padding;
+        for (final LabelFit label : labels)
         {
-            final int inner = (width - (columns - 1) * gap) / columns - 2 * padding;
-            boolean all = true;
-            for (final LabelFit label : labels)
+            if (!label.fits(inner))
             {
-                all &= label.fits(inner);
-            }
-            if (all)
-            {
-                return columns;
+                return 1;
             }
         }
-        return 1;
+        return 2;
     }
 
     // ---- the views of the screen ----
 
-    /** An action: a round glyph over its label, or at the start of it when the tiles stand one a row. */
+    /**
+     * An action as the kit's profile draws it: its glyph over its label on a card, or at the start of it when the tiles
+     * stand one a row. The filled one is the action colour under on-accent; the others carry their glyph in the action
+     * colour, or in the danger colour for the one that cannot be taken back.
+     */
     @SuppressLint("ViewConstructor")
     static final class Tile extends LinearLayout implements LabelFit
     {
-        private final FrameLayout circle;
+        enum Tone
+        {
+            FILLED,
+            PLAIN,
+            DANGER
+        }
+
         private final ImageView glyph;
         final TextView label;
-        private final boolean danger;
+        private final Tone tone;
         private boolean wide;
         /** Whether the shape of {@link #wide} is on the views yet: it changes them only when it changes. */
         private boolean shaped;
 
-        Tile(final Context context, @DrawableRes final int icon, @StringRes final int words, final boolean danger)
+        Tile(final Context context, @DrawableRes final int icon, @StringRes final int words, final Tone tone)
         {
             super(context);
-            this.danger = danger;
+            this.tone = tone;
             final Resources res = context.getResources();
-            setBackgroundResource(R.drawable.air_bg_plate);
-            setForeground(context.getDrawable(R.drawable.air_fg_press_veil_card));
-            circle = new FrameLayout(context);
-            final GradientDrawable round = new GradientDrawable();
-            round.setShape(GradientDrawable.OVAL);
-            round.setColor(AirUi.color(context, danger ? R.color.kq_danger_soft : R.color.kq_sunken));
-            circle.setBackground(round);
+            if (tone == Tone.FILLED)
+            {
+                // Its own scrim, focus ring and the sunken ground while it waits for the ID.
+                setBackgroundResource(R.drawable.air_bg_button_accent);
+            }
+            else
+            {
+                setBackgroundResource(R.drawable.air_bg_plate);
+                setForeground(context.getDrawable(R.drawable.air_fg_press_veil_card));
+            }
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_you_action));
             glyph = new ImageView(context);
             glyph.setImageResource(icon);
             glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             final int iconSide = res.getDimensionPixelSize(R.dimen.kq_size_icon);
-            circle.addView(glyph, new FrameLayout.LayoutParams(iconSide, iconSide, Gravity.CENTER));
-            final int circleSide = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
-            addView(circle, new LayoutParams(circleSide, circleSide));
-            label = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink);
+            addView(glyph, new LayoutParams(iconSide, iconSide));
+            label = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelStrong, R.color.kq_ink);
             label.setText(words);
             label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(label, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -927,15 +937,16 @@ final class AirYouScreen
             shaped = true;
             wide = oneRow;
             final Resources res = getResources();
+            final int s6 = res.getDimensionPixelSize(R.dimen.kq_space_6);
             final int s8 = res.getDimensionPixelSize(R.dimen.kq_space_8);
             final int s12 = res.getDimensionPixelSize(R.dimen.kq_space_12);
             setOrientation(oneRow ? HORIZONTAL : VERTICAL);
-            setGravity(oneRow ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER_HORIZONTAL);
+            setGravity(oneRow ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
             setPaddingRelative(oneRow ? s12 : s8, s12, oneRow ? s12 : s8, s12);
             final LayoutParams params = (LayoutParams) label.getLayoutParams();
             params.width = oneRow ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
             params.weight = oneRow ? 1f : 0f;
-            params.topMargin = oneRow ? 0 : s8;
+            params.topMargin = oneRow ? 0 : s6;
             params.setMarginStart(oneRow ? s12 : 0);
             label.setLayoutParams(params);
             label.setGravity(oneRow ? Gravity.START | Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
@@ -964,19 +975,23 @@ final class AirYouScreen
         private void tint()
         {
             final Context context = getContext();
-            final int glyphColor = !isEnabled() ? R.color.kq_ink_3 : danger ? R.color.kq_danger : R.color.kq_ink;
+            final int words = !isEnabled() ? R.color.kq_ink_3 : tone == Tone.FILLED ? R.color.kq_on_accent
+                                                                                    : R.color.kq_ink;
+            final int glyphColor = !isEnabled() ? R.color.kq_ink_3 : tone == Tone.FILLED ? R.color.kq_on_accent
+                                                                   : tone == Tone.DANGER ? R.color.kq_danger
+                                                                                         : R.color.kq_accent;
             ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, glyphColor)));
-            label.setTextColor(AirUi.color(context, isEnabled() ? R.color.kq_ink : R.color.kq_ink_3));
+            label.setTextColor(AirUi.color(context, words));
         }
     }
 
-    /** The four tiles in one row, two rows of two, or one a row, by {@link #tileColumns}. */
+    /** The four tiles in two rows of two, or one a row, by {@link #tileColumns}. */
     @SuppressLint("ViewConstructor")
     static final class Tiles extends ViewGroup
     {
         private final Tile[] tiles;
         private final int gap;
-        private int columns = 4;
+        private int columns = 2;
 
         Tiles(final Context context, final Tile[] tiles)
         {
@@ -1059,9 +1074,9 @@ final class AirYouScreen
     }
 
     /**
-     * The card of the code, one button: "My QR code" over "Scan to add me" at the start, the code at qr-compact at
-     * the end; the words over the code, centred, when they do not stand beside it (large text, a narrow place); the
-     * code over the words, centred, where the card stands upright beside who you are.
+     * The card of the code, one button: "My QR code" over "Scan to add me" and "Make bigger" at the start, the code at
+     * qr-compact at the end; the words over the code, centred, when they do not stand beside it (large text, a narrow
+     * place); the code over the words, centred, where the card stands upright beside who you are.
      */
     @SuppressLint("ViewConstructor")
     static final class QrCard extends LinearLayout implements UprightCard
@@ -1075,6 +1090,8 @@ final class AirYouScreen
 
         final TextView title;
         final TextView hint;
+        /** The kit's "Make bigger" under the words, while there is a code to make bigger. */
+        final TextView bigger;
         final AirQrView code;
         private final LinearLayout words;
         private Shape shape;
@@ -1100,6 +1117,21 @@ final class AirYouScreen
                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
             hintParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_4);
             words.addView(hint, hintParams);
+            // What a tap on the card does, in the action colour after its glyph, as the kit's card has it; for the
+            // eye only, TalkBack hears the card's own hint.
+            bigger = AirScreenKit.text(context, R.style.TextAppearance_KQ_Label, R.color.kq_accent);
+            bigger.setText(R.string.air_you_qr_bigger);
+            final Drawable glyph = context.getDrawable(R.drawable.kq_ic_maximize_2).mutate();
+            final int glyphSide = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+            glyph.setBounds(0, 0, glyphSide, glyphSide);
+            glyph.setTint(AirUi.color(context, R.color.kq_accent));
+            bigger.setCompoundDrawablesRelative(glyph, null, null, null);
+            bigger.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_6));
+            bigger.setGravity(Gravity.CENTER_VERTICAL);
+            final LayoutParams biggerParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                               ViewGroup.LayoutParams.WRAP_CONTENT);
+            biggerParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_6);
+            words.addView(bigger, biggerParams);
             addView(words);
             code = new AirQrView(context);
             code.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -1165,6 +1197,7 @@ final class AirYouScreen
             final int alignment = besideNow ? View.TEXT_ALIGNMENT_VIEW_START : View.TEXT_ALIGNMENT_CENTER;
             title.setTextAlignment(alignment);
             hint.setTextAlignment(alignment);
+            ((LayoutParams) bigger.getLayoutParams()).gravity = besideNow ? Gravity.START : Gravity.CENTER_HORIZONTAL;
             final LayoutParams codeParams = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                              ViewGroup.LayoutParams.WRAP_CONTENT);
             if (besideNow)

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">マイプロファイル</string>
     <string name="air_you_qr_title">マイQRコード</string>
     <string name="air_you_qr_scan">スキャンして追加</string>
+    <string name="air_you_qr_bigger">大きくする</string>
     <string name="air_you_qr_opens">コードを全画面で表示します</string>
     <string name="air_you_more">その他</string>
     <string name="air_you_edit_name">名前を編集</string>

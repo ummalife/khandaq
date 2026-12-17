@@ -43,6 +43,7 @@
     <string name="air_you_page_title">میرا پروفائل</string>
     <string name="air_you_qr_title">میرا QR کوڈ</string>
     <string name="air_you_qr_scan">مینوں جوڑن لئی سکین کرو</string>
+    <string name="air_you_qr_bigger">وڈا کرو</string>
     <string name="air_you_qr_opens">کوڈ پوری سکرین اُتے کھولدا اے</string>
     <string name="air_you_more">ہور</string>
     <string name="air_you_edit_name">ناں بدلو</string>

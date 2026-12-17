@@ -81,4 +81,6 @@
     <!-- The round action on a photo (the camera that changes it) and its ring of the page ground. -->
     <dimen name="air_photo_action">36dp</dimen>
     <dimen name="air_photo_action_ring">3dp</dimen>
+    <!-- An action of My profile as the kit's: its glyph over its words, 76 high at least. -->
+    <dimen name="air_you_action">76dp</dimen>
 </resources>

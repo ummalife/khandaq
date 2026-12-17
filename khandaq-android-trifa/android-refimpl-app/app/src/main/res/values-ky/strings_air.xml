@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Менин профилим</string>
     <string name="air_you_qr_title">Менин QR-кодум</string>
     <string name="air_you_qr_scan">Мени кошуу үчүн скандаңыз</string>
+    <string name="air_you_qr_bigger">Чоңойтуу</string>
     <string name="air_you_qr_opens">Кодду толук экранда ачат</string>
     <string name="air_you_more">Дагы</string>
     <string name="air_you_edit_name">Атты өзгөртүү</string>

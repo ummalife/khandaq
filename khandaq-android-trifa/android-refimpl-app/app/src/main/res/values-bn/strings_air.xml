@@ -43,6 +43,7 @@
     <string name="air_you_page_title">আমার প্রোফাইল</string>
     <string name="air_you_qr_title">আমার QR কোড</string>
     <string name="air_you_qr_scan">আমাকে যোগ করতে স্ক্যান করুন</string>
+    <string name="air_you_qr_bigger">বড় করুন</string>
     <string name="air_you_qr_opens">কোডটি পুরো স্ক্রিনে খোলে</string>
     <string name="air_you_more">আরও</string>
     <string name="air_you_edit_name">নাম সম্পাদনা করুন</string>

@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Профили ман</string>
     <string name="air_you_qr_title">QR-коди ман</string>
     <string name="air_you_qr_scan">Барои илова кардани ман скан кунед</string>
+    <string name="air_you_qr_bigger">Калонтар кардан</string>
     <string name="air_you_qr_opens">Кодро дар тамоми экран мекушояд</string>
     <string name="air_you_more">Бештар</string>
     <string name="air_you_edit_name">Таҳрири ном</string>

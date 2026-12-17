@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profil saya</string>
     <string name="air_you_qr_title">Kod QR saya</string>
     <string name="air_you_qr_scan">Imbas untuk menambah saya</string>
+    <string name="air_you_qr_bigger">Besarkan</string>
     <string name="air_you_qr_opens">Membuka kod dalam skrin penuh</string>
     <string name="air_you_more">Lagi</string>
     <string name="air_you_edit_name">Sunting nama</string>

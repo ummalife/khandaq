@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Meniň profilim</string>
     <string name="air_you_qr_title">Meniň QR kodum</string>
     <string name="air_you_qr_scan">Meni goşmak üçin skanirläň</string>
+    <string name="air_you_qr_bigger">Ulalt</string>
     <string name="air_you_qr_opens">Kody doly ekranda açýar</string>
     <string name="air_you_more">Ýene</string>
     <string name="air_you_edit_name">Ady üýtget</string>

@@ -250,30 +250,68 @@ public class AirYouScreenTest
 
     // ---- the tiles (2.1, item 4; test 8) ----
 
+    /** Redesign v2: two a row as the kit's profile, however narrow the labels; one a row when one does not fit. */
     @Test
-    public void the_tiles_stand_four_two_or_one_a_row()
+    public void the_tiles_stand_two_or_one_a_row()
     {
-        final List<AirYouScreen.LabelFit> narrow = Arrays.asList(width -> width >= 60, width -> width >= 60,
-                                                                 width -> width >= 60, width -> width >= 60);
-        assertEquals(4, AirYouScreen.tileColumns(328, 8, 8, narrow));
-        final List<AirYouScreen.LabelFit> one = Arrays.asList(width -> width >= 60, width -> width >= 100,
+        final List<AirYouScreen.LabelFit> narrow = Collections.nCopies(4, width -> width >= 60);
+        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, narrow));
+        // (328 - 8) / 2 - 2 * 8 = 144: a label of 144 stands, one of 145 does not.
+        final List<AirYouScreen.LabelFit> edge = Arrays.asList(width -> width >= 60, width -> width >= 144,
+                                                               width -> width >= 60, width -> width >= 60);
+        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, edge));
+        final List<AirYouScreen.LabelFit> one = Arrays.asList(width -> width >= 60, width -> width >= 145,
                                                               width -> width >= 60, width -> width >= 60);
-        assertEquals(2, AirYouScreen.tileColumns(328, 8, 8, one));
-        final List<AirYouScreen.LabelFit> wide = Collections.nCopies(4, width -> width >= 200);
-        assertEquals(1, AirYouScreen.tileColumns(328, 8, 8, wide));
+        assertEquals(1, AirYouScreen.tileColumns(328, 8, 8, one));
+    }
+
+    /**
+     * Redesign v2, the kit's profile: the glyph over the label on a card at least 76 high, Share profile filled in the
+     * action colour, the others' glyphs in the action colour and Reset link's in the danger colour; the code's card
+     * says Make bigger while there is a code.
+     */
+    @Test
+    public void the_actions_and_the_code_s_card_are_the_kit_s()
+    {
+        final String screen = bare(code("AirYouScreen.java"));
+        final String tile = body(screen, "Tile(final Context context, @DrawableRes final int icon, "
+                                         + "@StringRes final int words, final Tone tone)");
+        assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_button_accent);"));
+        assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_plate);"));
+        assertTrue(tile.contains("setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_you_action));"));
+        assertTrue("no circle under the glyph", !tile.contains("OVAL") && !tile.contains("kq_size_tile_phone"));
+        assertTrue(tile.contains("R.style.TextAppearance_KQ_Air_LabelStrong"));
+        final String tint = body(screen, "private void tint()");
+        assertTrue(tint.contains("tone == Tone.FILLED ? R.color.kq_on_accent"));
+        assertTrue(tint.contains("tone == Tone.DANGER ? R.color.kq_danger : R.color.kq_accent;"));
+        assertTrue("a tile waiting for the ID is quiet", tint.contains("!isEnabled() ? R.color.kq_ink_3"));
+        assertEquals("76dp", dimen("air_you_action"));
+        assertTrue(body(screen, "private void bindReady(final boolean ready)")
+                           .contains("qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);"));
+        final String card = body(screen, "QrCard(final Context context)");
+        assertTrue(card.contains("bigger.setText(R.string.air_you_qr_bigger);"));
+        assertTrue(card.contains("context.getDrawable(R.drawable.kq_ic_maximize_2)"));
+        // The kit's words, and the ones the calls already say for Make bigger.
+        final String[] words = {"Make bigger", "Увеличить", "تكبير", "放大"};
+        for (int i = 0; i < LANGUAGES.length; i++)
+        {
+            assertEquals(words[i], string(LANGUAGES[i], "strings_air.xml", "air_you_qr_bigger"));
+            assertEquals(string(LANGUAGES[i], "strings_air_calls.xml", "air_call_view_bigger"),
+                         string(LANGUAGES[i], "strings_air.xml", "air_you_qr_bigger"));
+        }
     }
 
     @Test
     public void no_word_of_a_tile_is_broken_in_four_languages_at_large_text()
     {
-        final float caption = BubbleTokens.dimension("kq_text_caption");
+        final float label = BubbleTokens.dimension("kq_text_label");
         final int s8 = Math.round(BubbleTokens.dimension("kq_space_8"));
         final int s12 = Math.round(BubbleTokens.dimension("kq_space_12"));
         final int s16 = Math.round(BubbleTokens.dimension("kq_space_16"));
-        final int circle = Math.round(BubbleTokens.dimension("kq_size_tile_phone"));
+        final int glyph = Math.round(BubbleTokens.dimension("kq_size_icon"));
         for (final String language : LANGUAGES)
         {
-            final String[] labels = {string(language, "strings_links.xml", "link_share_profile"),
+            final String[] words = {string(language, "strings_links.xml", "link_share_profile"),
                                      string(language, "strings_links.xml", "link_copy"),
                                      string(language, "strings_air.xml", "air_you_copy"),
                                      string(language, "strings_links.xml", "link_reset")};
@@ -282,11 +320,11 @@ public class AirYouScreenTest
                 for (final int phone : new int[]{320, 360, 412})
                 {
                     final TextPaint paint = new TextPaint(TextPaint.ANTI_ALIAS_FLAG);
-                    paint.setTextSize(caption * scale);
+                    paint.setTextSize(label * scale);
                     final List<AirYouScreen.LabelFit> fits = new ArrayList<>();
-                    for (final String label : labels)
+                    for (final String word : words)
                     {
-                        fits.add(width -> AirYouScreen.labelFits(label, paint, width, AirYouScreen.TILE_LINES));
+                        fits.add(width -> AirYouScreen.labelFits(word, paint, width, AirYouScreen.TILE_LINES));
                     }
                     // The column of the page has space-16 on either side; the tiles stand space-8 apart with
                     // space-8 inside.
@@ -295,20 +333,21 @@ public class AirYouScreenTest
                     if (columns > 1)
                     {
                         final int inner = (width - (columns - 1) * s8) / columns - 2 * s8;
-                        for (final String label : labels)
+                        for (final String word : words)
                         {
-                            assertTrue(language + " " + scale + " " + phone + " " + label,
-                                       AirYouScreen.labelFits(label, paint, inner, AirYouScreen.TILE_LINES));
+                            assertTrue(language + " " + scale + " " + phone + " " + word,
+                                       AirYouScreen.labelFits(word, paint, inner, AirYouScreen.TILE_LINES));
                         }
                     }
                     else
                     {
-                        // One a row: the label beside the glyph has the width less the tile, the circle and gaps.
-                        final int beside = width - s12 - circle - s12 - s12;
-                        for (final String label : labels)
+                        // One a row: the label beside the glyph has the width less the tile's padding, the glyph and
+                        // the gap.
+                        final int beside = width - s12 - glyph - s12 - s12;
+                        for (final String word : words)
                         {
-                            assertTrue(language + " " + scale + " " + phone + " " + label,
-                                       AirYouScreen.labelFits(label, paint, beside, Integer.MAX_VALUE));
+                            assertTrue(language + " " + scale + " " + phone + " " + word,
+                                       AirYouScreen.labelFits(word, paint, beside, Integer.MAX_VALUE));
                         }
                     }
                 }
@@ -338,7 +377,8 @@ public class AirYouScreenTest
         final int name = build.indexOf("new HugRow(context, nameField,");
         final int presence = build.indexOf("presenceButton = presencePill(presenceDot, presence);");
         final int status = build.indexOf("new HugRow(context, statusField,");
-        final int share = build.indexOf("new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, false)");
+        final int share = build.indexOf("new Tile(context, R.drawable.kq_ic_share, R.string.link_share_profile, "
+                                        + "Tile.Tone.FILLED)");
         final int qr = build.indexOf("qrCard = new QrCard(context);");
         final int details = build.indexOf("detailsRow = detailsRow(detailsChevron);");
         final int[] order = {photo, name, presence, status, share, qr, details};
@@ -392,9 +432,10 @@ public class AirYouScreenTest
     {
         final String screen = bare(code("AirYouScreen.java"));
         // The four tiles and what they do.
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, false)"));
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, false)"));
-        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, true)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_link, R.string.link_copy, Tile.Tone.PLAIN)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_copy, R.string.air_you_copy, Tile.Tone.PLAIN)"));
+        assertTrue(screen.contains("new Tile(context, R.drawable.kq_ic_refresh, R.string.link_reset, "
+                                   + "Tile.Tone.DANGER)"));
         assertTrue(screen.contains("tiles[0].setOnClickListener(v -> actions.shareProfile());"));
         assertTrue(screen.contains("tiles[1].setOnClickListener(v -> actions.copyLink());"));
         assertTrue(screen.contains("tiles[2].setOnClickListener(v -> actions.copyId());"));
@@ -768,6 +809,14 @@ public class AirYouScreenTest
                                        .matcher(BubbleTokens.read("src/main/res/" + language + "/" + file));
         assertTrue(language + " " + key, matcher.find());
         return matcher.group(1).replace("\\'", "'");
+    }
+
+    private static String dimen(final String name)
+    {
+        final Matcher matcher = Pattern.compile("<dimen name=\"" + name + "\">([^<]*)</dimen>")
+                                       .matcher(BubbleTokens.read("src/main/res/values/air_dimens.xml"));
+        assertTrue(name, matcher.find());
+        return matcher.group(1);
     }
 
     private static String code(final String name)

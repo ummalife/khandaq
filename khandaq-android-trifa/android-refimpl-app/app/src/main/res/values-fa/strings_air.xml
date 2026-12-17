@@ -43,6 +43,7 @@
     <string name="air_you_page_title">پروفایل من</string>
     <string name="air_you_qr_title">کد QR من</string>
     <string name="air_you_qr_scan">برای افزودن من اسکن کنید</string>
+    <string name="air_you_qr_bigger">بزرگ‌تر کردن</string>
     <string name="air_you_qr_opens">کد را تمام‌صفحه باز می‌کند</string>
     <string name="air_you_more">بیشتر</string>
     <string name="air_you_edit_name">ویرایش نام</string>

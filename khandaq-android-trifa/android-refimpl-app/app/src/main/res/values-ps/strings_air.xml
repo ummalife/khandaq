@@ -43,6 +43,7 @@
     <string name="air_you_page_title">زما پروفایل</string>
     <string name="air_you_qr_title">زما QR کوډ</string>
     <string name="air_you_qr_scan">سکن یې کړئ ترڅو ما زیات کړئ</string>
+    <string name="air_you_qr_bigger">لویول</string>
     <string name="air_you_qr_opens">کوډ په بشپړ سکرین پرانیزي</string>
     <string name="air_you_more">نور</string>
     <string name="air_you_edit_name">نوم سمول</string>

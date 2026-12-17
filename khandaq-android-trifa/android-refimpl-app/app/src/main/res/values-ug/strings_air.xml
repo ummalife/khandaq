@@ -43,6 +43,7 @@
     <string name="air_you_page_title">ئارخىپىم</string>
     <string name="air_you_qr_title">QR كودۇم</string>
     <string name="air_you_qr_scan">مېنى قوشۇش ئۈچۈن سكانېرلاڭ</string>
+    <string name="air_you_qr_bigger">چوڭايتىش</string>
     <string name="air_you_qr_opens">كودنى پۈتۈن ئېكراندا ئاچىدۇ</string>
     <string name="air_you_more">تېخىمۇ كۆپ</string>
     <string name="air_you_edit_name">ئىسىمنى تەھرىرلەش</string>

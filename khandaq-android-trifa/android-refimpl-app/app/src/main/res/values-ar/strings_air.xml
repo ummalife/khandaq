@@ -45,6 +45,7 @@
     <string name="air_you_page_title">ملفي الشخصي</string>
     <string name="air_you_qr_title">رمز QR الخاص بي</string>
     <string name="air_you_qr_scan">امسح الرمز لإضافتي</string>
+    <string name="air_you_qr_bigger">تكبير</string>
     <string name="air_you_qr_opens">يفتح الرمز بملء الشاشة</string>
     <string name="air_you_more">المزيد</string>
     <string name="air_you_edit_name">تعديل الاسم</string>

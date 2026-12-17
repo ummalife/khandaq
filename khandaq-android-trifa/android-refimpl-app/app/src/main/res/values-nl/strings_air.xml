@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mijn profiel</string>
     <string name="air_you_qr_title">Mijn QR-code</string>
     <string name="air_you_qr_scan">Scan om mij toe te voegen</string>
+    <string name="air_you_qr_bigger">Groter maken</string>
     <string name="air_you_qr_opens">Opent de code op volledig scherm</string>
     <string name="air_you_more">Meer</string>
     <string name="air_you_edit_name">Naam bewerken</string>

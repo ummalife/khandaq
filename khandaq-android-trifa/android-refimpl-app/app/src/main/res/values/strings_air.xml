@@ -45,6 +45,7 @@
     <string name="air_you_page_title">My profile</string>
     <string name="air_you_qr_title">My QR code</string>
     <string name="air_you_qr_scan">Scan to add me</string>
+    <string name="air_you_qr_bigger">Make bigger</string>
     <string name="air_you_qr_opens">Opens the code full screen</string>
     <string name="air_you_more">More</string>
     <string name="air_you_edit_name">Edit name</string>

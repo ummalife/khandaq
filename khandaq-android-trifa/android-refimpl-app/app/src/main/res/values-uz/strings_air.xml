@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Mening profilim</string>
     <string name="air_you_qr_title">Mening QR-kodim</string>
     <string name="air_you_qr_scan">Meni qoʻshish uchun skanerlang</string>
+    <string name="air_you_qr_bigger">Kattalashtirish</string>
     <string name="air_you_qr_opens">Kodni toʻliq ekranda ochadi</string>
     <string name="air_you_more">Yana</string>
     <string name="air_you_edit_name">Ismni tahrirlash</string>

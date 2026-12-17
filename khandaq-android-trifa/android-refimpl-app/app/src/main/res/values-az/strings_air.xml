@@ -43,6 +43,7 @@
     <string name="air_you_page_title">Profilim</string>
     <string name="air_you_qr_title">QR kodum</string>
     <string name="air_you_qr_scan">Məni əlavə etmək üçün skan edin</string>
+    <string name="air_you_qr_bigger">Böyüt</string>
     <string name="air_you_qr_opens">Kodu tam ekranda açır</string>
     <string name="air_you_more">Daha çox</string>
     <string name="air_you_edit_name">Adı dəyiş</string>

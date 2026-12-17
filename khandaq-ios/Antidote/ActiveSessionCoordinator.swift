@@ -1474,8 +1474,31 @@ extension ActiveSessionCoordinator: GroupSelectControllerDelegate {
     }
 }
 
+/// KHANDAQ (redesign v2, C07): the mark of the contact picker opened by New call of the Calls tab.
+final class AirNewCallPick {}
+
+extension ActiveSessionCoordinator {
+    /// The person chosen for New call: their conversation, which places an audio call once it is shown.
+    func callFromCallsTab(_ friend: OCTFriend) {
+        guard !friend.isInvalidated, let chat = toxManager.chats.getOrCreateChat(with: friend) else {
+            return
+        }
+        showChat(chat)
+        guard case .iPhone = InterfaceIdiom.current() else {
+            return
+        }
+        iPhone.chatsCoordinator.activeChatController()?.startAudioCallWhenShown()
+    }
+}
+
 extension ActiveSessionCoordinator: FriendSelectControllerDelegate {
     func friendSelectController(_ controller: FriendSelectController, didSelectFriend friend: OCTFriend) {
+        if controller.userInfo is AirNewCallPick {
+            rootViewController().dismiss(animated: true) { [weak self] in
+                self?.callFromCallsTab(friend)
+            }
+            return
+        }
         rootViewController().dismiss(animated: true) { [unowned self] in
             guard let filePath = controller.userInfo as? String else {
                 return
@@ -1524,6 +1547,9 @@ private extension ActiveSessionCoordinator {
                 let page = AirCallsPage(objects: toxManager.objects)
                 page.onOpenChat = { [weak self] publicKey in
                     self?.openChatWithSenderPublicKey(publicKey)
+                }
+                page.onNewCall = { [weak self] in
+                    self?.pickPersonToCall()
                 }
                 return page
             case .chats, .settings:
@@ -1945,6 +1971,17 @@ private extension ActiveSessionCoordinator {
             case .iPad:
                 return iPad.splitController
         }
+    }
+
+    /// KHANDAQ (redesign v2, C07, as Android's 145651cb5): New call of the Calls tab: the contact picker of the app (the
+    /// people offline too, no groups, no Saved Messages); the one chosen opens their conversation, which places the call
+    /// (ChatPrivateController.startAudioCallWhenShown). Nothing is called before a person is chosen.
+    func pickPersonToCall() {
+        let controller = FriendSelectController(theme: theme, submanagerObjects: toxManager.objects)
+        controller.delegate = self
+        controller.title = String(localized: "air_call_new")
+        controller.userInfo = AirNewCallPick()
+        rootViewController().present(KhandaqNavigationController(rootViewController: controller), animated: true, completion: nil)
     }
 
     func sendFileToChats(_ filePath: String, fileName: String) {

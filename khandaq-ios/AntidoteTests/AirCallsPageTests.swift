@@ -118,6 +118,58 @@ final class AirCallsPageTests: XCTestCase {
         XCTAssertEqual(page.title, String(localized: "air_settings_calls"))
     }
 
+    /// KHANDAQ (as Android's 145651cb5): the bar's "+" is New call, said by VoiceOver, and a tap asks for it; its words
+    /// are in the four languages of the truth.
+    func testTheBarsPlusIsNewCall() throws {
+        let page = AirCallsPage(objects: nil)
+        var asked = 0
+        page.onNewCall = { asked += 1 }
+        page.loadViewIfNeeded()
+        let plus = try XCTUnwrap(page.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(plus.accessibilityIdentifier, "air.calls.new")
+        XCTAssertEqual(plus.accessibilityLabel, String(localized: "air_call_new"))
+        XCTAssertEqual(plus.title, String(localized: "air_call_new"))
+        let target = try XCTUnwrap(plus.target as? NSObject)
+        target.perform(try XCTUnwrap(plus.action))
+        XCTAssertEqual(asked, 1)
+        let words = ["en": "New call", "ru": "\u{041D}\u{043E}\u{0432}\u{044B}\u{0439} \u{0437}\u{0432}\u{043E}\u{043D}\u{043E}\u{043A}"]
+        for (language, text) in words {
+            AppLanguage.set(language)
+            XCTAssertEqual(String(localized: "air_call_new"), text, language)
+        }
+        AppLanguage.set("en")
+    }
+
+    /// New call opens the conversation, which places an audio call as its own call button does, once, as it comes on
+    /// the screen; on the screen already, at once.
+    func testNewCallPlacesTheCallOnceTheConversationIsShown() throws {
+        let (objects, realm, amina, chat) = try profile()
+        // Online, so the call goes without the question for someone offline (requestCall reads isConnected).
+        realm.beginWriteTransaction()
+        amina.connectionStatus = .UDP
+        amina.isConnected = true
+        try realm.commitWriteTransaction()
+        let spy = CallSpy()
+        let user = OCTSubmanagerUserMock()
+        user.publicKey = String(repeating: "C0DE", count: 16)
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        kept += [spy, user, chats, files]
+        let screen = ChatPrivateController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerChats: chats,
+                                           submanagerObjects: objects, submanagerFiles: files, submanagerUser: user,
+                                           delegate: spy)
+        kept.append(screen)
+        screen.loadViewIfNeeded()
+        screen.startAudioCallWhenShown()
+        XCTAssertEqual(spy.calls, [], "the call went before the conversation was shown")
+        screen.viewDidAppear(false)
+        XCTAssertEqual(spy.calls, [false], "the conversation did not place the audio call as it came")
+        screen.viewDidAppear(false)
+        XCTAssertEqual(spy.calls, [false], "the call went again")
+        screen.startAudioCallWhenShown()
+        XCTAssertEqual(spy.calls, [false, false], "on the screen the call goes at once")
+    }
+
     // MARK: - The profile
 
     private func profile() throws -> (OCTSubmanagerObjects, RLMRealm, OCTFriend, OCTChat) {
@@ -164,4 +216,20 @@ final class AirCallsPageTests: XCTestCase {
         }
         return found
     }
+}
+
+/// The conversation's delegate, which remembers the calls it was asked for (video or not).
+private final class CallSpy: ChatPrivateControllerDelegate {
+    var calls: [Bool] = []
+    func chatPrivateControllerWillAppear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerWillDisappear(_ controller: ChatPrivateController) {}
+    func chatPrivateControllerCallToChat(_ controller: ChatPrivateController, enableVideo: Bool) {
+        calls.append(enableVideo)
+    }
+    func chatPrivateControllerShowQuickLookController(_ controller: ChatPrivateController,
+                                                      dataSource: QuickLookPreviewControllerDataSource,
+                                                      selectedIndex: Int) {}
+    func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
+    func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
+    func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
 }

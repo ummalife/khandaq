@@ -2167,6 +2167,7 @@
 "air_call_outgoing" = "Appel sortant";
 
 "air_calls_empty" = "Aucun appel pour l’instant";
+"air_call_new" = "Nouvel appel";
 
 "air_call_ended" = "Appel terminé";
 

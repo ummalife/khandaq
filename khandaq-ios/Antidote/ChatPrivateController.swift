@@ -173,6 +173,8 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 5.1): Info of the row of the chat opened it: the dossier opens as it
     /// shows.
     fileprivate var openDossierOnAppear = false
+    /// KHANDAQ (redesign v2, C07): New call of the Calls tab places an audio call once the conversation is shown.
+    fileprivate var startsAudioCallOnAppear = false
     fileprivate var searchButton: UIBarButtonItem!
     fileprivate var filesButton: UIBarButtonItem?
     /// The entries of the tray, oldest first, by the id of each message's first row.
@@ -773,6 +775,10 @@ class ChatPrivateController: PortraitChatController {
             openDossierOnAppear = false
             openDossier()
         }
+        if startsAudioCallOnAppear {
+            startsAudioCallOnAppear = false
+            audioCallButtonPressed()
+        }
 
         scrollToGlobalSearchTargetIfNeeded()
         scrollToFirstUnreadIfNeeded()
@@ -1037,6 +1043,22 @@ extension ChatPrivateController {
 
     @objc func audioCallButtonPressed() {
         requestCall(video: false)
+    }
+
+    /// KHANDAQ (redesign v2, C07, as Android's MessageListActivity.EXTRA_START_CALL): New call of the Calls tab. The
+    /// conversation places an audio call as its own call button does (the permissions, the question for someone
+    /// offline), once: at once while it is on the screen, else as it comes on it; never for Saved Messages.
+    func startAudioCallWhenShown() {
+        guard !chat.isSavedMessages, friend != nil else {
+            return
+        }
+        if isConversationOnScreen {
+            startsAudioCallOnAppear = false
+            audioCallButtonPressed()
+        }
+        else {
+            startsAudioCallOnAppear = true
+        }
     }
     
     @objc func videoCallButtonPressed() {

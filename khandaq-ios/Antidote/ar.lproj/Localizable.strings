@@ -1207,6 +1207,7 @@
 "air_call_incoming" = "مكالمة واردة";
 "air_call_outgoing" = "مكالمة صادرة";
 "air_calls_empty" = "لا توجد مكالمات بعد";
+"air_call_new" = "مكالمة جديدة";
 "air_call_ended" = "انتهت المكالمة";
 "air_call_line_direct" = "اتصال مباشر";
 "air_call_line_relay" = "عبر مُرحِّل";

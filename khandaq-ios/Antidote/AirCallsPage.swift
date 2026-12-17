@@ -165,13 +165,17 @@ final class AirCallRow: UIControl {
 
 /// KHANDAQ (redesign v2, C07 `calls`, COORDINATION 13a; on Android AirCallsPage, b6a5bb5f9): the root of the Calls tab.
 /// The bar has the title at its leading side; under it the calls with people, newest first, under their day ("Today",
-/// "Yesterday", the date), each day a card of rows with a hairline between two; "No calls yet" while there is none. A
+/// "Yesterday", the date), each day a card of rows with a hairline between two; "No calls yet" while there is none; the
+/// bar's "+" places a new call (onNewCall). A
 /// tap on a row opens the conversation (onOpenChat with the person's key). Nothing is stored for the page: it reads the
 /// call entries the conversations keep, as they show them, and the people as the Contacts tab does, and follows both;
 /// it reads again as it comes on the screen and as the app comes back, so a call that just ended is there.
 final class AirCallsPage: AirScrollController {
     /// A row was tapped: the key of the person whose conversation opens.
     var onOpenChat: ((String) -> Void)?
+    /// KHANDAQ (redesign v2, C07, as Android's 145651cb5): New call, the kit's "+" of the bar: the contact picker, then
+    /// the conversation of the one chosen, which places an audio call as its own call button does.
+    var onNewCall: (() -> Void)?
 
     private weak var objects: OCTSubmanagerObjects?
     private var calls: Results<OCTMessageAbstract>?
@@ -203,6 +207,13 @@ final class AirCallsPage: AirScrollController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.calls.screen"
+        let newCall = UIBarButtonItem(image: AirIcon.image("plus"), style: .plain, target: self,
+                                      action: #selector(newCallTapped))
+        // Said by VoiceOver and shown on a long press at the accessibility sizes (the bar's large content).
+        newCall.title = String(localized: "air_call_new")
+        newCall.accessibilityLabel = String(localized: "air_call_new")
+        newCall.accessibilityIdentifier = "air.calls.new"
+        navigationItem.rightBarButtonItem = newCall
         empty.textAlignment = .center
         empty.accessibilityIdentifier = "air.calls.empty"
         if let objects = objects {
@@ -292,6 +303,10 @@ final class AirCallsPage: AirScrollController {
         let people = AirContactPerson.people(friends: friends, ownNode: AirSelfNetwork.state,
                                              now: Date().timeIntervalSince1970)
         return AirCallsPageReading.rows(entries, people: AirCallsPageReading.people(people))
+    }
+
+    @objc private func newCallTapped() {
+        onNewCall?()
     }
 
     @objc private func rowTapped(_ row: AirCallRow) {

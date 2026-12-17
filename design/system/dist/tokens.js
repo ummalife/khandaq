@@ -1073,6 +1073,7 @@ window.KQ_TOKENS = {
     "call-button-incoming": 64,
     "call-top": 54,
     "icon-composer": 22,
+    "voice-play": 48,
     "menu-row": 54,
     "hero-disc": 88,
     "icon-bar": 22,

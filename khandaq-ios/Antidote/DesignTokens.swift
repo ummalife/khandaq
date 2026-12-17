@@ -2312,6 +2312,7 @@ enum KQSize {
     static let callButtonIncoming: CGFloat = 64
     static let callTop: CGFloat = 54
     static let iconComposer: CGFloat = 22
+    static let voicePlay: CGFloat = 48
     static let menuRow: CGFloat = 54
     static let heroDisc: CGFloat = 88
     static let iconBar: CGFloat = 22

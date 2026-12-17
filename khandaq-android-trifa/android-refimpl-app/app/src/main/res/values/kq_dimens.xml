@@ -123,6 +123,7 @@
     <dimen name="kq_size_call_button_incoming">64dp</dimen>
     <dimen name="kq_size_call_top">54dp</dimen>
     <dimen name="kq_size_icon_composer">22dp</dimen>
+    <dimen name="kq_size_voice_play">48dp</dimen>
     <dimen name="kq_size_menu_row">54dp</dimen>
     <dimen name="kq_size_hero_disc">88dp</dimen>
     <dimen name="kq_size_icon_bar">22dp</dimen>

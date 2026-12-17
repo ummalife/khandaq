@@ -2546,6 +2546,7 @@ constexpr int tileRow = 44;
 constexpr int tileSender = 32;
 constexpr int timeColumn = 44;
 constexpr int timeColumnPhone = 38;
+constexpr int voicePlay = 48;
 constexpr int youAction = 76;
 } // namespace Size
 

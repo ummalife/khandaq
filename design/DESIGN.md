@@ -222,7 +222,10 @@ Rules on top of the generated palette below:
   marks what is chosen or quoted: the line under the filter shown, the rule of the reply plate, the ring of
   the thumbnail shown and the ring of the camera on a photo. Where the kit steps between the named insets
   the next step is taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9
-  becomes 8, 7 becomes 6 and 5 becomes 4.
+  becomes 8, 7 becomes 6 and 5 becomes 4. Android draws the kit's own switch (`.phone.android .id-switch`): a
+  track `switch-android-width` 49 by `switch-android-height` 29 and a knob `switch-android-knob` 20 that stands
+  `switch-android-inset` 5 in from either end; iOS and the desktop keep `switch-width`, `switch-height` and
+  `switch-knob`.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">এই গ্রুপের সবাইকে আপনার ভিডিও ও অডিও পাঠাবেন?</string>
     <string name="group_video_join_confirm">হ্যাঁ, ভিডিও শুরু করুন</string>
     <string name="group_video_join_failed">গ্রুপ ভিডিও শুরু করা যায়নি</string>
-    <string name="group_video_join_decline">না</string>
     <string name="call_start_failed">কল শুরু করা যায়নি।</string>
     <string name="call_log_failed">কল ব্যর্থ হয়েছে</string>
     <string name="add_group_activity_add">গ্রুপ তৈরি করুন</string>

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Kirim video dan audio Anda ke semua orang di grup ini?</string>
     <string name="group_video_join_confirm">Ya, mulai video</string>
     <string name="group_video_join_failed">Tidak dapat memulai video grup</string>
-    <string name="group_video_join_decline">Tidak</string>
     <string name="call_start_failed">Gagal memulai panggilan.</string>
     <string name="call_log_failed">Panggilan gagal</string>
     <string name="add_group_activity_add">Buat grup</string>

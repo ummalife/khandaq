@@ -268,7 +268,6 @@
     <string name="group_video_join_message">A aika bidiyo da sautinku ga kowa a wannan rukuni?</string>
     <string name="group_video_join_confirm">I, fara bidiyo</string>
     <string name="group_video_join_failed">Ba a iya fara bidiyon rukuni ba</string>
-    <string name="group_video_join_decline">Aʼa</string>
     <string name="call_start_failed">Fara kira ya gaza.</string>
     <string name="call_log_failed">Kira ya gaza</string>
     <string name="add_group_activity_add">Ƙirƙiri rukuni</string>

@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Видеоңуз жана үнүңүз ушул топтогу бардыгына жөнөтүлсүнбү?</string>
     <string name="group_video_join_confirm">Ооба, видеону баштоо</string>
     <string name="group_video_join_failed">Топтук видеону баштоо мүмкүн болгон жок</string>
-    <string name="group_video_join_decline">Жок</string>
     <string name="call_start_failed">Чалууну баштоо мүмкүн болгон жок.</string>
     <string name="call_log_failed">Чалуу ишке ашкан жок</string>
     <string name="add_group_activity_add">Топ түзүү</string>

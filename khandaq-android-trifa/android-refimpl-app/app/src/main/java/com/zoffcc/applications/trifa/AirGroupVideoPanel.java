@@ -82,6 +82,17 @@ final class AirGroupVideoPanel
         say(button, on ? R.string.air_call_camera_on : R.string.air_call_camera_off);
     }
 
+    /** Speaker: lit while the group's sound comes from the loudspeaker, "on" or "off" to TalkBack, as on a call. */
+    static void showSpeaker(@Nullable final ImageButton button, final boolean on)
+    {
+        if (button == null)
+        {
+            return;
+        }
+        button.setActivated(on);
+        say(button, on ? R.string.air_call_speaker_on : R.string.air_call_speaker_off);
+    }
+
     /** Quality: lit while your video goes at the higher bitrate, "high" or "low" to TalkBack. */
     static void showQuality(final ImageButton button, final boolean high)
     {

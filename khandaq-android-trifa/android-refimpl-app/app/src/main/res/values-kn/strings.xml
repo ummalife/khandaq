@@ -209,7 +209,6 @@
     <string name="group_video_join_title">ಗುಂಪು ವೀಡಿಯೊಗೆ ಸೇರಲು?</string>
     <string name="group_video_join_message">ಈ ಗುಂಪಿನ ಎಲ್ಲರಿಗೂ ನಿಮ್ಮ ವೀಡಿಯೊ ಮತ್ತು ಆಡಿಯೊ ಕಳುಹಿಸಲು?</string>
     <string name="group_video_join_confirm">ಹೌದು, ವೀಡಿಯೊ ಪ್ರಾರಂಭಿಸಿ</string>
-    <string name="group_video_join_decline">ಇಲ್ಲ</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>

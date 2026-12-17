@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Je video en audio naar iedereen in deze groep versturen?</string>
     <string name="group_video_join_confirm">Ja, video starten</string>
     <string name="group_video_join_failed">Groepsvideo kon niet worden gestart</string>
-    <string name="group_video_join_decline">Nee</string>
     <string name="call_start_failed">Het gesprek kon niet worden gestart.</string>
     <string name="call_log_failed">Gesprek mislukt</string>
     <string name="add_group_activity_add">Groep maken</string>

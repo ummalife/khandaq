@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Të dërgohen videoja dhe zëri juaj te të gjithë në këtë grup?</string>
     <string name="group_video_join_confirm">Po, nis videon</string>
     <string name="group_video_join_failed">Videoja në grup nuk mund të nisej</string>
-    <string name="group_video_join_decline">Jo</string>
     <string name="call_start_failed">Thirrja nuk mund të nisej.</string>
     <string name="call_log_failed">Thirrja dështoi</string>
     <string name="add_group_activity_add">Krijo grup</string>

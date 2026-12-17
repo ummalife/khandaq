@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ungependa kutuma video na sauti yako kwa kila mtu kwenye kikundi hiki?</string>
     <string name="group_video_join_confirm">Ndiyo, anzisha video</string>
     <string name="group_video_join_failed">Imeshindwa kuanzisha video ya kikundi</string>
-    <string name="group_video_join_decline">Hapana</string>
     <string name="call_start_failed">Imeshindwa kuanzisha simu.</string>
     <string name="call_log_failed">Simu imeshindwa</string>
     <string name="add_group_activity_add">Unda kikundi</string>

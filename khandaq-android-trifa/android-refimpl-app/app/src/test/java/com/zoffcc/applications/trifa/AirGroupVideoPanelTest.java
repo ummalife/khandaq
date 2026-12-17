@@ -121,25 +121,33 @@ public class AirGroupVideoPanelTest
         assertFalse(panel.contains("md_always_black_1000"));
         assertFalse(panel.contains("circle_green"));
         assertFalse(panel.contains("textSize"));
-        // The controls: the call's 60 circles with their words, Stop on the end's red.
-        for (final String id : new String[]{"ngc_mute_button", "ngc_video_off_button", "ngc_camera_toggle_button",
+        // The controls (W6): the kit's group call, 60 circles with their words, Microphone, Speaker, Camera, End on
+        // the end's red; Flip at the end of the top bar, Next and Quality on their tiles, the tap size each.
+        for (final String id : new String[]{"ngc_mute_button", "ngc_speaker_button", "ngc_video_off_button",
                                             "ngc_stop_video_button"})
         {
             assertTrue(id, view(panel, id).contains("android:layout_width=\"@dimen/kq_size_call_button\""));
         }
-        for (final String id : new String[]{"ngc_camera_next_button", "ngc_video_quality_toggle_button"})
+        for (final String id : new String[]{"ngc_camera_next_button", "ngc_video_quality_toggle_button",
+                                            "ngc_camera_toggle_button", "ngc_video_minimize_button"})
         {
             assertTrue(id, view(panel, id).contains("android:layout_width=\"@dimen/kq_size_target_android\""));
         }
         assertTrue(panel.contains("android:background=\"@drawable/air_bg_call_decline\""));
-        for (final String words : new String[]{"air_call_mic", "air_call_camera", "air_call_flip",
-                                               "air_group_video_stop"})
+        final String row = panel.substring(panel.indexOf("android:id=\"@+id/ngc_video_controls\""));
+        int last = -1;
+        for (final String words : new String[]{"air_call_mic", "air_call_speaker", "air_call_camera", "air_call_end"})
         {
-            assertTrue(words, panel.contains("android:text=\"@string/" + words + "\""));
+            final int at = row.indexOf("android:text=\"@string/" + words + "\"");
+            assertTrue(words + " in the kit's order", at > last);
+            last = at;
         }
+        assertFalse(panel.contains("android:text=\"@string/air_call_flip\""));
         // Each control's name to TalkBack; Stop names your group video, not leaving the group.
         final String[][] names = {{"ngc_mute_button", "air_call_mic"}, {"ngc_video_off_button", "air_call_camera"},
                                   {"ngc_camera_toggle_button", "air_call_flip_camera"},
+                                  {"ngc_speaker_button", "air_call_speaker"},
+                                  {"ngc_video_minimize_button", "air_call_minimize"},
                                   {"ngc_stop_video_button", "air_group_video_stop_name"},
                                   {"ngc_camera_next_button", "air_group_video_next"},
                                   {"ngc_video_quality_toggle_button", "air_group_video_quality"}};
@@ -150,7 +158,68 @@ public class AirGroupVideoPanelTest
         }
         final String strings = read(RES + "values/strings_air_calls.xml");
         assertTrue(strings.contains("<string name=\"air_group_video_stop_name\">Stop group video</string>"));
-        assertFalse(panel.contains("air_call_end"));
+        assertFalse(strings.contains("name=\"air_group_video_stop\""));
+    }
+
+    /**
+     * W6 (17.12.2026): the group's live video is the kit's group call on the whole screen, not a panel over the chat:
+     * the kit's top bar (Minimise, the mark, Flip), the group's name and the time since the video started, the
+     * sender's tile over yours; the chat's header, log and composer give way while it shows and come back with
+     * Minimise, Back and the end of the video; the chat's video item brings it back while the video goes on; the join
+     * question is the kit's sheet, not the system's dialog; Speaker routes the group's sound as a call's does.
+     */
+    @Test
+    public void the_group_call_takes_the_whole_screen() throws IOException
+    {
+        final String panel = panel();
+        final String layout = read(RES + "layout/activity_group_message_list.xml");
+        assertTrue(view(layout, "ngc_video_view_container").contains("android:layout_height=\"match_parent\""));
+        final int bar = panel.indexOf("android:id=\"@+id/ngc_video_top_bar\"");
+        final int title = panel.indexOf("android:id=\"@+id/ngc_video_title_row\"");
+        final int their = panel.indexOf("android:id=\"@+id/ngc_video_their_tile\"");
+        final int own = panel.indexOf("android:id=\"@+id/ngc_video_own_tile\"");
+        final int controls = panel.indexOf("android:id=\"@+id/ngc_video_controls\"");
+        assertTrue(0 < bar && bar < title && title < their && their < own && own < controls);
+        assertTrue(view(panel, "ngc_video_minimize_button").contains("android:layout_gravity=\"start|center_vertical\""));
+        assertTrue(view(panel, "ngc_camera_toggle_button").contains("android:layout_gravity=\"end|center_vertical\""));
+        assertTrue(view(panel, "ngc_video_group_name").contains("android:accessibilityHeading=\"true\""));
+        assertTrue(view(panel, "ngc_video_timer").contains("android:fontFeatureSettings=\"tnum\""));
+        assertTrue(view(panel, "ngc_video_own_tile").contains("android:layout_marginTop=\"@dimen/kq_space_6\""));
+
+        assertEquals("", AirGroupCallScreen.clock(0L, 5000L));
+        assertEquals("0:07", AirGroupCallScreen.clock(1000L, 8000L));
+        assertEquals("4:12", AirGroupCallScreen.clock(1000L, 253_000L));
+        assertEquals("1:02:03", AirGroupCallScreen.clock(1000L, 3_724_000L));
+
+        final String activity = read(JAVA + "GroupMessageListActivity.java");
+        assertTrue(activity.contains("ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container);"));
+        assertTrue(activity.contains("findViewById(R.id.ngc_video_minimize_button).setOnClickListener(v -> minimize_ngc_call_screen());"));
+        assertTrue(activity.contains("getOnBackPressedDispatcher().addCallback(this, ngc_call_screen_back);"));
+        final String start = activity.substring(activity.indexOf("synchronized public static void start_group_video("));
+        assertTrue(start.substring(0, start.indexOf("sending_video_to_group = true;"))
+                        .contains("shown.ngc_call_screen.started();\n                shown.show_ngc_call_screen();"));
+        final String stop = activity.substring(activity.indexOf("synchronized public static void stop_group_video("));
+        assertTrue(stop.substring(0, stop.indexOf("// ---- stop audio stuff"))
+                       .contains("on_screen.ngc_call_screen.stopped();\n            on_screen.hide_ngc_call_screen();"));
+        // The chat's video item: back to the call while the video goes on, the question before it starts.
+        final String toggle = activity.substring(activity.indexOf("public void toggle_group_video(final View view)"));
+        assertTrue(toggle.startsWith("public void toggle_group_video(final View view)\n    {\n"
+                                     + "        if (sending_video_to_group && (ngc_call_screen != null) && "
+                                     + "!ngc_call_screen.isShown())"));
+        final String ask = toggle.substring(0, toggle.indexOf("\n    }\n"));
+        assertTrue(ask.contains("AirQuestion.ask(view.getContext(), getString(R.string.group_video_join_title),"));
+        assertFalse(ask.contains("AlertDialog"));
+        assertTrue(ask.contains("start_group_video(activity);"));
+        // Speaker: the call's routes of the sound, its state to TalkBack.
+        assertTrue(activity.contains("HelperGeneric.set_audio_to_ear(manager);"));
+        assertTrue(activity.contains("HelperGeneric.set_audio_to_loudspeaker(manager);"));
+        assertTrue(read(JAVA + "AirGroupVideoPanel.java").contains(
+                "say(button, on ? R.string.air_call_speaker_on : R.string.air_call_speaker_off);"));
+        // The screen hides the rest and gives it back, the call's ground on the system bars.
+        final String screen = read(JAVA + "AirGroupCallScreen.java");
+        assertTrue(screen.contains("hidden.get(i).setVisibility(hiddenWas.get(i));"));
+        assertTrue(screen.contains("final int ground = AirUi.color(activity, R.color.kq_call_ground);"));
+        assertTrue(screen.contains("bars.setAppearanceLightStatusBars(false);"));
     }
 
     @Test

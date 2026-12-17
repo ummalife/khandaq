@@ -186,7 +186,6 @@
     <string name="group_video_join_title">Entrar no vídeo do grupo?</string>
     <string name="group_video_join_message">Enviar seu vídeo e áudio a todos no grupo?</string>
     <string name="group_video_join_confirm">Sim, iniciar vídeo</string>
-    <string name="group_video_join_decline">Não</string>
     <string name="group_peer_unknown">Desconhecido</string>
     <string name="group_file_send_failed">Falha ao enviar arquivo ao grupo.</string>
     <string name="group_image_shrink_failed">Não foi possível preparar a imagem para envio.</string>

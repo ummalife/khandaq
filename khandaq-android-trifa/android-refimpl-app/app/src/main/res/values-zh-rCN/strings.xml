@@ -222,7 +222,6 @@
     <string name="group_video_join_message">向群组中的所有人发送您的视频和音频？</string>
     <string name="group_video_join_confirm">是，开始视频</string>
     <string name="group_video_join_failed">无法开始群组视频</string>
-    <string name="group_video_join_decline">否</string>
     <string name="group_peer_unknown">未知</string>
     <string name="group_file_send_failed">群组文件发送失败。</string>
     <string name="group_image_shrink_failed">无法准备要发送的图片。</string>

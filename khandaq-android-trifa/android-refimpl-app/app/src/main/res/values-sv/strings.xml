@@ -130,7 +130,6 @@
     <string name="group_video_join_title">Gå med i gruppvideo?</string>
     <string name="group_video_join_message">Skicka din video och ljud till alla i gruppen?</string>
     <string name="group_video_join_confirm">Ja, starta video</string>
-    <string name="group_video_join_decline">Nej</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>

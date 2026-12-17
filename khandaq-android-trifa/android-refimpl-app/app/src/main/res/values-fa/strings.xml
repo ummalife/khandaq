@@ -268,7 +268,6 @@
     <string name="group_video_join_message">ویدیو و صدای شما برای همهٔ اعضای این گروه ارسال شود؟</string>
     <string name="group_video_join_confirm">بله، شروع ویدیو</string>
     <string name="group_video_join_failed">شروع ویدیوی گروهی ممکن نشد</string>
-    <string name="group_video_join_decline">خیر</string>
     <string name="call_start_failed">شروع تماس ناموفق بود.</string>
     <string name="call_log_failed">تماس ناموفق بود</string>
     <string name="add_group_activity_add">ساخت گروه</string>

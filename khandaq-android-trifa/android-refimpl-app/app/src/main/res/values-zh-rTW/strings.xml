@@ -30,7 +30,6 @@
     <string name="group_video_join_title">加入群組視訊？</string>
     <string name="group_video_join_message">向群組中的所有人傳送您的視訊和音訊？</string>
     <string name="group_video_join_confirm">是，開始視訊</string>
-    <string name="group_video_join_decline">否</string>
     <string name="group_peer_unknown">未知</string>
     <string name="group_file_send_failed">群組檔案傳送失敗。</string>
     <string name="group_image_shrink_failed">無法準備要傳送的圖片。</string>

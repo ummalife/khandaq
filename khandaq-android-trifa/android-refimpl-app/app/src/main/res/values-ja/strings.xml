@@ -268,7 +268,6 @@
     <string name="group_video_join_message">このグループの全員にビデオと音声を送信しますか？</string>
     <string name="group_video_join_confirm">はい、ビデオを開始</string>
     <string name="group_video_join_failed">グループビデオを開始できませんでした</string>
-    <string name="group_video_join_decline">いいえ</string>
     <string name="call_start_failed">通話を開始できませんでした。</string>
     <string name="call_log_failed">通話に失敗しました</string>
     <string name="add_group_activity_add">グループを作成</string>

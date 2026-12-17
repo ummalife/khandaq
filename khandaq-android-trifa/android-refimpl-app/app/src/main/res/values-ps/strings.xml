@@ -268,7 +268,6 @@
     <string name="group_video_join_message">خپله ویډیو او غږ په دې ګروپ کې ټولو ته ولېږئ؟</string>
     <string name="group_video_join_confirm">هو، ویډیو پیل کړئ</string>
     <string name="group_video_join_failed">ګروپي ویډیو پیل نشوه</string>
-    <string name="group_video_join_decline">نه</string>
     <string name="call_start_failed">زنګ پیل نشو.</string>
     <string name="call_log_failed">زنګ ناکام شو</string>
     <string name="add_group_activity_add">ګروپ جوړ کړئ</string>

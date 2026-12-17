@@ -268,7 +268,6 @@
     <string name="group_video_join_message">سىن ۋە ئاۋازىڭىزنى بۇ گۇرۇپپىدىكى ھەممەيلەنگە يوللامسىز؟</string>
     <string name="group_video_join_confirm">ھەئە، سىننى باشلاش</string>
     <string name="group_video_join_failed">گۇرۇپپا سىنىنى باشلىغىلى بولمىدى</string>
-    <string name="group_video_join_decline">ياق</string>
     <string name="call_start_failed">چاقىرىقنى باشلىغىلى بولمىدى.</string>
     <string name="call_log_failed">چاقىرىق مەغلۇپ بولدى</string>
     <string name="add_group_activity_add">گۇرۇپپا قۇرۇش</string>

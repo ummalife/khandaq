@@ -268,7 +268,6 @@
     <string name="group_video_join_message">ቪዲዮዎ እና ድምፅዎ በዚህ ቡድን ውስጥ ላሉ ሁሉ ይላክ?</string>
     <string name="group_video_join_confirm">አዎ፣ ቪዲዮ ጀምር</string>
     <string name="group_video_join_failed">የቡድን ቪዲዮ መጀመር አልተቻለም</string>
-    <string name="group_video_join_decline">አይ</string>
     <string name="call_start_failed">ጥሪውን መጀመር አልተቻለም።</string>
     <string name="call_log_failed">ጥሪው አልተሳካም</string>
     <string name="add_group_activity_add">ቡድን ፍጠር</string>

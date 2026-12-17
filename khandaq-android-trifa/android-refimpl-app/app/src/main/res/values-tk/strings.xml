@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Wideoňyz we sesiňiz bu toparyň ähli agzalaryna iberilsinmi?</string>
     <string name="group_video_join_confirm">Hawa, wideony başla</string>
     <string name="group_video_join_failed">Topar wideosyny başladyp bolmady</string>
-    <string name="group_video_join_decline">Ýok</string>
     <string name="call_start_failed">Jaňy başladyp bolmady.</string>
     <string name="call_log_failed">Jaň başartmady</string>
     <string name="add_group_activity_add">Topar döret</string>

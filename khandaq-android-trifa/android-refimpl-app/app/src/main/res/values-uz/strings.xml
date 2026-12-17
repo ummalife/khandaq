@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Videoingiz va ovozingiz guruhdagi hammaga yuborilsinmi?</string>
     <string name="group_video_join_confirm">Ha, videoni boshlash</string>
     <string name="group_video_join_failed">Guruh videosini boshlab boʻlmadi</string>
-    <string name="group_video_join_decline">Yoʻq</string>
     <string name="call_start_failed">Qoʻngʻiroqni boshlab boʻlmadi.</string>
     <string name="call_log_failed">Qoʻngʻiroq amalga oshmadi</string>
     <string name="add_group_activity_add">Guruh yaratish</string>

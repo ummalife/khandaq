@@ -31,7 +31,6 @@
     <string name="air_call_outgoing">আউটগোয়িং কল</string>
     <string name="air_calls_empty">এখনো কোনো কল নেই</string>
     <string name="air_call_new">নতুন কল</string>
-    <string name="air_group_video_stop">থামান</string>
     <string name="air_group_video_stop_name">গ্রুপ ভিডিও থামান</string>
     <string name="air_group_video_next">পরবর্তী ভিডিও</string>
     <string name="air_group_video_quality">ভিডিওর মান</string>

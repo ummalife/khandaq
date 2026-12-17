@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Ma u dirtaa muuqaalkaaga iyo codkaaga qof kasta oo kooxdan ku jira?</string>
     <string name="group_video_join_confirm">Haa, bilow muuqaalka</string>
     <string name="group_video_join_failed">Muuqaalka kooxda lama bilaabi karin</string>
-    <string name="group_video_join_decline">Maya</string>
     <string name="call_start_failed">Wicitaanka lama bilaabi karin.</string>
     <string name="call_log_failed">Wicitaanku wuu fashilmay</string>
     <string name="add_group_activity_add">Samee koox</string>

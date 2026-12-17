@@ -199,7 +199,6 @@
     <string name="group_video_join_message">إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟</string>
     <string name="group_video_join_confirm">نعم، بدء الفيديو</string>
     <string name="group_video_join_failed">تعذّر بدء الفيديو الجماعي</string>
-    <string name="group_video_join_decline">لا</string>
     <string name="group_peer_unknown">غير معروف</string>
     <string name="group_file_send_failed">فشل إرسال الملف إلى المجموعة.</string>
     <string name="group_image_shrink_failed">تعذّر تحضير الصورة للإرسال.</string>

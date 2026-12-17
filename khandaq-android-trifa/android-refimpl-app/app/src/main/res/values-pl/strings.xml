@@ -180,7 +180,6 @@
     <string name="group_video_join_title">Dołączyć do wideorozmowy grupowej?</string>
     <string name="group_video_join_message">Wysłać wideo i audio wszystkim w grupie?</string>
     <string name="group_video_join_confirm">Tak, włącz wideo</string>
-    <string name="group_video_join_decline">Nie</string>
     <string name="group_peer_unknown">Nieznany</string>
     <string name="group_file_send_failed">Nie udało się wysłać pliku do grupy.</string>
     <string name="group_image_shrink_failed">Nie udało się przygotować obrazu do wysłania.</string>

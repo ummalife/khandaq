@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Видео ва овози шумо ба ҳамаи аъзоёни ин гурӯҳ фиристода шавад?</string>
     <string name="group_video_join_confirm">Бале, оғоз кардани видео</string>
     <string name="group_video_join_failed">Видеои гурӯҳро оғоз кардан нашуд</string>
-    <string name="group_video_join_decline">Не</string>
     <string name="call_start_failed">Зангро оғоз кардан нашуд.</string>
     <string name="call_log_failed">Занг нашуд</string>
     <string name="add_group_activity_add">Сохтани гурӯҳ</string>

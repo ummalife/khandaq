@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Inviare il tuo video e audio a tutti in questo gruppo?</string>
     <string name="group_video_join_confirm">Sì, avvia il video</string>
     <string name="group_video_join_failed">Impossibile avviare il video di gruppo</string>
-    <string name="group_video_join_decline">No</string>
     <string name="call_start_failed">Impossibile avviare la chiamata.</string>
     <string name="call_log_failed">Chiamata non riuscita</string>
     <string name="add_group_activity_add">Crea gruppo</string>

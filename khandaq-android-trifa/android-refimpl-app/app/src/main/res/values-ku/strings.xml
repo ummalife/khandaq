@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Vîdyo û dengê xwe ji her kesê di vê komê de re bişînin?</string>
     <string name="group_video_join_confirm">Erê, vîdyoyê dest pê bikin</string>
     <string name="group_video_join_failed">Vîdyoya komê dest pê nekir</string>
-    <string name="group_video_join_decline">Na</string>
     <string name="call_start_failed">Bang dest pê nekir.</string>
     <string name="call_log_failed">Bang bi ser neket</string>
     <string name="add_group_activity_add">Komê çêkin</string>

@@ -178,7 +178,6 @@
     <string name="group_video_join_title">Prisijungti prie grupės vaizdo?</string>
     <string name="group_video_join_message">Siųsti vaizdo ir garso įrašą visiems grupėje?</string>
     <string name="group_video_join_confirm">Taip, pradėti vaizdo</string>
-    <string name="group_video_join_decline">Ne</string>
     <string name="group_peer_unknown">Unknown</string>
     <string name="group_file_send_failed">Group file send failed.</string>
     <string name="group_image_shrink_failed">Could not prepare image for sending.</string>

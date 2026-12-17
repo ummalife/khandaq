@@ -146,29 +146,127 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <!-- KHANDAQ (redesign v2, C07): the live video of a group, the kit's group call (its frame `single`: one
-                 sender shown at a time, Next for the others) in the panel over the chat. call-ground, 10 in; the
-                 sender's tile and yours side by side, call-tile with corners 18, each its name at its bottom start
-                 over a shade (AirGroupVideoPanel); the levels thin at their outer edges, the sound coming in at the
-                 start and your microphone's at the end; under them the call's controls, 60 circles with their
-                 words: Microphone, Camera, Flip, Stop (your group video; you stay in the group). Next (two senders or
-                 more) and Quality stand on the tiles they change. Every id and handler is kept. -->
+            <!-- KHANDAQ (redesign v2, C07; W6): the live video of a group, the kit's group call on the whole screen
+                 (AirGroupCallScreen: the chat's header, log and composer give way while it shows) in its frame
+                 `single`: the engine decodes one sender at a time, Next for the others (a grid is kit-only, P4).
+                 On call-ground: the kit's top bar (Minimise, the mark and the word, Flip), the group's name and the
+                 time since the video started, the sender's tile over yours, call-tile with corners 18, each its name
+                 at its bottom start over a shade (AirGroupVideoPanel), the levels thin at the sides; under them the
+                 call's controls, 60 circles with their words: Microphone, Speaker, Camera, End (your group video
+                 stops; you stay in the group). Next and Quality stand on the tiles they change. Every id and handler
+                 is kept. -->
             <LinearLayout
                 android:id="@+id/ngc_video_view_container"
                 android:layout_width="match_parent"
-                android:layout_height="440dp"
+                android:layout_height="match_parent"
                 android:background="?attr/kqCallGround"
                 android:orientation="vertical"
-                android:paddingStart="@dimen/kq_space_10"
-                android:paddingTop="@dimen/kq_space_10"
-                android:paddingEnd="@dimen/kq_space_10"
                 android:visibility="visible">
+
+                <FrameLayout
+                    android:id="@+id/ngc_video_top_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/kq_size_call_top"
+                    android:paddingStart="@dimen/kq_space_10"
+                    android:paddingEnd="@dimen/kq_space_10">
+
+                    <ImageButton
+                        android:id="@+id/ngc_video_minimize_button"
+                        android:layout_width="@dimen/kq_size_target_android"
+                        android:layout_height="@dimen/kq_size_target_android"
+                        android:layout_gravity="start|center_vertical"
+                        android:background="@null"
+                        android:contentDescription="@string/air_call_minimize"
+                        android:foreground="@drawable/air_ripple_on_lock"
+                        android:scaleType="center"
+                        android:src="@drawable/kq_ic_chevron_down"
+                        android:tooltipText="@string/air_call_minimize"
+                        app:tint="?attr/kqCallInk2" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center_vertical"
+                        android:importantForAccessibility="noHideDescendants"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="@dimen/kq_size_icon"
+                            android:layout_height="wrap_content"
+                            android:adjustViewBounds="true"
+                            android:importantForAccessibility="no"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/kq_brand_mark"
+                            app:tint="?attr/kqCallMark" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/kq_space_6"
+                            android:importantForAccessibility="no"
+                            android:maxLines="1"
+                            android:text="@string/app_name"
+                            android:textAppearance="@style/TextAppearance.KQ.Heading"
+                            android:textColor="?attr/kqCallInk" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/ngc_camera_toggle_button"
+                        android:layout_width="@dimen/kq_size_target_android"
+                        android:layout_height="@dimen/kq_size_target_android"
+                        android:layout_gravity="end|center_vertical"
+                        android:background="@null"
+                        android:contentDescription="@string/air_call_flip_camera"
+                        android:foreground="@drawable/air_ripple_on_lock"
+                        android:keepScreenOn="true"
+                        android:scaleType="center"
+                        android:src="@drawable/air_call_ic_switch_camera"
+                        android:tooltipText="@string/air_call_flip"
+                        app:tint="?attr/kqCallInk2" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/ngc_video_title_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/kq_space_16"
+                    android:paddingEnd="@dimen/kq_space_16"
+                    android:paddingBottom="@dimen/kq_space_10">
+
+                    <TextView
+                        android:id="@+id/ngc_video_group_name"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityHeading="true"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Heading"
+                        android:textColor="?attr/kqCallInk" />
+
+                    <TextView
+                        android:id="@+id/ngc_video_timer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/kq_space_10"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.KQ.Label"
+                        android:textColor="?attr/kqCallInk2" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="1"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/kq_space_10"
+                    android:paddingEnd="@dimen/kq_space_10">
 
                     <com.google.speech.levelmeter.BarLevelDrawable
                         android:id="@+id/ngc_audio_bar_out_v"
@@ -179,112 +277,119 @@
                         android:layout_marginBottom="@dimen/kq_space_16"
                         android:importantForAccessibility="no" />
 
-                    <FrameLayout
-                        android:id="@+id/ngc_video_their_tile"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
-                        android:background="@drawable/air_bg_ngc_tile">
+                        android:orientation="vertical">
 
-                        <com.zoffcc.applications.trifa.CustomVideoImageView
-                            android:id="@+id/ngc_video_view"
+                        <FrameLayout
+                            android:id="@+id/ngc_video_their_tile"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent" />
+                            android:layout_height="0dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/air_bg_ngc_tile">
 
-                        <com.zoffcc.applications.trifa.AirTileView
-                            android:id="@+id/ngc_video_their_face"
-                            android:layout_width="@dimen/kq_size_call_button"
-                            android:layout_height="@dimen/kq_size_call_button"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no" />
+                            <com.zoffcc.applications.trifa.CustomVideoImageView
+                                android:id="@+id/ngc_video_view"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
 
-                        <TextView
-                            android:id="@+id/ngc_camera_info_text"
+                            <com.zoffcc.applications.trifa.AirTileView
+                                android:id="@+id/ngc_video_their_face"
+                                android:layout_width="@dimen/kq_size_call_button"
+                                android:layout_height="@dimen/kq_size_call_button"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no" />
+
+                            <TextView
+                                android:id="@+id/ngc_camera_info_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="bottom"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:paddingStart="@dimen/kq_space_12"
+                                android:paddingTop="@dimen/kq_space_24"
+                                android:paddingEnd="@dimen/kq_space_12"
+                                android:paddingBottom="@dimen/kq_space_10"
+                                android:text=""
+                                android:textAlignment="viewStart"
+                                android:textAppearance="@style/TextAppearance.KQ.Air.LabelMedium"
+                                android:textColor="?attr/kqCallInk"
+                                android:visibility="gone" />
+
+                            <ImageButton
+                                android:id="@+id/ngc_camera_next_button"
+                                android:contentDescription="@string/air_group_video_next"
+                                style="@style/Widget.KQ.Air.CallSwitchGlyph"
+                                android:layout_width="@dimen/kq_size_target_android"
+                                android:layout_height="@dimen/kq_size_target_android"
+                                android:layout_gravity="top|end"
+                                android:layout_margin="@dimen/kq_space_4"
+                                android:background="@drawable/air_call_bg_switch"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="@drawable/air_ripple_on_lock"
+                                android:keepScreenOn="true"
+                                android:scaleType="center"
+                                android:src="@drawable/kq_ic_refresh_cw"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <FrameLayout
+                            android:id="@+id/ngc_video_own_tile"
                             android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="bottom"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:paddingStart="@dimen/kq_space_12"
-                            android:paddingTop="@dimen/kq_space_24"
-                            android:paddingEnd="@dimen/kq_space_12"
-                            android:paddingBottom="@dimen/kq_space_10"
-                            android:text=""
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelMedium"
-                            android:textColor="?attr/kqCallInk"
-                            android:visibility="gone" />
+                            android:layout_height="0dp"
+                            android:layout_marginTop="@dimen/kq_space_6"
+                            android:layout_weight="1"
+                            android:background="@drawable/air_bg_ngc_tile">
 
-                        <ImageButton
-                            android:id="@+id/ngc_camera_next_button"
-                            android:contentDescription="@string/air_group_video_next"
-                            style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                            android:layout_width="@dimen/kq_size_target_android"
-                            android:layout_height="@dimen/kq_size_target_android"
-                            android:layout_gravity="top|end"
-                            android:layout_margin="@dimen/kq_space_4"
-                            android:background="@drawable/air_call_bg_switch"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/air_ripple_on_lock"
-                            android:keepScreenOn="true"
-                            android:scaleType="center"
-                            android:src="@drawable/kq_ic_refresh_cw"
-                            android:visibility="gone" />
-                    </FrameLayout>
+                            <com.zoffcc.applications.trifa.CustomVideoImageView
+                                android:id="@+id/ngc_video_own_view"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent" />
 
-                    <FrameLayout
-                        android:id="@+id/ngc_video_own_tile"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="@dimen/kq_space_6"
-                        android:layout_weight="1"
-                        android:background="@drawable/air_bg_ngc_tile">
+                            <com.zoffcc.applications.trifa.AirTileView
+                                android:id="@+id/ngc_video_own_face"
+                                android:layout_width="@dimen/kq_size_call_button"
+                                android:layout_height="@dimen/kq_size_call_button"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no" />
 
-                        <com.zoffcc.applications.trifa.CustomVideoImageView
-                            android:id="@+id/ngc_video_own_view"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent" />
+                            <TextView
+                                android:id="@+id/ngc_video_own_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="bottom"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:paddingStart="@dimen/kq_space_12"
+                                android:paddingTop="@dimen/kq_space_24"
+                                android:paddingEnd="@dimen/kq_space_12"
+                                android:paddingBottom="@dimen/kq_space_10"
+                                android:text="@string/air_you"
+                                android:textAlignment="viewStart"
+                                android:textAppearance="@style/TextAppearance.KQ.Air.LabelMedium"
+                                android:textColor="?attr/kqCallInk" />
 
-                        <com.zoffcc.applications.trifa.AirTileView
-                            android:id="@+id/ngc_video_own_face"
-                            android:layout_width="@dimen/kq_size_call_button"
-                            android:layout_height="@dimen/kq_size_call_button"
-                            android:layout_gravity="center"
-                            android:importantForAccessibility="no" />
-
-                        <TextView
-                            android:id="@+id/ngc_video_own_name"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="bottom"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:paddingStart="@dimen/kq_space_12"
-                            android:paddingTop="@dimen/kq_space_24"
-                            android:paddingEnd="@dimen/kq_space_12"
-                            android:paddingBottom="@dimen/kq_space_10"
-                            android:text="@string/air_you"
-                            android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelMedium"
-                            android:textColor="?attr/kqCallInk" />
-
-                        <ImageButton
-                            android:id="@+id/ngc_video_quality_toggle_button"
-                            android:contentDescription="@string/air_group_video_quality"
-                            style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                            android:layout_width="@dimen/kq_size_target_android"
-                            android:layout_height="@dimen/kq_size_target_android"
-                            android:layout_gravity="top|end"
-                            android:layout_margin="@dimen/kq_space_4"
-                            android:background="@drawable/air_call_bg_switch"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/air_ripple_on_lock"
-                            android:keepScreenOn="true"
-                            android:scaleType="center"
-                            android:src="@drawable/kq_ic_sliders_horizontal" />
-                    </FrameLayout>
+                            <ImageButton
+                                android:id="@+id/ngc_video_quality_toggle_button"
+                                android:contentDescription="@string/air_group_video_quality"
+                                style="@style/Widget.KQ.Air.CallSwitchGlyph"
+                                android:layout_width="@dimen/kq_size_target_android"
+                                android:layout_height="@dimen/kq_size_target_android"
+                                android:layout_gravity="top|end"
+                                android:layout_margin="@dimen/kq_space_4"
+                                android:background="@drawable/air_call_bg_switch"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="@drawable/air_ripple_on_lock"
+                                android:keepScreenOn="true"
+                                android:scaleType="center"
+                                android:src="@drawable/kq_ic_sliders_horizontal" />
+                        </FrameLayout>
+                    </LinearLayout>
 
                     <com.google.speech.levelmeter.BarLevelDrawable
                         android:id="@+id/ngc_audio_bar_in_v"
@@ -302,8 +407,10 @@
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
                     android:orientation="horizontal"
+                    android:paddingStart="@dimen/kq_space_10"
                     android:paddingTop="@dimen/kq_space_12"
-                    android:paddingBottom="@dimen/kq_space_10">
+                    android:paddingEnd="@dimen/kq_space_10"
+                    android:paddingBottom="@dimen/kq_space_14">
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -329,6 +436,32 @@
                         <TextView
                             style="@style/Widget.KQ.Air.GroupVideoWords"
                             android:text="@string/air_call_mic" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
+
+                        <ImageButton
+                            android:id="@+id/ngc_speaker_button"
+                            android:contentDescription="@string/air_call_speaker"
+                            style="@style/Widget.KQ.Air.CallSwitchGlyph"
+                            android:layout_width="@dimen/kq_size_call_button"
+                            android:layout_height="@dimen/kq_size_call_button"
+                            android:background="@drawable/air_call_bg_switch"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="@drawable/air_ripple_on_lock"
+                            android:keepScreenOn="true"
+                            android:scaleType="center"
+                            android:src="@drawable/air_call_ic_speaker" />
+
+                        <TextView
+                            style="@style/Widget.KQ.Air.GroupVideoWords"
+                            android:text="@string/air_call_speaker" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -365,32 +498,6 @@
                         android:orientation="vertical">
 
                         <ImageButton
-                            android:id="@+id/ngc_camera_toggle_button"
-                            android:contentDescription="@string/air_call_flip_camera"
-                            style="@style/Widget.KQ.Air.CallSwitchGlyph"
-                            android:layout_width="@dimen/kq_size_call_button"
-                            android:layout_height="@dimen/kq_size_call_button"
-                            android:background="@drawable/air_call_bg_switch"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:foreground="@drawable/air_ripple_on_lock"
-                            android:keepScreenOn="true"
-                            android:scaleType="center"
-                            android:src="@drawable/air_call_ic_switch_camera" />
-
-                        <TextView
-                            style="@style/Widget.KQ.Air.GroupVideoWords"
-                            android:text="@string/air_call_flip" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="center_horizontal"
-                        android:orientation="vertical">
-
-                        <ImageButton
                             android:id="@+id/ngc_stop_video_button"
                             android:layout_width="@dimen/kq_size_call_button"
                             android:layout_height="@dimen/kq_size_call_button"
@@ -403,7 +510,7 @@
 
                         <TextView
                             style="@style/Widget.KQ.Air.GroupVideoWords"
-                            android:text="@string/air_group_video_stop" />
+                            android:text="@string/air_call_end" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>

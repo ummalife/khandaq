@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Envoyer votre vidéo et votre audio à tout le groupe ?</string>
     <string name="group_video_join_confirm">Oui, démarrer la vidéo</string>
     <string name="group_video_join_failed">Impossible de démarrer la vidéo de groupe</string>
-    <string name="group_video_join_decline">Non</string>
     <string name="call_start_failed">Impossible de lancer l’appel.</string>
     <string name="call_log_failed">Échec de l’appel</string>
     <string name="add_group_activity_add">Créer le groupe</string>

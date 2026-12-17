@@ -27,7 +27,6 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -40,6 +39,7 @@ import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CameraManager;
 import android.hardware.camera2.CaptureRequest;
 import android.hardware.camera2.params.StreamConfigurationMap;
+import android.media.AudioManager;
 import android.media.Image;
 import android.media.ImageReader;
 import android.net.Uri;
@@ -104,7 +104,6 @@ import java.util.concurrent.TimeUnit;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.view.ActionMode;
 import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
@@ -258,6 +257,20 @@ public class GroupMessageListActivity extends KqActivity
     static TextView ngc_camera_info_text = null;
     /** KHANDAQ (redesign v2, C07): Stop (your group video), and the faces of the two tiles (AirGroupVideoPanel). */
     ImageButton ngc_stop_video_button = null;
+    /** KHANDAQ (redesign v2, C07; W6): Speaker of the group call, the group's sound from the loudspeaker or not. */
+    ImageButton ngc_speaker_button = null;
+    /** KHANDAQ (redesign v2, C07; W6): the group's live video on the whole screen, the kit's group call. */
+    AirGroupCallScreen ngc_call_screen = null;
+    /** Back while the call's screen shows gives the chat back, the video going on (as Minimise). */
+    private final androidx.activity.OnBackPressedCallback ngc_call_screen_back =
+            new androidx.activity.OnBackPressedCallback(false)
+            {
+                @Override
+                public void handleOnBackPressed()
+                {
+                    minimize_ngc_call_screen();
+                }
+            };
     AirTileView ngc_video_their_face = null;
     AirTileView ngc_video_own_face = null;
     static final int NGC_FRONT_CAMERA_USED = 1;
@@ -692,6 +705,7 @@ public class GroupMessageListActivity extends KqActivity
         ngc_video_off_button = (ImageButton) findViewById(R.id.ngc_video_off_button);
         ngc_camera_info_text = findViewById(R.id.ngc_camera_info_text);
         ngc_stop_video_button = findViewById(R.id.ngc_stop_video_button);
+        ngc_speaker_button = findViewById(R.id.ngc_speaker_button);
         ngc_video_their_face = findViewById(R.id.ngc_video_their_face);
         ngc_video_own_face = findViewById(R.id.ngc_video_own_face);
         ml_button_01 = (ImageButton) findViewById(R.id.ml_button_01);
@@ -790,6 +804,13 @@ public class GroupMessageListActivity extends KqActivity
         ngc_video_off_button.setOnClickListener(v -> ngc_toggle_camera());
 
         ngc_video_quality_toggle_button.setOnClickListener(v -> ngc_toggle_quality());
+        // KHANDAQ (redesign v2, C07; W6): Speaker as on a call (the same routes of the sound); Minimise and Back give
+        // the chat back while the video goes on, the chat's video item brings the call again.
+        show_ngc_speaker();
+        ngc_speaker_button.setOnClickListener(v -> ngc_toggle_speaker());
+        ngc_call_screen = new AirGroupCallScreen(this, ngc_video_view_container);
+        findViewById(R.id.ngc_video_minimize_button).setOnClickListener(v -> minimize_ngc_call_screen());
+        getOnBackPressedDispatcher().addCallback(this, ngc_call_screen_back);
         // Stop: your group video stops, as from its icon in the header; you stay in the group. Only a stop: it never
         // asks to start.
         ngc_stop_video_button.setOnClickListener(v -> {
@@ -4067,6 +4088,13 @@ public class GroupMessageListActivity extends KqActivity
         HelperGeneric.logI(TAG, "NGC_Group_video_play_thread_running:false:001");
         ngc_video_view_container.setVisibility(View.GONE);
         sending_video_to_group = false;
+        // KHANDAQ (redesign v2, C07; W6): the chat again, its header, log and composer.
+        final GroupMessageListActivity on_screen = MainActivity.group_message_list_activity;
+        if ((on_screen != null) && (on_screen.ngc_call_screen != null))
+        {
+            on_screen.ngc_call_screen.stopped();
+            on_screen.hide_ngc_call_screen();
+        }
 
         // ---- stop audio stuff
         try
@@ -4507,6 +4535,12 @@ public class GroupMessageListActivity extends KqActivity
         if (shown != null)
         {
             shown.bind_ngc_faces();
+            // KHANDAQ (redesign v2, C07; W6): the kit's group call on the whole screen, its clock from now.
+            if (shown.ngc_call_screen != null)
+            {
+                shown.ngc_call_screen.started();
+                shown.show_ngc_call_screen();
+            }
         }
         sending_video_to_group = true;
         ngc_set_video_call_icon(NGC_VIDEO_ICON_STATE_ACTIVE);
@@ -5080,7 +5114,12 @@ public class GroupMessageListActivity extends KqActivity
 
     public void toggle_group_video(final View view)
     {
-        if (sending_video_to_group)
+        if (sending_video_to_group && (ngc_call_screen != null) && !ngc_call_screen.isShown())
+        {
+            // KHANDAQ (redesign v2, C07; W6): the video goes on behind the chat; its item brings the call back.
+            show_ngc_call_screen();
+        }
+        else if (sending_video_to_group)
         {
             stop_group_video(view.getContext(), true);
             closeCamera();
@@ -5092,15 +5131,14 @@ public class GroupMessageListActivity extends KqActivity
         }
         else
         {
-            AlertDialog.Builder builder = new ScreenshotGuard.DialogBuilder(view.getContext());
-            builder.setTitle(R.string.group_video_join_title);
-            builder.setMessage(R.string.group_video_join_message);
-
-            builder.setNegativeButton(R.string.group_video_join_decline, null);
-            builder.setPositiveButton(R.string.group_video_join_confirm, new DialogInterface.OnClickListener()
+            // KHANDAQ (redesign v2, C07; W6): the question from below, the kit's sheet (AirQuestion), in place of the
+            // system's dialog: the same words, the same start; Cancel, Back or a swipe leave everything as it was.
+            AirQuestion.ask(view.getContext(), getString(R.string.group_video_join_title),
+                            getString(R.string.group_video_join_message), getString(R.string.group_video_join_confirm),
+                            false, new Runnable()
             {
                 @Override
-                public void onClick(DialogInterface dialog, int which)
+                public void run()
                 {
                     // KHANDAQ: this used to be a bare `view.getContext() instanceof ...` test and
                     // returned silently when it failed. The menu path calls us with the toolbar, whose
@@ -5126,10 +5164,66 @@ public class GroupMessageListActivity extends KqActivity
                     });
                 }
             });
-
-            AlertDialog dialog = builder.create();
-            AirUi.showDialog(view.getContext(), dialog, false);
         }
+    }
+
+    /** KHANDAQ (redesign v2, C07; W6): the call's screen over the chat, the group's name over its tiles. */
+    void show_ngc_call_screen()
+    {
+        if (ngc_call_screen == null)
+        {
+            return;
+        }
+        ngc_call_screen.show(ngc_group_title());
+        ngc_call_screen_back.setEnabled(true);
+    }
+
+    /** The chat again; the video, if it goes on, goes on behind it. */
+    void hide_ngc_call_screen()
+    {
+        if (ngc_call_screen == null)
+        {
+            return;
+        }
+        ngc_call_screen.hide();
+        ngc_call_screen_back.setEnabled(false);
+    }
+
+    /** Minimise (the kit's chevron down) and Back: the chat, the video going on; its item in the header brings it. */
+    void minimize_ngc_call_screen()
+    {
+        hide_ngc_call_screen();
+    }
+
+    /** The group's name as the chat list has it, for the call's screen. */
+    private String ngc_group_title()
+    {
+        final AirModel.Entry group = AirRepository.snapshot().entry(AirRepository.GROUP_PREFIX + group_id);
+        return (group == null) ? "" : group.title;
+    }
+
+    /** KHANDAQ (redesign v2, C07; W6): Speaker, as on a call (CallingActivity): the loudspeaker, or the earpiece. */
+    private void ngc_toggle_speaker()
+    {
+        final AudioManager manager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        if (manager == null)
+        {
+            return;
+        }
+        if (Callstate.audio_speaker)
+        {
+            HelperGeneric.set_audio_to_ear(manager);
+        }
+        else
+        {
+            HelperGeneric.set_audio_to_loudspeaker(manager);
+        }
+        show_ngc_speaker();
+    }
+
+    private void show_ngc_speaker()
+    {
+        AirGroupVideoPanel.showSpeaker(ngc_speaker_button, Callstate.audio_speaker);
     }
 
     /**

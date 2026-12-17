@@ -268,7 +268,6 @@
     <string name="group_video_join_message">Görüntünüz ve sesiniz bu gruptaki herkese gönderilsin mi?</string>
     <string name="group_video_join_confirm">Evet, videoyu başlat</string>
     <string name="group_video_join_failed">Grup videosu başlatılamadı</string>
-    <string name="group_video_join_decline">Hayır</string>
     <string name="call_start_failed">Arama başlatılamadı.</string>
     <string name="call_log_failed">Arama başarısız oldu</string>
     <string name="add_group_activity_add">Grup oluştur</string>

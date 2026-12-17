@@ -1006,6 +1006,7 @@ window.KQ_TOKENS = {
     "icon": 20,
     "tile-phone": 48,
     "tile-header": 40,
+    "tile-row": 44,
     "tile-desk": 32,
     "tile-compact": 28,
     "control": 36,

@@ -2501,6 +2501,7 @@ constexpr int tileCompact = 28;
 constexpr int tileDesk = 32;
 constexpr int tileHeader = 40;
 constexpr int tilePhone = 48;
+constexpr int tileRow = 44;
 constexpr int timeColumn = 44;
 constexpr int timeColumnPhone = 38;
 } // namespace Size

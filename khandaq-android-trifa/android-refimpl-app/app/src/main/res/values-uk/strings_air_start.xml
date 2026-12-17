@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Профіль не створено. Спробуйте ще раз.</string>
     <string name="air_first_id_title">Ваш ID готовий</string>
     <string name="air_first_id_body">Надішліть свій ID людям, яким хочете писати, або покажіть їм QR-код.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Поділитися</string>
     <string name="air_first_add_person">Додати першу людину</string>
     <string name="air_field_show_password">Показати пароль</string>

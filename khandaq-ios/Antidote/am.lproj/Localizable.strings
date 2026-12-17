@@ -2738,6 +2738,7 @@
 "air_first_id_title" = "የእርስዎ ID ዝግጁ ነው";
 
 "air_first_id_body" = "የእርስዎን ID መጻፍ ለሚፈልጓቸው ሰዎች ይላኩ፣ ወይም QR ኮዱን ያሳዩዋቸው።";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "አጋራ";
 

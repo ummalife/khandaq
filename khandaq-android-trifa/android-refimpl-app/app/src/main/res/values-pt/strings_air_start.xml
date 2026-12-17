@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">O perfil não foi criado. Tente novamente.</string>
     <string name="air_first_id_title">Seu ID está pronto</string>
     <string name="air_first_id_body">Envie seu ID para as pessoas com quem quer conversar ou mostre o QR code a elas.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Compartilhar</string>
     <string name="air_first_add_person">Adicionar a primeira pessoa</string>
     <string name="air_field_show_password">Mostrar senha</string>

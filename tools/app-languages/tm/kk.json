@@ -903,6 +903,7 @@
   "I accepted your request from the group {1}": "«{1}» тобынан келген сұрауыңызды қабылдадым",
   "I accepted your request from the group «{1}»": "«{1}» тобынан келген сұрауыңызды қабылдадым",
   "I wrote it down": "Жазып алдым",
+  "ID": "ID",
   "ID copied": "ID көшірілді",
   "ID copied to Clipboard": "ID алмасу буферіне көшірілді",
   "If that device is at hand, set a password there in Password and PIN, export the profile and move the file here.": "Ол құрылғы қолыңызда болса, сонда «Құпиясөз және PIN-код» бөлімінде құпиясөз орнатып, профильді экспорттаңыз да, файлды осында тасымалдаңыз.",

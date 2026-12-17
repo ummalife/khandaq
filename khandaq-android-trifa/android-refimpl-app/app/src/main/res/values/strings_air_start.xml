@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">The profile was not created. Try again.</string>
     <string name="air_first_id_title">Your ID is ready</string>
     <string name="air_first_id_body">Send your ID to the people you want to write to, or show them the QR code.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Share</string>
     <string name="air_first_add_person">Add the first person</string>
     <string name="air_field_show_password">Show password</string>

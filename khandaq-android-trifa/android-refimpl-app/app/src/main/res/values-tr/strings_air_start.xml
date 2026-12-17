@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Profil oluşturulamadı. Yeniden deneyin.</string>
     <string name="air_first_id_title">ID’niz hazır</string>
     <string name="air_first_id_body">ID’nizi yazışmak istediğiniz kişilere gönderin ya da onlara QR kodunu gösterin.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Paylaş</string>
     <string name="air_first_add_person">İlk kişiyi ekle</string>
     <string name="air_field_show_password">Parolayı göster</string>

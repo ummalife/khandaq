@@ -2738,6 +2738,7 @@
 "air_first_id_title" = "Ваш ID готовий";
 
 "air_first_id_body" = "Надішліть свій ID людям, яким хочете писати, або покажіть їм QR-код.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Поділитися";
 

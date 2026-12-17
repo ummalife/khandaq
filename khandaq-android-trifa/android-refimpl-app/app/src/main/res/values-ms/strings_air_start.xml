@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Profil tidak dapat dicipta. Cuba lagi.</string>
     <string name="air_first_id_title">ID anda sudah sedia</string>
     <string name="air_first_id_body">Hantar ID anda kepada orang yang anda ingin hubungi, atau tunjukkan kod QR kepada mereka.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Kongsi</string>
     <string name="air_first_add_person">Tambah orang pertama</string>
     <string name="air_field_show_password">Tunjukkan kata laluan</string>

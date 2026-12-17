@@ -1508,6 +1508,7 @@
 "air_first_keychain_failed" = "لم تقبل سلسلة المفاتيح على هذا الجهاز المفتاحَ. عيّن كلمة مرور، وبها يُنشأ الملف الشخصي.";
 "air_first_id_title" = "معرّفك جاهز";
 "air_first_id_body" = "أرسل معرّفك إلى من تريد مراسلتهم، أو أرِهم رمز QR.";
+"air_id_card_title" = "المعرّف";
 "air_first_share" = "مشاركة";
 "air_first_add_person" = "إضافة أول شخص";
 "air_first_invite_title" = "هل لديك رابط دعوة؟";

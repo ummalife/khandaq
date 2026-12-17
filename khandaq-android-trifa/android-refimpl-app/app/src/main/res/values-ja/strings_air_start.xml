@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">プロファイルを作成できませんでした。もう一度お試しください。</string>
     <string name="air_first_id_title">IDの準備ができました</string>
     <string name="air_first_id_body">メッセージを送りたい相手にIDを送るか、QRコードを見せてください。</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">共有</string>
     <string name="air_first_add_person">最初の相手を追加</string>
     <string name="air_field_show_password">パスワードを表示</string>

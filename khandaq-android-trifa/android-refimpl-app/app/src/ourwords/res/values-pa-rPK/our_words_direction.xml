@@ -84,6 +84,7 @@
         <item>عام</item>
         <item>‏HD</item>
     </string-array>
+    <string name="air_id_card_title">‏ID</string>
     <string name="air_update_more">‏khandaq.org اُتے ہور</string>
     <string name="abc_menu_alt_shortcut_label">‏Alt+</string>
     <string name="abc_menu_ctrl_shortcut_label">‏Ctrl+</string>

@@ -897,6 +897,7 @@
   "I accepted your request from the group {1}": "ما د «{1}» له ګروپ څخه ستاسو غوښتنه ومنله",
   "I accepted your request from the group «{1}»": "ما د «{1}» له ګروپ څخه ستاسو غوښتنه ومنله",
   "I wrote it down": "ما ولیکله",
+  "ID": "ID",
   "ID copied": "ID کاپي شو",
   "ID copied to Clipboard": "ID کلیپ بورډ ته کاپي شو",
   "If that device is at hand, set a password there in Password and PIN, export the profile and move the file here.": "که هغه وسیله ستاسو سره وي، هلته په «پاسورډ او PIN» کې پاسورډ وټاکئ، پروفایل صادر کړئ او فایل دلته راولېږدوئ.",

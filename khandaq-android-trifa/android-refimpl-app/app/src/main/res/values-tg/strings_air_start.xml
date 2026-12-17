@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Профил сохта нашуд. Боз кӯшиш кунед.</string>
     <string name="air_first_id_title">ID-и шумо тайёр аст</string>
     <string name="air_first_id_body">ID-и худро ба одамоне, ки мехоҳед ба онҳо нависед, фиристед ё QR-кодро ба онҳо нишон диҳед.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Мубодила кардан</string>
     <string name="air_first_add_person">Илова кардани шахси аввал</string>
     <string name="air_field_show_password">Нишон додани парол</string>

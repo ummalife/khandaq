@@ -922,6 +922,7 @@
   "I accepted your request from the group {1}": "Приймаю ваш запит із групи «{1}»",
   "I accepted your request from the group «{1}»": "Приймаю ваш запит із групи «{1}»",
   "I wrote it down": "Ключ записано",
+  "ID": "ID",
   "ID copied": "ID скопійовано",
   "ID copied to Clipboard": "ID скопійовано в буфер обміну",
   "If that device is at hand, set a password there in Password and PIN, export the profile and move the file here.": "Якщо той пристрій поруч, встановіть на ньому пароль у розділі «Пароль і PIN-код», експортуйте профіль і перенесіть файл сюди.",

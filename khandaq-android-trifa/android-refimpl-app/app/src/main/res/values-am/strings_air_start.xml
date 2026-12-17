@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">መገለጫው አልተፈጠረም። እንደገና ይሞክሩ።</string>
     <string name="air_first_id_title">የእርስዎ ID ዝግጁ ነው</string>
     <string name="air_first_id_body">የእርስዎን ID መጻፍ ለሚፈልጓቸው ሰዎች ይላኩ፣ ወይም QR ኮዱን ያሳዩዋቸው።</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">አጋራ</string>
     <string name="air_first_add_person">የመጀመሪያውን ሰው አክል</string>
     <string name="air_field_show_password">የይለፍ ቃል አሳይ</string>

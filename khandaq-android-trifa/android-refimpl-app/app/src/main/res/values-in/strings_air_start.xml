@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Profil tidak berhasil dibuat. Coba lagi.</string>
     <string name="air_first_id_title">ID Anda sudah siap</string>
     <string name="air_first_id_body">Kirim ID Anda ke orang yang ingin Anda ajak berkirim pesan, atau tunjukkan kode QR kepada mereka.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Bagikan</string>
     <string name="air_first_add_person">Tambahkan orang pertama</string>
     <string name="air_field_show_password">Tampilkan kata sandi</string>

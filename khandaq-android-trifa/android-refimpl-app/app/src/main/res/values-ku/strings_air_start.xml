@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Profîl nehat çêkirin. Dîsa biceribînin.</string>
     <string name="air_first_id_title">ID-ya we amade ye</string>
     <string name="air_first_id_body">ID-ya xwe ji kesên ku hûn dixwazin ji wan re binivîsin re bişînin, an koda QR nîşanî wan bidin.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Parve bikin</string>
     <string name="air_first_add_person">Kesê yekem zêde bikin</string>
     <string name="air_field_show_password">Şîfreyê nîşan bidin</string>

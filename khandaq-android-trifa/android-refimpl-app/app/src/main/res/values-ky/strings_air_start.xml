@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Профилди түзүү мүмкүн болгон жок. Кайра аракет кылыңыз.</string>
     <string name="air_first_id_title">ID’ңиз даяр</string>
     <string name="air_first_id_body">ID’ңизди жазышкыңыз келген адамдарга жөнөтүңүз же аларга QR-кодду көрсөтүңүз.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Бөлүшүү</string>
     <string name="air_first_add_person">Биринчи адамды кошуу</string>
     <string name="air_field_show_password">Сырсөздү көрсөтүү</string>

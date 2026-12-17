@@ -2738,6 +2738,7 @@
 "air_first_id_title" = "ID’niz hazır";
 
 "air_first_id_body" = "ID’nizi yazışmak istediğiniz kişilere gönderin ya da onlara QR kodunu gösterin.";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "Paylaş";
 

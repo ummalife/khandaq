@@ -85,6 +85,35 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     };
 
     /**
+     * The name comes to Tox with the new profile, at times a moment after its ID: until then the page asks again,
+     * and the code takes the name once it is there, as the You screen's does (W1: the name under the code was
+     * missing).
+     */
+    private final Runnable namePoll = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            if (destroyed)
+            {
+                return;
+            }
+            if (hasName())
+            {
+                showName();
+                if (shownId != null)
+                {
+                    drawQr(shownId);
+                }
+            }
+            else
+            {
+                main.postDelayed(this, POLL_MS);
+            }
+        }
+    };
+
+    /**
      * Opens the page once after a new profile was made on first launch (AirFirstLaunchActivity). True when
      * it opens now, so nothing else (the battery question) comes up over it.
      */
@@ -249,6 +278,27 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             return;
         }
         shownId = id;
+        drawQr(id);
+        groups.clear();
+        idHolder.removeAllViews();
+        // Redesign v2 (W1): the card's title is the kit's "ID".
+        idHolder.addView(AirStepKit.idCard(this, getString(R.string.air_id_card_title), id, groups),
+                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
+        share.setEnabled(true);
+        copy.setEnabled(true);
+        showName();
+        if (!hasName())
+        {
+            main.removeCallbacks(namePoll);
+            main.postDelayed(namePoll, POLL_MS);
+        }
+        AirStepKit.assemble(groups, animate);
+    }
+
+    /** The code of our link, with the name it holds now. */
+    private void drawQr(final String id)
+    {
         Bitmap bitmap = null;
         try
         {
@@ -266,15 +316,12 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
             drawable.setAntiAlias(false);
             qr.setImageDrawable(drawable);
         }
-        groups.clear();
-        idHolder.removeAllViews();
-        idHolder.addView(AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, groups),
-                         new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                      ViewGroup.LayoutParams.WRAP_CONTENT));
-        share.setEnabled(true);
-        copy.setEnabled(true);
-        showName();
-        AirStepKit.assemble(groups, animate);
+    }
+
+    private static boolean hasName()
+    {
+        final String own = TRIFAGlobals.global_my_name;
+        return own != null && !own.trim().isEmpty();
     }
 
     /** The profile's name over the ID, once Tox holds it; none until then. */

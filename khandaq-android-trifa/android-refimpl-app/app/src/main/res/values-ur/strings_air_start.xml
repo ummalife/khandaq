@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">پروفائل نہیں بنا۔ دوبارہ کوشش کریں۔</string>
     <string name="air_first_id_title">آپ کی ID تیار ہے</string>
     <string name="air_first_id_body">اپنی ID ان لوگوں کو بھیجیں جنہیں آپ لکھنا چاہتے ہیں، یا انہیں QR کوڈ دکھائیں۔</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">شیئر کریں</string>
     <string name="air_first_add_person">پہلا شخص شامل کریں</string>
     <string name="air_field_show_password">پاس ورڈ دکھائیں</string>

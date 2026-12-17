@@ -1525,6 +1525,7 @@
 "air_first_keychain_failed" = "This device's keychain did not take the key. Set a password: with it, the profile can be created.";
 "air_first_id_title" = "Your ID is ready";
 "air_first_id_body" = "Send your ID to the people you want to write to, or show them the QR code.";
+"air_id_card_title" = "ID";
 "air_first_share" = "Share";
 "air_first_add_person" = "Add the first person";
 "air_first_invite_title" = "Have an invitation link?";

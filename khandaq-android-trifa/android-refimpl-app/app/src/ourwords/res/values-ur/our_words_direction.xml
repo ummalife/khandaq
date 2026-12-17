@@ -85,6 +85,7 @@
         <item>معیاری</item>
         <item>‏HD</item>
     </string-array>
+    <string name="air_id_card_title">‏ID</string>
     <string name="air_update_more">‏khandaq.org پر مزید</string>
     <string name="air_appearance_scan_code">‏QR کوڈ اسکین کریں</string>
     <string name="air_autodelete_note_old">‏Khandaq کے پرانے ورژن اور دوسری Tox ایپس پیغامات رکھتی ہیں۔</string>

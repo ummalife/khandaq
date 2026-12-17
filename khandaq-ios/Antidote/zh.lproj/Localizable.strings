@@ -1508,6 +1508,7 @@
 "air_first_keychain_failed" = "这台设备的钥匙串没有接受密钥。请设置密码，用密码即可创建档案。";
 "air_first_id_title" = "你的 ID 已准备好";
 "air_first_id_body" = "把 ID 发给想联系的人，或者让他们扫描二维码。";
+"air_id_card_title" = "ID";
 "air_first_share" = "分享";
 "air_first_add_person" = "添加第一个人";
 "air_first_invite_title" = "有邀请链接吗？";

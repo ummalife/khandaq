@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">档案没有创建成功。请再试一次。</string>
     <string name="air_first_id_title">你的 ID 已准备好</string>
     <string name="air_first_id_body">把 ID 发给想联系的人，或者让他们扫描二维码。</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">分享</string>
     <string name="air_first_add_person">添加第一个人</string>
     <string name="air_field_show_password">显示密码</string>

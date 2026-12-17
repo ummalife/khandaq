@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">پروفائل نہیں بݨیا۔ فیر کوشش کرو۔</string>
     <string name="air_first_id_title">تہاڈی ID تیار اے</string>
     <string name="air_first_id_body">اپݨی ID اوہناں لوکاں نوں گھلو جنہاں نوں تسیں لکھݨا چاہندے او، یا اوہناں نوں QR کوڈ وکھاؤ۔</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">سانجھا کرو</string>
     <string name="air_first_add_person">پہلا بندہ جوڑو</string>
     <string name="air_field_show_password">پاس ورڈ وکھاؤ</string>

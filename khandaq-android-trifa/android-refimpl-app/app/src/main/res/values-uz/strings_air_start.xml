@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Profilni yaratib boʻlmadi. Qayta urinib koʻring.</string>
     <string name="air_first_id_title">ID’ingiz tayyor</string>
     <string name="air_first_id_body">ID’ingizni yozishmoqchi boʻlgan odamlarga yuboring yoki ularga QR-kodni koʻrsating.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Ulashish</string>
     <string name="air_first_add_person">Birinchi odamni qoʻshish</string>
     <string name="air_field_show_password">Parolni koʻrsatish</string>

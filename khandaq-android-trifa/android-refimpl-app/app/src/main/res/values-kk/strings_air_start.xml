@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">Профиль жасалмады. Қайталап көріңіз.</string>
     <string name="air_first_id_title">ID-іңіз дайын</string>
     <string name="air_first_id_body">ID-іңізді жазғыңыз келетін адамдарға жіберіңіз немесе оларға QR-кодты көрсетіңіз.</string>
+    <string name="air_id_card_title">ID</string>
     <string name="air_first_share">Бөлісу</string>
     <string name="air_first_add_person">Алғашқы адамды қосу</string>
     <string name="air_field_show_password">Құпиясөзді көрсету</string>

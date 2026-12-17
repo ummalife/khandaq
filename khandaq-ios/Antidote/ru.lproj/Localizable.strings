@@ -1524,6 +1524,7 @@
 "air_first_keychain_failed" = "Связка ключей этого устройства не приняла ключ. Задайте пароль: с ним профиль создастся.";
 "air_first_id_title" = "Ваш ID готов";
 "air_first_id_body" = "Отправьте ID тем, с кем хотите переписываться, или покажите им QR-код.";
+"air_id_card_title" = "ID";
 "air_first_share" = "Поделиться";
 "air_first_add_person" = "Добавить первого человека";
 "air_first_invite_title" = "Есть ссылка-приглашение?";

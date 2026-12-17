@@ -887,6 +887,7 @@
   "I accepted your request from the group {1}": "“{1}” গ্রুপ থেকে আসা আপনার অনুরোধ আমি গ্রহণ করেছি",
   "I accepted your request from the group «{1}»": "“{1}” গ্রুপ থেকে আসা আপনার অনুরোধ আমি গ্রহণ করেছি",
   "I wrote it down": "আমি লিখে রেখেছি",
+  "ID": "ID",
   "ID copied": "ID কপি হয়েছে",
   "ID copied to Clipboard": "ID ক্লিপবোর্ডে কপি হয়েছে",
   "If that device is at hand, set a password there in Password and PIN, export the profile and move the file here.": "সেই ডিভাইস হাতের কাছে থাকলে সেখানে “পাসওয়ার্ড ও PIN”-এ পাসওয়ার্ড সেট করুন, প্রোফাইল এক্সপোর্ট করুন এবং ফাইলটি এখানে আনুন।",

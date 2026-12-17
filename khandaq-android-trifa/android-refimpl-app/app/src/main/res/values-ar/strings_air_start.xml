@@ -28,6 +28,7 @@
     <string name="air_first_create_failed">لم يُنشأ الملف الشخصي. حاول مرة أخرى.</string>
     <string name="air_first_id_title">معرّفك جاهز</string>
     <string name="air_first_id_body">أرسل معرّفك إلى من تريد مراسلتهم، أو أرِهم رمز QR.</string>
+    <string name="air_id_card_title">المعرّف</string>
     <string name="air_first_share">مشاركة</string>
     <string name="air_first_add_person">إضافة أول شخص</string>
     <string name="air_field_show_password">إظهار كلمة المرور</string>

@@ -2738,6 +2738,7 @@
 "air_first_id_title" = "आपका ID तैयार है";
 
 "air_first_id_body" = "जिन लोगों को आप लिखना चाहते हैं, उन्हें अपना ID भेजें, या उन्हें QR कोड दिखाएँ।";
+"air_id_card_title" = "ID";
 
 "air_first_share" = "शेयर करें";
 

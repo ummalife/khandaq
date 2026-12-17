@@ -141,7 +141,13 @@ public class AirFirstLaunchPagesTest
         final int paste = page.indexOf("column.addView(paste, spaced(");
         assertTrue("the code, whose it is, what to do, the ID, Share and Copy ID, then the invitation",
                    code > 0 && name > code && body > name && id > body && actions > id && paste > actions);
-        assertTrue(page.contains("AirStepKit.idCard(this, getString(R.string.profile_label_myid), id, groups)"));
+        assertTrue(page.contains("AirStepKit.idCard(this, getString(R.string.air_id_card_title), id, groups)"));
+        // W1: the name under the code, asked again until Tox holds it; the code takes it then.
+        final String poll = page.substring(page.indexOf("private final Runnable namePoll"),
+                                           page.indexOf("static boolean openIfPending(")).replaceAll("\\s+", "");
+        assertTrue(poll.contains("if(hasName()){showName();if(shownId!=null){drawQr(shownId);}}"
+                                 + "else{main.postDelayed(this,POLL_MS);}"));
+        assertTrue(page.contains("main.postDelayed(namePoll, POLL_MS);"));
         assertTrue("both wait for the ID", page.contains("share.setEnabled(true);\n        copy.setEnabled(true);"));
         assertTrue(page.contains("new AirStepKit.MainBar(this, getString(R.string.air_first_add_person),"
                                  + " R.drawable.kq_ic_user_round_plus,"));

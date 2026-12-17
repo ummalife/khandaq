@@ -625,17 +625,23 @@ final class AirCountBadge: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (redesign v2, C02): the count of a filter is the kit's (.filters small): on field-fill at the corners of
+    /// a control, in the caption at 500, in the second ink, in the action colour on the chosen filter, the transit one
+    /// in its own colours; the unread badge of a row stays round, ink, in the counter.
     func apply(_ tone: Tone) {
+        let inFilter = tone != .unread
+        layer.cornerRadius = inFilter ? KQRadius.control : KQSize.badge / 2
+        label.font = KQFont.tabular(inFilter ? KQFont.font(.caption, weight: 500) : KQTypeScale.font(.counter))
         switch tone {
             case .unread:
                 backgroundColor = KQColor.ink
                 label.textColor = KQColor.onInk
             case .pill:
-                backgroundColor = KQColor.sunken
-                label.textColor = KQColor.ink
+                backgroundColor = KQColor.fieldFill
+                label.textColor = KQColor.ink2
             case .pillSelected:
-                backgroundColor = KQColor.inkBadge
-                label.textColor = KQColor.onInk
+                backgroundColor = KQColor.fieldFill
+                label.textColor = KQColor.accent
             case .pillTransit:
                 backgroundColor = KQColor.transitSoft
                 label.textColor = KQColor.transit
@@ -737,12 +743,18 @@ final class AirReactionDisc: UIView {
 
 // MARK: - Pills
 
-/// A filter pill with its count. Pressed, it turns ink; the pills never change order.
+/// A filter of the list with its count; the filters never change order. KHANDAQ (redesign v2, C02; on Android the
+/// tabs of fcbc63c78): the kit's filter tab (.filters button), a target of 44 on no ground: its words in the label
+/// size at 500, in the second ink, in the action colour while chosen, with the kit's rule (3) under them; its count on
+/// field-fill (the transit one in its own colours). The name of the type and the identifiers (air.filter.<name>) stay
+/// for the screens and the tests that look for them.
 final class AirPillButton: UIControl {
     let filter: AirFilter
 
     private let titleLabel = UILabel()
     private let badge = AirCountBadge()
+    /// The kit's rule under the words of the chosen filter, as wide as they are.
+    private let underline = UIView()
     private let isTransit: Bool
     private var count = 0
 
@@ -755,11 +767,8 @@ final class AirPillButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = "air.filter.\(filter.accessibilityName)"
 
-        layer.cornerRadius = KQSize.chip / 2
-        layer.borderWidth = KQStroke.hairline
-
         titleLabel.text = title
-        titleLabel.font = KQFont.font(.label)
+        titleLabel.font = KQFont.font(.label, weight: 500)
         titleLabel.adjustsFontForContentSizeCategory = true
 
         let stack = UIStackView(arrangedSubviews: [titleLabel, badge])
@@ -771,14 +780,23 @@ final class AirPillButton: UIControl {
         stack.snp.makeConstraints {
             $0.centerY.equalToSuperview()
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x4)
-            $0.leading.equalToSuperview().offset(KQSpace.x12)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x12)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4)
+            $0.leading.trailing.equalToSuperview()
         }
-        // 32 high while its words fit; at the largest text sizes the pill grows with them instead of
-        // the words standing out of it.
+        underline.backgroundColor = KQColor.accent
+        underline.layer.cornerRadius = KQStroke.rule / 2
+        underline.isUserInteractionEnabled = false
+        addSubview(underline)
+        underline.snp.makeConstraints {
+            $0.leading.trailing.equalTo(titleLabel)
+            $0.bottom.equalToSuperview()
+            $0.height.equalTo(KQStroke.rule)
+        }
+        // A thumb's reach while its words fit; at the largest text sizes the tab grows with them instead of the words
+        // standing out of it.
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.chip)
-            $0.height.equalTo(KQSize.chip).priority(.low)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.equalTo(KQSize.targetIos).priority(.low)
         }
 
         badge.setCount(0, animated: false)
@@ -801,17 +819,6 @@ final class AirPillButton: UIControl {
         }
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.cornerRadius = bounds.height / 2
-    }
-
-    /// The pill is drawn 32 high; the area that takes a touch is 44, so a thumb never aims at 32.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        let grow = max(0, (KQSize.targetIos - bounds.height) / 2)
-        return bounds.insetBy(dx: 0, dy: -grow).contains(point)
-    }
-
     func setCount(_ value: Int, animated: Bool) {
         count = value
         badge.setCount(value, animated: animated)
@@ -824,14 +831,14 @@ final class AirPillButton: UIControl {
     }
 
     private func apply() {
-        backgroundColor = isSelected ? KQColor.ink : KQColor.raised
-        layer.borderColor = airCGColor(isSelected ? KQColor.ink : KQColor.lineStrong)
-        titleLabel.textColor = isSelected ? KQColor.onInk : KQColor.ink
-        if isSelected {
-            badge.apply(.pillSelected)
+        backgroundColor = .clear
+        titleLabel.textColor = isSelected ? KQColor.accent : KQColor.ink2
+        underline.isHidden = !isSelected
+        if isTransit {
+            badge.apply(.pillTransit)
         }
         else {
-            badge.apply(isTransit ? .pillTransit : .pill)
+            badge.apply(isSelected ? .pillSelected : .pill)
         }
         updateAccessibility()
     }
@@ -2104,23 +2111,24 @@ final class AirHeaderView: UIView {
         pillsScroll.alwaysBounceHorizontal = false
         addSubview(pillsScroll)
 
+        // KHANDAQ (redesign v2, C02; the kit's .filters, Android's tabs): the filters stand across the strip, the
+        // first at its start, the last at its end, at least 8 apart; wider than the strip, they scroll. The stack is
+        // never narrower than the strip, so they start at the leading edge in Arabic as well: a scroll view does not
+        // mirror short content.
         let pillStack = UIStackView()
         pillStack.axis = .horizontal
         pillStack.alignment = .center
-        pillStack.spacing = KQSpace.x6
+        pillStack.distribution = .equalSpacing
+        pillStack.spacing = KQSpace.x8
         pillsScroll.addSubview(pillStack)
         for filter in AirFilter.pills {
             let pill = AirPillButton(filter: filter, title: AirHeaderView.title(for: filter))
             pills[filter] = pill
             pillStack.addArrangedSubview(pill)
         }
-        // The stack is never narrower than the strip, and the spacer takes what is left, so the pills
-        // start at the leading edge in Arabic as well: a scroll view does not mirror short content.
-        let spacer = UIView()
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        pillStack.addArrangedSubview(spacer)
 
-        hairline.backgroundColor = KQColor.line
+        // The kit draws no rule under the strip (Android took it away too); the view keeps the room under it.
+        hairline.backgroundColor = .clear
         addSubview(hairline)
 
         topRow.snp.makeConstraints {

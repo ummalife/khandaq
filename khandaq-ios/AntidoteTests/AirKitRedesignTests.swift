@@ -471,4 +471,81 @@ final class AirKitRedesignTests: XCTestCase {
         command.onScan = nil
         XCTAssertTrue(command.field.actionButton.isHidden)
     }
+
+    /// KHANDAQ (redesign v2, C02): a filter of the list is the kit's tab: no ground, its words at 500 in the second
+    /// ink, in the action colour with the kit's rule under them while chosen, a thumb's reach high; its count on
+    /// field-fill at the corners of a control, the transit one in its own colours; its identifier stays.
+    func testAFilterIsTheKitsTab() throws {
+        let requests = AirPillButton(filter: .requests, title: "Requests")
+        requests.setCount(4, animated: false)
+        let window = placed(requests, on: KQColor.surface, width: 200)
+        defer { window.isHidden = true }
+        requests.frame = CGRect(origin: .zero, size: requests.systemLayoutSizeFitting(UILayoutFittingCompressedSize))
+        requests.layoutIfNeeded()
+        XCTAssertEqual(requests.accessibilityIdentifier, "air.filter.requests")
+        XCTAssertGreaterThanOrEqual(requests.bounds.height, KQSize.targetIos)
+        XCTAssertEqual(resolved(requests.backgroundColor, light), resolved(UIColor.clear, light))
+        let words = try XCTUnwrap(labels(in: requests).first { $0.text == "Requests" })
+        XCTAssertEqual(words.font.fontName, KQFont.font(.label, weight: 500).fontName)
+        let rule = try XCTUnwrap(allViews(in: requests).first { $0.bounds.height == KQStroke.rule })
+        let badge = try XCTUnwrap(allViews(in: requests).compactMap { $0 as? AirCountBadge }.first)
+        let count = try XCTUnwrap(allViews(in: badge).compactMap { $0 as? AirRollingLabel }.first)
+        for traits in [light, dark] {
+            XCTAssertEqual(resolved(words.textColor, traits), resolved(KQColor.ink2, traits))
+            XCTAssertEqual(resolved(badge.backgroundColor, traits), resolved(KQColor.fieldFill, traits))
+        }
+        XCTAssertTrue(rule.isHidden, "no rule under a filter not chosen")
+        XCTAssertEqual(badge.layer.cornerRadius, KQRadius.control)
+        XCTAssertEqual(count.font.pointSize, KQFont.font(.caption, weight: 500).pointSize, accuracy: 0.01)
+        XCTAssertEqual(requests.accessibilityLabel, "Requests")
+
+        requests.isSelected = true
+        requests.layoutIfNeeded()
+        XCTAssertEqual(resolved(words.textColor, light), resolved(KQColor.accent, light))
+        XCTAssertFalse(rule.isHidden)
+        XCTAssertEqual(resolved(rule.backgroundColor, light), resolved(KQColor.accent, light))
+        XCTAssertEqual(rule.frame.width, words.frame.width, accuracy: 0.5, "the rule is as wide as the words")
+        XCTAssertEqual(rule.frame.maxY, requests.bounds.maxY, accuracy: 0.5, "the rule stands at the foot of the tab")
+        XCTAssertNotEqual(requests.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+
+        let transit = AirPillButton(filter: .transit, title: "In transit")
+        transit.setCount(2, animated: false)
+        let transitBadge = try XCTUnwrap(allViews(in: transit).compactMap { $0 as? AirCountBadge }.first)
+        for chosen in [false, true] {
+            transit.isSelected = chosen
+            XCTAssertEqual(resolved(transitBadge.backgroundColor, light), resolved(KQColor.transitSoft, light))
+        }
+
+        let unread = AirCountBadge()
+        XCTAssertEqual(unread.layer.cornerRadius, KQSize.badge / 2, "the unread badge of a row stays round")
+    }
+
+    /// KHANDAQ (redesign v2, C02): the filters stand across the strip of the list's header, at least 8 apart; when
+    /// they fit, the first at the start and the last at the end, 16 from the edges.
+    func testTheFiltersStandAcrossTheStrip() throws {
+        let header = AirHeaderView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 430, height: 400))
+        header.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(header)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: window.topAnchor),
+            header.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: window.trailingAnchor),
+        ])
+        window.isHidden = false
+        defer { window.isHidden = true }
+        header.selfView.configure(name: "Samir", photo: nil)
+        header.setCounts(AirCounts(requests: 0, transit: 0), animated: false)
+        window.layoutIfNeeded()
+        let tabs = AirFilter.pills.compactMap { header.pills[$0] }.map { $0.convert($0.bounds, to: header) }
+        XCTAssertEqual(tabs.count, AirFilter.pills.count)
+        let gaps = zip(tabs, tabs.dropFirst()).map { $1.minX - $0.maxX }
+        XCTAssertTrue(gaps.allSatisfy { $0 >= KQSpace.x8 - 0.5 }, "\(gaps)")
+        let room = header.bounds.width - 2 * KQSpace.x16
+        if tabs.map({ $0.width }).reduce(0, +) + CGFloat(tabs.count - 1) * KQSpace.x8 <= room {
+            XCTAssertEqual(tabs.first?.minX ?? 0, KQSpace.x16, accuracy: 0.5)
+            XCTAssertEqual(tabs.last?.maxX ?? 0, header.bounds.width - KQSpace.x16, accuracy: 0.5,
+                           "the last filter does not stand at the end")
+        }
+    }
 }

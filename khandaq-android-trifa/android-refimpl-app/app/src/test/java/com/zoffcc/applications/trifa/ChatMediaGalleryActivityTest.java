@@ -21,7 +21,8 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md sections 2, 6 and 10): the gallery of a chat answers Show in chat
  * with what the conversation takes for its own chat, under the keys of ChatGalleryReturn, and reads the store only on
- * its worker: drawing an item reads nothing.
+ * its worker: drawing an item reads nothing. It reads when what the open chat hears tells of a change, not by the
+ * clock (PWR-01; the pace itself: ChatGalleryPaceTest).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -63,6 +64,23 @@ public class ChatMediaGalleryActivityTest
         assertFalse(reader.contains("snapshotFrom"));
         assertFalse(reader.contains("kickstart"));
         assertFalse(reader.contains("accept_incoming"));
+    }
+
+    @Test
+    public void the_screen_reads_on_what_the_open_chat_hears_and_not_by_the_clock() throws IOException
+    {
+        final String screen = read(JAVA + "ChatMediaGalleryActivity.java");
+        // PWR-01: the one timer of the screen is the pace's.
+        assertEquals("one delayed post", screen.indexOf("postDelayed("), screen.lastIndexOf("postDelayed("));
+        assertTrue(screen.contains("main.postDelayed(step, delayMs);"));
+        // It holds the open chat's watcher while it is started and gives it back only if it is still its own.
+        final int start = screen.indexOf("protected void onStart()");
+        final int stop = screen.indexOf("protected void onStop()");
+        assertTrue(screen.indexOf("AirRepository.chatWatcher = chatWatcher;", start) < stop);
+        assertTrue(screen.indexOf("if (AirRepository.chatWatcher == chatWatcher)", stop) > stop);
+        assertTrue(screen.indexOf("AutoDeleteFriend.unwatch(heldWatcher);", stop) > stop);
+        // What it hears comes on any thread: the pace hears of it on the main thread.
+        assertTrue(screen.contains("main.post(takeChange);"));
     }
 
     private static String read(final String path) throws IOException

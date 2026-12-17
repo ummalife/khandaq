@@ -61,6 +61,7 @@ import java.util.TimeZone;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.khandaq.messenger.R;
 
@@ -69,9 +70,12 @@ import org.khandaq.messenger.R;
  * files and its voice messages, each tab by days, newest first, with what is not on this device marked. The
  * conversation opens it for a result (ChatGalleryReturn) with the chat's key and kind; Show in chat, and a tap on an
  * item that is not here or on a circle, answers RESULT_OK with the message, which the conversation brings up. It reads
- * on a worker (ChatGalleryRead) as it starts, again while an item moves or on the next end of an auto-delete, and when
- * a member of the group is hidden or shown; drawing an item reads nothing from the store. As the space locks it closes
- * with every viewer it opened.
+ * on a worker (ChatGalleryRead) as it starts and when something tells of a change, at the pace of ChatGalleryPace
+ * (PWR-01): it hears what the open chat hears (AirRepository.chatWatcher: a message that came, changed or went, the
+ * state of a file; the conversation it covers is stopped meanwhile and takes it back as it comes up again), what a
+ * person's chat holds (AutoDeleteFriend.watch), a member of the group hidden or shown, and the next end of an
+ * auto-delete. While an item is prepared or comes, its progress alone is read again. Drawing an item reads nothing
+ * from the store. As the space locks it closes with every viewer it opened.
  */
 public final class ChatMediaGalleryActivity extends AirScreenActivity
         implements GroupHiddenMembers.Listener, ChatVoicePlaybackManager.Listener
@@ -84,12 +88,6 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     static final String EXTRA_GROUP = ChatGalleryReturn.EXTRA_GROUP;
 
     private static final int COLUMNS = 3;
-    /** The gallery reads again this often while it is on the screen: a file that came, changed or went. */
-    private static final long READ_AGAIN_MS = 10_000L;
-    /** And this often while an item is prepared or comes, for its progress. */
-    private static final long READ_MOVING_MS = 2_000L;
-    /** After an end of an auto-delete, so that the read finds it past. */
-    private static final long AFTER_END_MS = 50L;
 
     private static final int TYPE_DAY = 0;
     private static final int TYPE_TILE = 1;
@@ -114,7 +112,45 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     private final Map<String, Integer> voiceLengths = new HashMap<>();
     private final Set<String> lengthsAsked = new HashSet<>();
     private final List<WeakReference<Activity>> viewers = new ArrayList<>();
-    private final Runnable readAgain = this::read;
+    /** How far an item under way is now, read since the last read of all; by id. */
+    private final Map<Long, Integer> progressOf = new HashMap<>();
+    private final ChatGalleryPace pace = new ChatGalleryPace(new ChatGalleryPace.Timer()
+    {
+        @Override
+        public void post(final Runnable step, final long delayMs)
+        {
+            main.postDelayed(step, delayMs);
+        }
+
+        @Override
+        public void cancel(final Runnable step)
+        {
+            main.removeCallbacks(step);
+        }
+    }, new ChatGalleryPace.Reads()
+    {
+        @Override
+        public void readAll()
+        {
+            read();
+        }
+
+        @Override
+        public void readProgress()
+        {
+            readProgressOnly();
+        }
+    }, System::currentTimeMillis);
+    /** A change told on any thread, posted once to the main thread until it is taken. */
+    private final AtomicBoolean changePosted = new AtomicBoolean(false);
+    private final Runnable takeChange = () -> {
+        changePosted.set(false);
+        pace.changed();
+    };
+    /** What the open chat hears (AirRepository): any message, receipt, file state or chat that changed. */
+    private final Runnable chatWatcher = this::changeTold;
+    /** What this device holds for a person's chat changed (its timer among it). Called under a lock: it posts. */
+    private final AutoDeleteFriend.Watcher heldWatcher = this::heldChanged;
 
     private String chatKey;
     private boolean group;
@@ -131,8 +167,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
 
     @Nullable
     private ChatGalleryRead.Result shown;
+    /** Counts the reads of all: a read of the progress begun before the last one is not drawn. */
     private int reads = 0;
-    private boolean started = false;
     private boolean destroyed = false;
     private boolean closing = false;
     @Nullable
@@ -230,7 +266,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         retry = findViewById(R.id.chat_gallery_retry);
         retry.setOnClickListener(v -> {
             message.setVisibility(View.GONE);
-            read();
+            pace.retry();
         });
         list = findViewById(R.id.chat_gallery_list);
         grid = new GridLayoutManager(this, COLUMNS);
@@ -280,16 +316,26 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         {
             return;
         }
-        started = true;
         ChatVoicePlaybackManager.attach(this);
-        read();
+        // The conversation under the gallery let the open chat's watcher go as it paused, and takes it back as it
+        // comes up again.
+        AirRepository.chatWatcher = chatWatcher;
+        if (!group)
+        {
+            AutoDeleteFriend.watch(heldWatcher);
+        }
+        pace.start();
     }
 
     @Override
     protected void onStop()
     {
-        started = false;
-        main.removeCallbacks(readAgain);
+        pace.stop();
+        if (AirRepository.chatWatcher == chatWatcher)
+        {
+            AirRepository.chatWatcher = null;
+        }
+        AutoDeleteFriend.unwatch(heldWatcher);
         super.onStop();
     }
 
@@ -309,9 +355,26 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     @Override
     public void onGroupHiddenMembersChanged(final String groupId, final String memberKey, final boolean hidden)
     {
-        if (started && (groupId != null) && groupId.equalsIgnoreCase(chatKey))
+        if ((groupId != null) && groupId.equalsIgnoreCase(chatKey))
         {
-            read();
+            pace.changed();
+        }
+    }
+
+    private void heldChanged(@Nullable final String pubkey)
+    {
+        if ((pubkey != null) && pubkey.equalsIgnoreCase(chatKey))
+        {
+            changeTold();
+        }
+    }
+
+    /** A change was told, on any thread: the pace hears of it once on the main thread. */
+    private void changeTold()
+    {
+        if (changePosted.compareAndSet(false, true))
+        {
+            main.post(takeChange);
         }
     }
 
@@ -382,14 +445,14 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
 
     // ---- reading ----
 
+    /** Reads every item of the chat on the worker; the answer goes to the screen and to the pace. */
     private void read()
     {
         if (destroyed || closing)
         {
             return;
         }
-        main.removeCallbacks(readAgain);
-        final int read = ++reads;
+        reads++;
         final Context context = this;
         final String key = chatKey;
         final boolean ofGroup = group;
@@ -409,7 +472,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                 }
                 final ChatGalleryRead.Result found = result;
                 main.post(() -> {
-                    if (!destroyed && (read == reads))
+                    if (!destroyed)
                     {
                         take(found);
                     }
@@ -430,7 +493,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             {
                 say(R.string.chat_gallery_read_failed, true);
             }
-            later(READ_AGAIN_MS, 0L);
+            pace.allFailed();
             return;
         }
         if (result.gone)
@@ -439,7 +502,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             finish();
             return;
         }
-        final boolean changed = (shown == null) || !shown.signature.equals(result.signature);
+        final boolean changed = (shown == null) || !shown.signature.equals(result.signature) || !progressOf.isEmpty();
+        progressOf.clear();
         shown = result;
         final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
         toolbar.setSubtitle(result.title);
@@ -447,23 +511,72 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         {
             draw();
         }
-        later(result.underWay ? READ_MOVING_MS : READ_AGAIN_MS, result.nextEndMs);
+        pace.allRead(result.underWay, result.nextEndMs);
     }
 
-    /** The next read: after {@code afterMs}, or at the next end of an auto-delete when that comes first. */
-    private void later(final long afterMs, final long nextEndMs)
+    /** Reads how far the items under way are, they alone, on the worker (PWR-01). */
+    private void readProgressOnly()
     {
-        if (!started || destroyed)
+        final ChatGalleryRead.Result base = shown;
+        if (destroyed || closing || (base == null) || base.moving.isEmpty())
         {
+            pace.progressRead(false, false);
             return;
         }
-        long delay = afterMs;
-        if (nextEndMs > 0L)
+        final int read = reads;
+        final Context context = this;
+        final boolean ofGroup = group;
+        try
         {
-            delay = Math.min(delay, Math.max(0L, nextEndMs - System.currentTimeMillis()) + AFTER_END_MS);
+            worker.execute(() -> {
+                ChatGalleryRead.Progress progress = null;
+                try
+                {
+                    progress = ChatGalleryRead.progress(context, ofGroup, base.moving, here);
+                }
+                catch (Throwable e)
+                {
+                    Log.i(TAG, "progress:EE:" + e);
+                }
+                final ChatGalleryRead.Progress found = progress;
+                main.post(() -> {
+                    if (destroyed)
+                    {
+                        return;
+                    }
+                    if (found == null)
+                    {
+                        // Not read this time: again at the next step.
+                        pace.progressRead(false, true);
+                        return;
+                    }
+                    if (read == reads)
+                    {
+                        showProgress(found.percents);
+                    }
+                    pace.progressRead(found.stateChanged, found.underWay);
+                });
+            });
         }
-        main.removeCallbacks(readAgain);
-        main.postDelayed(readAgain, delay);
+        catch (java.util.concurrent.RejectedExecutionException ignored)
+        {
+            // Destroyed meanwhile.
+        }
+    }
+
+    /** The marks of the items whose progress moved say it, and nothing else is drawn again. */
+    private void showProgress(final Map<Long, Integer> percents)
+    {
+        for (final Map.Entry<Long, Integer> each : percents.entrySet())
+        {
+            final Integer was = progressOf.get(each.getKey());
+            if (each.getValue().equals(was))
+            {
+                continue;
+            }
+            progressOf.put(each.getKey(), each.getValue());
+            adapter.itemChanged(each.getKey());
+        }
     }
 
     private void draw()
@@ -756,8 +869,9 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     @Nullable
     private String percentText(final ChatGalleryRead.Item item)
     {
-        return (item.percent < 0) ? null
-                                  : AirUi.localDigits(this, String.format(Locale.ROOT, "%d%%", item.percent));
+        final Integer now = progressOf.get(item.id);
+        final int percent = (now != null) ? now : item.percent;
+        return (percent < 0) ? null : AirUi.localDigits(this, String.format(Locale.ROOT, "%d%%", percent));
     }
 
     /** Its state as its entry says it, for the screen reader; null for one that is here. */
@@ -859,6 +973,19 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         {
             entries = next;
             notifyDataSetChanged();
+        }
+
+        /** The entries of the item {@code id} draw again (its progress moved). */
+        void itemChanged(final long id)
+        {
+            for (int i = 0; i < entries.size(); i++)
+            {
+                final ChatGalleryRead.Item item = entries.get(i).item;
+                if ((item != null) && (item.id == id))
+                {
+                    notifyItemChanged(i, PAYLOAD_PLAYBACK);
+                }
+            }
         }
 
         /** The rows of the file at {@code path} draw their Play and length again. */

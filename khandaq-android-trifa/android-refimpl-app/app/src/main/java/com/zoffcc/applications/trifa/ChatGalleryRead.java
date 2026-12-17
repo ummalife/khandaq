@@ -151,17 +151,38 @@ final class ChatGalleryRead
         final long nextEndMs;
         /** An item is prepared or comes: its progress is read again soon. */
         final boolean underWay;
+        /** The items prepared or coming, whose progress alone is read again (progress). */
+        final List<Item> moving;
         final String signature;
 
         Result(final boolean gone, final String title, final List<List<ChatGallery.Section<Item>>> tabs,
-               final long nextEndMs, final boolean underWay, final String signature)
+               final long nextEndMs, final List<Item> moving, final String signature)
         {
             this.gone = gone;
             this.title = title;
             this.tabs = tabs;
             this.nextEndMs = nextEndMs;
-            this.underWay = underWay;
+            this.underWay = !moving.isEmpty();
+            this.moving = moving;
             this.signature = signature;
+        }
+    }
+
+    /** What a read of the progress of the items under way found. */
+    static final class Progress
+    {
+        /** One of them is here now, stopped, waits or went: the gallery reads all again. */
+        final boolean stateChanged;
+        /** By id, how far each one still under way is (0 to 100, -1 when that is not known). */
+        final Map<Long, Integer> percents;
+        /** One of them is still under way. */
+        final boolean underWay;
+
+        Progress(final boolean stateChanged, final Map<Long, Integer> percents)
+        {
+            this.stateChanged = stateChanged;
+            this.percents = Collections.unmodifiableMap(percents);
+            this.underWay = !percents.isEmpty();
         }
     }
 
@@ -226,13 +247,16 @@ final class ChatGalleryRead
             }
         }
         final Map<Long, Item> items = new HashMap<>();
-        boolean underWay = false;
+        final List<Item> moving = new ArrayList<>();
         for (final Object row : rows)
         {
             final Item item = group ? groupItem(context, (GroupMessage) row, here)
                                     : directItem(context, (Message) row, here);
             items.put(item.id, item);
-            underWay |= (item.state == ChatGallery.State.PREPARING) || (item.state == ChatGallery.State.COMING);
+            if (underWay(item))
+            {
+                moving.add(item);
+            }
         }
         final Map<Long, String> albumOf = new HashMap<>();
         final Map<Long, Integer> indexOf = new HashMap<>();
@@ -269,13 +293,53 @@ final class ChatGalleryRead
             }
             signature.append("||");
         }
-        return new Result(false, title, Collections.unmodifiableList(tabs), shown.nextEndMs(), underWay,
-                          signature.toString());
+        return new Result(false, title, Collections.unmodifiableList(tabs), shown.nextEndMs(),
+                          Collections.unmodifiableList(moving), signature.toString());
     }
 
     private static Result goneResult()
     {
-        return new Result(true, "", Collections.emptyList(), 0L, false, "");
+        return new Result(true, "", Collections.emptyList(), 0L, Collections.emptyList(), "");
+    }
+
+    /**
+     * Reads again how far the items {@code moving} of the last read are, each by its row alone (PWR-01: not the
+     * whole chat); one that is here now, stopped, waits or went says the state changed. Worker thread only; throws
+     * when the store cannot be read.
+     */
+    static Progress progress(final Context context, final boolean group, final List<Item> moving,
+                             final Set<Long> here)
+    {
+        if (orma == null)
+        {
+            throw new IllegalStateException("no store");
+        }
+        final Map<Long, Integer> percents = new HashMap<>();
+        for (final Item was : moving)
+        {
+            final Item now;
+            if (group)
+            {
+                final List<GroupMessage> found = orma.selectFromGroupMessage().idEq(was.id).toList();
+                now = ((found == null) || found.isEmpty()) ? null : groupItem(context, found.get(0), here);
+            }
+            else
+            {
+                final List<Message> found = orma.selectFromMessage().idEq(was.id).toList();
+                now = ((found == null) || found.isEmpty()) ? null : directItem(context, found.get(0), here);
+            }
+            if ((now == null) || (now.state != was.state) || (now.kind != was.kind))
+            {
+                return new Progress(true, Collections.emptyMap());
+            }
+            percents.put(was.id, now.percent);
+        }
+        return new Progress(false, percents);
+    }
+
+    private static boolean underWay(final Item item)
+    {
+        return (item.state == ChatGallery.State.PREPARING) || (item.state == ChatGallery.State.COMING);
     }
 
     /**

@@ -599,11 +599,12 @@ class AirSettingsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(label.bounds.height + 0.5, needed, "the title is cut")
     }
 
-    func testAChoiceAloneInItsRowStandsLevelWithItsMark() {
+    func testAChoiceAloneInItsRowStandsLevelWithItsMark() throws {
         let row = AirChoiceRow(title: "Using Wi-Fi")
         laidOut(row, width: 390)
-        let mark = row.subviews.first(where: { $0.layer.borderWidth > 0 })!
-        let title = row.allSubviews.compactMap { $0 as? UILabel }.first!
+        // KHANDAQ (redesign v2, b9362f27f): the mark is the kit's check at the trailing side, no longer a ringed radio.
+        let mark = try XCTUnwrap(row.subviews.first { $0 is UIImageView }, "no check in the row")
+        let title = try XCTUnwrap(row.allSubviews.compactMap { $0 as? UILabel }.first)
         let titleFrame = title.convert(title.bounds, to: row)
         XCTAssertEqual(mark.frame.midY, titleFrame.midY, accuracy: 1.5, "the mark is not level with the words")
         XCTAssertEqual(row.bounds.height, AirSettingRow.minHeight, accuracy: 0.5,

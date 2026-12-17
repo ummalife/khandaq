@@ -41,6 +41,16 @@
 + (nullable NSString *)ownerIdentifierOfPartialFileName:(nonnull NSString *)fileName;
 
 /**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): every partial file under `directory`, its folders too (the parts of
+ * a person's files and of a group's, ".<id>.part"), kept out of the iCloud backup, as a part is from its start now;
+ * any other file is left as it is. A walk of the disk: never on the main thread.
+ *
+ * @return How many parts it took out of the backup.
+ */
++ (NSUInteger)keepPartialFilesOutOfBackupUnderDirectory:(nonnull NSString *)directory
+    NS_SWIFT_NAME(keepPartialFilesOutOfBackup(underDirectory:));
+
+/**
  * KHANDAQ (0.2.57): whether the file at `path` is an empty one, as the placeholder that reserved the name of a
  * download until 0.2.57 was. No file that came is empty: a file of size 0 is refused.
  */

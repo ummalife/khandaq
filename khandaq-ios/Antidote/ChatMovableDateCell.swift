@@ -1333,9 +1333,15 @@ enum MessageForwarder {
 
     /// Keeps `steps` in Saved Messages as one send: "Saving to Saved Messages" while it still copies after 1 s, and how
     /// many of its files failed, over the key window.
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file without room for its copy is refused at once, with the
+    /// room it needs.
     static func keepInSaved(_ steps: [SavedMessagesQueue.Step]) {
         let window = { UIApplication.shared.windows.first(where: { $0.isKeyWindow }) }
-        SavedMessagesQueue.shared.run(steps, slow: {
+        let roomy = SavedMessagesQueue.withRoom(steps)
+        if !roomy.refused.isEmpty, let shown = window() {
+            _ = AirToast.show(roomy.refused.joined(separator: "\n"), in: shown)
+        }
+        SavedMessagesQueue.shared.run(roomy.kept, slow: {
             if let shown = window() {
                 _ = AirToast.show(String(localized: "air_saved_saving"), in: shown)
             }

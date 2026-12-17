@@ -53,4 +53,12 @@
                                                fileName:(nonnull NSString *)fileName
                                              namesInUse:(nullable NSSet<NSString *> *)namesInUse;
 
+/**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): keeps the file at `path` out of the iCloud backup, or puts it back
+ * in. The mark goes with the file when it is moved: a part that becomes a file is put back in.
+ *
+ * @return NO when the mark could not be set (no file there).
+ */
++ (BOOL)setExcludedFromBackup:(BOOL)excluded atPath:(nonnull NSString *)path;
+
 @end

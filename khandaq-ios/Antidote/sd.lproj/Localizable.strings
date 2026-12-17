@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) تمام وڏي آهي: فائل وڌ ۾ وڌ %3$@ جي ٿي سگھي ٿي.";
 
 "air_file_too_large_unnamed_format" = "فائل تمام وڏي آهي: فائل وڌ ۾ وڌ %@ جي ٿي سگھي ٿي.";
+"air_file_their_limit_format" = "سندن Khandaq %@ تائين فائلون وٺي ٿو.";
+"air_file_no_space_format" = "ڪافي جاءِ ناهي: %1$@ کي %2$@ گھرجي، %3$@ خالي آهي.";
+"air_file_keep_open" = "جيستائين فائل موڪلجي، Khandaq کليل رکو";
 
 "air_video_not_small_enough_format" = "وڊيو %@ کان ننڍي نه ٿي سگھي. ننڍي وڊيو موڪليو.";
 

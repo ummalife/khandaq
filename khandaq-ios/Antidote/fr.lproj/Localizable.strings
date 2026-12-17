@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) est trop volumineux : la taille maximale d’un fichier est %3$@.";
 
 "air_file_too_large_unnamed_format" = "Le fichier est trop volumineux : la taille maximale d’un fichier est %@.";
+"air_file_their_limit_format" = "Son Khandaq accepte des fichiers jusqu’à %@.";
+"air_file_no_space_format" = "Espace insuffisant : %1$@ nécessite %2$@, %3$@ libres.";
+"air_file_keep_open" = "Laissez Khandaq ouvert jusqu’à l’envoi du fichier";
 
 "air_video_not_small_enough_format" = "Impossible de réduire la vidéo sous %@. Envoyez-en une plus courte.";
 

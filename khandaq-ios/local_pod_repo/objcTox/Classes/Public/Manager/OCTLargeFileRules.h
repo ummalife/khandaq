@@ -24,6 +24,10 @@ FOUNDATION_EXPORT const int64_t kOCTLargeFileNoticeHoldMs;
 /// The most REQUESTs one receiver sends for one file in a window, and the window (section 5).
 FOUNDATION_EXPORT const NSUInteger kOCTLargeFileNackRequests;
 FOUNDATION_EXPORT const uint64_t kOCTLargeFileNackWindowMs;
+/// An earlier Android refuses a file to a person of this size or more at its offer (its incoming cap was >=), and a
+/// cancel of theirs within kOCTLargeFileTheirLimitCancelMs of our offer is that refusal (section 8).
+FOUNDATION_EXPORT const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes;
+FOUNDATION_EXPORT const int64_t kOCTLargeFileTheirLimitCancelMs;
 
 /// What becomes of a member's text that may be the notice for old members of a file of v2 (largeFileNoticeFate).
 typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
@@ -69,6 +73,19 @@ typedef NS_ENUM(NSInteger, OCTLargeFileNoticeFate) {
  * the offer.
  */
 + (BOOL)withinCap:(uint64_t)sizeBytes NS_SWIFT_NAME(withinCap(_:));
+
+/**
+ * KHANDAQ (task 14, section 8): whether the friend's cancel of a file of ours is an earlier Android refusing it for its
+ * size, so that its sender says "Their Khandaq takes files up to 200 MB.": a file of 200 MiB or more, not taken
+ * (no Resume), no byte of it sent, called off within 10 s of its offer (`offeredAtMs` of 0 or less: not known).
+ * As Android's OutgoingFileLimit.cancelledByTheirLimit and the desktop's Air::LargeFiles::cancelledByTheirLimit.
+ */
++ (BOOL)cancelledByTheirLimitOfSize:(uint64_t)sizeBytes
+                           accepted:(BOOL)accepted
+                      positionBytes:(uint64_t)positionBytes
+                        offeredAtMs:(int64_t)offeredAtMs
+                              nowMs:(int64_t)nowMs
+    NS_SWIFT_NAME(cancelledByTheirLimit(size:accepted:positionBytes:offeredAtMs:nowMs:));
 
 /// The chunks of a group file of `sizeBytes`: 58,116 for 2 GiB.
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes NS_SWIFT_NAME(chunks(size:));

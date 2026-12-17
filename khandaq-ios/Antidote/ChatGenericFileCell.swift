@@ -276,6 +276,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
             return
         }
         let line = AirTransferLines.line(for: id)
+        line.outgoing = !isIncoming
         line.draw = { [weak self] share, note in
             self?.drawTransfer(share: share, note: note)
         }
@@ -308,8 +309,29 @@ class ChatGenericFileCell: ChatMovableDateCell {
             return
         }
         fileModel?.transferProgress = share
-        fileRow.updateProgress(share, note: note ?? AirFileEntryText.leftText(bytesTotal: transferBytesTotal, progress: share))
+        let shown = note ?? AirFileEntryText.leftText(bytesTotal: transferBytesTotal, progress: share)
+        if fileRow.updateProgress(share, note: shown) {
+            measureRowAgain()
+        }
         refreshSpokenText()
+    }
+
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): the line "Keep Khandaq open until the file is sent" came
+    /// under the file or went: the table measures the row again, without animation, and only while it holds the rows
+    /// of its source (UIKit throws on an update that leaves a row out; the change that tells it measures the rows
+    /// then).
+    private func measureRowAgain() {
+        var view = superview
+        while let current = view, !(current is UITableView) {
+            view = current.superview
+        }
+        guard let table = view as? UITableView, table.window != nil, table.holdsTheRowsOfItsSource else {
+            setNeedsLayout()
+            return
+        }
+        UIView.performWithoutAnimation {
+            table.performBatchUpdates(nil)
+        }
     }
 
     /// What fills the bubble: the preview of a photo or a video where the entry has one; a kind of entry that draws its

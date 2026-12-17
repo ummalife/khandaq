@@ -225,6 +225,57 @@ final class GroupFileFromDesktopTests: XCTestCase {
         XCTAssertEqual(left, [])
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the part of a member's file that comes stays out of the iCloud
+    /// backup; the file it becomes is in it, like any other.
+    func testThePartOfAMembersFileIsOutOfTheBackupAndTheFileItBecomesIsIn() throws {
+        let photo = Self.content(count: 2 * Self.chunkPayload + 9, multiplier: 17, offset: 2, modulus: 251)
+        let packets = Self.packets(name: "photo.jpg", data: photo)
+        let directory = incoming.path
+        let arrived = expectation(description: "the file is complete")
+        let log = TransferLog()
+        defer {
+            log.close()
+        }
+        let transfer = OCTNgcGroupFileTransfer(
+            sendPacketBlock: { _, _, _ in true },
+            incomingFilesDirectory: { _ in directory },
+            incomingBegin: { _, _, _, _, _, _, _, _, _ in },
+            incomingComplete: { _, _, sender, fileName, filePath, fileSize, msgIdHex, _, _ in
+                guard log.isOpen, !log.photoArrived else {
+                    return
+                }
+                log.photoArrived = true
+                log.arrivals.append(Arrival(name: fileName, path: filePath, size: fileSize, msgIdHex: msgIdHex,
+                                            sender: sender))
+                arrived.fulfill()
+            },
+            transferProgressBlock: nil)
+        transfer.sendPrivatePacketBlock = { _, _, _, _ in true }
+
+        for packet in packets.dropLast() {
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                          data: packet)
+        }
+        Self.drain(transfer)
+        let parts = try FileManager.default.contentsOfDirectory(atPath: directory).filter { $0.hasSuffix(".part") }
+        XCTAssertEqual(parts.count, 1, "\(parts)")
+        for part in parts {
+            XCTAssertEqual(try Self.excludedFromBackup((directory as NSString).appendingPathComponent(part)), true)
+        }
+
+        transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                      data: try XCTUnwrap(packets.last))
+        wait(for: [arrived], timeout: 15)
+        let path = try XCTUnwrap(log.arrivals.first?.path)
+        XCTAssertEqual(FileManager.default.contents(atPath: path), photo)
+        XCTAssertEqual(try Self.excludedFromBackup(path), false, "a file that came is in the backup like any other")
+    }
+
+    /// Whether the file at `path` is kept out of the iCloud backup.
+    private static func excludedFromBackup(_ path: String) throws -> Bool? {
+        return try URL(fileURLWithPath: path).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+    }
+
     /// What the transfer told a test, on the main thread but for the requests it sends from its own queue (locked).
     /// Closed as the test ends: a callback that comes after it changes nothing.
     private final class TransferLog {
@@ -319,7 +370,8 @@ final class GroupFileFromDesktopTests: XCTestCase {
         // Its BEGIN, then one chunk at a time, each after two requests for the chunks still missing.
         for (fed, packet) in packets.prefix(16).enumerated() {
             let before = log.requests.count
-            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey, data: packet)
+            transfer.handleIncomingPacket(withGroupNumber: 0, peerId: 1, peerPublicKeyHex: Self.desktopKey,
+                                          data: packet)
             let asked = Self.within(seconds: 3) { log.requests.count >= before + 2 }
             XCTAssertTrue(asked, "after \(fed + 1) packets: \(log.requests.count) requests")
             if !asked {
@@ -2296,5 +2348,87 @@ final class GroupDeleteFilesTests: XCTestCase {
                                                           predicate: NSPredicate(format: "chatUniqueIdentifier == %@",
                                                                                  chat.uniqueIdentifier))
         return Int(results?.count ?? 0)
+    }
+}
+
+/// KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the part of a person's file stays out of the iCloud backup from its
+/// start, one an earlier version left too when it goes on, and the parts left go out of it at the start of the app; the
+/// file a part becomes, and every other file, is in it.
+final class PartsOutOfTheBackupTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PartsOutOfTheBackupTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: folder)
+        try super.tearDownWithError()
+    }
+
+    func testThePartOfAPersonsFileIsOutOfTheBackupAndTheFileItBecomesIsIn() throws {
+        let result = folder.appendingPathComponent("files/clip.mp4")
+        try FileManager.default.createDirectory(at: result.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        let part = result.deletingLastPathComponent().appendingPathComponent(".message-1.part").path
+        let output = try XCTUnwrap(OCTFilePathOutput(resultFilePath: result.path, ownerIdentifier: "message-1"))
+        let bytes = Data((0 ..< 70_000).map { UInt8($0 % 251) })
+
+        XCTAssertTrue(output.prepareToWrite())
+        XCTAssertTrue(output.write(bytes))
+        XCTAssertEqual(try excludedFromBackup(part), true)
+        XCTAssertTrue(output.finishWriting())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: part))
+        XCTAssertEqual(FileManager.default.contents(atPath: output.resultFilePath), bytes)
+        XCTAssertEqual(try excludedFromBackup(output.resultFilePath), false, "a file that came is in the backup")
+    }
+
+    func testAPartAnEarlierVersionLeftGoesOutOfTheBackupWhenItGoesOn() throws {
+        let result = folder.appendingPathComponent("files/plan.pdf")
+        try FileManager.default.createDirectory(at: result.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        let part = result.deletingLastPathComponent().appendingPathComponent(".message-2.part").path
+        try Data(repeating: 1, count: 1_000).write(to: URL(fileURLWithPath: part))
+        XCTAssertEqual(try excludedFromBackup(part), false)
+
+        let output = try XCTUnwrap(OCTFilePathOutput(resultFilePath: result.path, ownerIdentifier: "message-2"))
+        XCTAssertTrue(output.prepareToWrite(fromOffset: 1_000))
+        XCTAssertEqual(try excludedFromBackup(part), true)
+        XCTAssertTrue(output.write(Data(repeating: 2, count: 500)))
+        XCTAssertTrue(output.finishWriting())
+        XCTAssertEqual(FileManager.default.contents(atPath: output.resultFilePath)?.count, 1_500)
+        XCTAssertEqual(try excludedFromBackup(output.resultFilePath), false)
+    }
+
+    func testTheStartTakesThePartsLeftOutOfTheBackupAndLeavesEveryOtherFile() throws {
+        let files = folder.appendingPathComponent("files", isDirectory: true)
+        let group = files.appendingPathComponent("group/0f0f", isDirectory: true)
+        try FileManager.default.createDirectory(at: group, withIntermediateDirectories: true)
+        let parts = [files.appendingPathComponent(".message-1.part"), group.appendingPathComponent(".0f0f0f0f.part")]
+        let others = [files.appendingPathComponent("photo.jpg"), files.appendingPathComponent("clip.part"),
+                      files.appendingPathComponent(".hidden"), group.appendingPathComponent("plan.pdf")]
+        for url in parts + others {
+            try Data([1, 2, 3]).write(to: url)
+        }
+        let folderLikeAPart = files.appendingPathComponent(".folder.part", isDirectory: true)
+        try FileManager.default.createDirectory(at: folderLikeAPart, withIntermediateDirectories: true)
+
+        XCTAssertEqual(OCTFilePathOutput.keepPartialFilesOutOfBackup(underDirectory: files.path), 2)
+        for url in parts {
+            XCTAssertEqual(try excludedFromBackup(url.path), true, url.lastPathComponent)
+        }
+        for url in others + [folderLikeAPart] {
+            XCTAssertEqual(try excludedFromBackup(url.path), false, url.lastPathComponent)
+        }
+        XCTAssertEqual(OCTFilePathOutput.keepPartialFilesOutOfBackup(underDirectory: files.path), 0,
+                       "a part already out of it is left as it is")
+    }
+
+    /// Whether the file at `path` is kept out of the iCloud backup.
+    private func excludedFromBackup(_ path: String) throws -> Bool? {
+        return try URL(fileURLWithPath: path).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
     }
 }

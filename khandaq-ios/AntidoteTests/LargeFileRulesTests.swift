@@ -105,6 +105,34 @@ final class LargeFileRulesTests: XCTestCase {
         XCTAssertEqual(Int(kOCTLargeFileBeginV2Length), 355)
     }
 
+    /// Section 8: an earlier Android cancels a file of 200 MiB or more at its offer. Only such a cancel, before an
+    /// accept and a byte and within 10 s of the offer, says their Khandaq's limit; any other is the person's own. The
+    /// cases of the desktop's airlargefiles_test.
+    func testACancelAtOnceOfALargeFileIsTheirLimit() {
+        let offered: Int64 = 1_700_000_000_000
+        let large = UInt64(LargeFileRules.v1GroupCapBytes)
+        let window = kOCTLargeFileTheirLimitCancelMs
+        XCTAssertEqual(kOCTLargeFileEarlierAndroidRefusesFromBytes, large)
+        XCTAssertEqual(window, 10_000)
+        func theirLimit(_ size: UInt64, accepted: Bool = false, sent: UInt64 = 0, offeredAt: Int64? = nil,
+                        now: Int64) -> Bool {
+            return OCTLargeFileRules.cancelledByTheirLimit(size: size, accepted: accepted, positionBytes: sent,
+                                                           offeredAtMs: offeredAt ?? offered, nowMs: now)
+        }
+        XCTAssertTrue(theirLimit(large, now: offered))
+        XCTAssertTrue(theirLimit(UInt64(LargeFileRules.capBytes), now: offered + window))
+        // A file every Khandaq takes is cancelled by the person.
+        XCTAssertFalse(theirLimit(large - 1, now: offered + 100))
+        // Accepted, a byte gone, too late, or an offer not known.
+        XCTAssertFalse(theirLimit(large, accepted: true, now: offered + 100))
+        XCTAssertFalse(theirLimit(large, sent: 1, now: offered + 100))
+        XCTAssertFalse(theirLimit(large, now: offered + window + 1))
+        XCTAssertFalse(theirLimit(large, offeredAt: -1, now: offered))
+        XCTAssertFalse(theirLimit(large, offeredAt: 0, now: offered))
+        // A clock that went back.
+        XCTAssertFalse(theirLimit(large, now: offered - 1))
+    }
+
     func testWhatASizeMayDo() throws {
         for one in try cases("verdicts") {
             let size = number(one, "size")
@@ -152,6 +180,20 @@ final class LargeFileRulesTests: XCTestCase {
         for one in try cases("etaWords") {
             XCTAssertEqual(wordsOf(LargeFileRules.etaWords(number(one, "seconds"))), expectedWords(one["expect"]),
                            "\(one)")
+        }
+    }
+
+    /// MED-16, section 5: "Keep Khandaq open until the file is sent" under a file of ours while it moves and more than
+    /// 300 s are left, by the vectors keepOpen.
+    func testWhenAFileOfOursSaysKeepKhandaqOpen() throws {
+        let constants = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
+        XCTAssertEqual(number(constants, "keepOpenOverSeconds"), LargeFileRules.keepOpenOverSeconds)
+        let all = try cases("keepOpen")
+        XCTAssertEqual(all.count, 6)
+        for one in all {
+            let eta = (one["etaSeconds"] as? NSNumber)?.int64Value
+            XCTAssertEqual(LargeFileRules.saysKeepOpen(moving: one["moving"] as? Bool ?? false, etaSeconds: eta),
+                           one["expect"] as? Bool, "\(one)")
         }
     }
 

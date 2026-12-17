@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) terlalu besar: saiz fail maksimum ialah %3$@.";
 
 "air_file_too_large_unnamed_format" = "Fail terlalu besar: saiz fail maksimum ialah %@.";
+"air_file_their_limit_format" = "Khandaq mereka menerima fail sehingga %@.";
+"air_file_no_space_format" = "Ruang tidak mencukupi: %1$@ memerlukan %2$@, %3$@ kosong.";
+"air_file_keep_open" = "Biarkan Khandaq terbuka sehingga fail dihantar";
 
 "air_video_not_small_enough_format" = "Video tidak dapat dikecilkan di bawah %@. Hantar video yang lebih pendek.";
 

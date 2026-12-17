@@ -74,7 +74,8 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
   - Write results go unchecked (`corefile.cpp`).
   - A group without the right to write drops a paste or a drop without a word.
 - **iOS**
-  - The stall watcher and `kDownloadStallTimeout` delete the `.part`, so a 1:1 transfer cannot resume.
+  - The stall watcher and `kDownloadStallTimeout` deleted the `.part`, so a 1:1 transfer could not resume. Since
+    17.12.2026 a stall pauses it and keeps the part (section 5).
   - In the background the app has about 25 to 30 s.
   - The sender writes to Realm twice per chunk, on the main thread.
   - A group part is deleted on dealloc.
@@ -272,7 +273,7 @@ Vectors: `longSendAsk` (the threshold and both paces are in `constants`: `longSe
   written every 16 chunks and on pause.
 - Both survive a restart on all three clients.
 - At start, parts without a row, and parts older than 7 days, are deleted.
-- iOS keeps parts and received files out of the iCloud backup (`isExcludedFromBackup`).
+- iOS keeps parts out of the iCloud backup (`isExcludedFromBackup`); a received file is in it like any other.
 
 **Copies.**
 - An outgoing copy is moved onto its place only when it is complete.
@@ -301,7 +302,10 @@ from zero while the part is there.
 
 - **Personal chats**
   - The same file id is kept, and the receiver seeks.
-  - iOS pauses instead of cancelling on a stall, and keeps a `.part` whose file id may come again.
+  - iOS pauses instead of cancelling on a stall, and keeps a `.part` whose file id may come again. A file of theirs
+    that brings no chunk for 90 s (a pause of the person's or of the sender's is none) waits for the connection with
+    its bar and its part until it is offered again, as on Android: the time its sender has to offer it again counts
+    from the next connection, as the sender only paused it. A download held in memory, as an avatar, is cancelled.
   - The desktop checks its writes.
 - **Groups**
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the
@@ -336,8 +340,10 @@ alone), then the chunks still missing; it comes while its sender keeps the file 
   holds it 20 s more, asked of the system at most once in 5 s, so it goes by its own timeout 20 s after the last byte:
   a transfer that stalls does not keep the phone awake. The chunks of a group file, in and out, also keep the
   battery-saving mode from going offline, as those of a person's file do.
-- iOS pauses a transfer when it is suspended and resumes in front. It says "Keep Khandaq open until the file is sent"
-  for a file of more than 5 minutes. This is an assumption: a `BGProcessingTask` cannot hold a Tox connection.
+- iOS pauses a transfer when it is suspended and resumes in front. Under a file of ours, to a person or a group, it
+  says "Keep Khandaq open until the file is sent" while the file moves and its time left (section 6) is over 300 s;
+  the line goes on pause, at the end, on cancel and at 300 s or less. Vectors: `keepOpen`. This is an assumption: a
+  `BGProcessingTask` cannot hold a Tox connection.
 
 ## 6. Progress, speed, time left
 

@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ya yi girma da yawa: fayil zai iya kai %3$@ kawai.";
 
 "air_file_too_large_unnamed_format" = "Fayil ɗin ya yi girma da yawa: fayil zai iya kai %@ kawai.";
+"air_file_their_limit_format" = "Khandaq ɗinsa yana karɓar fayiloli har zuwa %@.";
+"air_file_no_space_format" = "Babu isasshen wuri: %1$@ yana buƙatar %2$@, akwai %3$@.";
+"air_file_keep_open" = "Ku bar Khandaq a buɗe har sai an aika fayil ɗin";
 
 "air_video_not_small_enough_format" = "Ba a iya rage bidiyon ƙasa da %@ ba. Ku aika gajere.";
 

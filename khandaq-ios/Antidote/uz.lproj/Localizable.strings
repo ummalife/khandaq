@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) juda katta: fayl hajmining chegarasi %3$@.";
 
 "air_file_too_large_unnamed_format" = "Fayl juda katta: fayl hajmining chegarasi %@.";
+"air_file_their_limit_format" = "Uning Khandaq’ida fayl hajmi chegarasi: %@.";
+"air_file_no_space_format" = "Joy yetarli emas: %1$@ uchun %2$@ kerak, %3$@ boʻsh.";
+"air_file_keep_open" = "Fayl yuborilguncha Khandaq’ni ochiq qoldiring";
 
 "air_video_not_small_enough_format" = "Video hajmini %@ chegarasigacha kamaytirib boʻlmadi. Qisqaroq video yuboring.";
 

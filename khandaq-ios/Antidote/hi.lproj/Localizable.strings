@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) बहुत बड़ी है: फ़ाइल ज़्यादा से ज़्यादा %3$@ की हो सकती है।";
 
 "air_file_too_large_unnamed_format" = "फ़ाइल बहुत बड़ी है: फ़ाइल ज़्यादा से ज़्यादा %@ की हो सकती है।";
+"air_file_their_limit_format" = "उनका Khandaq %@ तक की फ़ाइलें लेता है।";
+"air_file_no_space_format" = "काफ़ी जगह नहीं है: %1$@ को %2$@ चाहिए, ख़ाली %3$@ है।";
+"air_file_keep_open" = "फ़ाइल भेजे जाने तक Khandaq खुला रखें";
 
 "air_video_not_small_enough_format" = "वीडियो को %@ से छोटा नहीं किया जा सका। कोई छोटा वीडियो भेजें।";
 

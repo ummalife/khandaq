@@ -217,7 +217,7 @@ final class AirChoiceRow: UIControl {
         addSubview(check)
         addSubview(texts)
         check.snp.makeConstraints {
-            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.trailing.equalToSuperview().offset(-KQSpacing.rowInline)
             $0.top.equalTo(texts).offset(max(0, (ceil(KQFont.lineHeight(.body)) - KQSize.icon) / 2))
             $0.size.equalTo(KQSize.icon)
         }
@@ -228,14 +228,14 @@ final class AirChoiceRow: UIControl {
             label.setContentHuggingPriority(.defaultHigh, for: .vertical)
         }
         texts.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
+            $0.leading.equalToSuperview().offset(KQSpacing.rowInline)
             $0.trailing.equalTo(check.snp.leading).offset(-KQSpace.x12)
-            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
-            $0.top.equalToSuperview().offset(KQSpace.x12).priority(.low)
+            $0.top.greaterThanOrEqualToSuperview().offset(KQSpacing.rowBlock)
+            $0.top.equalToSuperview().offset(KQSpacing.rowBlock).priority(.low)
             $0.centerY.equalToSuperview()
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
         }
         apply()
     }

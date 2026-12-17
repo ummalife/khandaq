@@ -557,7 +557,8 @@ class AirSettingsTests: XCTestCase {
         let title = row.allSubviews.compactMap { $0 as? UILabel }.first!
         let titleFrame = title.convert(title.bounds, to: row)
         XCTAssertEqual(mark.frame.midY, titleFrame.midY, accuracy: 1.5, "the mark is not level with the words")
-        XCTAssertEqual(row.bounds.height, KQSize.rowDesk, accuracy: 0.5, "a one-line choice is not one row high")
+        XCTAssertEqual(row.bounds.height, AirSettingRow.minHeight, accuracy: 0.5,
+                       "a one-line choice is not one row high")
         XCTAssertEqual(titleFrame.height, ceil(title.intrinsicContentSize.height), accuracy: 1, "the title is stretched")
     }
 

@@ -31,7 +31,7 @@ final class AirGroupDossierController: AirScrollController {
     private var offersSearch = false
     /// KHANDAQ (mute for a time, 30.11.2026): the row Notifications, in place of the switch "Mute" (docs/SOUNDS.md,
     /// rule 11).
-    let notifyRow = AirNotifyRow(inset: KQSpace.x16)
+    let notifyRow = AirNotifyRow(inset: KQSpacing.rowInline)
     /// KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, on the plate of Notifications right under its row
     /// (design/DESIGN.md, "Where Wallpaper is"): the group's own wallpaper by its name, or "Same as all chats".
     let wallpaperRow = AirSettingRow(title: String(localized: "chat_wallpaper_item"))

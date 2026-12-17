@@ -135,6 +135,26 @@ final class AirKitRedesignTests: XCTestCase {
                        "a second call adds no second line")
     }
 
+    /// The kit's row of settings (.id-row): one line is settings-row high, never below the touch target, and its words
+    /// keep the kit's 14 from the leading side; the check row and the dossier's Notifications are as high.
+    func testARowOfSettingsIsTheKitsRow() {
+        XCTAssertEqual(AirSettingRow.minHeight, KQSize.settingsRow)
+        XCTAssertGreaterThanOrEqual(AirSettingRow.minHeight, KQSize.targetIos)
+        let row = AirSettingRow(title: "Notifications", value: "On")
+        let choice = AirChoiceRow(title: "Wi-Fi only")
+        let notify = AirNotifyRow(inset: KQSpacing.rowInline)
+        for view in [row, choice, notify] as [UIView] {
+            let size = view.systemLayoutSizeFitting(CGSize(width: 360, height: 0),
+                                                    withHorizontalFittingPriority: .required,
+                                                    verticalFittingPriority: .fittingSizeLevel)
+            XCTAssertEqual(size.height, KQSize.settingsRow, accuracy: 0.5, "\(type(of: view)): one line")
+        }
+        row.frame = CGRect(x: 0, y: 0, width: 360, height: KQSize.settingsRow)
+        row.semanticContentAttribute = .forceLeftToRight
+        row.layoutIfNeeded()
+        XCTAssertEqual(row.titleLabel.convert(row.titleLabel.bounds, to: row).minX, KQSpacing.rowInline, accuracy: 0.5)
+    }
+
     func testAChosenChoiceRowShowsTheCheckAndAStrongTitleInTheActionColour() throws {
         let row = AirChoiceRow(title: "Everyone")
         let title = try XCTUnwrap(labels(in: row).first { $0.text == "Everyone" })

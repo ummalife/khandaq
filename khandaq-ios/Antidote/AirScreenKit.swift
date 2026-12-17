@@ -363,10 +363,15 @@ class AirScrollController: UIViewController {
 // MARK: - Row
 
 /// A row of a settings list: the title, a quiet line under it if needed, the value on the trailing
-/// side and a chevron when it opens something. 52 points at the default text size, more when the text
-/// grows; the whole row is the target. KHANDAQ (redesign v2): with `icon`, the kit's glyph in the action colour at
-/// the leading side, silent for VoiceOver (the title says what the row is).
+/// side and a chevron when it opens something. KHANDAQ (redesign v2): the kit's row (.id-row), at least
+/// `minHeight`, the words `KQSpacing.rowBlock` from its top and bottom, more when the text grows; the whole row is the
+/// target. With `icon`, the kit's glyph in the action colour at the leading side, silent for VoiceOver (the title says
+/// what the row is).
 final class AirSettingRow: UIControl {
+    /// The least height of a row of settings, the kit's settings-row (48), never below the touch target; the check row
+    /// (AirChoiceRow) and the dossier's Notifications (AirNotifyRow) keep to it too.
+    static let minHeight: CGFloat = max(KQSize.targetIos, KQSize.settingsRow)
+
     let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
     let detailLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 0)
     let valueLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 2)
@@ -380,10 +385,10 @@ final class AirSettingRow: UIControl {
     }
     private let stack = UIStackView()
 
-    /// `inset`: the side margin of the row's words, 16 in a list; 0 where the row runs flush with a column that has its
-    /// own (the contact dossier).
+    /// `inset`: the side margin of the row's words, the kit's 14 in a list (KQSpacing.rowInline); 0 where the row runs
+    /// flush with a column that has its own (the contact dossier).
     init(title: String, detail: String? = nil, value: String? = nil, opens: Bool = true, danger: Bool = false,
-         inset: CGFloat = KQSpace.x16, icon: String? = nil) {
+         inset: CGFloat = KQSpacing.rowInline, icon: String? = nil) {
         super.init(frame: .zero)
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
@@ -428,14 +433,14 @@ final class AirSettingRow: UIControl {
         stack.isUserInteractionEnabled = false
         addSubview(stack)
         stack.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
             $0.leading.trailing.equalToSuperview().inset(inset)
         }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos + KQSpace.x8)
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
         }
         arrangeValue()
         applyAccessibilityText()

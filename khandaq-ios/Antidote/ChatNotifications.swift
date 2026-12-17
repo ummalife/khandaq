@@ -537,14 +537,14 @@ final class AirNotifyRow: UIControl {
         stack.isUserInteractionEnabled = false
         addSubview(stack)
         stack.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(compact ? KQSpace.x8 : KQSpace.x12)
+            $0.top.bottom.equalToSuperview().inset(compact ? KQSpace.x8 : KQSpacing.rowBlock)
             $0.leading.trailing.equalToSuperview().inset(inset)
         }
         chevron.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(compact ? KQSize.targetIos : KQSize.targetIos + KQSpace.x8)
+            $0.height.greaterThanOrEqualTo(compact ? KQSize.targetIos : AirSettingRow.minHeight)
         }
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton

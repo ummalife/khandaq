@@ -4,7 +4,8 @@
 
     <application>
         <!-- KHANDAQ (audit A25): debug-only QA receiver is NOT exported, so an external app can no longer
-             broadcast to it (it is BuildConfig.DEBUG-gated and never in release builds anyway). -->
+             broadcast to it (it is BuildConfig.DEBUG-gated and never in release builds anyway).
+             KHANDAQ (17.12.2026): with the app in the background and its profile not running it does nothing. -->
         <receiver
             android:name="com.zoffcc.applications.trifa.QaGroupBroadcastReceiver"
             android:enabled="true"

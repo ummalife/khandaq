@@ -9,6 +9,7 @@ import org.khandaq.messenger.R;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
 
+import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -21,6 +22,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 
 import static com.zoffcc.applications.trifa.TRIFAGlobals.TRIFA_SYSTEM_MESSAGE_PEER_PUBKEY;
 import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
@@ -28,6 +30,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.wakeup_tox_thread;
 public class QaGroupBroadcastReceiver extends BroadcastReceiver
 {
     private static final String TAG = "trifa.QaGroupRcvr";
+    /** Whether a screen of the app is in front now (app_in_front); a test sets its own. */
+    static volatile BooleanSupplier in_front = QaGroupBroadcastReceiver::app_in_front;
 
     public static final String ACTION_CREATE_PUBLIC = "org.khandaq.qa.CREATE_PUBLIC_GROUP";
     public static final String ACTION_CREATE_PRIVATE = "org.khandaq.qa.CREATE_PRIVATE_GROUP";
@@ -98,14 +102,38 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
             return;
         }
 
+        final String action = intent.getAction();
+        // KHANDAQ (17.12.2026, the redesign's snapshot walk): a broadcast while the profile is not running and no
+        // screen of the app is in front (Back on its first page) started TrifaToxService from the background, whose
+        // startForeground Android 12+ refuses there: the app crashed (ForegroundServiceStartNotAllowedException). Then
+        // the broadcast does nothing; the app starts its service from its first screen, as at any start.
+        if (!TrifaToxService.TOX_SERVICE_STARTED && !in_front.getAsBoolean())
+        {
+            HelperGeneric.logI(TAG, "qa_group_broadcast:app in background, nothing done: action=" + action);
+            return;
+        }
+
         ensure_app_context(context);
 
-        final String action = intent.getAction();
         HelperGeneric.logI(TAG, "qa_group_broadcast:recv action=" + action);
 
         final Thread t = new Thread(() -> handle_action(context, action, intent), "qa-group-" + action);
         t.setDaemon(true);
         t.start();
+    }
+
+    /** Whether a screen of the app is in front: its process is in the foreground, not only a receiver's. */
+    static boolean app_in_front()
+    {
+        final ActivityManager.RunningAppProcessInfo info = new ActivityManager.RunningAppProcessInfo();
+        ActivityManager.getMyMemoryState(info);
+        return in_front_at(info.importance);
+    }
+
+    /** A screen in front (IMPORTANCE_FOREGROUND); a receiver at work alone, a service or a cached process are not. */
+    static boolean in_front_at(final int importance)
+    {
+        return importance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
     }
 
     private static void ensure_app_context(@NonNull final Context context)

@@ -46,6 +46,16 @@ typedef void (^OCTNgcGroupLiveVideoActivityBlock)(uint32_t groupNumber);
 /// Whether our picture comes from the front camera (the one a capture starts with).
 - (BOOL)isUsingFrontCamera;
 
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Camera of the group call. Off, our camera stops and no picture of ours
+ * goes (our preview goes too, the screen shows our face); the others' video goes on coming. On, it starts again. The
+ * session starts and stops on the capture queue, never on main. A capture starts with the camera on.
+ */
+- (void)setCameraEnabled:(BOOL)enabled;
+
+/// Whether our camera sends: on from the start of a capture until Camera turns it off.
+- (BOOL)isCameraEnabled;
+
 /// The side Flip turns to from `position`: the back from the front, the front from any other.
 + (AVCaptureDevicePosition)positionAfterPosition:(AVCaptureDevicePosition)position NS_SWIFT_NAME(position(after:));
 

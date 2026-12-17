@@ -562,6 +562,15 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 /// Whether our picture in the group call comes from the front camera.
 - (BOOL)isGroupLiveVideoFrontCamera;
 
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Camera of the group call: off, our camera stops and no picture of ours
+ * goes while the others' video goes on coming; on, it starts again. Nothing while no video goes.
+ */
+- (void)setGroupLiveVideoCameraEnabled:(BOOL)enabled;
+
+/// Whether our camera sends in the group call.
+- (BOOL)isGroupLiveVideoCameraEnabled;
+
 - (OCTGroupLiveVideoIconState)groupLiveVideoIconStateForChat:(OCTChat *)chat;
 
 - (NSUInteger)recentIncomingGroupLiveVideoPeerCountForChat:(OCTChat *)chat;

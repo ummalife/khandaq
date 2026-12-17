@@ -12,7 +12,8 @@ import AVFoundation
 /// group's name and the time since the video started, the sender's tile over yours, call-tile with the call-tile
 /// corners, each its words at its bottom start over a shade of call-ground; the quality of your video on your tile;
 /// under them the call's controls, 60 pt circles with their words: Microphone (the group's live audio), Speaker (the
-/// sound from the loudspeaker or the receiver) and End (your group video stops, you stay in the group). A tile without
+/// sound from the loudspeaker or the receiver), Camera (ours off while we keep watching) and End (your group video
+/// stops, you stay in the group). A tile without
 /// a picture shows a face in its middle, as on Android (bind_ngc_faces): the group's while nobody sends, yours while
 /// your camera sends nothing; while someone sends and their first frame is still on its way, the wait turns.
 final class GroupNgcVideoOverlayView: UIView {
@@ -21,6 +22,8 @@ final class GroupNgcVideoOverlayView: UIView {
     var onMicrophone: (() -> Void)?
     /// Speaker: the group's sound from the loudspeaker, or from the receiver.
     var onSpeaker: (() -> Void)?
+    /// Camera: our camera off while we keep watching, or on again.
+    var onCamera: (() -> Void)?
     /// End: your group video stops; you stay in the group and in its chat.
     var onStopVideo: (() -> Void)?
     /// Minimise (the kit's chevron down): the chat again, the video going on.
@@ -55,6 +58,8 @@ final class GroupNgcVideoOverlayView: UIView {
                                             title: String(localized: "air_call_mic"))
     private let speaker = AirCallControl(button: CallButton(theme: nil, type: .speaker, buttonSize: .small),
                                          title: String(localized: "air_call_speaker"))
+    private let camera = AirCallControl(button: CallButton(theme: nil, type: .video, buttonSize: .small),
+                                        title: String(localized: "air_call_camera"))
     private let stop = AirCallControl(button: CallButton(theme: nil, type: .decline, buttonSize: .small),
                                       title: String(localized: "air_call_end"))
     /// The row of the call's controls, in the kit's order.
@@ -190,12 +195,16 @@ final class GroupNgcVideoOverlayView: UIView {
         speaker.button.addTarget(self, action: #selector(speakerTapped), for: .touchUpInside)
         // The group's sound starts on the loudspeaker (the live media's audio session), as the chat says.
         speaker.button.isSelected = true
+        camera.button.accessibilityIdentifier = "air.group.video.camera"
+        camera.button.addTarget(self, action: #selector(cameraTapped), for: .touchUpInside)
+        // Our camera sends from the start of the video.
+        camera.button.isSelected = true
         stop.button.accessibilityIdentifier = "air.group.video.stop"
         // The word under the circle is the call's End; VoiceOver says what it stops.
         stop.button.accessibilityLabel = String(localized: "air_group_video_stop_name")
         stop.button.addTarget(self, action: #selector(stopTapped), for: .touchUpInside)
 
-        for control in [microphone, speaker, stop] {
+        for control in [microphone, speaker, camera, stop] {
             controls.addArrangedSubview(control)
         }
         controls.axis = .horizontal
@@ -278,6 +287,10 @@ final class GroupNgcVideoOverlayView: UIView {
         onSpeaker?()
     }
 
+    @objc private func cameraTapped() {
+        onCamera?()
+    }
+
     @objc private func stopTapped() {
         onStopVideo?()
     }
@@ -332,6 +345,13 @@ final class GroupNgcVideoOverlayView: UIView {
     func setSpeaker(_ on: Bool) {
         if speaker.button.isSelected != on {
             speaker.button.isSelected = on
+        }
+    }
+
+    /// Whether our camera sends: the Camera switch is on while it does.
+    func setCamera(_ on: Bool) {
+        if camera.button.isSelected != on {
+            camera.button.isSelected = on
         }
     }
 

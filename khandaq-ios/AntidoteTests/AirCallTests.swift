@@ -1347,6 +1347,7 @@ class GroupVideoPanelTests: XCTestCase {
               let theirs = remote.superview, let yours = own.superview,
               let stop = button(in: panel, "air.group.video.stop"), let mic = button(in: panel, "air.group.video.mic"),
               let speaker = button(in: panel, "air.group.video.speaker"),
+              let camera = button(in: panel, "air.group.video.camera"),
               let quality = button(in: panel, "air.group.video.quality"),
               let minimize = button(in: panel, "air.group.video.minimize"),
               let name = panel.descendant(withIdentifier: "air.group.video.name") as? UILabel else {
@@ -1376,7 +1377,7 @@ class GroupVideoPanelTests: XCTestCase {
         XCTAssertEqual(yours.frame.height, theirs.frame.height, accuracy: 0.5)
 
         // The controls 12 under the tiles and 14 over the bottom, 60 pt circles, in the kit's order.
-        let frames = [mic, speaker, stop].map { $0.convert($0.bounds, to: panel) }
+        let frames = [mic, speaker, camera, stop].map { $0.convert($0.bounds, to: panel) }
         for control in frames {
             XCTAssertEqual(control.width, KQSize.callButton, accuracy: 0.5)
             XCTAssertEqual(control.height, KQSize.callButton, accuracy: 0.5)
@@ -1385,6 +1386,7 @@ class GroupVideoPanelTests: XCTestCase {
         }
         XCTAssertLessThan(frames[0].minX, frames[1].minX)
         XCTAssertLessThan(frames[1].minX, frames[2].minX)
+        XCTAssertLessThan(frames[2].minX, frames[3].minX)
         XCTAssertEqual(panel.controls.frame.maxY, 852 - 14, accuracy: 0.5)
         XCTAssertEqual(speaker.accessibilityLabel, String(localized: "air_call_speaker"))
         XCTAssertEqual((speaker as? CallButton)?.type, .speaker)
@@ -1486,6 +1488,37 @@ class GroupVideoPanelTests: XCTestCase {
         let mock = OCTSubmanagerGroupsMock()
         mock.switchGroupLiveVideoCamera()
         XCTAssertFalse(mock.isGroupLiveVideoFrontCamera())
+    }
+
+    /// W6 (parity with Android): Camera between Speaker and End, as the kit has it: on from the start, off while we keep
+    /// watching (the engine stops our camera and sends no picture of ours), on again.
+    func testCameraTurnsOursOffWhileWeKeepWatching() {
+        let panel = GroupNgcVideoOverlayView()
+        var asked = 0
+        panel.onCamera = { asked += 1 }
+        guard let camera = button(in: panel, "air.group.video.camera") as? CallButton else {
+            return XCTFail("no Camera")
+        }
+        XCTAssertEqual(camera.type, .video)
+        XCTAssertEqual(camera.accessibilityLabel, String(localized: "air_call_camera"))
+        XCTAssertTrue(camera.isSelected)
+        XCTAssertEqual(camera.accessibilityValue, String(localized: "air_call_camera_on"))
+        camera.sendActions(for: .touchUpInside)
+        XCTAssertEqual(asked, 1)
+        panel.setCamera(false)
+        XCTAssertFalse(camera.isSelected)
+        XCTAssertEqual(camera.accessibilityValue, String(localized: "air_call_camera_off"))
+
+        // The engine: on from the start, off and on again as asked, whether or not a capture runs.
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertTrue(engine.isCameraEnabled())
+        engine.setCameraEnabled(false)
+        XCTAssertFalse(engine.isCameraEnabled())
+        engine.setCameraEnabled(true)
+        XCTAssertTrue(engine.isCameraEnabled())
+        let mock = OCTSubmanagerGroupsMock()
+        mock.setGroupLiveVideoCameraEnabled(false)
+        XCTAssertFalse(mock.isGroupLiveVideoCameraEnabled())
     }
 
     /// W6: the call is its own screen over the chat, the chat as it is under it, VoiceOver kept to the call.

@@ -542,6 +542,15 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.onFlip = { [weak self] in
             self?.submanagerGroups.switchGroupLiveVideoCamera()
         }
+        // KHANDAQ (W6, parity with Android): Camera, ours off while we keep watching, or on again.
+        ngcVideoOverlay.onCamera = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            let on = !self.submanagerGroups.isGroupLiveVideoCameraEnabled()
+            self.submanagerGroups.setGroupLiveVideoCameraEnabled(on)
+            self.ngcVideoOverlay.setCamera(on)
+        }
         ngcVideoOverlay.onStopVideo = { [weak self] in
             guard let self = self, self.submanagerGroups.isGroupLiveVideoActive() else {
                 return
@@ -1270,6 +1279,7 @@ class ChatGroupController: PortraitChatController {
                     self.bindNgcVideoFaces()
                     self.ngcVideoOverlay.setVisible(true)
                     self.ngcVideoOverlay.setStarted(Date())
+                    self.ngcVideoOverlay.setCamera(self.submanagerGroups.isGroupLiveVideoCameraEnabled())
                     self.showGroupCall()
                     self.ngcVideoOverlay.updateRemoteFrame(nil)
                     self.refreshIncomingVideoUI()

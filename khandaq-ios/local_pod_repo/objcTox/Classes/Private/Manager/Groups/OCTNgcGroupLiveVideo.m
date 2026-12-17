@@ -55,6 +55,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *incomingPeerLastSeen;
 /// The side of the camera our picture comes from; written on the capture queue (Flip), read on any.
 @property (atomic, assign) AVCaptureDevicePosition cameraPosition;
+/// Whether our camera sends (Camera); written at once, its session started or stopped on the capture queue.
+@property (atomic, assign) BOOL cameraOn;
 @end
 
 @implementation OCTNgcGroupLiveVideo
@@ -79,6 +81,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     _maxQuantizer = kOCTNgcDefaultMaxQuantizer;
     _videoCoder = toxav_ngc_video_init(_videoBitrate, _maxQuantizer);
     _showingPeerId = UINT32_MAX;
+    // KHANDAQ (W6): our camera sends unless Camera turns it off.
+    _cameraOn = YES;
     _lastRemoteFrameTimestamp = -1;
     _lastIncomingPacketTimestampByGroup = [NSMutableDictionary dictionary];
     _incomingPeerLastSeen = [NSMutableDictionary dictionary];
@@ -537,7 +541,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 
 - (void)sendPendingFrame
 {
-    if (! self.captureActive || ! self.hasPendingFrame || ! _videoCoder || ! self.sendPacketBlock) {
+    if (! self.captureActive || ! self.cameraOn || ! self.hasPendingFrame || ! _videoCoder || ! self.sendPacketBlock) {
         return;
     }
 
@@ -670,6 +674,7 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
     self.localFrameBlock = [localFrameBlock copy];
     self.captureGroupNumber = groupNumber;
     self.captureActive = YES;
+    self.cameraOn = YES;
     self.sequenceNumber = 0;
     self.showingPeerId = UINT32_MAX;
     self.showingPeerPublicKeyHex = nil;
@@ -762,7 +767,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     (void)output;
     (void)connection;
 
-    if (! self.captureActive) {
+    if (! self.captureActive || ! self.cameraOn) {
         return;
     }
 
@@ -786,6 +791,46 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 + (BOOL)mirrorsPictureAtPosition:(AVCaptureDevicePosition)position
 {
     return position != AVCaptureDevicePositionBack;
+}
+
+- (BOOL)isCameraEnabled
+{
+    return self.cameraOn;
+}
+
+- (void)setCameraEnabled:(BOOL)enabled
+{
+    self.cameraOn = enabled;
+
+    dispatch_async(self.videoQueue, ^{
+        AVCaptureSession *session = self.captureSession;
+
+        if (! self.captureActive || ! session) {
+            return;
+        }
+
+        if (self.cameraOn) {
+            if (! session.isRunning) {
+                [session startRunning];
+            }
+            return;
+        }
+
+        [self.frameLock lock];
+        self.hasPendingFrame = NO;
+        [self.frameLock unlock];
+
+        if (session.isRunning) {
+            [session stopRunning];
+        }
+
+        if (self.localFrameBlock) {
+            OCTNgcGroupLiveVideoFrameBlock local = self.localFrameBlock;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                local(nil);
+            });
+        }
+    });
 }
 
 - (BOOL)isUsingFrontCamera
@@ -863,6 +908,7 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
 - (void)stopLiveCapture
 {
     self.captureActive = NO;
+    self.cameraOn = YES;
     self.captureGroupNumber = 0;
     self.remoteFrameBlock = nil;
     self.localFrameBlock = nil;

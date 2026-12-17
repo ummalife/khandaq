@@ -905,6 +905,17 @@ class OCTSubmanagerGroupsMock: NSObject, OCTSubmanagerGroups {
         return flips % 2 == 0
     }
 
+    /// Camera as last asked for (nothing starts or stops).
+    private(set) var cameraEnabled = true
+
+    func setGroupLiveVideoCameraEnabled(_ enabled: Bool) {
+        cameraEnabled = enabled
+    }
+
+    func isGroupLiveVideoCameraEnabled() -> Bool {
+        return cameraEnabled
+    }
+
     func groupLiveVideoIconState(for chat: OCTChat!) -> OCTGroupLiveVideoIconState {
         return .inactive
     }

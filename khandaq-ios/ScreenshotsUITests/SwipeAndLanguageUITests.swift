@@ -26,7 +26,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         return base.hasSuffix("/") ? base : base + "/"
     }
 
-    /// What the Air screen reads in one language: the pills (requests, in transit, favorites), the
+    /// What the Air screen reads in one language: the pills (all, online, in transit, requests, favorites), the
     /// header buttons, the command line and the "you" block.
     private struct AirTexts {
         let pills: [String]
@@ -37,12 +37,12 @@ final class SwipeAndLanguageUITests: XCTestCase {
     }
 
     private enum Expected {
-        static let english = AirTexts(pills: ["All", "Requests", "In transit", "Favorites"],
+        static let english = AirTexts(pills: ["All", "Online", "In transit", "Requests", "Favorites"],
                                       settings: "Settings",
                                       create: "Create",
                                       command: "Find a chat or paste an ID",
                                       you: "You")
-        static let arabic = AirTexts(pills: ["الكل", "الطلبات", "في الطريق", "المفضلة"],
+        static let arabic = AirTexts(pills: ["الكل", "متصل", "في الطريق", "الطلبات", "المفضلة"],
                                      settings: "الإعدادات",
                                      create: "إنشاء",
                                      command: "ابحث عن محادثة أو الصق معرّفًا",
@@ -251,7 +251,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// The Air screen: each filter, the command line (focused, with matches, with none), the "Create"
     /// sheet and the two screens it opens.
     private func auditAirScreen() {
-        for filter in [FilterName.requests, .transit, .favorites] {
+        for filter in [FilterName.online, .transit, .requests, .favorites] {
             let pill = app.airPill(filter.rawValue)
             if pill.waitForExistence(timeout: 3) {
                 selectFilter(filter)
@@ -2882,7 +2882,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let line = app.buttons["air.you.network"]
         XCTAssertTrue(line.waitForExistence(timeout: 10), "no line under the name")
         XCTAssertTrue(app.buttons["air.you"].exists, "You is no longer a target of its own")
-        XCTAssertGreaterThanOrEqual(line.frame.height, 44, "the line is not a finger high")
+        // A frame at a fractional place reads a hair under its 44 (43.999999999999986 on iOS 26), so within half a
+        // point.
+        XCTAssertGreaterThanOrEqual(line.frame.height + 0.5, 44, "the line is not a finger high")
         let connectingLine = line.label
         auditShot("n-air")
 
@@ -3822,15 +3824,16 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(all.isSelected, "the pill for everything is not the chosen one at rest")
         auditShot("air-all")
 
-        // The sideways swipe walks the pills from All: forward on a chat's row, back on a request card.
+        // The sideways swipe walks the pills from All: forward on a chat's row to Online, the next pill, back on the
+        // first row there.
         let aminaRow = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@",
                                                       people.amina)).element(boundBy: 0)
         if let found = scrollToRow(aminaRow) {
             swipeSideways(on: found, forward: true, rightToLeft: rightToLeft)
-            assertSelectedFilter(.requests, after: "a swipe forward on a chat's row")
-            auditShot("swiped-to-requests")
+            assertSelectedFilter(.online, after: "a swipe forward on a chat's row")
+            auditShot("swiped-to-online")
             swipeSideways(on: app.tables["air.list"].cells.element(boundBy: 0), forward: false, rightToLeft: rightToLeft)
-            assertSelectedFilter(.all, after: "a swipe back on a request card")
+            assertSelectedFilter(.all, after: "a swipe back on the first row of Online")
         }
         else {
             XCTFail("no row for \(people.amina)")
@@ -4098,24 +4101,27 @@ final class SwipeAndLanguageUITests: XCTestCase {
         assertSelectedFilter(.all, after: "opening the Air screen")
 
         swipeHorizontally(on: list, left: true)
-        assertSelectedFilter(.requests, after: "one swipe left")
+        assertSelectedFilter(.online, after: "one swipe left")
 
         swipeHorizontally(on: list, left: true)
         assertSelectedFilter(.transit, after: "two swipes left")
 
         swipeHorizontally(on: list, left: true)
-        assertSelectedFilter(.favorites, after: "three swipes left")
+        assertSelectedFilter(.requests, after: "three swipes left")
 
         swipeHorizontally(on: list, left: true)
-        assertSelectedFilter(.favorites, after: "a fourth swipe left (right edge)")
+        assertSelectedFilter(.favorites, after: "four swipes left")
+
+        swipeHorizontally(on: list, left: true)
+        assertSelectedFilter(.favorites, after: "a fifth swipe left (right edge)")
 
         swipeHorizontally(on: list, left: false)
-        assertSelectedFilter(.transit, after: "one swipe right")
+        assertSelectedFilter(.requests, after: "one swipe right")
 
         swipeHorizontally(on: list, left: false)
-        assertSelectedFilter(.requests, after: "two swipes right")
+        assertSelectedFilter(.transit, after: "two swipes right")
 
-        // The right edge is covered above (a fourth swipe left stays on Favorites). The left edge is
+        // The right edge is covered above (a fifth swipe left stays on Favorites). The left edge is
         // covered by the logic test in AntidoteTests; repeating it here cost more than it proved:
         // a further rightward drag on the first filter kept ending the session under the simulator.
     }
@@ -4287,11 +4293,12 @@ private extension SwipeAndLanguageUITests {
         start.press(forDuration: 0.02, thenDragTo: end)
     }
 
-    /// The filters of the Air screen, each with its pill; `all` first (0.2.65: it used to have none).
+    /// The filters of the Air screen, each with its pill; `all` first (0.2.65: it used to have none), in the order they
+    /// stand on screen (AirFilter.pills; Online since 16.12.2026, 252705e08, and In transit before Requests).
     enum FilterName: String {
-        case all, requests, transit, favorites
+        case all, online, transit, requests, favorites
 
-        static let pills: [FilterName] = [.all, .requests, .transit, .favorites]
+        static let pills: [FilterName] = [.all, .online, .transit, .requests, .favorites]
     }
 
     func assertSelectedFilter(_ expected: FilterName, after action: String) {

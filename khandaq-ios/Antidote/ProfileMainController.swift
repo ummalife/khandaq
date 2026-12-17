@@ -530,20 +530,20 @@ private extension ProfileMainController {
     }
 
     // E21: the questions of My profile come from below, say what happens in one sentence and put the verb
-    // on the button.
+    // on the button. KHANDAQ (redesign v2, C10): as the kit's confirmation card (AirConfirm.card).
     /// KHANDAQ (links, task 11; task 20, F2): Reset link is the one change of the antispam (docs/LINKS.md §10): the
     /// link holds the antispam, so the old links, QR codes and the old ID stop taking requests.
     @objc func resetLinkTapped() {
         guard idReady else {
             return
         }
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_reset_link_title"),
-                                     message: String(localized: "air_you_reset_link_message"),
-                                     verb: String(localized: "air_you_reset_link_action"),
-                                     source: resetTile) { [weak self] in
+        let card = AirConfirm.card(title: String(localized: "air_you_reset_link_title"),
+                                   message: String(localized: "air_you_reset_link_message"),
+                                   verb: String(localized: "air_you_reset_link_action"),
+                                   icon: "refresh-cw") { [weak self] in
             self?.resetLink()
         }
-        present(sheet, animated: true, completion: nil)
+        present(card, animated: true, completion: nil)
     }
 
     @objc func securityTapped() {
@@ -557,31 +557,36 @@ private extension ProfileMainController {
     }
 
     @objc func logoutTapped() {
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_logout_title"),
-                                     message: logoutMessage,
-                                     verb: String(localized: "air_you_logout"),
-                                     style: .default,
-                                     source: view) { [weak self] in
+        // Not a removal: the verb in the action colour.
+        let card = AirConfirm.card(title: String(localized: "air_you_logout_title"),
+                                   message: logoutMessage,
+                                   verb: String(localized: "air_you_logout"),
+                                   verbIcon: "log-out",
+                                   icon: "log-out",
+                                   style: .ink) { [weak self] in
             guard let self = self else {
                 return
             }
             self.delegate?.profileMainControllerLogout(self)
         }
-        present(sheet, animated: true, completion: nil)
+        present(card, animated: true, completion: nil)
     }
 
     @objc func deleteTapped() {
         let name = UserDefaultsManager().lastActiveProfile ?? ""
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_delete_title"),
-                                     message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(name.isEmpty ? String(localized: "air_you") : name)),
-                                     verb: String(localized: "air_you_delete_action"),
-                                     source: view) { [weak self] in
+        let ownName = submanagerUser?.userName() ?? ""
+        let photo = submanagerUser?.userAvatar().flatMap { UIImage(data: $0) }
+        let card = AirConfirm.card(title: String(localized: "air_you_delete_title"),
+                                   message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(name.isEmpty ? String(localized: "air_you") : name)),
+                                   verb: String(localized: "air_you_delete_action"),
+                                   verbIcon: "trash-2",
+                                   face: AirConfirm.ownFace(name: ownName.isEmpty ? name : ownName, photo: photo)) { [weak self] in
             guard let self = self else {
                 return
             }
             self.delegate?.profileMainControllerDeleteProfile(self)
         }
-        present(sheet, animated: true, completion: nil)
+        present(card, animated: true, completion: nil)
     }
 }
 

@@ -179,17 +179,20 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
     }
 
     /// D5: Reset link asks first, in the danger colours, with the whole truth (F2); the antispam is the same until
-    /// the verb; a new one after it, and the code is drawn again.
+    /// the verb; a new one after it, and the code is drawn again. KHANDAQ (redesign v2, C10): on the kit's card.
     func testResetLinkAsksFirst() throws {
         let controller = makeController()
         host(controller, size: CGSize(width: 390, height: 1500), style: .light)
         let before = OCTManagerMock.demoOwnAntispam
         controller.resetTile.sendActions(for: .touchUpInside)
-        let sheet = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-        XCTAssertEqual(sheet.title, String(localized: "air_you_reset_link_title"))
-        XCTAssertEqual(sheet.message, String(localized: "air_you_reset_link_message"))
-        XCTAssertEqual(sheet.actions.map { $0.title }, [String(localized: "air_you_reset_link_action"), String(localized: "alert_cancel")])
-        XCTAssertEqual(sheet.actions.first?.style, .destructive)
+        let card = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        card.loadViewIfNeeded()
+        let words = card.view.labels().compactMap { $0.text }
+        XCTAssertTrue(words.contains(String(localized: "air_you_reset_link_title")))
+        XCTAssertTrue(words.contains(String(localized: "air_you_reset_link_message")))
+        XCTAssertEqual(card.verbButton.accessibilityLabel, String(localized: "air_you_reset_link_action"))
+        XCTAssertEqual(card.cancelButton.accessibilityLabel, String(localized: "alert_cancel"))
+        XCTAssertEqual(card.verbButton.backgroundColor, KQColor.danger)
         XCTAssertEqual(user?.nospam, before)
         let qr = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.qr") as? AirQRView)
         let oldCode = qr.text
@@ -255,8 +258,23 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertEqual(brightness.brightness, 0.3)
 
         item(controller, "air.you.more.logout").perform()
-        let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-        XCTAssertEqual(logout.title, String(localized: "air_you_logout_title"))
+        let logout = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        logout.loadViewIfNeeded()
+        XCTAssertTrue(logout.view.labels().contains { $0.text == String(localized: "air_you_logout_title") })
+        XCTAssertEqual(logout.verbButton.accessibilityLabel, String(localized: "air_you_logout"))
+        dismissPresented(by: controller)
+
+        // Delete asks on the card with the profile's face, its words and the red verb; Cancel keeps it.
+        let deleteButton = try XCTUnwrap(controller.view.firstSubview(withAccessibilityIdentifier: "air.you.delete") as? UIControl)
+        deleteButton.sendActions(for: .touchUpInside)
+        let delete = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+        delete.loadViewIfNeeded()
+        let deleteWords = delete.view.labels().compactMap { $0.text }
+        XCTAssertTrue(deleteWords.contains(String(localized: "air_you_delete_title")))
+        XCTAssertTrue(deleteWords.contains { $0.hasSuffix(String(localized: "air_you_delete_message_format", "").trimmingCharacters(in: .whitespaces)) })
+        XCTAssertNotNil(delete.view.firstSubview(withAccessibilityIdentifier: "air.confirm.face") as? AirTileView)
+        XCTAssertEqual(delete.verbButton.accessibilityLabel, String(localized: "air_you_delete_action"))
+        XCTAssertEqual(delete.verbButton.backgroundColor, KQColor.danger)
         dismissPresented(by: controller)
     }
 
@@ -272,8 +290,9 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
             XCTAssertTrue(notes.contains(expected), "the note under Log out, key \(hasDeviceKey)")
 
             item(controller, "air.you.more.logout").perform()
-            let logout = try XCTUnwrap(controller.presentedViewController as? UIAlertController)
-            XCTAssertEqual(logout.message, expected, "the question of Log out, key \(hasDeviceKey)")
+            let logout = try XCTUnwrap(controller.presentedViewController as? AirConfirmCardController)
+            logout.loadViewIfNeeded()
+            XCTAssertTrue(logout.view.labels().contains { $0.text == expected }, "the question of Log out, key \(hasDeviceKey)")
             dismissPresented(by: controller)
             window?.isHidden = true
             window = nil

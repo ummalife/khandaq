@@ -354,15 +354,18 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         confirmDelete(profile, from: deleteRow)
     }
 
+    /// KHANDAQ (redesign v2, C10 removeProfile): the kit's confirmation card, the profile's initials on its face (its
+    /// photo cannot be read before it opens). `source` is kept for the callers; the card comes from below everywhere.
     private func confirmDelete(_ profile: AirSignInProfile, from source: UIView? = nil) {
-        let sheet = AirConfirm.sheet(title: String(localized: "air_you_delete_title"),
-                                     message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(profile.name)),
-                                     verb: String(localized: "air_you_delete_action"),
-                                     source: source ?? passwordBox) { [weak self] in
+        let card = AirConfirm.card(title: String(localized: "air_you_delete_title"),
+                                   message: String(localized: "air_you_delete_message_format", NameDisplay.isolate(profile.name)),
+                                   verb: String(localized: "air_you_delete_action"),
+                                   verbIcon: "trash-2",
+                                   face: AirConfirm.ownFace(name: profile.name, photo: nil)) { [weak self] in
             self?.leaveWithoutSigningIn()
             self?.onDeleteProfile?(profile)
         }
-        present(sheet, animated: true, completion: nil)
+        present(card, animated: true, completion: nil)
     }
 
     // MARK: UIContextMenuInteractionDelegate
@@ -380,6 +383,21 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
             }
             return UIMenu(title: profile.name, children: [delete])
         }
+    }
+}
+
+extension AirConfirm {
+    /// The side of a person's face on the kit's confirmation card.
+    static let faceSide: CGFloat = KQSize.avatarLarge - KQSpace.x14
+
+    /// KHANDAQ (redesign v2, C10 removeProfile): the profile's own face on the card of Delete: its photo, or its
+    /// initials on the tile of your own profile. Silent: the title and the words say whose profile it is.
+    static func ownFace(name: String, photo: UIImage?) -> AirTileView {
+        let face = AirTileView(side: faceSide, initialsFont: KQFont.font(.display),
+                               cornerRadius: faceSide * KQRatio.avatarCorner)
+        face.configure(style: .me(initials: AirInitials.from(NameDisplay.own(name))), photo: photo)
+        face.accessibilityIdentifier = "air.confirm.face"
+        return face
     }
 }
 

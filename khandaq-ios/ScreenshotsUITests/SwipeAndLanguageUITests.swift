@@ -1362,9 +1362,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let delete = app.buttons["air.signin.delete"]
         scrollUntilHittable(delete)
         delete.tap()
-        XCTAssertTrue(app.sheets.element(boundBy: 0).waitForExistence(timeout: 5), "Delete is not asked first")
+        XCTAssertTrue(app.buttons["air.confirm.verb"].waitForExistence(timeout: 5), "Delete is not asked first")
         auditShot("k-delete")
-        confirmSheet()
+        confirmCard()
         XCTAssertTrue(app.secureTextFields["air.signin.password"].waitForExistence(timeout: 10), "the other profile is not on sign-in")
         XCTAssertFalse(firstRow.exists, "the deleted profile is still listed")
         XCTAssertFalse(appText("air_signin_key_missing", lang).exists, "the page still speaks of the missing key")
@@ -2710,11 +2710,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         scrollUntilHittable(reset)
         auditShot("y-details")
         reset.tap()
-        // E21: the questions come from below.
-        let resetQuestion = app.sheets.element(boundBy: 0)
-        XCTAssertTrue(resetQuestion.waitForExistence(timeout: 5), "Reset link does not ask")
+        // E21: the questions come from below; KHANDAQ (redesign v2, C10): on the kit's confirmation card.
+        XCTAssertTrue(app.buttons["air.confirm.verb"].waitForExistence(timeout: 5), "Reset link does not ask")
         auditShot("y-antispam-ask")
-        resetQuestion.buttons.matching(NSPredicate(format: "NOT (label IN %@)", Self.cancelTitles)).element(boundBy: 0).tap()
+        confirmCard()
         XCTAssertTrue(app.otherElements["air.toast"].waitForExistence(timeout: 3), "a new link says nothing")
         auditShot("y-antispam-done")
         waitUntilGone(app.otherElements["air.toast"])
@@ -2734,19 +2733,18 @@ final class SwipeAndLanguageUITests: XCTestCase {
         scrollUntilHittable(delete)
         auditShot("y-bottom")
         delete.tap()
-        let deleteQuestion = app.sheets.element(boundBy: 0)
-        XCTAssertTrue(deleteQuestion.waitForExistence(timeout: 5), "Delete does not ask")
+        XCTAssertTrue(app.buttons["air.confirm.verb"].waitForExistence(timeout: 5), "Delete does not ask")
         auditShot("y-delete-ask")
-        let keep = deleteQuestion.buttons.matching(NSPredicate(format: "label IN %@", Self.cancelTitles)).element(boundBy: 0)
+        let keep = app.buttons["air.confirm.cancel"]
         XCTAssertTrue(keep.exists, "no Cancel in the delete question")
         keep.tap()
+        waitUntilGone(keep)
 
         // 6. Log out for real: the login form waits for the password instead of logging straight back in.
         app.buttons["air.you.logout"].tap()
-        let logoutQuestion = app.sheets.element(boundBy: 0)
-        XCTAssertTrue(logoutQuestion.waitForExistence(timeout: 5), "Log out does not ask")
+        XCTAssertTrue(app.buttons["air.confirm.verb"].waitForExistence(timeout: 5), "Log out does not ask")
         auditShot("y-logout-ask")
-        logoutQuestion.buttons.matching(NSPredicate(format: "NOT (label IN %@)", Self.cancelTitles)).element(boundBy: 0).tap()
+        confirmCard()
         XCTAssertTrue(app.secureTextFields.element(boundBy: 0).waitForExistence(timeout: 20), "Log out did not open the login form")
         XCTAssertFalse(app.airCommand.exists, "Log out went straight back in")
         auditShot("y-logged-out")
@@ -4590,6 +4588,13 @@ extension SwipeAndLanguageUITests {
         sheet.buttons.matching(NSPredicate(format: "NOT (label IN %@)", Self.cancelTitles)).element(boundBy: 0).tap()
     }
 
+    /// KHANDAQ (redesign v2, C10): the verb of the kit's confirmation card (Reset link, Log out, Delete the profile).
+    private func confirmCard() {
+        let verb = app.buttons["air.confirm.verb"]
+        XCTAssertTrue(verb.waitForExistence(timeout: 5), "no question before the action")
+        verb.tap()
+    }
+
     private func cancelSheet() {
         let sheet = app.sheets.element(boundBy: 0)
         XCTAssertTrue(sheet.waitForExistence(timeout: 5), "no action sheet")
@@ -4652,7 +4657,7 @@ extension SwipeAndLanguageUITests {
         XCTAssertTrue(logout.waitForExistence(timeout: 5), "You did not open")
         scrollUntilHittable(logout)
         logout.tap()
-        confirmSheet()
+        confirmCard()
         XCTAssertTrue(app.textFields["air.signin.name"].waitForExistence(timeout: 20), "Log out did not open sign-in")
         XCTAssertFalse(app.airCommand.exists, "Log out went straight back in")
     }

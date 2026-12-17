@@ -91,6 +91,12 @@ public class AirFirstLaunchPagesTest
         assertTrue(page.contains("moveButton.icon(R.drawable.kq_ic_arrow_left_right);"));
         assertTrue(page.contains("moveButton.setOnClickListener(v -> pickFile());"));
         assertTrue("the name field is the kit's", page.contains("nameField.pageLook(R.drawable.kq_ic_pencil);"));
+        // W1: the first page opens with no focus and no keyboard, its links in view; a tap on the field types.
+        final int show = first.indexOf("private void showPage(final int target, final boolean animate)");
+        final String showPage = first.substring(show, first.indexOf("\n    }\n", show));
+        assertFalse(showPage.contains("showKeyboard("));
+        assertTrue(showPage.contains("hideKeyboard();"));
+        assertTrue(first.contains("column.setFocusableInTouchMode(true);"));
     }
 
     @Test

@@ -1124,15 +1124,10 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         updateWaiting();
         final ViewGroup scroll = findViewById(R.id.air_screen_scroll);
         scroll.scrollTo(0, 0);
-        if (target == PAGE_NAME && cleanName().isEmpty())
-        {
-            showKeyboard(nameField.edit);
-        }
-        else if (target != PAGE_NAME)
-        {
-            // The password page does not raise the keyboard by itself: the choices are read first.
-            hideKeyboard();
-        }
+        // Redesign v2 (W1): no page raises the keyboard by itself. The name page opens with its whole form in view,
+        // the import, sign-in and invitation links under it (the kit's start); a tap on the field brings the keyboard.
+        // The password page's choices are read first.
+        hideKeyboard();
     }
 
     private void updateWaiting()

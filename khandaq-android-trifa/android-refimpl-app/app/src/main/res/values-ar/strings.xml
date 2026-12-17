@@ -417,7 +417,7 @@
     <string name="file_transfer_sender_offline">المرسل غير متصل. سيتم تنزيل الملف عند عودته.</string>
     <string name="file_transfer_connection_issue">مشكلة في الاتصال. يمكن إعادة محاولة النقل.</string>
     <string name="file_transfer_downloading">جاري التنزيل</string>
-    <string name="tab_contacts">جهات الاتصال</string>
+    <string name="tab_contacts">الجهات</string>
     <string name="tab_chats">المحادثات</string>
     <string name="chat_filter_groups">المجموعات</string>
     <string name="chat_filter_favorites">المفضلة</string>

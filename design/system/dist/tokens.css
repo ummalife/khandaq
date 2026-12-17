@@ -167,6 +167,10 @@
   --kq-size-switch-width: 40px;
   --kq-size-switch-height: 24px;
   --kq-size-switch-knob: 18px;
+  --kq-size-switch-android-width: 49px;
+  --kq-size-switch-android-height: 29px;
+  --kq-size-switch-android-knob: 20px;
+  --kq-size-switch-android-inset: 5px;
   --kq-size-pin-cell: 52px;
   --kq-size-id-field: 92px;
   --kq-size-compose-max: 132px;

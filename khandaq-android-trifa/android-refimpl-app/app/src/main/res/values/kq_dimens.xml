@@ -89,6 +89,10 @@
     <dimen name="kq_size_switch_width">40dp</dimen>
     <dimen name="kq_size_switch_height">24dp</dimen>
     <dimen name="kq_size_switch_knob">18dp</dimen>
+    <dimen name="kq_size_switch_android_width">49dp</dimen>
+    <dimen name="kq_size_switch_android_height">29dp</dimen>
+    <dimen name="kq_size_switch_android_knob">20dp</dimen>
+    <dimen name="kq_size_switch_android_inset">5dp</dimen>
     <dimen name="kq_size_pin_cell">52dp</dimen>
     <dimen name="kq_size_id_field">92dp</dimen>
     <dimen name="kq_size_compose_max">132dp</dimen>

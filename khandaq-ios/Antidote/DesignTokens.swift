@@ -2278,6 +2278,10 @@ enum KQSize {
     static let switchWidth: CGFloat = 40
     static let switchHeight: CGFloat = 24
     static let switchKnob: CGFloat = 18
+    static let switchAndroidWidth: CGFloat = 49
+    static let switchAndroidHeight: CGFloat = 29
+    static let switchAndroidKnob: CGFloat = 20
+    static let switchAndroidInset: CGFloat = 5
     static let pinCell: CGFloat = 52
     static let idField: CGFloat = 92
     static let composeMax: CGFloat = 132

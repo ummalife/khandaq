@@ -4170,6 +4170,10 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `switch-width` | 40 |
 | `switch-height` | 24 |
 | `switch-knob` | 18 |
+| `switch-android-width` | 49 |
+| `switch-android-height` | 29 |
+| `switch-android-knob` | 20 |
+| `switch-android-inset` | 5 |
 | `pin-cell` | 52 |
 | `id-field` | 92 |
 | `compose-max` | 132 |

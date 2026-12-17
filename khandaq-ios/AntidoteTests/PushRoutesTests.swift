@@ -559,6 +559,23 @@ final class PushRoutesTests: XCTestCase {
         XCTAssertEqual(given, ["route", "route"])
     }
 
+    func testTheSameTokenKeptAgainKeepsTheRouteIdAndGivesNothingNew() {
+        friendWakingRoutesOnline()
+        relay.answers = [200]
+        routes.started(route: .direct())
+        settle()
+        XCTAssertEqual(given, ["route"])
+
+        // A first start keeps the token after the route id was asked for it: no second route id, nothing new.
+        routes.tokenChanged()
+        settle()
+        XCTAssertEqual(relay.calls, ["new"])
+        XCTAssertEqual(given, ["route"])
+        XCTAssertEqual(routesClass.choice(for: PushRoutesTests.friend), .route)
+        XCTAssertEqual(routesClass.routeAddress(), "https://push.khandaq.org/wake?r=" + routeOne)
+        XCTAssertEqual(kept[KhandaqPushRoutes.routeAccount], routeOne)
+    }
+
     func testANewTokenAsksANewRouteIdAndGivesNothingNewMeanwhile() {
         friendWakingRoutesOnline()
         relay.answers = [200]

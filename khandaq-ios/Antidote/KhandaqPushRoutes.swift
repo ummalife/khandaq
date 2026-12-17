@@ -44,6 +44,8 @@ final class KhandaqPushRoutes {
     private var keeperGeneration: UInt = 0
     /// The route id OCTPushRoutes was last told of (queue only).
     private var givenRoute: String?
+    /// The hash of the token the keeper holds (queue only).
+    private var keeperTokenHash = ""
     /// The way of the profile's core, set at each start (queue only).
     private var relayRoute = KhandaqRelayRoute.held()
 
@@ -72,20 +74,36 @@ final class KhandaqPushRoutes {
                 return
             }
             self.relayRoute = route
-            let has = self.currentToken() != nil
-            if !kept.second && kept.token != has {
-                kept.tokenChanged(has)
+            let token = self.currentToken()
+            if !kept.second && kept.token != (token != nil) {
+                self.keeperTokenHash = KhandaqPushRoutes.tokenHash(token)
+                kept.tokenChanged(token != nil)
             }
             kept.start(self.clock())
         }
     }
 
-    /// A new token was kept (KhandaqPushManager.applyNotificationTokenAuto, on the main queue): every friend online
-    /// gets what P4 gives now, and the route id of the old token is dropped for a new one.
+    /// A token was kept (KhandaqPushManager.applyNotificationTokenAuto). Another than the keeper holds: every friend
+    /// online gets what P4 gives now, and the route id of the old token is dropped for a new one. The same one again (a
+    /// first start keeps the token the route id was just asked for) changes nothing, so no route id is left behind.
     func tokenChanged() {
-        OCTPushRoutes.tokenChanged()
         onKeeper { [weak self] kept in
-            kept.tokenChanged(self?.currentToken() != nil)
+            guard let self = self else {
+                return
+            }
+            let token = self.currentToken()
+            if kept.token && KhandaqPushRoutes.tokenHash(token) == self.keeperTokenHash {
+                return
+            }
+            self.keeperTokenHash = KhandaqPushRoutes.tokenHash(token)
+            self.givenRoute = nil
+            let generation = self.keeperGeneration
+            DispatchQueue.main.async {
+                if OCTPushRoutes.generation == generation {
+                    OCTPushRoutes.tokenChanged()
+                }
+            }
+            kept.tokenChanged(token != nil)
         }
     }
 
@@ -142,6 +160,7 @@ final class KhandaqPushRoutes {
         kept.revokeDue = kept.capability && store.read(KhandaqPushRoutes.revokeAccount) == "1"
         keeper = kept
         keeperGeneration = OCTPushRoutes.generation
+        keeperTokenHash = KhandaqPushRoutes.tokenHash(token)
         givenRoute = nil
         return kept
     }

@@ -101,7 +101,10 @@ Rules on top of the generated palette below:
   `call-self` 14. The header of the On its way tray is `tray-title` on Android and iOS (14 at 600, the
   kit's `.tray b`), and the icons of the composer are `icon-composer` 22. The reply plate over the
   composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and the words in
-  `quote-text` (14), on Android and iOS. Where the kit and a rule of this
+  `quote-text` (14), on Android and iOS. Inside a bubble the author's name over a message is the
+  role `author-name` (14 at 600, the kit's `.km-author`) and the name over a quote `quote-name` (13 at
+  500, the kit's `.km-quote b`), on Android and iOS; both stay uses of the message size, and their
+  colours are those of before. Where the kit and a rule of this
   file disagreed, the rule won by the least step: the light `accent` is the kit's teal turned 5 degrees
   of hue (`#00675a`, the separation `accent-meaning` from `live`), `live` keeps the green of its hue at
   the kit's lightness (Emerald and Sand keep their accent apart from it), and the selected fills of the

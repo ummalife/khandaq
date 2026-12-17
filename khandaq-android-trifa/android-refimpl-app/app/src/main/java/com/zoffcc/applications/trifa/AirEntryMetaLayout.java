@@ -34,7 +34,10 @@ import org.khandaq.messenger.R;
  *
  * <p>A body that is no text (a file, a voice note, a call row) has the meta beside it, level with its bottom, or under
  * it when it leaves less than the gap; it never runs under the meta. A file may name a line of its own the meta ends
- * instead ({@link #setMetaAnchor}, redesign v2): by the rule of the text, else beside or under it as before. Over a picture with nothing under it the meta
+ * instead ({@link #setMetaAnchor}, redesign v2): by the rule of the text, else beside or under it as before. Under a
+ * picture the actions of a file (Save to phone, Cancel) are its last line, and the meta ends it on their baseline when
+ * their words leave it the gap, else it takes the line under them (inbox #228). Over a picture with nothing under it
+ * the meta
  * stands on a plate of its own ({@link Place#OVER}), under a large emoji too ({@link Place#UNDER}).
  *
  * <p>The children are the body, then the meta pieces, found by id: {@code air_entry_edited}, {@code date_time},
@@ -141,6 +144,11 @@ public class AirEntryMetaLayout extends LinearLayout
     private boolean metaOnOwnLine;
     private boolean metaBesideActions;
     private boolean metaOnAnchor;
+    /** KHANDAQ (inbox #228): the meta at the end of the line of the file's actions under its picture. */
+    private boolean metaOnRowActions;
+    /** The actions of the file under its picture, its last line, as the last measure found them. */
+    @Nullable
+    private ViewGroup rowWords;
     private int metaWidth;
     private int metaAbove;
     private int metaBelow;
@@ -368,6 +376,12 @@ public class AirEntryMetaLayout extends LinearLayout
         return metaOnAnchor;
     }
 
+    /** KHANDAQ (inbox #228): whether the meta ends the line of a file's actions under its picture. */
+    boolean isMetaOnRowActions()
+    {
+        return metaOnRowActions;
+    }
+
     // ---- the rule ----
 
     /**
@@ -550,6 +564,8 @@ public class AirEntryMetaLayout extends LinearLayout
         metaOnOwnLine = false;
         metaBesideActions = false;
         metaOnAnchor = false;
+        metaOnRowActions = false;
+        rowWords = null;
         topShift = 0;
         if (!shown(body))
         {
@@ -791,8 +807,13 @@ public class AirEntryMetaLayout extends LinearLayout
         final int room = metaWidth + dp(GAP_TO_TEXT_DP);
         final int inner = Math.max(0, limit - 2 * side);
         under.measure(width(inner, false), unspecified());
-        final boolean beside = metaShown && under.getMeasuredWidth() + room <= inner;
-        metaOnOwnLine = metaShown && !beside;
+        // KHANDAQ (inbox #228): the meta ends the line of the actions (Save to phone, Cancel) when their words leave
+        // it and the gap, on their baseline, as on the last line of a text; else beside the whole row, or under it.
+        final ViewGroup words = lastWords(under);
+        metaOnRowActions = metaShown && words != null && wordsWidth(words) + room <= inner;
+        rowWords = metaOnRowActions ? words : null;
+        final boolean beside = metaShown && !metaOnRowActions && under.getMeasuredWidth() + room <= inner;
+        metaOnOwnLine = metaShown && !beside && !metaOnRowActions;
         rowMargins(side, side + (beside ? room : 0));
         body.measure(width(limit, exact), unspecified());
         contentWidth = body.getMeasuredWidth();
@@ -848,6 +869,50 @@ public class AirEntryMetaLayout extends LinearLayout
     {
         return fitsOnLastLine(line.getLayout(), line.getCompoundPaddingLeft(), line.getMeasuredWidth(), isRtl(),
                               metaWidth, gap);
+    }
+
+    /** The actions of a file when they are the last line of its row ({@code air_file_actions}); null otherwise. */
+    @Nullable
+    private static ViewGroup lastWords(final View under)
+    {
+        if (!(under instanceof ViewGroup))
+        {
+            return null;
+        }
+        final ViewGroup row = (ViewGroup) under;
+        for (int i = row.getChildCount() - 1; i >= 0; i--)
+        {
+            final View child = row.getChildAt(i);
+            if (!shown(child))
+            {
+                continue;
+            }
+            return child.getId() == R.id.air_file_actions && child instanceof ViewGroup ? (ViewGroup) child : null;
+        }
+        return null;
+    }
+
+    /** How wide the shown words of the actions are, without the room the last one keeps after itself. */
+    private static int wordsWidth(final ViewGroup words)
+    {
+        int width = words.getPaddingLeft() + words.getPaddingRight();
+        View last = null;
+        for (int i = 0; i < words.getChildCount(); i++)
+        {
+            final View word = words.getChildAt(i);
+            if (!shown(word))
+            {
+                continue;
+            }
+            width += word.getMeasuredWidth();
+            if (word.getLayoutParams() instanceof MarginLayoutParams)
+            {
+                final MarginLayoutParams margins = (MarginLayoutParams) word.getLayoutParams();
+                width += margins.leftMargin + margins.rightMargin;
+            }
+            last = word;
+        }
+        return last == null ? Integer.MAX_VALUE / 2 : width - last.getPaddingEnd();
     }
 
     /** A body that is no text never runs under the meta: beside it, level with its bottom, or under it. */
@@ -1120,8 +1185,14 @@ public class AirEntryMetaLayout extends LinearLayout
         if (metaBesideActions)
         {
             // On the line of Read more and Retry: on their baseline.
-            final int words = actionsBaseline();
+            final int words = wordsBaseline(actions);
             return actions.getTop() + (words >= 0 ? words : (actions.getHeight() + metaAbove - metaBelow) / 2);
+        }
+        if (metaOnRowActions && rowWords != null)
+        {
+            // KHANDAQ (inbox #228): at the end of the line of a file's actions, on the baseline of their words.
+            final int words = wordsBaseline(rowWords);
+            return topIn(rowWords) + (words >= 0 ? words : (rowWords.getHeight() + metaAbove - metaBelow) / 2);
         }
         if (metaOnOwnLine)
         {
@@ -1132,14 +1203,14 @@ public class AirEntryMetaLayout extends LinearLayout
         return Math.max(bodyBottom, innerTop + metaAbove + metaBelow) - metaBelow;
     }
 
-    /** The baseline of the first word of Read more and Retry in their row; -1 without one. */
-    private int actionsBaseline()
+    /** The baseline of the first word of a row of actions (Read more and Retry, a file's) from its top; -1: none. */
+    private static int wordsBaseline(final View row)
     {
-        if (!(actions instanceof ViewGroup))
+        if (!(row instanceof ViewGroup))
         {
-            return actions.getBaseline();
+            return row.getBaseline();
         }
-        final ViewGroup words = (ViewGroup) actions;
+        final ViewGroup words = (ViewGroup) row;
         for (int i = 0; i < words.getChildCount(); i++)
         {
             final View word = words.getChildAt(i);

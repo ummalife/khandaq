@@ -994,6 +994,71 @@ public class AirEntryMetaLayoutTest
         assertEquals(body.getBottom(), e.frame.getHeight());
     }
 
+    /**
+     * The state and the actions of a file under its picture, as chat_file_attachment_row holds them: the bar, the line
+     * of state, then the actions (air_file_actions), each 48 high with 16 after its words.
+     */
+    private LinearLayout fileRow(final String action)
+    {
+        final LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.addView(new View(context), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 6));
+        row.addView(words("2.8 MB of 4.7 MB", CAPTION_PX), new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final LinearLayout actions = new LinearLayout(context);
+        actions.setId(R.id.air_file_actions);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView word = words(action, BODY_PX);
+        word.setId(R.id.air_file_cancel);
+        word.setMinHeight(48);
+        word.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        word.setPaddingRelative(0, 0, 16, 0);
+        actions.addView(word, wrap());
+        row.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                           ViewGroup.LayoutParams.WRAP_CONTENT));
+        return row;
+    }
+
+    /**
+     * KHANDAQ (inbox #228): under a photo or a video the time and the mark end the line of its action (Save to phone,
+     * Cancel), on the baseline of its words, at the side under a picture; the bar and the state keep the whole width
+     * and the block keeps its height. An action that leaves no room for them puts them on the line under it.
+     */
+    @Test
+    public void under_a_picture_the_meta_ends_the_line_of_the_files_action()
+    {
+        final int side = AirEntryMetaLayout.UNDER_PICTURE_SIDE_DP;
+        for (final boolean rtl : new boolean[]{false, true})
+        {
+            final View picture = new View(context);
+            final LinearLayout body = photo(picture, WIDTH, 120, null);
+            final LinearLayout row = fileRow("Cancel");
+            body.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                             ViewGroup.LayoutParams.WRAP_CONTENT));
+            final Entry e = entry(body, rtl, false, true);
+            e.frame.setPicture(picture, WIDTH, 120);
+            e.frame.setRow(row);
+            layOut(e);
+            final View actions = row.getChildAt(2);
+            final TextView word = (TextView) ((ViewGroup) actions).getChildAt(0);
+            assertTrue(e.frame.isMetaOnRowActions());
+            assertFalse(e.frame.isMetaOnOwnLine());
+            assertEquals(body.getTop() + row.getTop() + actions.getTop() + word.getTop() + word.getBaseline(),
+                         timeBaseline(e));
+            assertEquals(rtl ? side : WIDTH - side, rtl ? e.mark.getLeft() : e.mark.getRight());
+            assertEquals("the bar keeps the width under the picture", WIDTH - 2 * side, row.getChildAt(0).getWidth());
+            assertEquals(body.getBottom() + AirEntryMetaLayout.UNDER_PICTURE_BOTTOM_DP, e.frame.getHeight());
+
+            // Words that leave no room for the meta: it takes the line under them, at the same edge.
+            word.setText(fullLine());
+            layOut(e);
+            assertFalse(e.frame.isMetaOnRowActions());
+            assertTrue(e.frame.isMetaOnOwnLine());
+            assertEquals(body.getBottom(), metaTop(e));
+            assertEquals(rtl ? side : WIDTH - side, rtl ? e.mark.getLeft() : e.mark.getRight());
+        }
+    }
+
     @Test
     public void over_a_picture_with_nothing_under_it_the_meta_stands_on_a_plate_6_from_its_end_corner()
     {

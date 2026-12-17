@@ -97,9 +97,18 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- KHANDAQ (redesign v2, W1): the kit's header: the group's live video from 400dp up (below, in the
-                 overflow) and the menu; Search is in the menu, and a tap on the name opens the dossier (no
-                 chevron). -->
+            <!-- KHANDAQ (redesign v2, W4): the kit's header: Search from 380dp at a font scale below 1.3 (else in
+                 the menu, GroupChatOverflow.searchInHeader), the group's live video at every width (it opens the call
+                 on the whole screen, AirGroupCallScreen; none in a group we left) and the menu. A tap on the name
+                 opens the dossier (no chevron). -->
+            <ImageButton
+                android:id="@+id/ml_search_icon"
+                style="@style/Widget.KQ.Air.IconButton"
+                android:layout_gravity="center_vertical"
+                android:contentDescription="@string/chat_action_search"
+                android:src="@drawable/kq_ic_search"
+                android:visibility="gone" />
+
             <ImageButton
                 android:id="@+id/ml_video_icon"
                 android:layout_width="@dimen/kq_size_target_android"
@@ -113,7 +122,7 @@
                 android:visibility="gone"
                 app:tint="@color/air_icon_button_tint" />
 
-            <!-- Search opens from the menu and fills the row while it is open. -->
+            <!-- Search opens from its icon and fills the row while it is open. -->
             <androidx.appcompat.widget.SearchView
                 android:id="@+id/group_search_view_messages"
                 android:layout_width="match_parent"

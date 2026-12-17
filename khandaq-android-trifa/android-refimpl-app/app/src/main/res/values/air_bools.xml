@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The video call as an icon in the conversation header. Below 400dp it sits in the overflow menu:
-         with search, video and call side by side, a 360dp screen left the name about five characters. -->
-    <bool name="air_chat_video_in_header">false</bool>
+    <!-- KHANDAQ (redesign v2, W4): Search as an icon of a group conversation's header, as the kit's header has it on
+         its large phone (412dp) and not on its small one (360dp), where the name keeps the room; below 380dp it is
+         an item of the menu (GroupChatOverflow.searchInHeader, which also wants the font scale below 1.3). -->
+    <bool name="air_group_search_in_header">false</bool>
 </resources>

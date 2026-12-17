@@ -102,6 +102,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.appcompat.view.ActionMode;
@@ -296,6 +297,8 @@ public class GroupMessageListActivity extends KqActivity
             new java.util.concurrent.atomic.AtomicReference<>(null);
     static volatile String ml_voice_recording_temp_path = null;
     static ImageButton ml_video_icon = null;
+    /** KHANDAQ (redesign v2, W4): Search, an icon of the header where the kit's has it (searchInHeader). */
+    private ImageButton ml_search_icon = null;
     static boolean sending_video_to_group = false;
     static String ngc_video_showing_video_from_peer_pubkey = "-1";
     static long ngc_video_frame_last_incoming_ts = -1L;
@@ -550,7 +553,7 @@ public class GroupMessageListActivity extends KqActivity
 
         messageSearchView = (SearchView) findViewById(R.id.group_search_view_messages);
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
-        // KHANDAQ: search lives in the ⋮ overflow now; it is hidden until revealed (enterGroupSearchMode).
+        // KHANDAQ: hidden until the header's Search icon opens it (enterGroupSearchMode; redesign v2, W4).
         // KHANDAQ (MSG-13): folded by default, as a chat with a person's: its X on an empty query folds it, and the
         // close listener gives the field of the message back (exitGroupSearchMode). Unfolded by default, that X did
         // nothing, and the bar of the steps held the place of the field until the group was left.
@@ -694,6 +697,11 @@ public class GroupMessageListActivity extends KqActivity
         ml_maintext = (TextView) findViewById(R.id.ml_maintext);
         ChatBubbleUiHelper.apply_chat_input_bar_theme(findViewById(R.id.emoji_bar));
         ml_video_icon = (ImageButton) findViewById(R.id.ml_video_icon);
+        ml_search_icon = (ImageButton) findViewById(R.id.ml_search_icon);
+        if (ml_search_icon != null)
+        {
+            ml_search_icon.setOnClickListener(v -> enterGroupSearchMode());
+        }
         apply_chat_header();
         ngc_video_view_container = findViewById(R.id.ngc_video_view_container);
         ngc_video_view = findViewById(R.id.ngc_video_view);
@@ -824,6 +832,7 @@ public class GroupMessageListActivity extends KqActivity
         });
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
+        applyGroupSearchIcon();
         applyGroupVideoIcon();
         ngc_video_view_container.setVisibility(View.GONE);
 
@@ -3435,15 +3444,13 @@ public class GroupMessageListActivity extends KqActivity
         }
     }
 
-    // KHANDAQ (redesign, stage 3): search and the live video are header icons; the log filters and, below 400dp,
-    // the video are in the overflow (GroupChatOverflow).
+    // KHANDAQ (redesign v2, W4): the live video is the header's icon at every width, Search where the kit's header has
+    // it (searchInHeader), else in the overflow with the log filters, Wallpaper and Mute notifications.
     @Override
     public boolean onCreateOptionsMenu(android.view.Menu menu)
     {
-        // KHANDAQ (redesign v2, W1): the kit's header: Search is in the menu (searchOut always).
         getMenuInflater().inflate(R.menu.menu_group_chat_header, menu);
-        GroupChatOverflow.prepare(menu, true, getResources().getBoolean(R.bool.air_chat_video_in_header),
-                                  !HelperGroup.is_group_we_left(group_id));
+        GroupChatOverflow.prepare(menu, !searchInHeader(), true, !HelperGroup.is_group_we_left(group_id));
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -3555,6 +3562,10 @@ public class GroupMessageListActivity extends KqActivity
         {
             infoTap.setVisibility(View.GONE);
         }
+        if (ml_search_icon != null)
+        {
+            ml_search_icon.setVisibility(View.GONE);
+        }
         if (ml_video_icon != null)
         {
             ml_video_icon.setVisibility(View.GONE);
@@ -3589,6 +3600,7 @@ public class GroupMessageListActivity extends KqActivity
         {
             infoTap.setVisibility(View.VISIBLE);
         }
+        applyGroupSearchIcon();
         applyGroupVideoIcon();
     }
 
@@ -3675,12 +3687,41 @@ public class GroupMessageListActivity extends KqActivity
      * KHANDAQ (redesign, stage 3): the live video is a header icon from 400dp up (values-w400dp), below that
      * it is in the overflow, as the video call of a conversation with one person.
      */
+    /** KHANDAQ (redesign v2, W4): whether Search stands in the header here, as the kit's (GroupChatOverflow). */
+    private boolean searchInHeader()
+    {
+        return GroupChatOverflow.searchInHeader(getResources().getBoolean(R.bool.air_group_search_in_header),
+                                                getResources().getConfiguration().fontScale);
+    }
+
+    private void applyGroupSearchIcon()
+    {
+        if (ml_search_icon != null)
+        {
+            ml_search_icon.setVisibility(searchInHeader() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): a turn of the phone keeps this screen (configChanges) and may change its width: Search
+     * takes the header or the menu again, unless the search is open and holds the row.
+     */
+    @Override
+    public void onConfigurationChanged(@NonNull final android.content.res.Configuration newConfig)
+    {
+        super.onConfigurationChanged(newConfig);
+        if ((messageSearchView == null) || (messageSearchView.getVisibility() != View.VISIBLE))
+        {
+            applyGroupSearchIcon();
+        }
+        invalidateOptionsMenu();
+    }
+
     private void applyGroupVideoIcon()
     {
         if (ml_video_icon != null)
         {
-            ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader(
-                    getResources().getBoolean(R.bool.air_chat_video_in_header), HelperGroup.is_group_we_left(group_id))
+            ml_video_icon.setVisibility(GroupChatOverflow.videoInHeader(HelperGroup.is_group_we_left(group_id))
                                         ? View.VISIBLE : View.GONE);
         }
     }

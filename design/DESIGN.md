@@ -1809,9 +1809,12 @@ particular to Android, is listed here.
   收藏夹) in every string that names it. Its title is always the string of the app's language, whatever
   name an older build stored for it.
 - **The conversation header** gave the name its room first (3b, `AirHeaderFit`) until the redesign v2;
-  since W1 (17.12.2026) Android's is the kit's: the call and the menu (a group: its live video from 400 dp
-  and the menu), Search and a person's video call always in the menu, no chevron (a tap on the name opens
-  the dossier), so nothing steps aside for a long name any more.
+  since W1 (17.12.2026) Android's is the kit's: a person's has the call and the menu, its Search and video
+  call always in the menu; a group's (W4) has the live video (the call on the whole screen; none in a group
+  we left) and the menu at every width, and Search from 380 dp at a font scale below 1.3 as the kit's large
+  phone (412) has it and its small one (360) has not, else in the menu; no chevron (a tap on the name opens the dossier), so
+  nothing steps aside for a long name any more. Under a group's name "N members, M online" where the count
+  of members is known (a private group); a public group says who is online (#105).
 - **Theme** in Settings is a segment whose parts keep one line each, sized to their words; when the
   three do not fit (a large font, a long translation) the same choice is three radio rows (3b).
 - **New contact** sets its hint in the body face; only the typed ID is in mono (3b). **You:** the name

@@ -377,7 +377,7 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f7.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_f8.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-ru/strings_s5_links.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-w400dp/air_bools.xml
+  khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-w380dp/air_bools.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_band.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/values-zh-rCN/strings_air_calls.xml

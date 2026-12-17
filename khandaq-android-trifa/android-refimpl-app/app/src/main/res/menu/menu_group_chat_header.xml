@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ group chat header overflow (redesign, stage 3): the live video is a header icon; the overflow
-     keeps the log filters, and the video below 400dp where the header has no room. KHANDAQ (redesign v2, W1):
-     Search is always here, as the kit's header has only the video and the menu. ChatMuteMenu adds
+<!-- KHANDAQ group chat header overflow (redesign, stage 3): the overflow keeps the log filters. KHANDAQ (redesign
+     v2, W4): the live video is the header's icon at every width, as the kit's header, and Search from 380dp at a
+     font scale below 1.3; below that Search is here (GroupChatOverflow). ChatMuteMenu adds
      Mute notifications. KHANDAQ (task 19A, APP-09): no Members and no Add: the group dossier has both
      (GroupChatOverflow presses every item in its test). KHANDAQ (task 16, stage 3, part 2): Wallpaper after the
      filters, before Mute notifications. -->

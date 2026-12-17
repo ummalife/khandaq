@@ -223,7 +223,9 @@ private extension ProfileMainController {
         statusCard.addTarget(self, action: #selector(editStatus), for: .touchUpInside)
         statusCard.glyph.addTarget(self, action: #selector(editStatus), for: .touchUpInside)
         identity.axis = .vertical
-        identity.spacing = KQSpace.x24
+        // Redesign v2 (C10 `profile`): the blocks of the page stand the kit's gap apart (spacing.between), so the iOS
+        // type sizes still leave items 1 to 5 in the first screen of a 390 x 844 phone.
+        identity.spacing = KQSpacing.between
         identity.addArrangedSubview(who)
         identity.addArrangedSubview(statusCard)
         // KHANDAQ (task 19C, CNT-11): your status for your contacts, one row on its plate under the status card.
@@ -242,7 +244,6 @@ private extension ProfileMainController {
             $0.edges.equalToSuperview()
         }
         identity.addArrangedSubview(ownStatusPlate)
-        identity.setCustomSpacing(KQSpace.x8, after: statusCard)
 
         // 3. The four actions of your link.
         shareTile.accessibilityIdentifier = "air.you.share"
@@ -258,7 +259,7 @@ private extension ProfileMainController {
         qrCard.addTarget(self, action: #selector(showQrFullScreen), for: .touchUpInside)
 
         head.axis = .vertical
-        head.spacing = KQSpace.x24
+        head.spacing = KQSpacing.between
         column.addArrangedSubview(head)
 
         // 5. Details: the ID in its parts, closed; then the protection of the profile.

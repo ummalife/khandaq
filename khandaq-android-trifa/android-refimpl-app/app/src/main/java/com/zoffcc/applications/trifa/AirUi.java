@@ -625,7 +625,7 @@ final class AirUi
         }
         append(text, reachText(context, entry.reach));
         append(text, deliveryWord(context, entry.lastDelivery));
-        append(text, entry.preview);
+        append(text, AirRowPreview.spoken(context, entry));
         if (entry.transitCount > 0)
         {
             append(text, context.getString(R.string.air_transit_format, entry.transitCount));

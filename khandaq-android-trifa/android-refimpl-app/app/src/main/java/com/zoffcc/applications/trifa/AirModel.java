@@ -417,6 +417,18 @@ final class AirModel
         HINT
     }
 
+    /**
+     * KHANDAQ (redesign v2, C02): what a preview names when it names a photo, a video or a voice note by its kind
+     * (docs/PARITY.md MSG-26); the row draws the kind's glyph before the words, as the kit's list does.
+     */
+    enum PreviewMedia
+    {
+        NONE,
+        PHOTO,
+        VIDEO,
+        VOICE
+    }
+
     /** One row of the list: a conversation, or a contact who has no conversation yet. */
     static final class Entry
     {
@@ -427,6 +439,13 @@ final class AirModel
         final Reach reach;
         final String preview;
         final PreviewStyle previewStyle;
+        /**
+         * KHANDAQ (redesign v2, C02): who wrote the message a group's row shows, "" for our own and for any other row;
+         * {@link #preview} is then the message alone, and the row draws the name strong before it.
+         */
+        final String previewAuthor;
+        /** KHANDAQ (redesign v2, C02): the kind {@link #preview} names, drawn as its glyph. */
+        final PreviewMedia previewMedia;
         /** Null when the last message is not ours. */
         final Delivery lastDelivery;
         final String timeText;
@@ -480,12 +499,14 @@ final class AirModel
               final long activity, final int transitCount, final int unreadCount, final boolean isFavorite,
               final String photoKey, final int tone, final boolean pinned)
         {
-            this(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity, transitCount,
-                 unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0, "", 0);
+            this(id, kind, title, reach, preview, "", PreviewMedia.NONE, previewStyle, lastDelivery, timeText,
+                 activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0,
+                 "", 0);
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
-                      final String preview, final PreviewStyle previewStyle, final Delivery lastDelivery,
+                      final String preview, final String previewAuthor, final PreviewMedia previewMedia,
+                      final PreviewStyle previewStyle, final Delivery lastDelivery,
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
                       final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
                       final int reactionCount, final String reactionEmoji, final int mentionCount)
@@ -495,6 +516,8 @@ final class AirModel
             this.title = title == null ? "" : title;
             this.reach = reach;
             this.preview = preview == null ? "" : preview;
+            this.previewAuthor = previewAuthor == null ? "" : previewAuthor;
+            this.previewMedia = previewMedia == null ? PreviewMedia.NONE : previewMedia;
             this.previewStyle = previewStyle;
             this.lastDelivery = lastDelivery;
             this.timeText = timeText == null ? "" : timeText;
@@ -521,9 +544,26 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, rank, reactionCount, reactionEmoji,
-                             mentionCount);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, rank,
+                             reactionCount, reactionEmoji, mentionCount);
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C02): the same row with the parts of its preview drawn apart: {@code author}, who wrote
+         * the group's message {@link #preview} holds alone ("" for none), and the kind of media it names.
+         */
+        Entry withPreview(final String author, final PreviewMedia media)
+        {
+            final String shownAuthor = author == null ? "" : author;
+            final PreviewMedia shownMedia = media == null ? PreviewMedia.NONE : media;
+            if (shownAuthor.equals(previewAuthor) && shownMedia == previewMedia)
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount);
         }
 
         /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
@@ -536,9 +576,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactions, emoji,
-                             mentions);
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactions, emoji, mentions);
         }
 
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
@@ -615,9 +655,9 @@ final class AirModel
             {
                 return this;
             }
-            return new Entry(id, kind, title, shown, preview, previewStyle, lastDelivery, timeText, activity,
-                             transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
-                             reactionEmoji, mentionCount);
+            return new Entry(id, kind, title, shown, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount);
         }
 
         @Override
@@ -636,6 +676,7 @@ final class AirModel
                    && unreadCount == that.unreadCount && isFavorite == that.isFavorite && tone == that.tone
                    && pinRank == that.pinRank && id.equals(that.id) && kind == that.kind && title.equals(that.title)
                    && reach.equals(that.reach) && preview.equals(that.preview)
+                   && previewAuthor.equals(that.previewAuthor) && previewMedia == that.previewMedia
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
                    && reactionCount == that.reactionCount && mentionCount == that.mentionCount
@@ -645,9 +686,9 @@ final class AirModel
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, kind, title, reach, preview, previewStyle, lastDelivery, timeText, activity,
-                                transitCount, unreadCount, isFavorite, photoKey, tone, pinRank, reactionCount,
-                                reactionEmoji, mentionCount);
+            return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle,
+                                lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey,
+                                tone, pinRank, reactionCount, reactionEmoji, mentionCount);
         }
 
         @Override

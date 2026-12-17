@@ -831,6 +831,7 @@ final class AirRepository
 
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
+        AirModel.PreviewMedia media = AirModel.PreviewMedia.NONE;
         if (isTyping(publicKey))
         {
             preview = context.getString(R.string.chat_presence_typing);
@@ -845,9 +846,12 @@ final class AirRepository
         {
             // KHANDAQ (owner task 4): an album says its caption, or "Album: 5 photos".
             final String album = MediaAlbumUi.listPreview(context, last);
-            preview = (album != null) ? ChatListUiHelper.air_message_body(context, album, null)
-                                      : ChatListUiHelper.air_message_body(context, HelperCall.shownText(context, last),
-                                                                          last.filename_fullpath);
+            final ChatListUiHelper.Preview shown =
+                    (album != null) ? ChatListUiHelper.air_message_preview(context, album, null)
+                                    : ChatListUiHelper.air_message_preview(context, HelperCall.shownText(context, last),
+                                                                           last.filename_fullpath);
+            preview = shown.text;
+            media = shown.media;
         }
         else
         {
@@ -874,7 +878,7 @@ final class AirRepository
                                   activity, reach.messagesInTransit(transitCount),
                                   ChatListUiHelper.cached_friend_unread_count(publicKey),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.friendKey(publicKey)),
-                                  photoKey, AirModel.Tone.index(publicKey));
+                                  photoKey, AirModel.Tone.index(publicKey)).withPreview("", media);
     }
 
     private static AirModel.Reach friendReach(final FriendList friend, final String publicKey, final long nowSeconds,
@@ -1458,6 +1462,7 @@ final class AirRepository
         final String draft = ChatDraftHelper.load_group_draft(groupId);
         String preview = "";
         AirModel.PreviewStyle style = AirModel.PreviewStyle.MESSAGE;
+        ChatListUiHelper.Preview parts = ChatListUiHelper.Preview.EMPTY;
         if (!TextUtils.isEmpty(draft))
         {
             preview = ChatDraftHelper.format_draft_preview(context, draft);
@@ -1465,7 +1470,9 @@ final class AirRepository
         }
         else if (last != null)
         {
-            preview = ChatListUiHelper.air_group_preview(context, last);
+            // KHANDAQ (redesign v2, C02): the sender apart from the words, drawn strong before them.
+            parts = ChatListUiHelper.air_group_preview_parts(context, last);
+            preview = parts.text;
         }
 
         return new AirModel.Entry(GROUP_PREFIX + groupId, AirModel.EntryKind.GROUP, title, AirModel.Reach.group(online),
@@ -1474,7 +1481,8 @@ final class AirRepository
                                   activity, transitCount, ChatListUiHelper.cached_group_unread_count(groupId),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.groupKey(groupId)),
                                   null, AirModel.Tone.index(groupId),
-                                  KhandaqCommunity.pinned(groupId, group.group_we_left));
+                                  KhandaqCommunity.pinned(groupId, group.group_we_left))
+                .withPreview(parts.author, parts.media);
     }
 
     private static AirModel.Entry conferenceEntry(final Context context, final ConferenceDB conference)
@@ -1494,13 +1502,13 @@ final class AirRepository
         final long activity = last == null ? 0L : ChatListUiHelper.normalize_message_timestamp_ms(
                 Math.max(last.rcvd_timestamp, last.sent_timestamp));
         String preview = "";
+        String author = "";
         if (last != null)
         {
-            final String body = ChatListUiHelper.air_message_body(context, last.text, null);
-            // KHANDAQ (docs/NAMES.md §5, §6.2): the sender cleaned and isolated.
+            preview = ChatListUiHelper.air_message_body(context, last.text, null);
+            // KHANDAQ (docs/NAMES.md §5, §6.2): the sender cleaned, isolated where the row draws it (AirRowPreview).
             final String sender = "-1".equals(last.tox_peername) ? "" : NameRules.sanitizeIncomingName(last.tox_peername);
-            preview = last.direction == 1 || sender.isEmpty()
-                      ? body : context.getString(R.string.chat_list_preview_sender, NameRules.isolate(sender), body);
+            author = last.direction == 1 ? "" : sender;
         }
 
         final int online = conference.conference_active ? (int) Math.max(0L, conference.peer_count - 1L) : 0;
@@ -1509,7 +1517,8 @@ final class AirRepository
                                   activity > 0L ? ChatListUiHelper.format_chat_list_time(context, activity) : "",
                                   activity, 0, ChatListUiHelper.cached_conference_unread_count(conferenceId),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.conferenceKey(conferenceId)),
-                                  null, AirModel.Tone.index(conferenceId));
+                                  null, AirModel.Tone.index(conferenceId))
+                .withPreview(author, AirModel.PreviewMedia.NONE);
     }
 
     private static ConferenceMessage lastConferenceMessage(final String conferenceId)
@@ -1538,11 +1547,15 @@ final class AirRepository
         final long activity = last == null ? 0L : effectiveTimeMs(last);
         final String preview;
         final AirModel.PreviewStyle style;
+        AirModel.PreviewMedia media = AirModel.PreviewMedia.NONE;
         if (last != null)
         {
             final String album = MediaAlbumUi.listPreview(context, last);
-            preview = (album != null) ? ChatListUiHelper.air_message_body(context, album, null)
-                                      : ChatListUiHelper.air_message_body(context, last.text, last.filename_fullpath);
+            final ChatListUiHelper.Preview shown =
+                    (album != null) ? ChatListUiHelper.air_message_preview(context, album, null)
+                                    : ChatListUiHelper.air_message_preview(context, last.text, last.filename_fullpath);
+            preview = shown.text;
+            media = shown.media;
             style = AirModel.PreviewStyle.MESSAGE;
         }
         else
@@ -1553,7 +1566,8 @@ final class AirRepository
         return new AirModel.Entry(SAVED_ID, AirModel.EntryKind.SAVED, context.getString(R.string.favorites_chat_title),
                                   AirModel.Reach.LOCAL, preview, style, null,
                                   activity > 0L ? ChatListUiHelper.format_chat_list_time(context, shownMs(last)) : "",
-                                  activity, 0, FavoritesChatHelper.unreadCount(), false, null, 0);
+                                  activity, 0, FavoritesChatHelper.unreadCount(), false, null, 0)
+                .withPreview("", media);
     }
 
     // ---- message search (worker thread) ----

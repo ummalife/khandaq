@@ -714,7 +714,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             }
             setMarginStart(preview, hasDelivery ? context.getResources().getDimensionPixelSize(R.dimen.kq_space_4) : 0);
 
-            preview.setText(peopleWords(context, next.preview, KqType.REGULAR));
+            // KHANDAQ (redesign v2, C02): a group's sender strong before a middle dot, a media's glyph before its word.
+            preview.setText(AirRowPreview.line(context, next));
             preview.setVisibility(next.preview.isEmpty() ? View.GONE : View.VISIBLE);
             preview.setTextColor(AirUi.color(context, next.previewStyle == AirModel.PreviewStyle.HINT ? R.color.kq_ink_3
                                                       : fresh ? R.color.kq_ink : R.color.kq_ink_2));

@@ -91,7 +91,7 @@
             android:layout_marginBottom="@dimen/kq_space_6"
             android:maxLines="1"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="#CCFFFFFF"
+            android:textColor="?attr/kqMediaInk2"
             android:visibility="gone" />
 
         <androidx.recyclerview.widget.RecyclerView
@@ -140,7 +140,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="#CCFFFFFF" />
+                android:textColor="?attr/kqMediaInk2" />
         </LinearLayout>
 
         <LinearLayout

@@ -41,7 +41,7 @@
         android:layout_marginStart="6dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#CCFFFFFF"
+        android:textColor="?attr/kqMediaInk2"
         android:textSize="12sp"
         tools:text="3,30 МБ" />
 

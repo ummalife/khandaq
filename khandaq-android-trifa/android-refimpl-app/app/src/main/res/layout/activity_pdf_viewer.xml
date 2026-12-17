@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="#CCFFFFFF" />
+                android:textColor="?attr/kqMediaInk2" />
         </LinearLayout>
 
         <ImageButton

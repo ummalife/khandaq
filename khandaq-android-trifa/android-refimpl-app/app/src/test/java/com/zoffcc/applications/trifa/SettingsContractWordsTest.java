@@ -128,7 +128,8 @@ public class SettingsContractWordsTest
         final int erase = create.indexOf("AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, eraseRow));");
         assertTrue("1 to 6, then 7 and 8, then the second space, Erase everything last: " + first + " " + keys + " "
                    + space + " " + erase, first > 0 && keys > first && space > keys && erase > space);
-        assertTrue(create.contains(".danger().detail(getString(R.string.air_lock_erase_everything_detail));"));
+        assertTrue(create.contains(".danger().icon(R.drawable.kq_ic_trash_2) "
+                                   + ".detail(getString(R.string.air_lock_erase_everything_detail));"));
         final String shown = body(lock, "private void showTimeoutRow()");
         assertTrue(shown.contains("recentsNote.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);"));
         assertTrue(shown.contains("keyGroup.setVisibility(formatShown(format) ? View.VISIBLE : View.GONE);"));

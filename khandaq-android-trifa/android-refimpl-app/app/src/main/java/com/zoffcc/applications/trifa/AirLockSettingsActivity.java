@@ -69,6 +69,9 @@ public class AirLockSettingsActivity extends AirScreenActivity
     /** The group of New recovery key and Erase after 10 wrong tries (13.2, rows 7 and 8): shown while either is. */
     @Nullable
     private View keyGroup;
+    /** Lock now, the main action of the screen while a lock is on (redesign v2, C11). */
+    @Nullable
+    private View lockNowGroup;
     /** Create a second space, where a refused profile file is said (E21: at its place). */
     @Nullable
     private View spaceRowView;
@@ -163,19 +166,23 @@ public class AirLockSettingsActivity extends AirScreenActivity
         });
 
         // ---- lock timeout ----
-        timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true);
+        // KHANDAQ (redesign v2, C11): the rows that open something carry a glyph, as the kit's Set PIN does (grid-3x3);
+        // the switches carry none.
+        timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true).icon(R.drawable.kq_ic_timer);
         timeoutRow.setOnClickListener(v -> showTimeoutPicker());
         updateTimeoutValueLabel();
-        formatRow = new AirSettingRow(this, getString(R.string.air_lock_format_row), true);
+        formatRow = new AirSettingRow(this, getString(R.string.air_lock_format_row), true)
+                .icon(R.drawable.kq_ic_keyboard);
         formatRow.setOnClickListener(v -> showFormatPicker());
-        changeRow = new AirSettingRow(this, getString(R.string.air_lock_change_pin), true);
+        changeRow = new AirSettingRow(this, getString(R.string.air_lock_change_pin), true)
+                .icon(R.drawable.kq_ic_grid_3x3);
         changeRow.setOnClickListener(v -> {
             final Intent change = new Intent(AirLockSettingsActivity.this, PinActivity.class);
             change.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_CHANGE);
             startActivityForResult(change, REQ_CHANGE_PIN);
         });
         recoveryRow = new AirSettingRow(this, getString(R.string.air_lock_new_recovery), true)
-                .detail(getString(R.string.air_lock_new_recovery_detail));
+                .icon(R.drawable.kq_ic_key).detail(getString(R.string.air_lock_new_recovery_detail));
         recoveryRow.setOnClickListener(v -> {
             final Intent renew = new Intent(AirLockSettingsActivity.this, PinActivity.class);
             renew.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_RECOVERY);
@@ -199,12 +206,18 @@ public class AirLockSettingsActivity extends AirScreenActivity
         AirScreenKit.addSection(column, null, null,
                                 AirScreenKit.plateOf(this, lockRow, timeoutRow, formatRow, changeRow, biometricRow(),
                                                      levelRow()), recentsNote);
+        // KHANDAQ (redesign v2, C11): Lock now, the kit's main button, under the group while a lock is on: the lock
+        // by hand of the header of Chats (AppLockHelper.lockNow), not a row of the contract's table.
+        final AirGlyphButton lockNow = AirScreenKit.accentButton(this, getString(R.string.air_lock_now),
+                                                                 R.drawable.kq_ic_lock);
+        lockNow.setOnClickListener(v -> AppLockHelper.lockNow(AirLockSettingsActivity.this));
+        lockNowGroup = AirScreenKit.addSection(column, null, null, lockNow);
         keyGroup = AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, recoveryRow, eraseTenRow));
         if (Spaces.spacesOn && AppLockHelper.vaultOn && AppLockHelper.lockSession(this).vault() != null)
         {
             // Create a second space (13.3): the same entry and the same warning whether one exists or not.
             final AirSettingRow spaceRow = new AirSettingRow(this, getString(R.string.air_space_create_row), true)
-                    .detail(getString(R.string.air_space_create_detail));
+                    .icon(R.drawable.kq_ic_user_round_plus).detail(getString(R.string.air_space_create_detail));
             // A new ID, or a profile file of another account (3.1).
             spaceRow.setOnClickListener(v -> {
                 final AirSheet sheet = AirSheet.create(this, getString(R.string.air_space_create_question),
@@ -229,7 +242,8 @@ public class AirLockSettingsActivity extends AirScreenActivity
             // Erase everything (13.3): with or without a lock, after the question held for 3 seconds; last, as every
             // destructive row of Settings is (13.2). Its line is the contract's; the question keeps its own words.
             final AirSettingRow eraseRow = new AirSettingRow(this, getString(R.string.air_lock_erase_everything), true)
-                    .danger().detail(getString(R.string.air_lock_erase_everything_detail));
+                    .danger().icon(R.drawable.kq_ic_trash_2)
+                    .detail(getString(R.string.air_lock_erase_everything_detail));
             eraseRow.setOnClickListener(v -> LockEraseQuestion.ask(this, () -> {
                 if (!AppLockHelper.eraseEverything(this))
                 {
@@ -428,6 +442,11 @@ public class AirLockSettingsActivity extends AirScreenActivity
         {
             recentsNote.setVisibility(lockSwitch.isChecked() ? View.VISIBLE : View.GONE);
         }
+        if (lockNowGroup != null && lockSwitch != null)
+        {
+            // Where Lock now would lock: a lock that is on, with its PIN (AppLockHelper.lockNow).
+            lockNowGroup.setVisibility(lockSwitch.isChecked() && AppLockHelper.hasPin(this) ? View.VISIBLE : View.GONE);
+        }
         if (changeRow != null && lockSwitch != null)
         {
             // Changing the PIN comes with the lock vault (AppLockHelper.LOCK_VAULT, off until A11).
@@ -475,20 +494,21 @@ public class AirLockSettingsActivity extends AirScreenActivity
      */
     private void buildSecondSpace()
     {
-        timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true);
+        timeoutRow = new AirSettingRow(this, getString(R.string.pd_timeout_title), true).icon(R.drawable.kq_ic_timer);
         timeoutRow.setOnClickListener(v -> showTimeoutPicker());
         updateTimeoutValueLabel();
         final int format = AppLockHelper.lockSession(this).format();
         changeRow = new AirSettingRow(this, getString(format == LockVault.FORMAT_PASSWORD
                                                       ? R.string.air_lock_change_password
-                                                      : R.string.air_lock_change_pin), true);
+                                                      : R.string.air_lock_change_pin), true)
+                .icon(R.drawable.kq_ic_grid_3x3);
         changeRow.setOnClickListener(v -> {
             final Intent change = new Intent(AirLockSettingsActivity.this, PinActivity.class);
             change.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_CHANGE);
             startActivityForResult(change, REQ_CHANGE_PIN);
         });
         recoveryRow = new AirSettingRow(this, getString(R.string.air_lock_new_recovery), true)
-                .detail(getString(R.string.air_lock_new_recovery_detail));
+                .icon(R.drawable.kq_ic_key).detail(getString(R.string.air_lock_new_recovery_detail));
         recoveryRow.setOnClickListener(v -> {
             final Intent renew = new Intent(AirLockSettingsActivity.this, PinActivity.class);
             renew.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_RECOVERY);
@@ -526,7 +546,7 @@ public class AirLockSettingsActivity extends AirScreenActivity
                                 recentsNote());
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, recoveryRow));
         final AirSettingRow deleteRow = new AirSettingRow(this, getString(R.string.air_space_delete_row), true)
-                .danger().detail(getString(R.string.air_space_delete_detail));
+                .danger().icon(R.drawable.kq_ic_trash_2).detail(getString(R.string.air_space_delete_detail));
         deleteRow.setOnClickListener(v -> AirQuestion.ask(this, getString(R.string.air_space_delete_question),
                                                           getString(R.string.air_space_delete_warning),
                                                           getString(R.string.air_space_delete_verb), true, () -> {

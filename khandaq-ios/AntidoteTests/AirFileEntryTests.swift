@@ -838,19 +838,21 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         }
     }
 
-    /// A voice note leaves its time the room beside it down to its narrowest wave, with the room of the speed kept; a
-    /// bubble with less has the time under the note. It is never wider than a photo.
-    func testAVoiceNoteLeavesItsTimeRoomBesideIt() {
+    /// KHANDAQ (redesign v2, C05 voice): a voice note in two lines, as the kit draws it: the round Play and the wave,
+    /// then its length with the room of the speed under the start of the wave, the last line, so the bubble's time
+    /// stands at its end where it fits. It is never wider than a photo, takes a narrow bubble's width, and keeps its
+    /// size while it plays.
+    func testAVoiceNoteLeavesItsTimeRoomOnItsSecondLine() {
         let note = ChatVoiceMessageView()
         note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
         let meta = CGSize(width: 60, height: 18)
         let roomy = note.bodySize(width: 288, meta: meta)
-        XCTAssertEqual(roomy.size.width, 220, accuracy: 0.5)
-        XCTAssertEqual(roomy.lastLine, roomy.size.width)
-        XCTAssertEqual(roomy.size.height, KQSize.control)
-        XCTAssertEqual(note.bodySize(width: 150, meta: meta).size.width, 150, "beside its time nothing of the wave would be left")
+        XCTAssertEqual(roomy.size.width, 240)
+        XCTAssertGreaterThan(roomy.size.height, AirPlayGlyph.side, "the length stands under the line of Play")
+        XCTAssertLessThan(roomy.lastLine, roomy.size.width - meta.width, "the time has no room at the end of the length's line")
+        XCTAssertGreaterThan(roomy.lastLine, AirPlayGlyph.side + KQSpace.x10, "the length's line is empty")
+        XCTAssertEqual(note.bodySize(width: 150, meta: meta).size.width, 150)
         XCTAssertEqual(note.bodySize(width: 496, meta: meta).size.width, 240)
-        XCTAssertEqual(note.bodySize(width: 288, meta: .zero).size.width, 240)
         note.showSpeed(1.5)
         XCTAssertEqual(note.bodySize(width: 288, meta: meta), roomy, "a note that plays keeps its bubble")
     }

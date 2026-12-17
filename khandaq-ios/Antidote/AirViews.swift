@@ -1232,7 +1232,7 @@ final class AirPlayButton: UIControl {
         isOpaque = false
         contentMode = .redraw
         snp.makeConstraints {
-            $0.size.equalTo(KQSize.targetIos)
+            $0.size.equalTo(AirPlayGlyph.side)
         }
     }
 
@@ -1269,7 +1269,7 @@ final class AirPlayButton: UIControl {
 
     override func draw(_ rect: CGRect) {
         let disc = AirPlayGlyph.disc(in: bounds, isRightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft)
-        AirPlayGlyph.discColor(on: fill, pressed: isEnabled && isHighlighted).setFill()
+        AirPlayGlyph.discColor(on: fill, pressed: isEnabled && isHighlighted, enabled: isEnabled).setFill()
         UIBezierPath(ovalIn: disc).fill()
 
         let mark = AirPlayGlyph.markColor(on: fill, enabled: isEnabled)
@@ -1298,10 +1298,13 @@ final class AirPlayButton: UIControl {
 /// The geometry and colours of AirPlayButton apart from drawing, so they can be tested: the numbers of
 /// AirPlayButton on the desktop (airwidgets.cpp), drawn for the 36 point disc and scaled with it.
 enum AirPlayGlyph {
-    /// Where the disc stands in the button: 36 points or as large as the button allows, halfway up, at
+    /// KHANDAQ (redesign v2, C05 voice): the disc of Play of a voice note, the kit's voice-play (48).
+    static let side: CGFloat = KQSize.voicePlay
+
+    /// Where the disc stands in the button: 48 points or as large as the button allows, halfway up, at
     /// the leading edge (the right one in a right-to-left layout).
     static func disc(in bounds: CGRect, isRightToLeft: Bool) -> CGRect {
-        let side = min(KQSize.control, bounds.width, bounds.height)
+        let side = min(AirPlayGlyph.side, bounds.width, bounds.height)
         let x = isRightToLeft ? bounds.maxX - side : bounds.minX
         return CGRect(x: x, y: bounds.midY - side / 2, width: side, height: side)
     }
@@ -1335,14 +1338,18 @@ enum AirPlayGlyph {
                 CGRect(x: disc.midX + gap / 2, y: top, width: width, height: height)]
     }
 
-    /// The disc: the plate of the bubble, its selected ground under the finger.
-    static func discColor(on fill: AirBubbleFill, pressed: Bool) -> UIColor {
-        return pressed ? fill.selectedGround : fill.plate
+    /// KHANDAQ (redesign v2, C05 voice): the disc filled in the action colour, at 72 % under the finger (the kit's
+    /// press); a note that cannot play keeps the plate of its bubble.
+    static func discColor(on fill: AirBubbleFill, pressed: Bool, enabled: Bool = true) -> UIColor {
+        guard enabled else {
+            return fill.plate
+        }
+        return pressed ? KQColor.accent.withAlphaComponent(AirButton.pressedAlpha) : KQColor.accent
     }
 
-    /// The triangle or the bars: the ink of the bubble, its meta for a note that cannot play.
+    /// The triangle or the bars: the action's label colour on the disc, the bubble's meta for a note that cannot play.
     static func markColor(on fill: AirBubbleFill, enabled: Bool) -> UIColor {
-        return enabled ? fill.ink : fill.meta
+        return enabled ? KQColor.onAccent : fill.meta
     }
 }
 

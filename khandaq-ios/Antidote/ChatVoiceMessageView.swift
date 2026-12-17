@@ -323,20 +323,22 @@ final class ChatVoiceMessageView: UIView {
         onSeek(share)
     }
 
+    /// KHANDAQ (redesign v2, C05 voice): two lines, as the kit draws a voice note. The round Play and the wave beside
+    /// it; under the start of the wave the length (the time played while it plays) and the speed; the time of the
+    /// message stays the bubble's, at the end of that line where it has the room.
     private func installConstraints() {
         playButton.snp.makeConstraints {
-            $0.leading.centerY.equalToSuperview()
+            $0.leading.top.equalToSuperview()
         }
         waveformView.snp.makeConstraints {
-            // The target reaches past the disc; the wave keeps its distance from the disc itself.
-            $0.leading.equalTo(playButton.snp.trailing).offset(KQSpace.x10 - (KQSize.targetIos - KQSize.control))
-            $0.trailing.equalTo(trailingStack.snp.leading).offset(-KQSpace.x10)
+            $0.leading.equalTo(playButton.snp.trailing).offset(KQSpace.x10)
+            $0.trailing.equalToSuperview()
             $0.centerY.equalTo(playButton)
             $0.height.equalTo(KQSize.controlSmall)
         }
         trailingStack.snp.makeConstraints {
-            $0.trailing.equalToSuperview()
-            $0.centerY.equalTo(playButton)
+            $0.leading.equalTo(waveformView)
+            $0.top.equalTo(playButton.snp.bottom).offset(KQSpace.x2)
         }
     }
 }
@@ -345,22 +347,20 @@ final class ChatVoiceMessageView: UIView {
 extension ChatVoiceMessageView: AirBubbleBody {
     /// A note is as wide as a photo at most, so a wave is no longer than the thumb goes.
     private static let widest: CGFloat = 240
-    /// The wave of the narrowest note, with its speed beside its length, and the room of the speed.
-    private static let narrowestWave: CGFloat = 64
+    /// The room of the speed beside the length, kept whether it shows or not, as a note that plays keeps its bubble.
     private static let speedRoom: CGFloat = KQSize.targetIos
 
-    /// The note takes the room beside its meta down to its narrowest, with the room of the speed kept whether it shows or
-    /// not, as a note that plays keeps its bubble; with less it stands over the meta.
+    /// KHANDAQ (redesign v2, C05 voice): the note takes its widest where the bubble has it, in two lines: Play and the
+    /// wave, then the length and the room of the speed under the start of the wave. That second line is the last one,
+    /// so the bubble's time stands at its end where it fits, under it where it does not.
     func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {
         let length = durationLabel.sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
-        let beforeWave = KQSize.control + KQSpace.x10
-        let narrowest = beforeWave + ChatVoiceMessageView.narrowestWave + KQSpace.x10
-            + ceil(length.width) + trailingStack.spacing + ChatVoiceMessageView.speedRoom
-        let beside = width - AirBubbleMetrics.metaGap - ceil(meta.width)
-        let room = meta.width > 0 && beside >= narrowest ? beside : width
-        let taken = min(room, ChatVoiceMessageView.widest)
-        let height = max(KQSize.control, max(ceil(length.height), ceil(speedButton.intrinsicContentSize.height)))
-        return AirBubbleBodySize(size: CGSize(width: taken, height: height), lastLine: taken)
+        let lineHeight = max(ceil(length.height), ceil(speedButton.intrinsicContentSize.height))
+        let taken = min(width, ChatVoiceMessageView.widest)
+        let line = AirPlayGlyph.side + KQSpace.x10 + ceil(length.width) + trailingStack.spacing
+            + ChatVoiceMessageView.speedRoom
+        return AirBubbleBodySize(size: CGSize(width: taken, height: AirPlayGlyph.side + KQSpace.x2 + lineHeight),
+                                 lastLine: min(taken, line))
     }
 
     func show(on fill: AirBubbleFill) {
@@ -453,11 +453,12 @@ private final class VoiceSpeedButton: UIControl {
         }
     }
 
-    /// The words and 6 on each side, at least as wide as high: what the stack beside the length gives it.
+    /// The words and 6 on each side: what the stack beside the length gives it. KHANDAQ (redesign v2, C05 voice): with
+    /// no plate it is one line of its words high, the same with a speed or none, so a note keeps its bubble when the
+    /// speed comes and goes; its touch still reaches 44 (point(inside:)).
     override var intrinsicContentSize: CGSize {
         let words = label.intrinsicContentSize
-        let height = max(KQSize.controlSmall, words.height + KQSpace.x2 * 2)
-        return CGSize(width: max(height, words.width + KQSpace.x6 * 2), height: height)
+        return CGSize(width: words.width + KQSpace.x6 * 2, height: ceil(label.font.lineHeight))
     }
 
     override init(frame: CGRect) {
@@ -482,9 +483,10 @@ private final class VoiceSpeedButton: UIControl {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (redesign v2, C05 voice, as Android's 8c515d45f): the selected fill of the bubble under a finger alone.
     override var isHighlighted: Bool {
         didSet {
-            alpha = isHighlighted ? 0.7 : 1
+            apply()
         }
     }
 
@@ -493,7 +495,7 @@ private final class VoiceSpeedButton: UIControl {
         layer.cornerRadius = bounds.height / 2
     }
 
-    /// The pill is drawn 28 high; the area that takes a touch is 44, so a thumb never aims at 28.
+    /// The words are drawn one line high; the area that takes a touch is 44, so a thumb never aims at them alone.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         let growX = max(0, (KQSize.targetIos - bounds.width) / 2)
         let growY = max(0, (KQSize.targetIos - bounds.height) / 2)
@@ -511,7 +513,8 @@ private final class VoiceSpeedButton: UIControl {
         apply()
     }
 
-    /// The bubble the speed stands in: words on its plate.
+    /// The bubble the speed stands in. KHANDAQ (redesign v2, C05 voice): its words in the bubble's link colour, on no
+    /// plate but under a finger, as the kit writes "1x" under the wave.
     var fill = AirBubbleFill.other {
         didSet {
             apply()
@@ -519,8 +522,8 @@ private final class VoiceSpeedButton: UIControl {
     }
 
     private func apply() {
-        backgroundColor = fill.plate
-        label.textColor = fill.ink
+        backgroundColor = isHighlighted ? fill.selectedGround : .clear
+        label.textColor = fill.link
     }
 }
 
@@ -648,7 +651,8 @@ private final class VoiceWaveformView: UIView {
         let playedCount = Int((Float(count) * max(0, min(1, progress))).rounded())
         let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
         let played = playedColor
-        let rest = fill.meta
+        // KHANDAQ (redesign v2, C05 voice): the rest of the wave in the action colour, faint; grey while not here.
+        let rest = isEnabled ? fill.link.withAlphaComponent(VoiceWaveformView.restAlpha) : fill.meta
         for i in 0..<count {
             let h = max(KQSpace.x2, heights[i] * bounds.height)
             let slot = rightToLeft ? count - 1 - i : i
@@ -664,10 +668,14 @@ private final class VoiceWaveformView: UIView {
         setNeedsDisplay()
     }
 
-    /// The ink of the part played and of the knob; the meta while the note is not here.
+    /// KHANDAQ (redesign v2, C05 voice): the part played and the knob in the bubble's link colour, the kit's accent;
+    /// the meta while the note is not here.
     private var playedColor: UIColor {
-        return isEnabled ? fill.ink : fill.meta
+        return isEnabled ? fill.link : fill.meta
     }
+
+    /// The faint rest of the wave, as the kit draws it: the accent at a third, as on Android (8c515d45f).
+    static let restAlpha: CGFloat = 1.0 / 3.0
 
     /// The knob at its size, on the edge of the part played and halfway up the wave.
     private func placeKnob() {

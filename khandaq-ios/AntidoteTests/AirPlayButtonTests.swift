@@ -17,12 +17,13 @@ import XCTest
  value, and the wave keeps its distance from the disc.
  */
 final class AirPlayButtonTests: XCTestCase {
-    private let target = CGRect(x: 0, y: 0, width: 44, height: 44)
+    private let target = CGRect(x: 0, y: 0, width: 56, height: 56)
     private let disc36 = CGRect(x: 0, y: 0, width: 36, height: 36)
 
-    func testTheDiscIs36PointsAtTheLeadingEdgeOfThe44PointTarget() {
-        XCTAssertEqual(AirPlayGlyph.disc(in: target, isRightToLeft: false), CGRect(x: 0, y: 4, width: 36, height: 36))
-        XCTAssertEqual(AirPlayGlyph.disc(in: target, isRightToLeft: true), CGRect(x: 8, y: 4, width: 36, height: 36))
+    /// KHANDAQ (redesign v2, C05 voice): the kit's round 48, at the leading edge of a larger box.
+    func testTheDiscIs48PointsAtTheLeadingEdge() {
+        XCTAssertEqual(AirPlayGlyph.disc(in: target, isRightToLeft: false), CGRect(x: 0, y: 4, width: 48, height: 48))
+        XCTAssertEqual(AirPlayGlyph.disc(in: target, isRightToLeft: true), CGRect(x: 8, y: 4, width: 48, height: 48))
         // A smaller button holds a smaller disc.
         XCTAssertEqual(AirPlayGlyph.disc(in: CGRect(x: 0, y: 0, width: 24, height: 30), isRightToLeft: false),
                        CGRect(x: 0, y: 3, width: 24, height: 24))
@@ -71,15 +72,19 @@ final class AirPlayButtonTests: XCTestCase {
         XCTAssertTrue(button.layer.needsDisplay())
     }
 
-    /// KHANDAQ (owner, 01.12.2026, bubbles): an ink mark on the plate of the bubble; it was an ink disc.
-    func testTheColoursAreThoseOfTheBubble() {
-        XCTAssertTrue(AirPlayGlyph.discColor(on: .own, pressed: false) === KQColor.bubbleOwnPlate)
-        XCTAssertTrue(AirPlayGlyph.discColor(on: .own, pressed: true) === KQColor.bubbleOwnSelected)
-        XCTAssertTrue(AirPlayGlyph.discColor(on: .other, pressed: false) === KQColor.bubbleOtherPlate)
-        XCTAssertTrue(AirPlayGlyph.discColor(on: .other, pressed: true) === KQColor.bubbleOtherSelected)
-        XCTAssertTrue(AirPlayGlyph.markColor(on: .own, enabled: true) === KQColor.bubbleOwnInk)
-        XCTAssertTrue(AirPlayGlyph.markColor(on: .own, enabled: false) === KQColor.bubbleOwnMeta)
-        XCTAssertTrue(AirPlayGlyph.markColor(on: .other, enabled: true) === KQColor.bubbleOtherInk)
+    /// KHANDAQ (redesign v2, C05 voice): the disc filled in the action colour with its label colour's mark, at 72 % under
+    /// the finger; a note that cannot play keeps the plate of its bubble and a mark in its meta. It was an ink mark on
+    /// the plate of the bubble (owner, 01.12.2026).
+    func testTheColoursAreThoseOfTheKit() {
+        for fill in [AirBubbleFill.own, .other] {
+            XCTAssertTrue(AirPlayGlyph.discColor(on: fill, pressed: false) === KQColor.accent)
+            let light = UITraitCollection(userInterfaceStyle: .light)
+            XCTAssertEqual(AirPlayGlyph.discColor(on: fill, pressed: true).resolvedColor(with: light),
+                           KQColor.accent.resolvedColor(with: light).withAlphaComponent(AirButton.pressedAlpha))
+            XCTAssertTrue(AirPlayGlyph.discColor(on: fill, pressed: false, enabled: false) === fill.plate)
+            XCTAssertTrue(AirPlayGlyph.markColor(on: fill, enabled: true) === KQColor.onAccent)
+            XCTAssertTrue(AirPlayGlyph.markColor(on: fill, enabled: false) === fill.meta)
+        }
     }
 
     /// The wave of a narrow bubble has as many bars as fit it, the whole note in them.
@@ -91,9 +96,12 @@ final class AirPlayButtonTests: XCTestCase {
         XCTAssertEqual(ChatVoiceWave.bars(in: 400, most: 44), 44)
     }
 
-    func testTheTargetIs44Points() {
+    /// The disc is the target: 48, past the 44 of a touch.
+    func testTheTargetIsTheDisc() {
         let size = AirPlayButton().systemLayoutSizeFitting(UILayoutFittingCompressedSize)
-        XCTAssertEqual(size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(size, CGSize(width: AirPlayGlyph.side, height: AirPlayGlyph.side))
+        XCTAssertEqual(AirPlayGlyph.side, KQSize.voicePlay, "the disc is not the kit's voice-play")
+        XCTAssertGreaterThanOrEqual(AirPlayGlyph.side, KQSize.targetIos)
     }
 
     func testTheVoiceNoteNamesItsButtonByItsWords() {
@@ -123,8 +131,10 @@ final class AirPlayButtonTests: XCTestCase {
         XCTAssertNotEqual(button.accessibilityTraits & UIAccessibilityTraitNotEnabled, 0)
     }
 
+    /// KHANDAQ (redesign v2, C05 voice): the wave 10 from the disc, halfway up it; the length under the start of the
+    /// wave, under the disc's line.
     func testTheWaveKeepsItsDistanceFromTheDisc() {
-        let note = ChatVoiceMessageView(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
+        let note = ChatVoiceMessageView(frame: CGRect(x: 0, y: 0, width: 240, height: 78))
         note.update(isPlaying: false, progress: 0, currentTime: 0, duration: 14, enabled: true)
         note.layoutIfNeeded()
         guard let button = playButton(of: note),
@@ -132,10 +142,20 @@ final class AirPlayButtonTests: XCTestCase {
             XCTFail("the voice note has no play button or no wave")
             return
         }
-        XCTAssertEqual(button.frame, CGRect(x: 0, y: 0, width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(button.frame, CGRect(x: 0, y: 0, width: AirPlayGlyph.side, height: AirPlayGlyph.side))
         let disc = AirPlayGlyph.disc(in: button.bounds, isRightToLeft: false)
         // The layout engine works in doubles: 45.99999999999999 is 46.
         XCTAssertEqual(wave.frame.minX - (button.frame.minX + disc.maxX), KQSpace.x10, accuracy: 0.001)
+        XCTAssertEqual(wave.frame.midY, button.frame.midY, accuracy: 0.5)
+        let labels = note.subviews.flatMap { [$0] + $0.subviews }.compactMap { $0 as? UILabel }
+        if let length = labels.first(where: { $0.text == "0:14" }) {
+            let frame = length.convert(length.bounds, to: note)
+            XCTAssertEqual(frame.minX, wave.frame.minX, accuracy: 0.5, "the length is not under the start of the wave")
+            XCTAssertGreaterThanOrEqual(frame.minY, button.frame.maxY, "the length is not under the disc's line")
+        }
+        else {
+            XCTFail("the voice note shows no length")
+        }
     }
 
     private func playButton(of note: ChatVoiceMessageView) -> AirPlayButton? {
@@ -258,8 +278,10 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertNil(player.speedShown(for: "second"))
     }
 
+    /// KHANDAQ (redesign v2, C05 voice): the speed stands after the length on the line under the wave, which keeps its
+    /// width; the note keeps its height with it or without it.
     func testTheSpeedStandsAfterTheLengthOnlyWhenShown() throws {
-        let note = ChatVoiceMessageView(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
+        let note = ChatVoiceMessageView(frame: CGRect(x: 0, y: 0, width: 240, height: 67))
         note.update(isPlaying: true, progress: 0.5, currentTime: 7, duration: 14, enabled: true)
         let speed = try XCTUnwrap(control(of: note, "air.voice.speed"))
         note.showSpeed(nil)
@@ -267,6 +289,7 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertTrue(speed.isHidden)
         XCTAssertNil(note.shownSpeedText)
         let waveWithout = try XCTUnwrap(wave(of: note)).frame.width
+        let without = note.bodySize(width: 240, meta: .zero)
 
         note.showSpeed(1.5)
         note.layoutIfNeeded()
@@ -280,8 +303,11 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         let length = try XCTUnwrap(labels(of: note).first { $0.text == "0:07" })
         XCTAssertGreaterThan(speed.convert(speed.bounds, to: note).minX, length.convert(length.bounds, to: note).maxX,
                              "the speed does not stand after the length")
-        XCTAssertLessThan(try XCTUnwrap(wave(of: note)).frame.width, waveWithout, "the wave did not make room")
-        // Drawn 28 high, it takes a touch over 44.
+        XCTAssertEqual(try XCTUnwrap(wave(of: note)).frame.width, waveWithout, "the wave changed with the speed under it")
+        XCTAssertEqual(note.bodySize(width: 240, meta: .zero), without, "the note changed its size with the speed")
+        XCTAssertGreaterThanOrEqual(speed.convert(speed.bounds, to: note).minY, AirPlayGlyph.side,
+                                    "the speed is not on the line under the wave")
+        // Drawn one line high, it takes a touch over 44.
         XCTAssertTrue(speed.point(inside: CGPoint(x: speed.bounds.midX, y: speed.bounds.midY - KQSize.targetIos / 2 + 1), with: nil))
 
         var taps = 0

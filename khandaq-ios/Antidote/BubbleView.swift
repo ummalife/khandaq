@@ -908,6 +908,7 @@ class BubbleView: UIView {
         }
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize
+            parts.metaBaseline = trailingMeta == nil ? nil : trailingMetaBaseline
         }
         let inner = AirBubbleLayout.inner(widest: widest, picture: parts.picture?.width)
         let room = CGSize(width: inner, height: CGFloat.greatestFiniteMagnitude)

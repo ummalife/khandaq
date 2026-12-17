@@ -332,6 +332,45 @@ final class AirBubbleTests: XCTestCase {
         XCTAssertEqual(lowered.size.height, 36)
     }
 
+    /// Redesign v2 (dsg-ios-media's file head, as Android's AirEntryMetaLayout.setMetaAnchor): a body may name a line
+    /// the meta ends; the meta stands at the bubble's end edge, its baseline on the line's, where the line leaves the
+    /// gap and the meta, the bubble growing for it up to the widest. Without the room it stands as before.
+    func testTheMetaEndsTheLineABodyNames() {
+        var parts = AirBubbleParts()
+        parts.meta = CGSize(width: 60.2, height: 18)
+        parts.metaBaseline = 13
+        parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 40), lastLine: 120,
+                                       metaLine: AirBubbleMetaLine(end: 100, baseline: 16))
+        let named = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(named.size, CGSize(width: 224, height: 58), "the body's own width, the meta inside its height")
+        XCTAssertEqual(named.body, CGRect(x: 12, y: 9, width: 200, height: 40))
+        XCTAssertEqual(named.meta, CGRect(x: 224 - 12 - 61, y: 9 + 16 - 13, width: 61, height: 18))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta?.minX, 12)
+
+        // A line nearly as wide as the body: the bubble grows for the meta.
+        parts.body = AirBubbleBodySize(size: CGSize(width: 120, height: 40), lastLine: 60,
+                                       metaLine: AirBubbleMetaLine(end: 110, baseline: 16))
+        let grown = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(grown.size.width, 12 + 110 + 8 + 61 + 12)
+        XCTAssertEqual(grown.meta, CGRect(x: 12 + 110 + 8, y: 12, width: 61, height: 18))
+
+        // No room on the line in the widest bubble: beside the lowest line, level with the body's bottom, as before.
+        parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 40), lastLine: 120,
+                                       metaLine: AirBubbleMetaLine(end: 200, baseline: 16))
+        let beside = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(beside.meta, CGRect(x: beside.size.width - 12 - 61, y: 9 + 40 - 18, width: 61, height: 18))
+
+        // A meta taller above its baseline than the line never rises over the body.
+        parts.metaBaseline = 30
+        parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 40), lastLine: 120,
+                                       metaLine: AirBubbleMetaLine(end: 100, baseline: 16))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).meta?.minY, 9)
+
+        // Without a line named nothing changes.
+        parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 40), lastLine: 120)
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).meta?.minY, 9 + 40 - 18)
+    }
+
     func testTheMetaOfALargeEmojiStandsUnderItAtItsEnd() {
         let wide = AirBubbleLayout(emoji: CGSize(width: 100.2, height: 58), name: CGSize(width: 40, height: 16),
                                    meta: CGSize(width: 60, height: 26), atRight: false, rightToLeft: false)

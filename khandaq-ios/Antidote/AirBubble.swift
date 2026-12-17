@@ -311,6 +311,17 @@ struct AirBubbleBodySize: Equatable {
     var size: CGSize
     /// How wide its lowest line is: the meta stands beside it.
     var lastLine: CGFloat
+    /// A line of the body the meta ends where it has the room, nil for none (redesign v2, as Android's
+    /// AirEntryMetaLayout.setMetaAnchor): a file's head, whose time stands at the end of the line of its name.
+    var metaLine: AirBubbleMetaLine? = nil
+}
+
+/// A line inside a body that its meta may end, as the meta ends the last line of a text.
+struct AirBubbleMetaLine: Equatable {
+    /// From the body's start edge to the end of the line's words.
+    var end: CGFloat
+    /// From the top of the body to the line's baseline: the meta's baseline stands on it.
+    var baseline: CGFloat
 }
 
 /// The size of each part of a bubble, nil for a part it does not have. The text's holds the meta: the room for it ends
@@ -327,6 +338,8 @@ struct AirBubbleParts: Equatable {
     var text: CGSize?
     /// The meta where no text holds it: beside a body, or over a picture with nothing under it.
     var meta: CGSize?
+    /// From the top of the meta to its baseline, for the line of a body it ends (AirBubbleBodySize.metaLine).
+    var metaBaseline: CGFloat?
 }
 
 /// Where the parts of a bubble stand in it, and its size.
@@ -368,8 +381,16 @@ struct AirBubbleLayout: Equatable {
         }
         else {
             if let meta = free {
-                let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
-                words = max(words, beside.map { $0 <= widest - 2 * paddingX ? $0 : ceil(meta.width) } ?? ceil(meta.width))
+                let room = widest - 2 * paddingX
+                // On the line the body names when the widest bubble has the room for it, the bubble growing for it.
+                if let onLine = (parts.body?.metaLine).map({ $0.end + AirBubbleMetrics.metaGap + ceil(meta.width) }),
+                   onLine <= room {
+                    words = max(words, onLine)
+                }
+                else {
+                    let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
+                    words = max(words, beside.map { $0 <= room ? $0 : ceil(meta.width) } ?? ceil(meta.width))
+                }
             }
             width = min(ceil(words) + 2 * paddingX, widest)
         }
@@ -440,7 +461,15 @@ struct AirBubbleLayout: Equatable {
             }
             else {
                 let x = rightToLeft ? paddingX : max(paddingX, width - paddingX - metaWidth)
-                if let body = body, let lastLine = parts.body?.lastLine, lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
+                if let body = body, let line = parts.body?.metaLine,
+                   line.end + AirBubbleMetrics.metaGap + metaWidth <= inner {
+                    // At the end of the line the body names, its baseline on the line's, never above the body.
+                    let top = max(body.minY, body.minY + line.baseline - (parts.metaBaseline ?? size.height))
+                    meta = CGRect(x: x, y: top, width: metaWidth, height: size.height)
+                    y = max(body.maxY, top + size.height)
+                }
+                else if let body = body, let lastLine = parts.body?.lastLine,
+                        lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
                     // Level with the bottom of the body; a body shorter than the meta is the one that moves.
                     let lower = max(0, size.height - body.height)
                     self.body = body.offsetBy(dx: 0, dy: lower)

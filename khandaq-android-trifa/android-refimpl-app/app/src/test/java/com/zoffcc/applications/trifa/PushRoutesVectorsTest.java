@@ -327,6 +327,6 @@ public class PushRoutesVectorsTest
                          runKeeping(vector));
             cases++;
         }
-        assertEquals(19, cases);
+        assertEquals(20, cases);
     }
 }

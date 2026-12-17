@@ -1002,6 +1002,8 @@ def keeping_cases():
     case("No answer, then 5xx, then a challenge refused: asked again 1 min later, doubling", main,
          [{"t": 0, "start": True}], [-1, 503, 403, 400, 200], 4 * HOUR)
     case("The waits stop at 2 h", main, [{"t": 0, "start": True}], [-1] * 9 + [200], 16 * HOUR)
+    case("A start ends a wait: what waited is asked at once", main,
+         [{"t": 0, "start": True}, {"t": 30 * SECOND, "start": True}], [503, 200], HOUR)
     case("A relay that knows no routes (404 or 501): asked again at the next start only", main,
          [{"t": 0, "start": True}, {"t": DAY, "start": True}], [501, 200], 2 * DAY)
     case("No token: nothing is asked", {"space": "main", "token": False}, [{"t": 0, "start": True}], [200], HOUR)

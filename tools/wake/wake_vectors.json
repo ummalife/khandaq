@@ -3317,6 +3317,40 @@
    ]
   },
   {
+   "says": "A start ends a wait: what waited is asked at once",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    },
+    {
+     "t": 1765700030000,
+     "start": true
+    }
+   ],
+   "answers": [
+    503,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     503
+    ],
+    [
+     1765700030000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
    "says": "A relay that knows no routes (404 or 501): asked again at the next start only",
    "startMs": 1765700000000,
    "start": {

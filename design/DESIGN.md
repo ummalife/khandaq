@@ -1005,7 +1005,9 @@ what differs from iOS, or is particular to Android, is listed here.
   below (W2): its title, the terms as choice rows (48, `settings-row`, 10 by 14, the check and `accent` on the
   one held) with a hairline between each two, scrolling when long, the notes under them and Cancel; Other
   period opens the longer list the same way.
-  It still opens beside the message, and the items and their order are docs/MESSAGE-MENU.md's.
+  It still opens beside the message (under it where there is room, the log never scrolled for it), and the
+  items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
+  which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.
   Forward's choice of chats (AirForwardPicker, the sheet Share and the choice of a chat use too) searches in the
   kit's search field (AirQueryField: `field-fill` at `query-android` 25, the search glyph, the X that clears it)
   and its rows are the kit's, 10 over and under with a tile of 40 (`tile-header`), a hairline between each two

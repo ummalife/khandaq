@@ -800,6 +800,16 @@ final class AirMessagePopup
             }
         }
         scrim.leaveOut(lights);
+        // KHANDAQ (redesign v2, W1): the header stays as it is, undimmed, as the kit's: the dim starts under it.
+        final View header = activity.findViewById(R.id.toolbar);
+        int clear = 0;
+        if ((header != null) && header.isShown())
+        {
+            final int[] headerAt = new int[2];
+            header.getLocationOnScreen(headerAt);
+            clear = Math.max(0, headerAt[1] + header.getHeight() - rootAt[1]);
+        }
+        scrim.clearAbove(clear);
     }
 
     /** The scrim under the menu, all of the screen but the bubbles the message lights, up to the round of their corners. */
@@ -808,6 +818,8 @@ final class AirMessagePopup
         private final Paint tipPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path tips = new Path();
         private List<AirMenuHighlightUi.Cutout> left = Collections.emptyList();
+        /** Nothing is dimmed above it, in the scrim's coordinates: the header of the conversation. */
+        private int clearAbove = 0;
 
         Scrim(@ColorInt final int color)
         {
@@ -830,9 +842,22 @@ final class AirMessagePopup
             }
         }
 
+        /** The header, down to {@code top}, stays undimmed. */
+        void clearAbove(final int top)
+        {
+            if (clearAbove != top)
+            {
+                clearAbove = top;
+                invalidateSelf();
+            }
+        }
+
         @Override
         public void draw(@NonNull final Canvas canvas)
         {
+            final int whole = canvas.save();
+            final Rect bounds = getBounds();
+            canvas.clipRect(bounds.left, Math.max(bounds.top, clearAbove), bounds.right, bounds.bottom);
             final int saved = canvas.save();
             for (final AirMenuHighlightUi.Cutout light : left)
             {
@@ -848,6 +873,7 @@ final class AirMessagePopup
                 canvas.drawPath(tips, tipPaint);
                 canvas.restoreToCount(kept);
             }
+            canvas.restoreToCount(whole);
         }
     }
 

@@ -98,6 +98,13 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         ImageView f_status_icon = (ImageView) view.findViewById(R.id.f_status_icon);
         ImageView f_relay_icon = (ImageView) view.findViewById(R.id.f_relay_icon);
         FriendSelectSingle friend_entry = datalist.get(position);
+        // KHANDAQ (redesign v2, C06 invite): the group glyph at the end says "in the group already", as the kit's row.
+        final View member_glyph = view.findViewById(R.id.f_member_glyph);
+        if (member_glyph != null)
+        {
+            member_glyph.setVisibility((friend_entry.getType() == 0) && friend_entry.already_member ? View.VISIBLE
+                                                                                                    : View.GONE);
+        }
 
         if (friend_entry.getType() == 0)
         {

@@ -241,7 +241,9 @@ public class OldColoursOnRolesTest
         final String row = xml("layout/friend_select_single_single_list_item_view_custom.xml");
         assertTrue(row.contains("android:textColor=\"?attr/kqInk\""));
         assertTrue(row.contains("android:textColor=\"?attr/kqInk2\""));
-        assertTrue(row.contains("android:background=\"?attr/kqLine\""));
+        // Redesign v2 (C06 invite): the hairline between the rows is the list's, in the line of the palette.
+        assertTrue(method("FriendSelectSingleActivity.java", "private View page(")
+                           .contains("list.setDivider(new ColorDrawable(AirUi.color(this, R.color.kq_line)));"));
         final String adapter = read(JAVA + "FriendSelectSingleAdapter.java");
         assertFalse(adapter, adapter.contains("getResources().getColor("));
         assertTrue(adapter.contains("AirUi.color(context, online ? R.color.kq_live : R.color.kq_ink_2)"));

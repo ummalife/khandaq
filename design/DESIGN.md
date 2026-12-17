@@ -1125,7 +1125,11 @@ shows.
   with reduced motion). Removing has no undo: the member needs a new invitation.
 - **Invite** lists your contacts, those who can be invited first: an invitation goes over the
   connection with the contact, so only contacts online now can be invited; members read "already in
-  the group". The choice goes by public key.
+  the group". The choice goes by public key. On Android since the redesign v2 the list is the kit's
+  invite (`.km-check`): the search field over it ("Find a contact"; the forward picker's search over the
+  names, "No chat by that name" when it finds none), the rows on the page's plate with a hairline between
+  them, each the tile of a row (`tile-row` 44), the name at 500 over its presence, and a member muted with
+  the group glyph at the end; one tap still invites one contact.
 - **Write privately** opens the member's private messages drawn as the conversation with one person:
   the member's tile and name in the header, under it the role and whether they are online, at the
   start a note that only the two of you see these messages, then the bubbles and the field
@@ -2015,7 +2019,7 @@ Deferred and left out on Android, stage 5:
 | Codes for support where iOS has them on Join from an invitation card, Leave, and the first launch (ProfileOpening 3, 6 and 7: a file to move in that cannot be read, a key the phone would not keep) | Join from the card is the toast above; Leave does not read the result of toxcore; the first launch says these failures without a code | after the release |
 | The PIN is not asked in the run after Log out of a profile with a password and a PIN; the sign-in page takes the password | when the lock runs is a security mechanism; the brief forbids new ones | owner |
 | A password manager is checked by `AirAutofillFormTest` only | the emulator has no autofill service | none |
-| Sharing into Khandaq from another app: the list of chats (`ShareActivity`, `FriendSelectSingleActivity`) keeps its old rows, round coloured tiles and Saved Messages first | only its words were in this stage (four languages, its own line for an empty list); iOS has no list to follow, it asks with the choice of Forward (above) | after the release |
+| Sharing into Khandaq from another app: the list of chats (`ShareActivity`, `FriendSelectSingleActivity`) keeps its round coloured tiles and Saved Messages first (since the redesign v2 its rows and its search are those of Invite, above) | only its words were in this stage (four languages, its own line for an empty list); iOS has no list to follow, it asks with the choice of Forward (above) | after the release |
 | Only a member's private message in a read-only group, sent through "Write to a moderator", picks the moderator from a list dialog when there are several (`AirGroupPanel`) | the rest of the member's actions are sheets; this choice is reached only in a read-only group with more than one moderator | after the release |
 | The group "QA roles" stays on the test profile Bilal | made by the stage 3 checks; it is never in store or site frames | none |
 

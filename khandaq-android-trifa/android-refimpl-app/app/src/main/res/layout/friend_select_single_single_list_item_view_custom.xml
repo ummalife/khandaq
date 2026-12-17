@@ -1,28 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (Figma add-people / forward picker): clean letter-avatar (no border) + name over presence text.
-     KHANDAQ (task 16, APP-01): in the roles of the palette in force (FriendSelectSingleAdapter sets the presence). -->
+     KHANDAQ (task 16, APP-01): in the roles of the palette in force (FriendSelectSingleAdapter sets the presence).
+     KHANDAQ (redesign v2, C06 invite): the kit's row of a contact to choose (.km-check): 10 by 14, the tile of a row
+     (44), the name at 500 over its presence, a contact in the group already muted with the group glyph at the end;
+     the hairline between the rows is the list's (FriendSelectSingleActivity.page). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/outside_friend_info_container"
-    android:layout_width="fill_parent"
-    android:layout_height="72dp"
-    android:background="@null"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <RelativeLayout
+    <LinearLayout
         android:id="@+id/friend_line_container"
-        android:layout_width="fill_parent"
-        android:layout_height="71dp"
-        android:background="@null"
-        android:paddingLeft="16dp"
-        android:paddingRight="16dp">
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_spacing_row_inline"
+        android:paddingTop="@dimen/kq_spacing_row_block"
+        android:paddingEnd="@dimen/kq_spacing_row_inline"
+        android:paddingBottom="@dimen/kq_spacing_row_block">
 
         <de.hdodenhof.circleimageview.CircleImageView
             android:id="@+id/f_avatar_icon"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            android:layout_centerVertical="true"
-            android:layout_marginRight="14dp"
+            android:layout_width="@dimen/kq_size_tile_row"
+            android:layout_height="@dimen/kq_size_tile_row"
+            android:importantForAccessibility="no"
             app:civ_border_width="0dp" />
 
         <!-- legacy status dots kept (GONE) so the adapter's findViewById stays valid -->
@@ -30,52 +34,57 @@
             android:id="@+id/f_status_icon"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <ImageView
             android:id="@+id/f_relay_icon"
             android:layout_width="0dp"
             android:layout_height="0dp"
+            android:importantForAccessibility="no"
             android:visibility="gone" />
 
         <LinearLayout
-            android:layout_width="fill_parent"
-            android:layout_height="fill_parent"
-            android:layout_centerVertical="true"
-            android:layout_toRightOf="@id/f_avatar_icon"
-            android:gravity="center_vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_spacing_row_gap"
+            android:layout_weight="1"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/textViewName"
-                android:layout_width="fill_parent"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:maxLines="1"
-                android:text="example name"
-                android:textColor="?attr/kqInk"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.BodyMedium"
+                android:textColor="?attr/kqInk" />
 
             <TextView
                 android:id="@+id/textViewStatus"
-                android:layout_width="fill_parent"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="@dimen/kq_space_2"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:text="@string/group_info_member_offline"
-                android:textColor="?attr/kqInk2"
-                android:textSize="14sp" />
-
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Caption"
+                android:textColor="?attr/kqInk2" />
         </LinearLayout>
 
-    </RelativeLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginLeft="80dp"
-        android:background="?attr/kqLine" />
+        <!-- In the group already (FriendSelectSingleAdapter): the group glyph, muted, as the kit's disabled row. -->
+        <ImageView
+            android:id="@+id/f_member_glyph"
+            android:layout_width="@dimen/kq_size_icon"
+            android:layout_height="@dimen/kq_size_icon"
+            android:layout_marginStart="@dimen/kq_spacing_row_gap"
+            android:contentDescription="@null"
+            android:importantForAccessibility="no"
+            android:src="@drawable/kq_ic_users"
+            android:visibility="gone"
+            app:tint="?attr/kqInk2" />
+    </LinearLayout>
 
 </LinearLayout>

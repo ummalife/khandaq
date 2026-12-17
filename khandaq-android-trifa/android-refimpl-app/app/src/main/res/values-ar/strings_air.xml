@@ -779,4 +779,17 @@
     <string name="air_badge_next_mention">الإشارة التالية، %1$d</string>
     <string name="air_badge_next_reaction">التفاعل التالي، %1$d</string>
     <string name="air_badge_mark_all_read">تعليم الكل كمقروء</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">الانضمام إلى مجموعة</string>
+    <string name="air_join_key_placeholder">مفتاح من 64 حرفًا</string>
+    <string name="air_join_key_hint">مفتاح المجموعة موجود في ملفها: اطلب من أحد الأعضاء أن ينقر «نسخ» هناك أو أن يعرض رمز QR.</string>
+    <string name="air_join_key_partial_format">%1$d من 64 حرفًا</string>
+    <string name="air_join_key_not_key">هذا ليس مفتاح مجموعة: المفتاح 64 حرفًا من الأرقام والحروف من A إلى F.</string>
+    <string name="air_join_key_person">هذا معرّف شخص وليس مفتاح مجموعة. يُضاف الشخص من «جهة اتصال جديدة».</string>
+    <string name="air_join_key_member">أنت في هذه المجموعة بالفعل.</string>
+    <string name="air_join_open_group">فتح المجموعة</string>
+    <string name="air_join_password_placeholder">إن عيّنها المؤسس</string>
+    <string name="air_join_password_note">اتركه فارغًا إن لم تكن للمجموعة كلمة مرور.</string>
+    <string name="air_join_how">يُعثر على المجموعة حين يكون أحد أعضائها متصلًا. وإن كان بينهم أحد جهات اتصالك، يطلب منه Khandaq أن يرسل إليك دعوة.</string>
+    <string name="air_join_why_key">مفتاح المجموعة أولًا</string>
 </resources>

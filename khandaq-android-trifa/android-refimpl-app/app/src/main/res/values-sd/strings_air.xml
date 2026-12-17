@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">ايندڙ ذڪر، %1$d</string>
     <string name="air_badge_next_reaction">ايندڙ ردعمل، %1$d</string>
     <string name="air_badge_mark_all_read">سڀ پڙهيل طور نشان لڳايو</string>
+    <string name="air_join_title">گروپ ۾ شامل ٿيو</string>
+    <string name="air_join_key_placeholder">64 اکرن جي ڪنجي</string>
+    <string name="air_join_key_hint">گروپ جي ڪنجي ان جي تفصيل واري صفحي ۾ آهي: ڪنهن ميمبر کي چئو ته اتي “ڪاپي ڪريو” دٻائي يا QR ڪوڊ ڏيکاري.</string>
+    <string name="air_join_key_partial_format">64 مان %1$d اکر</string>
+    <string name="air_join_key_not_key">هي گروپ جي ڪنجي ناهي: ڪنجي ۾ 64 اکر هوندا آهن، انگ ۽ A کان F تائين حرف.</string>
+    <string name="air_join_key_person">هي ڪنهن ماڻهوءَ جي ID آهي، گروپ جي ڪنجي نه. ماڻهو “نئون رابطو” سان شامل ڪيو ويندو آهي.</string>
+    <string name="air_join_key_member">اوهان اڳ ئي هن گروپ ۾ آهيو.</string>
+    <string name="air_join_open_group">گروپ کوليو</string>
+    <string name="air_join_password_placeholder">جيڪڏهن باني رکيو هجي</string>
+    <string name="air_join_password_note">جيڪڏهن گروپ جو پاسورڊ ناهي ته خالي ڇڏيو.</string>
+    <string name="air_join_how">گروپ تڏهن ملندو جڏهن ان جو ڪو ميمبر آن لائين هوندو. جيڪڏهن انهن ۾ اوهان جو ڪو رابطو آهي، ته Khandaq ان کي اوهان کي دعوت موڪلڻ لاءِ چوندو.</string>
+    <string name="air_join_why_key">پهريان گروپ جي ڪنجي</string>
 </resources>

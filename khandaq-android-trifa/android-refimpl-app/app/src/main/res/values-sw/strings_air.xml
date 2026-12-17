@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Mtajo unaofuata, %1$d</string>
     <string name="air_badge_next_reaction">Mwitikio unaofuata, %1$d</string>
     <string name="air_badge_mark_all_read">Tia alama zote kuwa zimesomwa</string>
+    <string name="air_join_title">Jiunge na kikundi</string>
+    <string name="air_join_key_placeholder">Ufunguo wenye herufi 64</string>
+    <string name="air_join_key_hint">Ufunguo wa kikundi uko kwenye taarifa zake: mwombe mwanachama aguse “Nakili” hapo au akuonyeshe msimbo wa QR.</string>
+    <string name="air_join_key_partial_format">Herufi %1$d kati ya 64</string>
+    <string name="air_join_key_not_key">Huu si ufunguo wa kikundi: ufunguo una herufi 64, tarakimu na herufi A hadi F.</string>
+    <string name="air_join_key_person">Hii ni ID ya mtu, si ufunguo wa kikundi. Mtu huongezwa kupitia “Mwasiliani mpya”.</string>
+    <string name="air_join_key_member">Tayari uko kwenye kikundi hiki.</string>
+    <string name="air_join_open_group">Fungua kikundi</string>
+    <string name="air_join_password_placeholder">Ikiwa mwanzilishi aliliweka</string>
+    <string name="air_join_password_note">Iache tupu ikiwa kikundi hakina nenosiri.</string>
+    <string name="air_join_how">Kikundi hupatikana mmoja wa wanachama wake akiwa mtandaoni. Ikiwa mwasiliani wako yuko miongoni mwao, Khandaq itamwomba akutumie mwaliko.</string>
+    <string name="air_join_why_key">Ufunguo wa kikundi kwanza</string>
 </resources>

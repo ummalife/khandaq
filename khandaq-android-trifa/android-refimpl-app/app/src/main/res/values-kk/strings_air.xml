@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Келесі белгілеу, %1$d</string>
     <string name="air_badge_next_reaction">Келесі реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Барлығын оқылды деп белгілеу</string>
+    <string name="air_join_title">Топқа қосылу</string>
+    <string name="air_join_key_placeholder">64 таңбалы кілт</string>
+    <string name="air_join_key_hint">Топ кілті оның карточкасында: қатысушыдан сол жерде «Көшіру» түймесін түртуін немесе QR-кодты көрсетуін сұраңыз.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 таңба</string>
+    <string name="air_join_key_not_key">Бұл топ кілті емес: кілт 64 таңбадан тұрады, сандар және A-дан F-ке дейінгі әріптер.</string>
+    <string name="air_join_key_person">Бұл топ кілті емес, адамның ID-і. Адам «Жаңа контакт» арқылы қосылады.</string>
+    <string name="air_join_key_member">Сіз бұл топта бұрыннан барсыз.</string>
+    <string name="air_join_open_group">Топты ашу</string>
+    <string name="air_join_password_placeholder">Егер құрушы оны орнатса</string>
+    <string name="air_join_password_note">Топта құпиясөз болмаса, бос қалдырыңыз.</string>
+    <string name="air_join_how">Топ оның қатысушыларының бірі желіге қосылғанда табылады. Олардың арасында контактіңіз болса, Khandaq одан сізге шақыру жіберуін сұрайды.</string>
+    <string name="air_join_why_key">Алдымен топ кілті</string>
 </resources>

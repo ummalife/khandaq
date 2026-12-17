@@ -711,4 +711,16 @@
     <string name="air_badge_next_mention">Наступна згадка, %1$d</string>
     <string name="air_badge_next_reaction">Наступна реакція, %1$d</string>
     <string name="air_badge_mark_all_read">Позначити все як прочитане</string>
+    <string name="air_join_title">Приєднатися до групи</string>
+    <string name="air_join_key_placeholder">Ключ із 64 символів</string>
+    <string name="air_join_key_hint">Ключ групи є в її картці: попросіть учасника натиснути там «Копіювати» або показати QR-код.</string>
+    <string name="air_join_key_partial_format">%1$d з 64 символів</string>
+    <string name="air_join_key_not_key">Це не ключ групи: ключ має 64 символи, цифри й літери від A до F.</string>
+    <string name="air_join_key_person">Це ID людини, а не ключ групи. Людину додають через «Новий контакт».</string>
+    <string name="air_join_key_member">Ви вже в цій групі.</string>
+    <string name="air_join_open_group">Відкрити групу</string>
+    <string name="air_join_password_placeholder">Якщо засновник його встановив</string>
+    <string name="air_join_password_note">Залиште порожнім, якщо в групи немає пароля.</string>
+    <string name="air_join_how">Групу буде знайдено, щойно хтось із її учасників з’явиться в мережі. Якщо серед них є ваш контакт, Khandaq попросить його надіслати вам запрошення.</string>
+    <string name="air_join_why_key">Спершу ключ групи</string>
 </resources>

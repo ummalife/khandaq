@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Behskirina din, %1$d</string>
     <string name="air_badge_next_reaction">Berteka din, %1$d</string>
     <string name="air_badge_mark_all_read">Hemûyan wek xwendî nîşan bikin</string>
+    <string name="air_join_title">Tevlî komekê bibin</string>
+    <string name="air_join_key_placeholder">Kilîleke 64 tîpî</string>
+    <string name="air_join_key_hint">Kilîla komê di rûpela wê de ye: ji endamekî bixwazin ku li wir li «Kopî bikin» bitikîne an koda QR nîşan bide.</string>
+    <string name="air_join_key_partial_format">%1$d ji 64 tîpan</string>
+    <string name="air_join_key_not_key">Ev ne kilîla komê ye: kilîl 64 nîşan e, reqem û tîpên A heta F.</string>
+    <string name="air_join_key_person">Ev ID-ya kesekî ye, ne kilîla komê. Kes bi «Têkiliya nû» tê zêdekirin.</string>
+    <string name="air_join_key_member">Hûn jixwe di vê komê de ne.</string>
+    <string name="air_join_open_group">Komê vekin</string>
+    <string name="air_join_password_placeholder">Heke damezrîner yek danîbe</string>
+    <string name="air_join_password_note">Heke şîfreya komê tune be, vala bihêlin.</string>
+    <string name="air_join_how">Gava yek ji endamên komê serhêl be, kom tê dîtin. Heke yek ji têkiliyên we di nav wan de be, Khandaq jê dixwaze ku vexwendinekê ji we re bişîne.</string>
+    <string name="air_join_why_key">Pêşî kilîla komê</string>
 </resources>

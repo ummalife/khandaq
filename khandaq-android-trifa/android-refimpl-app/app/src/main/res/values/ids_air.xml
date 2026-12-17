@@ -13,6 +13,10 @@
     <item name="air_group_members_row" type="id" />
     <!-- KHANDAQ (redesign v2, C02): the rows of the create sheet (AirFragment.showCreateSheet). -->
     <item name="air_create_contact" type="id" />
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third row of the create sheet, and its screen. -->
+    <item name="air_create_join" type="id" />
+    <item name="air_join_key_field" type="id" />
+    <item name="air_join_button" type="id" />
     <!-- KHANDAQ (redesign v2, C03): whether a reaction chip holds ours (AirTranscript.styleReactionChip). -->
     <item name="air_reaction_own" type="id" />
     <item name="air_create_group" type="id" />

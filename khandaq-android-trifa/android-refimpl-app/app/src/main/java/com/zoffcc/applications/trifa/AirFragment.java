@@ -2265,7 +2265,9 @@ public class AirFragment extends Fragment
     /**
      * KHANDAQ (redesign v2, C02): the create sheet is the kit's sheet (AirSheet: its grip, its title, its card of rows):
      * New contact and New group as rows with their glyph and the chevron, where they were outlined buttons. The sheet
-     * goes first, then the next screen comes in over Air.
+     * goes first, then the next screen comes in over Air. Since 17.12.2026 (main, as iOS's sheet) Join a group is the
+     * third row, with the scan glyph iOS gives it: its screen takes the key typed, pasted or scanned
+     * (AirJoinGroupActivity).
      */
     private void showCreateSheet()
     {
@@ -2290,7 +2292,11 @@ public class AirFragment extends Fragment
                 .icon(R.drawable.kq_ic_users);
         group.setId(R.id.air_create_group);
         group.setOnClickListener(v -> sheet.dismissThen(() -> activity.open_create_public_group()));
-        sheet.add(AirScreenKit.plateOf(sheet.context, contact, group), R.dimen.kq_space_12);
+        final AirSettingRow join = new AirSettingRow(sheet.context, getString(R.string.air_join_title), true)
+                .icon(R.drawable.kq_ic_scan);
+        join.setId(R.id.air_create_join);
+        join.setOnClickListener(v -> sheet.dismissThen(() -> AirJoinGroupActivity.open(activity, null)));
+        sheet.add(AirScreenKit.plateOf(sheet.context, contact, group, join), R.dimen.kq_space_12);
         // Whole on a tablet in landscape too (inbox #7, 27.11; AirSheet.show opens it whole).
         sheet.show();
     }

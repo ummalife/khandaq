@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Volgende vermelding, %1$d</string>
     <string name="air_badge_next_reaction">Volgende reactie, %1$d</string>
     <string name="air_badge_mark_all_read">Alles als gelezen markeren</string>
+    <string name="air_join_title">Deelnemen aan een groep</string>
+    <string name="air_join_key_placeholder">Een sleutel van 64 tekens</string>
+    <string name="air_join_key_hint">De groepssleutel staat in het dossier van de groep: vraag een lid om daar op “Kopiëren” te tikken of de QR-code te laten zien.</string>
+    <string name="air_join_key_partial_format">%1$d van 64 tekens</string>
+    <string name="air_join_key_not_key">Dit is geen groepssleutel: een sleutel heeft 64 tekens, cijfers en de letters A tot en met F.</string>
+    <string name="air_join_key_person">Dit is de ID van een persoon, geen groepssleutel. Een persoon voeg je toe met “Nieuw contact”.</string>
+    <string name="air_join_key_member">Je zit al in deze groep.</string>
+    <string name="air_join_open_group">Groep openen</string>
+    <string name="air_join_password_placeholder">Als de oprichter er een heeft ingesteld</string>
+    <string name="air_join_password_note">Laat leeg als de groep er geen heeft.</string>
+    <string name="air_join_how">De groep wordt gevonden zodra een van de leden online is. Zit er een contact van jou bij, dan vraagt Khandaq die persoon om je een uitnodiging te sturen.</string>
+    <string name="air_join_why_key">Eerst de groepssleutel</string>
 </resources>

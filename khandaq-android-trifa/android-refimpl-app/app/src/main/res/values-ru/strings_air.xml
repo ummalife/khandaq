@@ -751,4 +751,17 @@
     <string name="air_badge_next_mention">Следующее упоминание, %1$d</string>
     <string name="air_badge_next_reaction">Следующая реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Отметить все как прочитанные</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">Вступить в группу</string>
+    <string name="air_join_key_placeholder">Ключ из 64 знаков</string>
+    <string name="air_join_key_hint">Ключ группы есть в её досье: попросите участника нажать там «Копировать» или показать QR-код.</string>
+    <string name="air_join_key_partial_format">Набрано %1$d из 64 знаков</string>
+    <string name="air_join_key_not_key">Это не ключ группы: в ключе 64 знака, цифры и буквы от A до F.</string>
+    <string name="air_join_key_person">Это ID человека, а не ключ группы. Человека добавляют через «Новый контакт».</string>
+    <string name="air_join_key_member">Вы уже в этой группе.</string>
+    <string name="air_join_open_group">Открыть группу</string>
+    <string name="air_join_password_placeholder">Если основатель его задал</string>
+    <string name="air_join_password_note">Если пароля нет, оставьте поле пустым.</string>
+    <string name="air_join_how">Группа найдётся, когда в сети будет кто-то из её участников. Если среди них есть ваш контакт, Khandaq попросит его прислать вам приглашение.</string>
+    <string name="air_join_why_key">Сначала ключ группы</string>
 </resources>

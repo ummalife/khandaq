@@ -697,4 +697,16 @@
     <string name="air_badge_next_mention">Sljedeće spominjanje, %1$d</string>
     <string name="air_badge_next_reaction">Sljedeća reakcija, %1$d</string>
     <string name="air_badge_mark_all_read">Označi sve kao pročitano</string>
+    <string name="air_join_title">Pridruži se grupi</string>
+    <string name="air_join_key_placeholder">Ključ od 64 znaka</string>
+    <string name="air_join_key_hint">Ključ grupe nalazi se u njenom dosijeu: zamolite člana da tamo dodirne „Kopiraj“ ili pokaže QR kod.</string>
+    <string name="air_join_key_partial_format">%1$d od 64 znaka</string>
+    <string name="air_join_key_not_key">Ovo nije ključ grupe: ključ ima 64 znaka, cifre i slova od A do F.</string>
+    <string name="air_join_key_person">Ovo je ID osobe, a ne ključ grupe. Osoba se dodaje preko „Novi kontakt“.</string>
+    <string name="air_join_key_member">Već ste u ovoj grupi.</string>
+    <string name="air_join_open_group">Otvori grupu</string>
+    <string name="air_join_password_placeholder">Ako ju je osnivač postavio</string>
+    <string name="air_join_password_note">Ostavite prazno ako grupa nema lozinku.</string>
+    <string name="air_join_how">Grupa se pronalazi čim neki njen član bude na mreži. Ako je među njima neki vaš kontakt, Khandaq će ga zamoliti da vam pošalje pozivnicu.</string>
+    <string name="air_join_why_key">Prvo ključ grupe</string>
 </resources>

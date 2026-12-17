@@ -729,4 +729,17 @@
     <string name="air_badge_next_mention">Next mention, %1$d</string>
     <string name="air_badge_next_reaction">Next reaction, %1$d</string>
     <string name="air_badge_mark_all_read">Mark all as read</string>
+    <!-- KHANDAQ (redesign v2, C02): Join a group, the third way of the create sheet, with iOS's keys and words. -->
+    <string name="air_join_title">Join a group</string>
+    <string name="air_join_key_placeholder">A key of 64 characters</string>
+    <string name="air_join_key_hint">The group key is in its dossier: ask a member to tap Copy there or show the QR code.</string>
+    <string name="air_join_key_partial_format">%1$d of 64 characters</string>
+    <string name="air_join_key_not_key">This is not a group key: a key has 64 characters, digits and the letters A to F.</string>
+    <string name="air_join_key_person">This is a person\'s ID, not a group key. A person is added with New contact.</string>
+    <string name="air_join_key_member">You are already in this group.</string>
+    <string name="air_join_open_group">Open the group</string>
+    <string name="air_join_password_placeholder">If the founder set one</string>
+    <string name="air_join_password_note">Leave it empty if the group has none.</string>
+    <string name="air_join_how">The group is found once one of its members is online. If a contact of yours is among them, Khandaq asks them to send you an invitation.</string>
+    <string name="air_join_why_key">The group key first</string>
 </resources>

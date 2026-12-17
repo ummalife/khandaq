@@ -669,4 +669,16 @@
     <string name="air_badge_next_mention">Sebutan berikutnya, %1$d</string>
     <string name="air_badge_next_reaction">Reaksi berikutnya, %1$d</string>
     <string name="air_badge_mark_all_read">Tandai semua sudah dibaca</string>
+    <string name="air_join_title">Gabung ke grup</string>
+    <string name="air_join_key_placeholder">Kunci 64 karakter</string>
+    <string name="air_join_key_hint">Kunci grup ada di info grup: minta anggota mengetuk “Salin” di sana atau menunjukkan kode QR.</string>
+    <string name="air_join_key_partial_format">%1$d dari 64 karakter</string>
+    <string name="air_join_key_not_key">Ini bukan kunci grup: kunci terdiri dari 64 karakter, angka dan huruf A sampai F.</string>
+    <string name="air_join_key_person">Ini ID seseorang, bukan kunci grup. Orang ditambahkan lewat “Kontak baru”.</string>
+    <string name="air_join_key_member">Anda sudah ada di grup ini.</string>
+    <string name="air_join_open_group">Buka grup</string>
+    <string name="air_join_password_placeholder">Jika pendiri mengaturnya</string>
+    <string name="air_join_password_note">Kosongkan jika grup tidak punya kata sandi.</string>
+    <string name="air_join_how">Grup akan ditemukan begitu salah satu anggotanya online. Jika salah satu kontak Anda ada di antara mereka, Khandaq akan memintanya mengirimi Anda undangan.</string>
+    <string name="air_join_why_key">Kunci grup dulu</string>
 </resources>

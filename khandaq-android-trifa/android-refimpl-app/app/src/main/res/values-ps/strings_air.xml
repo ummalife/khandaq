@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">بله یادونه، %1$d</string>
     <string name="air_badge_next_reaction">بل غبرګون، %1$d</string>
     <string name="air_badge_mark_all_read">ټول لوستل شوي وګڼئ</string>
+    <string name="air_join_title">ګروپ ته ورګډ شئ</string>
+    <string name="air_join_key_placeholder">د 64 تورو کیلي</string>
+    <string name="air_join_key_hint">د ګروپ کیلي د هغه په دوسیه کې ده: له یوه غړي څخه وغواړئ چې هلته «کاپي» کېکاږي یا QR کوډ وښيي.</string>
+    <string name="air_join_key_partial_format">%1$d له 64 تورو څخه</string>
+    <string name="air_join_key_not_key">دا د ګروپ کیلي نه ده: کیلي 64 توري لري، عددونه او له A څخه تر F پورې توري.</string>
+    <string name="air_join_key_person">دا د یو کس ID دی، د ګروپ کیلي نه. کس د «نوې اړیکه» له لارې زیاتېږي.</string>
+    <string name="air_join_key_member">تاسو له مخکې په دې ګروپ کې یاست.</string>
+    <string name="air_join_open_group">ګروپ پرانیزئ</string>
+    <string name="air_join_password_placeholder">که بنسټګر ټاکلی وي</string>
+    <string name="air_join_password_note">که ګروپ پاسورډ نه لري، تش یې پرېږدئ.</string>
+    <string name="air_join_how">ګروپ هغه وخت موندل کېږي چې یو غړی یې آنلاین وي. که ستاسو کومه اړیکه د هغوی په منځ کې وي، Khandaq له هغې غواړي چې تاسو ته بلنه درولېږي.</string>
+    <string name="air_join_why_key">لومړی د ګروپ کیلي</string>
 </resources>

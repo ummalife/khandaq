@@ -669,4 +669,16 @@
     <string name="air_badge_next_mention">Ёдоварии навбатӣ, %1$d</string>
     <string name="air_badge_next_reaction">Вокуниши навбатӣ, %1$d</string>
     <string name="air_badge_mark_all_read">Ҳамаро хондашуда қайд кардан</string>
+    <string name="air_join_title">Ҳамроҳ шудан ба гурӯҳ</string>
+    <string name="air_join_key_placeholder">Калиди 64-аломата</string>
+    <string name="air_join_key_hint">Калиди гурӯҳ дар маълумотномаи он аст: аз аъзо хоҳиш кунед, ки дар он ҷо «Нусха бардоштан»-ро пахш кунад ё QR-кодро нишон диҳад.</string>
+    <string name="air_join_key_partial_format">%1$d аз 64 аломат</string>
+    <string name="air_join_key_not_key">Ин калиди гурӯҳ нест: калид 64 аломат дорад, рақамҳо ва ҳарфҳои A то F.</string>
+    <string name="air_join_key_person">Ин ID-и шахс аст, на калиди гурӯҳ. Шахс тавассути «Мухотаби нав» илова карда мешавад.</string>
+    <string name="air_join_key_member">Шумо аллакай дар ин гурӯҳ ҳастед.</string>
+    <string name="air_join_open_group">Кушодани гурӯҳ</string>
+    <string name="air_join_password_placeholder">Агар асосгузор гузошта бошад</string>
+    <string name="air_join_password_note">Агар гурӯҳ парол надошта бошад, онро холӣ гузоред.</string>
+    <string name="air_join_how">Гурӯҳ вақте ёфт мешавад, ки яке аз аъзоёни он дар шабака бошад. Агар дар байни онҳо мухотаби шумо бошад, Khandaq аз ӯ хоҳиш мекунад, ки ба шумо даъватнома фиристад.</string>
+    <string name="air_join_why_key">Аввал калиди гурӯҳ</string>
 </resources>

@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Keyingi eslatib oʻtish, %1$d</string>
     <string name="air_badge_next_reaction">Keyingi reaksiya, %1$d</string>
     <string name="air_badge_mark_all_read">Hammasini oʻqilgan deb belgilash</string>
+    <string name="air_join_title">Guruhga qoʻshilish</string>
+    <string name="air_join_key_placeholder">64 ta belgidan iborat kalit</string>
+    <string name="air_join_key_hint">Guruh kaliti uning kartochkasida: a’zodan u yerda «Nusxalash»ni bosishini yoki QR-kodni koʻrsatishini soʻrang.</string>
+    <string name="air_join_key_partial_format">64 ta belgidan %1$d tasi</string>
+    <string name="air_join_key_not_key">Bu guruh kaliti emas: kalit 64 ta belgidan, raqamlar va A dan F gacha harflardan iborat.</string>
+    <string name="air_join_key_person">Bu guruh kaliti emas, odamning ID’si. Odam «Yangi kontakt» orqali qoʻshiladi.</string>
+    <string name="air_join_key_member">Siz allaqachon bu guruhdasiz.</string>
+    <string name="air_join_open_group">Guruhni ochish</string>
+    <string name="air_join_password_placeholder">Agar asoschi oʻrnatgan boʻlsa</string>
+    <string name="air_join_password_note">Guruhda parol boʻlmasa, boʻsh qoldiring.</string>
+    <string name="air_join_how">Guruh uning a’zolaridan biri onlayn boʻlganda topiladi. Agar ular orasida kontaktingiz boʻlsa, Khandaq undan sizga taklif yuborishni soʻraydi.</string>
+    <string name="air_join_why_key">Avval guruh kaliti</string>
 </resources>

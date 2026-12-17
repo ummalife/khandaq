@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Xusidda xigta, %1$d</string>
     <string name="air_badge_next_reaction">Falcelinta xigta, %1$d</string>
     <string name="air_badge_mark_all_read">Ka dhig dhammaan kuwa la akhriyay</string>
+    <string name="air_join_title">Ku biir koox</string>
+    <string name="air_join_key_placeholder">Fure 64 xaraf ah</string>
+    <string name="air_join_key_hint">Furaha kooxdu wuxuu ku jiraa kaarkeeda: xubin ka codso inuu halkaas ku taabto “Koobiyee” ama tuso koodhka QR.</string>
+    <string name="air_join_key_partial_format">%1$d ka mid ah 64 xaraf</string>
+    <string name="air_join_key_not_key">Kani ma aha furaha koox: furuhu wuxuu leeyahay 64 xaraf, tirooyin iyo xarfaha A ilaa F.</string>
+    <string name="air_join_key_person">Kani waa ID qof, ma aha furaha koox. Qof waxaa lagu daraa “Xiriir cusub”.</string>
+    <string name="air_join_key_member">Horay ayaad ugu jirtay kooxdan.</string>
+    <string name="air_join_open_group">Fur kooxda</string>
+    <string name="air_join_password_placeholder">Haddii aasaasuhu dejiyay</string>
+    <string name="air_join_password_note">Bannaan u daa haddii kooxdu aanay lahayn.</string>
+    <string name="air_join_how">Kooxda waxaa la helaa marka mid ka mid ah xubnaheeda khadka ku jiro. Haddii xiriir kaa mid ah uu ku jiro, Khandaq wuxuu ka codsanayaa inuu kuu soo diro casuumaad.</string>
+    <string name="air_join_why_key">Marka hore furaha kooxda</string>
 </resources>

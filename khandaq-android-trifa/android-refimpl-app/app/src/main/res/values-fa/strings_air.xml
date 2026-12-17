@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">اشارهٔ بعدی، %1$d</string>
     <string name="air_badge_next_reaction">واکنش بعدی، %1$d</string>
     <string name="air_badge_mark_all_read">علامت‌گذاری همه به‌عنوان خوانده‌شده</string>
+    <string name="air_join_title">پیوستن به گروه</string>
+    <string name="air_join_key_placeholder">کلیدی 64 کاراکتری</string>
+    <string name="air_join_key_hint">کلید گروه در پروندهٔ آن است: از یکی از اعضا بخواهید آنجا روی «کپی» بزند یا کد QR را نشان دهد.</string>
+    <string name="air_join_key_partial_format">%1$d از 64 کاراکتر</string>
+    <string name="air_join_key_not_key">این کلید گروه نیست: کلید 64 کاراکتر دارد، شامل رقم‌ها و حروف A تا F.</string>
+    <string name="air_join_key_person">این ID یک شخص است، نه کلید گروه. افراد با «مخاطب جدید» اضافه می‌شوند.</string>
+    <string name="air_join_key_member">شما از قبل در این گروه هستید.</string>
+    <string name="air_join_open_group">باز کردن گروه</string>
+    <string name="air_join_password_placeholder">اگر بنیان‌گذار تنظیم کرده باشد</string>
+    <string name="air_join_password_note">اگر گروه رمز عبور ندارد، خالی بگذارید.</string>
+    <string name="air_join_how">گروه وقتی پیدا می‌شود که یکی از اعضایش آنلاین باشد. اگر یکی از مخاطبان شما در میان آن‌ها باشد، Khandaq از او می‌خواهد برایتان دعوت‌نامه بفرستد.</string>
+    <string name="air_join_why_key">اول کلید گروه</string>
 </resources>

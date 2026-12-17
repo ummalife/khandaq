@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">اگلا ذکر، %1$d</string>
     <string name="air_badge_next_reaction">اگلا ری ایکشن، %1$d</string>
     <string name="air_badge_mark_all_read">سارے پڑھے ہوئے لاؤ</string>
+    <string name="air_join_title">گروپ وچ شامل ہووو</string>
+    <string name="air_join_key_placeholder">64 حرفاں دی کنجی</string>
+    <string name="air_join_key_hint">گروپ دی کنجی اوہدے ویروے وچ اے: کسے ممبر نوں کہو کہ اوتھے “کاپی کرو” دباوے یا QR کوڈ وکھاوے۔</string>
+    <string name="air_join_key_partial_format">64 وچوں %1$d حرف</string>
+    <string name="air_join_key_not_key">ایہہ گروپ دی کنجی نہیں: کنجی 64 حرفاں دی ہوندی اے، ہندسے تے A توں F تک اکھر۔</string>
+    <string name="air_join_key_person">ایہہ کسے بندے دی ID اے، گروپ دی کنجی نہیں۔ بندے نوں “نواں رابطہ” نال جوڑیا جاندا اے۔</string>
+    <string name="air_join_key_member">تسیں پہلاں ای ایس گروپ وچ او۔</string>
+    <string name="air_join_open_group">گروپ کھولو</string>
+    <string name="air_join_password_placeholder">جے بانی نے رکھیا ہووے</string>
+    <string name="air_join_password_note">جے گروپ دا پاس ورڈ نہیں تاں خالی چھڈو۔</string>
+    <string name="air_join_how">جدوں ایہدا کوئی ممبر آن لائن ہووے گا، گروپ لبھ جاوے گا۔ جے اوہناں وچ تہاڈا کوئی رابطہ اے، تاں Khandaq اوہنوں تہانوں سدّا گھلݨ لئی کہے گا۔</string>
+    <string name="air_join_why_key">پہلاں گروپ دی کنجی</string>
 </resources>

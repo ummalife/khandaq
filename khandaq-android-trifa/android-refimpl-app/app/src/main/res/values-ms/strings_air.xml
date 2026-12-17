@@ -669,4 +669,16 @@
     <string name="air_badge_next_mention">Sebutan seterusnya, %1$d</string>
     <string name="air_badge_next_reaction">Reaksi seterusnya, %1$d</string>
     <string name="air_badge_mark_all_read">Tandai semua sebagai dibaca</string>
+    <string name="air_join_title">Sertai kumpulan</string>
+    <string name="air_join_key_placeholder">Kunci 64 aksara</string>
+    <string name="air_join_key_hint">Kunci kumpulan ada dalam dosiernya: minta ahli mengetik “Salin” di sana atau menunjukkan kod QR.</string>
+    <string name="air_join_key_partial_format">%1$d daripada 64 aksara</string>
+    <string name="air_join_key_not_key">Ini bukan kunci kumpulan: kunci mempunyai 64 aksara, digit dan huruf A hingga F.</string>
+    <string name="air_join_key_person">Ini ID seseorang, bukan kunci kumpulan. Orang ditambah melalui “Kenalan baharu”.</string>
+    <string name="air_join_key_member">Anda sudah berada dalam kumpulan ini.</string>
+    <string name="air_join_open_group">Buka kumpulan</string>
+    <string name="air_join_password_placeholder">Jika pengasas menetapkannya</string>
+    <string name="air_join_password_note">Biarkan kosong jika kumpulan tiada kata laluan.</string>
+    <string name="air_join_how">Kumpulan akan ditemui sebaik sahaja salah seorang ahlinya dalam talian. Jika kenalan anda salah seorang daripada mereka, Khandaq meminta mereka menghantar jemputan kepada anda.</string>
+    <string name="air_join_why_key">Kunci kumpulan dahulu</string>
 </resources>

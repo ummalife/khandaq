@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Кийинки эскерүү, %1$d</string>
     <string name="air_badge_next_reaction">Кийинки реакция, %1$d</string>
     <string name="air_badge_mark_all_read">Баарын окулду деп белгилөө</string>
+    <string name="air_join_title">Топко кошулуу</string>
+    <string name="air_join_key_placeholder">64 белгиден турган ачкыч</string>
+    <string name="air_join_key_hint">Топтун ачкычы анын маалымат барагында: мүчөдөн ал жерден «Көчүрүү» баскычын басуусун же QR-кодду көрсөтүүсүн сураныңыз.</string>
+    <string name="air_join_key_partial_format">64 ичинен %1$d белги</string>
+    <string name="air_join_key_not_key">Бул топтун ачкычы эмес: ачкыч 64 белгиден турат, сандар жана A’дан F’ке чейинки тамгалар.</string>
+    <string name="air_join_key_person">Бул топтун ачкычы эмес, адамдын ID’си. Адам «Жаңы контакт» аркылуу кошулат.</string>
+    <string name="air_join_key_member">Сиз бул топто мурунтан эле барсыз.</string>
+    <string name="air_join_open_group">Топту ачуу</string>
+    <string name="air_join_password_placeholder">Эгер негиздөөчү аны койгон болсо</string>
+    <string name="air_join_password_note">Топтун сырсөзү жок болсо, бош калтырыңыз.</string>
+    <string name="air_join_how">Топ анын мүчөлөрүнүн бири онлайн болгондо табылат. Алардын арасында сиздин контактыңыз болсо, Khandaq андан сизге чакыруу жөнөтүүнү суранат.</string>
+    <string name="air_join_why_key">Адегенде топтун ачкычы</string>
 </resources>

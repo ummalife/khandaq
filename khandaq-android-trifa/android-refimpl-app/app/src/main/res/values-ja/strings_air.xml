@@ -669,4 +669,16 @@
     <string name="air_badge_next_mention">次のメンション、%1$d</string>
     <string name="air_badge_next_reaction">次のリアクション、%1$d</string>
     <string name="air_badge_mark_all_read">すべて既読にする</string>
+    <string name="air_join_title">グループに参加</string>
+    <string name="air_join_key_placeholder">64文字の公開鍵</string>
+    <string name="air_join_key_hint">グループの公開鍵はグループ情報にあります。メンバーに、そこで「コピー」をタップするか、QRコードを見せてもらってください。</string>
+    <string name="air_join_key_partial_format">64文字中%1$d文字</string>
+    <string name="air_join_key_not_key">グループの公開鍵ではありません。公開鍵は64文字で、数字とAからFの英字でできています。</string>
+    <string name="air_join_key_person">これはグループの公開鍵ではなく、個人のIDです。個人は「新しい連絡先」で追加します。</string>
+    <string name="air_join_key_member">すでにこのグループに参加しています。</string>
+    <string name="air_join_open_group">グループを開く</string>
+    <string name="air_join_password_placeholder">創設者が設定している場合</string>
+    <string name="air_join_password_note">グループにパスワードがない場合は、空欄のままにしてください。</string>
+    <string name="air_join_how">グループは、メンバーの誰かがオンラインになると見つかります。その中にあなたの連絡先がいれば、Khandaqがその人に招待を送るよう依頼します。</string>
+    <string name="air_join_why_key">まずグループの公開鍵を入力</string>
 </resources>

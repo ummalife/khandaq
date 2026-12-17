@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Indiki agzalma, %1$d</string>
     <string name="air_badge_next_reaction">Indiki reaksiýa, %1$d</string>
     <string name="air_badge_mark_all_read">Hemmesini okaldy diýip belle</string>
+    <string name="air_join_title">Topara goşul</string>
+    <string name="air_join_key_placeholder">64 nyşanly açar</string>
+    <string name="air_join_key_hint">Toparyň açary onuň kartoçkasynda: agzadan şol ýerde “Göçür” düwmesine basmagyny ýa-da QR kody görkezmegini haýyş ediň.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 nyşan</string>
+    <string name="air_join_key_not_key">Bu toparyň açary däl: açar 64 nyşandan, sifrlerden we A, B, C, D, E, F harplaryndan ybarat.</string>
+    <string name="air_join_key_person">Bu toparyň açary däl-de, adamyň ID-si. Adam “Täze kontakt” arkaly goşulýar.</string>
+    <string name="air_join_key_member">Siz eýýäm bu toparda.</string>
+    <string name="air_join_open_group">Topary aç</string>
+    <string name="air_join_password_placeholder">Esaslandyryjy goýan bolsa</string>
+    <string name="air_join_password_note">Toparyň paroly ýok bolsa, boş goýuň.</string>
+    <string name="air_join_how">Topar onuň agzalarynyň biri onlaýn bolanda tapylýar. Olaryň arasynda kontaktyňyz bar bolsa, Khandaq ondan size çakylyk ibermegini soraýar.</string>
+    <string name="air_join_why_key">Ilki toparyň açary</string>
 </resources>

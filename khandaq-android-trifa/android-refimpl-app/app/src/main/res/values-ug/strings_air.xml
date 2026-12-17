@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">كېيىنكى تىلغا ئېلىش، %1$d</string>
     <string name="air_badge_next_reaction">كېيىنكى ئىنكاس، %1$d</string>
     <string name="air_badge_mark_all_read">ھەممىسىنى ئوقۇلدى دەپ بەلگىلەش</string>
+    <string name="air_join_title">گۇرۇپپىغا قوشۇلۇش</string>
+    <string name="air_join_key_placeholder">64 ھەرپلىك ئاچقۇچ</string>
+    <string name="air_join_key_hint">گۇرۇپپا ئاچقۇچى ئۇنىڭ تەپسىلات تاختىسىدا: بىرەر ئەزادىن ئۇ يەردە «كۆچۈرۈش» كۇنۇپكىسىنى چېكىشنى ياكى QR كودنى كۆرسىتىشنى سوراڭ.</string>
+    <string name="air_join_key_partial_format">%1$d / 64 ھەرپ</string>
+    <string name="air_join_key_not_key">بۇ گۇرۇپپا ئاچقۇچى ئەمەس: ئاچقۇچتا 64 ھەرپ بولىدۇ، سانلار ۋە A دىن F گىچە ھەرپلەر.</string>
+    <string name="air_join_key_person">بۇ گۇرۇپپا ئاچقۇچى ئەمەس، بىر كىشىنىڭ ID سى. كىشى «يېڭى ئالاقىداش» ئارقىلىق قوشۇلىدۇ.</string>
+    <string name="air_join_key_member">سىز بۇ گۇرۇپپىدا ئاللىقاچان بارسىز.</string>
+    <string name="air_join_open_group">گۇرۇپپىنى ئېچىش</string>
+    <string name="air_join_password_placeholder">ئەگەر قۇرغۇچى پارول قويغان بولسا</string>
+    <string name="air_join_password_note">گۇرۇپپىنىڭ پارولى بولمىسا، بوش قالدۇرۇڭ.</string>
+    <string name="air_join_how">ئەزالىرىدىن بىرى تورغا چىققاندا گۇرۇپپا تېپىلىدۇ. ئەگەر ئۇلارنىڭ ئىچىدە ئالاقىداشلىرىڭىزدىن بىرى بولسا، Khandaq ئۇنىڭدىن سىزگە تەكلىپ يوللاشنى سورايدۇ.</string>
+    <string name="air_join_why_key">ئالدى بىلەن گۇرۇپپا ئاچقۇچى</string>
 </resources>

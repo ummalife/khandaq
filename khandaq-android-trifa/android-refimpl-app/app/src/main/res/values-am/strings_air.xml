@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">ቀጣዩ መጠቀስ፣ %1$d</string>
     <string name="air_badge_next_reaction">ቀጣዩ የስሜት ምላሽ፣ %1$d</string>
     <string name="air_badge_mark_all_read">ሁሉንም እንደተነበበ ምልክት አድርግ</string>
+    <string name="air_join_title">ቡድን ይቀላቀሉ</string>
+    <string name="air_join_key_placeholder">ባለ 64 ቁምፊ ቁልፍ</string>
+    <string name="air_join_key_hint">የቡድኑ ቁልፍ በመረጃ ገጹ ውስጥ አለ፦ አንድ አባል እዚያ «ቅዳ»ን እንዲነካ ወይም QR ኮዱን እንዲያሳይ ይጠይቁ።</string>
+    <string name="air_join_key_partial_format">%1$d ከ64 ቁምፊዎች</string>
+    <string name="air_join_key_not_key">ይህ የቡድን ቁልፍ አይደለም፦ ቁልፍ 64 ቁምፊዎች፣ አሃዞች እና ከA እስከ F ያሉ ፊደላት አሉት።</string>
+    <string name="air_join_key_person">ይህ የሰው ID ነው እንጂ የቡድን ቁልፍ አይደለም። ሰው የሚታከለው በ«አዲስ እውቂያ» ነው።</string>
+    <string name="air_join_key_member">አስቀድመው በዚህ ቡድን ውስጥ ነዎት።</string>
+    <string name="air_join_open_group">ቡድኑን ክፈት</string>
+    <string name="air_join_password_placeholder">መሥራቹ ካዘጋጁት</string>
+    <string name="air_join_password_note">ቡድኑ የይለፍ ቃል ከሌለው ባዶ ይተዉት።</string>
+    <string name="air_join_how">ቡድኑ የሚገኘው ከአባላቱ አንዱ መስመር ላይ ሲሆን ነው። ከእነሱ መካከል የእርስዎ እውቂያ ካለ Khandaq ግብዣ እንዲልኩልዎ ይጠይቃቸዋል።</string>
+    <string name="air_join_why_key">መጀመሪያ የቡድኑ ቁልፍ</string>
 </resources>

@@ -697,4 +697,16 @@
     <string name="air_badge_next_mention">Siguiente mención, %1$d</string>
     <string name="air_badge_next_reaction">Siguiente reacción, %1$d</string>
     <string name="air_badge_mark_all_read">Marcar todo como leído</string>
+    <string name="air_join_title">Unirse a un grupo</string>
+    <string name="air_join_key_placeholder">Una clave de 64 caracteres</string>
+    <string name="air_join_key_hint">La clave del grupo está en su ficha: pide a un miembro que toque «Copiar» allí o que muestre el código QR.</string>
+    <string name="air_join_key_partial_format">%1$d de 64 caracteres</string>
+    <string name="air_join_key_not_key">Esto no es una clave de grupo: una clave tiene 64 caracteres, dígitos y letras de la A a la F.</string>
+    <string name="air_join_key_person">Esto es el ID de una persona, no una clave de grupo. Las personas se añaden con «Nuevo contacto».</string>
+    <string name="air_join_key_member">Ya estás en este grupo.</string>
+    <string name="air_join_open_group">Abrir el grupo</string>
+    <string name="air_join_password_placeholder">Si el fundador ha puesto una</string>
+    <string name="air_join_password_note">Déjalo vacío si el grupo no tiene.</string>
+    <string name="air_join_how">El grupo se encuentra en cuanto uno de sus miembros está en línea. Si alguno de tus contactos está entre ellos, Khandaq le pide que te envíe una invitación.</string>
+    <string name="air_join_why_key">Primero la clave del grupo</string>
 </resources>

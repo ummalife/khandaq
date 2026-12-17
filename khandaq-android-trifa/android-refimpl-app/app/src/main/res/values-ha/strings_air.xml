@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Ambato na gaba, %1$d</string>
     <string name="air_badge_next_reaction">Martani na gaba, %1$d</string>
     <string name="air_badge_mark_all_read">Alama duka an karanta</string>
+    <string name="air_join_title">Shiga rukuni</string>
+    <string name="air_join_key_placeholder">Maɓalli mai haruffa 64</string>
+    <string name="air_join_key_hint">Maɓallin rukuni yana cikin katinsa: ku roƙi memba ya taɓa “Kwafi” a can, ko ya nuna QR code.</string>
+    <string name="air_join_key_partial_format">%1$d cikin haruffa 64</string>
+    <string name="air_join_key_not_key">Wannan ba maɓallin rukuni ba ne: maɓalli yana da haruffa 64, lambobi da haruffan A zuwa F.</string>
+    <string name="air_join_key_person">Wannan ID na mutum ne, ba maɓallin rukuni ba. Ana ƙara mutum ta “Sabon abokin hulɗa”.</string>
+    <string name="air_join_key_member">Kuna cikin wannan rukuni tuni.</string>
+    <string name="air_join_open_group">Buɗe rukunin</string>
+    <string name="air_join_password_placeholder">Idan wanda ya kafa ya saka ɗaya</string>
+    <string name="air_join_password_note">Ku bar shi fanko idan rukunin ba shi da ita.</string>
+    <string name="air_join_how">Ana samun rukunin da zarar ɗaya daga cikin membobinsa yana kan layi. Idan ɗaya daga cikin abokan hulɗarku yana cikinsu, Khandaq zai roƙe shi ya aiko muku da gayyata.</string>
+    <string name="air_join_why_key">Ku fara da maɓallin rukuni</string>
 </resources>

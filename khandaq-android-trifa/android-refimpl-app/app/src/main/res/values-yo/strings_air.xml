@@ -669,4 +669,16 @@
     <string name="air_badge_next_mention">Ìdárúkọ tó kàn, %1$d</string>
     <string name="air_badge_next_reaction">Àmì ìmọ̀lára tó kàn, %1$d</string>
     <string name="air_badge_mark_all_read">Sàmì sí gbogbo rẹ̀ pé a ti kà á</string>
+    <string name="air_join_title">Dara pọ̀ mọ́ ẹgbẹ́ kan</string>
+    <string name="air_join_key_placeholder">Kọ́kọ́rọ́ tí ó ní àmì 64</string>
+    <string name="air_join_key_hint">Kọ́kọ́rọ́ ẹgbẹ́ wà nínú àlàyé rẹ̀: ẹ ní kí ọmọ ẹgbẹ́ kan tẹ “Ṣe ẹ̀dà” níbẹ̀ tàbí kí ó fi kóòdù QR hàn.</string>
+    <string name="air_join_key_partial_format">Àmì %1$d nínú 64</string>
+    <string name="air_join_key_not_key">Èyí kì í ṣe kọ́kọ́rọ́ ẹgbẹ́: kọ́kọ́rọ́ ní àmì 64, nọ́ńbà àti lẹ́tà A sí F.</string>
+    <string name="air_join_key_person">ID ènìyàn ni èyí, kì í ṣe kọ́kọ́rọ́ ẹgbẹ́. A ń fi ènìyàn kún un pẹ̀lú “Olùbásọ̀rọ̀ tuntun”.</string>
+    <string name="air_join_key_member">Ẹ ti wà nínú ẹgbẹ́ yìí tẹ́lẹ̀.</string>
+    <string name="air_join_open_group">Ṣí ẹgbẹ́ náà</string>
+    <string name="air_join_password_placeholder">Tí olùdásílẹ̀ bá ṣètò ọ̀kan</string>
+    <string name="air_join_password_note">Ẹ fi sílẹ̀ ní òfo tí ẹgbẹ́ náà kò bá ní.</string>
+    <string name="air_join_how">A ó rí ẹgbẹ́ náà ní kété tí ọ̀kan nínú àwọn ọmọ ẹgbẹ́ rẹ̀ bá wà lórí ayélujára. Tí olùbásọ̀rọ̀ yín kan bá wà lára wọn, Khandaq yóò ní kí ó fi ìkésíni ránṣẹ́ sí yín.</string>
+    <string name="air_join_why_key">Ẹ kọ́kọ́ tẹ kọ́kọ́rọ́ ẹgbẹ́</string>
 </resources>

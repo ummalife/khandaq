@@ -683,4 +683,16 @@
     <string name="air_badge_next_mention">Përmendja tjetër, %1$d</string>
     <string name="air_badge_next_reaction">Reagimi tjetër, %1$d</string>
     <string name="air_badge_mark_all_read">Shëno të gjitha si të lexuara</string>
+    <string name="air_join_title">Bashkohu me një grup</string>
+    <string name="air_join_key_placeholder">Një çelës me 64 karaktere</string>
+    <string name="air_join_key_hint">Çelësi i grupit gjendet në kartelën e tij: kërkojini një anëtari të prekë „Kopjo“ aty ose të tregojë kodin QR.</string>
+    <string name="air_join_key_partial_format">%1$d nga 64 karaktere</string>
+    <string name="air_join_key_not_key">Ky nuk është çelës grupi: një çelës ka 64 karaktere, shifra dhe shkronjat nga A te F.</string>
+    <string name="air_join_key_person">Kjo është ID e një personi, jo çelës grupi. Një person shtohet me „Kontakt i ri“.</string>
+    <string name="air_join_key_member">Jeni tashmë në këtë grup.</string>
+    <string name="air_join_open_group">Hap grupin</string>
+    <string name="air_join_password_placeholder">Nëse themeluesi ka vendosur një</string>
+    <string name="air_join_password_note">Lëreni bosh nëse grupi nuk ka.</string>
+    <string name="air_join_how">Grupi gjendet sapo një nga anëtarët e tij të jetë në linjë. Nëse mes tyre është një kontakt i juaji, Khandaq i kërkon t’ju dërgojë një ftesë.</string>
+    <string name="air_join_why_key">Më parë çelësi i grupit</string>
 </resources>

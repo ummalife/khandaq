@@ -999,6 +999,11 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   with the focus), the verdict has the check or the alert before it in its colour, and Scan QR and QR
   from a photo stand side by side, each with its glyph. Send request is the kit's filled action with
   its glyph, and under Your ID a row, Show QR code, opens our own code full screen as My profile does.
+  Scan QR on Android is the kit's scanQR (redesign v2): the bar with the way back (read as Close
+  scanner) and "Scan QR", the camera in a square window of at most 320dp with rounded corners and the
+  kit's four focus corners in the fixed white over it, the hint under it. It still answers with the
+  first code it reads; the kit's card of the ID read and its Next are not taken, as the code goes
+  straight back to New contact, where the verdict is.
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the
   ID itself, and one under the other at the accessibility text sizes. The proportions give way to a

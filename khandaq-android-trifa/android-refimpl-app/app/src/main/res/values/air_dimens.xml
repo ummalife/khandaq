@@ -70,6 +70,9 @@
     <dimen name="air_nc_verdict_glyph">18dp</dimen>
     <!-- The clock in the disc of a request on its way (the kit's requestSent). -->
     <dimen name="air_nc_sent_glyph">36dp</dimen>
+    <!-- Scan QR's window (the kit's id-scan): a square at most this wide; its focus corners in this stroke. -->
+    <dimen name="air_scan_window">320dp</dimen>
+    <dimen name="air_scan_focus_stroke">4dp</dimen>
     <dimen name="air_card_padding">15dp</dimen>
     <!-- The side of the QR card on a page of its own (Your ID is ready), as the kit's. -->
     <dimen name="air_qr_page">268dp</dimen>

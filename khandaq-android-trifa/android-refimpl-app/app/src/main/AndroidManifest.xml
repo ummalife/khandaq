@@ -178,7 +178,7 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/QrScanTheme"
+            android:theme="@style/AppTheme"
             tools:ignore="LockedOrientationActivity">
         </activity>
         <activity

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C08): the ground of Scan QR's window (the kit's id-scan), dark in both themes as a call
+     tile, its corners as a sheet's on a phone; the window clips the camera to it. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/kqCallTile" />
+    <corners android:radius="@dimen/kq_radius_sheet_phone" />
+</shape>

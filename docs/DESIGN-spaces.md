@@ -582,7 +582,8 @@ The four levels are the owner's, exactly (F9):
   Its setting says in one sentence that a text can itself tell who wrote it.
 - On the device's lock screen (Android visibility, iOS "show previews" of the system) the second space's
   notifications are private at every level, with the public version "Khandaq", "New message". The main space keeps
-  today's visibility.
+  today's visibility, except the notifications of messages on Android, which take the same public version (redesign
+  v2, C12, 17.12.2026: no name, photo, text or count; calls and requests as before; at Off nothing is posted).
 - The main space's level comes from today's setting: Android `notification_show_content` on → normal, off → no text;
   iOS "show message preview" the same. The desktop's `notifyHide` hides both the name and the text in the system
   notification while the in-app banner keeps the name: it maps to no text, with a migration flag that keeps the

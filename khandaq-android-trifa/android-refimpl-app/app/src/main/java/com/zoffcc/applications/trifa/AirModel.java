@@ -817,15 +817,30 @@ final class AirModel
         final String title;
         final String snippet;
         final String timeText;
+        /** KHANDAQ (redesign v2, C02): who wrote a group's message, "" for our own and a person's (the kit's row). */
+        final String author;
 
         MessageHit(final String id, final String chatId, final String title, final String snippet,
                    final String timeText)
+        {
+            this(id, chatId, title, snippet, timeText, "");
+        }
+
+        private MessageHit(final String id, final String chatId, final String title, final String snippet,
+                           final String timeText, final String author)
         {
             this.id = id;
             this.chatId = chatId;
             this.title = title == null ? "" : title;
             this.snippet = snippet == null ? "" : snippet;
             this.timeText = timeText == null ? "" : timeText;
+            this.author = author == null ? "" : author;
+        }
+
+        /** The same hit written by {@code who} ("" for none). */
+        MessageHit by(final String who)
+        {
+            return new MessageHit(id, chatId, title, snippet, timeText, who);
         }
 
         @Override
@@ -841,13 +856,13 @@ final class AirModel
             }
             final MessageHit that = (MessageHit) other;
             return id.equals(that.id) && chatId.equals(that.chatId) && title.equals(that.title)
-                   && snippet.equals(that.snippet) && timeText.equals(that.timeText);
+                   && snippet.equals(that.snippet) && timeText.equals(that.timeText) && author.equals(that.author);
         }
 
         @Override
         public int hashCode()
         {
-            return Objects.hash(id, chatId, title, snippet, timeText);
+            return Objects.hash(id, chatId, title, snippet, timeText, author);
         }
     }
 

@@ -1617,13 +1617,16 @@ final class AirRepository
         final String chatId;
         final String text;
         final long timeMs;
+        /** KHANDAQ (redesign v2, C02): who wrote a group's message, "" for our own and a person's. */
+        final String author;
 
-        Found(final String id, final String chatId, final String text, final long timeMs)
+        Found(final String id, final String chatId, final String text, final long timeMs, final String author)
         {
             this.id = id;
             this.chatId = chatId;
             this.text = text;
             this.timeMs = timeMs;
+            this.author = author;
         }
     }
 
@@ -1650,7 +1653,7 @@ final class AirRepository
                 }
                 final String chatId = FavoritesChatHelper.isFavoritesChat(message.tox_friendpubkey)
                                       ? SAVED_ID : FRIEND_PREFIX + message.tox_friendpubkey;
-                found.add(new Found("m:" + message.id, chatId, message.text, effectiveTimeMs(message)));
+                found.add(new Found("m:" + message.id, chatId, message.text, effectiveTimeMs(message), ""));
             }
             for (final GroupMessage message : TrifaToxService.orma.selectFromGroupMessage().textLike(pattern)
                     .orderBySent_timestampDesc().limit(MESSAGE_HITS_MAX).toList())
@@ -1663,7 +1666,8 @@ final class AirRepository
                     continue;
                 }
                 found.add(new Found("gm:" + message.id, GROUP_PREFIX + message.group_identifier, message.text,
-                                    GroupMessageLayoutHelper.effectiveSortTimestampMs(message)));
+                                    GroupMessageLayoutHelper.effectiveSortTimestampMs(message),
+                                    ChatListUiHelper.group_message_author(context, message)));
             }
         }
         catch (Throwable e)
@@ -1697,7 +1701,8 @@ final class AirRepository
                 continue;
             }
             hits.add(new AirModel.MessageHit(item.id, chat.id, chat.title, snippet,
-                                             ChatListUiHelper.format_chat_list_time(context, item.timeMs)));
+                                             ChatListUiHelper.format_chat_list_time(context, item.timeMs))
+                             .by(item.author));
         }
         return hits;
     }

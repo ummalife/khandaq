@@ -693,13 +693,20 @@ final class ChatListUiHelper
                              : serviceLine && !displayText.isEmpty()
                              ? new Preview("", truncate_preview(displayText), AirModel.PreviewMedia.NONE)
                              : message_preview(context, displayText, message.filename_fullpath);
-        final boolean outgoing = message.direction == 1;
+        final String sender = group_message_author(context, message);
+        return sender.isEmpty() ? body : body.by(sender);
+    }
 
-        if (outgoing)
+    /**
+     * Who wrote a group's message, as the list names them: "" for our own and for none. KHANDAQ (redesign v2, C02): the
+     * row of a chat and the row of a message found say it alike.
+     */
+    static String group_message_author(final Context context, final GroupMessage message)
+    {
+        if (message.direction == 1)
         {
-            return body;
+            return "";
         }
-
         // KHANDAQ (inbox #65, 29.11.2026): an entry the chat shows as of an author not confirmed (KQ-03) is so here too;
         // the name it claims is the one the chat withholds.
         // KHANDAQ (docs/NAMES.md §5, §6.2): the name the entry kept, cleaned, else the member's name by key; isolated.
@@ -714,11 +721,7 @@ final class ChatListUiHelper
         {
             sender = HelperFriend.resolve_name_for_pubkey(message.tox_group_peer_pubkey, "");
         }
-        if (TextUtils.isEmpty(sender))
-        {
-            return body;
-        }
-        return body.by(sender);
+        return TextUtils.isEmpty(sender) ? "" : sender;
     }
 
     private static String format_message_preview(final Context context, final String text,

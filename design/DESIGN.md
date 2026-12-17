@@ -432,7 +432,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   (below, New contact and requests). On Android since the redesign v2 it is the kit's search field, the
   shared AirQueryField (`field-fill` at `query-android` 25, the search glyph in `ink-2`, the X while it holds
   words), ending in Scan QR while it holds none (AirQueryField.action); Paste ID, Cancel and the line of a
-  refusal stay; it takes no suggestions and the keyboard learns nothing from it.
+  refusal stay; it takes no suggestions and the keyboard learns nothing from it. A message it finds is the
+  kit's row (C02): the chat's tile and name, its time in `ink-2` as a chat's row, a group's message after
+  who wrote it and a dot, named as the chat's row names them, and the match strong in `ink` on `selected`
+  (the kit's tint).
 - **Select** is in the row menu, not in a header Edit button: the header stays the same on every
   visit. While selecting, the navigation bar shows the count and Delete.
 - **Sideways swipe on the list** moves between the pills: All, Online, In transit, Requests, Favorites.

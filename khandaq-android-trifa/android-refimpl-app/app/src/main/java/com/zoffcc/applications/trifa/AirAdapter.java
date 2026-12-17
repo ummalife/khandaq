@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
+import android.text.style.BackgroundColorSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.MetricAffectingSpan;
 import android.util.DisplayMetrics;
@@ -846,18 +847,26 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
 
-            final SpannableString styled = new SpannableString(next.snippet);
+            // KHANDAQ (redesign v2, C02): a group's message after who wrote it and a dot, as the kit's row (the name
+            // isolated, docs/NAMES.md §6.2); the match strong in ink on the tint, as the kit's mark.
+            final String before = next.author.isEmpty() ? "" : NameRules.isolate(next.author) + " \u00b7 ";
+            final SpannableString styled = new SpannableString(before + next.snippet);
             final Typeface strong = strongFace(context);
             final int ink = AirUi.color(context, R.color.kq_ink);
+            final int tint = AirUi.color(context, R.color.kq_selected);
             for (final int[] range : AirModel.matchRanges(next.snippet, query))
             {
-                styled.setSpan(new FaceSpan(strong), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                styled.setSpan(new ForegroundColorSpan(ink), range[0], range[1], Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                final int start = before.length() + range[0];
+                final int end = before.length() + range[1];
+                styled.setSpan(new FaceSpan(strong), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new ForegroundColorSpan(ink), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                styled.setSpan(new BackgroundColorSpan(tint), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             snippet.setText(styled);
             // KHANDAQ (UX-1): the chat's name isolated before the words found (docs/NAMES.md §6.2).
-            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", " + next.snippet
-                                           + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
+            itemView.setContentDescription(AirTranscript.spokenName(next.title) + ", "
+                                           + (next.author.isEmpty() ? "" : NameRules.isolate(next.author) + ", ")
+                                           + next.snippet + (next.timeText.isEmpty() ? "" : ", " + next.timeText));
         }
     }
 

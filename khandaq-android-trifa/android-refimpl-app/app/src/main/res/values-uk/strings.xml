@@ -587,7 +587,6 @@
     <string name="media_label_video">Відео</string>
     <string name="media_label_audio">Аудіо</string>
     <string name="chat_ft_generic_file">Файл</string>
-    <string name="attach_option_title">Прикріпити</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Відео</string>

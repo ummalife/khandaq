@@ -240,7 +240,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Ji klavyeyê dixwaze ku ji tiştên ku hûn di peyaman de dinivîsin fêr nebe. Ka ew wisa dike an na bi klavyeyê ve girêdayî ye.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Di «Girtî» de jî, push-eke ji têkiliyekê hîn dikare «New message» bibêje: iOS her push-a ku tê nîşan dide.",
   "At least 8 characters, with a letter and a digit.": "Herî kêm 8 nîşan, bi tîpek û reqemek.",
-  "Attach": "Pêvek zêde bikin",
   "Attach a file": "Pelekî lê zêde bikin",
   "Attach logcat and last crash stack trace": "Logcat û stack trace a têkçûna dawî lê zêde bikin",
   "Attachments": "Pêvek",

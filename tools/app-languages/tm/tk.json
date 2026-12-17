@@ -250,7 +250,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Klawiaturadan habarlarda ýazýanlaryňyzdan öwrenmezligi soraýar. Muny etmek ýa-da etmezlik klawiaturanyň özüne bagly.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«Öçük» bolanda-da, kontaktdan gelen push «Täze habar» diýip görkezip biler: iOS gelen her push-y görkezýär.",
   "At least 8 characters, with a letter and a digit.": "Azyndan 8 nyşan, içinde harp we sifr bolmaly.",
-  "Attach": "Goş",
   "Attach a file": "Faýl goş",
   "Attach logcat and last crash stack trace": "logcat žurnalyny we soňky näsazlygyň stek yzyny goş",
   "Attachments": "Goşundylar",

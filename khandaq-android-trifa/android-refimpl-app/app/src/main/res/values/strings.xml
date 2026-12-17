@@ -750,7 +750,6 @@
     <!-- Layout texts -->
     <!-- Layout texts -->
     <!-- Layout texts -->
-    <string name="attach_option_title">Attach</string>
     <string name="attach_option_gallery">Gallery</string>
     <string name="attach_chip_camera">Camera</string>
     <string name="attach_chip_video">Video</string>

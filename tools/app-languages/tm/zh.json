@@ -389,7 +389,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "请求键盘不要从你在消息中输入的内容里学习。是否照做取决于键盘。",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "选择“关闭”时，联系人发来的推送仍可能显示“新消息”，因为 iOS 会显示收到的每条推送。",
   "At least 8 characters, with a letter and a digit.": "至少 8 个字符，包含字母和数字。",
-  "Attach": "添加附件",
   "Attach a file": "附加文件",
   "Attach logcat and last crash stack trace": "附带 logcat 和最近一次崩溃的堆栈信息",
   "Attachments": "附件",

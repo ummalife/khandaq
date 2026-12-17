@@ -189,7 +189,10 @@ public class OldColoursOnRolesTest
                            .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)"));
     }
 
-    /** The attach sheet of a conversation and of a group: raised ground, ink words, ink chips with on-ink glyphs. */
+    /**
+     * The attach sheet of a conversation and of a group, in the roles of the palette; since the redesign v2 the kit's:
+     * the surface, the options on a round plate of the tint with the glyph in the action colour.
+     */
     @Test
     public void the_attach_sheet_takes_the_palette_in_force()
     {
@@ -200,11 +203,11 @@ public class OldColoursOnRolesTest
             final Matcher old = OLD_COLOUR.matcher(text);
             assertFalse(name + " names " + (old.find() ? old.group() : ""), OLD_COLOUR.matcher(text).find());
         }
-        assertTrue(xml("drawable/bg_attach_sheet.xml").contains("<solid android:color=\"?attr/kqRaised\" />"));
-        assertTrue(xml("drawable/bg_attach_chip_circle.xml").contains("<solid android:color=\"?attr/kqInk\" />"));
+        assertTrue(xml("drawable/bg_attach_sheet.xml").contains("<solid android:color=\"?attr/kqSurface\" />"));
+        assertTrue(xml("drawable/bg_attach_chip_circle.xml").contains("<solid android:color=\"?attr/kqSelected\" />"));
         assertTrue(xml("layout/item_media_grid.xml").contains("android:background=\"?attr/kqSunken\""));
         final String sheet = xml("layout/bottomsheet_attach.xml");
-        assertTrue(sheet.contains("android:backgroundTint=\"?attr/kqLineStrong\""));
+        assertTrue(sheet.contains("android:backgroundTint=\"?attr/kqLine\""));
         final Matcher send = Pattern.compile("android:id=\"@\\+id/attach_send_selected\"[^>]*>", Pattern.DOTALL)
                                     .matcher(sheet);
         assertTrue(send.find());
@@ -213,9 +216,8 @@ public class OldColoursOnRolesTest
         for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             final String attach = method(activity, "public void send_attatchment(");
-            assertTrue(activity, attach.contains("final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);"));
-            assertEquals(activity, 5, attach.split("\\.color\\(chipGlyph\\)\\.sizeDp\\(26\\)", -1).length - 1);
-            assertFalse(activity, attach.contains("Color.WHITE).sizeDp(26)"));
+            assertTrue(activity, attach.contains("AttachSheet.styleOptions(this, content, sheet);"));
+            assertFalse(activity, attach.contains("sizeDp(26)"));
         }
         final String grid = read(JAVA + "MediaGridAdapter.java");
         assertTrue(grid.contains("final int accent = AirUi.color(h.itemView.getContext(), R.color.kq_accent);"));

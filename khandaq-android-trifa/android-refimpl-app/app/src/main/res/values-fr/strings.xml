@@ -582,7 +582,6 @@
     <string name="media_label_video">Vidéo</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fichier</string>
-    <string name="attach_option_title">Joindre</string>
     <string name="attach_option_gallery">Galerie</string>
     <string name="attach_chip_camera">Appareil photo</string>
     <string name="attach_chip_video">Vidéo</string>

@@ -232,7 +232,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "کی بورڈ سے کہتا ہے کہ پیغامات میں آپ کے لکھے سے نہ سیکھے۔ وہ ایسا کرتا ہے یا نہیں، یہ کی بورڈ پر منحصر ہے۔",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "“آف” ہونے پر بھی کسی رابطے کا پُش “نیا پیغام” دکھا سکتا ہے: iOS ہر آنے والا پُش دکھاتا ہے۔",
   "At least 8 characters, with a letter and a digit.": "کم از کم 8 حروف، جن میں ایک حرف اور ایک ہندسہ ہو۔",
-  "Attach": "منسلک کریں",
   "Attach a file": "فائل منسلک کریں",
   "Attach logcat and last crash stack trace": "logcat اور آخری کریش کا stack trace منسلک کریں",
   "Attachments": "منسلکات",

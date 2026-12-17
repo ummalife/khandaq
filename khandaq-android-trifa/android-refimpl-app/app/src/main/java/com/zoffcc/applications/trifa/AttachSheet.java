@@ -2,8 +2,12 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+
+import androidx.core.widget.ImageViewCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -44,6 +48,35 @@ final class AttachSheet
         final int shown = hasCamera(context) ? View.VISIBLE : View.GONE;
         content.findViewById(R.id.attach_chip_camera).setVisibility(shown);
         content.findViewById(R.id.attach_chip_video).setVisibility(shown);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04, the kit's attachments): the options' glyphs, the kit's (images, camera, video,
+     * file-text, map-pin), in the action colour on their round plate of the tint (bg_attach_chip_circle); the close at
+     * the end of the title puts the sheet away, as a drag down does. What each option does is the screen's.
+     */
+    static void styleOptions(final Context context, final View content, final BottomSheetDialog sheet)
+    {
+        final ColorStateList accent = ColorStateList.valueOf(AirUi.color(context, R.color.kq_accent));
+        final int[][] glyphs = {{R.id.attach_chip_gallery_icon, R.drawable.kq_ic_images},
+                                {R.id.attach_chip_camera_icon, R.drawable.kq_ic_camera},
+                                {R.id.attach_chip_video_icon, R.drawable.kq_ic_video},
+                                {R.id.attach_chip_file_icon, R.drawable.kq_ic_file_text},
+                                {R.id.attach_chip_location_icon, R.drawable.kq_ic_map_pin}};
+        for (final int[] glyph : glyphs)
+        {
+            final ImageView icon = content.findViewById(glyph[0]);
+            if (icon != null)
+            {
+                icon.setImageResource(glyph[1]);
+                ImageViewCompat.setImageTintList(icon, accent);
+            }
+        }
+        final View close = content.findViewById(R.id.attach_sheet_close);
+        if (close != null)
+        {
+            close.setOnClickListener(v -> sheet.dismiss());
+        }
     }
 
     static boolean hasCamera(final Context context)

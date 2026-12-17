@@ -335,7 +335,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Просит клавиатуру не запоминать то, что вы пишете в сообщениях. Выполнит ли она просьбу, зависит от клавиатуры.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "При «Выключены» push от контакта всё равно может показать «Новое сообщение»: iOS показывает каждый пришедший push.",
   "At least 8 characters, with a letter and a digit.": "Не короче 8 знаков, с буквой и цифрой.",
-  "Attach": "Прикрепить",
   "Attach a file": "Прикрепить файл",
   "Attach logcat and last crash stack trace": "Logcat и последний stack trace",
   "Attachments": "Вложения",

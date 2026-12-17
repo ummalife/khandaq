@@ -244,7 +244,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "له کیبورډ څخه غواړي چې په پیغامونو کې ستاسو له لیکلو څخه زده کړه ونه کړي. دا چې کیبورډ یې مني که نه، د کیبورډ خپله خبره ده.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "د «بند» په حالت کې هم د یوې اړیکې پوش لا هم «نوی پیغام» ښودلی شي، ځکه iOS هر راغلی پوش ښيي.",
   "At least 8 characters, with a letter and a digit.": "لږ تر لږه 8 توري، چې پکې یو توری او یو عدد وي.",
-  "Attach": "ضمیمه کول",
   "Attach a file": "فایل ضمیمه کړئ",
   "Attach logcat and last crash stack trace": "logcat او د وروستي ناڅاپي بندېدو stack trace ضمیمه کړئ",
   "Attachments": "ضمیمې",

@@ -577,7 +577,6 @@
     <string name="media_label_video">Video</string>
     <string name="media_label_audio">Audio</string>
     <string name="chat_ft_generic_file">Fayl</string>
-    <string name="attach_option_title">Biriktirish</string>
     <string name="attach_option_gallery">Galereya</string>
     <string name="attach_chip_camera">Kamera</string>
     <string name="attach_chip_video">Video</string>

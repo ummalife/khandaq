@@ -306,7 +306,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Bittet die Tastatur, nicht aus Ihren Eingaben in Nachrichten zu lernen. Ob sie das tut, entscheidet die Tastatur.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Bei „Aus“ kann ein Push von einem Kontakt trotzdem „Neue Nachricht“ zeigen: iOS zeigt jeden eingehenden Push an.",
   "At least 8 characters, with a letter and a digit.": "Mindestens 8 Zeichen, mit einem Buchstaben und einer Ziffer.",
-  "Attach": "Anhängen",
   "Attach a file": "Datei anhängen",
   "Attach logcat and last crash stack trace": "Logcat und den letzten Absturz-Stacktrace anhängen",
   "Attachments": "Anhänge",

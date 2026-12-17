@@ -399,7 +399,6 @@
     <string name="ConferenceAudioActivity_18">говорение</string>
     <string name="GroupActivityActive">Активный:</string>
     <string name="GroupActivityOffline">Не в сети:</string>
-    <string name="attach_option_title">Прикрепить</string>
     <string name="attach_option_gallery">Галерея</string>
     <string name="attach_chip_camera">Камера</string>
     <string name="attach_chip_video">Видео</string>

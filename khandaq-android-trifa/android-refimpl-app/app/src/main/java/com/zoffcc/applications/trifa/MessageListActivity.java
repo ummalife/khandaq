@@ -56,8 +56,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.FriendList;
 import com.vanniktech.emoji.EmojiPopup;
 import com.vanniktech.emoji.listeners.OnEmojiBackspaceClickListener;
@@ -2049,16 +2047,8 @@ public class MessageListActivity extends KqActivity
         final View content = getLayoutInflater().inflate(R.layout.bottomsheet_attach, null);
         // KHANDAQ (X-1): Camera and Video only where the device has a camera.
         AttachSheet.showCameraWhereThereIsOne(this, content);
-        // KHANDAQ (task 16, APP-01): the glyphs on the ink chips, in the palette in force (bottomsheet_attach.xml).
-        final int chipGlyph = AirUi.color(this, R.color.kq_on_ink);
-        ((ImageView) content.findViewById(R.id.attach_chip_camera_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_camera).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_video_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_videocam).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_gallery_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_photo_library).color(chipGlyph).sizeDp(26));
-        ((ImageView) content.findViewById(R.id.attach_chip_file_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_insert_drive_file).color(chipGlyph).sizeDp(26));
+        // KHANDAQ (redesign v2, C04): the kit's glyphs in the action colour on the tint, and the close of the title.
+        AttachSheet.styleOptions(this, content, sheet);
         content.findViewById(R.id.attach_chip_camera).setOnClickListener(v -> {
             sheet.dismiss();
             open_camera_capture(false);
@@ -2076,8 +2066,6 @@ public class MessageListActivity extends KqActivity
             open_file_picker();
         });
         // KHANDAQ (#T2): share current location as a map bubble.
-        ((ImageView) content.findViewById(R.id.attach_chip_location_icon)).setImageDrawable(
-                new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_place).color(chipGlyph).sizeDp(26));
         content.findViewById(R.id.attach_chip_location).setOnClickListener(v -> {
             sheet.dismiss();
             share_current_location();
@@ -2147,20 +2135,8 @@ public class MessageListActivity extends KqActivity
                 });
             }, "attach-recent-media").start();
         }
-        else
-        {
-            try
-            {
-                final String[] perms = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
-                        ? new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
-                        android.Manifest.permission.READ_MEDIA_VIDEO}
-                        : new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
-                requestPermissions(perms, 9100);
-            }
-            catch (Exception ignored)
-            {
-            }
-        }
+        // KHANDAQ (redesign v2, C04, W1): nothing asks for the photos as the sheet opens; Gallery's own picker needs no
+        // permission, and the recent media show once the phone lets the app read them.
 
         sheet.setContentView(content);
         // KHANDAQ (tester 23.11): whole, not at the peek height, so nothing of it waits below the screen.

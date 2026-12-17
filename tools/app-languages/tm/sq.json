@@ -263,7 +263,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "I kërkon tastierës të mos mësojë nga ajo që shkruani në mesazhe. Nëse e respekton, varet nga tastiera.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Me “Joaktiv”, një push nga një kontakt mund të shfaqë ende “Mesazh i ri”: iOS shfaq çdo push që mbërrin.",
   "At least 8 characters, with a letter and a digit.": "Të paktën 8 karaktere, me një shkronjë dhe një shifër.",
-  "Attach": "Bashkëngjit",
   "Attach a file": "Bashkëngjit një skedar",
   "Attach logcat and last crash stack trace": "Bashkëngjit logcat dhe stack trace-in e mbylljes së fundit",
   "Attachments": "Bashkëngjitjet",

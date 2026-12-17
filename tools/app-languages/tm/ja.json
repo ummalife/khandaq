@@ -241,7 +241,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "メッセージの入力内容を学習しないよう、キーボードに求めます。実際に従うかどうかはキーボード次第です。",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "「オフ」でも、連絡先からのプッシュに「新しいメッセージ」と表示されることがあります。iOS は届いたプッシュをすべて表示します。",
   "At least 8 characters, with a letter and a digit.": "8文字以上で、文字と数字を含めてください。",
-  "Attach": "添付",
   "Attach a file": "ファイルを添付",
   "Attach logcat and last crash stack trace": "logcatと直近のクラッシュのスタックトレースを添付",
   "Attachments": "添付ファイル",

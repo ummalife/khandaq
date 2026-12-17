@@ -234,7 +234,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "کی بورڈ نوں کہندا اے کہ تہاڈے سنیہیاں وچ لکھے توں نہ سکھے۔ ایہہ کرے یا نہ، ایہہ کی بورڈ اُتے اے۔",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "“بند” ہووے تاں وی کسے رابطے دا push “نواں سنیہا” کہہ سکدا اے: iOS ہر آوݨ والا push وکھاندا اے۔",
   "At least 8 characters, with a letter and a digit.": "گھٹ توں گھٹ 8 حرف، اک اکھر تے اک ہندسے نال۔",
-  "Attach": "نال لاؤ",
   "Attach a file": "فائل نال لاؤ",
   "Attach logcat and last crash stack trace": "logcat تے آخری کریش دا stack trace نال لاؤ",
   "Attachments": "اٹیچمنٹاں",

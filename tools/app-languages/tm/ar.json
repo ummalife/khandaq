@@ -403,7 +403,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "تطلب من لوحة المفاتيح ألا تتعلم مما تكتبه في الرسائل، والالتزام بذلك يعود إلى لوحة المفاتيح.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "عند «متوقفة» قد يُظهر إشعار من جهة اتصال «رسالة جديدة» رغم ذلك، لأن iOS يعرض كل إشعار يصل.",
   "At least 8 characters, with a letter and a digit.": "8 أحرف على الأقل، مع حرف ورقم.",
-  "Attach": "إرفاق",
   "Attach a file": "إرفاق ملف",
   "Attach logcat and last crash stack trace": "إرفاق سجل logcat وتتبع آخر تعطل",
   "Attachments": "المرفقات",

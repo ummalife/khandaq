@@ -258,7 +258,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Klaviaturadan mesajlarda yazdıqlarınızdan öyrənməməsini xahiş edir. Bunu edib-etməmək klaviaturadan asılıdır.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«Söndürülüb» seçiləndə kontaktdan gələn push yenə də «Yeni mesaj» göstərə bilər: iOS gələn hər push-u göstərir.",
   "At least 8 characters, with a letter and a digit.": "Ən azı 8 simvol, hərf və rəqəmlə.",
-  "Attach": "Əlavə et",
   "Attach a file": "Fayl əlavə et",
   "Attach logcat and last crash stack trace": "Logcat-ı və son qəzanın stek izini əlavə et",
   "Attachments": "Qoşmalar",

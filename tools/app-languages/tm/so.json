@@ -252,7 +252,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Wuxuu kiiboodhka ka codsadaa inuusan wax ka baran waxa aad ku qorto fariimaha. Inuu sidaas sameeyo iyo in kale waxay ku xiran tahay kiiboodhka.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Marka “Dansan” la doorto, push ka yimaada xiriir wali wuxuu muujin karaa “Fariin cusub”: iOS wuxuu muujiyaa push kasta oo yimaada.",
   "At least 8 characters, with a letter and a digit.": "Ugu yaraan 8 xaraf, oo leh xaraf iyo tiro.",
-  "Attach": "Lifaaq",
   "Attach a file": "Ku lifaaq fayl",
   "Attach logcat and last crash stack trace": "Ku lifaaq logcat iyo raadka burburkii ugu dambeeyay",
   "Attachments": "Lifaaqyada",

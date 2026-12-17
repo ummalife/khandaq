@@ -577,7 +577,6 @@
     <string name="media_label_video">ویډیو</string>
     <string name="media_label_audio">آډیو</string>
     <string name="chat_ft_generic_file">فایل</string>
-    <string name="attach_option_title">ضمیمه کول</string>
     <string name="attach_option_gallery">ګالري</string>
     <string name="attach_chip_camera">کمره</string>
     <string name="attach_chip_video">ویډیو</string>

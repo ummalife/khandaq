@@ -234,7 +234,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "از صفحه‌کلید می‌خواهد از آنچه در پیام‌ها تایپ می‌کنید یاد نگیرد. این‌که چنین کند به خود صفحه‌کلید بستگی دارد.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "در حالت «خاموش» هم ممکن است پوشی از یک مخاطب «پیام جدید» نشان دهد، چون iOS هر پوشی را که برسد نشان می‌دهد.",
   "At least 8 characters, with a letter and a digit.": "دست‌کم 8 کاراکتر، شامل یک حرف و یک رقم.",
-  "Attach": "پیوست کردن",
   "Attach a file": "پیوست کردن فایل",
   "Attach logcat and last crash stack trace": "پیوست logcat و آخرین stack trace خرابی",
   "Attachments": "پیوست‌ها",

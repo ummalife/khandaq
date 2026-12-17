@@ -298,7 +298,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Pide al teclado que no aprenda de lo que escribes en los mensajes. Que lo haga o no depende del teclado.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Con «Desactivado», un push de un contacto aún puede decir «Mensaje nuevo»: iOS muestra cada push que llega.",
   "At least 8 characters, with a letter and a digit.": "Al menos 8 caracteres, con una letra y un dígito.",
-  "Attach": "Adjuntar",
   "Attach a file": "Adjuntar un archivo",
   "Attach logcat and last crash stack trace": "Adjuntar logcat y el último seguimiento de pila del fallo",
   "Attachments": "Adjuntos",

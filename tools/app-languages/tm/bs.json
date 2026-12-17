@@ -255,7 +255,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Traži od tastature da ne uči iz onoga što upisujete u porukama. Da li će to poštovati, zavisi od tastature.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Uz „Isključeno” push od kontakta i dalje može prikazati „Nova poruka”: iOS prikazuje svaki push koji stigne.",
   "At least 8 characters, with a letter and a digit.": "Najmanje 8 znakova, sa slovom i cifrom.",
-  "Attach": "Priloži",
   "Attach a file": "Priloži datoteku",
   "Attach logcat and last crash stack trace": "Priloži logcat i posljednji stack trace rušenja",
   "Attachments": "Prilozi",

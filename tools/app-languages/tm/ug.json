@@ -223,7 +223,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "كۇنۇپكا تاختىسىدىن ئۇچۇرلاردا يازغانلىرىڭىزنى ئۆگەنمەسلىكنى سورايدۇ. بۇنى قىلىش-قىلماسلىق كۇنۇپكا تاختىسىغا باغلىق.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«تاقاق» ھالىتىدىمۇ ئالاقىداشتىن كەلگەن push ئۇقتۇرۇشىدا «يېڭى ئۇچۇر» دېيىلىشى مۇمكىن: iOS كەلگەن ھەر بىر push ئۇقتۇرۇشىنى كۆرسىتىدۇ.",
   "At least 8 characters, with a letter and a digit.": "كەم دېگەندە 8 بەلگە، ئىچىدە ھەرپ ۋە سان بولسۇن.",
-  "Attach": "قوشۇش",
   "Attach a file": "ھۆججەت قوشۇش",
   "Attach logcat and last crash stack trace": "logcat ۋە ئاخىرقى توختاپ قېلىش ئىزىنى (stack trace) قوشۇش",
   "Attachments": "قوشۇمچە ھۆججەتلەر",

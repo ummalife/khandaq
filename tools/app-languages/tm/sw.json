@@ -241,7 +241,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Huiomba kibodi isijifunze kutoka kwa unachoandika kwenye jumbe. Kama itatii inategemea kibodi.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Ikiwa “Imezimwa”, push kutoka kwa mwasiliani bado inaweza kuonyesha “Ujumbe mpya”: iOS huonyesha kila push inayofika.",
   "At least 8 characters, with a letter and a digit.": "Angalau herufi 8, zikiwemo herufi moja na tarakimu moja.",
-  "Attach": "Ambatisha",
   "Attach a file": "Ambatisha faili",
   "Attach logcat and last crash stack trace": "Ambatisha logcat na mfuatano wa mwisho wa hitilafu",
   "Attachments": "Viambatisho",

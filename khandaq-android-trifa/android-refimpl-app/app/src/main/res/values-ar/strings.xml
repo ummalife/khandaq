@@ -653,7 +653,6 @@
     <string name="media_label_video">فيديو</string>
     <string name="media_label_audio">صوت</string>
     <string name="chat_ft_generic_file">ملف</string>
-    <string name="attach_option_title">إرفاق</string>
     <string name="attach_option_gallery">المعرض</string>
     <string name="attach_chip_camera">كاميرا</string>
     <string name="attach_chip_video">فيديو</string>

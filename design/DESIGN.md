@@ -942,6 +942,11 @@ what differs from iOS, or is particular to Android, is listed here.
   `accent`, each as tall as the level the recorder read on the timer's tick, linear in decibels from -50
   dBFS, the newest at the end edge; it stands still while paused and is no accessibility node; the still
   dot where fewer than 8 bars fit), the pause once locked, and the round microphone.
+  The attach sheet (C04, the kit's attachments) is on `surface` with the phone's sheet radius (24): the grip,
+  "Attachments" with the close (x, "Cancel") at the end of its title, a group's file limit, the recent media
+  where the phone already lets the app read them (nothing asks for the photos as the sheet opens: Gallery's
+  own picker needs no permission), then the options in their order, each a round 48 plate of `selected`
+  with the kit's glyph in `accent` and its word under it.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole

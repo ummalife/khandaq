@@ -236,7 +236,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Баскычтоптон билдирүүлөрдө жазганыңыздан үйрөнбөөнү суранат. Аны аткаруу баскычтопко жараша.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«Өчүк» болсо да, байланыштан келген push дагы эле «Жаңы билдирүү» деп көрсөтүшү мүмкүн: iOS келген ар бир push'ту көрсөтөт.",
   "At least 8 characters, with a letter and a digit.": "Кеминде 8 белги, анын ичинде тамга жана цифра.",
-  "Attach": "Тиркөө",
   "Attach a file": "Файл тиркөө",
   "Attach logcat and last crash stack trace": "Logcat’ти жана акыркы кыйроонун стек изин тиркөө",
   "Attachments": "Тиркемелер",

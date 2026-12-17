@@ -646,7 +646,6 @@
     <string name="media_label_video">视频</string>
     <string name="media_label_audio">音频</string>
     <string name="chat_ft_generic_file">文件</string>
-    <string name="attach_option_title">添加附件</string>
     <string name="attach_option_gallery">相册</string>
     <string name="attach_chip_camera">相机</string>
     <string name="attach_chip_video">视频</string>

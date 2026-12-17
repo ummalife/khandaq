@@ -240,7 +240,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Meminta papan kekunci supaya tidak belajar daripada apa yang anda taip dalam mesej. Sama ada ia mematuhinya bergantung pada papan kekunci.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Pada “Mati”, push daripada kenalan masih boleh memaparkan “Mesej baharu”: iOS memaparkan setiap push yang tiba.",
   "At least 8 characters, with a letter and a digit.": "Sekurang-kurangnya 8 aksara, dengan huruf dan digit.",
-  "Attach": "Lampirkan",
   "Attach a file": "Lampirkan fail",
   "Attach logcat and last crash stack trace": "Lampirkan logcat dan surih tindanan ranap terakhir",
   "Attachments": "Lampiran",

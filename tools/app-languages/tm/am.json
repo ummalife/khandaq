@@ -238,7 +238,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "የቁልፍ ሰሌዳው በመልእክቶች ውስጥ ከሚጽፉት እንዳይማር ይጠይቃል። ይህን ማክበሩ በቁልፍ ሰሌዳው ላይ የተመሠረተ ነው።",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«ጠፍቷል» ሲሆን ከእውቂያ የሚመጣ ፑሽ አሁንም «አዲስ መልእክት» ሊል ይችላል፤ iOS የሚደርሰውን እያንዳንዱን ፑሽ ያሳያል።",
   "At least 8 characters, with a letter and a digit.": "ቢያንስ 8 ቁምፊዎች፣ ከአንድ ፊደል እና ከአንድ አሃዝ ጋር።",
-  "Attach": "አያይዝ",
   "Attach a file": "ፋይል አያይዝ",
   "Attach logcat and last crash stack trace": "logcat እና የመጨረሻው የብልሽት stack trace ይያያዛሉ",
   "Attachments": "አባሪዎች",

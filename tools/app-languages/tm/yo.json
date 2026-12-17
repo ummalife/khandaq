@@ -248,7 +248,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Ó ń ní kí kíbọ́ọ̀dù má kọ́ láti inú ohun tí ẹ tẹ̀ nínú ìfiránṣẹ́. Kíbọ́ọ̀dù ló ń pinnu bóyá yóò ṣe bẹ́ẹ̀.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "Ní “Pípa”, push láti ọ̀dọ̀ olùbásọ̀rọ̀ kan ṣì lè sọ “Ìfiránṣẹ́ tuntun”: iOS ń fi gbogbo push tí ó bá dé hàn.",
   "At least 8 characters, with a letter and a digit.": "Ó kéré tán àmì 8, pẹ̀lú lẹ́tà kan àti nọ́ńbà kan.",
-  "Attach": "So mọ́ ọn",
   "Attach a file": "So fáìlì mọ́ ọn",
   "Attach logcat and last crash stack trace": "So logcat àti stack trace jàǹbá ìkẹyìn mọ́ ọn",
   "Attachments": "Àsomọ́",

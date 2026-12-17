@@ -249,7 +249,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Пернетақтадан хабарларда терген сөздеріңізден үйренбеуді сұрайды. Оны орындау пернетақтаның өзіне байланысты.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "«Өшірулі» болса да, контакттан келген push әлі де «Жаңа хабар» деп көрсетуі мүмкін: iOS келген әр push-ты көрсетеді.",
   "At least 8 characters, with a letter and a digit.": "Кемінде 8 таңба, ішінде әріп пен сан болсын.",
-  "Attach": "Тіркеу",
   "Attach a file": "Файл тіркеу",
   "Attach logcat and last crash stack trace": "logcat пен соңғы ақаудың стек трассасын тіркеу",
   "Attachments": "Тіркемелер",

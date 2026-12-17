@@ -7,12 +7,12 @@
     "legacy @color in XML": 345,
     "token @color in XML": 0,
     "@android:color in XML": 73,
-    "text size in sp in XML": 219,
+    "text size in sp in XML": 218,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
     "family in XML": 42,
     "typeface in code": 4,
-    "radius in XML": 38,
+    "radius in XML": 36,
     "radius in code": 6
   },
   "ios": {

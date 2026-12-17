@@ -249,7 +249,6 @@
   "Asks the keyboard not to learn from what you type in messages. Whether it does is up to the keyboard.": "Klaviaturadan xabarlarda yozganlaringizdan oʻrganmaslikni soʻraydi. Bunga amal qilish klaviaturaga bogʻliq.",
   "At Off, a push from a contact can still say “New message”: iOS shows every push that arrives.": "“Oʻchiq” tanlanganda ham kontaktdan kelgan push baribir “Yangi xabar” deb koʻrsatishi mumkin: iOS kelgan har bir push’ni koʻrsatadi.",
   "At least 8 characters, with a letter and a digit.": "Kamida 8 ta belgi, harf va raqam bilan.",
-  "Attach": "Biriktirish",
   "Attach a file": "Fayl biriktirish",
   "Attach logcat and last crash stack trace": "Logcat va oxirgi nosozlik stek izini biriktirish",
   "Attachments": "Biriktirmalar",

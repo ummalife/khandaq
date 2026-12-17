@@ -91,4 +91,28 @@ public class AirTopBarTest
         assertTrue("the words cross-fade, at once with reduced motion",
                    card2.contains("if(animated&&!AirUi.reducedMotion()&&netText.isLaidOut())"));
     }
+
+    /**
+     * KHANDAQ (redesign v2, C02, W1): the kit's scan glyph at the end of the search field while it is empty, a target
+     * of 48 named Scan QR; what it reads goes on the line when it is an ID or a group key, else to the router.
+     */
+    @Test
+    public void the_search_field_ends_in_the_scan_glyph()
+    {
+        final String layout = read("src/main/res/layout/fragment_air.xml");
+        final int clear = layout.indexOf("android:id=\"@+id/air_command_clear\"");
+        final int scan = layout.indexOf("android:id=\"@+id/air_command_scan\"");
+        assertTrue(clear > 0 && scan > clear);
+        final String button = layout.substring(scan, layout.indexOf("/>", scan));
+        assertTrue(button.contains("android:contentDescription=\"@string/air_nc_scan\""));
+        assertTrue(button.contains("android:src=\"@drawable/kq_ic_scan_qr_code\""));
+        assertTrue(button.contains("android:layout_width=\"@dimen/kq_size_target_android\""));
+        final String air = bare(read(JAVA + "AirFragment.java"));
+        assertTrue(air.contains("commandScan.setOnClickListener(v->scanner.launch(newIntent(requireContext(),"
+                                + "QrScanActivity.class)));"));
+        assertTrue(air.contains("commandScan.setVisibility(raw.isEmpty()?View.VISIBLE:View.GONE);"));
+        assertTrue(air.contains("finalStringline=AirNewContactModel.pastedCommand(text,"
+                                + "ShareActivity::parseKhandaqGroupId);"));
+        assertTrue(air.contains("LinkRouter.open(activity,text);"));
+    }
 }

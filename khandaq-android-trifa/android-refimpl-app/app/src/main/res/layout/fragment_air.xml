@@ -150,6 +150,16 @@
                     android:contentDescription="@string/air_clear"
                     android:src="@drawable/kq_ic_x"
                     android:visibility="gone" />
+
+                <!-- KHANDAQ (redesign v2, C02, W1): the kit's scan glyph at the end of the field while it is empty:
+                     the QR scanner, whose code goes on the line or opens its card. -->
+                <ImageButton
+                    android:id="@+id/air_command_scan"
+                    style="@style/Widget.KQ.Air.IconButton"
+                    android:layout_width="@dimen/kq_size_target_android"
+                    android:layout_height="@dimen/kq_size_target_android"
+                    android:contentDescription="@string/air_nc_scan"
+                    android:src="@drawable/kq_ic_scan_qr_code" />
             </LinearLayout>
 
             <TextView

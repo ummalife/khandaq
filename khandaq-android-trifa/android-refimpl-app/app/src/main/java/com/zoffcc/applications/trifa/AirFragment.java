@@ -36,6 +36,9 @@ import android.widget.LinearLayout;
 import android.widget.Space;
 import android.widget.TextView;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.PopupMenu;
@@ -115,6 +118,11 @@ public class AirFragment extends Fragment
     private int appearanceShown = ProfileAppearance.generation();
     private AirAdapter.EmptyFooter footer;
     private AirAdapter.CommandIdRow commandIdRow;
+    /** The kit's scan glyph at the end of the field, while it is empty. */
+    @Nullable
+    private ImageButton commandScan;
+    private final ActivityResultLauncher<Intent> scanner =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::scanned);
     /** KHANDAQ (redesign, E3): "Join the group with this key" for a group key or a group link on the line. */
     private GroupKeyRow groupKeyRow;
     /** KHANDAQ (26.11.2026): the member of one of our groups whose key there is on the command line. */
@@ -217,6 +225,7 @@ public class AirFragment extends Fragment
         // At the largest font the hint does not fit on its line: it ends in an ellipsis, not after a word.
         AirUi.fitHint(command, R.string.air_command_placeholder);
         commandClear = root.findViewById(R.id.air_command_clear);
+        commandScan = root.findViewById(R.id.air_command_scan);
         cancel = root.findViewById(R.id.air_cancel);
         pillsScroll = root.findViewById(R.id.air_pills_scroll);
         list = root.findViewById(R.id.air_list);
@@ -360,6 +369,7 @@ public class AirFragment extends Fragment
         adapter = null;
         footer = null;
         commandIdRow = null;
+        commandScan = null;
         groupKeyRow = null;
         memberKeyRow = null;
         revealSettling = false;
@@ -677,6 +687,8 @@ public class AirFragment extends Fragment
             }
         });
         commandClear.setOnClickListener(v -> command.setText(""));
+        // KHANDAQ (redesign v2, C02, W1): the kit's scan glyph opens the QR scanner (scanned).
+        commandScan.setOnClickListener(v -> scanner.launch(new Intent(requireContext(), QrScanActivity.class)));
         cancel.setOnClickListener(v -> cancelSearch());
         setUpPaste();
     }
@@ -805,6 +817,44 @@ public class AirFragment extends Fragment
         command.setSelection(command.length());
     }
 
+    /**
+     * KHANDAQ (redesign v2, C02, W1): what the scanner read from the glyph of the field. A link of ours, or a look's,
+     * opens what it tells of, as from Settings' scanner (LinkRouter); an ID or a group key goes on the line, as "Paste
+     * ID" puts it there; anything else opens the router's card that says it is not ours. Without the camera the line
+     * says why.
+     */
+    private void scanned(final ActivityResult result)
+    {
+        final Activity activity = getActivity();
+        if (activity == null || command == null)
+        {
+            return;
+        }
+        if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null)
+        {
+            final String text = result.getData().getStringExtra(QrScanActivity.EXTRA_RESULT);
+            final String line = AirNewContactModel.pastedCommand(text, ShareActivity::parseKhandaqGroupId);
+            if (line != null && !KhandaqLink.parseLink(text).ok)
+            {
+                command.setText(line);
+                command.setSelection(command.length());
+                return;
+            }
+            LinkRouter.open(activity, text);
+            return;
+        }
+        final String error = result.getData() == null ? null
+                                                      : result.getData().getStringExtra(QrScanActivity.EXTRA_ERROR);
+        if (QrScanActivity.ERROR_PERMISSION.equals(error))
+        {
+            showCommandRefusal(R.string.air_nc_scan_needs_camera);
+        }
+        else if (QrScanActivity.ERROR_CAMERA.equals(error))
+        {
+            showCommandRefusal(R.string.air_nc_scan_camera_failed);
+        }
+    }
+
     private void showCommandRefusal(final int words)
     {
         if (commandRefusal == null)
@@ -826,6 +876,10 @@ public class AirFragment extends Fragment
     private void onCommandChanged(final String raw)
     {
         commandClear.setVisibility(raw.isEmpty() ? View.GONE : View.VISIBLE);
+        if (commandScan != null)
+        {
+            commandScan.setVisibility(raw.isEmpty() ? View.VISIBLE : View.GONE);
+        }
         hideCommandRefusal();
         updatePasteButton();
         // KHANDAQ (redesign, E3): a group link ("khandaq:group:" and the key, the QR of a group dossier) is a

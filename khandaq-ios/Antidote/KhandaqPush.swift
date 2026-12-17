@@ -125,7 +125,8 @@ enum KhandaqPush {
     // a restored device, which is the property the review asks for.
     private static let capKeychainService = "org.khandaq.pushcap"
 
-    private static func keychainRead(_ account: String) -> String? {
+    /// KHANDAQ (SEC-05, R2): the route id of a space and its capability are kept here too (KhandaqPushRoutes).
+    static func keychainRead(_ account: String) -> String? {
         var query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: capKeychainService,
@@ -146,7 +147,7 @@ enum KhandaqPush {
     }
 
     @discardableResult
-    private static func keychainWrite(_ account: String, _ value: String) -> Bool {
+    static func keychainWrite(_ account: String, _ value: String) -> Bool {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: capKeychainService,
@@ -159,7 +160,7 @@ enum KhandaqPush {
         return SecItemAdd(add as CFDictionary, nil) == errSecSuccess
     }
 
-    private static func keychainDelete(_ account: String) {
+    static func keychainDelete(_ account: String) {
         let base: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: capKeychainService,
@@ -246,48 +247,17 @@ enum KhandaqPush {
                 proceed = true
             }
         }
-        guard proceed else {
+        guard proceed, let cap = mintCapability() else {
             completion(nil)
             return
         }
-
-        var raw = [UInt8](repeating: 0, count: 32)
-        guard SecRandomCopyBytes(kSecRandomDefault, raw.count, &raw) == errSecSuccess else {
-            completion(nil)
-            return
-        }
-        // base64url, unpadded: '@' and '=' anywhere in a wake URL make it unroutable through the
-        // shipped validators (host-confusion defence A33), so the encoding is load-bearing.
-        let cap = Data(raw).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-")
-            .replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
 
         postJSON(relayBase + "/register/challenge", ["token": ownToken], route: route) { response in
             guard let cid = response?["cid"] as? String, !cid.isEmpty else {
                 completion(nil)
                 return
             }
-            // Wait for the relay's data push. Bounded: a device with notifications switched off at
-            // the OS level will never receive one, and that must degrade to "no capability", not to
-            // a callback that never fires.
-            // KHANDAQ (re-review v2 2026-08-22, RR2-14): claim the right to continue exactly once,
-            // atomically. `settled` was a plain Bool read and written by two callbacks that race —
-            // the relay's data push and the 30-second timeout on a global queue — so around that
-            // boundary both could see it false, and the device would send two confirms and call the
-            // completion twice. Capability registration is security-state transition code; the same
-            // primitive is used by revokeCapability below rather than a second near-copy of it.
-            var settled = false
-            let claim: () -> Bool = {
-                return capQueue.sync {
-                    if settled { return false }
-                    settled = true
-                    return true
-                }
-            }
-            let finish: (String?) -> Void = { nonce in
-                guard claim() else { return }
-                capQueue.sync { pendingChallenges[cid] = nil }
+            awaitNonce(cid) { nonce in
                 guard let nonce = nonce else {
                     completion(nil)
                     return
@@ -310,8 +280,63 @@ enum KhandaqPush {
                     completion(cap)
                 }
             }
-            capQueue.sync { pendingChallenges[cid] = { nonce in finish(nonce) } }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 30) { finish(nil) }
+        }
+    }
+
+    /// 32 random bytes in base64url, unpadded: a capability; nil when the system gives no random bytes.
+    static func mintCapability() -> String? {
+        var raw = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, raw.count, &raw) == errSecSuccess else {
+            return nil
+        }
+        // base64url, unpadded: '@' and '=' anywhere in a wake URL make it unroutable through the
+        // shipped validators (host-confusion defence A33), so the encoding is load-bearing.
+        return Data(raw).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
+    /// The nonce the relay pushes to the token for the challenge `cid`, or nil when none came within 30 s; `then`
+    /// runs once.
+    ///
+    /// Wait for the relay's data push. Bounded: a device with notifications switched off at the OS level will never
+    /// receive one, and that must degrade to "no capability", not to a callback that never fires.
+    /// KHANDAQ (re-review v2 2026-08-22, RR2-14): claim the right to continue exactly once, atomically. `settled` was
+    /// a plain Bool read and written by two callbacks that race (the relay's data push and the 30-second timeout on a
+    /// global queue), so around that boundary both could see it false, and the device would send two confirms and
+    /// call the completion twice. Registering, revoking and asking for a route id use this one primitive.
+    private static func awaitNonce(_ cid: String, then: @escaping (String?) -> Void) {
+        var settled = false
+        let claim: () -> Bool = {
+            return capQueue.sync {
+                if settled { return false }
+                settled = true
+                return true
+            }
+        }
+        let finish: (String?) -> Void = { nonce in
+            guard claim() else { return }
+            capQueue.sync { pendingChallenges[cid] = nil }
+            then(nonce)
+        }
+        capQueue.sync { pendingChallenges[cid] = { nonce in finish(nonce) } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 30) { finish(nil) }
+    }
+
+    /// KHANDAQ (SEC-05, R2; docs/PUSH_RELAY.md "Route ids"): a challenge for the token, as registering a capability
+    /// takes one: the status /register/challenge answered (-1 for no answer) and, on 200, the challenge id and the
+    /// nonce the relay pushed to the token, or no nonce when none came within 30 s.
+    static func routeChallenge(token: String, route: KhandaqRelayRoute,
+                               completion: @escaping (Int, String?, String?) -> Void) {
+        postJSONForStatus(relayBase + "/register/challenge", ["token": token], route: route) { status, response in
+            guard status == 200, let cid = response?["cid"] as? String, !cid.isEmpty else {
+                completion(status, nil, nil)
+                return
+            }
+            awaitNonce(cid) { nonce in
+                completion(status, cid, nonce)
+            }
         }
     }
 
@@ -345,18 +370,8 @@ enum KhandaqPush {
 
         postJSON(relayBase + "/register/challenge", ["token": ownToken], route: route) { response in
             guard let cid = response?["cid"] as? String, !cid.isEmpty else { return }
-            // Same one-shot claim as issueCapability — see the note there.
-            var settled = false
-            let claim: () -> Bool = {
-                return capQueue.sync {
-                    if settled { return false }
-                    settled = true
-                    return true
-                }
-            }
-            let finish: (String?) -> Void = { nonce in
-                guard claim() else { return }
-                capQueue.sync { pendingChallenges[cid] = nil }
+            // Same one-shot claim as issueCapability: awaitNonce.
+            awaitNonce(cid) { nonce in
                 guard let nonce = nonce else { return }
                 postJSON(relayBase + "/register/revoke",
                          ["cid": cid, "nonce": nonce, "cap": cap], route: route) { confirmed in
@@ -371,8 +386,6 @@ enum KhandaqPush {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
             }
-            capQueue.sync { pendingChallenges[cid] = { nonce in finish(nonce) } }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 30) { finish(nil) }
         }
     }
 
@@ -390,9 +403,22 @@ enum KhandaqPush {
                          configuration: URLSessionConfiguration = .ephemeral,
                          delegate: URLSessionDelegate? = nil,
                          completion: @escaping ([String: Any]?) -> Void) -> URLSession? {
+        return postJSONForStatus(url, body, route: route, configuration: configuration,
+                                 delegate: delegate) { status, parsed in
+            completion(status == 200 ? parsed : nil)
+        }
+    }
+
+    /// As postJSON, with the status the relay answered, -1 for no answer, and its body on any status (KHANDAQ SEC-05:
+    /// P6 of docs/WAKE.md 2.1 tells a relay without route ids, 404 or 501, from one that failed).
+    @discardableResult
+    static func postJSONForStatus(_ url: String, _ body: [String: String], route: KhandaqRelayRoute,
+                                  configuration: URLSessionConfiguration = .ephemeral,
+                                  delegate: URLSessionDelegate? = nil,
+                                  completion: @escaping (Int, [String: Any]?) -> Void) -> URLSession? {
         guard let u = URL(string: url),
               let data = try? JSONSerialization.data(withJSONObject: body) else {
-            completion(nil)
+            completion(-1, nil)
             return nil
         }
         var request = URLRequest(url: u)
@@ -402,12 +428,12 @@ enum KhandaqPush {
         request.timeoutInterval = 10
         return KhandaqPushWakeTransport.send(request, route: route, configuration: configuration,
                                              delegate: delegate) { data, response, _ in
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                completion(nil)
+            guard let http = response as? HTTPURLResponse else {
+                completion(-1, nil)
                 return
             }
             let parsed = data.flatMap { try? JSONSerialization.jsonObject(with: $0) } as? [String: Any]
-            completion(parsed ?? [:])
+            completion(http.statusCode, parsed ?? [:])
         }
     }
 

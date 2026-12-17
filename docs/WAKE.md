@@ -77,7 +77,8 @@ again writes nothing. An address not sent again for 180 days (the relay's `PUSH_
 
 ### 2.1 Which address a phone gives: packet 190/04 (R2)
 
-A contract of 16 December 2026; no client sends or reads 190/04 yet. With it a phone gives a route address (A4, A5) to
+A contract of 16 December 2026. Android (section 10) and iOS (section 9) send and read 190/04 since 17 December 2026,
+in their main space; the desktop does not yet. With it a phone gives a route address (A4, A5) to
 each contact that says it wakes one, so R2 waits for no share of the fleet (PUSH_AUTH_ROLLOUT.md): the relay cannot
 measure that share, as every client sends the same request, and a contact given an address it cannot wake could no
 longer wake us.
@@ -115,23 +116,28 @@ longer wake us.
   |---|---|---|
   | either, at level Off | either | none (5.8; DESIGN-spaces.md 10) |
   | main | set, a route id held | the route address `https://push.khandaq.org/wake?r=<route id>`, `cap` as today |
-  | main | set, no route id held, the relay knows no routes | the token address, until a route id is held |
-  | main | set, no route id held yet | nothing new: F keeps the address it has |
+  | main | set, no route id held, a request for one under way | nothing new: F keeps the address it has |
+  | main | set, no route id held, the last request for one failed | the token address, until a route id is held |
   | main | not set | the token address, as today |
   | second | set, a route id held | the route address |
   | second | otherwise | none |
 
-  The relay knows no routes when it answers `/register/challenge` or `/route` with 404 or 501 (a relay without R1).
-  No answer, a 5xx or a challenge that has not come is no such answer: the phone asks again (P6) and gives no token
-  address meanwhile, as a token address handed out on every failure of the network would give the token away.
+  A request for a route id fails in any way: no answer, a 5xx, 400 or 403 (a challenge refused), no nonce within
+  30 s, or 404 or 501 (the relay knows no routes: a relay without R1). A route id is lost when a refresh is answered
+  404 and the new one asked for at once fails. Then every friend with `wakesRoute` is given the token address, and
+  the route address again once a route id is held (P5). The lead's rule of 17 December 2026: such a friend is given
+  the token address no more often than a release before R2 gives it (at each connection), no friend holds an empty
+  or dead address (the route of a token gone) for longer than one request, and a request merely under way, as after
+  a new token, gives the token to nobody.
 - P5. When packet 181 goes: as today (F comes online, the token changes, F's capability is registered), and also to F
   at once when F's `wakesRoute` turns set or clear (a 190/04, or its 10 s that pass), and to every online friend with
-  `wakesRoute` when the space gets a route id or a new one, or the relay says it knows no routes. When F comes online
-  with `wakesRoute`, the route address goes at once; without it, 181 waits up to
+  `wakesRoute` when the space gets a route id or a new one; the token address goes to them when a request for one
+  fails, the first time since a route id was held or asked for (P4). When F comes online with `wakesRoute`, what P4
+  gives goes at once; without it, 181 waits up to
   10 s for F's 190/04, so a contact on a build that sends it is never handed the token address first. Either way,
   10 s after F came online with no 190/04 with bit 0, the token address goes (P3). When the token changes, the route
   id held is dropped (the relay's route names the old token) and a new one is asked for; a friend with `wakesRoute`
-  keeps the address it has until the new route address comes, or the relay says it knows no routes (P4).
+  keeps the address it has until the new route address comes, or the token address if that request fails (P4).
 - P6. The route id of a space (PUSH_RELAY.md "Route ids"): asked for when the space has a token, its level is not Off
   and it holds none or its token changed (a challenge for the token, then `POST /route` with the space's route
   capability); refreshed (`POST /route` with `r`) at a start when it was made or refreshed more than 30 days before,
@@ -364,13 +370,16 @@ keeps addresses in a plain file, as it keeps its history.
   starts to the contact (W10);
 - `routeAbility`: the bytes of a packet 190/04 and what they say (P1);
 - `addressChoice`: every row of P4, and what packet 181 carries;
-- `giving`: one space in time, its friends coming online and sending 190/04, its route id, token and level, and the
-  packets 181 it sends (P3, P5);
-- `routeKeeping`: the route id of one space in time and the calls it makes to the relay with the answers it took (P6);
+- `giving`: one space in time, its friends coming online and sending 190/04, its route id, a request for one that
+  fails, its token and level, and the packets 181 it sends (P3, P5);
+- `routeKeeping`: the route id of one space in time, the calls it makes to the relay with the answers it took (P6),
+  and what they tell `giving` (P5);
 - `placing`: the levels of the two spaces, the key a wake's preview opens under, and what shows (P9).
 
-The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector; Android runs them against what it does
-today (`WakeVectorsTest`, section 1).
+The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector of `addresses`, `requests`, `answers` and
+`schedules`; Android runs them against what it does today (`WakeVectorsTest`, section 1), and `routeAbility`,
+`addressChoice`, `giving` and `routeKeeping` too (`PushRoutesVectorsTest`, section 10), and so does iOS
+(`PushRoutesVectorsTests`, section 9). No client runs `placing` yet.
 
 ## 7. Decisions (the lead, 14 December 2026)
 
@@ -432,6 +441,21 @@ contract, alive, within 180 days, and a network that is not held); the dossier s
 address is (`friendHasWakeAddress:`). `WakeVectorsTests` runs every vector (51 addresses, 4 requests, 16 answers, 31
 schedules), `WakeServiceTests` the service and `WakeFactsTests` what a profile reads from its Realm.
 
+R2 (section 2.1, 17 December 2026), the main space: `OCTPushRoutes`, `OCTRouteGiving` and `OCTRouteKeeper` (objcTox,
+`OCTPushRoutes.h`) are the port of P1 to P6 of the reference, held to `routeAbility`, `addressChoice`, `giving` and
+`routeKeeping` (`PushRoutesVectorsTests`). 190/04 goes first to each friend whose link comes up
+(`OCTSubmanagerFriendsImpl`, `OCTFriendCameOnline`), whatever the push switch and the level, and is read before the
+other packets 190 (`OCTTox`). Packet 181 carries what P4 gives (`OCTSendPushURLToFriend` and the broadcast of
+`OCTSubmanagerChatsImpl`, which skips a friend whose 10 s run): the route address, with the contact's capability, to
+a friend that wakes one, and the token address to one that does not once its 10 s passed, and to every friend once a
+request for a route id failed. The route id is asked for with a challenge of the token (`KhandaqPush.routeChallenge`),
+on a queue of its own and by the way of the profile's core (`KhandaqPushRoutes`), at a start and with each new token;
+it is refreshed after 30 days and revoked at Off (`KhandaqPushManager.levelChanged`). Each friend's `wakesRoute` is
+kept in the profile's defaults (`OCTProfileDefaults`); the route capability, the route id and when it was made, and a
+hash of the token it names, in the Keychain, this device only, which no backup carries; neither the route capability
+nor the route id is logged (`PushRoutesTests`). The second space gives no address and asks the relay for nothing until
+it registers push, and P9 waits for it too.
+
 ## 10. Android
 
 The contract (15 December 2026): `WakeAddress` (`org.khandaq.messenger`, A1 to A6) reads an address when packet 181
@@ -455,3 +479,17 @@ at most. The words of a wait (the tray of waiting texts, the dossier, the list's
 `WakeVectorsTest` runs every vector (51 addresses, 4 requests, 16 answers, 31 schedules), `WakePlanTest` W8 and the wakes
 outside the plan, `WakeServiceTest` the service (the update from 0.2.111 included) and `WakeFactsTest` what a profile
 reads from its database.
+
+R2 (section 2.1, 17 December 2026), the main space: `PushRoutes` is the port of P1 to P6 of the reference, held to
+`routeAbility`, `addressChoice`, `giving` and `routeKeeping` (`PushRoutesVectorsTest`). 190/04 goes first to each
+friend whose link comes up (`MainActivity`), whatever the push switch and the level, and is read before what limits
+previews (`PushPreviewPeers`), below Android 9 too. Packet 181 carries what P4 gives
+(`HelperFriend.send_pushurl_to_friend`): the route address, with the contact's capability, to a friend that wakes
+one, and the token address to one that does not once its 10 s passed, and to every friend once a request for a
+route id failed (P4). The route id is asked for with a challenge of
+the token (`KhandaqPushCapability.challengeFor`), on a thread of its own and through the profile's proxy, at a start
+and with each new token; it is refreshed after 30 days and revoked at Off (`PushOff`). What it keeps (each friend's
+`wakesRoute`, the route capability, the route id and when it was made, a hash of the token it names) is in the
+profile's database, which no backup carries; neither the route capability nor the route id is logged
+(`PushRoutesTest`). The second space gives no address and asks the relay for nothing until it registers push, and P9
+waits for it too.

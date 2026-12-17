@@ -39,12 +39,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import static com.zoffcc.applications.trifa.HelperFiletransfer.check_auto_accept_incoming_filetransfer;
 import static com.zoffcc.applications.trifa.HelperFriend.is_friend_online_real;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
-import static com.zoffcc.applications.trifa.HelperFriend.send_pushurl_to_all_friends;
 import static com.zoffcc.applications.trifa.HelperGeneric.del_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.get_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.set_g_opts;
 import static com.zoffcc.applications.trifa.HelperGeneric.update_savedata_file_wrapper;
-import static com.zoffcc.applications.trifa.MainActivity.PREF__use_push_service;
 import static com.zoffcc.applications.trifa.HelperGroup.is_group_we_left;
 import static com.zoffcc.applications.trifa.HelperGroup.tox_group_by_groupid__wrapper;
 import static com.zoffcc.applications.trifa.MainActivity.tox_conference_invite;
@@ -549,10 +547,9 @@ public class HelperRelay
             keep_own_push_token(db, normalized);
             del_g_opts(NOTIFICATION_TOKEN_DB_KEY_NEED_ACK);
             TRIFAGlobals.global_notification_token = normalized;
-            if (PREF__use_push_service)
-            {
-                send_pushurl_to_all_friends();
-            }
+            // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P5, P6): the route id held named the old token; every friend
+            // online gets what P4 gives now (with push on, PushRoutes.sink), and a new route id is asked for.
+            PushRoutes.tokenChanged();
             send_pushtoken_to_relay();
             Log.i(TAG, "notification token auto-applied");
         }

@@ -21,15 +21,19 @@ R2, which address a phone gives (section 2.1), in five more:
 
 "routeAbility": the bytes of a packet 190/04, its id first, and what they say (P1): true, false or null (nothing).
 
-"addressChoice": a space, its level, a friend's wakesRoute, whether a route id is held and whether the relay knows no
-routes, and what packet 181 carries to that friend (P4): "route", "token", "none" (no address) or "keep" (nothing new).
+"addressChoice": a space, its level, a friend's wakesRoute, whether a route id is held and whether the last request for
+one failed, and what packet 181 carries to that friend (P4): "route", "token", "none" (no address) or "keep" (nothing
+new).
 
 "giving": one space in time (P3, P5): its friends come online, send 190/04 and go; the space gets a route id, a new
-token, the answer that the relay knows no routes, or the level Off. "sent" are the packets 181 it sends: [time, friend,
-"route" or "token"]. The 10 s of a friend that came online end before anything else that happens at that moment.
+token, a request for a route id that failed ("routeFailed"), or the level Off. "sent" are the packets 181 it sends:
+[time, friend, "route" or "token"]. The 10 s of a friend that came online end before anything else that happens at
+that moment.
 
 "routeKeeping": the route id of one space in time (P6): "requests" are the calls it makes, [time, "new", "refresh" or
-"revoke", the status it took from "answers"]. "new" is the challenge and POST /route as one call.
+"revoke", the status it took from "answers"]. "new" is the challenge and POST /route as one call. "told" is what the
+calls tell the space's giving (P5): [time, "route"] for a new route id, [time, "routeFailed"] for a request for one
+that failed in any way.
 
 "placing": a wake that came to a phone, by the levels of its two spaces and the key its preview opens under, and what
 the phone shows of it (P9).
@@ -394,9 +398,10 @@ def read_route_ability(packet):
     return bool(packet[3] & WAKES_ROUTE)
 
 
-def address_choice(space, off, wakes_route, route_held, routes_unknown):
+def address_choice(space, off, wakes_route, route_held, route_failed):
     """P4: what packet 181 carries to a friend: "route", "token", "none" (no address) or "keep" (nothing new: the
-    friend keeps the address it has). Only "route" and "token" send a packet."""
+    friend keeps the address it has while a request for a route id is under way). Only "route" and "token" send a
+    packet. route_failed: the last request for a route id failed, in any way, and none is held since."""
     if off:
         return "none"
     if wakes_route and route_held:
@@ -405,7 +410,7 @@ def address_choice(space, off, wakes_route, route_held, routes_unknown):
         return "none"
     if not wakes_route:
         return "token"
-    return "token" if routes_unknown else "keep"
+    return "token" if route_failed else "keep"
 
 
 class Friend:
@@ -424,13 +429,13 @@ class Giving:
         self.space = start["space"]
         self.off = start.get("off", False)
         self.route_held = start.get("routeHeld", False)
-        self.routes_unknown = start.get("routesUnknown", False)
+        self.route_failed = start.get("routeFailed", False)
         self.friends = {key: Friend(state.get("wakesRoute", False)) for key, state in start["friends"].items()}
         self.sent = []
 
     def give(self, now, key):
         friend = self.friends[key]
-        kind = address_choice(self.space, self.off, friend.wakes_route, self.route_held, self.routes_unknown)
+        kind = address_choice(self.space, self.off, friend.wakes_route, self.route_held, self.route_failed)
         friend.deferred = False
         if kind in ("route", "token"):
             self.sent.append([now, key, kind])
@@ -478,13 +483,16 @@ class Giving:
                 self.wakes_route_now(now, key, says)
             return
         if event.get("route"):
-            self.route_held, self.routes_unknown = True, False
+            self.route_held, self.route_failed = True, False
             self.to_everyone(now, only_wakes_route=True)
         if event.get("token"):
-            self.route_held = False
+            # The route id named the old token; a new one is asked for at once (P6), and is under way.
+            self.route_held, self.route_failed = False, False
             self.to_everyone(now, only_wakes_route=False)
-        if event.get("routesUnknown"):
-            self.route_held, self.routes_unknown = False, True
+        if event.get("routeFailed") and (self.route_held or not self.route_failed):
+            # The first failure since a route id was held or asked for: the token address to the friends that
+            # wake routes; a failure after it changes nothing they hold.
+            self.route_held, self.route_failed = False, True
             self.to_everyone(now, only_wakes_route=True)
         if "off" in event:
             self.off = event["off"]
@@ -614,6 +622,14 @@ class RouteKeeper:
         elif was_closed and not self.closed():
             self.revoke_due = False
             self.answered()
+
+
+def told_of(requests):
+    """P5: what the calls of P6 tell the space's giving: a new route id that came ("route"), or a request for one
+    that failed in any way ("routeFailed": no answer, a 5xx, 400, 403, no nonce, 404 or 501). A refresh tells
+    nothing: one answered 404 is followed at once by a request for a new route id, whose answer tells; a revoke
+    tells nothing either."""
+    return [[t, "route" if 200 <= status <= 299 else "routeFailed"] for t, kind, status in requests if kind == "new"]
 
 
 def run_keeping(case):
@@ -897,12 +913,12 @@ def address_choice_vectors():
         for off in (False, True):
             for wakes_route in (False, True):
                 for route_held in (False, True):
-                    for routes_unknown in (False, True):
-                        if route_held and routes_unknown:
+                    for route_failed in (False, True):
+                        if route_held and route_failed:
                             continue
                         out.append({"space": space, "off": off, "wakesRoute": wakes_route, "routeHeld": route_held,
-                                    "routesUnknown": routes_unknown,
-                                    "gives": address_choice(space, off, wakes_route, route_held, routes_unknown)})
+                                    "routeFailed": route_failed,
+                                    "gives": address_choice(space, off, wakes_route, route_held, route_failed)})
     return out
 
 
@@ -940,10 +956,23 @@ def giving_cases():
          {"space": "main", "friends": {"F": {}}},
          [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
           {"t": 20 * s, "route": True}], 30 * s)
-    case("No route id held and the relay knows no routes: the token address to a friend with bit 0",
+    case("A request for a route id fails: the token address to a friend with bit 0, the route address when one comes",
          {"space": "main", "friends": {"F": {}}},
          [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
-          {"t": 5 * s, "routesUnknown": True}], 30 * s)
+          {"t": 5 * s, "routeFailed": True}, {"t": 20 * s, "route": True}], 30 * s)
+    case("A route id lost (a refresh answered 404, no new one given): the token address once, the route id later",
+         main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 20 * s, "routeFailed": True}, {"t": 40 * s, "routeFailed": True}, {"t": 60 * s, "route": True}],
+         90 * s)
+    case("After a failure a friend that comes online with wakesRoute gets the token address at once",
+         {"space": "main", "routeFailed": True, "friends": {"F": {"wakesRoute": True}, "G": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
+          {"t": 1 * s, "friend": "F", "ability": "BE040101"}, {"t": 30 * s, "route": True}], 60 * s)
+    case("A new token after a failure: a request is under way again, a friend with wakesRoute gets nothing new",
+         {"space": "main", "routeFailed": True, "friends": {"F": {"wakesRoute": True}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 10 * s, "token": True}, {"t": 20 * s, "route": True}], 30 * s)
     case("A new route id at 60 s goes to every online friend with wakesRoute, and to no other",
          {"space": "main", "routeHeld": True, "friends": {"F": {}, "G": {}}},
          [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
@@ -965,7 +994,7 @@ def giving_cases():
          [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
           {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
     case("The second space without a route id: nothing, whatever the friend says",
-         {"space": "second", "routesUnknown": True, "friends": {"F": {}}},
+         {"space": "second", "routeFailed": True, "friends": {"F": {}}},
          [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
     case("The second space: a friend that clears its bit is given nothing more",
          {"space": "second", "routeHeld": True, "friends": {"F": {"wakesRoute": True}}},
@@ -1002,6 +1031,17 @@ def keeping_cases():
     case("No answer, then 5xx, then a challenge refused: asked again 1 min later, doubling", main,
          [{"t": 0, "start": True}], [-1, 503, 403, 400, 200], 4 * HOUR)
     case("The waits stop at 2 h", main, [{"t": 0, "start": True}], [-1] * 9 + [200], 16 * HOUR)
+    for status, why in ((-1, "no answer, or no nonce within 30 s"), (503, "a 5xx"), (400, "a challenge refused, 400"),
+                        (403, "a challenge refused, 403")):
+        case("A new route id fails by " + why + ": told it failed, then the route id 1 min later", main,
+             [{"t": 0, "start": True}], [status, 200], HOUR)
+    case("A relay without routes (404): told it failed, and the route id the next start gets", main,
+         [{"t": 0, "start": True}, {"t": DAY, "start": True}], [404, 200], 2 * DAY)
+    case("A route id lost: a refresh answered 404, the new one refused, then given",
+         {"space": "main", "routeAt": -40 * DAY},
+         [{"t": 0, "start": True}], [404, 503, 200], HOUR)
+    case("A start ends a wait: what waited is asked at once", main,
+         [{"t": 0, "start": True}, {"t": 30 * SECOND, "start": True}], [503, 200], HOUR)
     case("A relay that knows no routes (404 or 501): asked again at the next start only", main,
          [{"t": 0, "start": True}, {"t": DAY, "start": True}], [501, 200], 2 * DAY)
     case("No token: nothing is asked", {"space": "main", "token": False}, [{"t": 0, "start": True}], [200], HOUR)
@@ -1044,6 +1084,7 @@ def keeping_vectors():
     for case in keeping_cases():
         case = dict(case)
         case["requests"] = run_keeping(case)
+        case["told"] = told_of(case["requests"])
         out.append(case)
     return out
 

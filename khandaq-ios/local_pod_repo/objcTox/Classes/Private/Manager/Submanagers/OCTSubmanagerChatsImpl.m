@@ -9,6 +9,7 @@
 #import "OCTManagerConfiguration.h"
 #import "OCTPushUrlValidator.h"
 #import "OCTPushPreview.h"
+#import "OCTPushRoutes.h"
 #import "OCTProfileDefaults.h"
 #import "OCTSubmanagerFriends.h"
 #import "OCTSubmanagerFiles.h"
@@ -1119,14 +1120,23 @@ static NSString *KQAutoDeleteEventKey(OCTMessageAbstract *message, BOOL inGroup)
         // KHANDAQ (re-audit 2026-08-22, K-01): built INSIDE the loop, because the capability is per
         // contact. One URL for everybody would be one bearer token shared by every contact — leak it
         // and there is nothing to attribute and nothing to revoke short of rotating the FCM token.
-        NSString *data = [@"A" stringByAppendingString:
-                          [OCTPushUrlValidator ownWakeURLForToken:token
-                                                  friendPublicKey:friend.publicKey]];
-        NSError *error = nil;
-        [tox sendLosslessPacketWithFriendNumber:friend.friendNumber
-                                          pktid:181
-                                           data:data
-                                          error:&error];
+        // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P4, P5): the address P4 gives each friend; none to one whose address
+        // waits for its 190/04, nothing new (Keep) while a route id is on its way, though the packets 190 still go.
+        if ([OCTPushRoutes deferred:friend.publicKey]) {
+            continue;
+        }
+        OCTRouteGive give = OCTRouteGiveNone;
+        NSString *address = [OCTPushRoutes ownAddressForFriend:friend.publicKey token:token give:&give];
+        if (give == OCTRouteGiveNone || (address == nil && give == OCTRouteGiveToken)) {
+            continue;
+        }
+        if (address != nil) {
+            NSError *error = nil;
+            [tox sendLosslessPacketWithFriendNumber:friend.friendNumber
+                                              pktid:181
+                                               data:[@"A" stringByAppendingString:address]
+                                              error:&error];
+        }
 
         // KHANDAQ (0.2.64): the preview key and the group presence go with the wake URL (190/01, 190/02).
         NSData *keyPacket = [OCTPushPreview keyPacketForFriendPublicKey:friend.publicKey];

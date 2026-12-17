@@ -51,6 +51,9 @@ enum SpaceSingletons {
         OCTPushPreview.forgetHeld()
         OCTBeginTail.forgetAll()
         KhandaqPush.forgetAttempts()
+        // KHANDAQ (SEC-05, R2): which friends wake routes and the route id of the space that was open.
+        OCTPushRoutes.forgetHeld()
+        KhandaqPushRoutes.shared.forget()
     }
 
     /// What plays, and the place being shared.

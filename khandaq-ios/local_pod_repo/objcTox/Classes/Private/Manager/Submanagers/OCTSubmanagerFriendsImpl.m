@@ -13,6 +13,7 @@
 #import "OCTPushUrlValidator.h"
 #import "OCTWakeService.h"
 #import "OCTPushPreview.h"
+#import "OCTPushRoutes.h"
 #import "OCTSubmanagerChatsImpl.h"
 #import "OCTChat.h"
 #import "OCTGroupContactExchange.h"
@@ -73,17 +74,24 @@ static void OCTSendPushURLToFriend(OCTTox *tox, OCTToxFriendNumber friendNumber,
 
     // KHANDAQ (re-audit 2026-08-22, K-01): the capability this device issued to THIS contact.
     // Absent until the app target has registered one, and absent is the pre-capability behaviour.
+    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P4): the route address to a friend that wakes one and the token address to
+    // one that does not; nothing new while a route id is on its way (Keep), though the packets 190 still go.
     NSString *friendPublicKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
-    NSString *data = [@"A" stringByAppendingString:
-                      [OCTPushUrlValidator ownWakeURLForToken:token friendPublicKey:friendPublicKey]];
-    NSError *error = nil;
-    BOOL result = [tox sendLosslessPacketWithFriendNumber:friendNumber
-                                                   pktid:181
-                                                    data:data
-                                                   error:&error];
+    OCTRouteGive give = OCTRouteGiveNone;
+    NSString *address = [OCTPushRoutes ownAddressForFriend:friendPublicKey token:token give:&give];
+    if (give == OCTRouteGiveNone || (address == nil && give == OCTRouteGiveToken)) {
+        return;
+    }
+    if (address != nil) {
+        NSError *error = nil;
+        BOOL result = [tox sendLosslessPacketWithFriendNumber:friendNumber
+                                                       pktid:181
+                                                        data:[@"A" stringByAppendingString:address]
+                                                       error:&error];
 
-    if (! result) {
-        NSLog(@"push URL send failed for friendNumber %d: %@", friendNumber, error);
+        if (! result) {
+            NSLog(@"push URL send failed for friendNumber %d: %@", friendNumber, error);
+        }
     }
 
     // KHANDAQ (0.2.64): wherever the wake URL goes, the preview key and the group presence go with it
@@ -106,6 +114,18 @@ static void OCTSendPushURLToFriend(OCTTox *tox, OCTToxFriendNumber friendNumber,
         });
     }
 #endif
+}
+
+/// KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2, P5): a friend's link came up: our 190/04 first, then its address once it
+/// said whether it wakes a route address, or its 10 s passed.
+static void OCTFriendCameOnline(OCTTox *tox, OCTToxFriendNumber friendNumber)
+{
+    NSString *publicKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length == 0) {
+        return;
+    }
+    [tox sendLosslessPacketWithFriendNumber:friendNumber bytes:[OCTPushRoutes abilityPacket] error:nil];
+    [OCTPushRoutes friendOnline:publicKey];
 }
 
 static BOOL OCTIsGenericDefaultFriendName(NSString *name)
@@ -469,6 +489,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 
     // KHANDAQ (0.2.64): the preview key and group presence that contact sent go with them.
     [OCTPushPreview forgetFriendPublicKey:friend.publicKey];
+    // KHANDAQ (SEC-05, R2): and whether they wake a route address.
+    [OCTPushRoutes forgetFriend:friend.publicKey];
     // KHANDAQ (NOT-03, docs/WAKE.md section 2): and what the profile kept of their address.
     [[OCTWakeAddressBook profileBook] forgetKey:friend.publicKey.uppercaseString];
     // KHANDAQ (SEC-08, docs/DESIGN-group-member-proof.md section 3): and the claims of members to be them; a link stays,
@@ -489,6 +511,18 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
 {
     OCTRealmManager *realmManager = [self.dataSource managerGetRealmManager];
     OCTTox *tox = [self.dataSource managerGetTox];
+
+    // KHANDAQ (SEC-05, R2): who gets packet 181 when the route addresses say so (OCTPushRoutes, on the main queue).
+    __weak typeof(self) weakSelf = self;
+    OCTPushRoutes.sink = ^(NSString *friendPublicKey) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        OCTTox *currentTox = [strongSelf.dataSource managerGetTox];
+        OCTToxFriendNumber number = [currentTox friendNumberWithPublicKey:friendPublicKey error:nil];
+        if (currentTox != nil && number != kOCTToxFriendNumberFailure
+            && [currentTox friendConnectionStatusWithFriendNumber:number error:nil] != OCTToxConnectionStatusNone) {
+            OCTSendPushURLToFriend(currentTox, number, [strongSelf.dataSource managerGetChats]);
+        }
+    };
 
     [realmManager updateObjectsWithClass:[OCTFriend class] predicate:nil updateBlock:^(OCTFriend *friend) {
         // Tox may change friendNumber after relaunch, resetting them.
@@ -546,7 +580,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
         }];
 
         if (friendIsConnected) {
-            OCTSendPushURLToFriend(tox, number, [self.dataSource managerGetChats]);
+            OCTFriendCameOnline(tox, number);
             [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:number];
             [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
                                                                         object:friend];
@@ -632,8 +666,14 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
             }
         }];
 
-        if (connected) {
+        if (comingOnline) {
+            OCTFriendCameOnline(tox, friend.friendNumber);
+        }
+        else if (connected && ! [OCTPushRoutes deferred:friend.publicKey]) {
             OCTSendPushURLToFriend(tox, friend.friendNumber, [self.dataSource managerGetChats]);
+        }
+        else if (! connected) {
+            [OCTPushRoutes friendOffline:friend.publicKey];
         }
         if (comingOnline) {
             [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friend.friendNumber];
@@ -773,6 +813,15 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [OCTPushPreview storeGroupWake:hashes forFriendPublicKey:publicKey];
 }
 
+- (void)tox:(OCTTox *)tox friendWakesRoute:(BOOL)wakesRoute friendNumber:(OCTToxFriendNumber)friendNumber
+{
+    // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P3): whatever previews this phone can read.
+    NSString *publicKey = [tox publicKeyFromFriendNumber:friendNumber error:nil];
+    if (publicKey.length > 0) {
+        [OCTPushRoutes ability:wakesRoute fromFriend:publicKey];
+    }
+}
+
 - (void)tox:(OCTTox *)tox friendStatusMessageUpdate:(NSString *)statusMessage friendNumber:(OCTToxFriendNumber)friendNumber
 {
     [self.dataSource managerSaveTox];
@@ -865,16 +914,8 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
             NSString* cap_string = [NSString stringWithFormat:@"%lu", f_caps];
             theFriend.capabilities2 = cap_string;
 
-            NSString *token = nil;
-#if OCTHasFirebase
-            if ([FIRApp defaultApp] != nil) {
-                token = OCTOwnFCMToken();
-            }
-#endif
-            if (token.length > 0)
-            {
-                OCTSendPushURLToFriend(tox, friendNumber, [self.dataSource managerGetChats]);
-            }
+            // KHANDAQ (SEC-05, R2): 190/04, then packet 181 by P5 (OCTFriendCameOnline).
+            OCTFriendCameOnline(tox, friendNumber);
         }
         theFriend.isConnected = (status != OCTToxConnectionStatusNone);
         theFriend.connectionStatus = status;
@@ -895,6 +936,9 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     // not a new connection. A packet toxcore refuses goes at the next one.
     if (comingOnline) {
         [OCTContactIdPacket sendOwnAddressWithTox:tox toFriendNumber:friendNumber];
+    }
+    if (status == OCTToxConnectionStatusNone) {
+        [OCTPushRoutes friendOffline:publicKey];
     }
 
     [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification object:friend];
@@ -1107,7 +1151,7 @@ static void OCTRefreshFriendNameFromTox(OCTTox *tox, OCTFriend *friend, OCTToxFr
     [self keepContactAddressHex:addressHex];
 
     if (friend.isConnected) {
-        OCTSendPushURLToFriend(tox, friendNumber, [self.dataSource managerGetChats]);
+        OCTFriendCameOnline(tox, friendNumber);
         [[self.dataSource managerGetNotificationCenter] postNotificationName:kOCTFriendConnectionStatusChangeNotification
                                                                     object:friend];
     }

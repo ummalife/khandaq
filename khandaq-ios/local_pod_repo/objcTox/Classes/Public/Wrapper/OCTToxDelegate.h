@@ -173,6 +173,12 @@
 - (void)tox:(OCTTox *)tox friendGroupWake:(NSArray<NSString *> *)hashes friendNumber:(OCTToxFriendNumber)friendNumber;
 
 /**
+ * KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1): what the friend's packet 190/04 says: whether its phone wakes a route
+ * address of our relay.
+ */
+- (void)tox:(OCTTox *)tox friendWakesRoute:(BOOL)wakesRoute friendNumber:(OCTToxFriendNumber)friendNumber;
+
+/**
  * Friend's status message was updated.
  *
  * @param statusMessage Updated status message.

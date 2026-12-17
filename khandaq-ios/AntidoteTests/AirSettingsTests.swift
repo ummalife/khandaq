@@ -143,6 +143,14 @@ class AirSettingsTests: XCTestCase {
         let licences = try XCTUnwrap(about.view.allSubviews.compactMap { $0 as? AirSettingRow }
                                          .first { $0.accessibilityIdentifier == "settings.about.licences" })
         XCTAssertEqual(licences.titleLabel.text, String(localized: "settings_acknowledgements"))
+
+        // KHANDAQ (redesign v2, C11 `about`): the header with the app's own icon over its name, first; every row with
+        // its glyph.
+        let name = try XCTUnwrap(about.view.allSubviews.first { $0.accessibilityIdentifier == "settings.about.name" } as? UILabel)
+        XCTAssertFalse((name.text ?? "").isEmpty)
+        let icon = try XCTUnwrap(about.view.allSubviews.first { $0.accessibilityIdentifier == "settings.about.icon" } as? UIImageView)
+        XCTAssertNotNil(icon.image, "the app's icon is not read from the bundle")
+        XCTAssertTrue(about.view.allSubviews.compactMap { $0 as? AirSettingRow }.allSatisfy { $0.iconView != nil })
     }
 
     /// KHANDAQ (task 19C, G-20): Help > Report a problem is a mail to support with the system and the versions, the

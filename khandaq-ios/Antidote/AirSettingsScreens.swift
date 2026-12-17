@@ -952,10 +952,10 @@ final class AirDebugController: AirScrollController {
 
 extension AirSettingRow {
     /// A row with a switch on its trailing side. VoiceOver reads the switch under the row's title and
-    /// the quiet line as its hint.
-    static func toggle(title: String, detail: String? = nil, isOn: Bool, identifier: String,
+    /// the quiet line as its hint. `icon`: the kit's glyph at the leading side, in a card whose rows have one.
+    static func toggle(title: String, detail: String? = nil, isOn: Bool, identifier: String, icon: String? = nil,
                        changed: @escaping (Bool) -> Void) -> AirSettingRow {
-        let row = AirSettingRow(title: title, detail: detail, opens: false)
+        let row = AirSettingRow(title: title, detail: detail, opens: false, icon: icon)
         let toggle = UISwitch()
         toggle.isOn = isOn
         toggle.onTintColor = KQColor.switchOn

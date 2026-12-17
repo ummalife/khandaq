@@ -40,8 +40,10 @@ public class ProfileDetailsActivity extends AirScreenActivity
         // ---- change password ----
         // A profile that opens with the key kept on this phone has no password yet: the same page sets one.
         final boolean hasPassword = DbSecretKeyStorage.prefersManualPasswordUnlock(this);
+        // Redesign v2, C11 (the kit's security): the password's row with the key.
         final AirSettingRow passwordRow = new AirSettingRow(
-                this, getString(hasPassword ? R.string.pd_change_password : R.string.air_first_password_set), true);
+                this, getString(hasPassword ? R.string.pd_change_password : R.string.air_first_password_set), true)
+                .icon(R.drawable.kq_ic_key_round);
         // KHANDAQ (#10): SetPasswordActivity redirects to CheckPassword on an existing DB, so it
         // could never change a password: route to the real change-password flow instead.
         // KHANDAQ (task 18, A7): at level 2 the profile's key is sealed in key.bin, which a change of the password

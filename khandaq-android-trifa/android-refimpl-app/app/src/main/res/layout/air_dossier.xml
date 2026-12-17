@@ -335,14 +335,15 @@
 
                 <!-- KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, its value this chat's own wallpaper or Same
                      as all chats; it opens the screen of the chat's wallpaper. The kit has no such row; the function
-                     stays here, with the other rows of the chat. -->
+                     stays here, with the other rows of the chat. Redesign v2: the glyph of the wallpaper's row in
+                     Appearance and of Your photo, the image, so one row has one glyph on every screen. -->
                 <LinearLayout
                     android:id="@+id/air_dossier_wallpaper_row"
                     style="@style/Widget.KQ.Air.DossierRow">
 
                     <ImageView
                         style="@style/Widget.KQ.Air.DossierRowGlyph"
-                        android:src="@drawable/kq_ic_wallpaper" />
+                        android:src="@drawable/kq_ic_image" />
 
                     <TextView
                         android:id="@+id/air_dossier_wallpaper_label"

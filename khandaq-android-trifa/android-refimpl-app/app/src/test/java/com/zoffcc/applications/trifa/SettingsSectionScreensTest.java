@@ -220,7 +220,9 @@ public class SettingsSectionScreensTest
         assertFalse(privacy.contains("readReceipts.detail("));
         assertTrue(privacy.contains("() -> startActivity(lockScreen)) .icon(R.drawable.kq_ic_key_round);"));
         assertTrue(privacy.contains("getString(R.string.air_blocked_title), true).icon(R.drawable.kq_ic_ban);"));
-        assertTrue(privacy.contains("getString(R.string.air_hidden_title), true) .icon(R.drawable.kq_ic_users);"));
+        // The client rows take iOS's glyphs (main, 17.12.2026): the timer on auto-delete, the eye on Hidden in groups.
+        assertTrue(privacy.contains("getString(R.string.air_hidden_title), true) .icon(R.drawable.kq_ic_eye);"));
+        assertTrue(privacy.contains("getString(R.string.air_autodelete_title), true) .icon(R.drawable.kq_ic_timer);"));
         // The keys blocked on this device close the section, under the keyboard and the screenshots.
         assertTrue(privacy.contains("AirScreenKit.addSection(sectionBottom, null, "
                                     + "getString(R.string.air_blocked_section_note), "
@@ -230,6 +232,9 @@ public class SettingsSectionScreensTest
                                             + "AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),"));
         assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadChoices(context, prefs)"));
         assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
+        final String transfer = body(tab(), "private void addTransferRows(");
+        assertTrue(transfer.contains("this::startProfileExport).icon(R.drawable.kq_ic_upload),"));
+        assertTrue(transfer.contains("this::startProfileImport).icon(R.drawable.kq_ic_download));"));
         assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
         assertTrue(caseOf("HELP").contains("addHelpRows(context);"));
 

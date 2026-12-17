@@ -613,7 +613,13 @@ public class AirYouScreenTest
             else
             {
                 assertEquals(file.getName(), 0, found);
-                if (!file.getName().equals("AirQuestion.java"))
+                if (file.getName().equals("LockEraseQuestion.java"))
+                {
+                    // Redesign v2, C01 (as iOS): Erase everything is the kit's card too, with its own verb that waits
+                    // for the hold (IosParityGlyphsTest).
+                    assertEquals(file.getName(), 2, text.split("AirSheet\\.card\\(", -1).length);
+                }
+                else if (!file.getName().equals("AirQuestion.java"))
                 {
                     assertFalse(file.getName(), text.contains("AirSheet.card("));
                 }

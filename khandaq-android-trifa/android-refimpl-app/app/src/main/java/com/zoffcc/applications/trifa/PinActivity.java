@@ -1936,6 +1936,8 @@ public class PinActivity extends AirScreenActivity
     /**
      * The recovery key on its page, shown once (11): its 28 characters left to right, what it is for, and I wrote it
      * down, which closes the page; Back closes it too, as a key not kept, which one sentence says. Nothing copies it.
+     * KHANDAQ (redesign v2, C01, no mockup; as iOS's AirLockRecovery): the nearest pieces of the kit: the hero tile of a
+     * secret (the key) over the title, the key on the kit's card (the ID card's paper and mono), I wrote it down filled.
      */
     private void showKey(final byte[] key, final Runnable done)
     {
@@ -1943,16 +1945,24 @@ public class PinActivity extends AirScreenActivity
         afterKey = done;
         removeInput();
         length = 0;
-        // The mono face of the design system, as an ID is shown, so each character reads apart.
-        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_Mono,
-                                                unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink);
+        final int heroSide = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+        final View hero = AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_key_round,
+                                                                     R.color.kq_sunken, R.color.kq_accent),
+                                               heroSide, heroSide);
+        hero.setTag(R.id.air_screen_root, "recovery_hero");
+        column.addView(hero, column.indexOfChild(titleView), AirScreenKit.matchWidth());
+        // The mono face of the design system, as an ID is shown, so each character reads apart; on the kit's card, the
+        // paper of an ID card, in its ink whatever the ground of the lock.
+        final TextView text = AirScreenKit.text(this, R.style.TextAppearance_KQ_MonoEntry, R.color.kq_ink);
         text.setText(LockVault.recoveryText(key));
         text.setTextDirection(View.TEXT_DIRECTION_LTR);
         text.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         text.setTextIsSelectable(false);
         text.setTag(R.id.air_screen_root, "recovery_key");
         centred(text);
-        column.addView(text, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
+        final LinearLayout card = AirScreenKit.card(this, true);
+        card.addView(text, AirScreenKit.matchWidth());
+        column.addView(card, column.indexOfChild(refusal), spaced(R.dimen.kq_space_24));
         final TextView kept = AirScreenKit.button(this, getString(R.string.air_lock_recovery_kept), true);
         if (unlockMode())
         {

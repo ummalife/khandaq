@@ -231,13 +231,23 @@ final class AirSheet
     TextView fillVerbThen(final CharSequence label, @DrawableRes final int glyph, final boolean harm,
                           final Runnable action)
     {
+        return fillVerb(label, glyph, harm, v -> dismissThen(action));
+    }
+
+    /**
+     * The filled verb of {@link #fillVerbThen} whose listener decides when the sheet closes, as {@link #verb}: Erase
+     * everything, which acts only after a hold.
+     */
+    TextView fillVerb(final CharSequence label, @DrawableRes final int glyph, final boolean harm,
+                      final View.OnClickListener onClick)
+    {
         final TextView button = harm ? AirScreenKit.dangerButton(context, label, glyph)
                                      : AirScreenKit.accentButton(context, label, glyph);
         if (harm)
         {
             danger = true;
         }
-        button.setOnClickListener(v -> dismissThen(action));
+        button.setOnClickListener(onClick);
         return add(button, R.dimen.kq_space_24);
     }
 

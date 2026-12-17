@@ -32,13 +32,16 @@ public class AirBlockedKitTest
     }
 
     @Test
-    public void the_note_stands_under_the_cards_and_the_empty_state_stays()
+    public void the_note_stands_under_the_cards_and_the_empty_state_is_the_kits()
     {
         final String screen = bare(read(JAVA + "AirBlockedActivity.java"));
         assertTrue(screen.contains("AirScreenKit.addSection(column,null,getString(R.string.air_blocked_note),cards);"));
         assertFalse("not above them any more",
                     screen.contains("AirScreenKit.body(this,getString(R.string.air_blocked_note))"));
-        assertTrue(screen.contains("if(entries.isEmpty()){AirScreenKit.addSection(column,null,null,"
-                                   + "AirScreenKit.body(this,getString(R.string.air_blocked_empty)));return;}"));
+        // Redesign v2 (as iOS): the ban sign on its hero tile over the same words, centred.
+        assertTrue(screen.contains("AirScreenKit.heroTile(this,R.drawable.kq_ic_ban,R.color.kq_sunken,"
+                                   + "R.color.kq_accent),side,side);"));
+        assertTrue(screen.contains("AirScreenKit.addSection(column,null,null,tile,"
+                                   + "AirScreenKit.pageBody(this,getString(R.string.air_blocked_empty)));return;}"));
     }
 }

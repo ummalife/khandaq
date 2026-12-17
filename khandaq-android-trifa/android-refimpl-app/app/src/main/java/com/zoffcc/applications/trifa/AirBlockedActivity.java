@@ -60,7 +60,12 @@ public final class AirBlockedActivity extends AirScreenActivity
         column.removeAllViews();
         if (entries.isEmpty())
         {
-            AirScreenKit.addSection(column, null, null, AirScreenKit.body(this, getString(R.string.air_blocked_empty)));
+            // KHANDAQ (redesign v2, C11; as iOS): the kit's empty state, the ban sign on its hero tile over the words.
+            final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
+            final android.view.View tile = AirScreenKit.centred(
+                    AirScreenKit.heroTile(this, R.drawable.kq_ic_ban, R.color.kq_sunken, R.color.kq_accent), side, side);
+            AirScreenKit.addSection(column, null, null, tile,
+                                    AirScreenKit.pageBody(this, getString(R.string.air_blocked_empty)));
             return;
         }
         // KHANDAQ (redesign v2, C11): the kit's cards, then what blocking does as the note under them.

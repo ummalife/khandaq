@@ -832,7 +832,9 @@ public class SettingsTabFragment extends Fragment
         typing.withSwitch(PrivacyPreference.sendsTyping, (button, checked) -> PrivacyPreference.setTyping(prefs, checked));
         // KHANDAQ (task 31, docs/AUTO-DELETE.md section 10): the default timer of new chats, after Show that I'm
         // typing.
-        final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true);
+        // KHANDAQ (redesign v2, C11): a client row with the timer, as iOS has it (the kit has no such row).
+        final AirSettingRow autoDelete = new AirSettingRow(context, getString(R.string.air_autodelete_title), true)
+                .icon(R.drawable.kq_ic_timer);
         autoDelete.detail(getString(R.string.air_autodelete_default_note));
         autoDelete.setValue(AutoDeleteWords.name(context, AutoDeleteFriend.defaultPeriod()));
         // Under the choices, always, the note of older apps (section 11, rule 3; the audit of MSG-34, 2e).
@@ -856,7 +858,7 @@ public class SettingsTabFragment extends Fragment
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);
         // KHANDAQ (redesign v2, C11): the kit's glyphs of Password and PIN and of Blocked; Hidden in groups, a client
-        // row, the people it hides.
+        // row, the eye, as iOS has it (main, 17.12.2026: one glyph on both phones).
         final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen))
                 .icon(R.drawable.kq_ic_key_round);
         AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, lock));
@@ -866,7 +868,7 @@ public class SettingsTabFragment extends Fragment
                                 AirScreenKit.plateOf(context, blockedRow));
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): Hidden in groups, after Blocked.
         hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true)
-                .icon(R.drawable.kq_ic_users);
+                .icon(R.drawable.kq_ic_eye);
         hiddenMembersRow.setOnClickListener(v -> startActivity(new Intent(context, AirHiddenMembersActivity.class)));
         showHiddenMembersCount();
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_hidden_section_note),
@@ -886,11 +888,13 @@ public class SettingsTabFragment extends Fragment
 
     private void addTransferRows(final Context context)
     {
+        // KHANDAQ (redesign v2, C11, no mockup; as iOS): Export and Import with the upload and download glyphs, as
+        // the export and import of an appearance have them.
         transferPlate = AirScreenKit.plateOf(context,
                                              navigationRow(context, R.string.settings_export_profile,
-                                                           this::startProfileExport),
+                                                           this::startProfileExport).icon(R.drawable.kq_ic_upload),
                                              navigationRow(context, R.string.settings_import_profile,
-                                                           this::startProfileImport));
+                                                           this::startProfileImport).icon(R.drawable.kq_ic_download));
         AirScreenKit.addSection(sectionTop, null, getString(R.string.settings_import_subtitle), transferPlate);
     }
 

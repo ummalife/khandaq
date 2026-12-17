@@ -675,6 +675,26 @@ class AirSettingsTests: XCTestCase {
         XCTAssertFalse(helpRows[1].superview === helpRows[2].superview)
     }
 
+    /// KHANDAQ (redesign v2, C11 `blocked`): Unblock is the kit's link with its glyph, one button of a target's height;
+    /// with no key blocked the page is the kit's empty state with its words.
+    func testBlockedIsTheKitsCardsAndEmptyState() throws {
+        let link = AirGlyphLink(title: String(localized: "air_blocked_unblock"), icon: "lock-open")
+        link.frame = CGRect(x: 0, y: 0, width: 300, height: 100)
+        let size = link.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
+        XCTAssertGreaterThanOrEqual(size.height, KQSize.targetIos)
+        XCTAssertTrue(link.isAccessibilityElement)
+        XCTAssertEqual(link.accessibilityLabel, String(localized: "air_blocked_unblock"))
+
+        guard AirLocalStore.shared.blockedKeys.isEmpty else {
+            throw XCTSkip("this simulator's profile has blocked keys")
+        }
+        let blocked = AirBlockedKeysController()
+        blocked.loadViewIfNeeded()
+        let empty = try XCTUnwrap(blocked.view.allSubviews.first { $0.accessibilityIdentifier == "air.settings.blocked.empty" } as? UILabel)
+        XCTAssertEqual(empty.text, String(localized: "air_blocked_empty"))
+        XCTAssertTrue(blocked.view.allSubviews.contains { $0 is AirHeroTile })
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

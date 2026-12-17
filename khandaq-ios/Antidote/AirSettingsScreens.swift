@@ -1104,44 +1104,97 @@ final class AirBlockedKeysController: AirScrollController {
         }
     }
 
+    /// KHANDAQ (redesign v2, C11 `blocked`): a kit card per key (its Key heading, the key in mono, Unblock as the link in
+    /// the middle with its glyph), what blocking means under the cards; with none, the kit's empty state.
     private func rebuild() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let keys = AirLocalStore.shared.blockedKeys
         guard !keys.isEmpty else {
-            let empty = AirKit.body(String(localized: "air_blocked_empty"))
-            empty.accessibilityIdentifier = "air.settings.blocked.empty"
-            addSection(nil, views: [empty])
+            let empty = AirHeroView(top: AirHeroTile(icon: "ban"), title: nil, message: String(localized: "air_blocked_empty"))
+            empty.messageLabel.accessibilityIdentifier = "air.settings.blocked.empty"
+            column.addArrangedSubview(empty)
             return
         }
-        addSection(nil, views: [AirKit.body(String(localized: "air_blocked_note"))])
         let cards = keys.enumerated().map { index, key in card(for: key, index: index) }
-        addSection(nil, views: cards)
+        addSection(nil, views: cards, note: String(localized: "air_blocked_note"))
     }
 
     private func card(for key: String, index: Int) -> UIView {
-        let keyLabel = AirKit.label(.mono, color: KQColor.ink, lines: 0)
+        let heading = AirKit.label(.heading, color: KQColor.ink, lines: 0)
+        heading.text = String(localized: "air_dossier_key_title")
+        heading.isAccessibilityElement = false
+        // Four groups a line, so the key keeps its lines at the large text sizes.
+        let keyLabel = AirKit.label(.monoEntry, color: KQColor.ink, lines: 0)
         keyLabel.text = AirKeyFormat.lines(key)
+        keyLabel.semanticContentAttribute = .forceLeftToRight
+        keyLabel.textAlignment = .left
         keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(key).joined(separator: " ")
-        let unblock = AirButton(style: .normal, title: String(localized: "air_blocked_unblock"))
+        let unblock = AirGlyphLink(title: String(localized: "air_blocked_unblock"), icon: "lock-open")
         unblock.accessibilityIdentifier = "air.settings.blocked.unblock.\(index)"
         unblock.onTap { [weak self] in
             self?.unblock(key)
         }
-        let stack = AirKit.column([keyLabel, AirKit.leading(unblock)], spacing: KQSpace.x12)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.addSubview(stack)
+        let stack = AirKit.column([heading, keyLabel, AirKit.centred(unblock)], spacing: KQSpace.x10)
+        stack.setCustomSpacing(KQSpace.x4, after: keyLabel)
+        let card = AirKit.card()
+        card.addSubview(stack)
         stack.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
+            $0.top.leading.trailing.equalToSuperview().inset(KQSpace.x14)
+            $0.bottom.equalToSuperview().inset(KQSpace.x8)
         }
-        return plate
+        return card
     }
+
 
     private func unblock(_ key: String) {
         AirLocalStore.shared.unblock(publicKey: key)
         AirToast.show(String(localized: "air_blocked_unblocked"), in: view)
+    }
+}
+
+/// KHANDAQ (redesign v2): the kit's link with its glyph before the words (.id-link with an icon), in the action colour,
+/// one button for VoiceOver, at least the 44 of a target; pressed, it fades as the kit's press.
+final class AirGlyphLink: UIControl {
+    private let glyph = UIImageView()
+    private let label = AirKit.label(.label, weight: 500, color: KQColor.accent, lines: 0)
+
+    init(title: String, icon: String) {
+        super.init(frame: .zero)
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = title
+        glyph.image = AirIcon.image(icon)
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        label.text = title
+        let row = UIStackView(arrangedSubviews: [glyph, label])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x8
+        row.isUserInteractionEnabled = false
+        addSubview(row)
+        glyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
+        }
+        row.snp.makeConstraints {
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x4)
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x4).priority(.high)
+            $0.centerY.equalToSuperview()
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        }
     }
 }
 

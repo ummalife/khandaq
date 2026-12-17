@@ -3,7 +3,8 @@
     KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 1): the card at the top of the chat of Khandaq Community, under the
     pinned message and over the log: what the group is, why the person is in it and what they can do, and Got it, which
     takes it away for good (AirCommunityCard). The ground and the words of the request card (air_request_card): sunken,
-    the radius of a card, the title a heading. Gone unless AirCommunityCard shows it.
+    the radius of a card, its inset of 16, the title a heading, the words in the body's size; Got it the ink button.
+    Gone unless AirCommunityCard shows it.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/air_community_card"
@@ -21,7 +22,7 @@
         android:layout_height="wrap_content"
         android:background="@drawable/air_bg_card"
         android:orientation="vertical"
-        android:padding="@dimen/kq_space_12">
+        android:padding="@dimen/kq_space_16">
 
         <TextView
             android:id="@+id/air_community_card_title"
@@ -46,7 +47,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+                android:textAppearance="@style/TextAppearance.KQ.Body"
                 android:textColor="?attr/kqInk2" />
         </ScrollView>
 

@@ -13,6 +13,8 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -66,7 +68,8 @@ final class AirBandView extends LinearLayout
         setClipChildren(false);
         setClipToPadding(false);
         final int pad = res.getDimensionPixelSize(R.dimen.kq_space_12);
-        setPaddingRelative(pad, pad, res.getDimensionPixelSize(R.dimen.kq_space_16), pad);
+        // KHANDAQ (redesign v2, C12): the close button on the end brings its own room.
+        setPaddingRelative(pad, pad, res.getDimensionPixelSize(R.dimen.kq_space_4), pad);
         setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
 
         // Raised, sunken while pressed; the focus ring lies over it.
@@ -121,6 +124,21 @@ final class AirBandView extends LinearLayout
             bodyParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
             words.addView(body, bodyParams);
         }
+
+        // KHANDAQ (redesign v2, C12): a visible close on the end, as the kit's banner draws it: the same "Put away" as
+        // the swipe up and TalkBack's dismiss, a target of 48 round an icon of the icon size.
+        final ImageButton close = new ImageButton(context, null, 0, R.style.Widget_KQ_Air_IconButton);
+        close.setId(R.id.air_band_close);
+        close.setImageResource(R.drawable.kq_ic_x);
+        close.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        final int inset = (target - res.getDimensionPixelSize(R.dimen.kq_size_icon)) / 2;
+        close.setPadding(inset, inset, inset, inset);
+        close.setContentDescription(context.getString(R.string.air_band_dismiss));
+        close.setOnClickListener(v -> listener.onBandDismiss());
+        final LayoutParams closeParams = new LayoutParams(target, target);
+        closeParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_4));
+        addView(close, closeParams);
 
         // One element for TalkBack: the sender and the text, what a tap opens, and a way to put it away.
         setClickable(true);

@@ -1373,6 +1373,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   chat's tile as on the Air screen (the person's photo when they chose one), the sender, then the text
   when previews are on, otherwise "New message". A tap opens the chat; a swipe up or the VoiceOver
   escape puts it away; it leaves by itself after 4.5 seconds.
+- **Its look (redesign v2, C12, Android):** the kit's banner: the raised surface with the phone's card
+  radius (16) and a hairline round it, which holds on the dark grounds where the shadow does not show,
+  and a visible close on the end (the x icon in a 48 target, "Put away") that does what the swipe up does.
 - **A request is a kind of its own:** the dashed tile, "Incoming contact request" and its message; the
   tap opens the request.
 - **An invitation to a group** names who invites, then the group ("Invites you to the group Saturday

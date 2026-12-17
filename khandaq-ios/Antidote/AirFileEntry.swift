@@ -401,8 +401,9 @@ enum AirPickedFile {
     }
 }
 
-/// The bar of a transfer in design/system's terms (.kq-bar): a round track on the plate of its bubble and the
-/// part done in ink. A new value slides there smoothly; with Reduce Motion it jumps.
+/// The bar of a transfer in design/system's terms (.kq-bar): a round track on the plate of its bubble and the part done
+/// in the action colour of the bubble (redesign v2, C05 files). A new value slides there smoothly; with Reduce Motion
+/// it jumps.
 final class AirProgressBar: UIView {
     private let fill = UIView()
     private(set) var progress: Float = 0
@@ -465,25 +466,190 @@ final class AirProgressBar: UIView {
 
     private func applyColors() {
         backgroundColor = ground.plate
-        fill.backgroundColor = ground.ink
+        fill.backgroundColor = ground.link
     }
 }
 
-/// A file without a preview, or the transfer of a photo under its preview: the file glyph on the plate of the bubble,
-/// the name over the size beside it; under them the bar, the note and the actions while the file is not here. It is
-/// placed by frames, as the rest of the bubble is (AirBubbleBody).
+/// KHANDAQ (redesign v2, C05 files): the glyph of a file by the kind its name says, on the plate of its entry: a
+/// document, an archive, a sheet, anything else. The name decides nothing else (AirFileEntryText.make).
+enum AirFileGlyph {
+    static let document: Set<String> = ["pdf", "doc", "docx", "odt", "rtf", "txt", "md", "pages", "epub"]
+    static let archive: Set<String> = ["zip", "rar", "7z", "tar", "gz", "tgz", "bz2", "xz"]
+    static let sheet: Set<String> = ["xls", "xlsx", "ods", "csv", "tsv", "numbers"]
+
+    /// The name of the kit's glyph for a file named `name`.
+    static func icon(for name: String) -> String {
+        guard let ending = AirFileEntryText.typeOf(name) else {
+            return "file"
+        }
+        if document.contains(ending) {
+            return "file-text"
+        }
+        if archive.contains(ending) {
+            return "file-archive"
+        }
+        if sheet.contains(ending) {
+            return "file-spreadsheet"
+        }
+        return "file"
+    }
+}
+
+extension AirFileEntryText {
+    /// KHANDAQ (redesign v2, C05 files): the type a file's name ends in, in small letters ("pdf" of "Route.PDF"); nil
+    /// for a name without one, for a name that is only a type (".pdf", shown as File) and for an ending too long or not
+    /// of letters and digits to be one.
+    static func typeOf(_ name: String) -> String? {
+        let shown = KhandaqNames.shownFileName(name)
+        guard let dot = shown.lastIndex(of: "."), dot != shown.startIndex else {
+            return nil
+        }
+        let ending = shown[shown.index(after: dot)...]
+        guard !ending.isEmpty, ending.count <= 8,
+              ending.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) }) else {
+            return nil
+        }
+        return ending.lowercased()
+    }
+
+    /// The type as the line under the name shows it, before the size: "PDF". Latin capitals whatever the language, so
+    /// that "pdf" never turns into a Turkish dotted capital.
+    static func typeText(_ name: String) -> String? {
+        return typeOf(name).map { $0.uppercased(with: Locale(identifier: "en_US_POSIX")) }
+    }
+}
+
+/// KHANDAQ (redesign v2, C05 files): an action of a file entry as the kit draws it inside a bubble: a pill 44 high
+/// with the corners of an iOS button, filled in the action colour for what the file waits for (Accept, Show) and
+/// tinted on the plate of its bubble for the rest; Pause, Resume and Cancel of a transfer are square glyph buttons at
+/// the end of the line under the bar. Pressed it fades to 72 %, as the kit's buttons do. Placed by frames, as the rest
+/// of the bubble is.
+final class AirFileActionButton: UIControl {
+    enum Look: Equatable {
+        case filled
+        case tinted
+        case glyph(String)
+    }
+
+    let look: Look
+    private let titleLabel = UILabel()
+    private let glyphView = UIImageView()
+    private var fill = AirBubbleFill.other
+
+    init(title: String, look: Look) {
+        self.look = look
+        super.init(frame: .zero)
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = title
+        layer.cornerRadius = KQRadius.buttonIos
+        layer.cornerCurve = .continuous
+
+        titleLabel.text = title
+        titleLabel.font = KQFont.font(.button)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 0
+        titleLabel.isUserInteractionEnabled = false
+        titleLabel.isAccessibilityElement = false
+
+        glyphView.contentMode = .scaleAspectFit
+        glyphView.isUserInteractionEnabled = false
+        glyphView.isAccessibilityElement = false
+        if case .glyph(let name) = look {
+            glyphView.image = AirIcon.image(name)
+            titleLabel.isHidden = true
+        }
+        else {
+            glyphView.isHidden = true
+        }
+        addSubview(titleLabel)
+        addSubview(glyphView)
+        apply()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            apply()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        apply()
+    }
+
+    /// The bubble the button stands in.
+    func show(on fill: AirBubbleFill) {
+        self.fill = fill
+        apply()
+    }
+
+    private func apply() {
+        alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        switch look {
+            case .filled:
+                backgroundColor = KQColor.accent
+                titleLabel.textColor = KQColor.onAccent
+            case .tinted, .glyph:
+                backgroundColor = fill.plate
+                titleLabel.textColor = fill.link
+                glyphView.tintColor = fill.link
+        }
+    }
+
+    /// A glyph button is the square of a touch target; a pill is its words with the room around them, at least as high
+    /// as a touch target and at most `size` wide.
+    override func sizeThatFits(_ size: CGSize) -> CGSize {
+        if case .glyph = look {
+            return CGSize(width: KQSize.targetIos, height: KQSize.targetIos)
+        }
+        let words = titleLabel.sizeThatFits(CGSize(width: max(0, size.width - 2 * KQSpace.x16),
+                                                   height: CGFloat.greatestFiniteMagnitude))
+        return CGSize(width: min(size.width, ceil(words.width) + 2 * KQSpace.x16),
+                      height: max(KQSize.targetIos, ceil(words.height) + 2 * KQSpace.x8))
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        glyphView.frame = CGRect(x: ((bounds.width - KQSize.icon) / 2).rounded(.down),
+                                 y: ((bounds.height - KQSize.icon) / 2).rounded(.down),
+                                 width: KQSize.icon, height: KQSize.icon)
+        titleLabel.frame = bounds.insetBy(dx: KQSpace.x16, dy: KQSpace.x8)
+    }
+}
+
+/// A file without a preview, or the transfer of a photo under its preview (redesign v2, C05 files): the glyph of its
+/// kind on a plate 40 by 44, the name over its type and its size beside it; under them the bar, the line of what is
+/// left or of what went wrong with Pause, Resume and Cancel at its end, and the actions while the file is not here. It
+/// is placed by frames, as the rest of the bubble is (AirBubbleBody).
 final class AirFileRowView: UIView {
     /// One of the actions was tapped.
     var onAction: ((AirFileAction) -> Void)?
+    /// KHANDAQ (redesign v2, C05 files): under a photo or a video the transfer takes the width of the picture, so its
+    /// glyphs stand at the bubble's end edge; under a voice note it keeps its narrowest bar.
+    var underPicture = false {
+        didSet {
+            setNeedsLayout()
+        }
+    }
 
     private let iconPlate = UIView()
     private let iconView = UIImageView()
     private let nameLabel = UILabel()
+    private let typeLabel = UILabel()
     private let sizeLabel = UILabel()
     private let bar = AirProgressBar()
+    private let noteGlyph = UIImageView()
     private let noteLabel = UILabel()
     private var actions: [AirFileAction] = []
-    private var actionButtons: [AirQuietButton] = []
+    /// The buttons of `actions`, in their order.
+    private var actionButtons: [AirFileActionButton] = []
+    private var glyphActions = false
     private var showsHead = true
     private var noteIsProblem = false
     private var incoming = true
@@ -491,13 +657,16 @@ final class AirFileRowView: UIView {
     private var spokenNote: String?
     private var sizeFontCategory = UIApplication.shared.preferredContentSizeCategory
 
-    /// The narrowest row with a bar in it, where its bubble has the room.
+    /// The narrowest bar under a preview, where its bubble has the room.
     private static let barWidth: CGFloat = 200
+    /// The side of the glyph of a failure before its words.
+    private static let noteGlyphSide: CGFloat = 16
 
     override init(frame: CGRect) {
         super.init(frame: frame)
 
-        iconPlate.layer.cornerRadius = KQRadius.control
+        iconPlate.layer.cornerRadius = KQRadius.fileGlyph
+        iconPlate.layer.cornerCurve = .continuous
         iconPlate.isUserInteractionEnabled = false
         iconView.image = AirIcon.image("file")
         iconView.contentMode = .scaleAspectFit
@@ -509,15 +678,23 @@ final class AirFileRowView: UIView {
         nameLabel.numberOfLines = 1
         nameLabel.isAccessibilityElement = false
 
+        typeLabel.font = KQFont.font(.caption)
+        typeLabel.adjustsFontForContentSizeCategory = true
+        typeLabel.isAccessibilityElement = false
+
         sizeLabel.font = KQFont.tabular(KQFont.font(.caption))
         sizeLabel.isAccessibilityElement = false
+
+        noteGlyph.image = AirIcon.image("circle-alert")
+        noteGlyph.contentMode = .scaleAspectFit
+        noteGlyph.isAccessibilityElement = false
 
         noteLabel.font = KQFont.font(.caption)
         noteLabel.adjustsFontForContentSizeCategory = true
         noteLabel.numberOfLines = 0
         noteLabel.isAccessibilityElement = false
 
-        [iconPlate, iconView, nameLabel, sizeLabel, bar, noteLabel].forEach { addSubview($0) }
+        [iconPlate, iconView, nameLabel, typeLabel, sizeLabel, bar, noteGlyph, noteLabel].forEach { addSubview($0) }
         applyColors()
     }
 
@@ -533,9 +710,12 @@ final class AirFileRowView: UIView {
             sizeLabel.font = KQFont.tabular(KQFont.font(.caption))
         }
         nameLabel.text = AirFileEntryText.shownName(name)
+        typeLabel.text = AirFileEntryText.typeText(name)
         sizeLabel.text = size
+        iconView.image = AirIcon.image(AirFileGlyph.icon(for: name))
         self.showsHead = showsHead
         [iconPlate, iconView, nameLabel, sizeLabel].forEach { $0.isHidden = !showsHead }
+        typeLabel.isHidden = !showsHead || (typeLabel.text ?? "").isEmpty
 
         bar.isHidden = text.progress == nil
         bar.setProgress(text.progress ?? 0, animated: false)
@@ -544,10 +724,14 @@ final class AirFileRowView: UIView {
         noteLabel.isHidden = (text.note ?? "").isEmpty
         spokenNote = text.spokenNote
         noteIsProblem = text.noteIsProblem
+        noteGlyph.isHidden = noteLabel.isHidden || !noteIsProblem
         noteLabel.textColor = noteIsProblem ? KQColor.danger : fill.meta
 
-        if text.actions != actions || incoming != self.incoming {
+        // Pause, Resume, and Cancel beside them or under a bar, are the glyphs of a transfer under way.
+        let glyphs = text.actions.contains(.pause) || text.actions.contains(.resume) || text.progress != nil
+        if text.actions != actions || incoming != self.incoming || glyphs != glyphActions {
             self.incoming = incoming
+            glyphActions = glyphs
             setActions(text.actions)
         }
         setNeedsLayout()
@@ -571,6 +755,7 @@ final class AirFileRowView: UIView {
         noteLabel.text = note
         if noteLabel.isHidden {
             noteLabel.isHidden = false
+            noteGlyph.isHidden = !noteIsProblem
             setNeedsLayout()
         }
         guard let before = linesBefore, before != note.components(separatedBy: "\n").count else {
@@ -600,23 +785,47 @@ final class AirFileRowView: UIView {
         return parts.joined(separator: ", ")
     }
 
+    private func isGlyph(_ action: AirFileAction) -> Bool {
+        switch action {
+            case .pause, .resume:
+                return true
+            case .cancel:
+                return glyphActions
+            case .accept, .show, .decline, .retry:
+                return false
+        }
+    }
+
+    private func look(of action: AirFileAction) -> AirFileActionButton.Look {
+        switch action {
+            case .pause:
+                return .glyph("pause")
+            case .resume:
+                return .glyph("play")
+            case .cancel where glyphActions:
+                return .glyph("x")
+            case .accept, .show:
+                return .filled
+            case .decline, .cancel, .retry:
+                return .tinted
+        }
+    }
+
     private func setActions(_ wanted: [AirFileAction]) {
         actionButtons.forEach { $0.removeFromSuperview() }
         actions = wanted
-        actionButtons = wanted.enumerated().map { index, action in
-            // The first action in ink, the rest in the meta of the bubble.
-            let button = AirQuietButton(title: AirFileEntryText.title(for: action, incoming: incoming),
-                                        color: index == 0 ? fill.ink : fill.meta)
+        actionButtons = wanted.map { action in
+            let button = AirFileActionButton(title: AirFileEntryText.title(for: action, incoming: incoming),
+                                             look: look(of: action))
             button.accessibilityIdentifier = "air.file.\(AirFileRowView.identifier(for: action))"
             button.addTarget(self, action: #selector(actionTapped(_:)), for: .touchUpInside)
-            // The button holds a height of its own; here it is placed by its frame.
-            button.translatesAutoresizingMaskIntoConstraints = true
+            button.show(on: fill)
             addSubview(button)
             return button
         }
     }
 
-    @objc private func actionTapped(_ sender: AirQuietButton) {
+    @objc private func actionTapped(_ sender: AirFileActionButton) {
         guard let index = actionButtons.firstIndex(where: { $0 === sender }), index < actions.count else {
             return
         }
@@ -625,18 +834,14 @@ final class AirFileRowView: UIView {
 
     private func applyColors() {
         iconPlate.backgroundColor = fill.plate
-        iconView.tintColor = fill.ink
+        iconView.tintColor = fill.link
         nameLabel.textColor = fill.ink
+        typeLabel.textColor = fill.meta
         sizeLabel.textColor = fill.meta
+        noteGlyph.tintColor = KQColor.danger
         noteLabel.textColor = noteIsProblem ? KQColor.danger : fill.meta
         bar.ground = fill
-    }
-
-    /// The touch of an action reaches past its words (AirQuietButton): the last line's below the row, over the padding.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        let grow = actionButtons.isEmpty ? 0 : (KQSize.targetIos - KQSize.controlSmall) / 2
-        return bounds.contains(point) || bounds.insetBy(dx: 0, dy: -grow).contains(point)
-            && actionButtons.contains { $0.point(inside: convert(point, to: $0), with: event) }
+        actionButtons.forEach { $0.show(on: fill) }
     }
 
     // MARK: Layout
@@ -652,62 +857,138 @@ final class AirFileRowView: UIView {
             parts.append((view, frame))
         }
 
+        let glyphButtons = zip(actions, actionButtons).filter { isGlyph($0.0) }.map { $0.1 }
+        let pills = zip(actions, actionButtons).filter { !isGlyph($0.0) }.map { $0.1 }
+        let saysTransfer = !bar.isHidden || !noteLabel.isHidden || !actionButtons.isEmpty
+
         if showsHead {
-            let start = KQSize.control + KQSpace.x10
+            let plate = CGSize(width: KQSize.fileGlyphWidth, height: KQSize.fileGlyphHeight)
+            let start = plate.width + KQSpace.x12
             let column = max(0, width - start)
             let name = nameLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded))
+            let typeSize = typeLabel.isHidden ? CGSize.zero : typeLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded))
             let size = sizeLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded))
             let nameWidth = min(ceil(name.width), column)
-            let sizeWidth = min(ceil(size.width), column)
-            let words = ceil(name.height) + ceil(size.height)
-            let height = max(KQSize.control, words)
-            add(iconPlate, CGRect(x: 0, y: ((height - KQSize.control) / 2).rounded(.down), width: KQSize.control, height: KQSize.control))
-            add(iconView, CGRect(x: (KQSize.control - KQSize.icon) / 2, y: ((height - KQSize.icon) / 2).rounded(.down),
+            let typeWidth = min(ceil(typeSize.width), column)
+            let gap = typeWidth > 0 && ceil(size.width) > 0 ? KQSpace.x8 : 0
+            let sizeWidth = min(ceil(size.width), max(0, column - typeWidth - gap))
+            let lineHeight = max(ceil(typeSize.height), ceil(size.height))
+            let words = ceil(name.height) + KQSpace.x2 + lineHeight
+            let height = max(plate.height, words)
+            add(iconPlate, CGRect(x: 0, y: ((height - plate.height) / 2).rounded(.down), width: plate.width, height: plate.height))
+            add(iconView, CGRect(x: (plate.width - KQSize.icon) / 2, y: ((height - KQSize.icon) / 2).rounded(.down),
                                  width: KQSize.icon, height: KQSize.icon))
             let top = ((height - words) / 2).rounded(.down)
+            let second = top + ceil(name.height) + KQSpace.x2
             add(nameLabel, CGRect(x: start, y: top, width: nameWidth, height: ceil(name.height)))
-            add(sizeLabel, CGRect(x: start, y: top + ceil(name.height), width: sizeWidth, height: ceil(size.height)))
-            taken = start + max(nameWidth, sizeWidth)
-            lastLine = start + sizeWidth
+            if !typeLabel.isHidden {
+                add(typeLabel, CGRect(x: start, y: second, width: typeWidth, height: lineHeight))
+            }
+            add(sizeLabel, CGRect(x: start + typeWidth + gap, y: second, width: sizeWidth, height: lineHeight))
+            let lineWidth = typeWidth + gap + sizeWidth
+            taken = start + max(nameWidth, lineWidth)
+            lastLine = start + lineWidth
             y = height
+            // A file not here yet takes the width of its bubble, as its bar and its buttons want the room.
+            if saysTransfer {
+                taken = width
+            }
         }
-        if !bar.isHidden {
-            taken = max(taken, min(width, AirFileRowView.barWidth))
+        else if underPicture && saysTransfer {
+            taken = width
         }
-        if !noteLabel.isHidden {
-            taken = max(taken, min(width, ceil(noteLabel.sizeThatFits(CGSize(width: width, height: unbounded)).width)))
-        }
-        let sizes = actionButtons.map { $0.sizeThatFits(CGSize(width: width + 2 * KQSpace.x4, height: unbounded)) }
-        // The words of the first action stand at the edge of the row, its touch before it.
-        let flow = AirReactionFlow.layout(sizes, width: width + 2 * KQSpace.x4, gap: KQSpace.x16, endAligned: false, rightToLeft: false)
-        if !sizes.isEmpty {
-            taken = max(taken, min(width, flow.size.width - 2 * KQSpace.x4))
+        else if !bar.isHidden {
+            taken = min(width, AirFileRowView.barWidth)
         }
 
-        let gap = KQSpace.x6
+        let glyphSizes = glyphButtons.map { $0.sizeThatFits(CGSize(width: width, height: unbounded)) }
+        let glyphsWidth = glyphSizes.reduce(0) { $0 + $1.width } + CGFloat(max(0, glyphSizes.count - 1)) * KQSpace.x8
+        let noteRoom = noteGlyph.isHidden ? 0 : AirFileRowView.noteGlyphSide + KQSpace.x6
+        if !showsHead {
+            if !noteLabel.isHidden {
+                let words = ceil(noteLabel.sizeThatFits(CGSize(width: width, height: unbounded)).width)
+                taken = max(taken, min(width, noteRoom + words + (glyphSizes.isEmpty ? 0 : KQSpace.x8 + glyphsWidth)))
+            }
+            taken = max(taken, min(width, glyphsWidth))
+        }
+        let pillSizes = pills.map { $0.sizeThatFits(CGSize(width: width, height: unbounded)) }
+        let pillFlow = AirReactionFlow.layout(pillSizes, width: width, gap: KQSpace.x8, endAligned: false, rightToLeft: false)
+        if !pillSizes.isEmpty && !showsHead {
+            taken = max(taken, min(width, pillFlow.size.width))
+        }
+
         if !bar.isHidden {
-            y += y > 0 ? gap : 0
+            y += y > 0 ? KQSpace.x12 : 0
             add(bar, CGRect(x: 0, y: y, width: taken, height: KQSize.bar))
             y += KQSize.bar
             lastLine = taken
         }
-        if !noteLabel.isHidden {
-            y += y > 0 ? gap : 0
-            let size = noteLabel.sizeThatFits(CGSize(width: taken, height: unbounded))
-            add(noteLabel, CGRect(x: 0, y: y, width: min(taken, ceil(size.width)), height: ceil(size.height)))
-            y += ceil(size.height)
-            lastLine = min(taken, ceil(size.width))
+
+        // The line under the bar: what is left or what went wrong at its start, the glyphs of the transfer at its end;
+        // the glyphs go under the words when both do not fit.
+        if !noteLabel.isHidden || !glyphSizes.isEmpty {
+            y += y > 0 ? KQSpace.x8 : 0
+            let besideGlyphs = glyphSizes.isEmpty ? taken : taken - glyphsWidth - KQSpace.x8
+            let wordsRoom = max(0, besideGlyphs - noteRoom)
+            var note = CGSize.zero
+            if !noteLabel.isHidden {
+                let fits = noteLabel.sizeThatFits(CGSize(width: wordsRoom, height: unbounded))
+                note = CGSize(width: min(wordsRoom, ceil(fits.width)), height: ceil(fits.height))
+            }
+            let natural = noteLabel.isHidden ? 0 : ceil(noteLabel.sizeThatFits(CGSize(width: unbounded, height: unbounded)).width)
+            let together = !glyphSizes.isEmpty && (noteLabel.isHidden || (wordsRoom >= min(natural, 2 * KQSize.targetIos)))
+            if glyphSizes.isEmpty || together {
+                let lineHeight = max(note.height, glyphSizes.isEmpty ? 0 : KQSize.targetIos)
+                if !noteLabel.isHidden {
+                    let noteY = y + ((lineHeight - note.height) / 2).rounded(.down)
+                    if !noteGlyph.isHidden {
+                        let side = AirFileRowView.noteGlyphSide
+                        add(noteGlyph, CGRect(x: 0, y: noteY + ((min(note.height, noteLabel.font.lineHeight) - side) / 2).rounded(.down),
+                                              width: side, height: side))
+                    }
+                    add(noteLabel, CGRect(x: noteRoom, y: noteY, width: note.width, height: note.height))
+                    lastLine = noteRoom + note.width
+                }
+                var x = taken - glyphsWidth
+                for (button, size) in zip(glyphButtons, glyphSizes) {
+                    add(button, CGRect(x: x, y: y + ((lineHeight - size.height) / 2).rounded(.down), width: size.width, height: size.height))
+                    x += size.width + KQSpace.x8
+                    lastLine = taken
+                }
+                y += lineHeight
+            }
+            else {
+                let full = noteLabel.sizeThatFits(CGSize(width: max(0, taken - noteRoom), height: unbounded))
+                let noteSize = CGSize(width: min(max(0, taken - noteRoom), ceil(full.width)), height: ceil(full.height))
+                if !noteGlyph.isHidden {
+                    let side = AirFileRowView.noteGlyphSide
+                    add(noteGlyph, CGRect(x: 0, y: y + ((min(noteSize.height, noteLabel.font.lineHeight) - side) / 2).rounded(.down),
+                                          width: side, height: side))
+                }
+                add(noteLabel, CGRect(x: noteRoom, y: y, width: noteSize.width, height: noteSize.height))
+                y += noteSize.height + KQSpace.x8
+                // The glyphs at the end of a line of their own; one under the other where even that is too narrow.
+                let flow = AirReactionFlow.layout(glyphSizes, width: max(taken, glyphSizes.map { $0.width }.max() ?? 0),
+                                                  gap: KQSpace.x8, endAligned: true, rightToLeft: false)
+                let shift = max(0, taken - flow.size.width)
+                for (button, frame) in zip(glyphButtons, flow.frames) {
+                    add(button, frame.offsetBy(dx: shift, dy: y))
+                }
+                y += flow.size.height
+                lastLine = taken
+            }
         }
-        if !sizes.isEmpty {
-            y += y > 0 ? gap : 0
+
+        if !pillSizes.isEmpty {
+            y += y > 0 ? KQSpace.x12 : 0
             var lowest: CGFloat = 0
-            for (button, frame) in zip(actionButtons, flow.frames) {
-                add(button, frame.offsetBy(dx: -KQSpace.x4, dy: y))
-                if frame.maxY >= flow.size.height - 0.5 {
-                    lowest = max(lowest, frame.maxX - 2 * KQSpace.x4)
+            for (button, frame) in zip(pills, pillFlow.frames) {
+                add(button, frame.offsetBy(dx: 0, dy: y))
+                if frame.maxY >= pillFlow.size.height - 0.5 {
+                    lowest = max(lowest, frame.maxX)
                 }
             }
-            y += flow.size.height
+            y += pillFlow.size.height
             lastLine = lowest
         }
         let whole = AirBubbleBodySize(size: CGSize(width: taken, height: y), lastLine: lastLine)
@@ -756,10 +1037,6 @@ extension AirFileRowView: AirBubbleBody {
         }
         self.fill = fill
         applyColors()
-        if !actions.isEmpty {
-            setActions(actions)
-            setNeedsLayout()
-        }
     }
 }
 

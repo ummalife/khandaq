@@ -220,6 +220,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         let text = entryText(progress: fileModel.transferProgress)
         let saysSomething = text.progress != nil || !(text.note ?? "").isEmpty || !text.actions.isEmpty
         fileRow.isHidden = drawsOwnAttachment || (!showsHead && (state == .done || !saysSomething))
+        fileRow.underPicture = previewSize != nil
         fileRow.configure(name: fileModel.fileName ?? "",
                           size: fileModel.fileSize ?? "",
                           text: text,

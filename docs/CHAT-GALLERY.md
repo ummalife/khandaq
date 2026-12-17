@@ -91,11 +91,11 @@ the screen reader. A picture a new member got as a preview shows as any picture 
 (docs/DESIGN-history-new-members.md rule 31).
 
 **Files.** A row: the glyph of its kind, as the head of its entry; its name as its entry shows it (docs/NAMES.md section
-8: File for a file without a name); under it its kind, its size and its date. An audio file plays from its row as a
-voice note does.
+8: File for a file without a name); under it its kind, its size and its time, under its day. An audio file plays from
+its row as a voice note does.
 
 **Voice messages.** A row: Play for a voice note, the round picture of a circle; Voice message or Video message; its
-length once it is known; its date; in a group, the member who sent it, named as the log names them.
+length once it is known; its time, under its day; in a group, the member who sent it, named as the log names them.
 
 **Not here.** An item whose bytes are not on this device shows nothing of the file: in Photos and videos the plate of a
 picture before its bytes (docs/LARGE-FILES.md section 11.1) with one mark in its middle, in the other tabs the mark in
@@ -111,7 +111,7 @@ place of the glyph or of Play. No poster, no thumbnail. The marks, by state:
 | unshown | a file of Khandaq Community whose bytes a client holds before its Show (MED-11) | the eye of Show |
 
 A progress stands still under reduced motion and says its share to the screen reader. The screen reader says an item's
-kind, its state as its entry says it, its length and its date. Vectors: `state`.
+kind, its state as its entry says it, its length, its day and its time. Vectors: `state`.
 
 ## 6. A tap, and Show in chat
 

@@ -99,15 +99,31 @@ final class AirThemeCards
      * The kit's grid of the cards: as many to a row as fit 8 apart (three on the kit's phone, so six make 3 x 2, two on
      * a narrow one), the first at the start of the row and the last at its end, the spare width shared between them, a
      * shorter last row in the same columns; the rows 8 apart. Mirrored right to left. The cards keep their measures.
+     * KHANDAQ (W9, 18.12.2026): as the kit's .id-themes, at most two to a row on a page narrower than 16 em (the body's
+     * size, so at the large text sizes), and a card's name takes the room of its column there, whole where it fits.
      */
     static final class Grid extends ViewGroup
     {
+        /** The kit's container query: two columns below this many em of the body's size. */
+        static final int TWO_COLUMNS_BELOW_EM = 16;
+
         private final int gap;
+        private final float em;
+        /** The columns the last measure decided, for the layout after it. */
+        private int columns = 1;
 
         Grid(@NonNull final Context context)
         {
             super(context);
             gap = context.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+            em = context.getResources().getDimension(R.dimen.kq_text_body);
+        }
+
+        /** At most two to a row on a page narrower than 16 em (the kit's container query), else as many as fit. */
+        static int columns(final int width, final int cell, final int gap, final int count, final float em)
+        {
+            final int fit = columns(width, cell, gap, count);
+            return width < TWO_COLUMNS_BELOW_EM * em ? Math.min(2, fit) : fit;
         }
 
         /** How many cells of {@code cell} fit in {@code width}, {@code gap} apart, for {@code count} of them. */
@@ -125,20 +141,45 @@ final class AirThemeCards
         {
             final int count = getChildCount();
             final int any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            // The cell of a card is its own least width, its picture's: a name longer than it does not widen the grid.
             int cell = 0;
+            for (int i = 0; i < count; i++)
+            {
+                cell = Math.max(cell, getChildAt(i).getMinimumWidth());
+            }
+            final int sides = getPaddingLeft() + getPaddingRight();
+            final boolean unspecified = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED;
+            final int width = unspecified ? sides + count * cell + Math.max(0, count - 1) * gap
+                                          : MeasureSpec.getSize(widthMeasureSpec);
+            columns = unspecified ? Math.max(1, count) : columns(width - sides, cell, gap, count, em);
+            // Each card at most its column's share, so its name stands whole where that room holds it.
+            final int share = Math.max(cell, (width - sides - Math.max(0, columns - 1) * gap) / Math.max(1, columns));
             int tallest = 0;
             for (int i = 0; i < count; i++)
             {
                 final View child = getChildAt(i);
                 child.measure(any, any);
-                cell = Math.max(cell, child.getMeasuredWidth());
+                if (!unspecified && child.getMeasuredWidth() > share)
+                {
+                    child.measure(MeasureSpec.makeMeasureSpec(share, MeasureSpec.AT_MOST), any);
+                }
                 tallest = Math.max(tallest, child.getMeasuredHeight());
             }
-            final int sides = getPaddingLeft() + getPaddingRight();
-            final int width = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                              ? sides + count * cell + Math.max(0, count - 1) * gap
-                              : MeasureSpec.getSize(widthMeasureSpec);
-            final int columns = columns(width - sides, cell, gap, count);
+            // The cards of a grid are one width, the widest's, so their pictures stand in line in each column.
+            int widest = 0;
+            for (int i = 0; i < count; i++)
+            {
+                widest = Math.max(widest, getChildAt(i).getMeasuredWidth());
+            }
+            for (int i = 0; i < count; i++)
+            {
+                final View child = getChildAt(i);
+                if (child.getMeasuredWidth() != widest)
+                {
+                    child.measure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.EXACTLY), any);
+                    tallest = Math.max(tallest, child.getMeasuredHeight());
+                }
+            }
             final int rows = (count + columns - 1) / columns;
             final int height = getPaddingTop() + getPaddingBottom() + rows * tallest + Math.max(0, rows - 1) * gap;
             setMeasuredDimension(resolveSize(width, widthMeasureSpec), resolveSize(height, heightMeasureSpec));
@@ -156,7 +197,7 @@ final class AirThemeCards
                 tallest = Math.max(tallest, getChildAt(i).getMeasuredHeight());
             }
             final int width = getWidth() - getPaddingLeft() - getPaddingRight();
-            final int columns = columns(width, cell, gap, count);
+            final int columns = Math.max(1, this.columns);
             final int step = cell + (columns > 1 ? Math.max(gap, (width - columns * cell) / (columns - 1)) : 0);
             final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             for (int i = 0; i < count; i++)
@@ -190,6 +231,8 @@ final class AirThemeCards
         final LinearLayout card = new LinearLayout(context);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Its least width, the picture in its ring: the grid's cell (Grid); a longer name may take its column's room.
+        card.setMinimumWidth(width + 2 * ring);
 
         final FrameLayout frame = new FrameLayout(context);
         frame.setPadding(ring, ring, ring, ring);
@@ -215,7 +258,10 @@ final class AirThemeCards
         label.setGravity(Gravity.CENTER_HORIZONTAL);
         label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        card.addView(label, new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+        // As wide as its words, within the room the grid gives the card (W9: whole at the large text sizes, where the
+        // kit's grid goes to two columns); cut at its end only where even that is too narrow.
+        card.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
 
         card.setContentDescription(context.getString(R.string.air_theme_card_said, name));
         card.setSelected(marked);

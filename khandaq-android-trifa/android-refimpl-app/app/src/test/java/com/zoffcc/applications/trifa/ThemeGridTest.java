@@ -3,9 +3,14 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
+import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -107,6 +112,87 @@ public class ThemeGridTest
         assertEquals(0, grid.getChildAt(2).getLeft() - ((361 - 3 * CARD) % 2));
         assertEquals(361, grid.getChildAt(3).getRight());
         assertTrue(grid.getChildAt(1).getLeft() < grid.getChildAt(0).getLeft());
+    }
+
+    /**
+     * KHANDAQ (W9, 18.12.2026, medium): at the large text sizes the grid is the kit's of a page narrower than 16 em,
+     * two to a row, and a card's name takes its column's room: whole, where three to a row cut it short.
+     */
+    @Test
+    public void at_the_large_text_sizes_two_to_a_row_with_the_names_whole()
+    {
+        assertEquals(3, AirThemeCards.Grid.columns(361, CARD, GAP, 6, 16f));
+        assertEquals(2, AirThemeCards.Grid.columns(361, CARD, GAP, 6, 32f));
+        assertEquals(2, AirThemeCards.Grid.columns(328, CARD, GAP, 6, 16f));
+        assertEquals(1, AirThemeCards.Grid.columns(100, CARD, GAP, 6, 32f));
+        final Context large = BubbleTokens.context(ApplicationProvider.getApplicationContext(), 2f);
+        final AirThemeCards.Grid grid = new AirThemeCards.Grid(large);
+        final TextView[] names = new TextView[6];
+        for (int i = 0; i < 6; i++)
+        {
+            // As AirThemeCards.card: the picture's width the least, the name as wide as its words, on one line.
+            final LinearLayout card = new LinearLayout(large);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_HORIZONTAL);
+            card.setMinimumWidth(CARD);
+            card.addView(new View(large), new LinearLayout.LayoutParams(CARD, TALL));
+            names[i] = new TextView(large);
+            names[i].setTextSize(TypedValue.COMPLEX_UNIT_PX, 30);
+            names[i].setSingleLine(true);
+            names[i].setEllipsize(TextUtils.TruncateAt.END);
+            names[i].setText(i % 2 == 0 ? "Изумруд" : "Контраст");
+            card.addView(names[i], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                                 ViewGroup.LayoutParams.WRAP_CONTENT));
+            grid.addView(card, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        grid.measure(View.MeasureSpec.makeMeasureSpec(361, View.MeasureSpec.EXACTLY),
+                     View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        grid.layout(0, 0, 361, grid.getMeasuredHeight());
+        // Two to a row, three rows; the second of a row ends at its end.
+        assertEquals(0, grid.getChildAt(0).getLeft());
+        assertEquals(361, grid.getChildAt(1).getRight());
+        assertEquals(grid.getChildAt(0).getBottom() + GAP, grid.getChildAt(2).getTop());
+        assertTrue(grid.getChildAt(4).getTop() > grid.getChildAt(2).getTop());
+        // The cards one width, at most a column's share, each name whole on its line.
+        final int share = (361 - GAP) / 2;
+        for (int i = 0; i < 6; i++)
+        {
+            assertEquals(grid.getChildAt(0).getWidth(), grid.getChildAt(i).getWidth());
+            assertTrue(grid.getChildAt(i).getWidth() <= share);
+            assertEquals(names[i].getText().toString(), 0, names[i].getLayout().getEllipsisCount(0));
+        }
+        // The card itself: its least width the picture's, its name as wide as its words.
+        final String cards = SettingsParitySource.java("AirThemeCards.java");
+        assertTrue(cards.contains("card.setMinimumWidth(width + 2 * ring);"));
+        assertTrue(cards.contains("card.addView(label, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, "
+                                  + "ViewGroup.LayoutParams.WRAP_CONTENT));"));
+    }
+
+    /**
+     * KHANDAQ (W9): the mode of the theme, and any segment, keeps the kit's segment at the large text sizes: its options
+     * one under another in the same well where they do not fit side by side; radio rows only where one label alone
+     * is wider than the well.
+     */
+    @Test
+    public void a_segment_stacks_its_options_in_its_well_before_it_becomes_radio_rows()
+    {
+        // Three labels with their sides: 180, 110 and 100 side by side, the well's sides 4.
+        assertEquals(AirScreenKit.SEGMENT_SIDE_BY_SIDE, AirScreenKit.segmentForm(390, 180, 4, 394, false));
+        assertEquals(AirScreenKit.SEGMENT_STACKED, AirScreenKit.segmentForm(390, 180, 4, 393, false));
+        assertEquals(AirScreenKit.SEGMENT_STACKED, AirScreenKit.segmentForm(390, 180, 4, 184, false));
+        assertEquals(AirScreenKit.SEGMENT_RADIOS, AirScreenKit.segmentForm(390, 180, 4, 183, false));
+        assertEquals(AirScreenKit.SEGMENT_SIDE_BY_SIDE, AirScreenKit.segmentForm(390, 180, 4, 0, true));
+        // The segment measures by that rule: stacked, its options fill the well one under another.
+        final String kit = SettingsParitySource.java("AirScreenKit.java");
+        assertTrue(kit.contains("final int form = segmentForm(natural, widest, pads, available, "
+                                + "MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED);"));
+        assertTrue(kit.contains("applyStacked(form == SEGMENT_STACKED, labelWidths);"));
+        assertTrue(kit.contains("params.width = stack ? ViewGroup.LayoutParams.MATCH_PARENT : labelWidths[i];"));
+        assertTrue(kit.contains("well.setOrientation(stack ? VERTICAL : HORIZONTAL);"));
+        // The mode of the theme is such a segment.
+        assertTrue(SettingsParitySource.java("SettingsTabFragment.java").contains(
+                "return AirScreenKit.segment(context, getString(R.string.air_settings_mode), labels, labels, selected,"));
     }
 
     @Test

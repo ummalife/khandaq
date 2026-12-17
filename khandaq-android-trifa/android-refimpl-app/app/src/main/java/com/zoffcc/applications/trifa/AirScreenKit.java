@@ -526,8 +526,9 @@ final class AirScreenKit
     /**
      * A choice of a few short options (kq-seg): a sunken well with the chosen option raised. Each option
      * stays on one line, sized to its label, and the spare width is shared out evenly. When the labels do
-     * not fit side by side (large text, a long translation), the same choice stands as radio rows
-     * (kq-radio), one under another. TalkBack reads "name: option" in both forms.
+     * not fit side by side (large text, a long translation), the options stand one under another in the same
+     * well, as the kit's segment stacks them (W9, 18.12.2026); only a label wider than the well itself makes the
+     * same choice radio rows (kq-radio), whose words may take two lines. TalkBack reads "name: option" in every form.
      */
     static LinearLayout segment(final Context context, final CharSequence name, final CharSequence[] labels,
                                 final int selected, final SegmentListener listener)
@@ -540,6 +541,27 @@ final class AirScreenKit
                                 final CharSequence[] spoken, final int selected, final SegmentListener listener)
     {
         return new SegmentChoice(context, name, labels, spoken, selected, listener);
+    }
+
+    /** A segment's options side by side in its well. */
+    static final int SEGMENT_SIDE_BY_SIDE = 0;
+    /** A segment's options one under another in its well: the kit's stacked segment (W9). */
+    static final int SEGMENT_STACKED = 1;
+    /** A segment as radio rows: one label alone is wider than the well. */
+    static final int SEGMENT_RADIOS = 2;
+
+    /**
+     * The form of a segment whose labels with their sides take {@code natural} side by side and {@code widest} the
+     * widest alone, in {@code available} (any for {@code unspecified}), with the well's own sides {@code pads}.
+     */
+    static int segmentForm(final int natural, final int widest, final int pads, final int available,
+                           final boolean unspecified)
+    {
+        if (unspecified || natural + pads <= available)
+        {
+            return SEGMENT_SIDE_BY_SIDE;
+        }
+        return widest + pads <= available ? SEGMENT_STACKED : SEGMENT_RADIOS;
     }
 
     /**
@@ -864,7 +886,8 @@ final class AirScreenKit
 
     /**
      * segment(): the well of options and the radio rows of the same choice. Measuring picks the form: the
-     * well when every label fits on one line side by side, the rows otherwise.
+     * well with the options side by side when every label fits on one line so, the well with them one under another
+     * when each fits a line of its own (the kit's stacked segment), the rows otherwise.
      */
     @SuppressLint("ViewConstructor")
     private static final class SegmentChoice extends LinearLayout
@@ -874,6 +897,7 @@ final class AirScreenKit
         private final TextView[] options;
         private final LinearLayout[] radios;
         private final int optionSide;
+        private final int wellPad;
 
         SegmentChoice(final Context context, final CharSequence name, final CharSequence[] labels,
                       final CharSequence[] spoken, final int selected, final SegmentListener listener)
@@ -886,8 +910,8 @@ final class AirScreenKit
             well = new LinearLayout(context);
             well.setOrientation(HORIZONTAL);
             well.setBackgroundResource(R.drawable.air_bg_segment);
-            final int pad = res.getDimensionPixelSize(R.dimen.kq_space_2);
-            well.setPaddingRelative(pad, 0, pad, 0);
+            wellPad = res.getDimensionPixelSize(R.dimen.kq_space_2);
+            well.setPaddingRelative(wellPad, 0, wellPad, 0);
             rows = new LinearLayout(context);
             rows.setOrientation(VERTICAL);
 
@@ -950,23 +974,47 @@ final class AirScreenKit
         @Override
         protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
         {
-            int natural = well.getPaddingLeft() + well.getPaddingRight();
-            for (final TextView option : options)
+            final int pads = 2 * wellPad;
+            int natural = 0;
+            int widest = 0;
+            final int[] labelWidths = new int[options.length];
+            for (int i = 0; i < options.length; i++)
             {
-                final int labelWidth = (int) Math.ceil(option.getPaint().measureText(option.getText().toString()))
-                                       + 2 * optionSide;
-                ((LinearLayout.LayoutParams) option.getLayoutParams()).width = labelWidth;
-                natural += labelWidth;
+                final TextView option = options[i];
+                labelWidths[i] = (int) Math.ceil(option.getPaint().measureText(option.getText().toString()))
+                                 + 2 * optionSide;
+                natural += labelWidths[i];
+                widest = Math.max(widest, labelWidths[i]);
             }
             final int available = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
-            final boolean sideBySide = MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED
-                                       || natural <= available;
-            if ((well.getVisibility() == VISIBLE) != sideBySide)
+            final int form = segmentForm(natural, widest, pads, available,
+                                         MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.UNSPECIFIED);
+            final boolean inWell = form != SEGMENT_RADIOS;
+            applyStacked(form == SEGMENT_STACKED, labelWidths);
+            if ((well.getVisibility() == VISIBLE) != inWell)
             {
-                well.setVisibility(sideBySide ? VISIBLE : GONE);
-                rows.setVisibility(sideBySide ? GONE : VISIBLE);
+                well.setVisibility(inWell ? VISIBLE : GONE);
+                rows.setVisibility(inWell ? GONE : VISIBLE);
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         }
+
+        /** The well's options side by side, each its label's width and a share of the rest, or one under another. */
+        private void applyStacked(final boolean stack, final int[] labelWidths)
+        {
+            if (well.getOrientation() != (stack ? VERTICAL : HORIZONTAL))
+            {
+                well.setOrientation(stack ? VERTICAL : HORIZONTAL);
+            }
+            well.setPaddingRelative(wellPad, stack ? wellPad : 0, wellPad, stack ? wellPad : 0);
+            for (int i = 0; i < options.length; i++)
+            {
+                final LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) options[i].getLayoutParams();
+                params.width = stack ? ViewGroup.LayoutParams.MATCH_PARENT : labelWidths[i];
+                params.weight = stack ? 0f : 1f;
+            }
+        }
+
+
     }
 }

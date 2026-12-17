@@ -94,7 +94,7 @@ public class PushRoutesVectorsTest
                                                                  vector.get("off").getAsBoolean(),
                                                                  vector.get("wakesRoute").getAsBoolean(),
                                                                  vector.get("routeHeld").getAsBoolean(),
-                                                                 vector.get("routesUnknown").getAsBoolean());
+                                                                 vector.get("routeFailed").getAsBoolean());
             assertEquals(vector.toString(), vector.get("gives").getAsString(), got.name().toLowerCase(Locale.ROOT));
             cases++;
         }
@@ -120,7 +120,7 @@ public class PushRoutesVectorsTest
         final long[] now = {0};
         final PushRoutes.Giving giving = new PushRoutes.Giving(
                 "second".equals(start.get("space").getAsString()), flag(start, "off", false),
-                flag(start, "routeHeld", false), flag(start, "routesUnknown", false), wakes,
+                flag(start, "routeHeld", false), flag(start, "routeFailed", false), wakes,
                 (friend, what) -> sent.add("[" + now[0] + ", \"" + friend + "\", \"" + what.name().toLowerCase(
                         Locale.ROOT) + "\"]"));
         final List<JsonObject> events = new ArrayList<>();
@@ -170,9 +170,9 @@ public class PushRoutesVectorsTest
                 {
                     giving.token();
                 }
-                if (flag(event, "routesUnknown", false))
+                if (flag(event, "routeFailed", false))
                 {
-                    giving.routesUnknown();
+                    giving.routeFailed();
                 }
                 if (event.has("off"))
                 {
@@ -204,7 +204,7 @@ public class PushRoutesVectorsTest
             assertEquals(vector.get("says").getAsString(), lines(vector.getAsJsonArray("sent")), runGiving(vector));
             cases++;
         }
-        assertEquals(19, cases);
+        assertEquals(22, cases);
     }
 
     private static List<String> lines(final JsonArray rows)
@@ -223,7 +223,7 @@ public class PushRoutesVectorsTest
         return out;
     }
 
-    /** run_keeping of the reference: the calls made to the relay, as [ms, kind, status]. */
+    /** run_keeping of the reference: the calls made to the relay, as [ms, kind, status], then what they told. */
     private static List<String> runKeeping(final JsonObject vector)
     {
         final JsonObject start = vector.getAsJsonObject("start");
@@ -273,6 +273,7 @@ public class PushRoutesVectorsTest
         events.sort((a, b) -> Long.compare(a.get("t").getAsLong(), b.get("t").getAsLong()));
         final long endMs = vector.get("endMs").getAsLong();
         final List<String> out = new ArrayList<>();
+        final List<String> told = new ArrayList<>();
         long now = vector.get("startMs").getAsLong();
         int at = 0;
         while (true)
@@ -300,6 +301,10 @@ public class PushRoutesVectorsTest
             for (final PushRoutes.Call call : keeper.check(now, relay))
             {
                 out.add("[" + call.at + ", \"" + call.kind + "\", " + call.status + "]");
+                if (PushRoutes.told(call) != null)
+                {
+                    told.add("told [" + call.at + ", \"" + PushRoutes.told(call) + "\"]");
+                }
             }
             long next = (keeper.retryAt > now) ? keeper.retryAt : -1;
             if (at < events.size())
@@ -313,6 +318,7 @@ public class PushRoutesVectorsTest
             }
             now = next;
         }
+        out.addAll(told);
         return out;
     }
 
@@ -323,10 +329,14 @@ public class PushRoutesVectorsTest
         for (final JsonElement element : vectors().getAsJsonArray("routeKeeping"))
         {
             final JsonObject vector = element.getAsJsonObject();
-            assertEquals(vector.get("says").getAsString(), lines(vector.getAsJsonArray("requests")),
-                         runKeeping(vector));
+            final List<String> expected = lines(vector.getAsJsonArray("requests"));
+            for (final String told : lines(vector.getAsJsonArray("told")))
+            {
+                expected.add("told " + told);
+            }
+            assertEquals(vector.get("says").getAsString(), expected, runKeeping(vector));
             cases++;
         }
-        assertEquals(20, cases);
+        assertEquals(26, cases);
     }
 }

@@ -52,6 +52,7 @@ public class PushRoutesTest
     private final List<Integer> answers = Collections.synchronizedList(new ArrayList<>());
     private final List<String> given = Collections.synchronizedList(new ArrayList<>());
     private final List<String> sent = Collections.synchronizedList(new ArrayList<>());
+    private final List<PushRoutes.Give> seenAtRefresh = Collections.synchronizedList(new ArrayList<>());
 
     private PushRoutes.Packets keptPackets;
     private PushRoutes.Giving.Sink keptSink;
@@ -92,6 +93,15 @@ public class PushRoutesTest
             @Override
             public int refresh(final String route)
             {
+                try
+                {
+                    PushRoutes.drainStateForTests();
+                }
+                catch (Exception e)
+                {
+                    throw new AssertionError(e);
+                }
+                seenAtRefresh.add(PushRoutes.choiceFor(FRIEND));
                 return answer("refresh");
             }
 
@@ -256,8 +266,9 @@ public class PushRoutesTest
     }
 
     @Test
-    public void aRelayWithoutRoutesLeavesTheTokenAddressToFriendsThatWakeThem() throws Exception
+    public void aFailedRequestGivesTheTokenAddressAndTheRouteIdReplacesIt() throws Exception
     {
+        // While the request is under way: nothing new.
         HelperGeneric.set_g_opts(PushRoutes.KEY_FRIENDS, "[\"" + FRIEND + "\"]");
         PushRoutes.friendOnline(7, FRIEND);
         settle();
@@ -271,10 +282,48 @@ public class PushRoutesTest
         assertEquals(Arrays.asList(FRIEND + ":TOKEN"), given);
         assertNull(PushRoutes.routeAddress());
 
-        // Asked again at the next start only.
-        PushRoutes.friendOffline(FRIEND);
-        restart();
+        // A relay without routes is asked again at the next start, and its route id replaces the token address.
+        now.addAndGet(DAY);
+        PushRoutes.started();
+        settle();
         assertEquals(Arrays.asList("new", "new"), calls);
+        assertEquals(Arrays.asList(FRIEND + ":TOKEN", FRIEND + ":ROUTE"), given);
+        assertEquals("https://push.khandaq.org/wake?r=" + ROUTE_ONE, PushRoutes.routeAddress());
+    }
+
+    @Test
+    public void aRouteIdLostGivesTheTokenAddressOnceUntilANewOneComes() throws Exception
+    {
+        startWithRouteOne();
+        PushRoutes.friendOnline(7, FRIEND);
+        PushRoutes.ability(FRIEND, true);
+        settle();
+        PushRoutes.friendOffline(FRIEND);
+
+        // A month later: the route id read at the start is given before its refresh, which the relay answers 404,
+        // and the new one asked for at once is refused.
+        now.set(T0 + 31 * DAY);
+        answers.addAll(Arrays.asList(404, 503));
+        restart();
+        assertEquals(Arrays.asList("new", "refresh", "new"), calls);
+        assertEquals(Arrays.asList(PushRoutes.Give.ROUTE), seenAtRefresh);
+        assertNull(PushRoutes.routeAddress());
+        assertEquals(PushRoutes.Give.TOKEN, PushRoutes.choiceFor(FRIEND));
+        PushRoutes.friendOnline(7, FRIEND);
+        settle();
+        assertEquals(Arrays.asList(FRIEND + ":ROUTE", FRIEND + ":TOKEN"), given);
+
+        // Refused again: nothing more goes; then given: the route address.
+        now.addAndGet(60_000);
+        answers.add(503);
+        PushRoutes.started();
+        settle();
+        assertEquals(Arrays.asList(FRIEND + ":ROUTE", FRIEND + ":TOKEN"), given);
+        PushRoutes.started();
+        settle();
+        assertEquals(Arrays.asList("new", "refresh", "new", "new", "new"), calls);
+        assertEquals(Arrays.asList(FRIEND + ":ROUTE", FRIEND + ":TOKEN", FRIEND + ":ROUTE"), given);
+        assertEquals("https://push.khandaq.org/wake?r=" + ROUTE_ONE, PushRoutes.routeAddress());
     }
 
     @Test

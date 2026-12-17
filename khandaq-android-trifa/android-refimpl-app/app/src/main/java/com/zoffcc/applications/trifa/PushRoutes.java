@@ -82,9 +82,12 @@ final class PushRoutes
         return (data[3] & WAKES_ROUTE) != 0;
     }
 
-    /** P4: what packet 181 carries to a friend of this space. */
+    /**
+     * P4: what packet 181 carries to a friend of this space. routeFailed: the last request for a route id failed, in
+     * any way, and none is held since; while one is under way a friend that wakes routes gets nothing new.
+     */
     static Give addressChoice(final boolean second, final boolean off, final boolean wakesRoute,
-                              final boolean routeHeld, final boolean routesUnknown)
+                              final boolean routeHeld, final boolean routeFailed)
     {
         if (off)
         {
@@ -102,7 +105,7 @@ final class PushRoutes
         {
             return Give.TOKEN;
         }
-        return routesUnknown ? Give.TOKEN : Give.KEEP;
+        return routeFailed ? Give.TOKEN : Give.KEEP;
     }
 
     /** P6 (as W7 holds an address): 1 min after a call without an answer, doubling, at most 2 h. */
@@ -137,15 +140,15 @@ final class PushRoutes
         private final Map<String, Friend> friends = new TreeMap<>();
         private boolean off;
         private boolean routeHeld;
-        private boolean routesUnknown;
+        private boolean routeFailed;
 
-        Giving(final boolean second, final boolean off, final boolean routeHeld, final boolean routesUnknown,
+        Giving(final boolean second, final boolean off, final boolean routeHeld, final boolean routeFailed,
                final Set<String> wakesRoute, final Sink sink)
         {
             this.second = second;
             this.off = off;
             this.routeHeld = routeHeld;
-            this.routesUnknown = routesUnknown;
+            this.routeFailed = routeFailed;
             this.sink = sink;
             for (final String key : wakesRoute)
             {
@@ -167,7 +170,7 @@ final class PushRoutes
         synchronized Give choiceFor(final String key)
         {
             final Friend friend = friends.get(key);
-            return addressChoice(second, off, (friend != null) && friend.wakesRoute, routeHeld, routesUnknown);
+            return addressChoice(second, off, (friend != null) && friend.wakesRoute, routeHeld, routeFailed);
         }
 
         synchronized boolean deferred(final String key)
@@ -193,7 +196,7 @@ final class PushRoutes
         {
             final Friend friend = friend(key);
             friend.deferred = false;
-            final Give what = addressChoice(second, off, friend.wakesRoute, routeHeld, routesUnknown);
+            final Give what = addressChoice(second, off, friend.wakesRoute, routeHeld, routeFailed);
             if ((what == Give.ROUTE) || (what == Give.TOKEN))
             {
                 sink.give(key, what);
@@ -297,23 +300,33 @@ final class PushRoutes
         synchronized void route()
         {
             routeHeld = true;
-            routesUnknown = false;
+            routeFailed = false;
             toEveryone(true);
         }
 
-        /** A new token: the route id held is gone with the old one; every online friend gets what P4 gives now. */
+        /**
+         * A new token: the route id held is gone with the old one and a new one is under way; every online friend gets
+         * what P4 gives now.
+         */
         synchronized void token()
         {
             routeHeld = false;
+            routeFailed = false;
             toEveryone(false);
         }
 
-        /** The relay knows no routes: the friends that wake routes get the token address of the main space. */
-        synchronized void routesUnknown()
+        /**
+         * A request for a route id failed, in any way (P4): the friends that wake routes get the token address, the
+         * first time since a route id was held or asked for; a failure after it changes nothing they hold.
+         */
+        synchronized void routeFailed()
         {
-            routeHeld = false;
-            routesUnknown = true;
-            toEveryone(true);
+            if (routeHeld || !routeFailed)
+            {
+                routeHeld = false;
+                routeFailed = true;
+                toEveryone(true);
+            }
         }
 
         synchronized void off(final boolean isOff)
@@ -344,6 +357,20 @@ final class PushRoutes
             this.kind = kind;
             this.status = status;
         }
+    }
+
+    /**
+     * P5: what a call of P6 tells Giving: "route" for a new route id, "routeFailed" for a request for one that failed
+     * in any way, null for a refresh or a revoke (a refresh answered 404 is followed at once by a request whose answer
+     * tells).
+     */
+    static String told(final Call call)
+    {
+        if (!"new".equals(call.kind))
+        {
+            return null;
+        }
+        return ((call.status >= 200) && (call.status <= 299)) ? "route" : "routeFailed";
     }
 
     /** P6 for one space: when it asks the relay for its route id, refreshes it and revokes it. */
@@ -853,6 +880,12 @@ final class PushRoutes
             final Keeper kept = keeper();
             final String token = kept.second ? null : currentToken();
             change.accept(kept);
+            if (kept.held() && !kept.route.equals(givenRoute))
+            {
+                // A route id read from the database or kept: given before the calls, which may wait.
+                givenRoute = kept.route;
+                run(STATE, () -> giving().route());
+            }
             final List<Call> calls = kept.second ? Collections.<Call>emptyList()
                                                  : kept.check(clock.getAsLong(), relay);
             saveKeeper(kept, token);
@@ -861,19 +894,28 @@ final class PushRoutes
                 // The kind of the call and its status only: never the route id nor the route capability.
                 Log.i(TAG, "relay " + call.kind + ": " + call.status);
             }
-            final boolean sameToken = kept.second || tokenHash(token).equals(tokenHash(currentToken()));
-            if (!kept.held())
+            String last = null;
+            for (final Call call : calls)
             {
-                givenRoute = null;
-                if (sameToken && kept.routesUnknown && !calls.isEmpty())
+                last = (told(call) != null) ? told(call) : last;
+            }
+            final boolean sameToken = kept.second || tokenHash(token).equals(tokenHash(currentToken()));
+            if (kept.held())
+            {
+                if (sameToken && !kept.route.equals(givenRoute))
                 {
-                    run(STATE, () -> giving().routesUnknown());
+                    givenRoute = kept.route;
+                    run(STATE, () -> giving().route());
                 }
             }
-            else if (sameToken && !kept.route.equals(givenRoute))
+            else
             {
-                givenRoute = kept.route;
-                run(STATE, () -> giving().route());
+                givenRoute = null;
+                if (sameToken && (last != null))
+                {
+                    // A request for a route id that brought none (P4): the token address to the friends that wake one.
+                    run(STATE, () -> giving().routeFailed());
+                }
             }
             final long now = clock.getAsLong();
             if (kept.retryAt > now)
@@ -1017,6 +1059,12 @@ final class PushRoutes
             giving = null;
         }
         heldRoute = null;
+    }
+
+    /** For tests: waits until Giving's thread has run what was queued before (from the keeper's thread too). */
+    static void drainStateForTests() throws Exception
+    {
+        STATE.submit(() -> { }).get(10, TimeUnit.SECONDS);
     }
 
     /** For tests: waits until both threads have run what was queued before. */

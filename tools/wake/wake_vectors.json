@@ -2296,7 +2296,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "token"
   },
   {
@@ -2304,7 +2304,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "token"
   },
   {
@@ -2312,7 +2312,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "token"
   },
   {
@@ -2320,7 +2320,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "keep"
   },
   {
@@ -2328,7 +2328,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "token"
   },
   {
@@ -2336,7 +2336,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "route"
   },
   {
@@ -2344,7 +2344,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2352,7 +2352,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2360,7 +2360,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2368,7 +2368,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2376,7 +2376,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2384,7 +2384,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2392,7 +2392,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2400,7 +2400,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2408,7 +2408,7 @@
    "off": false,
    "wakesRoute": false,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2416,7 +2416,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2424,7 +2424,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2432,7 +2432,7 @@
    "off": false,
    "wakesRoute": true,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "route"
   },
   {
@@ -2440,7 +2440,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2448,7 +2448,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2456,7 +2456,7 @@
    "off": true,
    "wakesRoute": false,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2464,7 +2464,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   },
   {
@@ -2472,7 +2472,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": false,
-   "routesUnknown": true,
+   "routeFailed": true,
    "gives": "none"
   },
   {
@@ -2480,7 +2480,7 @@
    "off": true,
    "wakesRoute": true,
    "routeHeld": true,
-   "routesUnknown": false,
+   "routeFailed": false,
    "gives": "none"
   }
  ],
@@ -2799,7 +2799,7 @@
    ]
   },
   {
-   "says": "No route id held and the relay knows no routes: the token address to a friend with bit 0",
+   "says": "A request for a route id fails: the token address to a friend with bit 0, the route address when one comes",
    "start": {
     "space": "main",
     "friends": {
@@ -2819,7 +2819,11 @@
     },
     {
      "t": 5000,
-     "routesUnknown": true
+     "routeFailed": true
+    },
+    {
+     "t": 20000,
+     "route": true
     }
    ],
    "endMs": 30000,
@@ -2828,6 +2832,160 @@
      5000,
      "F",
      "token"
+    ],
+    [
+     20000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A route id lost (a refresh answered 404, no new one given): the token address once, the route id later",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 20000,
+     "routeFailed": true
+    },
+    {
+     "t": 40000,
+     "routeFailed": true
+    },
+    {
+     "t": 60000,
+     "route": true
+    }
+   ],
+   "endMs": 90000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ],
+    [
+     20000,
+     "F",
+     "token"
+    ],
+    [
+     60000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "After a failure a friend that comes online with wakesRoute gets the token address at once",
+   "start": {
+    "space": "main",
+    "routeFailed": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     },
+     "G": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 0,
+     "friend": "G",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 30000,
+     "route": true
+    }
+   ],
+   "endMs": 60000,
+   "sent": [
+    [
+     0,
+     "F",
+     "token"
+    ],
+    [
+     10000,
+     "G",
+     "token"
+    ],
+    [
+     30000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new token after a failure: a request is under way again, a friend with wakesRoute gets nothing new",
+   "start": {
+    "space": "main",
+    "routeFailed": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 10000,
+     "token": true
+    },
+    {
+     "t": 20000,
+     "route": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     0,
+     "F",
+     "token"
+    ],
+    [
+     20000,
+     "F",
+     "route"
     ]
    ]
   },
@@ -3058,7 +3216,7 @@
    "says": "The second space without a route id: nothing, whatever the friend says",
    "start": {
     "space": "second",
-    "routesUnknown": true,
+    "routeFailed": true,
     "friends": {
      "F": {}
     }
@@ -3188,6 +3346,12 @@
      "new",
      200
     ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "route"
+    ]
    ]
   },
   {
@@ -3235,6 +3399,28 @@
      1765700900000,
      "new",
      200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "routeFailed"
+    ],
+    [
+     1765700180000,
+     "routeFailed"
+    ],
+    [
+     1765700420000,
+     "routeFailed"
+    ],
+    [
+     1765700900000,
+     "route"
     ]
    ]
   },
@@ -3314,6 +3500,299 @@
      "new",
      200
     ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "routeFailed"
+    ],
+    [
+     1765700180000,
+     "routeFailed"
+    ],
+    [
+     1765700420000,
+     "routeFailed"
+    ],
+    [
+     1765700900000,
+     "routeFailed"
+    ],
+    [
+     1765701860000,
+     "routeFailed"
+    ],
+    [
+     1765703780000,
+     "routeFailed"
+    ],
+    [
+     1765707620000,
+     "routeFailed"
+    ],
+    [
+     1765714820000,
+     "routeFailed"
+    ],
+    [
+     1765722020000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new route id fails by no answer, or no nonce within 30 s: told it failed, then the route id 1 min later",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    -1,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     -1
+    ],
+    [
+     1765700060000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new route id fails by a 5xx: told it failed, then the route id 1 min later",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    503,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     503
+    ],
+    [
+     1765700060000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new route id fails by a challenge refused, 400: told it failed, then the route id 1 min later",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    400,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     400
+    ],
+    [
+     1765700060000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new route id fails by a challenge refused, 403: told it failed, then the route id 1 min later",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    403,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     403
+    ],
+    [
+     1765700060000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A relay without routes (404): told it failed, and the route id the next start gets",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    },
+    {
+     "t": 1765786400000,
+     "start": true
+    }
+   ],
+   "answers": [
+    404,
+    200
+   ],
+   "endMs": 1765872800000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     404
+    ],
+    [
+     1765786400000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765786400000,
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A route id lost: a refresh answered 404, the new one refused, then given",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1762244000000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    404,
+    503,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "refresh",
+     404
+    ],
+    [
+     1765700000000,
+     "new",
+     503
+    ],
+    [
+     1765700060000,
+     "new",
+     200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700060000,
+     "route"
+    ]
    ]
   },
   {
@@ -3347,6 +3826,16 @@
      1765700030000,
      "new",
      200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765700030000,
+     "route"
     ]
    ]
   },
@@ -3382,6 +3871,16 @@
      "new",
      200
     ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ],
+    [
+     1765786400000,
+     "route"
+    ]
    ]
   },
   {
@@ -3401,7 +3900,8 @@
     200
    ],
    "endMs": 1765703600000,
-   "requests": []
+   "requests": [],
+   "told": []
   },
   {
    "says": "A route id of 31 days is refreshed at a start",
@@ -3426,7 +3926,8 @@
      "refresh",
      200
     ]
-   ]
+   ],
+   "told": []
   },
   {
    "says": "A route id of 29 days is not",
@@ -3445,7 +3946,8 @@
     200
    ],
    "endMs": 1765703600000,
-   "requests": []
+   "requests": [],
+   "told": []
   },
   {
    "says": "A refresh answered 404: a new route id at once",
@@ -3475,6 +3977,12 @@
      1765700000000,
      "new",
      200
+    ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "route"
     ]
    ]
   },
@@ -3507,7 +4015,8 @@
      "refresh",
      200
     ]
-   ]
+   ],
+   "told": []
   },
   {
    "says": "A refresh is asked only at a start, however old the route id grows",
@@ -3526,7 +4035,8 @@
     200
    ],
    "endMs": 1766132000000,
-   "requests": []
+   "requests": [],
+   "told": []
   },
   {
    "says": "The token changes: the route id is dropped and a new one asked at once",
@@ -3550,6 +4060,12 @@
      1765703600000,
      "new",
      200
+    ]
+   ],
+   "told": [
+    [
+     1765703600000,
+     "route"
     ]
    ]
   },
@@ -3577,7 +4093,8 @@
      "revoke",
      200
     ]
-   ]
+   ],
+   "told": []
   },
   {
    "says": "Off with no answer to the revoke: asked again 1 min later, doubling, while Off",
@@ -3615,7 +4132,8 @@
      "revoke",
      200
     ]
-   ]
+   ],
+   "told": []
   },
   {
    "says": "Off while a new route id was asked and no answer came: revoked all the same",
@@ -3650,6 +4168,12 @@
      "revoke",
      200
     ]
+   ],
+   "told": [
+    [
+     1765700000000,
+     "routeFailed"
+    ]
    ]
   },
   {
@@ -3670,7 +4194,8 @@
     200
    ],
    "endMs": 1765703600000,
-   "requests": []
+   "requests": [],
+   "told": []
   },
   {
    "says": "Leaving Off: a new token, then a new route id",
@@ -3703,6 +4228,12 @@
      1765703605000,
      "new",
      200
+    ]
+   ],
+   "told": [
+    [
+     1765703605000,
+     "route"
     ]
    ]
   },
@@ -3744,6 +4275,12 @@
      "new",
      200
     ]
+   ],
+   "told": [
+    [
+     1765703640000,
+     "route"
+    ]
    ]
   },
   {
@@ -3770,7 +4307,8 @@
      "revoke",
      200
     ]
-   ]
+   ],
+   "told": []
   },
   {
    "says": "The second space at Off: revoked, while the main space keeps its own",
@@ -3795,7 +4333,8 @@
      "revoke",
      200
     ]
-   ]
+   ],
+   "told": []
   }
  ],
  "placing": [

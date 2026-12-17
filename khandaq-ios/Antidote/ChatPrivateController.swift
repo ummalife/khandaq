@@ -781,6 +781,8 @@ class ChatPrivateController: PortraitChatController {
         refreshPinnedBanner()   // KHANDAQ (#G5): restore the pinned-message banner if any.
 
         isConversationOnScreen = true
+        // KHANDAQ (redesign v2, MED-29): a voice note started away (the chat's gallery) starts no chain here.
+        playNext?.shown()
         reportSeenIfVisible()
         absenceMark.backIfShown()
         sharedMediaHanded()

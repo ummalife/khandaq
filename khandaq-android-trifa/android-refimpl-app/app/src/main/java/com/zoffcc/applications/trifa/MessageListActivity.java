@@ -3054,6 +3054,12 @@ public class MessageListActivity extends KqActivity
 
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (requestCode == ChatGalleryReturn.REQUEST_CODE)
+        {
+            on_gallery_result(resultCode, data);
+            return;
+        }
+
         if (requestCode == MEDIAPICK_ID_001 || requestCode == MediaSendPreviewHelper.REQUEST_PREVIEW
                 || requestCode == CAMERA_PHOTO_ID || requestCode == CAMERA_VIDEO_ID
                 || requestCode == FILEPICK_ID)
@@ -3999,6 +4005,41 @@ public class MessageListActivity extends KqActivity
         catch (Exception e)
         {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this chat went to one of its messages. A
+     * log the files filter cut down shows the whole chat again; the log onResume loads brings the message up (or says
+     * it is not on this device). A result of another chat, or none, leaves the conversation as it was.
+     */
+    private void on_gallery_result(final int resultCode, @Nullable final Intent data)
+    {
+        final long id = ChatGalleryReturn.messageFor(resultCode, data, get_friend_pubkey(), false);
+        if (id == ChatGalleryReturn.NONE)
+        {
+            return;
+        }
+        if (MessageListFragment.show_only_files)
+        {
+            try
+            {
+                messageSearchView.setQuery("", false);
+                messageSearchView.setIconified(true);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
+            }
+            // onActivityResult comes before onResume, which reloads the history without the filter.
+            MessageListFragment.show_only_files = false;
+            MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
+            MessageListFragment.search_messages_text = null;
+        }
+        final MessageListFragment log = MainActivity.message_list_fragment;
+        if (log != null)
+        {
+            log.land_gallery_message(id);
         }
     }
 

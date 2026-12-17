@@ -3148,7 +3148,12 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
     public void onDossierFiles()
     {
         closeDossier(true);
-        activity.show_all_attachments();
+        // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the chat's gallery; the files only filter until it is in
+        // the app.
+        if (!ChatGalleryReturn.open(activity, activity.get_friend_pubkey(), false))
+        {
+            activity.show_all_attachments();
+        }
     }
 
     @Override

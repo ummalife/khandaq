@@ -2383,8 +2383,38 @@ public class GroupMessageListActivity extends KqActivity
         }
         else if (AirGroupDossierActivity.ACTION_FILES.equals(action))
         {
-            // onActivityResult comes before onResume, which reloads the history with the filter set here.
-            apply_group_message_filter(MessageListFragment.ATTACH_FILES);
+            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the group's gallery; the files filter until it is in
+            // the app. onActivityResult comes before onResume, which reloads the history with the filter set here.
+            if (!ChatGalleryReturn.open(this, group_id, true))
+            {
+                apply_group_message_filter(MessageListFragment.ATTACH_FILES);
+            }
+        }
+    }
+
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this group went to one of its messages. A
+     * log a filter cut down shows the whole group again; the log onResume loads brings the message up (or says it is
+     * not on this device). A result of another chat, or none, leaves the conversation as it was.
+     */
+    private void on_gallery_result(final int resultCode, @Nullable final Intent data)
+    {
+        final long id = ChatGalleryReturn.messageFor(resultCode, data, group_id, true);
+        if (id == ChatGalleryReturn.NONE)
+        {
+            return;
+        }
+        if (GroupMessageListFragment.group_show_only_files)
+        {
+            // onActivityResult comes before onResume, which reloads the history without the filter.
+            GroupMessageListFragment.group_show_only_files = false;
+            GroupMessageListFragment.group_attachment_filter_kind = MessageListFragment.ATTACH_ALL;
+            GroupMessageListFragment.group_search_messages_text = null;
+        }
+        final GroupMessageListFragment log = MainActivity.group_message_list_fragment;
+        if (log != null)
+        {
+            log.land_gallery_message(id);
         }
     }
 
@@ -5289,6 +5319,11 @@ public class GroupMessageListActivity extends KqActivity
         if (requestCode == AirGroupDossierActivity.REQUEST_CODE)
         {
             on_group_dossier_result(resultCode, data);
+            return;
+        }
+        if (requestCode == ChatGalleryReturn.REQUEST_CODE)
+        {
+            on_gallery_result(resultCode, data);
             return;
         }
 

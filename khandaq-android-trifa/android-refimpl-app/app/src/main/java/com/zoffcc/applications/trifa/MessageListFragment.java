@@ -145,6 +145,8 @@ public class MessageListFragment extends Fragment
     // KHANDAQ (task 19 B): the chat was opened and its first load is to come: with nothing unread it stands at its
     // first new reaction (docs/DESIGN-chatlist-badges.md §4).
     boolean badge_open_pending = true;
+    /** KHANDAQ (MED-29): the message the chat's gallery went to, until the log loads; NONE for none. */
+    private long gallery_landing = ChatGalleryReturn.NONE;
     // KHANDAQ (01.12.2026, #102): what arrives while the chat is open with its end in view comes in as the design says.
     AirArrival arrival = null;
     // KHANDAQ (owner, 29.11): the replies taps on quotes left, for the down button (back_to_reply); the chat's own.
@@ -1406,9 +1408,47 @@ public class MessageListFragment extends Fragment
         }
     }
 
+    /**
+     * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the message the chat's gallery went to, brought up once
+     * the log that loads on the return is here (on_log_loaded). Main thread.
+     */
+    void land_gallery_message(final long id)
+    {
+        gallery_landing = id;
+    }
+
+    /** The log as the gallery's return sees it: the row of a message, bringing it up, or saying it is not here. */
+    private final ChatGalleryReturn.Log gallery_log = new ChatGalleryReturn.Log()
+    {
+        @Override
+        public int positionOf(final long id)
+        {
+            return (adapter == null) ? -1 : adapter.shown_position_of_id(id);
+        }
+
+        @Override
+        public void bringUp(final long id)
+        {
+            bring_up_search_match(id);
+        }
+
+        @Override
+        public void notInChat()
+        {
+            ReplyTargetJump.notInChat(getContext());
+        }
+    };
+
     /** A load is in the list. */
     void on_log_loaded()
     {
+        // KHANDAQ (MED-29): the message the gallery went to, once laid out, as a search brings its match up.
+        final long landing = gallery_landing;
+        if ((landing != ChatGalleryReturn.NONE) && (listingsView != null))
+        {
+            gallery_landing = ChatGalleryReturn.NONE;
+            listingsView.post(() -> ChatGalleryReturn.land(landing, gallery_log));
+        }
         // KHANDAQ (task 19 B): opened with nothing unread, the chat stands at its first new reaction.
         if (badge_open_pending && (adapter != null) && (adapter.getItemCount() > 0))
         {

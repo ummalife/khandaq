@@ -3188,7 +3188,10 @@ with the reference in `tools/appearance/derive.py` and its vectors `backgrounds.
 - **The tile.** Before a photo is chosen, or without its file: `sunken` with the `plus` glyph (as on Other colour) in
   `ink-3` in its middle and "Your photo" under it, as the other tiles; a tap opens the picker. With a photo: the picture
   aspect-filled into the tile, blurred and dimmed as the side in force draws it, the label under it; a tap marks it,
-  and **Choose another photo** under the controls opens the picker again.
+  and **Choose another photo** under the controls opens the picker again. Android since the redesign v2 (17.12.2026):
+  Your photo is the kit's row on a card of its own under the tiles, the image glyph at its start; before a photo it
+  opens the picker (its chevron), with one it is an answer of the choice (its check while chosen), the ring of the
+  work at its end.
 - **Nothing leaves the device and nothing is logged.** In part 3 a photo never leaves the device: no upload, no share,
   no export (the `.tox` export and the encrypted backup carry neither the files nor, for the `.tox`, the document),
   no clipboard. Logs, crash reports and test output name no path, no file name, no URI, no id and no pixel or sample

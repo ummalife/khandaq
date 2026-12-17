@@ -923,4 +923,30 @@ public class ChatWallpaperTest
         assertTrue(screen.contains("apply.setOnClickListener(v->apply());"));
         assertTrue("Cancel stays", screen.contains("cancel.setOnClickListener(v->changed(this::cancelChoice));"));
     }
+
+    /**
+     * KHANDAQ (redesign v2, C11 Wallpaper; DIFFS.md W1, main's decisions 17.12.2026): Your photo is the kit's row with
+     * its glyph on a card of its own under the tiles, where it was the last tile; each slider has the kit's minus and
+     * plus at its ends, pictures only.
+     */
+    @Test
+    public void your_photo_is_a_row_and_the_sliders_have_minus_and_plus()
+    {
+        final String screen = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"));
+        final String tiles = ChatPinsTest.bare(ChatPinsTest.body(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"),
+                                                                 "private View tiles()"));
+        assertTrue("no tile for the photo", tiles.contains("if(index==model.photoTile()){continue;}"));
+        assertTrue(tiles.contains("both.addView(photoRow(model.name(this,model.photoTile()),"
+                                  + "model.photoTile()==chosen),params);"));
+        assertTrue(screen.contains("finalAirSettingRowrow=newAirSettingRow(this,name,held==null)"
+                                   + ".icon(R.drawable.kq_ic_image);"));
+        assertTrue(screen.contains("returnAirScreenKit.plateOf(this,row);"));
+        assertTrue("minus, the slider, plus", screen.contains("track.addView(sliderEnd(R.drawable.kq_ic_minus));")
+                   && screen.indexOf("track.addView(slider,sliderParams);")
+                      > screen.indexOf("track.addView(sliderEnd(R.drawable.kq_ic_minus));")
+                   && screen.indexOf("track.addView(sliderEnd(R.drawable.kq_ic_plus));")
+                      > screen.indexOf("track.addView(slider,sliderParams);"));
+        assertTrue("pictures only", screen.contains("end.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);"));
+        assertTrue(screen.contains("getDimensionPixelSize(R.dimen.kq_size_icon_small);"));
+    }
 }

@@ -19,6 +19,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
@@ -543,7 +544,10 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
 
     // ---- the tiles ----
 
-    /** The tiles in rows of three or more, each drawn as a tap makes it, the one chosen in the ring of the cards. */
+    /**
+     * The tiles in rows of three or more, each drawn as a tap makes it, the one chosen in the ring of the cards; then
+     * Your photo as the kit's row on a card of its own (photoRow).
+     */
     @NonNull
     private View tiles()
     {
@@ -554,72 +558,56 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             final int index = i;
             if (index == model.photoTile())
             {
-                grid.addView(photoTile(model.name(this, i), i == chosen));
                 continue;
             }
             grid.addView(tile(model.name(this, i), model.tile(i), i == chosen,
                               () -> changed(() -> model.pickTile(index))));
         }
-        return grid;
+        final LinearLayout both = new LinearLayout(this);
+        both.setOrientation(LinearLayout.VERTICAL);
+        both.addView(grid, AirScreenKit.matchWidth());
+        final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+        params.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_16);
+        both.addView(photoRow(model.name(this, model.photoTile()), model.photoTile() == chosen), params);
+        return both;
     }
 
     /**
-     * The Your photo tile: with a photo, the picture as the side in force draws it, a tap choosing it; before one, or
-     * without its file, sunken with the plus in ink-3, a tap opening the picker. The ring of the work in its middle
-     * while the picture is being decoded, blurred or written.
+     * KHANDAQ (redesign v2, C11 Wallpaper; DIFFS.md W1, main's decisions 17.12.2026): Your photo as the kit's row on a
+     * card of its own under the tiles, its glyph at the start, where it was the last tile. Before a photo, or without
+     * its file, it opens the picker (its chevron); with a photo it is one answer of the choice, as a tile is: a tap
+     * marks it, its check while it is the one chosen, and Choose another photo under the controls opens the picker
+     * again. The ring of the work at its end while the picture is being decoded, blurred or written.
      */
     @NonNull
-    private View photoTile(@NonNull final String name, final boolean marked)
+    private View photoRow(@NonNull final String name, final boolean marked)
     {
+        final Resources res = getResources();
         final KqBackground.Background held = model.photo();
-        final View tile = held != null ? tile(name, held, marked, () -> changed(model::pickHeldPhoto))
-                                       : tile(name, KqBackground.Background.none(), false, this::openPicker);
-        final FrameLayout frame = (FrameLayout) ((LinearLayout) tile).getChildAt(0);
-        final View wallpaper = frame.getChildAt(0);
+        final AirSettingRow row = new AirSettingRow(this, name, held == null).icon(R.drawable.kq_ic_image);
         if (held == null)
         {
-            final GradientDrawable sunken = new GradientDrawable();
-            sunken.setColor(AirUi.color(this, R.color.kq_sunken));
-            sunken.setCornerRadius(getResources().getDimension(R.dimen.kq_radius_card));
-            wallpaper.setBackground(sunken);
-            final android.widget.ImageView plus = new android.widget.ImageView(this);
-            plus.setImageResource(R.drawable.kq_ic_plus);
-            androidx.core.widget.ImageViewCompat.setImageTintList(
-                    plus, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink_3)));
-            plus.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            final int mark = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
-            frame.addView(plus, new FrameLayout.LayoutParams(mark, mark, Gravity.CENTER));
+            row.setOnClickListener(v -> openPicker());
+        }
+        else
+        {
+            row.asChoice();
+            row.setChosen(marked);
+            row.setOnClickListener(v -> changed(model::pickHeldPhoto));
         }
         if (work.busy())
         {
-            frame.addView(workRing(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                                                                   ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+            final android.widget.ProgressBar ring = new android.widget.ProgressBar(this);
+            ring.setIndeterminate(true);
+            ring.setIndeterminateTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
+            ring.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+            final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+            params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            // Before the chevron or the check, which ends the row.
+            row.addView(ring, row.getChildCount() - 1, params);
         }
-        return tile;
-    }
-
-    /**
-     * The ring of the photo's work: 24 dp, in ink on a round raised plate a ring's width wider, so it reads on any
-     * picture, dark or busy.
-     */
-    @NonNull
-    private View workRing()
-    {
-        final Resources res = getResources();
-        final FrameLayout plate = new FrameLayout(this);
-        final GradientDrawable round = new GradientDrawable();
-        round.setShape(GradientDrawable.OVAL);
-        round.setColor(AirUi.color(this, R.color.kq_raised));
-        plate.setBackground(round);
-        final int edge = res.getDimensionPixelSize(R.dimen.kq_space_8);
-        plate.setPadding(edge, edge, edge, edge);
-        final android.widget.ProgressBar ring = new android.widget.ProgressBar(this);
-        ring.setIndeterminate(true);
-        ring.setIndeterminateTintList(ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink)));
-        final int size = res.getDimensionPixelSize(R.dimen.kq_space_24);
-        plate.addView(ring, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-        plate.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        return plate;
+        return AirScreenKit.plateOf(this, row);
     }
 
     /** The room of the ring of the cards around a tile: its gap and its stroke. */
@@ -917,15 +905,42 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             }
         });
 
+        // KHANDAQ (redesign v2, C11 Wallpaper; main, 17.12.2026): the kit's minus and plus at the ends of the slider,
+        // pictures only (the kit's aria-hidden), the low end at the start in either direction.
+        final LinearLayout track = new LinearLayout(this);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setGravity(Gravity.CENTER_VERTICAL);
+        track.addView(sliderEnd(R.drawable.kq_ic_minus));
+        final LinearLayout.LayoutParams sliderParams = new LinearLayout.LayoutParams(
+                0, res.getDimensionPixelSize(R.dimen.kq_size_target_android), 1f);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        sliderParams.setMarginStart(gap);
+        sliderParams.setMarginEnd(gap);
+        track.addView(slider, sliderParams);
+        track.addView(sliderEnd(R.drawable.kq_ic_plus));
+
         final LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
         row.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_12), side,
                                res.getDimensionPixelSize(R.dimen.kq_space_4));
         row.addView(line, AirScreenKit.matchWidth());
-        row.addView(slider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                          res.getDimensionPixelSize(R.dimen.kq_size_target_android)));
+        row.addView(track, AirScreenKit.matchWidth());
         return row;
+    }
+
+    /** A glyph at an end of a slider: the kit's minus or plus, 16, in the second ink; TalkBack leaves it out. */
+    @NonNull
+    private View sliderEnd(@DrawableRes final int glyph)
+    {
+        final android.widget.ImageView end = new android.widget.ImageView(this);
+        end.setImageResource(glyph);
+        androidx.core.widget.ImageViewCompat.setImageTintList(
+                end, ColorStateList.valueOf(AirUi.color(this, R.color.kq_ink_2)));
+        end.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final int size = getResources().getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        end.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return end;
     }
 
     // ---- the bar of Apply and Cancel ----

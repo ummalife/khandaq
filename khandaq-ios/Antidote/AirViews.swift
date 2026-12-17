@@ -574,7 +574,8 @@ final class AirTransitFlag: UIView {
     }
 }
 
-/// A count on a round plate: the black unread badge of a row, or the count inside a pill.
+/// A count on a round plate: the black unread badge of a row, or the count inside a pill. KHANDAQ (redesign v2): the
+/// number in the kit's counter (KQTypeUse.counter), with tabular figures.
 final class AirCountBadge: UIView {
     enum Tone {
         case unread
@@ -588,7 +589,7 @@ final class AirCountBadge: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
-        label.font = KQFont.tabular(KQFont.font(.caption, weight: 600))
+        label.font = KQFont.tabular(KQTypeScale.font(.counter))
         label.textAlignment = .center
         addSubview(label)
         label.snp.makeConstraints {

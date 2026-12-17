@@ -379,4 +379,30 @@ final class AirKitRedesignTests: XCTestCase {
         let ruled = rows.map { $0.subviews.filter { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier }.count }
         XCTAssertEqual(ruled, [0, 1, 1])
     }
+
+    /// A use of the kit's type names its role and weight once, in the tokens: a label made by its use takes them; the
+    /// count of a badge is the counter, a section's heading the section label.
+    func testALabelOfAUseTakesTheRoleAndTheWeightOfTheTokens() {
+        for use in [KQTypeUse.personName, .dayMark, .counter, .personRole] {
+            let label = AirKit.label(use: use)
+            let font = KQTypeScale.font(use)
+            XCTAssertEqual(label.font.pointSize, font.pointSize, "\(use)")
+            XCTAssertEqual(label.font.fontName, font.fontName, "\(use)")
+            XCTAssertEqual(font.pointSize, KQFont.font(use.role).pointSize, accuracy: 0.01, "\(use): its role's size")
+        }
+        let name = AirKit.label(use: .personName)
+        XCTAssertEqual(name.font.fontName, KQFont.font(.body, weight: 500).fontName, "a person's name: body at 500")
+
+        let badge = AirCountBadge()
+        let count = allViews(in: badge).compactMap { $0 as? AirRollingLabel }.first
+        XCTAssertEqual(count?.font.pointSize ?? 0, KQTypeScale.font(.counter).pointSize, accuracy: 0.01)
+        XCTAssertEqual(count?.font.fontName, KQTypeScale.font(.counter).fontName)
+
+        let header = AirSectionHeaderView(reuseIdentifier: AirSectionHeaderView.reuseIdentifier)
+        let section = KQFont.font(.sectionLabel)
+        let heading = labels(in: header).contains {
+            $0.font.pointSize == section.pointSize && $0.font.fontName == section.fontName
+        }
+        XCTAssertTrue(heading, "the heading is the section label")
+    }
 }

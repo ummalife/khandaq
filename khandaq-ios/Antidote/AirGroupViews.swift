@@ -156,7 +156,7 @@ final class AirGroupMemberRow: UIControl {
     private(set) var photo: UIImage?
     private let tile = AirTileView(side: KQSize.tilePhone)
     private let dot = UIView()
-    private let nameLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 2)
+    private let nameLabel = AirKit.label(use: .personName, lines: 2)
     private let statusLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
 
     init(member: AirGroupMember, status: String, opens: Bool, photo: UIImage? = nil) {

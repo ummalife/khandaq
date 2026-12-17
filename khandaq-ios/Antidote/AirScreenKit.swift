@@ -19,6 +19,19 @@ enum AirKit {
         return label
     }
 
+    /// KHANDAQ (redesign v2): a label in a use of the kit's type (KQTypeUse: a person's name, a day mark, a counter):
+    /// the role and the weight the tokens give the use, so neither is written by hand at the label. It follows the
+    /// system's text size while the sizes are not fixed; off M (KQTypeScale.sizesAreFixed) a new text size makes the
+    /// session again, as it does for every use.
+    static func label(use: KQTypeUse, color: UIColor = KQColor.ink, lines: Int = 1) -> UILabel {
+        let label = UILabel()
+        label.font = KQTypeScale.font(use)
+        label.adjustsFontForContentSizeCategory = !KQTypeScale.sizesAreFixed()
+        label.textColor = color
+        label.numberOfLines = lines
+        return label
+    }
+
     /// Running text under a heading: label size, regular weight, second ink.
     static func body(_ text: String) -> UILabel {
         let label = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)

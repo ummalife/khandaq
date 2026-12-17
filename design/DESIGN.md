@@ -224,8 +224,8 @@ Rules on top of the generated palette below:
   the next step is taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9
   becomes 8, 7 becomes 6 and 5 becomes 4. Android draws the kit's own switch (`.phone.android .id-switch`): a
   track `switch-android-width` 49 by `switch-android-height` 29 and a knob `switch-android-knob` 20 that stands
-  `switch-android-inset` 5 in from either end; iOS and the desktop keep `switch-width`, `switch-height` and
-  `switch-knob`.
+  `switch-android-inset` 5 in from either end; iOS draws the kit's shared one, `switch-ios-width` 41 by
+  `switch-height` 24 with a knob `switch-knob` 18, and the desktop keeps `switch-width` 40.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 
@@ -899,8 +899,12 @@ what differs from iOS, or is particular to Android, is listed here.
   clients (docs/APP-LANGUAGES.md, 2.5; coordinator 07.12.2026): Extended Arabic-Indic in Persian, Pashto and Punjabi
   in Shahmukhi, Arabic-Indic in Sindhi, 0 to 9 in Bengali, Urdu, Uyghur, Hindi and every other language; Arabic,
   against CLDR, keeps Arabic-Indic, which the apps show already.
-- **Mute switch** is `kq-switch`: a white knob in both states and both themes on a `line-strong`
-  track, `switch-on` when on. A knob in the surface colour vanished on the dark theme.
+- **Mute switch** is `kq-switch`. On the phones (redesign v2) it is the kit's: a knob in `surface` on an
+  `ink-2` track, `accent` when on, in every theme and side. The rules `ink-2` on `surface` and `accent` on
+  `surface` (4.5:1) hold the knob on both tracks and both tracks on the grounds of a row; over the 18
+  authored palettes and a person's colours of the vectors the least is 6.74:1 off and 5.32:1 on (17.12.2026).
+  The desktop keeps a white knob in both states on a `line-strong` track, `switch-on` when on: there a knob in
+  the surface colour vanished on the dark theme, which on `ink-2` it does not (9.33:1).
 - **Verification date** is kept by `AirContactMarks` in the encrypted globals table of the profile,
   one JSON value under a hash of the contact's key; nothing goes over the wire. Mute is the existing
   `FriendList.notification_silent`, so no schema changes. Since task 19A (MSG-22) no hours online are

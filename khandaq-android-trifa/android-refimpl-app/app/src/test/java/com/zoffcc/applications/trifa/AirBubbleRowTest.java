@@ -93,7 +93,8 @@ public class AirBubbleRowTest
         if (tile)
         {
             r.tile = new AirTileView(context);
-            r.row.addView(r.tile, new LinearLayout.LayoutParams(28, 28));
+            // The tile of the sender, 32 (tile-sender, since W1).
+            r.row.addView(r.tile, new LinearLayout.LayoutParams(32, 32));
         }
         r.body = new LinearLayout(context);
         r.body.setOrientation(LinearLayout.VERTICAL);
@@ -240,13 +241,13 @@ public class AirBubbleRowTest
         r.reactions.setVisibility(View.VISIBLE);
         layOut(r, LOG);
         assertEquals(MARGIN, r.tile.getLeft());
-        assertEquals(MARGIN + 28, r.tile.getRight());
+        assertEquals(MARGIN + 32, r.tile.getRight());
         assertEquals(r.row.bubbleBox().bottom, r.tile.getBottom());
         // 8 after it the bubble, and the same where the tile is another bubble's.
-        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        assertEquals(MARGIN + 32 + 8, r.row.bubbleBox().left);
         r.tile.setVisibility(View.INVISIBLE);
         layOut(r, LOG);
-        assertEquals(MARGIN + 28 + 8, r.row.bubbleBox().left);
+        assertEquals(MARGIN + 32 + 8, r.row.bubbleBox().left);
         // Without a column at the margin.
         r.tile.setVisibility(View.GONE);
         layOut(r, LOG);
@@ -256,7 +257,7 @@ public class AirBubbleRowTest
         r.row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         layOut(r, LOG);
         assertEquals(LOG - MARGIN, r.tile.getRight());
-        assertEquals(LOG - MARGIN - 28 - 8, r.row.bubbleBox().right);
+        assertEquals(LOG - MARGIN - 32 - 8, r.row.bubbleBox().right);
     }
 
     @Test

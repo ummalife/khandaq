@@ -1502,7 +1502,8 @@ final class AirTranscript
             return 0;
         }
         final Resources res = tile.getResources();
-        return res.getDimensionPixelSize(R.dimen.kq_size_tile_compact) + res.getDimensionPixelSize(R.dimen.kq_space_8);
+        // KHANDAQ (redesign v2, W1): the kit's tile of the sender, 32 (tile-sender; it was 28).
+        return res.getDimensionPixelSize(R.dimen.kq_size_tile_sender) + res.getDimensionPixelSize(R.dimen.kq_space_8);
     }
 
     private static void bindGroupState(final Views views, final GroupMessage m, final GroupEntry entry)

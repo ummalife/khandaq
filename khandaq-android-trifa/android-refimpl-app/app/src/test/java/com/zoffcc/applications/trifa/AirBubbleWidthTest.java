@@ -13,7 +13,8 @@ public class AirBubbleWidthTest
     private static final int MEASURE = 520;
     private static final int PHONE_MARGIN = 12;
     private static final int TABLET_MARGIN = 16;
-    private static final int TILE = 28 + 8;
+    /** The column of the tile of the sender (tile-sender, 32) and 8 after it. */
+    private static final int TILE = 32 + 8;
 
     private static int widest(final int log, final int margin, final int beside, final float fontScale)
     {

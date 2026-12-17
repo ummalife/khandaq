@@ -48,8 +48,8 @@
              last bubble of their run, as beside a text (air_entry_text, AirTranscript.bindAuthorTile). -->
         <com.zoffcc.applications.trifa.AirTileView
             android:id="@+id/air_file_tile"
-            android:layout_width="@dimen/kq_size_tile_compact"
-            android:layout_height="@dimen/kq_size_tile_compact"
+            android:layout_width="@dimen/kq_size_tile_sender"
+            android:layout_height="@dimen/kq_size_tile_sender"
             android:importantForAccessibility="no"
             android:visibility="gone" />
 

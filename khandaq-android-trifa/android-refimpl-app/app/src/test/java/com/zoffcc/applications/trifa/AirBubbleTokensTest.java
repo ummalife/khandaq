@@ -70,7 +70,7 @@ public class AirBubbleTokensTest
         assertEquals(940, AirBubbleWidth.COLUMN_SHARE_PER_MILLE);
         token("kq_size_bubble_measure", 520);
         token("kq_size_text_measure", 760);
-        token("kq_size_tile_compact", 28);
+        token("kq_size_tile_sender", 32);
         token("kq_text_body", AirBubbleWidth.DEFAULT_MESSAGE_SIZE_DP);
     }
 

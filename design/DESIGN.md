@@ -486,9 +486,9 @@ or what a message can do.
   the log inside its padding); iOS and the desktop keep 0.8 until their stage. At the
   accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
   A bubble is as wide as its content needs up to that, never stretched to it.
-- **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28), 8. The
-  tile stands once in a run, at its last bubble, its bottom level with the bottom of the bubble (never with
-  the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
+- **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28; on Android
+  since W1 the kit's `tile-sender`, 32), 8. The tile stands once in a run, at its last bubble, its bottom
+  level with the bottom of the bubble (never with the reactions under it); the other bubbles of the run leave the column empty. A tap on it opens the member,
   as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
 - **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
   600 (on the phones `author-name`, 14 at 600) in the author's tone, with the role of the founder and the

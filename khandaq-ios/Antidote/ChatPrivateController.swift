@@ -5736,21 +5736,28 @@ extension ChatPrivateController {
         guard let friend = friend, !friend.isInvalidated else {
             return
         }
-        let sheet = UIAlertController(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
-                                      message: String(localized: "air_dossier_block_message"),
-                                      preferredStyle: .actionSheet)
-        // From below with its Cancel on a phone (TF 143033); on an iPad from the bottom edge of the screen (inbox #51).
-        AirConfirm.place(sheet, at: view)
-        sheet.addAction(UIAlertAction(title: String(localized: "air_dossier_block"), style: .destructive) { [weak self] _ in
+        // KHANDAQ (redesign v2, C08 `block`, COORDINATION 12): the kit's confirmation card from below: the person's face,
+        // the question with the name, what follows, Block filled in red with the ban sign, Cancel apart, and where the
+        // blocked keys are kept as the note under the card. The block itself is as before.
+        let model = dossierContent(for: friend)
+        let side = AirConfirm.faceSide
+        let face = AirTileView(side: side, initialsFont: KQFont.font(.display), cornerRadius: side * KQRatio.avatarCorner)
+        face.configure(style: model.tile, photo: model.photo)
+        face.accessibilityIdentifier = "air.confirm.face"
+        let card = AirConfirm.card(title: String(localized: "air_dossier_block_title_format", NameDisplay.isolate(personName(friend))),
+                                   message: String(localized: "air_dossier_block_message"),
+                                   verb: String(localized: "air_dossier_block"),
+                                   verbIcon: "ban",
+                                   face: face,
+                                   note: String(localized: "air_blocked_section_note")) { [weak self] in
             guard let self = self, let friend = self.friend, !friend.isInvalidated else {
                 return
             }
             AirLocalStore.shared.block(publicKey: friend.publicKey)
             self.prepareForContactRemoval()
             self.delegate?.chatPrivateControllerRemoveContact(self, friend: friend)
-        })
-        sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))
-        present(sheet, animated: true, completion: nil)
+        }
+        present(card, animated: true, completion: nil)
     }
 
     /// The conversation stops reading Realm before the coordinator removes the contact and the chat:

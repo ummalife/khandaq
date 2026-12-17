@@ -818,10 +818,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
             return
         }
         block.tap()
-        auditShot("block-confirm")
-        let sheet = app.sheets.element(boundBy: 0)
-        let confirm = sheet.buttons.element(boundBy: 0)
+        // KHANDAQ (redesign v2, C08 `block`): the kit's confirmation card.
+        let confirm = app.buttons["air.confirm.verb"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 3), "no confirmation for Block")
+        auditShot("block-confirm")
         confirm.tap()
         XCTAssertTrue(app.returnToAir(), "Block did not come back to Air")
         let gone = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@", person))

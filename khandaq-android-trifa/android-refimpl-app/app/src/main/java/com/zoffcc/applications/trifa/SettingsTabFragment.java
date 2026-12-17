@@ -630,6 +630,27 @@ public class SettingsTabFragment extends Fragment
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11): the action the header shows as a glyph for the open section (AirScreenKit.BarAction),
+     * null for none: on Appearance the kit's reset, which asks first as its row did.
+     */
+    @Nullable
+    AirScreenKit.BarAction barAction()
+    {
+        if (shownSection == SettingsSection.APPEARANCE)
+        {
+            return new AirScreenKit.BarAction(R.drawable.kq_ic_rotate_ccw, R.string.air_settings_restore_appearance,
+                                              () -> {
+                                                  final Context context = getContext();
+                                                  if (isAdded() && context != null)
+                                                  {
+                                                      askRestoreAppearance(context);
+                                                  }
+                                              });
+        }
+        return null;
+    }
+
     /** The header names the open section, while Settings is on screen. */
     private void showTitle()
     {

@@ -5,6 +5,8 @@
     <!-- Redesign v2 (owner, 16.12.2026): the main-screen ids of the Contacts and Calls tabs (AirTabs.Tab). -->
     <item name="air_tab_contacts" type="id" />
     <item name="air_tab_calls" type="id" />
+    <!-- KHANDAQ (redesign v2, C11): the action of a header as a glyph (AirScreenKit.putBarIcon). -->
+    <item name="air_bar_action" type="id" />
     <!-- KHANDAQ (redesign v2, C12): the close button of the in-app band (AirBandView). -->
     <item name="air_band_close" type="id" />
     <!-- The conversation: the mic tint a chat asks of ChatInputBarHelper, and the mark an entry shows. -->

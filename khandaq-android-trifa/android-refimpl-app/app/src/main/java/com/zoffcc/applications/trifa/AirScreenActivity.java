@@ -6,9 +6,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -120,6 +122,16 @@ abstract class AirScreenActivity extends KqActivity
                                                        ViewGroup.LayoutParams.WRAP_CONTENT,
                                                        Gravity.END | Gravity.CENTER_VERTICAL));
         return link;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): an action of the header as a glyph at the end of the bar (AirScreenKit.BarAction): the
+     * glyph, the words TalkBack says, what a tap does. A screen has none unless it asks for one.
+     */
+    protected ImageButton barIcon(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap)
+    {
+        return AirScreenKit.putBarIcon(findViewById(R.id.air_screen_toolbar),
+                                       new AirScreenKit.BarAction(glyph, label, onTap));
     }
 
     /** A toast over this screen. */

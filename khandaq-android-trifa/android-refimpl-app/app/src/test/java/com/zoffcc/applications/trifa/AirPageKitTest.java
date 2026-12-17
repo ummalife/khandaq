@@ -164,6 +164,39 @@ public class AirPageKitTest
         assertTrue(choice.contains("chosen ? R.color.kq_accent : R.color.kq_ink"));
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11): the action of a header as a glyph (the kit's reset of Appearance): at the end of the
+     * bar, a target of 48, its words said by TalkBack and shown on a long press, one per bar; none unless a screen
+     * asks.
+     * The header of the Settings tab takes it too, for the open section, and drops it everywhere else.
+     */
+    @Test
+    public void a_header_action_is_a_glyph_at_the_end_of_the_bar()
+    {
+        final String kit = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirScreenKit.java"));
+        assertTrue(kit.contains("dropBarIcon(toolbar);finalContextcontext=toolbar.getContext();"
+                                + "finalImageButtonbutton=newImageButton(context,null,0,"
+                                + "R.style.Widget_KQ_Air_IconButton);"));
+        assertTrue(kit.contains("button.setContentDescription(label);TooltipCompat.setTooltipText(button,label);"));
+        assertTrue(kit.contains("toolbar.addView(button,newToolbar.LayoutParams(target,target,"
+                                + "Gravity.END|Gravity.CENTER_VERTICAL));"));
+        assertTrue(kit.contains("finalinttarget=context.getResources().getDimensionPixelSize("
+                                + "R.dimen.kq_size_target_android);"));
+        final String screen = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirScreenActivity.java"));
+        assertTrue(screen.contains("protectedImageButtonbarIcon(@DrawableResfinalintglyph,"
+                                   + "@StringResfinalintlabel,finalRunnableonTap)"));
+        final String main = ChatPinsTest.bare(BubbleTokens.read(JAVA + "MainActivity.java"));
+        assertTrue(main.contains("finalAirScreenKit.BarActionaction=tabId==R.id.bottom_nav_settings&&"
+                                 + "settingsFragment!=null?settingsFragment.barAction():null;"));
+        assertTrue(main.contains("showTabBar(tabId);showMainBarAction(tabId);"));
+        assertTrue(main.contains("updateMainBackCallback();showMainBarAction(currentMainTab);"));
+        final String settings = ChatPinsTest.bare(BubbleTokens.read(JAVA + "SettingsTabFragment.java"));
+        assertTrue(settings.contains("if(shownSection==SettingsSection.APPEARANCE){"
+                                     + "returnnewAirScreenKit.BarAction("
+                                     + "R.drawable.kq_ic_rotate_ccw,R.string.air_settings_restore_appearance,"));
+        assertTrue("it asks first, as the row", settings.contains("askRestoreAppearance(context);"));
+    }
+
     @Test
     public void the_pictures_stay_out_of_talkbacks_way()
     {

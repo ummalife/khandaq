@@ -1368,6 +1368,10 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **The header's glyph (redesign v2, C11, Android):** a screen's header may carry one action as a glyph at its end
+  (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
+  screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the
+  contract's row 9 of Appearance (PARITY-settings.md) is on every client.
 - **Groups and glyphs (redesign v2, C11, Android):** under the profile card the list stands in the kit's
   groups, a plate each, 12 apart: Appearance and Language | Notifications, Sounds | Privacy, Chats, Data
   and storage, Calls | Profile transfer, Network, Startup | Help, About; Debugging alone after them. Each

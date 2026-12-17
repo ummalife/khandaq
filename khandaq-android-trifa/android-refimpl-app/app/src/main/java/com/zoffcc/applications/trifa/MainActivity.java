@@ -11252,6 +11252,30 @@ public class MainActivity extends KqActivity
             applyMainSystemBars(false);
             showTabBar(currentMainTab);
             updateMainBackCallback();
+            showMainBarAction(currentMainTab);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C11): the action of the header as a glyph, which only the open section of Settings asks
+     * for (SettingsTabFragment.barAction: the reset of Appearance); every other tab has none.
+     */
+    private void showMainBarAction(final int tabId)
+    {
+        final Toolbar toolbar = findViewById(R.id.toolbar);
+        if (toolbar == null)
+        {
+            return;
+        }
+        final AirScreenKit.BarAction action = tabId == R.id.bottom_nav_settings && settingsFragment != null
+                                              ? settingsFragment.barAction() : null;
+        if (action == null)
+        {
+            AirScreenKit.dropBarIcon(toolbar);
+        }
+        else
+        {
+            AirScreenKit.putBarIcon(toolbar, action);
         }
     }
 
@@ -11281,6 +11305,7 @@ public class MainActivity extends KqActivity
         applyMainSystemBars(air);
         // KHANDAQ (redesign v2): the up arrow only over My profile and a section of Settings; the tabs elsewhere.
         showTabBar(tabId);
+        showMainBarAction(tabId);
 
         // KHANDAQ: header title = current tab name (Figma). The connection state is said in words on Air,
         // on the Network screen and in the Connection row of Settings, not in this header.

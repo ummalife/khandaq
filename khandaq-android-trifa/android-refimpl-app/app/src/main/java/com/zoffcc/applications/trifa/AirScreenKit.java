@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -19,7 +20,10 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.annotation.StyleRes;
+import androidx.appcompat.widget.Toolbar;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
@@ -621,6 +625,57 @@ final class AirScreenKit
                        AirUi.color(context, selected ? R.color.kq_ink : R.color.kq_line_strong));
         mark.setBackground(ring);
         mark.getChildAt(0).setVisibility(selected ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    /**
+     * KHANDAQ (redesign v2): an action of a header as a glyph (the kit's reset of Appearance, the QR code of New
+     * contact): the glyph, the words TalkBack says and a long press shows, what a tap does. A screen has none unless it
+     * asks for one (AirScreenActivity.barIcon, SettingsTabFragment.barAction for the header of the Settings tab).
+     */
+    static final class BarAction
+    {
+        @DrawableRes
+        final int glyph;
+        @StringRes
+        final int label;
+        final Runnable onTap;
+
+        BarAction(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap)
+        {
+            this.glyph = glyph;
+            this.label = label;
+            this.onTap = onTap;
+        }
+    }
+
+    /**
+     * Puts a header's action at the end of its bar, after the title in every direction: a bare icon button with a
+     * target of 48 (Widget.KQ.Air.IconButton). One per bar: it takes the place of the one before.
+     */
+    static ImageButton putBarIcon(final Toolbar toolbar, final BarAction action)
+    {
+        dropBarIcon(toolbar);
+        final Context context = toolbar.getContext();
+        final ImageButton button = new ImageButton(context, null, 0, R.style.Widget_KQ_Air_IconButton);
+        button.setId(R.id.air_bar_action);
+        button.setImageResource(action.glyph);
+        final CharSequence label = context.getString(action.label);
+        button.setContentDescription(label);
+        TooltipCompat.setTooltipText(button, label);
+        button.setOnClickListener(v -> action.onTap.run());
+        final int target = context.getResources().getDimensionPixelSize(R.dimen.kq_size_target_android);
+        toolbar.addView(button, new Toolbar.LayoutParams(target, target, Gravity.END | Gravity.CENTER_VERTICAL));
+        return button;
+    }
+
+    /** Takes a header's action away, if its bar has one. */
+    static void dropBarIcon(final Toolbar toolbar)
+    {
+        final View shown = toolbar.findViewById(R.id.air_bar_action);
+        if (shown != null)
+        {
+            toolbar.removeView(shown);
+        }
     }
 
     static LinearLayout.LayoutParams matchWidth()

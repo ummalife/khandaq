@@ -250,6 +250,11 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     private boolean call_state_is_timer = false;
     /** With video was pressed; the camera still decides (performIncomingCallAcceptance). */
     private boolean answer_with_video = false;
+    /**
+     * KHANDAQ (redesign v2, C07): With video on a call that came with sound alone: answered as Answer answers it, then
+     * our camera on as Camera does (switch_own_camera, task 33), its permission asked as there.
+     */
+    private boolean camera_after_answer = false;
     /** The dialog that says why access is missing, over this screen; dismissed with it. */
     private AlertDialog call_explanation = null;
     /** True while a call that could not go on without the microphone is explained: the dialog closes the screen. */
@@ -1505,8 +1510,9 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
 
     /**
      * KHANDAQ (redesign, stage 3b): the controls of the moment, each in its column with its word under it
-     * (design/DESIGN.md, "Files, voice and calls on the phone"). While a call rings: Decline, With video
-     * (an incoming video call only: Android cannot add video to a call that came without it) and Answer.
+     * (design/DESIGN.md, "Files, voice and calls on the phone"). While a call rings: Decline, With video and Answer
+     * (KHANDAQ, redesign v2, C07: With video on every incoming call, as the kit and iOS have it; on a call that came
+     * with sound alone it answers and then turns our camera on, task 33).
      * Once answered, and while ours calls: Microphone, Speaker, Switch camera (a video call only) and End.
      * Decline and End are one button, at the start while it rings and at the end on a call, as on iOS.
      */
@@ -1514,8 +1520,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
     {
         final boolean ringing = (Callstate.accepted_call != 1);
         show_control(R.id.air_call_answer_column, accept_button, ringing);
-        show_control(R.id.air_call_video_column, findViewById(R.id.air_call_answer_video_button),
-                     ringing && !Callstate.audio_call);
+        show_control(R.id.air_call_video_column, findViewById(R.id.air_call_answer_video_button), ringing);
         show_control(R.id.air_call_mic_column, mute_button, !ringing);
         show_control(R.id.air_call_speaker_column, audio_speaker_button, !ringing);
         show_control(R.id.air_call_camera_switch_column, camera_switch_button, AirCallStage.cameraSwitchShown(ringing));
@@ -1832,6 +1837,7 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             return;
         }
         answer_with_video = withVideo && !Callstate.audio_call;
+        camera_after_answer = withVideo && Callstate.audio_call;
         final boolean audioOnly = !answer_with_video;
         if (HelperCall.hasRequiredCallPermissions(this, audioOnly))
         {
@@ -2046,6 +2052,14 @@ public class CallingActivity extends KqActivity implements CameraWrapper.CamOpen
             // As on iOS: answered with sound, and the reason said over the call with the settings at hand.
             dismiss_call_explanation();
             call_explanation = HelperCall.explainMissingPermission(this, false, null);
+        }
+
+        // KHANDAQ (redesign v2, C07): With video on a call that came with sound alone: our camera on now, the way
+        // Camera turns it on in the middle of a call (the camera asked for if it was not allowed, refused it says why).
+        if (camera_after_answer)
+        {
+            camera_after_answer = false;
+            switch_own_camera();
         }
     }
 

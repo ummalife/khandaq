@@ -7,7 +7,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -140,6 +142,48 @@ public class CallVideoAnyCallWiringTest
                                      + "AirCallStage.cameraSwitchShown(ringing));"));
         assertTrue(controls.contains("show_camera_switch();"));
         assertTrue(activity.contains("camera_switch_button.setOnClickListener(v -> switch_own_camera());"));
+    }
+
+    /**
+     * C07 (the kit and iOS: Decline, With video, Answer): With video stands on every incoming call. On a call that came
+     * with sound alone it answers as Answer does and then turns our camera on the way Camera does (switch_own_camera:
+     * the camera asked for if it was not allowed, refused it says why); on a video call it answers with video as before.
+     */
+    @Test
+    public void withVideoStandsOnEveryIncomingCallAndTurnsOurCameraOn() throws IOException
+    {
+        final String activity = read(JAVA + "CallingActivity.java");
+        final String controls = between(activity, "private void apply_call_controls()", "\n    }\n");
+        assertTrue(controls.contains(
+                "show_control(R.id.air_call_video_column, findViewById(R.id.air_call_answer_video_button), ringing);"));
+        assertTrue(controls.contains("show_control(R.id.air_call_answer_column, accept_button, ringing);"));
+        assertTrue(activity.contains("findViewById(R.id.air_call_answer_video_button).setOnClickListener(v -> {"));
+
+        final String answer = between(activity, "private void answer_call(final boolean withVideo)", "\n    }\n");
+        assertTrue(answer.contains("answer_with_video = withVideo && !Callstate.audio_call;"));
+        assertTrue(answer.contains("camera_after_answer = withVideo && Callstate.audio_call;"));
+
+        final String accept = between(activity, "private void performIncomingCallAcceptance()", "\n    }\n");
+        final int answered = at(accept, "Callstate.accepted_call = 1;");
+        final int started = at(accept, "on_call_started_actions();");
+        final int camera = at(accept, "if (camera_after_answer)");
+        assertTrue("the camera after the call is answered and started", answered < started && started < camera);
+        assertTrue(accept.substring(camera).contains("camera_after_answer = false;\n            switch_own_camera();"));
+
+        // Its words, in every language of the calls.
+        final java.io.File[] folders = new java.io.File(RES).listFiles();
+        assertNotNull(folders);
+        int languages = 0;
+        for (final java.io.File folder : folders)
+        {
+            final java.io.File strings = new java.io.File(folder, "strings_air_calls.xml");
+            if (strings.isFile())
+            {
+                languages++;
+                assertTrue(folder.getName(), read(strings.getPath()).contains("<string name=\"air_call_answer_video\">"));
+            }
+        }
+        assertEquals(37, languages);
     }
 
     @Test

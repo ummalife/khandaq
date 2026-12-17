@@ -643,6 +643,8 @@ public class AirFragment extends Fragment
 
     private void setUpCommandLine()
     {
+        // KHANDAQ (W3, main 17.12.2026): the hint whole on two lines with the largest text, never cut in a word.
+        AirQueryField.wholeHint(command);
         command.addTextChangedListener(new TextWatcher()
         {
             @Override

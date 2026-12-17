@@ -72,7 +72,49 @@ final class AirQueryField
             field.input.requestFocus();
         });
         field.showClear();
+        wholeHint(field.input);
         return field;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, DIFFS.md W3, main 17.12.2026): the hint of a search field stands whole while the field is
+     * empty, on as many lines as its words need with the phone's largest text, broken between words as the kit's
+     * ("Find a chat or paste" / "an ID"); it was cut inside a word with an ellipsis. The words typed keep the one line
+     * that scrolls sideways, as before.
+     */
+    static void wholeHint(@NonNull final EditText input)
+    {
+        input.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        final int[] shown = {-1};
+        final Runnable follow = () -> {
+            final int empty = input.length() == 0 ? 1 : 0;
+            if (empty == shown[0])
+            {
+                return;
+            }
+            shown[0] = empty;
+            input.setHorizontallyScrolling(empty == 0);
+            input.setMaxLines(empty == 1 ? Integer.MAX_VALUE : 1);
+        };
+        input.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                follow.run();
+            }
+        });
+        follow.run();
     }
 
     private void showClear()

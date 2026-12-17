@@ -296,6 +296,8 @@ final class ChatReplyPreviewController
             applyTheme(context);
             showGlyph(R.drawable.kq_ic_pencil);
             headerView.setText(context.getString(R.string.chat_edit_header));
+            // Not the words of a reply this bar showed before.
+            headerView.setContentDescription(null);
             previewView.setText(MessageReplyHelper.previewForDisplay(context, body, 120));
             // An edit is chosen, never restored: under an open search it closes the search, the field back with it.
             closeTheSearch();
@@ -580,8 +582,20 @@ final class ChatReplyPreviewController
         return local != null && !local.isEmpty();
     }
 
-    /** What the bar above the field says of the message it answers: ours, of the one the header names, or just one. */
+    /**
+     * What the bar above the field shows of the message it answers. KHANDAQ (redesign v2, W1): as the kit's quote, its
+     * author alone: the self word over a message of ours, the name it carries (isolated, docs/NAMES.md 6.2), "Reply to
+     * a message" when it carries none. TalkBack still hears the words of before (barSpoken).
+     */
     static String barTitle(final Context context, final MessageReplyHelper.ReplyMeta meta)
+    {
+        final String name = barName(meta);
+        return ((name == null) || name.isEmpty()) ? context.getString(R.string.chat_reply_header_message)
+                                                  : NameRules.isolate(name);
+    }
+
+    /** What TalkBack says of the title of the bar: ours, of the one the header names, or just one. */
+    static String barSpoken(final Context context, final MessageReplyHelper.ReplyMeta meta)
     {
         if (barRepliesToSelf(meta))
         {
@@ -621,6 +635,7 @@ final class ChatReplyPreviewController
         applyTheme(context);
         showGlyph(R.drawable.kq_ic_reply);
         headerView.setText(barTitle(context, meta));
+        headerView.setContentDescription(barSpoken(context, meta));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
         CircleQuote.bind(bar, quotedRow);

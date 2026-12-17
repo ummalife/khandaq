@@ -656,8 +656,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **The bar over the field on Android since the redesign v2** (C03 reply and edit, 17.12.2026) is the kit's quote:
   on the surface, 12 in from its sides and 8 over it; the reply glyph, or the pencil of an edit, in `accent`;
   then the quote, a stripe of `accent` 3 wide as tall as its words, the head in `accent` and the words in `ink-2`
-  (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Its words
-  ("In reply to", "Editing") and what it does stay.
+  (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Since W1 its head is the
+  author alone, as the kit's (the name isolated, "You" over ours, "Reply to a message" for none); TalkBack
+  still hears "In reply to" and the name, and an edit says "Editing"; what it does stays.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
   file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line
@@ -944,8 +945,9 @@ what differs from iOS, or is particular to Android, is listed here.
   Redesign v2 (17.12.2026), as the kit's composer (`components.composer`): no rule over it, 10 in from
   the sides and the top and 2 over the hint; the paperclip, the write field 48 high at `composer` 20 on
   `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
-  open) and the action colour round it while it has the focus, and the microphone or Send (the kit's paper
-  plane on Android, send-horizontal, mirrored right to left; the locked recording's Send too) in
+  open), no ring while it has the focus (W1; the action colour ringed it before), and the microphone or
+  Send (the kit's paper plane on Android, send-horizontal, mirrored right to left; the locked recording's
+  Send too) in
   `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
   too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
   (`icon-composer`, AirChatPanel.styleComposer).

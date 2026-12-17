@@ -91,17 +91,15 @@ public class ComposerLookTest
     }
 
     @Test
-    public void the_field_is_field_fill_at_radius_20_ringed_in_the_action_colour_while_focused_and_buttons_are_round()
+    public void the_field_is_field_fill_at_radius_20_with_no_ring_and_buttons_are_round()
     {
         assertEquals(20f, BubbleTokens.dimension("kq_radius_composer"), 0f);
         final String field = PresenceInTitleTest.read(RES + "drawable/air_bg_composer_field.xml");
-        assertEquals(2, count(field, "<solid android:color=\"?attr/kqFieldFill\" />"));
-        assertEquals(2, count(field, "<corners android:radius=\"@dimen/kq_radius_composer\" />"));
-        final String focused = PresenceInTitleTest.between(field, "android:state_focused=\"true\"", "</item>");
-        assertTrue(focused.contains(
-                "<stroke android:width=\"@dimen/kq_stroke_focus\" android:color=\"?attr/kqAccent\" />"));
-        assertEquals(1, count(field, "<stroke"));
-        assertEquals(2f, BubbleTokens.dimension("kq_stroke_focus"), 0f);
+        assertEquals(1, count(field, "<solid android:color=\"?attr/kqFieldFill\" />"));
+        assertEquals(1, count(field, "<corners android:radius=\"@dimen/kq_radius_composer\" />"));
+        // KHANDAQ (redesign v2, W1): no ring of the action colour while focused, as the kit's field.
+        assertEquals(0, count(field, "<stroke"));
+        assertFalse(field.contains("state_focused"));
 
         final String button = PresenceInTitleTest.read(RES + "drawable/air_bg_composer_button.xml");
         assertFalse(button.contains("<inset"));

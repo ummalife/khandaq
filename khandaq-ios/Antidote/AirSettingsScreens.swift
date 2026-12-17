@@ -594,7 +594,10 @@ final class AirSoundsController: AirScrollController {
                                               identifier: "settings.chat-sounds") { [weak self] on in
             self?.userDefaults.chatSoundsEnabled = on
         }
-        addSection(nil, rows: [soundSetRow, chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
+        // KHANDAQ (redesign v2, C11 `sounds`; as Android): the set on its card, Sounds in chat on its own with its line as
+        // the footnote, in the order of the contract.
+        addSection(nil, rows: [soundSetRow])
+        addSection(nil, rows: [chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
     }
 
     override func viewWillAppear(_ animated: Bool) {

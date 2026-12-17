@@ -166,6 +166,14 @@ final class SoundSetTests: XCTestCase {
         host(screen)
         XCTAssertEqual(screen.soundSetRow.valueLabel.text, SoundSet.paper.localizedName)
         XCTAssertEqual(screen.soundSetRow.titleLabel.text, String(localized: "air_settings_sound_set"))
+        // KHANDAQ (redesign v2, C11 `sounds`): Sounds in chat stands on a card of its own, its line under it.
+        func rows(_ view: UIView) -> [UIView] {
+            return view.subviews.flatMap { [$0] + rows($0) }
+        }
+        let chatSounds = rows(screen.view).compactMap { $0 as? AirSettingRow }
+            .first { $0.accessorySwitch?.accessibilityIdentifier == "settings.chat-sounds" }
+        XCTAssertNotNil(chatSounds)
+        XCTAssertFalse(chatSounds?.superview === screen.soundSetRow.superview, "Sounds in chat shares the card of the set")
     }
 
     func testTheWordsAreTranslated() {

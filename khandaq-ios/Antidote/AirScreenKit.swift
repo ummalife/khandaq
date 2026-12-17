@@ -98,6 +98,67 @@ enum AirKit {
     }
 }
 
+// MARK: - The bar's title
+
+/// KHANDAQ (redesign v2): the title of a page's bar at its leading side, as the kit draws it (.toolbar .bartext). It
+/// asks the bar for all the room between its items and holds the words at its own leading edge, so they stand next to
+/// the back chevron, left to right and right to left alike. The words take the bar's own title look (font and colour
+/// of ThemeChrome's appearance), one line, cut at the end; VoiceOver hears them as the screen's header.
+final class AirBarTitle: UIView {
+    static let identifier = "air.bar.title"
+    let label = UILabel()
+
+    var text: String? {
+        get {
+            return label.text
+        }
+        set {
+            label.text = newValue
+        }
+    }
+
+    init() {
+        super.init(frame: .zero)
+        label.accessibilityIdentifier = AirBarTitle.identifier
+        label.accessibilityTraits = UIAccessibilityTraitHeader
+        label.textAlignment = .natural
+        label.numberOfLines = 1
+        label.lineBreakMode = .byTruncatingTail
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        addSubview(label)
+        label.snp.makeConstraints {
+            $0.leading.equalToSuperview()
+            $0.trailing.lessThanOrEqualToSuperview()
+            $0.centerY.equalToSuperview()
+        }
+        applyBarLook()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// All the width the bar can give between its items.
+    override var intrinsicContentSize: CGSize {
+        return CGSize(width: UILayoutFittingExpandedSize.width, height: UIViewNoIntrinsicMetric)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        applyBarLook()
+    }
+
+    private func applyBarLook() {
+        var view = superview
+        while let current = view, !(current is UINavigationBar) {
+            view = current.superview
+        }
+        let attributes = (view as? UINavigationBar)?.standardAppearance.titleTextAttributes ?? [:]
+        label.font = attributes[.font] as? UIFont ?? KQFont.unscaled(.title)
+        label.textColor = attributes[.foregroundColor] as? UIColor ?? KQColor.ink
+    }
+}
+
 // MARK: - A scrolling screen
 
 /// A screen of sections in one column on the page colour. The column scrolls, keeps 16 points from
@@ -119,11 +180,12 @@ class AirScrollController: UIViewController {
         // The screen pushed from here shows only the chevron: a long title would make UIKit fall back
         // to the system "Back", which does not follow the in-app language.
         navigationItem.backButtonDisplayMode = .minimal
-        // KHANDAQ (redesign v2): the title at the leading side of the bar, next to the back chevron, as the kit draws
-        // the bar of a page; before iOS 16 the system centres it.
+        // KHANDAQ (redesign v2): the editor style of iOS 16+, as the references of the kit v2 were drawn (the back
+        // chevron alone); the title's place is AirBarTitle's (placeBarTitle).
         if #available(iOS 16.0, *) {
             navigationItem.style = .editor
         }
+        placeBarTitle()
         scroll.alwaysBounceVertical = true
         scroll.keyboardDismissMode = .interactive
         view.addSubview(scroll)
@@ -160,6 +222,35 @@ class AirScrollController: UIViewController {
         super.viewWillLayoutSubviews()
         let safe = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
         columnWidth?.update(offset: AirScrollController.columnWidth(safeWidth: safe))
+    }
+
+    /// KHANDAQ (redesign v2): the title of the bar at its leading side, next to the back chevron, as the kit draws
+    /// the bar of a page (.toolbar .bartext). UIKit centres a bar's title (the editor style of iOS 16 did not move it
+    /// on the iOS 26 simulator), so the page gives its bar a title view (AirBarTitle) that takes the room between the
+    /// bar's items and holds the words at its leading edge. A screen with an item of its own at the leading side
+    /// (Cancel, Close) or a title view of its own keeps the system's centred title.
+    let barTitle = AirBarTitle()
+
+    override var title: String? {
+        didSet {
+            barTitle.text = title
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        placeBarTitle()
+    }
+
+    private func placeBarTitle() {
+        let ownLeadingItem = !(navigationItem.leftBarButtonItems ?? []).isEmpty
+        if navigationItem.titleView == nil && !ownLeadingItem {
+            barTitle.text = title
+            navigationItem.titleView = barTitle
+        }
+        else if navigationItem.titleView === barTitle && ownLeadingItem {
+            navigationItem.titleView = nil
+        }
     }
 
     /// KHANDAQ (task 23): the column of a screen of sections: 16 in from each safe edge, at most the text measure.

@@ -244,13 +244,66 @@ class ThemeChromeTest: XCTestCase {
                        KQColor.accent.resolvedColor(with: light))
     }
 
-    /// KHANDAQ (redesign v2): a page of sections draws its title at the leading side of the bar from iOS 16.
+    /// KHANDAQ (redesign v2): a page of sections pushed over another stands its title at the leading side of the bar,
+    /// next to the back chevron, left to right and right to left (the in-app language turns the views with
+    /// semanticContentAttribute and, from iOS 17, the window's direction); a page with its own leading item (Cancel)
+    /// keeps the system's centred title.
     func testAPageOfSectionsTitlesItsBarAtTheLeadingSide() throws {
-        let page = AirScrollController()
-        page.loadViewIfNeeded()
-        if #available(iOS 16.0, *) {
-            XCTAssertEqual(page.navigationItem.style, .editor)
+        for rightToLeft in [false, true] {
+            let (window, navigation, page) = pushedPage(title: "Notifications", rightToLeft: rightToLeft)
+            let bar = navigation.navigationBar
+            let label = try XCTUnwrap(allViews(in: bar).first { $0.accessibilityIdentifier == AirBarTitle.identifier }
+                                      as? UILabel, "right to left: \(rightToLeft)")
+            let words = label.convert(label.bounds, to: bar)
+            let room = KQSpace.x64 + KQSpace.x8
+            XCTAssertEqual(label.text, "Notifications")
+            XCTAssertGreaterThan(words.width, KQSpace.x48, "right to left: \(rightToLeft)")
+            if rightToLeft {
+                XCTAssertGreaterThan(words.maxX, bar.bounds.maxX - room, "the words start at the right, by the chevron")
+            }
+            else {
+                XCTAssertLessThan(words.minX, bar.bounds.minX + room, "the words start at the left, by the chevron")
+            }
+            XCTAssertGreaterThan(abs(words.midX - bar.bounds.midX), KQSpace.x24, "the words are not centred")
+            XCTAssertTrue(page.navigationItem.titleView === page.barTitle)
+            withExtendedLifetime(window) {}
         }
+
+        let (window, _, page) = pushedPage(title: "New group", rightToLeft: false) {
+            $0.navigationItem.leftBarButtonItem = UIBarButtonItem(title: "Cancel", style: .plain, target: nil,
+                                                                 action: nil)
+        }
+        XCTAssertNil(page.navigationItem.titleView, "a page with its own leading item keeps the system's title")
+        withExtendedLifetime(window) {}
+    }
+
+    private func pushedPage(title: String, rightToLeft: Bool, prepare: (AirScrollController) -> Void = { _ in })
+        -> (UIWindow, UINavigationController, AirScrollController) {
+        let window = makeWindow()
+        if #available(iOS 17.0, *) {
+            window.traitOverrides.layoutDirection = rightToLeft ? .rightToLeft : .leftToRight
+        }
+        let root = UIViewController()
+        root.title = "Settings"
+        let navigation = UINavigationController(rootViewController: root)
+        ThemeChrome.apply(to: navigation, theme: theme)
+        window.rootViewController = navigation
+        window.isHidden = false
+        let page = AirScrollController()
+        page.title = title
+        page.loadViewIfNeeded()
+        prepare(page)
+        navigation.pushViewController(page, animated: false)
+        for _ in 0..<2 {
+            if rightToLeft {
+                navigation.view.forceRightToLeft()
+            }
+            navigation.view.setNeedsLayout()
+            navigation.view.layoutIfNeeded()
+            navigation.navigationBar.setNeedsLayout()
+            navigation.navigationBar.layoutIfNeeded()
+        }
+        return (window, navigation, page)
     }
 
     /// KHANDAQ (task 18, I3; DESIGN-spaces.md 7.1): the lock shows nothing of the open profile, its theme included.

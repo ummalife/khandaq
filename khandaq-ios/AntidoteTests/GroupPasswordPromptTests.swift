@@ -38,39 +38,55 @@ final class GroupPasswordPromptTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C06): the question comes from below on the card of the app's questions, not as a system
+    /// alert: its title, the secret base field, Join and Cancel.
     func testTheQuestionOfAnInvitation() throws {
         var joined: [String] = []
-        let alert = AirGroupPasswordPrompt.make(kind: .invitation) { joined.append($0) }
-        XCTAssertEqual(alert.title, "Join with a password")
-        XCTAssertNil(alert.message)
-        XCTAssertEqual(alert.actions.map { $0.title ?? "" }, ["Cancel", "Join"])
-        XCTAssertEqual(alert.preferredAction?.title, "Join")
-        XCTAssertTrue(try XCTUnwrap(alert.preferredAction).isEnabled)
+        let sheet = AirGroupPasswordPrompt.make(kind: .invitation) { joined.append($0) }
+        sheet.loadViewIfNeeded()
+        XCTAssertEqual(sheet.modalPresentationStyle, .pageSheet)
+        XCTAssertEqual(sheet.view.accessibilityIdentifier, "air.groupPassword.sheet")
+        XCTAssertEqual(sheet.titleText, "Join with a password")
+        XCTAssertNil(sheet.messageText)
+        XCTAssertTrue(labels(in: sheet.view).contains {
+            $0.text == "Join with a password" && $0.accessibilityTraits & UIAccessibilityTraitHeader != 0
+        })
+        XCTAssertEqual(sheet.joinButton.accessibilityLabel, "Join")
+        XCTAssertTrue(sheet.joinButton.isEnabled)
+        XCTAssertEqual(sheet.cancelButton.accessibilityLabel, "Cancel")
 
-        let field = try XCTUnwrap(alert.textFields?.first)
+        let field = sheet.line.field
         XCTAssertTrue(field.isSecureTextEntry)
-        XCTAssertEqual(field.placeholder, "If the founder set one")
+        XCTAssertEqual(field.attributedPlaceholder?.string, "If the founder set one")
         XCTAssertEqual(field.accessibilityLabel, "Group password")
+        XCTAssertEqual(field.accessibilityIdentifier, "air.groupPassword.field")
+        XCTAssertEqual(field.returnKeyType, .join)
+        XCTAssertTrue(field.isDescendant(of: sheet.view))
+        XCTAssertEqual(joined, [])
     }
 
     /// Rule 6: Enter password in a group this device synced says first that it is joined again as a new member.
     func testEnterPasswordSaysANewMemberWhereTheGroupSynced() throws {
         let fresh = AirGroupPasswordPrompt.make(kind: .enter(newMember: false)) { _ in }
-        XCTAssertEqual(fresh.title, "Enter password")
-        XCTAssertNil(fresh.message)
-        XCTAssertFalse(try XCTUnwrap(fresh.preferredAction).isEnabled, "Join is on with an empty field")
+        fresh.loadViewIfNeeded()
+        XCTAssertEqual(fresh.titleText, "Enter password")
+        XCTAssertNil(fresh.messageText)
+        XCTAssertFalse(fresh.joinButton.isEnabled, "Join is on with an empty field")
 
         let rejoin = AirGroupPasswordPrompt.make(kind: .enter(newMember: true)) { _ in }
-        XCTAssertEqual(rejoin.message,
-                       "You join the group again as a new member: its history stays on this device, your role in it does not.")
+        rejoin.loadViewIfNeeded()
+        let words = "You join the group again as a new member: its history stays on this device, your role in it does not."
+        XCTAssertEqual(rejoin.messageText, words)
+        XCTAssertTrue(labels(in: rejoin.view).contains { $0.text == words && !$0.isHidden })
     }
 
     /// The field refuses a keystroke past 32 bytes and turns Join on as it fills.
     func testTheFieldRefusesTheKeystrokePast32BytesAndTurnsJoinOn() throws {
-        let alert = AirGroupPasswordPrompt.make(kind: .enter(newMember: false)) { _ in }
-        let field = try XCTUnwrap(alert.textFields?.first)
+        let sheet = AirGroupPasswordPrompt.make(kind: .enter(newMember: false)) { _ in }
+        sheet.loadViewIfNeeded()
+        let field = sheet.line.field
         let delegate = try XCTUnwrap(field.delegate)
-        let join = try XCTUnwrap(alert.preferredAction)
+        let join = sheet.joinButton
 
         field.text = String(repeating: "a", count: 31)
         XCTAssertEqual(delegate.textField?(field, shouldChangeCharactersIn: NSRange(location: 31, length: 0),
@@ -89,7 +105,24 @@ final class GroupPasswordPromptTests: XCTestCase {
         XCTAssertFalse(join.isEnabled)
     }
 
-    /// Rules 4 and 6: the refusal for the password offers Enter password only where objcTox offers it.
+    /// Join hands over what was typed, once; Return does what Join does while Join is on, and nothing while it is off.
+    func testJoinHandsOverWhatWasTypedOnce() throws {
+        var joined: [String] = []
+        let sheet = AirGroupPasswordPrompt.make(kind: .enter(newMember: false)) { joined.append($0) }
+        sheet.loadViewIfNeeded()
+        let field = sheet.line.field
+        XCTAssertEqual(field.delegate?.textFieldShouldReturn?(field), false)
+        XCTAssertEqual(joined, [], "Return while Join is off")
+
+        field.text = "secret"
+        field.sendActions(for: .editingChanged)
+        _ = field.delegate?.textFieldShouldReturn?(field)
+        sheet.joinButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(joined, ["secret"])
+    }
+
+    /// Rules 4 and 6: the refusal for the password offers Enter password only where objcTox offers it, from below on
+    /// the card of the app's questions, with Cancel.
     func testTheRefusalOffersEnterPasswordWhereObjcToxDoes() throws {
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
         chat.isGroup = true
@@ -98,11 +131,14 @@ final class GroupPasswordPromptTests: XCTestCase {
 
         XCTAssertNil(AirGroupPasswordEntry.refusal(message: "Invalid group password.", chat: chat, submanagerGroups: groups))
         groups.offers = true
-        let alert = try XCTUnwrap(AirGroupPasswordEntry.refusal(message: "Invalid group password.", chat: chat,
-                                                                submanagerGroups: groups))
-        XCTAssertEqual(alert.title, "Invalid group password.")
-        XCTAssertEqual(alert.actions.map { $0.title ?? "" }, ["Enter password", "OK"])
-        XCTAssertEqual(alert.preferredAction?.title, "Enter password")
+        let card = try XCTUnwrap(AirGroupPasswordEntry.refusal(message: "Invalid group password.", chat: chat,
+                                                               submanagerGroups: groups))
+        card.loadViewIfNeeded()
+        XCTAssertTrue(labels(in: card.view).contains {
+            $0.text == "Invalid group password." && $0.accessibilityTraits & UIAccessibilityTraitHeader != 0
+        })
+        XCTAssertEqual(card.verbButton.accessibilityLabel, "Enter password")
+        XCTAssertEqual(card.cancelButton.accessibilityLabel, "Cancel")
     }
 
     /// Rule 9.4: the inviter by name while they are a contact, a member otherwise; nothing while no join waits.
@@ -115,6 +151,14 @@ final class GroupPasswordPromptTests: XCTestCase {
         XCTAssertEqual(AirGroupPasswordJoinLine.text(inviterKey: String(repeating: "A", count: 64), contactName: "Amina"),
                        "If the group does not open, ask \u{2068}Amina\u{2069} to invite you again.")
     }
+}
+
+private func labels(in view: UIView) -> [UILabel] {
+    return allViews(in: view).compactMap { $0 as? UILabel }
+}
+
+private func allViews(in view: UIView) -> [UIView] {
+    return [view] + view.subviews.flatMap { allViews(in: $0) }
 }
 
 private final class OfferingGroups: OCTSubmanagerGroupsMock {

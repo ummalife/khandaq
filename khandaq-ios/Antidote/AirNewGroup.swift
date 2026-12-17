@@ -521,41 +521,18 @@ enum AirGroupPasswordPrompt {
         return kind == .enter(newMember: true) ? String(localized: "air_group_rejoin_new_member") : nil
     }
 
-    /// The question with the field: `onJoin` gets what was typed.
-    static func make(kind: Kind, onJoin: @escaping (String) -> Void) -> UIAlertController {
-        let alert = UIAlertController(title: title(for: kind), message: message(for: kind), preferredStyle: .alert)
-        let guardian = FieldGuard(kind: kind)
-        alert.addTextField { field in
-            field.isSecureTextEntry = true
-            field.placeholder = String(localized: "air_group_password_if_set")
-            field.accessibilityLabel = String(localized: "group_password_header")
-            field.accessibilityIdentifier = "air.groupPassword.field"
-            field.autocapitalizationType = .none
-            field.autocorrectionType = .no
-            field.spellCheckingType = .no
-            field.returnKeyType = .join
-            field.delegate = guardian
-            field.addTarget(guardian, action: #selector(FieldGuard.changed(_:)), for: .editingChanged)
-        }
-        let join = UIAlertAction(title: String(localized: "air_invite_join"), style: .default) { [weak alert] _ in
-            // The field's delegate lives as long as the answers do.
-            _ = guardian
-            onJoin(alert?.textFields?.first?.text ?? "")
-        }
-        join.isEnabled = canJoin("", kind: kind)
-        guardian.join = join
-        alert.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel) { _ in
-            _ = guardian
-        })
-        alert.addAction(join)
-        alert.preferredAction = join
-        return alert
+    /// The question with the field: `onJoin` gets what was typed. KHANDAQ (redesign v2, C06): from below, as the app's
+    /// questions come (AirGroupPasswordSheet), not a system alert; the same as Android 830b76171.
+    static func make(kind: Kind, onJoin: @escaping (String) -> Void) -> AirGroupPasswordSheet {
+        return AirGroupPasswordSheet(kind: kind, onJoin: onJoin)
     }
 
-    /// Refuses a keystroke that would take the password past 32 bytes, and turns Join on and off.
-    private final class FieldGuard: NSObject, UITextFieldDelegate {
+    /// Refuses a keystroke that would take the password past 32 bytes, and turns Join on and off. It stands as the
+    /// field's delegate in place of the base field (AirLineField), to which it hands the rest: the focus line and Return.
+    final class FieldGuard: NSObject, UITextFieldDelegate {
         let kind: Kind
-        weak var join: UIAlertAction?
+        weak var line: AirLineField?
+        weak var join: AirButton?
 
         init(kind: Kind) {
             self.kind = kind
@@ -570,9 +547,169 @@ enum AirGroupPasswordPrompt {
             return AirGroupPasswordPrompt.takes(current.replacingCharacters(in: swiftRange, with: string))
         }
 
+        func textFieldDidBeginEditing(_ textField: UITextField) {
+            line?.textFieldDidBeginEditing(textField)
+        }
+
+        func textFieldDidEndEditing(_ textField: UITextField) {
+            line?.textFieldDidEndEditing(textField)
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            return line?.textFieldShouldReturn(textField) ?? false
+        }
+
         @objc func changed(_ field: UITextField) {
             join?.isEnabled = AirGroupPasswordPrompt.canJoin(field.text ?? "", kind: kind)
         }
+    }
+}
+
+/// KHANDAQ (redesign v2, C06): Join with a password and Enter password, a sheet from below on the card of the app's
+/// questions (AirConfirmCardController's sheet): the title, the words of rule 6 where they belong, the base field
+/// (AirLineField, secret, its eye), Join in the action colour, off while what is typed may not go, and Cancel as a link.
+/// Join closes the sheet and then hands over what was typed; Cancel or a swipe only closes it. What the field takes and
+/// when Join goes are AirGroupPasswordPrompt's.
+final class AirGroupPasswordSheet: UIViewController {
+    let kind: AirGroupPasswordPrompt.Kind
+    let line = AirLineField(placeholder: String(localized: "air_group_password_if_set"), secret: true)
+    let joinButton = AirButton(style: .ink, title: String(localized: "air_invite_join"))
+    let cancelButton = AirQuietButton(title: String(localized: "alert_cancel"))
+    private let onJoin: (String) -> Void
+    private let guardian: AirGroupPasswordPrompt.FieldGuard
+    private let scroll = UIScrollView()
+    private let stack = AirKit.column([], spacing: KQSpace.x14)
+    private var joined = false
+
+    init(kind: AirGroupPasswordPrompt.Kind, onJoin: @escaping (String) -> Void) {
+        self.kind = kind
+        self.onJoin = onJoin
+        guardian = AirGroupPasswordPrompt.FieldGuard(kind: kind)
+        super.init(nibName: nil, bundle: nil)
+        modalPresentationStyle = .pageSheet
+        if let sheet = sheetPresentationController {
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = KQRadius.sheetPhone
+            if #available(iOS 16.0, *) {
+                sheet.detents = [.custom { [weak self] context in
+                    return min(self?.fittingHeight() ?? context.maximumDetentValue, context.maximumDetentValue)
+                }]
+            }
+            else {
+                sheet.detents = [.medium(), .large()]
+            }
+        }
+        let field = line.field
+        field.accessibilityLabel = String(localized: "group_password_header")
+        field.accessibilityIdentifier = "air.groupPassword.field"
+        field.returnKeyType = .join
+        guardian.line = line
+        guardian.join = joinButton
+        field.delegate = guardian
+        field.addTarget(guardian, action: #selector(AirGroupPasswordPrompt.FieldGuard.changed(_:)), for: .editingChanged)
+        line.onReturn = { [weak self] in
+            guard let self = self, self.joinButton.isEnabled else {
+                return
+            }
+            self.joinTapped()
+        }
+        joinButton.accessibilityIdentifier = "air.groupPassword.join"
+        joinButton.isEnabled = AirGroupPasswordPrompt.canJoin("", kind: kind)
+        joinButton.addTarget(self, action: #selector(joinTapped), for: .touchUpInside)
+        cancelButton.accessibilityIdentifier = "air.groupPassword.cancel"
+        cancelButton.addTarget(self, action: #selector(cancelTapped), for: .touchUpInside)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    var titleText: String {
+        return AirGroupPasswordPrompt.title(for: kind)
+    }
+
+    var messageText: String? {
+        return AirGroupPasswordPrompt.message(for: kind)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = KQColor.bg
+        view.accessibilityIdentifier = "air.groupPassword.sheet"
+
+        let card = AirKit.card()
+        let inner = AirKit.column([], spacing: KQSpace.x14)
+        inner.alignment = .fill
+        inner.addArrangedSubview(AirHeroView(top: nil, title: titleText, message: messageText))
+        inner.addArrangedSubview(line)
+        inner.addArrangedSubview(joinButton)
+        let cancelRow = UIView()
+        cancelRow.addSubview(cancelButton)
+        cancelButton.snp.makeConstraints {
+            $0.centerX.equalToSuperview()
+            $0.top.bottom.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        inner.addArrangedSubview(cancelRow)
+        card.addSubview(inner)
+        inner.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x16 + KQSpace.x2)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+        }
+        stack.addArrangedSubview(card)
+
+        view.addSubview(scroll)
+        scroll.alwaysBounceVertical = false
+        scroll.keyboardDismissMode = .none
+        scroll.snp.makeConstraints {
+            $0.edges.equalTo(view.safeAreaLayoutGuide)
+        }
+        scroll.addSubview(stack)
+        stack.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x24)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.width.equalTo(scroll.frameLayoutGuide).offset(-2 * KQSpace.x16)
+        }
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        _ = line.field.becomeFirstResponder()
+    }
+
+    /// The height the sheet asks for: the card with its margins (a detent leaves out the bottom of the safe area).
+    func fittingHeight() -> CGFloat {
+        loadViewIfNeeded()
+        let width = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+        let size = stack.systemLayoutSizeFitting(CGSize(width: width - 2 * KQSpace.x16, height: UILayoutFittingCompressedSize.height),
+                                                 withHorizontalFittingPriority: .required,
+                                                 verticalFittingPriority: .fittingSizeLevel)
+        return KQSpace.x24 + ceil(size.height) + KQSpace.x16
+    }
+
+    /// Join: the sheet closes, then what was typed goes, once.
+    @objc func joinTapped() {
+        guard !joined, AirGroupPasswordPrompt.canJoin(line.text, kind: kind) else {
+            return
+        }
+        joined = true
+        let typed = line.text
+        let onJoin = self.onJoin
+        guard presentingViewController != nil else {
+            onJoin(typed)
+            return
+        }
+        line.field.resignFirstResponder()
+        dismiss(animated: true) {
+            onJoin(typed)
+        }
+    }
+
+    @objc private func cancelTapped() {
+        line.field.resignFirstResponder()
+        dismiss(animated: true)
     }
 }
 
@@ -586,7 +723,7 @@ enum AirGroupPasswordEntry {
             return
         }
         let kind = AirGroupPasswordPrompt.Kind.enter(newMember: submanagerGroups.groupPasswordEntryRejoinsAsNewMember(for: chat))
-        let alert = AirGroupPasswordPrompt.make(kind: kind) { [weak chat] typed in
+        let sheet = AirGroupPasswordPrompt.make(kind: kind) { [weak chat] typed in
             guard let chat = chat, !chat.isInvalidated else {
                 return
             }
@@ -599,32 +736,29 @@ enum AirGroupPasswordEntry {
             }
         }
         if let presenter = presenter {
-            presenter.present(alert, animated: true, completion: nil)
+            presenter.present(sheet, animated: true, completion: nil)
         }
         else {
-            UIAlertController.presentOverVisible(alert)
+            UIAlertController.presentOverVisible(sheet)
         }
     }
 }
 
 extension AirGroupPasswordEntry {
     /// The refusal for the password (told once, section 4, rule 4) with Enter password where objcTox offers it; nil
-    /// where it does not, and the refusal is told without it.
-    static func refusal(message: String, chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> UIAlertController? {
+    /// where it does not, and the refusal is told without it. KHANDAQ (redesign v2, C06): from below on the card of the
+    /// app's questions (AirConfirm.card), Enter password in the action colour and Cancel, as Android 830b76171.
+    static func refusal(message: String, chat: OCTChat, submanagerGroups: OCTSubmanagerGroups) -> AirConfirmCardController? {
         guard !chat.isInvalidated, submanagerGroups.groupOffersPasswordEntry(for: chat) else {
             return nil
         }
-        let alert = UIAlertController(title: message, message: nil, preferredStyle: .alert)
-        let enter = UIAlertAction(title: String(localized: "air_group_enter_password"), style: .default) { [weak chat] _ in
+        return AirConfirm.card(title: message, message: nil, verb: String(localized: "air_group_enter_password"),
+                               style: .ink) { [weak chat] in
             guard let chat = chat else {
                 return
             }
             present(on: nil, chat: chat, submanagerGroups: submanagerGroups)
         }
-        alert.addAction(enter)
-        alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .cancel, handler: nil))
-        alert.preferredAction = enter
-        return alert
     }
 }
 

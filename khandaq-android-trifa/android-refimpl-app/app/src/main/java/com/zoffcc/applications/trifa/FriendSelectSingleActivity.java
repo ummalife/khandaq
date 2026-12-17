@@ -41,6 +41,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -63,7 +64,8 @@ public class FriendSelectSingleActivity extends ListActivity
     // KHANDAQ (29.11.2026, inbox #70): inviting to a group, a contact who is in it already (GroupInviteMembers) stays
     // in the list, read but not chosen, with "already in the group", after the rows that can be chosen
     // (DESIGN-group-invite-members.md §3). Who is in the group is read off the main thread, from toxcore and the
-    // database, and again when a packet 162 comes or the group's members change while the list is open.
+    // database, and again when a packet 162 comes or the group's members change while the list is open. The contacts'
+    // relays are read on it too, once (read_relays).
     private static final ExecutorService GROUP_MEMBERS_READER = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "kq-invite-list"));
     private static volatile WeakReference<FriendSelectSingleActivity> on_screen = new WeakReference<>(null);
@@ -249,7 +251,9 @@ public class FriendSelectSingleActivity extends ListActivity
                     continue;
                 }
 
-                friends_list.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string));
+                // KHANDAQ (ANR, 17.12.2026): the row shows what was read of the contact here, not read again at its
+                // bind.
+                friends_list.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string).as_read(f));
             }
 
             try
@@ -278,6 +282,7 @@ public class FriendSelectSingleActivity extends ListActivity
             adapter = new FriendSelectSingleAdapter(this, R.layout.friend_select_single_single_list_item_view_custom,
                                                     friends_list);
             this.setListAdapter(adapter);
+            read_relays();
             ViewUtil.fitRootToSystemBars(this); // KHANDAQ (inbox #3, 27.11): Android 16 draws this screen edge to edge.
             ListView lv = getListView();
             if (invite_group_id != null)
@@ -391,6 +396,49 @@ public class FriendSelectSingleActivity extends ListActivity
             final Set<String> in_group = GroupInviteMembers.contactsInGroup(group_id);
             runOnUiThread(() -> show_group_members(in_group));
         });
+    }
+
+    /**
+     * KHANDAQ (ANR, 17.12.2026): the contacts' relays, read once on the list's reader and shown on the main thread; the
+     * rows' bind read them on the main thread at every bind (FriendSelectSingleAdapter.read_relays).
+     */
+    private void read_relays()
+    {
+        final List<String> keys = new ArrayList<>();
+        for (final FriendSelectSingle row : rows_as_read)
+        {
+            if ((row.getType() == 0) && (row.pubkey != null))
+            {
+                keys.add(row.pubkey);
+            }
+        }
+        if (keys.isEmpty())
+        {
+            return;
+        }
+        GROUP_MEMBERS_READER.execute(() -> {
+            final Map<String, FriendSelectSingle.Relay> relays = FriendSelectSingleAdapter.read_relays(keys);
+            if (!relays.isEmpty())
+            {
+                runOnUiThread(() -> show_relays(relays));
+            }
+        });
+    }
+
+    private void show_relays(final Map<String, FriendSelectSingle.Relay> relays)
+    {
+        if (destroyed || isFinishing() || adapter == null)
+        {
+            return;
+        }
+        for (final FriendSelectSingle row : rows_as_read)
+        {
+            if (row.getType() == 0)
+            {
+                row.relay = relays.get(row.pubkey);
+            }
+        }
+        adapter.notifyDataSetChanged();
     }
 
     private void show_group_members(final Set<String> in_group)

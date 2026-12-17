@@ -22,8 +22,10 @@ package com.zoffcc.applications.trifa;
 import org.khandaq.messenger.R;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -38,20 +40,22 @@ import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.iconics.IconicsDrawable;
 import com.zoffcc.applications.sorm.FriendList;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import static com.zoffcc.applications.trifa.HelperFriend.main_get_friend;
 import static com.zoffcc.applications.trifa.HelperFriend.tox_friend_by_public_key__wrapper;
-import static com.zoffcc.applications.trifa.HelperRelay.get_pushurl_for_friend;
 import static com.zoffcc.applications.trifa.HelperRelay.get_relay_for_friend;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTION_NONE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_CONNECTION.TOX_CONNECTION_TCP;
 
 public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
 {
+    private static final String TAG = "trifa.FrndSelSingleAdpt";
     List<FriendSelectSingle> datalist;
     Context context;
     int resource;
@@ -85,32 +89,110 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
         return (position >= 0) && (position < datalist.size()) && !datalist.get(position).already_member;
     }
 
+    /**
+     * KHANDAQ (ANR, 17.12.2026): a contact, a group and the saved chat are drawn in rows of their own kind, so that a
+     * row given again for reuse (convertView) is one of the same kind: a group's row never keeps a person's picture.
+     */
+    @Override
+    public int getViewTypeCount()
+    {
+        return 3;
+    }
+
+    @Override
+    public int getItemViewType(final int position)
+    {
+        final int type = datalist.get(position).getType();
+        return (type == 2) ? 1 : ((type == FriendSelectSingle.TYPE_FAVORITES) ? 2 : 0);
+    }
+
+    /** KHANDAQ (ANR, 17.12.2026): the views of a row, found once when it is made and kept with it for its reuse. */
+    private static final class Holder
+    {
+        final TextView name;
+        final TextView status;
+        final de.hdodenhof.circleimageview.CircleImageView avatar;
+        final ImageView status_icon;
+        final ImageView relay_icon;
+        /** The name's ink as the row was made, for a reused row of a contact in the group already. */
+        final ColorStateList name_colors;
+
+        Holder(final View view)
+        {
+            name = view.findViewById(R.id.textViewName);
+            status = view.findViewById(R.id.textViewStatus);
+            avatar = view.findViewById(R.id.f_avatar_icon);
+            status_icon = view.findViewById(R.id.f_status_icon);
+            relay_icon = view.findViewById(R.id.f_relay_icon);
+            name_colors = name.getTextColors();
+        }
+    }
+
+    /**
+     * KHANDAQ (ANR, 17.12.2026): the relay of each contact of {@code keys} that has one, read off the main thread once
+     * the list is loaded (FriendSelectSingleActivity.read_relays): the rows' bind read it, the relay's row and the
+     * contact's push address in the database on the main thread at every bind of a scroll.
+     */
+    static Map<String, FriendSelectSingle.Relay> read_relays(final List<String> keys)
+    {
+        final Map<String, FriendSelectSingle.Relay> relays = new HashMap<>();
+        for (final String key : keys)
+        {
+            try
+            {
+                final String relay = get_relay_for_friend(key);
+                if (relay != null)
+                {
+                    final FriendList relay_fl = main_get_friend(tox_friend_by_public_key__wrapper(relay));
+                    final Integer relay_connection = (relay_fl == null) ? null : relay_fl.TOX_CONNECTION_real;
+                    relays.put(key, new FriendSelectSingle.Relay(relay, relay_connection));
+                }
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "read_relays:EE:" + e.getMessage());
+            }
+        }
+        return relays;
+    }
+
     @NonNull
     @Override
     public View getView(final int position, @Nullable View convertView, @NonNull ViewGroup parent)
     {
-        LayoutInflater layoutInflater = LayoutInflater.from(context);
-        View view = layoutInflater.inflate(resource, null, false);
-        TextView textViewName = view.findViewById(R.id.textViewName);
-        TextView textViewStatus = view.findViewById(R.id.textViewStatus);
-        de.hdodenhof.circleimageview.CircleImageView avatar = (de.hdodenhof.circleimageview.CircleImageView) view.findViewById(
-                R.id.f_avatar_icon);
-        ImageView f_status_icon = (ImageView) view.findViewById(R.id.f_status_icon);
-        ImageView f_relay_icon = (ImageView) view.findViewById(R.id.f_relay_icon);
+        // KHANDAQ (ANR, 17.12.2026): a row is made once and used again (convertView), and drawn from what the list read
+        // (FriendSelectSingle), not main_get_friend, get_relay_for_friend and get_pushurl_for_friend on the main thread
+        // at every bind, with a new row inflated each time.
+        View view = convertView;
+        Holder holder = (view != null && view.getTag() instanceof Holder) ? (Holder) view.getTag() : null;
+        if (holder == null)
+        {
+            view = LayoutInflater.from(context).inflate(resource, null, false);
+            holder = new Holder(view);
+            view.setTag(holder);
+        }
+        TextView textViewName = holder.name;
+        TextView textViewStatus = holder.status;
+        de.hdodenhof.circleimageview.CircleImageView avatar = holder.avatar;
+        ImageView f_status_icon = holder.status_icon;
+        ImageView f_relay_icon = holder.relay_icon;
         FriendSelectSingle friend_entry = datalist.get(position);
 
         if (friend_entry.getType() == 0)
         {
-            final FriendList fl = main_get_friend(friend_entry.pubkey);
+            // A reused row starts as one just made: the name in its ink, no dot drawn.
+            textViewName.setTextColor(holder.name_colors);
+            f_status_icon.setImageDrawable(null);
+            f_relay_icon.setImageDrawable(null);
 
             // ------ now fill with data ------
             textViewName.setText(friend_entry.getName());
-            ChatBubbleUiHelper.fill_friend_list_avatar(context, fl.tox_public_key_string, friend_entry.getName(), avatar);
+            ChatBubbleUiHelper.fill_friend_list_avatar(context, friend_entry.pubkey, friend_entry.getName(), avatar);
 
             // KHANDAQ (Figma): presence as green "в сети" / grey "не в сети" text, not colored dots.
             if (textViewStatus != null)
             {
-                final boolean online = fl.TOX_CONNECTION_real != TOX_CONNECTION_NONE.value;
+                final boolean online = friend_entry.connection_real != TOX_CONNECTION_NONE.value;
                 textViewStatus.setText(online ? R.string.group_info_member_online : R.string.group_info_member_offline);
                 // KHANDAQ (task 16, APP-01): the roles of the palette in force (the context is the picker): online in
                 // live, as the dossier's dot, the rest in the second ink.
@@ -128,15 +210,13 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             f_status_icon.setVisibility(View.VISIBLE);
             f_relay_icon.setVisibility(View.INVISIBLE);
 
-            String relay_ = get_relay_for_friend(fl.tox_public_key_string);
+            final FriendSelectSingle.Relay relay_ = friend_entry.relay;
 
             if (relay_ != null) // friend HAS a relay
             {
-                FriendList relay_fl = main_get_friend(tox_friend_by_public_key__wrapper(relay_));
-
-                if (relay_fl != null)
+                if (relay_.connection_real != null) // the relay is a friend of ours
                 {
-                    if (fl.TOX_CONNECTION_real == 0)
+                    if (friend_entry.connection_real == 0)
                     {
                         f_status_icon.setImageResource(R.drawable.circle_red);
                     }
@@ -145,7 +225,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
                         f_status_icon.setImageResource(R.drawable.circle_green);
                     }
 
-                    if (relay_fl.TOX_CONNECTION_real == 0)
+                    if (relay_.connection_real == 0)
                     {
                         f_relay_icon.setImageResource(R.drawable.circle_red);
                     }
@@ -162,7 +242,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
             {
                 // Log.d(TAG, "004");
 
-                String get_pushurl_for_friend = get_pushurl_for_friend(fl.tox_public_key_string);
+                String get_pushurl_for_friend = friend_entry.push_url;
 
                 if ((get_pushurl_for_friend != null) && (get_pushurl_for_friend.length() > "https:".length()))
                 {
@@ -172,7 +252,7 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
                 }
                 else
                 {
-                    if (fl.TOX_CONNECTION == 0)
+                    if (friend_entry.connection == 0)
                     {
                         f_status_icon.setImageResource(R.drawable.circle_red);
                     }
@@ -185,11 +265,11 @@ public class FriendSelectSingleAdapter extends ArrayAdapter<FriendSelectSingle>
 
             try
             {
-                if (fl.TOX_CONNECTION_real == TOX_CONNECTION_NONE.value)
+                if (friend_entry.connection_real == TOX_CONNECTION_NONE.value)
                 {
                     avatar.setBorderColor(Color.parseColor("#40000000"));
                 }
-                else if (fl.TOX_CONNECTION_real == TOX_CONNECTION_TCP.value)
+                else if (friend_entry.connection_real == TOX_CONNECTION_TCP.value)
                 {
                     avatar.setBorderColor(Color.parseColor("#FFCE00"));
                 }

@@ -304,14 +304,17 @@ final class AirGroupMemberRow: UIControl {
 // MARK: - Invitation row
 
 /// A contact on an invitation list: the tile, the name, a note (already in the group, or the invitation
-/// waits until they are online), and a round mark that fills when chosen.
+/// waits until they are online), and a round mark that fills when chosen. KHANDAQ (redesign v2, C06): the kit's invite
+/// row: the tile of a row (44) 14 in, the name of a person, under it the note or "online" in the live colour, at the end
+/// a round check in the action colour when chosen and a ring when not; a member of the group has the group's glyph there
+/// in the second ink, no check, and the name in the second ink.
 final class AirInviteRow: UIControl {
     let candidate: AirInviteCandidate
-    private let tile = AirTileView(side: KQSize.tilePhone)
-    private let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 2)
-    private let noteLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
-    private let mark = UIView()
-    private let check = UIImageView(image: AirIcon.image("check"))
+    private let tile = AirTileView(side: KQSize.tileRow)
+    private let nameLabel = AirKit.label(use: .personName, lines: 2)
+    private let noteLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
+    private let mark = AirRoundMark()
+    private let memberGlyph = UIImageView(image: AirIcon.image("users"))
 
     init(candidate: AirInviteCandidate) {
         self.candidate = candidate
@@ -323,18 +326,18 @@ final class AirInviteRow: UIControl {
 
         tile.configure(style: .person(initials: AirInitials.from(candidate.name), tone: AirTone.index(for: candidate.publicKey)), photo: nil)
         nameLabel.text = candidate.name
-        let note = AirInviteList.note(for: candidate) ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
+        let reason = AirInviteList.note(for: candidate)
+        let note = reason ?? (candidate.isOnline ? String(localized: "air_reach_live") : nil)
         noteLabel.text = note
         noteLabel.isHidden = (note ?? "").isEmpty
-        mark.layer.cornerRadius = KQSize.icon / 2
-        mark.layer.borderWidth = KQStroke.strong
-        mark.isUserInteractionEnabled = false
-        check.tintColor = KQColor.onInk
-        check.contentMode = .scaleAspectFit
-        mark.addSubview(check)
+        noteLabel.textColor = reason == nil && candidate.isOnline ? KQColor.live : KQColor.ink2
+        memberGlyph.tintColor = KQColor.ink2
+        memberGlyph.contentMode = .scaleAspectFit
+        memberGlyph.isAccessibilityElement = false
+        memberGlyph.accessibilityIdentifier = "air.invite.contact.member"
 
         let texts = AirKit.column([nameLabel, noteLabel], spacing: KQSpace.x2)
-        let row = UIStackView(arrangedSubviews: [tile, texts, mark])
+        let row = UIStackView(arrangedSubviews: [tile, texts, mark, memberGlyph])
         row.axis = .horizontal
         row.alignment = .center
         row.spacing = KQSpace.x12
@@ -343,17 +346,16 @@ final class AirInviteRow: UIControl {
 
         row.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileRow)
         }
         mark.snp.makeConstraints {
             $0.size.equalTo(KQSize.icon)
         }
-        check.snp.makeConstraints {
-            $0.center.equalToSuperview()
-            $0.size.equalTo(KQSize.iconSmall)
+        memberGlyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
         }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
@@ -386,10 +388,9 @@ final class AirInviteRow: UIControl {
     private func apply() {
         let enabled = candidate.canInvite
         mark.isHidden = !enabled
-        mark.backgroundColor = isSelected ? KQColor.ink : .clear
-        mark.layer.borderColor = airCGColor(isSelected ? KQColor.ink : KQColor.lineStrong)
-        check.isHidden = !isSelected
-        nameLabel.textColor = enabled ? KQColor.ink : KQColor.ink3
+        memberGlyph.isHidden = enabled
+        mark.isOn = isSelected
+        nameLabel.textColor = enabled ? KQColor.ink : KQColor.ink2
         var traits = UIAccessibilityTraitButton
         if isSelected {
             traits |= UIAccessibilityTraitSelected
@@ -399,6 +400,71 @@ final class AirInviteRow: UIControl {
         }
         accessibilityTraits = traits
         accessibilityValue = noteLabel.isHidden ? nil : noteLabel.text
+    }
+}
+
+/// KHANDAQ (redesign v2, C06): the round mark of a row that can be chosen, drawn as a circle: a ring in the strong line
+/// colour, or, when on, a disc in the action colour with the check in its label colour. A layer with corners of half
+/// its side drew a rounded square in the pictures of the screen.
+final class AirRoundMark: UIView {
+    var isOn = false {
+        didSet {
+            guard oldValue != isOn else {
+                return
+            }
+            check.isHidden = !isOn
+            setNeedsDisplay()
+        }
+    }
+
+    private let check = UIImageView(image: AirIcon.image("check"))
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        isOpaque = false
+        contentMode = .redraw
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        check.tintColor = KQColor.onAccent
+        check.contentMode = .scaleAspectFit
+        check.isHidden = true
+        addSubview(check)
+        check.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The circle of `bounds`: the square of its shorter side in its middle, so a frame that is not square still draws a
+    /// circle, never an ellipse.
+    static func circle(in bounds: CGRect) -> CGRect {
+        let side = min(bounds.width, bounds.height)
+        return CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+    }
+
+    override func draw(_ rect: CGRect) {
+        let circle = AirRoundMark.circle(in: bounds)
+        if isOn {
+            KQColor.accent.setFill()
+            UIBezierPath(ovalIn: circle).fill()
+        }
+        else {
+            let line = KQStroke.strong
+            let ring = UIBezierPath(ovalIn: circle.insetBy(dx: line / 2, dy: line / 2))
+            ring.lineWidth = line
+            KQColor.lineStrong.setStroke()
+            ring.stroke()
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        setNeedsDisplay()
     }
 }
 
@@ -538,7 +604,8 @@ final class AirInviteListView: UIView {
         accessibilityIdentifier = "air.invite.list"
         list.axis = .vertical
         plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
+        plate.layer.cornerRadius = KQRadius.cardPhone
+        plate.layer.cornerCurve = .continuous
         plate.clipsToBounds = true
         plate.addSubview(list)
         list.snp.makeConstraints {
@@ -584,15 +651,16 @@ final class AirInviteListView: UIView {
     private func reload() {
         list.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let shown = AirInviteList.arranged(candidates, query: search.text)
-        for (index, candidate) in shown.enumerated() {
-            if index > 0 {
-                list.addArrangedSubview(AirInviteListView.rule())
-            }
+        var rows: [UIView] = []
+        for candidate in shown {
             let row = AirInviteRow(candidate: candidate)
             row.isSelected = selected.contains(candidate.publicKey)
             row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
             list.addArrangedSubview(row)
+            rows.append(row)
         }
+        // KHANDAQ (redesign v2, C06): the kit's rule between the rows of one card (.row+.row), the whole width.
+        AirKit.addRowHairlines(rows)
         plate.isHidden = shown.isEmpty
         if candidates.isEmpty {
             emptyLabel.text = String(localized: "air_invite_no_contacts")
@@ -604,21 +672,6 @@ final class AirInviteListView: UIView {
             emptyLabel.text = nil
         }
         emptyLabel.isHidden = emptyLabel.text == nil
-    }
-
-    private static func rule() -> UIView {
-        let rule = UIView()
-        rule.backgroundColor = KQColor.line
-        rule.snp.makeConstraints {
-            $0.height.equalTo(KQStroke.hairline)
-        }
-        let inset = UIView()
-        inset.addSubview(rule)
-        rule.snp.makeConstraints {
-            $0.top.bottom.trailing.equalToSuperview()
-            $0.leading.equalToSuperview().offset(KQSpace.x16 + KQSize.tilePhone + KQSpace.x12)
-        }
-        return inset
     }
 
     @objc private func rowTapped(_ row: AirInviteRow) {

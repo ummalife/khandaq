@@ -8,8 +8,9 @@ import XCTest
 /**
  KHANDAQ (redesign v2, C06): the group screens as the kit v2 draws them, light and dark, for a look beside the kit's
  mockups: the group settings of the founder and of a member (option rows under no heading), the dossier's sections on
- cards, the group password asked from below, and in the group's chat the Khandaq Community card and the read-only bar.
- Left to right, in English; at the scale of the simulator they run on.
+ cards and its member rows, the invite list and New group, the group password asked from below, and in the group's
+ chat the Khandaq Community card and the read-only bar. Left to right, in English; at the scale of the simulator they
+ run on.
  */
 final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
     private var windows: [UIWindow] = []
@@ -111,6 +112,42 @@ final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
             page.addSection(String(localized: "air_group_members"), rows: rows)
             settle(page.view)
             FBSnapshotVerifyView(page.view, identifier: name(style))
+        }
+    }
+
+    // MARK: - Invite and New group
+
+    private var inviteCandidates: [AirInviteCandidate] {
+        return [
+            AirInviteCandidate(friendNumber: 1, publicKey: String(repeating: "A1", count: 32), name: "Leila Abbasova",
+                               isOnline: true, isMember: false),
+            AirInviteCandidate(friendNumber: 2, publicKey: String(repeating: "B2", count: 32), name: "Kamil Akhmedov",
+                               isOnline: true, isMember: false),
+            AirInviteCandidate(friendNumber: 3, publicKey: String(repeating: "C3", count: 32), name: "Musa Aliev",
+                               isOnline: false, isMember: false),
+            AirInviteCandidate(friendNumber: 4, publicKey: String(repeating: "D4", count: 32), name: "Yusuf Karimov",
+                               isOnline: true, isMember: true),
+        ]
+    }
+
+    func testTheInviteList() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let page = AirScrollController()
+            show(page, size: CGSize(width: 390, height: 420), style: style)
+            let list = AirInviteListView()
+            list.configure(candidates: inviteCandidates)
+            list.choose(keys: [String(repeating: "A1", count: 32)])
+            page.addSection(nil, views: [list])
+            settle(page.view)
+            FBSnapshotVerifyView(page.view, identifier: name(style))
+        }
+    }
+
+    func testNewGroup() {
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let sheet = AirNewGroupController(candidates: inviteCandidates)
+            show(sheet, size: CGSize(width: 390, height: 900), style: style)
+            FBSnapshotVerifyView(sheet.view, identifier: name(style))
         }
     }
 

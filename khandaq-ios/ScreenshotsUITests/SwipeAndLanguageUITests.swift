@@ -1018,8 +1018,12 @@ final class SwipeAndLanguageUITests: XCTestCase {
         // Return puts the keyboard away, so the whole sheet shows.
         name.typeText("\n")
 
+        // Who can join is the kit's option row (redesign v2, C06): its menu offers the answers.
+        let privacy = app.descendants(matching: .any)["air.newGroup.privacy"]
+        XCTAssertTrue(privacy.exists, "no choice of who can join")
+        privacy.tap()
         let open = app.descendants(matching: .any)["air.newGroup.privacy.open"]
-        XCTAssertTrue(open.exists, "no choice of who can join")
+        XCTAssertTrue(open.waitForExistence(timeout: 3), "the menu of who can join did not open")
         open.tap()
         let contact = app.descendants(matching: .any).matching(identifier: "air.invite.contact").element(boundBy: 0)
         for _ in 0..<3 where contact.exists && !contact.isHittable {

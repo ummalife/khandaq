@@ -19,7 +19,9 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     private let nameField = AirFramedTextView(role: .body, placeholder: String(localized: "air_new_group_name_placeholder"), minHeight: KQSize.targetIos)
     private let nameNote = AirKit.note(String(localized: "air_new_group_name_note"))
     private var privacy: AirGroupPrivacy
-    private var choiceRows: [AirChoiceRow] = []
+    /// KHANDAQ (redesign v2, C06): Who can join as the kit's option row, what the answer held means under it.
+    private let privacyRow = AirOptionRow(title: String(localized: "air_new_group_privacy"), opens: true)
+    private let privacyNote = AirKit.note("")
     private let listView = AirInviteListView()
     private let bar = UIView()
     private let createButton = AirButton(style: .ink, title: String(localized: "air_new_group_create"))
@@ -65,16 +67,22 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
         nameField.onChange = { [weak self] in
             self?.updateButton()
         }
-        addSection(String(localized: "air_new_group_name"), views: [nameField, nameNote])
+        // KHANDAQ (redesign v2, C06): the words over the name are the field's label, not a section's heading; the field
+        // says the same to VoiceOver, so the label is not read twice (AirLabelledField compares the two).
+        nameField.accessibilityLabel = String(localized: "air_new_group_name")
+        addSection(nil, views: [AirLabelledField(label: String(localized: "air_new_group_name"), field: nameField), nameNote])
 
-        // Who can join.
-        choiceRows = AirNewGroupController.privacyOptions.map { option in
-            let row = AirChoiceRow(title: option.title, detail: option.consequence)
-            row.accessibilityIdentifier = option == .inviteOnly ? "air.newGroup.privacy.inviteOnly" : "air.newGroup.privacy.open"
-            row.addTarget(self, action: #selector(choiceTapped(_:)), for: .touchUpInside)
-            return row
+        // Who can join, the kit's option row under no heading (as Group settings).
+        privacyRow.accessibilityIdentifier = "air.newGroup.privacy"
+        privacyRow.setChoices(AirNewGroupController.privacyOptions.map { option in
+            AirOptionRow.Choice(title: option.title,
+                                identifier: option == .inviteOnly ? "air.newGroup.privacy.inviteOnly" : "air.newGroup.privacy.open")
+        }, chosen: nil)
+        privacyRow.onPick = { [weak self] index in
+            self?.choose(AirNewGroupController.privacyOptions[index])
         }
-        addSection(String(localized: "air_new_group_privacy"), rows: choiceRows)
+        privacyNote.accessibilityIdentifier = "air.newGroup.privacy.note"
+        addSection(nil, rows: [privacyRow]).addArrangedSubview(privacyNote)
         updateChoice()
 
         // Whom to invite.
@@ -134,9 +142,8 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
     }
 
     private func updateChoice() {
-        for (row, option) in zip(choiceRows, AirNewGroupController.privacyOptions) {
-            row.isSelected = option == privacy
-        }
+        privacyRow.choose(AirNewGroupController.privacyOptions.firstIndex(of: privacy))
+        privacyNote.text = privacy.consequence
     }
 
     /// "Create group" waits for a name that fits; the line under it says why.
@@ -161,11 +168,9 @@ final class AirNewGroupController: AirScrollController, UIAdaptivePresentationCo
 
     // MARK: Actions
 
-    @objc private func choiceTapped(_ row: AirChoiceRow) {
-        guard let index = choiceRows.firstIndex(where: { $0 === row }), index < AirNewGroupController.privacyOptions.count else {
-            return
-        }
-        privacy = AirNewGroupController.privacyOptions[index]
+    /// Who can join picked in its menu.
+    private func choose(_ option: AirGroupPrivacy) {
+        privacy = option
         updateChoice()
     }
 

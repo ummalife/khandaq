@@ -129,6 +129,23 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(presence.textColor, KQColor.ink2)
     }
 
+    /// KHANDAQ (redesign v2, C06): the round mark of an invitation row is a circle in any frame (the square of its shorter
+    /// side in the middle), never an ellipse; the row gives it a square of the icon's side.
+    func testTheRoundMarkIsACircleInAnyFrame() {
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 20, height: 20)), CGRect(x: 0, y: 0, width: 20, height: 20))
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 30, height: 20)), CGRect(x: 5, y: 0, width: 20, height: 20))
+        XCTAssertEqual(AirRoundMark.circle(in: CGRect(x: 0, y: 0, width: 20, height: 26)), CGRect(x: 0, y: 3, width: 20, height: 20))
+
+        let candidate = AirInviteCandidate(friendNumber: 1, publicKey: key(1), name: "Amina", isOnline: true, isMember: false)
+        let row = AirInviteRow(candidate: candidate)
+        row.frame = CGRect(x: 0, y: 0, width: 358, height: 66)
+        row.layoutIfNeeded()
+        let mark = subviews(of: row).compactMap { $0 as? AirRoundMark }.first
+        XCTAssertEqual(mark?.bounds.size, CGSize(width: KQSize.icon, height: KQSize.icon))
+        row.isSelected = true
+        XCTAssertEqual(mark?.isOn, true)
+    }
+
     func testToneFollowsTheGroupKeyWhenKnown() {
         XCTAssertEqual(member(1, "Amina", .user, key: "ABC").toneKey, "ABC")
         XCTAssertEqual(member(1, "Amina", .user).toneKey, "Amina")
@@ -898,13 +915,17 @@ class AirGroupModelTests: XCTestCase {
         }
         sheet.loadViewIfNeeded()
 
-        let rows = subviews(of: sheet.view).compactMap { $0 as? AirChoiceRow }
-        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" }, ["air.newGroup.privacy.open", "air.newGroup.privacy.inviteOnly"],
+        // KHANDAQ (redesign v2, C06): Who can join is the kit's option row; its menu offers the open answer first.
+        let row = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.privacy" } as? AirOptionRow)
+        XCTAssertEqual(row.choices.map { $0.identifier }, ["air.newGroup.privacy.open", "air.newGroup.privacy.inviteOnly"],
                        "the open answer comes first")
-        let open = try XCTUnwrap(rows.first)
-        let closed = try XCTUnwrap(rows.last)
-        XCTAssertTrue(open.isSelected)
-        XCTAssertFalse(closed.isSelected)
+        XCTAssertEqual(row.chosen, 0)
+        XCTAssertEqual(row.valueLabel.text, AirGroupPrivacy.openById.title)
+        let note = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.privacy.note" } as? UILabel)
+        XCTAssertEqual(note.text, AirGroupPrivacy.openById.consequence)
+        XCTAssertFalse(subviews(of: sheet.view).compactMap { $0 as? UILabel }
+                           .contains { $0.text == "Who can join" && $0.accessibilityTraits & UIAccessibilityTraitHeader != 0 },
+                       "a heading over Who can join")
 
         let name = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.name" } as? UITextView)
         name.text = "Book club"
@@ -912,9 +933,9 @@ class AirGroupModelTests: XCTestCase {
         let create = try XCTUnwrap(subviews(of: sheet.view).first { $0.accessibilityIdentifier == "air.newGroup.create" } as? UIControl)
         create.sendActions(for: .touchUpInside)
 
-        closed.sendActions(for: .touchUpInside)
-        XCTAssertTrue(closed.isSelected)
-        XCTAssertFalse(open.isSelected)
+        row.pick(1)
+        XCTAssertEqual(row.chosen, 1)
+        XCTAssertEqual(note.text, AirGroupPrivacy.inviteOnly.consequence)
         create.sendActions(for: .touchUpInside)
         XCTAssertEqual(created, [false, true])
     }

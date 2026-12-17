@@ -37,8 +37,12 @@ class GroupSmokeUITests: XCTestCase {
         nameField.tap()
         nameField.typeText("QA NGC Group")
 
+        // Who can join is the kit's option row (redesign v2, C06): its menu offers the answers.
+        let privacy = app.descendants(matching: .any)["air.newGroup.privacy"]
+        XCTAssertTrue(privacy.waitForExistence(timeout: 5), "Privacy choice missing")
+        privacy.tap()
         let open = app.descendants(matching: .any)["air.newGroup.privacy.open"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "Privacy choice missing")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "the menu of who can join did not open")
         open.tap()
 
         let create = app.buttons["air.newGroup.create"]

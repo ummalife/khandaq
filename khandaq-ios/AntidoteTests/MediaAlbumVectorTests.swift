@@ -58,10 +58,51 @@ final class MediaAlbumVectorTests: XCTestCase {
             let n = try XCTUnwrap(vector["n"] as? Int)
             let width = try XCTUnwrap(vector["width"] as? Int)
             let mirrored = try XCTUnwrap(vector["mirrored"] as? Bool)
+            let grid = MediaAlbum.drawnCells(n, width: width, mirrored: mirrored, gap: MediaAlbum.desktopGap)
+            let what = "n=\(n) W=\(width)\(mirrored ? " mirrored" : "")"
+            XCTAssertEqual(grid.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["cells"] as? [[Int]], what)
+            XCTAssertEqual(grid.height, vector["height"] as? Int, what)
+        }
+    }
+
+    // MARK: - The phones' gap (DESIGN-media-albums.md 4.1, redesign v2)
+
+    /// EXPECTED_PHONE_DIGEST of media_album_vectors.py: the sha256 of `phoneCanonical`.
+    static let phoneDigest = "187c23820694b876a5ea5cbc09fd00f2df6dd3faed68f264642c42719aeccf80"
+
+    func testThePhoneVectorsAreTheFrozenOnes() {
+        let digest = SHA256.hash(data: Data(Self.phoneCanonical.utf8)).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(digest, Self.phoneDigest, "the phones' vectors here are not those media_album_vectors.py froze")
+    }
+
+    /// The phones draw the cells 3 apart, the kit's media gap: 1 on a cell's leading and top sides, 2 on its trailing
+    /// and bottom ones, mirrored from the right; every grid of every count, at both widths, and by the shapes.
+    func testThePhonesDrawTheirGridsThreeApart() throws {
+        let phone = try phoneVectors()
+        let gap = try XCTUnwrap(phone["gap"] as? [String: Int])
+        XCTAssertEqual(MediaAlbum.phoneGap, MediaAlbum.Gap(lead: gap["lead"] ?? -1, trail: gap["trail"] ?? -1))
+        XCTAssertEqual(MediaAlbum.phoneGap.lead + MediaAlbum.phoneGap.trail, Int(KQSpacing.mediaGap))
+        let drawn = try XCTUnwrap(phone["drawn"] as? [[String: Any]])
+        XCTAssertEqual(drawn.count, 44)
+        for vector in drawn {
+            let n = try XCTUnwrap(vector["n"] as? Int)
+            let width = try XCTUnwrap(vector["width"] as? Int)
+            let mirrored = try XCTUnwrap(vector["mirrored"] as? Bool)
             let grid = MediaAlbum.drawnCells(n, width: width, mirrored: mirrored)
             let what = "n=\(n) W=\(width)\(mirrored ? " mirrored" : "")"
             XCTAssertEqual(grid.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["cells"] as? [[Int]], what)
             XCTAssertEqual(grid.height, vector["height"] as? Int, what)
+        }
+        let shaped = try XCTUnwrap(phone["shaped"] as? [[String: Any]])
+        XCTAssertEqual(shaped.count, 2)
+        for vector in shaped {
+            let name = try XCTUnwrap(vector["name"] as? String)
+            let shapes = try XCTUnwrap(vector["shapes"] as? [Int])
+            let width = try XCTUnwrap(vector["width"] as? Int)
+            let mirrored = try XCTUnwrap(vector["mirrored"] as? Bool)
+            let shown = MediaAlbum.drawnCells(shapes.count, shapes: shapes, width: width, mirrored: mirrored)
+            XCTAssertEqual(shown.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["drawn"] as? [[Int]], "\(name) drawn")
+            XCTAssertEqual(shown.height, vector["height"] as? Int, "the height of \(name) drawn")
         }
     }
 
@@ -93,7 +134,8 @@ final class MediaAlbumVectorTests: XCTestCase {
                 continue
             }
             let mirrored = try XCTUnwrap(vector["mirrored"] as? Bool)
-            let shown = MediaAlbum.drawnCells(shapes.count, shapes: shapes, width: width, mirrored: mirrored)
+            let shown = MediaAlbum.drawnCells(shapes.count, shapes: shapes, width: width, mirrored: mirrored,
+                                              gap: MediaAlbum.desktopGap)
             XCTAssertEqual(shown.cells.map { [$0.x, $0.y, $0.w, $0.h] }, vector["drawn"] as? [[Int]], "\(name) drawn")
             XCTAssertEqual(shown.height, vector["height"] as? Int, "the height of \(name) drawn")
             drawn += 1
@@ -151,6 +193,11 @@ final class MediaAlbumVectorTests: XCTestCase {
     }
 
     // MARK: - The vectors
+
+    private func phoneVectors() throws -> [String: Any] {
+        let object = try JSONSerialization.jsonObject(with: Data(Self.phoneCanonical.utf8))
+        return try XCTUnwrap(object as? [String: Any])
+    }
 
     private func vectors() throws -> [String: Any] {
         let object = try JSONSerialization.jsonObject(with: Data(Self.canonical.utf8))
@@ -485,5 +532,100 @@ final class MediaAlbumVectorTests: XCTestCase {
         2A3A4A5A6A7A8A9AAABACADAEAF","name":"item-on-a-text","read":null,"where":"text"},{"hex":"5A5A5A5A5A5A5A5A5A5A5
         A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A5A","name":"random","read":null,"where":"file"},{"hex":"4B51410101020
         3040506070800030101A0A1A2A3A4A5A6A7A8A9AAABACADAE","name":"short","read":null,"where":"file"}]}
+        """#.replacingOccurrences(of: "\n", with: "")
+
+    /// `python3 media_album_vectors.py --json-phone`, compute_phone() as phone_digest() writes it (sorted keys, no
+    /// spaces, ASCII), cut into lines here; the lines join with nothing between them.
+    static let phoneCanonical: String = #"""
+        {"drawn":[{"cells":[[0,0,118,120],[121,0,119,120]],"height":120,"mirrored":false,"n":2,"width":240},{"cells":[
+        [0,0,158,160],[161,0,79,78],[161,81,79,79]],"height":160,"mirrored":false,"n":3,"width":240},{"cells":[[0,0,11
+        8,118],[121,0,119,118],[0,121,118,119],[121,121,119,119]],"height":240,"mirrored":false,"n":4,"width":240},{"c
+        ells":[[0,0,118,118],[121,0,119,118],[0,121,78,79],[81,121,77,79],[161,121,79,79]],"height":200,"mirrored":fal
+        se,"n":5,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,78,79],[81,81,77,79],[161,81,79,7
+        9]],"height":160,"mirrored":false,"n":6,"width":240},{"cells":[[0,0,118,118],[121,0,119,118],[0,121,118,117],[
+        121,121,119,117],[0,241,78,79],[81,241,77,79],[161,241,79,79]],"height":320,"mirrored":false,"n":7,"width":240
+        },{"cells":[[0,0,118,118],[121,0,119,118],[0,121,78,77],[81,121,77,77],[161,121,79,77],[0,201,78,79],[81,201,7
+        7,79],[161,201,79,79]],"height":280,"mirrored":false,"n":8,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[16
+        1,0,79,78],[0,81,78,77],[81,81,77,77],[161,81,79,77],[0,161,78,79],[81,161,77,79],[161,161,79,79]],"height":24
+        0,"mirrored":false,"n":9,"width":240},{"cells":[[0,0,118,118],[121,0,119,118],[0,121,118,117],[121,121,119,117
+        ],[0,241,78,77],[81,241,77,77],[161,241,79,77],[0,321,78,79],[81,321,77,79],[161,321,79,79]],"height":400,"mir
+        rored":false,"n":10,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,58,57],[61,81,57,57],[
+        121,81,57,57],[181,81,59,57],[0,141,58,59],[61,141,57,59],[121,141,57,59],[181,141,59,59]],"height":200,"mirro
+        red":false,"n":11,"width":240},{"cells":[[0,0,58,58],[61,0,57,58],[121,0,57,58],[181,0,59,58],[0,61,58,57],[61
+        ,61,57,57],[121,61,57,57],[181,61,59,57],[0,121,58,59],[61,121,57,59],[121,121,57,59],[181,121,59,59]],"height
+        ":180,"mirrored":false,"n":12,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,78,77],[81,8
+        1,77,77],[161,81,79,77],[0,161,78,77],[81,161,77,77],[161,161,79,77],[0,241,58,59],[61,241,57,59],[121,241,57,
+        59],[181,241,59,59]],"height":300,"mirrored":false,"n":13,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[161
+        ,0,79,78],[0,81,78,77],[81,81,77,77],[161,81,79,77],[0,161,58,57],[61,161,57,57],[121,161,57,57],[181,161,59,5
+        7],[0,221,58,59],[61,221,57,59],[121,221,57,59],[181,221,59,59]],"height":280,"mirrored":false,"n":14,"width":
+        240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,58,57],[61,81,57,57],[121,81,57,57],[181,81,59,57]
+        ,[0,141,58,57],[61,141,57,57],[121,141,57,57],[181,141,59,57],[0,201,58,59],[61,201,57,59],[121,201,57,59],[18
+        1,201,59,59]],"height":260,"mirrored":false,"n":15,"width":240},{"cells":[[0,0,58,58],[61,0,57,58],[121,0,57,5
+        8],[181,0,59,58],[0,61,58,57],[61,61,57,57],[121,61,57,57],[181,61,59,57],[0,121,58,57],[61,121,57,57],[121,12
+        1,57,57],[181,121,59,57],[0,181,58,59],[61,181,57,59],[121,181,57,59],[181,181,59,59]],"height":240,"mirrored"
+        :false,"n":16,"width":240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,78,77],[81,81,77,77],[161,81
+        ,79,77],[0,161,78,77],[81,161,77,77],[161,161,79,77],[0,241,58,57],[61,241,57,57],[121,241,57,57],[181,241,59,
+        57],[0,301,58,59],[61,301,57,59],[121,301,57,59],[181,301,59,59]],"height":360,"mirrored":false,"n":17,"width"
+        :240},{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,78,77],[81,81,77,77],[161,81,79,77],[0,161,58,57]
+        ,[61,161,57,57],[121,161,57,57],[181,161,59,57],[0,221,58,57],[61,221,57,57],[121,221,57,57],[181,221,59,57],[
+        0,281,58,59],[61,281,57,59],[121,281,57,59],[181,281,59,59]],"height":340,"mirrored":false,"n":18,"width":240}
+        ,{"cells":[[0,0,78,78],[81,0,77,78],[161,0,79,78],[0,81,58,57],[61,81,57,57],[121,81,57,57],[181,81,59,57],[0,
+        141,58,57],[61,141,57,57],[121,141,57,57],[181,141,59,57],[0,201,58,57],[61,201,57,57],[121,201,57,57],[181,20
+        1,59,57],[0,261,58,59],[61,261,57,59],[121,261,57,59],[181,261,59,59]],"height":320,"mirrored":false,"n":19,"w
+        idth":240},{"cells":[[0,0,58,58],[61,0,57,58],[121,0,57,58],[181,0,59,58],[0,61,58,57],[61,61,57,57],[121,61,5
+        7,57],[181,61,59,57],[0,121,58,57],[61,121,57,57],[121,121,57,57],[181,121,59,57],[0,181,58,57],[61,181,57,57]
+        ,[121,181,57,57],[181,181,59,57],[0,241,58,59],[61,241,57,59],[121,241,57,59],[181,241,59,59]],"height":300,"m
+        irrored":false,"n":20,"width":240},{"cells":[[0,0,127,129],[130,0,127,129]],"height":129,"mirrored":false,"n":
+        2,"width":257},{"cells":[[0,0,169,171],[172,0,85,84],[172,87,85,84]],"height":171,"mirrored":false,"n":3,"widt
+        h":257},{"cells":[[0,0,127,127],[130,0,127,127],[0,130,127,127],[130,130,127,127]],"height":257,"mirrored":fal
+        se,"n":4,"width":257},{"cells":[[0,0,127,127],[130,0,127,127],[0,130,84,84],[87,130,82,84],[172,130,85,84]],"h
+        eight":214,"mirrored":false,"n":5,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,87,84,84],[
+        87,87,82,84],[172,87,85,84]],"height":171,"mirrored":false,"n":6,"width":257},{"cells":[[0,0,127,127],[130,0,1
+        27,127],[0,130,127,125],[130,130,127,125],[0,258,84,85],[87,258,82,85],[172,258,85,85]],"height":343,"mirrored
+        ":false,"n":7,"width":257},{"cells":[[0,0,127,127],[130,0,127,127],[0,130,84,82],[87,130,82,82],[172,130,85,82
+        ],[0,215,84,85],[87,215,82,85],[172,215,85,85]],"height":300,"mirrored":false,"n":8,"width":257},{"cells":[[0,
+        0,84,84],[87,0,82,84],[172,0,85,84],[0,87,84,82],[87,87,82,82],[172,87,85,82],[0,172,84,85],[87,172,82,85],[17
+        2,172,85,85]],"height":257,"mirrored":false,"n":9,"width":257},{"cells":[[0,0,127,127],[130,0,127,127],[0,130,
+        127,125],[130,130,127,125],[0,258,84,83],[87,258,82,83],[172,258,85,83],[0,344,84,84],[87,344,82,84],[172,344,
+        85,84]],"height":428,"mirrored":false,"n":10,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,
+        87,62,61],[65,87,62,61],[130,87,61,61],[194,87,63,61],[0,151,62,63],[65,151,62,63],[130,151,61,63],[194,151,63
+        ,63]],"height":214,"mirrored":false,"n":11,"width":257},{"cells":[[0,0,62,62],[65,0,62,62],[130,0,61,62],[194,
+        0,63,62],[0,65,62,62],[65,65,62,62],[130,65,61,62],[194,65,63,62],[0,130,62,63],[65,130,62,63],[130,130,61,63]
+        ,[194,130,63,63]],"height":193,"mirrored":false,"n":12,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,
+        85,84],[0,87,84,82],[87,87,82,82],[172,87,85,82],[0,172,84,83],[87,172,82,83],[172,172,85,83],[0,258,62,63],[6
+        5,258,62,63],[130,258,61,63],[194,258,63,63]],"height":321,"mirrored":false,"n":13,"width":257},{"cells":[[0,0
+        ,84,84],[87,0,82,84],[172,0,85,84],[0,87,84,82],[87,87,82,82],[172,87,85,82],[0,172,62,62],[65,172,62,62],[130
+        ,172,61,62],[194,172,63,62],[0,237,62,63],[65,237,62,63],[130,237,61,63],[194,237,63,63]],"height":300,"mirror
+        ed":false,"n":14,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,87,62,61],[65,87,62,61],[130
+        ,87,61,61],[194,87,63,61],[0,151,62,61],[65,151,62,61],[130,151,61,61],[194,151,63,61],[0,215,62,63],[65,215,6
+        2,63],[130,215,61,63],[194,215,63,63]],"height":278,"mirrored":false,"n":15,"width":257},{"cells":[[0,0,62,62]
+        ,[65,0,62,62],[130,0,61,62],[194,0,63,62],[0,65,62,62],[65,65,62,62],[130,65,61,62],[194,65,63,62],[0,130,62,6
+        1],[65,130,62,61],[130,130,61,61],[194,130,63,61],[0,194,62,63],[65,194,62,63],[130,194,61,63],[194,194,63,63]
+        ],"height":257,"mirrored":false,"n":16,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,87,84,
+        82],[87,87,82,82],[172,87,85,82],[0,172,84,83],[87,172,82,83],[172,172,85,83],[0,258,62,61],[65,258,62,61],[13
+        0,258,61,61],[194,258,63,61],[0,322,62,64],[65,322,62,64],[130,322,61,64],[194,322,63,64]],"height":386,"mirro
+        red":false,"n":17,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,87,84,82],[87,87,82,82],[17
+        2,87,85,82],[0,172,62,62],[65,172,62,62],[130,172,61,62],[194,172,63,62],[0,237,62,61],[65,237,62,61],[130,237
+        ,61,61],[194,237,63,61],[0,301,62,63],[65,301,62,63],[130,301,61,63],[194,301,63,63]],"height":364,"mirrored":
+        false,"n":18,"width":257},{"cells":[[0,0,84,84],[87,0,82,84],[172,0,85,84],[0,87,62,61],[65,87,62,61],[130,87,
+        61,61],[194,87,63,61],[0,151,62,61],[65,151,62,61],[130,151,61,61],[194,151,63,61],[0,215,62,61],[65,215,62,61
+        ],[130,215,61,61],[194,215,63,61],[0,279,62,64],[65,279,62,64],[130,279,61,64],[194,279,63,64]],"height":343,"
+        mirrored":false,"n":19,"width":257},{"cells":[[0,0,62,62],[65,0,62,62],[130,0,61,62],[194,0,63,62],[0,65,62,62
+        ],[65,65,62,62],[130,65,61,62],[194,65,63,62],[0,130,62,61],[65,130,62,61],[130,130,61,61],[194,130,63,61],[0,
+        194,62,61],[65,194,62,61],[130,194,61,61],[194,194,63,61],[0,258,62,63],[65,258,62,63],[130,258,61,63],[194,25
+        8,63,63]],"height":321,"mirrored":false,"n":20,"width":257},{"cells":[[82,0,158,160],[0,0,79,78],[0,81,79,79]]
+        ,"height":160,"mirrored":true,"n":3,"width":240},{"cells":[[122,0,118,118],[0,0,119,118],[162,121,78,79],[82,1
+        21,77,79],[0,121,79,79]],"height":200,"mirrored":true,"n":5,"width":240},{"cells":[[162,0,78,78],[82,0,77,78],
+        [0,0,79,78],[162,81,78,77],[82,81,77,77],[0,81,79,77],[162,161,78,77],[82,161,77,77],[0,161,79,77],[182,241,58
+        ,59],[122,241,57,59],[62,241,57,59],[0,241,59,59]],"height":300,"mirrored":true,"n":13,"width":240},{"cells":[
+        [88,0,169,171],[0,0,85,84],[0,87,85,84]],"height":171,"mirrored":true,"n":3,"width":257},{"cells":[[131,0,126,
+        127],[0,0,128,127],[173,130,84,84],[88,130,82,84],[0,130,85,84]],"height":214,"mirrored":true,"n":5,"width":25
+        7},{"cells":[[173,0,84,84],[88,0,82,84],[0,0,85,84],[173,87,84,82],[88,87,82,82],[0,87,85,82],[173,172,84,83],
+        [88,172,82,83],[0,172,85,83],[195,258,62,63],[131,258,61,63],[66,258,62,63],[0,258,63,63]],"height":321,"mirro
+        red":true,"n":13,"width":257}],"gap":{"lead":1,"trail":2},"shaped":[{"drawn":[[0,0,152,113],[155,0,85,113],[0,
+        116,126,71],[129,116,37,71],[169,116,71,71]],"height":187,"mirrored":false,"name":"five-mixed-drawn","shapes":
+        [1333,750,1778,563,1000],"width":240},{"drawn":[[88,0,152,113],[0,0,85,113],[114,116,126,71],[74,116,37,71],[0
+        ,116,71,71]],"height":187,"mirrored":true,"name":"five-mixed-drawn-mirrored","shapes":[1333,750,1778,563,1000]
+        ,"width":240}]}
         """#.replacingOccurrences(of: "\n", with: "")
 }

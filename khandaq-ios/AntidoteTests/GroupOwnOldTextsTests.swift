@@ -908,4 +908,10 @@ private final class OwnKeysDataSource: NSObject {
     @objc func managerGetFiles() -> NSObject? {
         return nil
     }
+
+    /// No file storage: a group deleted or left here has no folder of files to take (#1757 asks the data source for
+    /// one, as GroupTestProfile of GroupSelfNameTests answers it).
+    @objc func managerGetFileStorage() -> NSObject? {
+        return nil
+    }
 }

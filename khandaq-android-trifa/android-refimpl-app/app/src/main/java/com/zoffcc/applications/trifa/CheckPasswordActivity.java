@@ -606,7 +606,7 @@ public class CheckPasswordActivity extends AirScreenActivity
         {
             return;
         }
-        final int side = getResources().getDimensionPixelSize(R.dimen.air_signin_portrait);
+        final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_signin_portrait);
         final AirTileView portrait = new AirTileView(this);
         portrait.bind(AirTileView.Kind.ME, name, 0);
         portrait.setLargeInitials(getResources().getDimension(R.dimen.kq_text_display));

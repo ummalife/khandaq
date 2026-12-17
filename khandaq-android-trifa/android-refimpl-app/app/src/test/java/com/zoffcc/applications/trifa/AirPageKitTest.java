@@ -102,7 +102,8 @@ public class AirPageKitTest
         assertTrue(dp(tokens, "kq_size_page_field") >= 48);
         assertFalse("the hand-made sizes went for the tokens", dimens.contains("air_page_button")
                                                                || dimens.contains("air_page_field"));
-        assertTrue(dp(dimens, "air_hero_tile") >= 48);
+        assertTrue(dp(tokens, "kq_size_hero_tile") >= 48);
+        assertFalse("the hero tile is the token's", dimens.contains("air_hero_tile"));
         final String styles = BubbleTokens.read(RES + "values/air_styles.xml");
         assertTrue("the link button is a Widget.KQ.Air.Button, 48dp at least",
                    styles.contains("<style name=\"Widget.KQ.Air.Button.Link\">"));

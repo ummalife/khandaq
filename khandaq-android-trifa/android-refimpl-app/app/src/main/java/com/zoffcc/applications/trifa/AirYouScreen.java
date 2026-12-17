@@ -953,7 +953,7 @@ final class AirYouScreen
                 setBackgroundResource(R.drawable.air_bg_plate);
                 setForeground(context.getDrawable(R.drawable.air_fg_press_veil_card));
             }
-            setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_you_action));
+            setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_you_action));
             glyph = new ImageView(context);
             glyph.setImageResource(icon);
             glyph.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);

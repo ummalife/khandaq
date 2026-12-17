@@ -149,7 +149,7 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         qr = new ImageView(this);
         qr.setScaleType(ImageView.ScaleType.FIT_CENTER);
         qr.setContentDescription(getString(R.string.air_you_qr) + ". " + getString(R.string.air_you_qr_hint));
-        final QrSquare card = new QrSquare(this, res.getDimensionPixelSize(R.dimen.air_qr_page));
+        final QrSquare card = new QrSquare(this, res.getDimensionPixelSize(R.dimen.kq_size_qr_page));
         final GradientDrawable plate = new GradientDrawable();
         plate.setColor(AirUi.color(this, R.color.kq_fixed_white));
         plate.setCornerRadius(res.getDimension(R.dimen.kq_radius_card));
@@ -382,7 +382,7 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         finish();
     }
 
-    /** The QR card: a square as wide as its place, and no wider than the kit's (air_qr_page). */
+    /** The QR card: a square as wide as its place, and no wider than the kit's (kq_size_qr_page). */
     @SuppressLint("ViewConstructor")
     private static final class QrSquare extends FrameLayout
     {

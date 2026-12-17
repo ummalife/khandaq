@@ -45,8 +45,6 @@
     <dimen name="air_segment_option_radius">6dp</dimen>
     <!-- The toast's lift: the elevation token "toast" drops its shadow 10 below it. -->
     <dimen name="air_toast_elevation">@dimen/kq_space_10</dimen>
-    <!-- You: the QR card is as wide as the phone, and no wider than this. -->
-    <dimen name="air_you_qr_max">400dp</dimen>
     <!-- C07: what the wait for a call did, no wider than this (the kit's waiting, 310). -->
     <dimen name="air_call_waiting_detail">310dp</dimen>
     <!-- Testers' ideas (0.2.67): an emoji of the reaction bar over a held message, in its 48dp target; a glyph,
@@ -58,9 +56,8 @@
     <dimen name="air_message_menu_width">220dp</dimen>
     <!-- KHANDAQ (26.11.2026): a row of the members "@" offers over the composer of a group, a 48dp target. -->
     <dimen name="group_mention_row_height">52dp</dimen>
-    <!-- KHANDAQ (redesign v2): the tile with a glyph over the title of a page (a lock, a clock, a refresh) and its
-         glyph, as the kit's pages draw them; a card's padding, and the height of a page's buttons. -->
-    <dimen name="air_hero_tile">54dp</dimen>
+    <!-- KHANDAQ (redesign v2): the glyph of the tile over the title of a page (a lock, a clock, a refresh), the tile
+         at kq_size_hero_tile, as the kit's pages draw them. -->
     <dimen name="air_hero_glyph">24dp</dimen>
     <!-- The glyph of the kit's hero disc (kq_size_hero_disc) over a question card: Reset link?, Log out?. -->
     <dimen name="air_hero_disc_glyph">32dp</dimen>
@@ -71,21 +68,10 @@
     <!-- Scan QR's window (the kit's id-scan): a square at most this wide; its focus corners in this stroke. -->
     <dimen name="air_scan_window">320dp</dimen>
     <dimen name="air_scan_focus_stroke">4dp</dimen>
-    <dimen name="air_card_padding">15dp</dimen>
-    <!-- The side of the QR card on a page of its own (Your ID is ready), as the kit's. -->
-    <dimen name="air_qr_page">268dp</dimen>
-    <!-- The profile's tile over its name on the sign-in page, as the kit's. -->
-    <dimen name="air_signin_portrait">88dp</dimen>
-    <!-- The PIN as the kit's: dots of 14 with a ring of 2, 16 apart; keys of 100 by 54, 10 apart. -->
-    <dimen name="air_pin_dot">14dp</dimen>
-    <dimen name="air_pin_dot_gap">16dp</dimen>
+    <!-- The PIN as the kit's: dots of kq_size_pin_dot with a ring of 2, kq_space_16 apart; keys 100 wide and
+         kq_size_pin_key high, kq_space_10 apart. -->
     <dimen name="air_pin_dot_ring">2dp</dimen>
     <dimen name="air_pin_key_width">100dp</dimen>
-    <dimen name="air_pin_key_height">54dp</dimen>
-    <dimen name="air_pin_key_gap">10dp</dimen>
-    <!-- The round action on a photo (the camera that changes it) and its ring of the page ground. -->
+    <!-- The round action on a photo (the camera that changes it); its ring of the page ground is kq_stroke_rule. -->
     <dimen name="air_photo_action">36dp</dimen>
-    <dimen name="air_photo_action_ring">3dp</dimen>
-    <!-- An action of My profile as the kit's: its glyph over its words, 76 high at least. -->
-    <dimen name="air_you_action">76dp</dimen>
 </resources>

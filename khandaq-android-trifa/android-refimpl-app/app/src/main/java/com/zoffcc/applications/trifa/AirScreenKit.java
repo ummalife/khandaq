@@ -265,7 +265,7 @@ final class AirScreenKit
         card.setClipToOutline(true);
         if (padded)
         {
-            final int pad = context.getResources().getDimensionPixelSize(R.dimen.air_card_padding);
+            final int pad = context.getResources().getDimensionPixelSize(R.dimen.kq_spacing_card);
             card.setPaddingRelative(pad, pad, pad, pad);
         }
         return card;
@@ -302,8 +302,11 @@ final class AirScreenKit
     static FrameLayout heroTile(final Context context, @DrawableRes final int glyph, @ColorRes final int groundRes,
                                 @ColorRes final int glyphRes)
     {
-        return glyphGround(context, glyph, groundRes, glyphRes, R.dimen.kq_radius_field_android,
-                           R.dimen.air_hero_glyph);
+        // At kq_size_hero_tile, its corners the kit's avatar-corner of that side.
+        final Resources res = context.getResources();
+        final float radius = res.getDimension(R.dimen.kq_size_hero_tile)
+                             * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner);
+        return glyphGround(context, glyph, groundRes, glyphRes, radius, R.dimen.air_hero_glyph);
     }
 
     /**
@@ -321,20 +324,21 @@ final class AirScreenKit
                          @ColorRes final int glyphRes, @DimenRes final int glyphSizeRes)
     {
         final int side = context.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
-        return centred(glyphGround(context, glyph, groundRes, glyphRes, R.dimen.kq_radius_hero_disc, glyphSizeRes),
+        return centred(glyphGround(context, glyph, groundRes, glyphRes,
+                                   context.getResources().getDimension(R.dimen.kq_radius_hero_disc), glyphSizeRes),
                        side, side);
     }
 
     /** A glyph centred on a rounded ground: the hero tile and the hero disc. TalkBack leaves it out. */
     private static FrameLayout glyphGround(final Context context, @DrawableRes final int glyph,
                                            @ColorRes final int groundRes, @ColorRes final int glyphRes,
-                                           @DimenRes final int radiusRes, @DimenRes final int glyphSizeRes)
+                                           final float radius, @DimenRes final int glyphSizeRes)
     {
         final Resources res = context.getResources();
         final FrameLayout tile = new FrameLayout(context);
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(context, groundRes));
-        ground.setCornerRadius(res.getDimension(radiusRes));
+        ground.setCornerRadius(radius);
         tile.setBackground(ground);
         final ImageView image = new ImageView(context);
         image.setImageResource(glyph);
@@ -357,7 +361,7 @@ final class AirScreenKit
         final GradientDrawable round = new GradientDrawable();
         round.setShape(GradientDrawable.OVAL);
         round.setColor(AirUi.color(context, R.color.kq_accent));
-        round.setStroke(res.getDimensionPixelSize(R.dimen.air_photo_action_ring), AirUi.color(context, R.color.kq_bg));
+        round.setStroke(res.getDimensionPixelSize(R.dimen.kq_stroke_rule), AirUi.color(context, R.color.kq_bg));
         badge.setBackground(round);
         final ImageView image = new ImageView(context);
         image.setImageResource(glyph);

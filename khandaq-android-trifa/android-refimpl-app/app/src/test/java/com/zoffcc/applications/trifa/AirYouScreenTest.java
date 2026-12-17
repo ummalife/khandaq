@@ -343,14 +343,15 @@ public class AirYouScreenTest
                                          + "@StringRes final int words, final Tone tone)");
         assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_button_accent);"));
         assertTrue(tile.contains("setBackgroundResource(R.drawable.air_bg_plate);"));
-        assertTrue(tile.contains("setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_you_action));"));
+        assertTrue(tile.contains("setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_you_action));"));
         assertTrue("no circle under the glyph", !tile.contains("OVAL") && !tile.contains("kq_size_tile_phone"));
         assertTrue(tile.contains("R.style.TextAppearance_KQ_Air_LabelStrong"));
         final String tint = body(screen, "private void tint()");
         assertTrue(tint.contains("tone == Tone.FILLED ? R.color.kq_on_accent"));
         assertTrue(tint.contains("tone == Tone.DANGER ? R.color.kq_danger : R.color.kq_accent;"));
         assertTrue("a tile waiting for the ID is quiet", tint.contains("!isEnabled() ? R.color.kq_ink_3"));
-        assertEquals("76dp", dimen("air_you_action"));
+        assertTrue(BubbleTokens.read("src/main/res/values/kq_dimens.xml")
+                           .contains("<dimen name=\"kq_size_you_action\">76dp</dimen>"));
         assertTrue(body(screen, "private void bindReady(final boolean ready)")
                            .contains("qrCard.bigger.setVisibility(ready ? View.VISIBLE : View.GONE);"));
         final String card = body(screen, "QrCard(final Context context)");
@@ -1001,14 +1002,6 @@ public class AirYouScreenTest
                                        .matcher(BubbleTokens.read("src/main/res/" + language + "/" + file));
         assertTrue(language + " " + key, matcher.find());
         return matcher.group(1).replace("\\'", "'");
-    }
-
-    private static String dimen(final String name)
-    {
-        final Matcher matcher = Pattern.compile("<dimen name=\"" + name + "\">([^<]*)</dimen>")
-                                       .matcher(BubbleTokens.read("src/main/res/values/air_dimens.xml"));
-        assertTrue(name, matcher.find());
-        return matcher.group(1);
     }
 
     private static String code(final String name)

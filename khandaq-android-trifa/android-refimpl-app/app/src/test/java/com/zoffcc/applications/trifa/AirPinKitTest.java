@@ -21,7 +21,8 @@ public class AirPinKitTest
     {
         final String pin = BubbleTokens.read(JAVA + "PinActivity.java");
         final String cells = body(pin, "private LinearLayout buildCells()");
-        assertTrue(cells.contains("final int side = res.getDimensionPixelSize(R.dimen.air_pin_dot);"));
+        assertTrue(cells.contains("final int side = res.getDimensionPixelSize(R.dimen.kq_size_pin_dot);"));
+        assertTrue(cells.contains("final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);"));
         assertTrue(cells.contains("circle.setShape(GradientDrawable.OVAL);"));
         assertTrue(cells.contains("circle.setStroke(ring, empty);"));
         assertTrue(cells.contains(
@@ -39,7 +40,8 @@ public class AirPinKitTest
         final String pin = BubbleTokens.read(JAVA + "PinActivity.java");
         final String row = body(pin, "private void addKeyRow(");
         assertTrue(row.contains("final int width = keyWidth();"));
-        assertTrue(row.contains("final int height = res.getDimensionPixelSize(R.dimen.air_pin_key_height);"));
+        assertTrue(row.contains("final int height = res.getDimensionPixelSize(R.dimen.kq_size_pin_key);"));
+        assertTrue(row.contains("final int across = res.getDimensionPixelSize(R.dimen.kq_space_10);"));
         assertTrue(row.contains("new LinearLayout.LayoutParams(width, height);"));
         final String width = body(pin, "private int keyWidth()");
         assertTrue("never under the touch target",
@@ -61,9 +63,16 @@ public class AirPinKitTest
         }
         final String dimens = BubbleTokens.read(RES + "values/air_dimens.xml");
         assertTrue(dimens.contains("<dimen name=\"air_pin_key_width\">100dp</dimen>"));
-        assertTrue(dimens.contains("<dimen name=\"air_pin_key_height\">54dp</dimen>"));
-        assertTrue(dimens.contains("<dimen name=\"air_pin_key_gap\">10dp</dimen>"));
-        assertTrue(dimens.contains("<dimen name=\"air_pin_dot\">14dp</dimen>"));
+        // The kit's sizes come from the tokens; only the key's width and the dot's ring stay by hand.
+        final String tokens = BubbleTokens.read(RES + "values/kq_dimens.xml");
+        assertTrue(tokens.contains("<dimen name=\"kq_size_pin_key\">54dp</dimen>"));
+        assertTrue(tokens.contains("<dimen name=\"kq_size_pin_dot\">14dp</dimen>"));
+        assertTrue(tokens.contains("<dimen name=\"kq_space_10\">10dp</dimen>"));
+        for (final String gone : new String[]{"air_pin_key_height", "air_pin_key_gap", "air_pin_dot\"",
+                                              "air_pin_dot_gap"})
+        {
+            assertFalse(gone, dimens.contains(gone));
+        }
     }
 
     @Test

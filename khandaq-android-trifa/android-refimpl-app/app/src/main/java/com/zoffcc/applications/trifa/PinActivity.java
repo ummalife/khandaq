@@ -723,8 +723,8 @@ public class PinActivity extends AirScreenActivity
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         row.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         ViewCompat.setScreenReaderFocusable(row, true);
-        final int side = res.getDimensionPixelSize(R.dimen.air_pin_dot);
-        final int gap = res.getDimensionPixelSize(R.dimen.air_pin_dot_gap);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_pin_dot);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_16);
         final int ring = res.getDimensionPixelSize(R.dimen.air_pin_dot_ring);
         final int empty = AirUi.color(this, unlockMode() ? R.color.kq_fixed_white : R.color.kq_ink_2);
         final ColorStateList full = ColorStateList.valueOf(
@@ -761,7 +761,7 @@ public class PinActivity extends AirScreenActivity
         final LinearLayout keypad = new LinearLayout(this);
         keypad.setOrientation(LinearLayout.VERTICAL);
         keypad.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        final int down = getResources().getDimensionPixelSize(R.dimen.air_pin_key_gap);
+        final int down = getResources().getDimensionPixelSize(R.dimen.kq_space_10);
         for (int row = 0; row < 3; row++)
         {
             addKeyRow(keypad, row == 0 ? 0 : down, digitKey(numerals, row * 3 + 1), digitKey(numerals, row * 3 + 2),
@@ -775,8 +775,8 @@ public class PinActivity extends AirScreenActivity
     {
         final Resources res = getResources();
         final int width = keyWidth();
-        final int height = res.getDimensionPixelSize(R.dimen.air_pin_key_height);
-        final int across = res.getDimensionPixelSize(R.dimen.air_pin_key_gap);
+        final int height = res.getDimensionPixelSize(R.dimen.kq_size_pin_key);
+        final int across = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
@@ -800,7 +800,7 @@ public class PinActivity extends AirScreenActivity
     {
         final Resources res = getResources();
         final int most = res.getDimensionPixelSize(R.dimen.air_pin_key_width);
-        final int gap = res.getDimensionPixelSize(R.dimen.air_pin_key_gap);
+        final int gap = res.getDimensionPixelSize(R.dimen.kq_space_10);
         final int room = res.getDisplayMetrics().widthPixels - column.getPaddingLeft() - column.getPaddingRight();
         final int third = (room - 2 * gap) / 3;
         return Math.max(res.getDimensionPixelSize(R.dimen.kq_size_target_android), Math.min(most, third));

@@ -112,7 +112,7 @@ public class AirUpdateRequiredActivity extends AirScreenActivity implements AirB
         {
             bar.setTitle(words.title);
         }
-        final int hero = getResources().getDimensionPixelSize(R.dimen.air_hero_tile);
+        final int hero = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
         column.addView(AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_download, R.color.kq_sunken,
                                                                   R.color.kq_accent), hero, hero),
                        AirScreenKit.matchWidth());

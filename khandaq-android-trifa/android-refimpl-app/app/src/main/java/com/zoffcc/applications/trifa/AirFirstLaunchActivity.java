@@ -505,7 +505,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         final LinearLayout page = pageColumn();
         // KHANDAQ (redesign v2): the kit's page: the lock over the title and the words that a password cannot be
         // recovered, the two fields under their labels, the rule, Create profile, and the way without a password.
-        final int hero = getResources().getDimensionPixelSize(R.dimen.air_hero_tile);
+        final int hero = getResources().getDimensionPixelSize(R.dimen.kq_size_hero_tile);
         page.addView(AirScreenKit.centred(AirScreenKit.heroTile(this, R.drawable.kq_ic_lock_keyhole, R.color.kq_sunken,
                                                                 R.color.kq_accent), hero, hero),
                      AirScreenKit.matchWidth());
@@ -801,7 +801,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         final boolean named = !summary.name.isEmpty();
         if (named)
         {
-            final int side = getResources().getDimensionPixelSize(R.dimen.air_signin_portrait);
+            final int side = getResources().getDimensionPixelSize(R.dimen.kq_size_signin_portrait);
             final AirTileView portrait = new AirTileView(this);
             portrait.bind(AirTileView.Kind.ME, summary.name, 0);
             portrait.setLargeInitials(getResources().getDimension(R.dimen.kq_text_display));

@@ -80,9 +80,10 @@
         android:paddingEnd="8dp"
         android:paddingBottom="12dp">
 
-        <!-- KHANDAQ (task 14, DESIGN-media-albums.md 1.1): "Chosen: 7 of 20", over the strip while it shows. -->
+        <!-- KHANDAQ (task 14, DESIGN-media-albums.md 1.1): "Chosen: 7 of 20", over the strip while it shows. Its id is
+             its own: with the top bar's media_preview_counter, findViewById found the top one and this never showed. -->
         <TextView
-            android:id="@+id/media_preview_counter"
+            android:id="@+id/media_preview_chosen"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"

@@ -314,8 +314,20 @@ public class MediaAlbumWiringTest
     public void the_counter_the_progress_and_send_again_of_an_album()
     {
         assertTrue(read(RES + "layout/bottomsheet_attach.xml").contains("android:id=\"@+id/attach_selected_count\""));
-        assertInOrder(read(RES + "layout/activity_media_send_preview.xml"), "android:id=\"@+id/media_preview_counter\"",
+        // The top bar's "n / N" and "Chosen: n of 20" over the strip: two views, two ids (one id made findViewById
+        // give the top one to both, and the line over the strip never showed).
+        final String preview = read(RES + "layout/activity_media_send_preview.xml");
+        assertInOrder(preview, "android:id=\"@+id/media_preview_counter\"", "android:id=\"@+id/media_preview_chosen\"",
                       "android:id=\"@+id/media_preview_thumbs\"");
+        final Matcher ids = Pattern.compile("android:id=\"@\\+id/([a-z_]+)\"").matcher(preview);
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        while (ids.find())
+        {
+            assertTrue("two views with the id " + ids.group(1), seen.add(ids.group(1)));
+        }
+        final String activity = java("MediaSendPreviewActivity.java");
+        assertTrue(activity.contains("counterView=findViewById(R.id.media_preview_counter);"));
+        assertTrue(activity.contains("chosenCount=findViewById(R.id.media_preview_chosen);"));
         for (final String chat : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             assertInOrder(java(chat), "content.findViewById(R.id.attach_selected_count);",

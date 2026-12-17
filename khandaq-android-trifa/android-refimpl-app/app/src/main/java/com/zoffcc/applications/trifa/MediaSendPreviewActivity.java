@@ -208,7 +208,7 @@ public class MediaSendPreviewActivity extends KqActivity
         groupSwitch = findViewById(R.id.media_preview_group);
         albumBar = findViewById(R.id.media_preview_album_bar);
         albumLine = findViewById(R.id.media_preview_album_line);
-        chosenCount = findViewById(R.id.media_preview_counter);
+        chosenCount = findViewById(R.id.media_preview_chosen);
         captionError = findViewById(R.id.media_preview_caption_error);
         findViewById(R.id.media_preview_remove).setOnClickListener(v -> removeAt(pager.getCurrentItem()));
         groupSwitch.setOnCheckedChangeListener((button, on) -> refreshAlbumBar());

@@ -2,18 +2,13 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.Resources;
-import android.content.res.TypedArray;
-import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
-import android.widget.ListAdapter;
-import android.widget.ListView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,6 +24,9 @@ import org.khandaq.messenger.R;
  */
 final class AutoDeleteWords
 {
+    /** The most of the screen the terms of a timer take before they scroll. */
+    private static final float TERMS_SCREEN_SHARE = 0.6f;
+
     private AutoDeleteWords()
     {
     }
@@ -87,46 +85,31 @@ final class AutoDeleteWords
     static void choose(final Context context, final String title, final CharSequence notes, final long held,
                        final LongConsumer chosen)
     {
-        final List<Long> first = new ArrayList<>();
+        final AirSheet sheet = AirSheet.create(context, title, null);
+        if (sheet == null)
+        {
+            return;
+        }
+        final List<AirSettingRow> rows = new ArrayList<>();
+        boolean offered = false;
         for (final long p : AutoDelete.OFFERED)
         {
-            first.add(p);
+            offered |= p == held;
+            rows.add(term(sheet, name(context, p), p == held, (p == held) ? null : () -> chosen.accept(p)));
         }
-        final List<String> labels = new ArrayList<>();
-        for (final long p : first)
-        {
-            labels.add(name(context, p));
-        }
-        labels.add(context.getString(R.string.air_autodelete_other));
-        final int checked = first.contains(held) ? first.indexOf(held) : first.size();
-        final String[] terms = labels.toArray(new String[0]);
-        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(context);
-        final AlertDialog dialog = builder
-                .setCustomTitle(head(context, title))
-                .setSingleChoiceItems(choiceRows(builder.getContext(), terms), checked, (d, which) -> {
-                    d.dismiss();
-                    if (which < first.size())
-                    {
-                        if (first.get(which) != held)
-                        {
-                            chosen.accept(first.get(which));
-                        }
-                    }
-                    else
-                    {
-                        other(context, title, held, chosen);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        // The notes end the list, after the choices: a short screen scrolls to them, and the buttons stay in sight
-        // (a view of its own under the list would share the height with it). Not one of the choices.
+        // Other period opens the longer list; it stands checked for a period held that the first page has not.
+        rows.add(term(sheet, context.getString(R.string.air_autodelete_other), !offered,
+                      () -> other(context, title, held, chosen)));
+        sheet.add(terms(sheet.context, rows), R.dimen.kq_space_12);
+        // The notes under the choices, not one of them.
         if (notes != null && notes.length() > 0)
         {
-            dialog.getListView().addFooterView(notes(context, notes), null, false);
+            final TextView words = AirScreenKit.text(sheet.context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
+            words.setText(notes);
+            sheet.add(words, R.dimen.kq_space_12);
         }
-        hairlines(context, dialog);
-        AirUi.showDialog(context, dialog, false);
+        sheet.cancel(null);
+        sheet.show();
     }
 
     private static void other(final Context context, final String title, final long held, final LongConsumer chosen)
@@ -149,88 +132,53 @@ final class AutoDeleteWords
         {
             periods.add(p);
         }
-        final String[] labels = new String[periods.size()];
-        for (int i = 0; i < labels.length; i++)
-        {
-            labels[i] = name(context, periods.get(i));
-        }
-        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(context);
-        final AlertDialog dialog = builder
-                .setTitle(title)
-                .setSingleChoiceItems(choiceRows(builder.getContext(), labels), periods.indexOf(held), (d, which) -> {
-                    d.dismiss();
-                    if (periods.get(which) != held)
-                    {
-                        chosen.accept(periods.get(which));
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        hairlines(context, dialog);
-        AirUi.showDialog(context, dialog, false);
-    }
-
-    /**
-     * KHANDAQ (redesign v2, C03 auto): the kit's terms are rows with a hairline in the line colour between each two;
-     * none over the notes that end the list.
-     */
-    /**
-     * KHANDAQ (redesign v2, C03 auto): the terms of a timer as rows of settings (AirSettingRow): 48 at least
-     * (settings-row), 14 in from the sides and 10 over and under. The row is the dialog's own row of a single choice,
-     * the one its theme names (singleChoiceItemLayout, as setSingleChoiceItems with words takes it), so its radio, its
-     * words and what a tap does stay as they were.
-     */
-    static ListAdapter choiceRows(final Context themed, final CharSequence[] labels)
-    {
-        final TypedArray style = themed.obtainStyledAttributes(null, androidx.appcompat.R.styleable.AlertDialog,
-                                                               androidx.appcompat.R.attr.alertDialogStyle, 0);
-        final int layout = style.getResourceId(androidx.appcompat.R.styleable.AlertDialog_singleChoiceItemLayout,
-                                               android.R.layout.simple_list_item_single_choice);
-        style.recycle();
-        final Resources res = themed.getResources();
-        final int least = res.getDimensionPixelSize(R.dimen.kq_size_settings_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
-        return new ArrayAdapter<CharSequence>(themed, layout, android.R.id.text1, labels)
-        {
-            @Override
-            public boolean hasStableIds()
-            {
-                return true;
-            }
-
-            @Override
-            public long getItemId(final int position)
-            {
-                return position;
-            }
-
-            @NonNull
-            @Override
-            public View getView(final int position, @Nullable final View convertView, @NonNull final ViewGroup parent)
-            {
-                final View row = super.getView(position, convertView, parent);
-                row.setMinimumHeight(least);
-                if (row instanceof TextView)
-                {
-                    ((TextView) row).setMinHeight(least);
-                }
-                row.setPaddingRelative(side, vertical, side, vertical);
-                return row;
-            }
-        };
-    }
-
-    private static void hairlines(final Context context, final AlertDialog dialog)
-    {
-        final ListView list = dialog.getListView();
-        if (list == null)
+        final AirSheet sheet = AirSheet.create(context, title, null);
+        if (sheet == null)
         {
             return;
         }
-        list.setDivider(new ColorDrawable(AirUi.color(context, R.color.kq_line)));
-        list.setDividerHeight(context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline));
-        list.setFooterDividersEnabled(false);
+        final List<AirSettingRow> rows = new ArrayList<>();
+        for (final long p : periods)
+        {
+            rows.add(term(sheet, name(context, p), p == held, (p == held) ? null : () -> chosen.accept(p)));
+        }
+        sheet.add(terms(sheet.context, rows), R.dimen.kq_space_12);
+        sheet.cancel(null);
+        sheet.show();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 auto; W2): a term of a timer as the kit's choice row (AirSettingRow.asChoice: 48 at
+     * least, 14 in from the sides and 10 over and under, the check and the action colour on the one held, a radio
+     * button to TalkBack). A tap closes the sheet, then does {@code then} (nothing for the term held).
+     */
+    private static AirSettingRow term(final AirSheet sheet, final String words, final boolean heldNow,
+                                      @Nullable final Runnable then)
+    {
+        final AirSettingRow row = new AirSettingRow(sheet.context, words, false).asChoice();
+        row.setChosen(heldNow);
+        row.setOnClickListener(v -> sheet.dismissThen(then));
+        return row;
+    }
+
+    /**
+     * The terms on the plate of the sheet, a hairline in the line colour between each two, as the kit's rows; a list
+     * longer than most of the screen scrolls (Other period holds some twenty).
+     */
+    private static View terms(final Context context, final List<AirSettingRow> rows)
+    {
+        final Resources res = context.getResources();
+        final LinearLayout plate = AirScreenKit.plateOf(context, rows.toArray(new View[0]));
+        final GradientDrawable line = new GradientDrawable();
+        line.setColor(AirUi.color(context, R.color.kq_line));
+        line.setSize(0, res.getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+        plate.setDividerDrawable(line);
+        plate.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
+        final AirCappedScrollView scroll = new AirCappedScrollView(context);
+        scroll.setMaxHeight(Math.round(res.getDisplayMetrics().heightPixels * TERMS_SCREEN_SHARE));
+        scroll.addView(plate, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                         ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
     }
 
     /**
@@ -298,29 +246,4 @@ final class AutoDeleteWords
         }
     }
 
-    /** The notes under the choices, as the dialogs of the app write a caption. */
-    private static View notes(final Context context, final CharSequence notes)
-    {
-        final Resources res = context.getResources();
-        final TextView n = AirScreenKit.text(context, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-        n.setText(notes);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_24);
-        n.setPaddingRelative(side, res.getDimensionPixelSize(R.dimen.kq_space_8), side,
-                             res.getDimensionPixelSize(R.dimen.kq_space_8));
-        return n;
-    }
-
-    private static View head(final Context context, final String title)
-    {
-        final android.widget.LinearLayout box = new android.widget.LinearLayout(context);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        final Resources res = context.getResources();
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_24);
-        final int top = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        box.setPaddingRelative(side, top, side, res.getDimensionPixelSize(R.dimen.kq_space_8));
-        final TextView t = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        t.setText(title);
-        box.addView(t);
-        return box;
-    }
 }

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -156,8 +157,9 @@ public class AutoDeleteWiringTest
         has("AirChatPanel.java", "AutoDeleteFriend.unwatch(autoDeleteWatcher);");
         has("AutoDeleteFriend.java", "for (final Watcher w : watchers) { w.heldChanged(pubkey); }");
         has("AirDossier.java", "autoDeleteNote.setVisibility(noticed ? View.VISIBLE : View.GONE);");
-        has("AutoDeleteWords.java", ".setCustomTitle(head(context, title))");
-        has("AutoDeleteWords.java", "dialog.getListView().addFooterView(notes(context, notes), null, false);");
+        // KHANDAQ (redesign v2, W2): the title of the sheet, the notes under the terms.
+        has("AutoDeleteWords.java", "final AirSheet sheet = AirSheet.create(context, title, null);");
+        has("AutoDeleteWords.java", "words.setText(notes); sheet.add(words, R.dimen.kq_space_12);");
         has("SettingsTabFragment.java", "getString(R.string.air_autodelete_default_note) + \"\\n\" +"
                                         + " getString(R.string.air_autodelete_note_old),");
         has("MainActivity.java", "if (a_TOX_CONNECTION == TOX_CONNECTION_NONE.value"
@@ -250,29 +252,23 @@ public class AutoDeleteWiringTest
                                     + " now)),");
         has("SettingsTabFragment.java", "AutoDeleteFriend.setDefaultPeriod(period);");
         has("HelperFriend.java", "AutoDeleteFriend.beginsWithDefault(friend_public_key);");
-        // KHANDAQ (redesign v2, C03 auto): the terms in both lists are rows with hairlines between them, none over
-        // the notes.
-        has("AutoDeleteWords.java", "list.setDivider(new ColorDrawable(AirUi.color(context, R.color.kq_line)));");
-        has("AutoDeleteWords.java", "list.setFooterDividersEnabled(false);");
-        // The terms are rows of settings, 48 at least and 10 by 14 (AirSettingRow), in the dialog's own row of a single
-        // choice, in both lists.
-        final String rows = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(
-                "src/main/java/com/zoffcc/applications/trifa/AutoDeleteWords.java"), "static ListAdapter choiceRows("));
-        ChatPinsTest.assertInOrder(rows,
-                                   "androidx.appcompat.R.styleable.AlertDialog_singleChoiceItemLayout",
-                                   "res.getDimensionPixelSize(R.dimen.kq_size_settings_row);",
-                                   "res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);",
-                                   "res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);",
-                                   "row.setMinimumHeight(least);",
-                                   "row.setPaddingRelative(side,vertical,side,vertical);");
-        has("AutoDeleteWords.java",
-            ".setSingleChoiceItems(choiceRows(builder.getContext(), terms), checked, (d, which) -> {");
-        has("AutoDeleteWords.java",
-            ".setSingleChoiceItems(choiceRows(builder.getContext(), labels), periods.indexOf(held), (d, which) -> {");
+        // KHANDAQ (redesign v2, C03 auto; W2): both lists are the kit's sheet (AirSheet) of choice rows
+        // (AirSettingRow.asChoice: 48, 10 by 14, the check on the term held), a hairline between each two, scrolling
+        // when long; a tap closes the sheet, then does what it did (nothing for the term held). No system dialog.
         final String words = code("AutoDeleteWords.java");
-        final String shown = "hairlines(context,dialog);AirUi.showDialog(context,dialog,false);";
-        assertTrue(words.indexOf(shown) >= 0 && words.indexOf(shown) != words.lastIndexOf(shown));
-        assertTrue(words.indexOf(shown, words.lastIndexOf(shown) + 1) < 0);
+        assertFalse(words.contains("AlertDialog"));
+        assertFalse(words.contains("setSingleChoiceItems"));
+        final String term = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(
+                "src/main/java/com/zoffcc/applications/trifa/AutoDeleteWords.java"), "private static AirSettingRow term("));
+        ChatPinsTest.assertInOrder(term, "newAirSettingRow(sheet.context,words,false).asChoice();",
+                                   "row.setChosen(heldNow);", "row.setOnClickListener(v->sheet.dismissThen(then));");
+        has("AutoDeleteWords.java", "plate.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);");
+        has("AutoDeleteWords.java", "line.setColor(AirUi.color(context, R.color.kq_line));");
+        has("AutoDeleteWords.java", "scroll.setMaxHeight(Math.round(res.getDisplayMetrics().heightPixels * TERMS_SCREEN_SHARE));");
+        has("AutoDeleteWords.java", "rows.add(term(sheet, name(context, p), p == held, (p == held) ? null : () -> chosen.accept(p)));");
+        has("AutoDeleteWords.java", "rows.add(term(sheet, context.getString(R.string.air_autodelete_other), !offered,"
+                                    + " () -> other(context, title, held, chosen)));");
+        assertEquals(2, words.split("sheet\\.cancel\\(null\\);sheet\\.show\\(\\);", -1).length - 1);
     }
 
     @Test

@@ -1000,8 +1000,10 @@ what differs from iOS, or is particular to Android, is listed here.
   On Android since the redesign v2 (C03 menu, 17.12.2026) the card is the kit's box: radius `sheet-phone` 24,
   its rows filling it with a hairline between each two, each 54 at least (`menu-row`, the kit's `.row`), 14 in
   from the sides and 10 over and under, the icon in `accent` 12 before the words (Delete all in `danger`); the
-  line of delivery and of auto-delete stand 14 in too. The terms of a chat's auto-delete are rows of settings
-  (48, `settings-row`, 10 by 14) with a hairline between each two, the radio and the words the dialog's own.
+  line of delivery and of auto-delete stand 14 in too. The terms of a chat's auto-delete are the kit's sheet from
+  below (W2): its title, the terms as choice rows (48, `settings-row`, 10 by 14, the check and `accent` on the
+  one held) with a hairline between each two, scrolling when long, the notes under them and Cancel; Other
+  period opens the longer list the same way.
   It still opens beside the message, and the items and their order are docs/MESSAGE-MENU.md's.
   Forward's choice of chats (AirForwardPicker, the sheet Share and the choice of a chat use too) searches in the
   kit's search field (AirQueryField: `field-fill` at `query-android` 25, the search glyph, the X that clears it)

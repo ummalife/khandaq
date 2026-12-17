@@ -445,14 +445,16 @@ public class SettingsTabFragment extends Fragment
                 // KHANDAQ (task 16, stage 4): the text settings in the order of iOS (design/DESIGN.md "Font settings").
                 final AirTextSettings text = new AirTextSettings(context, this::showAppearanceAgain,
                                                                  this::remakeInInterfaceSize);
+                // KHANDAQ (redesign v2, C11): each size's presets under its heading with no card, as the kit; the
+                // preview between the presets of the message size and its card.
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_message_size), null,
-                                        text.preview(), text.messagePlate());
+                                        text.messagePresets(), text.preview(), text.messagePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_interface_size), null,
-                                        text.interfacePlate());
+                                        text.interfacePresets(), text.interfacePlate());
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_font_per_script), null,
                                         AirScreenKit.plateOf(context, latinFaceRow(context), arabicFaceRow(context)));
                 AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_line_spacing), null,
-                                        text.spacingPlate());
+                                        text.spacingSegment(), text.spacingPlate());
                 AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, chatListRow(context)));
                 // KHANDAQ (task 16, stage 5): Export and Import appearance, above Restore default appearance.
                 AirScreenKit.addSection(sectionBottom, null, null,

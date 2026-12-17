@@ -277,6 +277,8 @@ extension CallCoordinator: OCTSubmanagerCallDelegate {
         let controller = CallIncomingController(theme: theme, callerName: nickname)
         controller.delegate = self
         controller.link = AirLinkState(friend: call.caller)
+        // KHANDAQ (redesign v2, C07): their photo or initials in the middle, as the call shows them once answered.
+        controller.person = AirCallPerson(name: nickname, friend: call.caller)
 
         startActiveCallWithCall(call, controller: controller)
 

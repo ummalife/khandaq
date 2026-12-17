@@ -5,7 +5,7 @@
 import UIKit
 
 /// A button of the call screens (redesign stage 3, E9): a circle for the thumb. Answer is filled green
-/// and decline or end filled red, both with a white icon; the switches (microphone, speaker, camera) are
+/// and decline or end filled red, both with a white icon, With video call-control; the switches (microphone, speaker, camera) are
 /// call-control at rest with a white icon and call-control-on with an icon of the ground while they are
 /// on (redesign v2, C07). AirCallControl puts its word under it.
 class CallButton: UIButton {
@@ -174,8 +174,12 @@ class CallButton: UIButton {
             case .decline:
                 backgroundColor = KQColor.dangerFill
                 tintColor = KQColor.fixedWhite
-            case .answerAudio, .answerVideo:
+            case .answerAudio:
                 backgroundColor = KQColor.liveFill
+                tintColor = KQColor.fixedWhite
+            case .answerVideo:
+                // KHANDAQ (redesign v2, C07): a neutral control, so the camera is never turned on by mistake.
+                backgroundColor = KQColor.callControl
                 tintColor = KQColor.fixedWhite
             case .mute, .speaker, .video:
                 backgroundColor = isSelected ? KQColor.callControlOn : KQColor.callControl

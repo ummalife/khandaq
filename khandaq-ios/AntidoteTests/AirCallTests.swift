@@ -116,6 +116,11 @@ class AirCallTests: XCTestCase {
         let decline = CallButton(theme: nil, type: .decline, buttonSize: .big)
         XCTAssertEqual(decline.intrinsicContentSize, CGSize(width: 64, height: 64))
         XCTAssertEqual(decline.layer.cornerRadius, 32)
+        // While it rings: Answer green, With video neutral, so the camera is never turned on by mistake.
+        XCTAssertEqual(CallButton(theme: nil, type: .answerAudio, buttonSize: .big).backgroundColor, KQColor.liveFill)
+        let withVideo = CallButton(theme: nil, type: .answerVideo, buttonSize: .big)
+        XCTAssertEqual(withVideo.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(withVideo.tintColor, KQColor.fixedWhite)
 
         let speaker = CallButton(theme: nil, type: .speaker, buttonSize: .small)
         XCTAssertEqual(speaker.backgroundColor, KQColor.callControl)

@@ -28,6 +28,77 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         verifyScreen(controller)
     }
 
+    /// C07: the person in the middle between the top bar and the controls; Decline, With video and Answer at 64,
+    /// With video neutral; the shade keeps its identifiers.
+    func testAnIncomingCallShowsThePersonInTheMiddle() {
+        let controller = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .direct
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+
+        XCTAssertTrue(controller.centresHead)
+        XCTAssertTrue(controller.linkChip.isBare)
+        let tile = controller.topContainer.subviews.first { $0 is AirTileView }
+        XCTAssertEqual(tile?.isHidden, false)
+        XCTAssertEqual(tile?.bounds.width ?? 0, 187, accuracy: 0.5)
+
+        let identifiers = ["air.call.decline", "air.call.answer.video", "air.call.answer"]
+        let buttons = identifiers.compactMap { view.firstSubview(withIdentifier: $0) as? CallButton }
+        XCTAssertEqual(buttons.count, identifiers.count)
+        for button in buttons {
+            XCTAssertEqual(button.bounds.size, CGSize(width: 64, height: 64))
+        }
+        XCTAssertEqual(buttons.first?.backgroundColor, KQColor.dangerFill)
+        XCTAssertEqual(buttons.dropFirst().first?.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(buttons.last?.backgroundColor, KQColor.liveFill)
+        let frames = buttons.map { $0.convert($0.bounds, to: view) }
+        for (left, right) in zip(frames, frames.dropFirst()) {
+            XCTAssertLessThan(left.maxX, right.minX, "two controls touch")
+        }
+
+        // The head between the top bar and the controls, in their middle, 16 clear of the controls.
+        let row = buttons.compactMap { $0.superview }.reduce(CGRect.null) { $0.union($1.convert($1.bounds, to: view)) }
+        let head = controller.topContainer.frame
+        XCTAssertGreaterThanOrEqual(head.minY, controller.topBar.frame.maxY - 0.5)
+        XCTAssertLessThanOrEqual(head.maxY, row.minY - 16 + 0.5)
+        XCTAssertEqual(head.midY, (controller.topBar.frame.maxY + row.minY) / 2, accuracy: 1)
+        XCTAssertEqual(row.maxY, view.bounds.height - view.safeAreaInsets.bottom - 32, accuracy: 1)
+    }
+
+    /// C07: the incoming screen is given the caller (AirCallPerson, as CallCoordinator gives it): without a photo the
+    /// initials of the name stay in their tone; a photo they chose shows instead.
+    func testAnIncomingCallWithoutAPhotoKeepsTheInitials() {
+        let friend = OCTFriend()
+        friend.publicKey = String(repeating: "C", count: 64)
+        friend.nickname = "Amina Karimova"
+        let person = AirCallPerson(name: "Amina Karimova", friend: friend)
+        XCTAssertNil(person.photo)
+        XCTAssertEqual(person.tile, .person(initials: AirInitials.from("Amina Karimova"), tone: AirTone.index(for: friend.publicKey)))
+        let controller = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        controller.person = person
+        host(controller, size: CGSize(width: 390, height: 844))
+        guard let tile = controller.topContainer.subviews.first(where: { $0 is AirTileView }) else {
+            return XCTFail("no tile")
+        }
+        let photo = tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden }
+        XCTAssertNil(photo, "a photo shows for a caller without one")
+        let initials = tile.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertEqual(initials?.text, AirInitials.from("Amina Karimova"))
+        XCTAssertEqual(initials?.isHidden, false)
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        friend.avatarData = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        controller.person = AirCallPerson(name: "Amina Karimova", friend: friend)
+        controller.view.layoutIfNeeded()
+        XCTAssertNotNil(tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden },
+                        "the photo they chose does not show")
+        XCTAssertTrue(initials?.text?.isEmpty ?? true)
+    }
+
     func testACallThatIsOn() {
         let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
         controller.link = .relay

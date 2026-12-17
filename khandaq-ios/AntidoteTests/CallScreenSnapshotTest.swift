@@ -215,6 +215,91 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertGreaterThanOrEqual(cancel.frame.minY, scroll.frame.maxY + 14 - 0.5)
     }
 
+    /// C07 (the kit's large text): at the largest text the words of the controls outgrow their columns, and the
+    /// controls of a call that is on stand two to a line, each circle at the tap size with its words beside it, in
+    /// their order; a call that rings keeps its row of three large circles.
+    func testAtTheLargestTextTheControlsStandTwoToALine() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.link = .relay
+        controller.state = .active(duration: 252)
+        hostWithText(controller, size: CGSize(width: 390, height: 844), category: .accessibilityExtraExtraExtraLarge)
+        let view = controller.view!
+        XCTAssertTrue(controller.controlsInTwoRows)
+        let identifiers = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"]
+        let buttons = identifiers.compactMap { view.firstSubview(withIdentifier: $0) as? CallButton }
+        XCTAssertEqual(buttons.count, identifiers.count)
+        let frames = buttons.map { $0.convert($0.bounds, to: view) }
+        for (button, frame) in zip(buttons, frames) {
+            XCTAssertEqual(frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos), button.accessibilityIdentifier ?? "")
+            XCTAssertEqual(button.layer.cornerRadius, KQSize.targetIos / 2)
+            // The words beside the circle, 6 after it.
+            let words = button.superview?.subviews.compactMap { $0 as? UILabel }.first
+            let wordsFrame = words.map { $0.convert($0.bounds, to: view) } ?? .zero
+            XCTAssertEqual(wordsFrame.minX, frame.maxX + 6, accuracy: 0.5, button.accessibilityIdentifier ?? "")
+            XCTAssertEqual(wordsFrame.midY, frame.midY, accuracy: 1)
+            // No word is cut in two: each fits the width of the words.
+            if let words = words, let text = words.text {
+                for word in text.split(separator: " ") {
+                    let width = (String(word) as NSString).size(withAttributes: [.font: words.font as Any]).width
+                    XCTAssertLessThanOrEqual(width, wordsFrame.width + 0.01, String(word))
+                }
+            }
+        }
+        // Microphone and Speaker on the first line, Camera and End on the second, 10 under it.
+        XCTAssertEqual(frames[0].midY, frames[1].midY, accuracy: 0.5)
+        XCTAssertEqual(frames[2].midY, frames[3].midY, accuracy: 0.5)
+        XCTAssertLessThan(frames[0].minX, frames[1].minX)
+        XCTAssertLessThan(frames[2].minX, frames[3].minX)
+        let lines = buttons.compactMap { $0.superview?.superview }
+        XCTAssertEqual(lines.count, 4)
+        XCTAssertTrue(lines[0] === lines[1])
+        XCTAssertTrue(lines[2] === lines[3])
+        XCTAssertEqual(lines[2].frame.minY - lines[0].frame.maxY, AirCallStage.controlsRowGap, accuracy: 0.5)
+        // The words of the first control of a line keep 12 from the circle of the second.
+        for pair in [(0, 1), (2, 3)] {
+            let first = buttons[pair.0].superview?.frame ?? .zero
+            let second = buttons[pair.1].superview?.frame ?? .zero
+            XCTAssertEqual(second.minX - first.maxX, AirCallStage.controlsColumnGap, accuracy: 0.5)
+        }
+        // Inside the safe area, the row's bottom where it was.
+        let safe = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+        for frame in frames {
+            XCTAssertTrue(safe.contains(frame))
+        }
+        let row = lines[2].convert(lines[2].bounds, to: view)
+        XCTAssertEqual(row.maxY, safe.maxY - 32, accuracy: 1)
+        verifyView(view)
+
+        // A call that rings keeps its row of three, the circles large to answer.
+        let incoming = CallIncomingController(theme: theme, callerName: "Amina Karimova")
+        hostWithText(incoming, size: CGSize(width: 390, height: 844), category: .accessibilityExtraExtraExtraLarge)
+        let ringing = ["air.call.decline", "air.call.answer.video", "air.call.answer"].compactMap {
+            incoming.view.firstSubview(withIdentifier: $0) as? CallButton
+        }
+        XCTAssertEqual(ringing.count, 3)
+        let ringFrames = ringing.map { $0.convert($0.bounds, to: incoming.view) }
+        for frame in ringFrames {
+            XCTAssertEqual(frame.size, CGSize(width: 64, height: 64))
+            XCTAssertEqual(frame.midY, ringFrames[0].midY, accuracy: 0.5)
+        }
+    }
+
+    /// At the usual text size the four controls stay on one line.
+    func testAtTheUsualTextTheControlsStayOnOneLine() {
+        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+        controller.state = .active(duration: 5)
+        hostWithText(controller, size: CGSize(width: 320, height: 568), category: .large)
+        XCTAssertFalse(controller.controlsInTwoRows)
+        let frames = ["air.call.mic", "air.call.speaker", "air.call.camera", "air.call.end"].compactMap {
+            controller.view.firstSubview(withIdentifier: $0)
+        }.map { $0.convert($0.bounds, to: controller.view) }
+        XCTAssertEqual(frames.count, 4)
+        for frame in frames {
+            XCTAssertEqual(frame.midY, frames[0].midY, accuracy: 0.5)
+            XCTAssertEqual(frame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        }
+    }
+
     func testTheRowOfControlsFitsTheNarrowestPhone() {
         let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
         controller.state = .active(duration: 5)
@@ -283,6 +368,25 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
     private func verifyScreen(_ controller: UIViewController) {
         host(controller, size: CGSize(width: 390, height: 844))
         verifyView(controller.view)
+    }
+
+    /// In a window of its own under a holder that gives it a text size, as the phone's setting would.
+    private func hostWithText(_ controller: UIViewController, size: CGSize, category: UIContentSizeCategory) {
+        let holder = UIViewController()
+        holder.addChildViewController(controller)
+        holder.view.addSubview(controller.view)
+        controller.didMove(toParentViewController: holder)
+        holder.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: category),
+                                          forChildViewController: controller)
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = holder
+        window.isHidden = false
+        holder.view.frame = window.bounds
+        controller.view.frame = holder.view.bounds
+        holder.view.layoutIfNeeded()
+        controller.view.setNeedsLayout()
+        controller.view.layoutIfNeeded()
+        self.window = window
     }
 
     /// In a window of its own, so the dark override of the call screens reaches every view as it does

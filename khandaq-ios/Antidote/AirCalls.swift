@@ -123,6 +123,19 @@ enum AirCallStage {
     static let releaseProjection: CGFloat = 0.15
     /// R7: the row of controls is four columns of 96 at most, in the middle of a wider stage.
     static let rowMaxWidth: CGFloat = 4 * 96
+    /// C07 (the kit's large text): two rows of controls stand this far apart.
+    static let controlsRowGap = KQSpace.x10
+    /// Two to a line, the words of the first control keep this far from the circle of the second: twice the 6 from
+    /// their own circle, so they read as its words.
+    static let controlsColumnGap = KQSpace.x12
+
+    /// C07 (the kit's large text, controlsInTwoRows on Android): the controls of a call stand two to a row, each circle
+    /// at the tap size with its words beside it, when the widest words of the controls, at the smallest share R7 lets
+    /// them take, still do not fit the column each has in one row. A ringing call keeps its row of three, whose
+    /// circles stay large to answer.
+    static func controlsInTwoRows(ringing: Bool, widestWords: CGFloat, minShare: CGFloat, columnRoom: CGFloat) -> Bool {
+        return !ringing && widestWords > 0 && columnRoom > 0 && widestWords * minShare > columnRoom
+    }
     /// R9, KHANDAQ (redesign v2, C07): the person's tile on a call without video takes this share of the stage's
     /// width, up to the most; with large text a smaller share and most, so the words keep their room. Its corners
     /// are a share of its side, and its letters (AirCallStage on Android: the same numbers).
@@ -763,8 +776,34 @@ final class AirCallHeadGround: UIView {
 
 /// A control of a call: the circle and its word under it.
 final class AirCallControl: UIView {
+    /// R7: the words shrink to this share of their size before they would wrap.
+    static let captionMinShare: CGFloat = 0.8
+    /// Beside the circle the words shrink to this share of their size at most, so their longest word fits.
+    static let besideMinShare: CGFloat = 0.5
+
     let button: CallButton
     private let caption = UILabel()
+    private var belowConstraints: [Constraint] = []
+    private var besideConstraints: [Constraint] = []
+
+    /// C07 (the kit's large text): two to a row, the circle at the tap size with its words beside it, on up to two
+    /// lines; else the circle over its words.
+    var wordsBeside = false {
+        didSet {
+            guard wordsBeside != oldValue else {
+                return
+            }
+            applyArrangement()
+        }
+    }
+
+    /// The width of the words at their own size, before they shrink.
+    var wordsWidth: CGFloat {
+        guard let text = caption.text, !text.isEmpty else {
+            return 0
+        }
+        return AirCallControl.width(of: text, font: naturalFont())
+    }
 
     init(button: CallButton, title: String) {
         self.button = button
@@ -783,22 +822,44 @@ final class AirCallControl: UIView {
         caption.textAlignment = .center
         caption.numberOfLines = 1
         caption.adjustsFontSizeToFitWidth = true
-        caption.minimumScaleFactor = 0.8
+        caption.minimumScaleFactor = AirCallControl.captionMinShare
         caption.isAccessibilityElement = false
         addSubview(caption)
 
         button.snp.makeConstraints {
-            $0.top.centerX.equalToSuperview()
-            $0.size.equalTo(button.side)
-            $0.leading.greaterThanOrEqualToSuperview()
-            $0.trailing.lessThanOrEqualToSuperview()
+            belowConstraints = [
+                $0.top.equalToSuperview().constraint,
+                $0.centerX.equalToSuperview().constraint,
+                $0.size.equalTo(button.side).constraint,
+                $0.leading.greaterThanOrEqualToSuperview().constraint,
+                $0.trailing.lessThanOrEqualToSuperview().constraint,
+            ]
         }
         caption.snp.makeConstraints {
-            $0.top.equalTo(button.snp.bottom).offset(KQSpace.x8)
-            $0.leading.trailing.bottom.equalToSuperview()
-            // The width it takes alone; a row of controls shares its width out equally instead, so four
-            // fit on a 320 pt screen.
-            $0.width.equalTo(button.side + KQSpace.x24).priority(.high)
+            belowConstraints += [
+                $0.top.equalTo(button.snp.bottom).offset(KQSpace.x8).constraint,
+                $0.leading.trailing.bottom.equalToSuperview().constraint,
+                // The width it takes alone; a row of controls shares its width out equally instead, so four
+                // fit on a 320 pt screen.
+                $0.width.equalTo(button.side + KQSpace.x24).priority(.high).constraint,
+            ]
+        }
+        // Beside: the circle at the tap size at the start, its words 6 after it, both in the middle of the height.
+        besideConstraints = button.snp.prepareConstraints {
+            $0.leading.equalToSuperview()
+            $0.centerY.equalToSuperview()
+            $0.size.equalTo(KQSize.targetIos)
+            $0.top.greaterThanOrEqualToSuperview()
+            $0.bottom.lessThanOrEqualToSuperview()
+        } + caption.snp.prepareConstraints {
+            $0.leading.equalTo(button.snp.trailing).offset(KQSpace.x6)
+            $0.trailing.lessThanOrEqualToSuperview()
+            $0.centerY.equalToSuperview()
+            $0.top.greaterThanOrEqualToSuperview()
+            $0.bottom.lessThanOrEqualToSuperview()
+        } + snp.prepareConstraints {
+            // As low as the circle or the words let it be.
+            $0.height.equalTo(0).priority(1)
         }
     }
 
@@ -814,6 +875,81 @@ final class AirCallControl: UIView {
             caption.text = newValue
             button.accessibilityLabel = newValue
         }
+    }
+
+    override func layoutSubviews() {
+        // Before the layout of the words, so it takes their size.
+        fitWordsBeside()
+        super.layoutSubviews()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if wordsBeside, traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory {
+            setNeedsLayout()
+        }
+    }
+
+    private func applyArrangement() {
+        if wordsBeside {
+            belowConstraints.forEach { $0.deactivate() }
+            besideConstraints.forEach { $0.activate() }
+        }
+        else {
+            besideConstraints.forEach { $0.deactivate() }
+            belowConstraints.forEach { $0.activate() }
+        }
+        // Beside, the control sizes the words itself (fitWordsBeside); under the circle they follow the text size
+        // and shrink on their one line, as R7 has them.
+        caption.adjustsFontForContentSizeCategory = !wordsBeside
+        caption.adjustsFontSizeToFitWidth = !wordsBeside
+        caption.font = naturalFont()
+        caption.textAlignment = wordsBeside ? .natural : .center
+        caption.numberOfLines = wordsBeside ? 2 : 1
+        caption.lineBreakMode = wordsBeside ? .byWordWrapping : .byTruncatingTail
+        button.setNeedsLayout()
+        setNeedsLayout()
+    }
+
+    /// Beside the circle the words take the room after it on up to two lines and a word is never cut in two: the
+    /// longest word shrinks them until it fits, to half their size at most.
+    private func fitWordsBeside() {
+        guard wordsBeside, let text = caption.text, !text.isEmpty else {
+            return
+        }
+        let natural = naturalFont()
+        let room = bounds.width - KQSize.targetIos - KQSpace.x6
+        let words = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).map(String.init)
+        let longest = words.max { AirCallControl.width(of: $0, font: natural) < AirCallControl.width(of: $1, font: natural) }
+        var font = natural
+        if room > 0, let word = longest, AirCallControl.width(of: word, font: natural) > room {
+            let least = ceil(natural.pointSize * AirCallControl.besideMinShare)
+            var size = max(least, floor(natural.pointSize * room / AirCallControl.width(of: word, font: natural)))
+            // The width is not quite in proportion to the size: a point less until the word fits, or the least size.
+            while size > least, AirCallControl.width(of: word, font: natural.withSize(size)) > room {
+                size -= 1
+            }
+            font = natural.withSize(size)
+        }
+        if caption.font != font {
+            caption.font = font
+        }
+    }
+
+    /// The caption role at 500 at the text size of this control's traits, as the words under the circle take it.
+    private func naturalFont() -> UIFont {
+        guard KQFont.interfaceSize == 1 else {
+            // An exact size; the session is made again when the system's text size changes.
+            return KQFont.font(.caption, weight: 500)
+        }
+        // Out of a window the traits have no text size: the app's, as the words under the circle take it then.
+        let traits = traitCollection.preferredContentSizeCategory == .unspecified ? nil : traitCollection
+        return UIFontMetrics(forTextStyle: KQFont.textStyle(.caption))
+            .scaledFont(for: KQFont.unscaled(.caption, weight: 500), compatibleWith: traits)
+    }
+
+    private static func width(of text: String, font: UIFont) -> CGFloat {
+        return ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 }
 

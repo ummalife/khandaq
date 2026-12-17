@@ -212,6 +212,11 @@ class CallActiveController: CallBaseController {
     }
 
     fileprivate var smallContainerView: UIView!
+    /// C07: the controls of the row in their order, and its two lines: all on the first, or two to a line at the
+    /// large text sizes (AirCallStage.controlsInTwoRows).
+    fileprivate var rowControls: [AirCallControl] = []
+    fileprivate var controlLines: [UIStackView] = []
+    fileprivate(set) var controlsInTwoRows = false
     fileprivate var smallMuteButton: CallButton?
     fileprivate var smallSpeakerButton: CallButton?
     fileprivate var smallVideoButton: CallButton?
@@ -286,6 +291,11 @@ class CallActiveController: CallBaseController {
             applyControlsOffset()
             toggleTopContainer(hidden: true)
         }
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        applyControlsArrangement()
     }
 
     override func viewDidLayoutSubviews() {
@@ -793,14 +803,24 @@ private extension CallActiveController {
     }
 
     /// The row at the bottom, in the thumb zone: microphone, speaker, camera, end, each with its word.
+    /// C07: two lines of it, the second empty and hidden until the words of large text need two to a line.
     func createSmallViews() {
-        let row = UIStackView()
-        row.axis = .horizontal
-        row.alignment = .top
-        // Equal columns: four words under the circles fit on the narrowest phone.
-        row.distribution = .fillEqually
-        smallContainerView = row
+        controlLines = (0..<2).map { _ in
+            let line = UIStackView()
+            line.axis = .horizontal
+            line.alignment = .top
+            // Equal columns: four words under the circles fit on the narrowest phone.
+            line.distribution = .fillEqually
+            return line
+        }
+        controlLines[1].isHidden = true
+        let rows = UIStackView(arrangedSubviews: controlLines)
+        rows.axis = .vertical
+        rows.alignment = .fill
+        rows.spacing = AirCallStage.controlsRowGap
+        smallContainerView = rows
         view.addSubview(smallContainerView)
+        let row = controlLines[0]
 
         smallMuteButton = addControl(.mute, action: #selector(CallActiveController.muteButtonPressed(_:)), to: row,
                                      identifier: "air.call.mic")
@@ -816,8 +836,42 @@ private extension CallActiveController {
         let button = CallButton(theme: theme, type: type, buttonSize: .small)
         button.accessibilityIdentifier = identifier
         button.addTarget(self, action: action, for: .touchUpInside)
-        row.addArrangedSubview(AirCallControl(button: button, title: CallButton.title(for: type)))
+        let control = AirCallControl(button: button, title: CallButton.title(for: type))
+        row.addArrangedSubview(control)
+        rowControls.append(control)
         return button
+    }
+
+    /// C07 (the kit's large text): all the controls on one line, or two to a line with each circle at the tap size
+    /// and its words beside it once the widest words, shrunk as far as R7 lets them, outgrow the column each has on
+    /// one line. Changes only what differs; the order stays, VoiceOver's too.
+    func applyControlsArrangement() {
+        guard controlLines.count == 2, !rowControls.isEmpty else {
+            return
+        }
+        let safeWidth = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right
+        let rowWidth = min(AirCallStage.rowMaxWidth, safeWidth - 2 * KQSpace.x16)
+        let widest = rowControls.map { $0.wordsWidth }.max() ?? 0
+        let two = AirCallStage.controlsInTwoRows(ringing: false, widestWords: widest,
+                                                  minShare: AirCallControl.captionMinShare,
+                                                  columnRoom: rowWidth / CGFloat(rowControls.count))
+        guard two != controlsInTwoRows else {
+            return
+        }
+        controlsInTwoRows = two
+        let perLine = two ? (rowControls.count + 1) / 2 : rowControls.count
+        for (index, control) in rowControls.enumerated() {
+            let line = controlLines[index < perLine ? 0 : 1]
+            if control.superview !== line {
+                line.addArrangedSubview(control)
+            }
+            control.wordsBeside = two
+        }
+        controlLines[1].isHidden = !two
+        for line in controlLines {
+            line.alignment = two ? .center : .top
+            line.spacing = two ? AirCallStage.controlsColumnGap : 0
+        }
     }
 
     func createDebugLabel() {

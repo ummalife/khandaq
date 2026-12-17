@@ -610,6 +610,59 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(CallButton.glyphSide, 24)
     }
 
+    /// C07 (the kit's large text, as on Android): two to a line once the widest words, at 80 %, outgrow a column of
+    /// the one line; never while the call rings, never without words or room.
+    func testTheControlsStandTwoToALineOnlyWhenTheirWordsOutgrowTheirColumns() {
+        let share = AirCallControl.captionMinShare
+        XCTAssertEqual(share, 0.8)
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 72, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 90, minShare: share, columnRoom: 72))
+        XCTAssertTrue(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 91, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: true, widestWords: 200, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 0, minShare: share, columnRoom: 72))
+        XCTAssertFalse(AirCallStage.controlsInTwoRows(ringing: false, widestWords: 200, minShare: share, columnRoom: 0))
+
+        // A control beside its words: the circle at the tap size, round; back under its words, as it was.
+        let control = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        control.wordsBeside = true
+        control.frame = CGRect(x: 0, y: 0, width: 180, height: 60)
+        control.layoutIfNeeded()
+        XCTAssertEqual(control.button.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(control.button.frame.minX, 0)
+        XCTAssertEqual(control.button.layer.cornerRadius, KQSize.targetIos / 2)
+        XCTAssertGreaterThan(control.wordsWidth, 0)
+
+        // Beside a narrow room the words shrink until their longest word fits, never to less than half their size,
+        // and the width that decides the lines stays the one at their own size.
+        let natural = control.wordsWidth
+        let caption = control.subviews.compactMap { $0 as? UILabel }.first
+        XCTAssertNotNil(caption)
+        let naturalSize = caption?.font.pointSize ?? 0
+        control.frame = CGRect(x: 0, y: 0, width: KQSize.targetIos + KQSpace.x6 + ceil(natural * 0.7), height: 60)
+        control.setNeedsLayout()
+        control.layoutIfNeeded()
+        let shrunk = caption?.font.pointSize ?? 0
+        XCTAssertLessThan(shrunk, naturalSize)
+        XCTAssertGreaterThanOrEqual(shrunk, floor(naturalSize * AirCallControl.besideMinShare))
+        let fitted = ceil(("Microphone" as NSString).size(withAttributes: [.font: caption?.font as Any]).width)
+        XCTAssertLessThanOrEqual(fitted, control.bounds.width - KQSize.targetIos - KQSpace.x6)
+        XCTAssertEqual(control.wordsWidth, natural)
+
+        control.wordsBeside = false
+        control.frame = CGRect(x: 0, y: 0, width: 84, height: 100)
+        control.layoutIfNeeded()
+        XCTAssertEqual(control.button.frame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        XCTAssertEqual(control.button.frame.midX, 42, accuracy: 0.5)
+        XCTAssertEqual(control.button.layer.cornerRadius, KQSize.callButton / 2)
+        // Under the circle again the words are as those of a control that never stood beside, on one line that
+        // shrinks (R7).
+        let fresh = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small), title: "Microphone")
+        let freshSize = fresh.subviews.compactMap { $0 as? UILabel }.first?.font.pointSize ?? -1
+        XCTAssertEqual(caption?.font.pointSize ?? 0, freshSize, accuracy: 0.01)
+        XCTAssertEqual(caption?.numberOfLines, 1)
+        XCTAssertEqual(caption?.adjustsFontSizeToFitWidth, true)
+    }
+
     private func png(_ image: UIImage?) -> Data? {
         return image.flatMap { UIImagePNGRepresentation($0) }
     }

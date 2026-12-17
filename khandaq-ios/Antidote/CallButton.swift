@@ -97,6 +97,16 @@ class CallButton: UIButton {
         return CGSize(width: side, height: side)
     }
 
+    /// C07: a circle at the side it is given, the tap size too when its words stand beside it at the large text
+    /// sizes (AirCallControl.wordsBeside).
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let radius = min(bounds.width, bounds.height) / 2
+        if radius > 0, layer.cornerRadius != radius {
+            layer.cornerRadius = radius
+        }
+    }
+
     /// The word for the button where nothing more particular is said.
     static func title(for type: ButtonType) -> String {
         switch type {

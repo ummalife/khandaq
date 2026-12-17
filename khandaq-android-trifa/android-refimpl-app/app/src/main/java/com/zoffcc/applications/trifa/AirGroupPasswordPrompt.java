@@ -12,14 +12,11 @@ import android.text.InputFilter;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.view.View;
-import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
-import androidx.appcompat.app.AlertDialog;
 
 import java.lang.ref.WeakReference;
 import java.util.LinkedHashMap;
@@ -194,20 +191,30 @@ final class AirGroupPasswordPrompt
         final String title = NameRules.isolate(groupTitle(chatId));
         final boolean enter = reason == GroupJoinRefusals.Reason.INVALID_PASSWORD
                               && GroupRefusals.offersPasswordEntry(HelperGroup.REFUSALS_CORE, chatId);
-        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(activity);
-        builder.setTitle(title).setMessage(reasonText(reason));
+        // KHANDAQ (redesign v2, C06): said from below, as the app's questions are (AirSheet): Enter password where it
+        // is offered, else OK; the next refusal waiting follows once it closes.
+        final AirSheet sheet = AirSheet.create(activity, title, activity.getString(reasonText(reason)));
+        if (sheet == null)
+        {
+            tellWaiting();
+            return;
+        }
+        // A verb or Cancel sets what follows the close (AirSheet.dismissThen): each of them tells the next one too.
+        final Runnable next = () -> MAIN.post(AirGroupPasswordPrompt::tellWaiting);
         if (enter)
         {
-            builder.setPositiveButton(R.string.air_group_enter_password, (d, which) -> enterPassword(activity, chatId));
-            builder.setNegativeButton(R.string.error_ok_button, null);
+            sheet.verbThen(activity.getString(R.string.air_group_enter_password), false, () -> {
+                enterPassword(activity, chatId);
+                next.run();
+            });
+            sheet.cancel(next);
         }
         else
         {
-            builder.setPositiveButton(R.string.error_ok_button, null);
+            sheet.verb(activity.getString(R.string.error_ok_button), false, v -> sheet.dismiss());
         }
-        final AlertDialog dialog = builder.create();
-        dialog.setOnDismissListener(d -> MAIN.post(AirGroupPasswordPrompt::tellWaiting));
-        AirUi.showDialog(activity, dialog, false);
+        sheet.dialog.setOnDismissListener(d -> next.run());
+        sheet.show();
     }
 
     /**
@@ -244,61 +251,55 @@ final class AirGroupPasswordPrompt
 
     // ---- the field ----
 
-    /** The question with the field; {@code onJoin} gets what was typed, on the main thread. */
-    static AlertDialog ask(final Activity activity, @StringRes final int title, @Nullable final CharSequence message,
-                           final boolean enter, final java.util.function.Consumer<String> onJoin)
+    /**
+     * The question with the field, from below as the app's forms ask (AirSheet; redesign v2, C06): the title, the
+     * note, the field, Join, off while what is typed may not go, and Cancel; {@code onJoin} gets what was typed, on
+     * the main thread. Null when the activity is gone and nothing was shown.
+     */
+    @Nullable
+    static AirSheet ask(final Activity activity, @StringRes final int title, @Nullable final CharSequence message,
+                        final boolean enter, final java.util.function.Consumer<String> onJoin)
     {
+        final AirSheet sheet = AirSheet.create(activity, activity.getString(title), message);
+        if (sheet == null)
+        {
+            return null;
+        }
         final String placeholder = activity.getString(R.string.air_group_password_if_set);
-        final AirStepKit.LineField line = new AirStepKit.LineField(activity, placeholder, true);
+        final AirStepKit.LineField line = new AirStepKit.LineField(sheet.context, placeholder, true);
         line.edit.setId(R.id.air_group_password_field);
         line.edit.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         line.edit.setSaveEnabled(false);
         line.edit.setFilters(new InputFilter[]{new LimitFilter()});
         line.setContentDescription(activity.getString(R.string.air_gs_password));
-        final FrameLayout box = new FrameLayout(activity);
-        final int side = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_24);
-        box.setPaddingRelative(side, activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8), side, 0);
-        box.addView(line, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
-        final ScreenshotGuard.DialogBuilder builder = new ScreenshotGuard.DialogBuilder(activity);
-        builder.setTitle(title).setView(box)
-               .setPositiveButton(R.string.air_invite_join, (d, which) -> onJoin.accept(line.text()))
-               .setNegativeButton(R.string.cancel, null);
-        if (message != null)
+        sheet.add(line, R.dimen.kq_space_16);
+        final TextView join = sheet.verb(activity.getString(R.string.air_invite_join), false, v -> {
+            final String typed = line.text();
+            sheet.dismissThen(() -> onJoin.accept(typed));
+        });
+        join.setEnabled(canJoin("", enter));
+        line.edit.addTextChangedListener(new TextWatcher()
         {
-            builder.setMessage(message);
-        }
-        final AlertDialog dialog = builder.create();
-        AirUi.showDialog(activity, dialog, false);
-        final Button join = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        if (join != null)
-        {
-            // Off reads as off: the third ink, as the verbs of AirSheet that wait for something typed.
-            join.setTextColor(new android.content.res.ColorStateList(
-                    new int[][]{new int[]{-android.R.attr.state_enabled}, new int[]{}},
-                    new int[]{AirUi.color(activity, R.color.kq_ink_3), AirUi.color(activity, R.color.kq_ink)}));
-            join.setEnabled(canJoin("", enter));
-            line.edit.addTextChangedListener(new TextWatcher()
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
             {
-                @Override
-                public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
-                {
-                }
+            }
 
-                @Override
-                public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
-                {
-                }
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
 
-                @Override
-                public void afterTextChanged(final Editable s)
-                {
-                    join.setEnabled(canJoin(s, enter));
-                }
-            });
-        }
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                join.setEnabled(canJoin(s, enter));
+            }
+        });
+        sheet.cancel(null);
+        sheet.show();
         line.edit.requestFocus();
-        return dialog;
+        return sheet;
     }
 
     /** Enter password for the group where it is offered: the field, then the join of the group by its ID with it. */

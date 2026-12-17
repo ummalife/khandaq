@@ -487,12 +487,13 @@ public class SettingsTabFragment extends Fragment
                 addPrivacyRows(context, prefs);
                 break;
             case CHATS:
-                AirScreenKit.addSection(sectionBottom, null, null,
-                                        AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));
-                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): after Hide emoji of living beings, with no line
-                // under either, as on the desktop.
-                AirScreenKit.addSection(sectionBottom, null, null,
-                                        AirScreenKit.plateOf(context, textFormattingRow(context, prefs),
+                // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Text formatting after Hide emoji of living beings,
+                // with no line under either, as on the desktop. KHANDAQ (redesign v2, C11 Chats; main, 17.12.2026):
+                // the kit's group of Hide emoji and Colored names on one card, Text formatting between them in the
+                // contract's order, and the line of Hide emoji as the group's one footnote under it.
+                AirScreenKit.addSection(sectionBottom, null, getString(R.string.settings_hide_living_emoji_hint),
+                                        AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs),
+                                                             textFormattingRow(context, prefs),
                                                              coloredNamesRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
@@ -1722,8 +1723,8 @@ public class SettingsTabFragment extends Fragment
      */
     private AirSettingRow livingBeingEmojiRow(final Context context, final SharedPreferences prefs)
     {
+        // Its line stands under the card of its group (openSection, CHATS).
         final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_hide_living_emoji), false);
-        row.detail(getString(R.string.settings_hide_living_emoji_hint));
         row.withSwitch(prefs.getBoolean("hide_living_being_emoji", false), (buttonView, isChecked) ->
         {
             prefs.edit().putBoolean("hide_living_being_emoji", isChecked).apply();

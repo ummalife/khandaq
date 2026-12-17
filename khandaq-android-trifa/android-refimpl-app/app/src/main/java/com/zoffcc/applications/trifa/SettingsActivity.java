@@ -983,6 +983,14 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                         }
                         rows.add(row);
                         showWhileProxyOn(row, key, byKey.get(SocksProxy.PREF_OWN_ENABLED));
+                        if (lineUnderCard(key) && preference instanceof TwoStatePreference)
+                        {
+                            // KHANDAQ (redesign v2, C11 Chats): its line as the kit's footnote under its card, which
+                            // ends with it.
+                            addPlate(column, title, rows, switchSummary((TwoStatePreference) preference));
+                            rows.clear();
+                            title = null;
+                        }
                     }
                 }
                 addPlate(column, title, rows);
@@ -1024,6 +1032,15 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         static boolean opensCard(final String key)
         {
             return "orbot_enabled".equals(key) || "network_diagnostics".equals(key);
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Chats; DIFFS.md W1, main's decisions 17.12.2026): a switch whose line stands under
+         * its card as the kit's footnote, one per group, not under its title: Group system messages.
+         */
+        static boolean lineUnderCard(final String key)
+        {
+            return "conference_show_system_messages".equals(key);
         }
 
         /** The heading of the card {@link #opensCard} opens; 0 for a card with none. */
@@ -1216,9 +1233,16 @@ public class SettingsActivity extends AppCompatPreferenceActivity
         private static void addPlate(final LinearLayout column, @Nullable final CharSequence title,
                                      final List<View> rows)
         {
+            addPlate(column, title, rows, null);
+        }
+
+        /** The rows on their card under {@code title}, {@code note} under it as the kit's footnote; nothing for none. */
+        private static void addPlate(final LinearLayout column, @Nullable final CharSequence title,
+                                     final List<View> rows, @Nullable final CharSequence note)
+        {
             if (!rows.isEmpty())
             {
-                AirScreenKit.addSection(column, title, null,
+                AirScreenKit.addSection(column, title, note,
                                         AirScreenKit.plateOf(column.getContext(), rows.toArray(new View[0])));
             }
         }
@@ -1279,7 +1303,9 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 {
                     toggle.setChecked(shownOn(preference));
                 }
-                row.detail(switchSummary(preference));
+                // A line that stands under its card says nothing under the title (lineUnderCard).
+                row.detail(preference.getKey() != null && lineUnderCard(preference.getKey()) ? null
+                                                                                            : switchSummary(preference));
                 showEnabled(row, preference.isEnabled());
             });
             return row;

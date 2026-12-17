@@ -51,6 +51,7 @@ public class VideoControllerKitTest
         final Element player = (Element) players.item(0);
         assertEquals("@layout/kq_video_controller", player.getAttributeNS(APP, "controller_layout_id"));
         assertEquals("@drawable/kq_ic_play_filled", player.getAttributeNS(APP, "play_icon"));
+        assertEquals("@drawable/kq_ic_pause_filled", player.getAttributeNS(APP, "pause_icon"));
         assertEquals("true", player.getAttributeNS(APP, "use_controller"));
         assertEquals("shown and hidden at once", "false", player.getAttributeNS(APP, "animation_enabled"));
     }

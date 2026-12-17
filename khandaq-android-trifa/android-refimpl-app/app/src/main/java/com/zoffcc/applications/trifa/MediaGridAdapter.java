@@ -49,11 +49,36 @@ class MediaGridAdapter extends RecyclerView.Adapter<MediaGridAdapter.VH>
     private IconicsDrawable selectCheckedIcon;
     private IconicsDrawable selectUncheckedIcon;
 
+    /** KHANDAQ (redesign v2, C05): the kit's media gap between the thumbnails, put on the list this grid fills. */
+    private MediaGridGaps gaps;
+
     MediaGridAdapter(final List<Uri> items, final OnPick pickCallback, final OnSelectionChanged selectionCallback)
     {
         this.items = items;
         this.pickCallback = pickCallback;
         this.selectionCallback = selectionCallback;
+    }
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull final RecyclerView list)
+    {
+        super.onAttachedToRecyclerView(list);
+        if (gaps == null)
+        {
+            gaps = new MediaGridGaps(list.getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));
+        }
+        list.removeItemDecoration(gaps);
+        list.addItemDecoration(gaps);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull final RecyclerView list)
+    {
+        if (gaps != null)
+        {
+            list.removeItemDecoration(gaps);
+        }
+        super.onDetachedFromRecyclerView(list);
     }
 
     @NonNull

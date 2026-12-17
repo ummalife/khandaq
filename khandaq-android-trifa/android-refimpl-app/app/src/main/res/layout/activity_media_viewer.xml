@@ -29,7 +29,7 @@
             android:visibility="gone"
             app:animation_enabled="false"
             app:controller_layout_id="@layout/kq_video_controller"
-            app:pause_icon="@drawable/kq_ic_pause"
+            app:pause_icon="@drawable/kq_ic_pause_filled"
             app:play_icon="@drawable/kq_ic_play_filled"
             app:show_buffering="always"
             app:use_controller="true"/>

@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Bərkitməni ləğv et</string>
     <string name="air_chat_pin_limit">Ən çox %1$d çat bərkidə bilərsiniz</string>
     <string name="air_row_pinned">bərkidilib</string>
+    <string name="air_row_muted">səssiz</string>
     <string name="air_msg_menu_title">Mesaj əməliyyatları</string>
     <string name="air_msg_copy_text">Mətni kopyala</string>
     <string name="air_msg_copy_link">Linki kopyala</string>

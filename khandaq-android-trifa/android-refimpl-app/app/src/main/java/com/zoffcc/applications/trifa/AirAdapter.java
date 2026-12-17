@@ -598,6 +598,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView mention;
         final TextView unread;
         final ImageView pin;
+        /** KHANDAQ (redesign v2, C02): the kit's bell off of a muted chat. */
+        final ImageView muted;
         /** KHANDAQ (CNT-07): the round check of a chat while chats are chosen. */
         final ImageView check;
         /** What TalkBack hears of the row while chats are chosen: a check box, ticked or not. */
@@ -621,6 +623,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             mention = view.findViewById(R.id.air_row_mention);
             unread = view.findViewById(R.id.air_row_unread);
             pin = view.findViewById(R.id.air_row_pin);
+            muted = view.findViewById(R.id.air_row_muted);
             check = view.findViewById(R.id.air_row_check);
             peopleFace(name, KqType.SEMIBOLD);
             peopleFace(preview, KqType.REGULAR);
@@ -757,6 +760,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             // KHANDAQ (wave 1, 30.11.2026): as in Telegram, the unread count takes the place of the pin; since task
             // 19 B a new reaction and an unread mention too (AirModel.Entry.pinMarkShows, the PIN of flags()).
             pin.setVisibility(next.pinMarkShows() ? View.VISIBLE : View.GONE);
+            // KHANDAQ (redesign v2, C02): the kit's bell off of a muted chat, after the preview.
+            muted.setVisibility(next.muted ? View.VISIBLE : View.GONE);
 
             itemView.setContentDescription(AirUi.rowDescription(context, next));
             bindChoice();

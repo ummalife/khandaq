@@ -631,6 +631,7 @@
     <string name="air_chat_unpin">Ҷудо кардан</string>
     <string name="air_chat_pin_limit">Шумо метавонед то %1$d чатро часпонед</string>
     <string name="air_row_pinned">часпондашуда</string>
+    <string name="air_row_muted">бесадо</string>
     <string name="air_msg_menu_title">Амалҳо бо паём</string>
     <string name="air_msg_copy_text">Нусха бардоштани матн</string>
     <string name="air_msg_copy_link">Нусха бардоштани пайванд</string>

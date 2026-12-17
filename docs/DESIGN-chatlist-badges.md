@@ -148,7 +148,10 @@ At the end of the second line of the row, in the flags it already has, from the 
   edge, the `@` next to it on the inner side. The desktop's compact list keeps the order on its top line.
 - **Spoken** (TalkBack, VoiceOver, the desktop's `spokenRow`): after the unread part of the row's text, "new reactions:
   N" and "mentions of you: N", the numbers counted as in §2 (strings in §7).
-- A muted chat shows the same marks (`f8`); no client draws a muted look today, and this does not add one.
+- A muted chat shows the same marks (`f8`); this contract adds no look of its own for it. Since the redesign v2 (C02)
+  Android draws the kit's bell off (`bell-off`, `icon-small` in `ink-2`) after the preview, before the marks, while the
+  chat is muted (`muted_until`, docs/SOUNDS.md rule 11), and TalkBack says "muted"; it is not one of the flags and
+  changes none of them. iOS and the desktop draw none yet.
 
 The design system page (`design/system/site/system.js`, `index.html`) gets the reaction disc and this order in the
 commit that brings the first client.
@@ -297,4 +300,4 @@ The proposed way was taken for each, D5 with an addendum (below).
   not the list. Reactions of a group sent while a member is offline come with the D5 addendum (§11).
 - A notification of a reaction that opens the reacted message (today it opens the chat).
 - The count of the app icon, the dock and the tab: they count unread messages as today.
-- A look for muted chats.
+- A look for muted chats (Android's bell off of the redesign v2, §3, is not a flag of this contract).

@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Bandua</string>
     <string name="air_chat_pin_limit">Unaweza kubandika hadi gumzo %1$d</string>
     <string name="air_row_pinned">limebandikwa</string>
+    <string name="air_row_muted">amenyamazishwa</string>
     <string name="air_msg_menu_title">Vitendo vya ujumbe</string>
     <string name="air_msg_copy_text">Nakili maandishi</string>
     <string name="air_msg_copy_link">Nakili kiungo</string>

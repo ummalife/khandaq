@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">আনপিন করুন</string>
     <string name="air_chat_pin_limit">সর্বোচ্চ %1$dটি চ্যাট পিন করতে পারবেন</string>
     <string name="air_row_pinned">পিন করা</string>
+    <string name="air_row_muted">মিউট করা</string>
     <string name="air_msg_menu_title">মেসেজের অপশন</string>
     <string name="air_msg_copy_text">লেখা কপি করুন</string>
     <string name="air_msg_copy_link">লিংক কপি করুন</string>

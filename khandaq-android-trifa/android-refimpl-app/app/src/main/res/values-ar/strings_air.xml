@@ -739,6 +739,7 @@
     <string name="air_chat_unpin">إلغاء التثبيت</string>
     <string name="air_chat_pin_limit">يمكنك تثبيت %1$d محادثات كحد أقصى</string>
     <string name="air_row_pinned">مثبّتة</string>
+    <string name="air_row_muted">مكتوم</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">إجراءات الرسالة</string>
     <string name="air_msg_copy_text">نسخ النص</string>

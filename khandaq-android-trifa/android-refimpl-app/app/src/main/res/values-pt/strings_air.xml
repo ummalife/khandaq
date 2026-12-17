@@ -659,6 +659,7 @@
     <string name="air_chat_unpin">Desafixar</string>
     <string name="air_chat_pin_limit">Você pode fixar até %1$d conversas</string>
     <string name="air_row_pinned">fixada</string>
+    <string name="air_row_muted">silenciado</string>
     <string name="air_msg_menu_title">Ações da mensagem</string>
     <string name="air_msg_copy_text">Copiar texto</string>
     <string name="air_msg_copy_link">Copiar link</string>

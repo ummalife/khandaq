@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Zeliqandinê rakin</string>
     <string name="air_chat_pin_limit">Hûn dikarin heta %1$d sohbetan bizeliqînin</string>
     <string name="air_row_pinned">zeliqandî</string>
+    <string name="air_row_muted">bêdeng</string>
     <string name="air_msg_menu_title">Kiryarên peyamê</string>
     <string name="air_msg_copy_text">Nivîsê kopî bikin</string>
     <string name="air_msg_copy_link">Girêdanê kopî bikin</string>

@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Hiq fiksimin</string>
     <string name="air_chat_pin_limit">Mund të fiksoni deri në %1$d biseda</string>
     <string name="air_row_pinned">e fiksuar</string>
+    <string name="air_row_muted">në heshtje</string>
     <string name="air_msg_menu_title">Veprimet e mesazhit</string>
     <string name="air_msg_copy_text">Kopjo tekstin</string>
     <string name="air_msg_copy_link">Kopjo lidhjen</string>

@@ -483,6 +483,11 @@ final class AirModel
         final int reactionCount;
         final String reactionEmoji;
         final int mentionCount;
+        /**
+         * KHANDAQ (redesign v2, C02): the chat is muted now (ChatMute, its muted_until): the row shows the kit's bell
+         * off after its preview; its marks stay as they are (docs/DESIGN-chatlist-badges.md §3, f8).
+         */
+        final boolean muted;
 
         Entry(final String id, final EntryKind kind, final String title, final Reach reach, final String preview,
               final PreviewStyle previewStyle, final Delivery lastDelivery, final String timeText,
@@ -501,7 +506,7 @@ final class AirModel
         {
             this(id, kind, title, reach, preview, "", PreviewMedia.NONE, previewStyle, lastDelivery, timeText,
                  activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinned ? PIN_PRODUCT : PIN_NONE, 0,
-                 "", 0);
+                 "", 0, false);
         }
 
         private Entry(final String id, final EntryKind kind, final String title, final Reach reach,
@@ -509,7 +514,8 @@ final class AirModel
                       final PreviewStyle previewStyle, final Delivery lastDelivery,
                       final String timeText, final long activity, final int transitCount, final int unreadCount,
                       final boolean isFavorite, final String photoKey, final int tone, final int pinRank,
-                      final int reactionCount, final String reactionEmoji, final int mentionCount)
+                      final int reactionCount, final String reactionEmoji, final int mentionCount,
+                      final boolean muted)
         {
             this.id = id;
             this.kind = kind;
@@ -532,6 +538,7 @@ final class AirModel
             this.reactionCount = Math.max(0, reactionCount);
             this.reactionEmoji = (this.reactionCount > 0 && reactionEmoji != null) ? reactionEmoji : "";
             this.mentionCount = Math.max(0, mentionCount);
+            this.muted = muted;
         }
 
         /**
@@ -546,7 +553,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, rank,
-                             reactionCount, reactionEmoji, mentionCount);
+                             reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         /**
@@ -563,7 +570,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, shownAuthor, shownMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount);
+                             reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         /** KHANDAQ (task 19 B): the same row with the marks of its chat (ChatBadgeBook.summaryOf). */
@@ -578,7 +585,19 @@ final class AirModel
             }
             return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactions, emoji, mentions);
+                             reactions, emoji, mentions, muted);
+        }
+
+        /** KHANDAQ (redesign v2, C02): the same row, muted now or not (ChatMute.isMuted of its muted_until). */
+        Entry withMuted(final boolean mutedNow)
+        {
+            if (mutedNow == muted)
+            {
+                return this;
+            }
+            return new Entry(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
+                             timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
+                             reactionCount, reactionEmoji, mentionCount, mutedNow);
         }
 
         /** KHANDAQ (task 19 B): the flags at the end of the row, in their order (ChatBadges.rowFlags). */
@@ -657,7 +676,7 @@ final class AirModel
             }
             return new Entry(id, kind, title, shown, preview, previewAuthor, previewMedia, previewStyle, lastDelivery,
                              timeText, activity, transitCount, unreadCount, isFavorite, photoKey, tone, pinRank,
-                             reactionCount, reactionEmoji, mentionCount);
+                             reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         @Override
@@ -680,7 +699,7 @@ final class AirModel
                    && previewStyle == that.previewStyle && lastDelivery == that.lastDelivery
                    && timeText.equals(that.timeText) && Objects.equals(photoKey, that.photoKey)
                    && reactionCount == that.reactionCount && mentionCount == that.mentionCount
-                   && reactionEmoji.equals(that.reactionEmoji);
+                   && reactionEmoji.equals(that.reactionEmoji) && muted == that.muted;
         }
 
         @Override
@@ -688,7 +707,7 @@ final class AirModel
         {
             return Objects.hash(id, kind, title, reach, preview, previewAuthor, previewMedia, previewStyle,
                                 lastDelivery, timeText, activity, transitCount, unreadCount, isFavorite, photoKey,
-                                tone, pinRank, reactionCount, reactionEmoji, mentionCount);
+                                tone, pinRank, reactionCount, reactionEmoji, mentionCount, muted);
         }
 
         @Override

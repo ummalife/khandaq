@@ -104,6 +104,18 @@
                 android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
                 android:textColor="?attr/kqInk2" />
 
+            <!-- KHANDAQ (redesign v2, C02): a muted chat, the kit's bell off after the preview, in the second ink
+                 (AirModel.Entry.muted); its marks stay as they are. -->
+            <ImageView
+                android:id="@+id/air_row_muted"
+                android:layout_width="@dimen/kq_size_icon_small"
+                android:layout_height="@dimen/kq_size_icon_small"
+                android:layout_marginStart="@dimen/kq_space_6"
+                android:importantForAccessibility="no"
+                android:src="@drawable/kq_ic_bell_off"
+                android:tint="?attr/kqInk2"
+                android:visibility="gone" />
+
             <!-- In transit: the kit's clock and count in the colour of waiting, on the row's own ground. -->
             <LinearLayout
                 android:id="@+id/air_row_transit"

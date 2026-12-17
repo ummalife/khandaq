@@ -625,6 +625,11 @@ final class AirUi
         {
             append(text, context.getString(R.string.air_row_pinned));
         }
+        // KHANDAQ (redesign v2, C02): what the bell off shows, as the kit's says it.
+        if (entry.muted)
+        {
+            append(text, context.getString(R.string.air_row_muted));
+        }
         append(text, reachText(context, entry.reach));
         append(text, deliveryWord(context, entry.lastDelivery));
         append(text, AirRowPreview.spoken(context, entry));

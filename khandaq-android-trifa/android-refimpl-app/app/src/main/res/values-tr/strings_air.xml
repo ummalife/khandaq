@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Sabitlemeyi kaldır</string>
     <string name="air_chat_pin_limit">En fazla %1$d sohbet sabitleyebilirsiniz</string>
     <string name="air_row_pinned">sabitlendi</string>
+    <string name="air_row_muted">sessizde</string>
     <string name="air_msg_menu_title">Mesaj işlemleri</string>
     <string name="air_msg_copy_text">Metni kopyala</string>
     <string name="air_msg_copy_link">Bağlantıyı kopyala</string>

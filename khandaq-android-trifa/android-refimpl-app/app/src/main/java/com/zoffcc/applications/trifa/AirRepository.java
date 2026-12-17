@@ -224,6 +224,12 @@ final class AirRepository
         }
     };
 
+    /**
+     * KHANDAQ (redesign v2, C02): a mute for a time ran out (ChatMute.nextChange of the rows' muted_until): the rows
+     * read again, so the bell off goes. Nothing else runs when a time runs out.
+     */
+    private static final Runnable MUTE_ENDED = AirRepository::requestRefresh;
+
     private static final Runnable LOW_REFRESH = new Runnable()
     {
         @Override
@@ -551,6 +557,24 @@ final class AirRepository
         }
     }
 
+    /** KHANDAQ (redesign v2, C02): the muted_until of a row's chat; 0 for none (Saved Messages, a request). */
+    private static long mutedUntil(@Nullable final Source source)
+    {
+        if (source == null)
+        {
+            return 0L;
+        }
+        if (source.friend != null)
+        {
+            return source.friend.muted_until;
+        }
+        if (source.group != null)
+        {
+            return source.group.muted_until;
+        }
+        return (source.conference != null) ? source.conference.muted_until : 0L;
+    }
+
     /** Our own node came online less than a minute ago, so a friend's link may still be on its way. */
     static boolean selfLinkSettling(final long now)
     {
@@ -671,11 +695,24 @@ final class AirRepository
 
         entries.add(savedEntry(context));
         pinEntries(context, entries, sources);
+        // KHANDAQ (redesign v2, C02): the bell off of a muted chat, on the clock of this read; the list reads again
+        // when the first mute for a time runs out.
+        final long nowSec = now / 1000L;
+        final List<Long> mutedUntils = new ArrayList<>();
         for (int i = 0; i < entries.size(); i++)
         {
             entries.set(i, entries.get(i).known(network));
             // KHANDAQ (task 19 B): the marks of the row, from the summary of its chat in memory.
             entries.set(i, entries.get(i).withBadges(ChatBadgeBook.summaryOf(entries.get(i).id)));
+            final long mutedUntil = mutedUntil(sources.get(entries.get(i).id));
+            mutedUntils.add(mutedUntil);
+            entries.set(i, entries.get(i).withMuted(ChatMute.isMuted(mutedUntil, nowSec)));
+        }
+        final long muteEnds = ChatMute.nextChange(nowSec, mutedUntils);
+        worker().removeCallbacks(MUTE_ENDED);
+        if (muteEnds > 0L)
+        {
+            worker().postDelayed(MUTE_ENDED, (muteEnds - nowSec) * 1000L);
         }
 
         // A request from someone who is a contact by now (accepted here or on another path) is answered.

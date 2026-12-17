@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">مىقلاشنى بىكار قىلىش</string>
     <string name="air_chat_pin_limit">ئەڭ كۆپ %1$d سۆھبەتنى مىقلىيالايسىز</string>
     <string name="air_row_pinned">مىقلانغان</string>
+    <string name="air_row_muted">ئۇقتۇرۇش تاقاق</string>
     <string name="air_msg_menu_title">ئۇچۇر مەشغۇلاتلىرى</string>
     <string name="air_msg_copy_text">تېكىستنى كۆچۈرۈش</string>
     <string name="air_msg_copy_link">ئۇلانمىنى كۆچۈرۈش</string>

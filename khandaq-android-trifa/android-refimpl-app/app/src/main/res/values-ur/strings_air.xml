@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">پن ہٹائیں</string>
     <string name="air_chat_pin_limit">آپ زیادہ سے زیادہ %1$d چیٹس پن کر سکتے ہیں</string>
     <string name="air_row_pinned">پن کیا گیا</string>
+    <string name="air_row_muted">خاموش</string>
     <string name="air_msg_menu_title">پیغام کے آپشنز</string>
     <string name="air_msg_copy_text">متن کاپی کریں</string>
     <string name="air_msg_copy_link">لنک کاپی کریں</string>

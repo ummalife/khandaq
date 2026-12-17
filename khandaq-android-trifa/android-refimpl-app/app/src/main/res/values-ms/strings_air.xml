@@ -631,6 +631,7 @@
     <string name="air_chat_unpin">Nyahsemat</string>
     <string name="air_chat_pin_limit">Anda boleh menyemat sehingga %1$d sembang</string>
     <string name="air_row_pinned">disemat</string>
+    <string name="air_row_muted">disenyapkan</string>
     <string name="air_msg_menu_title">Tindakan mesej</string>
     <string name="air_msg_copy_text">Salin teks</string>
     <string name="air_msg_copy_link">Salin pautan</string>

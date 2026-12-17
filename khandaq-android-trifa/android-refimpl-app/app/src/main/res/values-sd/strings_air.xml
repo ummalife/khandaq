@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">پن هٽايو</string>
     <string name="air_chat_pin_limit">اوهان %1$d تائين چيٽون پن ڪري سگھو ٿا</string>
     <string name="air_row_pinned">پن ٿيل</string>
+    <string name="air_row_muted">نوٽيفڪيشن خاموش</string>
     <string name="air_msg_menu_title">پيغام جا عمل</string>
     <string name="air_msg_copy_text">لکت ڪاپي ڪريو</string>
     <string name="air_msg_copy_link">لنڪ ڪاپي ڪريو</string>

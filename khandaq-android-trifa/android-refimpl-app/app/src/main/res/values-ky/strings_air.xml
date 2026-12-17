@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Кадоодон алуу</string>
     <string name="air_chat_pin_limit">Эң көп %1$d маекти кадай аласыз</string>
     <string name="air_row_pinned">кадалган</string>
+    <string name="air_row_muted">үнсүз</string>
     <string name="air_msg_menu_title">Билдирүү менен аракеттер</string>
     <string name="air_msg_copy_text">Текстти көчүрүү</string>
     <string name="air_msg_copy_link">Шилтемени көчүрүү</string>

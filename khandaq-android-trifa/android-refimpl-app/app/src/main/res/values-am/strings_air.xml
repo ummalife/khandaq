@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">ንቀል</string>
     <string name="air_chat_pin_limit">እስከ %1$d ውይይቶችን መሰካት ይችላሉ</string>
     <string name="air_row_pinned">ተሰክቷል</string>
+    <string name="air_row_muted">ማሳወቂያ ጠፍቷል</string>
     <string name="air_msg_menu_title">የመልእክት ድርጊቶች</string>
     <string name="air_msg_copy_text">ጽሑፍ ቅዳ</string>
     <string name="air_msg_copy_link">አገናኝ ቅዳ</string>

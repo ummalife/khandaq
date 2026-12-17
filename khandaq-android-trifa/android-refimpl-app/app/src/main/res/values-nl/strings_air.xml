@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">Losmaken</string>
     <string name="air_chat_pin_limit">Je kunt maximaal %1$d chats vastzetten</string>
     <string name="air_row_pinned">vastgezet</string>
+    <string name="air_row_muted">gedempt</string>
     <string name="air_msg_menu_title">Berichtacties</string>
     <string name="air_msg_copy_text">Tekst kopiëren</string>
     <string name="air_msg_copy_link">Link kopiëren</string>

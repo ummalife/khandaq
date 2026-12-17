@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">برداشتن سنجاق</string>
     <string name="air_chat_pin_limit">حداکثر %1$d گفت‌وگو را می‌توانید سنجاق کنید</string>
     <string name="air_row_pinned">سنجاق‌شده</string>
+    <string name="air_row_muted">بی‌صدا</string>
     <string name="air_msg_menu_title">کارهای پیام</string>
     <string name="air_msg_copy_text">کپی متن</string>
     <string name="air_msg_copy_link">کپی لینک</string>

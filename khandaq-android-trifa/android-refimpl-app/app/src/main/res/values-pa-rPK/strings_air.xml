@@ -645,6 +645,7 @@
     <string name="air_chat_unpin">پن ہٹاؤ</string>
     <string name="air_chat_pin_limit">تسیں ودھ توں ودھ %1$d چیٹاں پن کر سکدے او</string>
     <string name="air_row_pinned">پن کیتا</string>
+    <string name="air_row_muted">اطلاعاں بند</string>
     <string name="air_msg_menu_title">سنیہے دے کم</string>
     <string name="air_msg_copy_text">لکھت کاپی کرو</string>
     <string name="air_msg_copy_link">لنک کاپی کرو</string>

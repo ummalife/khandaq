@@ -186,6 +186,8 @@
     <string name="air_dossier_rename">Иваз кардани ном</string>
     <string name="air_dossier_rename_title">Тахаллус</string>
     <string name="air_dossier_files_title">Файлҳо</string>
+    <string name="air_dossier_page_title">Профили мухотаб</string>
+    <string name="air_chat_call">Занг задан</string>
     <string name="air_dossier_files">Замимаҳо</string>
     <string name="air_dossier_block">Манъ кардан</string>
     <string name="air_dossier_block_title_format">%1$s манъ карда шавад?</string>

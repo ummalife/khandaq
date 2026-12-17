@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Очистити історію цього чату?";
 
 "air_dossier_clear_history_message" = "Повідомлення та їхні файли видаляються лише з цього пристрою; у співрозмовника вони залишаються.";
+"air_dossier_page_title" = "Профіль контакту";
 
 "air_group_settings" = "Налаштування групи";
 

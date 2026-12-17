@@ -452,6 +452,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "Контакт не в мережі: запрошення в черзі й вирушить, коли контакт знову підключиться.",
   "Contact is unreachable": "Контакт недоступний",
   "Contact not found. Re-open the chat and try again.": "Контакт не знайдено. Відкрийте чат знову й спробуйте ще раз.",
+  "Contact profile": "Профіль контакту",
   "Contact requests and invitations to groups": "Запити на додавання й запрошення до груп",
   "Contact {1}": "Контакт {1}",
   "Contacts": "Контакти",

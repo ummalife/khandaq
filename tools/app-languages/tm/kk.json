@@ -441,6 +441,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "Контакт желіде емес: шақыру кезекке қойылды, ол қайта қосылғанда жіберіледі.",
   "Contact is unreachable": "Контактімен байланысу мүмкін емес",
   "Contact not found. Re-open the chat and try again.": "Контакт табылмады. Чатты қайта ашып, қайталап көріңіз.",
+  "Contact profile": "Контакт профилі",
   "Contact requests and invitations to groups": "Контакт сұраулары және топтарға шақырулар",
   "Contact {1}": "Контакт {1}",
   "Contacts": "Контактілер",

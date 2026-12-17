@@ -223,6 +223,8 @@
     <string name="air_dossier_rename">Переименовать</string>
     <string name="air_dossier_rename_title">Псевдоним</string>
     <string name="air_dossier_files_title">Файлы</string>
+    <string name="air_dossier_page_title">Профиль контакта</string>
+    <string name="air_chat_call">Позвонить</string>
     <string name="air_dossier_files">Вложения</string>
     <string name="air_dossier_block">Заблокировать</string>
     <string name="air_dossier_block_title_format">Заблокировать контакт %1$s?</string>

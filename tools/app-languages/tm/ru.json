@@ -529,6 +529,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "Контакт офлайн: приглашение поставлено в очередь и уйдёт, когда он снова появится в сети.",
   "Contact is unreachable": "Абонент недоступен",
   "Contact not found. Re-open the chat and try again.": "Контакт не найден. Откройте чат заново и попробуйте снова.",
+  "Contact profile": "Профиль контакта",
   "Contact requests and invitations to groups": "Запросы в контакты и приглашения в группы",
   "Contact {1}": "Контакт {1}",
   "Contacts": "Контакты",

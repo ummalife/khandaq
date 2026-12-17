@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "¿Vaciar el historial de este chat?";
 
 "air_dossier_clear_history_message" = "Los mensajes y sus archivos se quitan solo de este dispositivo; la otra persona conserva los suyos.";
+"air_dossier_page_title" = "Perfil del contacto";
 
 "air_group_settings" = "Ajustes del grupo";
 

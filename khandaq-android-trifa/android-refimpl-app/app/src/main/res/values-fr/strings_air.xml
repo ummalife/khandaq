@@ -206,6 +206,8 @@
     <string name="air_dossier_rename">Renommer</string>
     <string name="air_dossier_rename_title">Pseudo</string>
     <string name="air_dossier_files_title">Fichiers</string>
+    <string name="air_dossier_page_title">Profil du contact</string>
+    <string name="air_chat_call">Appeler</string>
     <string name="air_dossier_files">Pièces jointes</string>
     <string name="air_dossier_block">Bloquer</string>
     <string name="air_dossier_block_title_format">Bloquer %1$s ?</string>

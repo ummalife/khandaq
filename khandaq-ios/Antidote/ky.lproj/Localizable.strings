@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Бул маектин тарыхы тазалансынбы?";
 
 "air_dossier_clear_history_message" = "Билдирүүлөр жана алардын файлдары ушул түзмөктөн гана өчүрүлөт; башка адамда алардыкы сакталып калат.";
+"air_dossier_page_title" = "Контакттын профили";
 
 "air_group_settings" = "Топтун жөндөөлөрү";
 

@@ -446,6 +446,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "Kontakt nije na mreži: pozivnica čeka i bit će poslana kad se kontakt ponovo poveže.",
   "Contact is unreachable": "Kontakt je nedostupan",
   "Contact not found. Re-open the chat and try again.": "Kontakt nije pronađen. Ponovo otvorite razgovor i pokušajte ponovo.",
+  "Contact profile": "Profil kontakta",
   "Contact requests and invitations to groups": "Zahtjevi za kontakt i pozivnice u grupe",
   "Contact {1}": "Kontakt {1}",
   "Contacts": "Kontakti",

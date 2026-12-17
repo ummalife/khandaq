@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Effacer l’historique de cette conversation ?";
 
 "air_dossier_clear_history_message" = "Les messages et leurs fichiers sont supprimés de cet appareil uniquement ; l’autre personne garde les siens.";
+"air_dossier_page_title" = "Profil du contact";
 
 "air_group_settings" = "Paramètres du groupe";
 

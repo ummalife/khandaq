@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Бұл чаттың тарихы тазалансын ба?";
 
 "air_dossier_clear_history_message" = "Хабарлар мен олардың файлдары тек осы құрылғыдан жойылады; әңгімелесушіде өз хабарлары сақталады.";
+"air_dossier_page_title" = "Контакт профилі";
 
 "air_group_settings" = "Топ баптаулары";
 

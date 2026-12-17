@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Verlauf dieses Chats leeren?";
 
 "air_dossier_clear_history_message" = "Die Nachrichten und ihre Dateien werden nur von diesem Gerät entfernt; die andere Person behält ihre.";
+"air_dossier_page_title" = "Kontaktprofil";
 
 "air_group_settings" = "Gruppeneinstellungen";
 

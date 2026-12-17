@@ -206,6 +206,8 @@
     <string name="air_dossier_rename">Cambiar nombre</string>
     <string name="air_dossier_rename_title">Apodo</string>
     <string name="air_dossier_files_title">Archivos</string>
+    <string name="air_dossier_page_title">Perfil del contacto</string>
+    <string name="air_chat_call">Llamar</string>
     <string name="air_dossier_files">Adjuntos</string>
     <string name="air_dossier_block">Bloquear</string>
     <string name="air_dossier_block_title_format">¿Bloquear a %1$s?</string>

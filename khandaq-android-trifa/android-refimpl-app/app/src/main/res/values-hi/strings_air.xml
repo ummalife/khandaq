@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">नाम बदलें</string>
     <string name="air_dossier_rename_title">निकनेम</string>
     <string name="air_dossier_files_title">फ़ाइलें</string>
+    <string name="air_dossier_page_title">संपर्क की प्रोफ़ाइल</string>
+    <string name="air_chat_call">कॉल करें</string>
     <string name="air_dossier_files">अटैचमेंट</string>
     <string name="air_dossier_block">ब्लॉक करें</string>
     <string name="air_dossier_block_title_format">%1$s को ब्लॉक करें?</string>

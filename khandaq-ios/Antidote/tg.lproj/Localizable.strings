@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Таърихи ин чат тоза карда шавад?";
 
 "air_dossier_clear_history_message" = "Паёмҳо ва файлҳои онҳо танҳо аз ин дастгоҳ хориҷ карда мешаванд; ҳамсӯҳбат паёмҳои худро нигоҳ медорад.";
+"air_dossier_page_title" = "Профили мухотаб";
 
 "air_group_settings" = "Танзимоти гурӯҳ";
 

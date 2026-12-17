@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Bu çatın tarixçəsi təmizlənsin?";
 
 "air_dossier_clear_history_message" = "Mesajlar və onların faylları yalnız bu cihazdan silinir; qarşı tərəfdə öz mesajları qalır.";
+"air_dossier_page_title" = "Kontakt profili";
 
 "air_group_settings" = "Qrup ayarları";
 

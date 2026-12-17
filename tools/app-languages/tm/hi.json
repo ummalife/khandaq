@@ -441,6 +441,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "संपर्क ऑफ़लाइन है: आमंत्रण कतार में है, उनके दोबारा कनेक्ट होने पर भेजा जाएगा।",
   "Contact is unreachable": "संपर्क तक पहुँचा नहीं जा सकता",
   "Contact not found. Re-open the chat and try again.": "संपर्क नहीं मिला। चैट दोबारा खोलें और फिर से कोशिश करें।",
+  "Contact profile": "संपर्क की प्रोफ़ाइल",
   "Contact requests and invitations to groups": "संपर्क अनुरोध और ग्रुप के आमंत्रण",
   "Contact {1}": "संपर्क {1}",
   "Contacts": "संपर्क",

@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Yeniden adlandır</string>
     <string name="air_dossier_rename_title">Takma ad</string>
     <string name="air_dossier_files_title">Dosyalar</string>
+    <string name="air_dossier_page_title">Kişi profili</string>
+    <string name="air_chat_call">Sesli ara</string>
     <string name="air_dossier_files">Ekler</string>
     <string name="air_dossier_block">Engelle</string>
     <string name="air_dossier_block_title_format">%1$s engellensin mi?</string>

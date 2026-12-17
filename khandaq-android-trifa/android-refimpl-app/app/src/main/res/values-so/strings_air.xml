@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Magac beddel</string>
     <string name="air_dossier_rename_title">Naanays</string>
     <string name="air_dossier_files_title">Faylasha</string>
+    <string name="air_dossier_page_title">Profile-ka xiriirka</string>
+    <string name="air_chat_call">Wac</string>
     <string name="air_dossier_files">Lifaaqyada</string>
     <string name="air_dossier_block">Xannib</string>
     <string name="air_dossier_block_title_format">Ma xannibtaa %1$s?</string>

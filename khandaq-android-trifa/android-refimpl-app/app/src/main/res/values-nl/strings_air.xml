@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Naam wijzigen</string>
     <string name="air_dossier_rename_title">Bijnaam</string>
     <string name="air_dossier_files_title">Bestanden</string>
+    <string name="air_dossier_page_title">Contactprofiel</string>
+    <string name="air_chat_call">Bellen</string>
     <string name="air_dossier_files">Bijlagen</string>
     <string name="air_dossier_block">Blokkeren</string>
     <string name="air_dossier_block_title_format">%1$s blokkeren?</string>

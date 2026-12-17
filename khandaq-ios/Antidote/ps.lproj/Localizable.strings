@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "د دې چټ تاریخچه پاکه شي؟";
 
 "air_dossier_clear_history_message" = "پیغامونه او د هغوی فایلونه یوازې له دې وسیلې لرې کېږي؛ بل کس خپل ساتي.";
+"air_dossier_page_title" = "د اړیکې پروفایل";
 
 "air_group_settings" = "د ګروپ ترتیبات";
 

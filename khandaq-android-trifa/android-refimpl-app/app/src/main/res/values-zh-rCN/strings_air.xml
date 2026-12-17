@@ -193,6 +193,8 @@
     <string name="air_dossier_rename">重命名</string>
     <string name="air_dossier_rename_title">昵称</string>
     <string name="air_dossier_files_title">文件</string>
+    <string name="air_dossier_page_title">联系人资料</string>
+    <string name="air_chat_call">语音通话</string>
     <string name="air_dossier_files">附件</string>
     <string name="air_dossier_block">屏蔽</string>
     <string name="air_dossier_block_title_format">屏蔽 %1$s？</string>

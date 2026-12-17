@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "De geschiedenis van deze chat wissen?";
 
 "air_dossier_clear_history_message" = "De berichten en hun bestanden worden alleen van dit apparaat verwijderd; de ander houdt ze.";
+"air_dossier_page_title" = "Contactprofiel";
 
 "air_group_settings" = "Groepsinstellingen";
 

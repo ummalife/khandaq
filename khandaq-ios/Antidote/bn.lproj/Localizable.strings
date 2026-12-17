@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "এই চ্যাটের ইতিহাস মুছবেন?";
 
 "air_dossier_clear_history_message" = "মেসেজ ও সেগুলোর ফাইল শুধু এই ডিভাইস থেকে মুছে যাবে; অপরজনের কাছে তাঁর কপি থেকে যাবে।";
+"air_dossier_page_title" = "কন্টাক্টের প্রোফাইল";
 
 "air_group_settings" = "গ্রুপের সেটিংস";
 

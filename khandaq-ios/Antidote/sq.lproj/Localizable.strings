@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Të pastrohet historiku i kësaj bisede?";
 
 "air_dossier_clear_history_message" = "Mesazhet dhe skedarët e tyre hiqen vetëm nga kjo pajisje; personi tjetër i mban të vetat.";
+"air_dossier_page_title" = "Profili i kontaktit";
 
 "air_group_settings" = "Cilësimet e grupit";
 

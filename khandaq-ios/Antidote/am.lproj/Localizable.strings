@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "የዚህ ውይይት ታሪክ ይጽዳ?";
 
 "air_dossier_clear_history_message" = "መልእክቶቹ እና ፋይሎቻቸው የሚወገዱት ከዚህ መሣሪያ ብቻ ነው፤ ሌላው ሰው የራሱን ይዞ ይቆያል።";
+"air_dossier_page_title" = "የእውቂያ መገለጫ";
 
 "air_group_settings" = "የቡድን ቅንብሮች";
 

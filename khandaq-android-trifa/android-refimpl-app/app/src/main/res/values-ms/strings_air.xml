@@ -186,6 +186,8 @@
     <string name="air_dossier_rename">Namakan semula</string>
     <string name="air_dossier_rename_title">Nama panggilan</string>
     <string name="air_dossier_files_title">Fail</string>
+    <string name="air_dossier_page_title">Profil kenalan</string>
+    <string name="air_chat_call">Panggil</string>
     <string name="air_dossier_files">Lampiran</string>
     <string name="air_dossier_block">Sekat</string>
     <string name="air_dossier_block_title_format">Sekat %1$s?</string>

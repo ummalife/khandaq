@@ -599,6 +599,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "جهة الاتصال غير متصلة: تم حفظ الدعوة وسيتم إرسالها عند عودتها.",
   "Contact is unreachable": "تعذر الوصول إلى جهة الاتصال",
   "Contact not found. Re-open the chat and try again.": "لم يتم العثور على جهة الاتصال. أعد فتح المحادثة وحاول مرة أخرى.",
+  "Contact profile": "الملف الشخصي",
   "Contact requests and invitations to groups": "طلبات التواصل والدعوات إلى المجموعات",
   "Contact {1}": "جهة الاتصال {1}",
   "Contacts": "الجهات",

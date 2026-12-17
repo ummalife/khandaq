@@ -430,6 +430,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "እውቂያው ከመስመር ውጭ ነው፦ ግብዣው በወረፋ ላይ ነው፣ እውቂያው እንደገና ሲገናኙ ይላካል።",
   "Contact is unreachable": "እውቂያው ሊደረስበት አይችልም",
   "Contact not found. Re-open the chat and try again.": "እውቂያው አልተገኘም። ውይይቱን እንደገና ይክፈቱ እና እንደገና ይሞክሩ።",
+  "Contact profile": "የእውቂያ መገለጫ",
   "Contact requests and invitations to groups": "የእውቂያ ጥያቄዎች እና የቡድን ግብዣዎች",
   "Contact {1}": "እውቂያ {1}",
   "Contacts": "እውቂያዎች",

@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">ئىسمىنى ئۆزگەرتىش</string>
     <string name="air_dossier_rename_title">لەقەم</string>
     <string name="air_dossier_files_title">ھۆججەتلەر</string>
+    <string name="air_dossier_page_title">ئالاقىداشنىڭ ئارخىپى</string>
+    <string name="air_chat_call">چاقىرىش</string>
     <string name="air_dossier_files">قوشۇمچە ھۆججەتلەر</string>
     <string name="air_dossier_block">چەكلەش</string>
     <string name="air_dossier_block_title_format">%1$s نى چەكلەمسىز؟</string>

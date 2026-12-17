@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Bu sohbetin geçmişi temizlensin mi?";
 
 "air_dossier_clear_history_message" = "Mesajlar ve dosyaları yalnızca bu cihazdan kaldırılır; karşı taraftakiler kalır.";
+"air_dossier_page_title" = "Kişi profili";
 
 "air_group_settings" = "Grup ayarları";
 

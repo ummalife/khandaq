@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Nomini oʻzgartirish</string>
     <string name="air_dossier_rename_title">Taxallus</string>
     <string name="air_dossier_files_title">Fayllar</string>
+    <string name="air_dossier_page_title">Kontakt profili</string>
+    <string name="air_chat_call">Qoʻngʻiroq qilish</string>
     <string name="air_dossier_files">Biriktirmalar</string>
     <string name="air_dossier_block">Bloklash</string>
     <string name="air_dossier_block_title_format">%1$s bloklansinmi?</string>

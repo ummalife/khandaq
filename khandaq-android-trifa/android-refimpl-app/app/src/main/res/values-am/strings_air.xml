@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">እንደገና ሰይም</string>
     <string name="air_dossier_rename_title">ቅጽል ስም</string>
     <string name="air_dossier_files_title">ፋይሎች</string>
+    <string name="air_dossier_page_title">የእውቂያ መገለጫ</string>
+    <string name="air_chat_call">ደውል</string>
     <string name="air_dossier_files">አባሪዎች</string>
     <string name="air_dossier_block">አግድ</string>
     <string name="air_dossier_block_title_format">%1$s ይታገዱ?</string>

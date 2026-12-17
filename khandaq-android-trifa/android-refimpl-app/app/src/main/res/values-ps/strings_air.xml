@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">نوم بدلول</string>
     <string name="air_dossier_rename_title">لقب</string>
     <string name="air_dossier_files_title">فایلونه</string>
+    <string name="air_dossier_page_title">د اړیکې پروفایل</string>
+    <string name="air_chat_call">زنګ</string>
     <string name="air_dossier_files">ضمیمې</string>
     <string name="air_dossier_block">بندیز لګول</string>
     <string name="air_dossier_block_title_format">پر %1$s بندیز ولګېږي؟</string>

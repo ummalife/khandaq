@@ -204,6 +204,8 @@
     <string name="air_dossier_rename">Rename</string>
     <string name="air_dossier_rename_title">Nickname</string>
     <string name="air_dossier_files_title">Files</string>
+    <string name="air_dossier_page_title">Contact profile</string>
+    <string name="air_chat_call">Call</string>
     <string name="air_dossier_files">Attachments</string>
     <string name="air_dossier_block">Block</string>
     <string name="air_dossier_block_title_format">Block %1$s?</string>

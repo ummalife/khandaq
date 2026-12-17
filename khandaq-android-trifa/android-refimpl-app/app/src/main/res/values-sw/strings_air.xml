@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Badilisha jina</string>
     <string name="air_dossier_rename_title">Jina la utani</string>
     <string name="air_dossier_files_title">Faili</string>
+    <string name="air_dossier_page_title">Wasifu wa mwasiliani</string>
+    <string name="air_chat_call">Piga simu</string>
     <string name="air_dossier_files">Viambatisho</string>
     <string name="air_dossier_block">Zuia</string>
     <string name="air_dossier_block_title_format">Ungependa kumzuia %1$s?</string>

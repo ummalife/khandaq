@@ -186,6 +186,8 @@
     <string name="air_dossier_rename">名前を変更</string>
     <string name="air_dossier_rename_title">ニックネーム</string>
     <string name="air_dossier_files_title">ファイル</string>
+    <string name="air_dossier_page_title">連絡先のプロファイル</string>
+    <string name="air_chat_call">通話</string>
     <string name="air_dossier_files">添付ファイル</string>
     <string name="air_dossier_block">ブロック</string>
     <string name="air_dossier_block_title_format">%1$sをブロックしますか？</string>

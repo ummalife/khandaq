@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Očistiti historiju ovog razgovora?";
 
 "air_dossier_clear_history_message" = "Poruke i njihove datoteke uklanjaju se samo s ovog uređaja; druga osoba zadržava svoje.";
+"air_dossier_page_title" = "Profil kontakta";
 
 "air_group_settings" = "Postavke grupe";
 

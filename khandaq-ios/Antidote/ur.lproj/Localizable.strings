@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "اس چیٹ کی ہسٹری صاف کریں؟";
 
 "air_dossier_clear_history_message" = "پیغامات اور ان کی فائلیں صرف اس ڈیوائس سے ہٹائی جاتی ہیں؛ دوسرے شخص کے پاس ان کی کاپی رہتی ہے۔";
+"air_dossier_page_title" = "رابطے کا پروفائل";
 
 "air_group_settings" = "گروپ کی ترتیبات";
 

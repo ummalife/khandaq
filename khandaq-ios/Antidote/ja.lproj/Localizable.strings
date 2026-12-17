@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "このチャットの履歴を消去しますか？";
 
 "air_dossier_clear_history_message" = "メッセージとそのファイルはこの端末からのみ削除されます。相手の手元には残ります。";
+"air_dossier_page_title" = "連絡先のプロファイル";
 
 "air_group_settings" = "グループの設定";
 

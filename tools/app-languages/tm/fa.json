@@ -426,6 +426,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "مخاطب آفلاین است: دعوت در صف قرار گرفت و وقتی دوباره وصل شود ارسال می‌شود.",
   "Contact is unreachable": "مخاطب در دسترس نیست",
   "Contact not found. Re-open the chat and try again.": "مخاطب پیدا نشد. گفت‌وگو را دوباره باز کنید و دوباره تلاش کنید.",
+  "Contact profile": "پروفایل مخاطب",
   "Contact requests and invitations to groups": "درخواست‌های مخاطب و دعوت به گروه‌ها",
   "Contact {1}": "مخاطب {1}",
   "Contacts": "مخاطبان",

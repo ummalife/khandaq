@@ -243,6 +243,8 @@
     <string name="air_dossier_rename">إعادة تسمية</string>
     <string name="air_dossier_rename_title">اللقب</string>
     <string name="air_dossier_files_title">الملفات</string>
+    <string name="air_dossier_page_title">الملف الشخصي</string>
+    <string name="air_chat_call">اتصال</string>
     <string name="air_dossier_files">المرفقات</string>
     <string name="air_dossier_block">حظر</string>
     <string name="air_dossier_block_title_format">حظر %1$s؟</string>

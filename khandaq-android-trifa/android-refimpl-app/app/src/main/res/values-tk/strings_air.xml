@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Adyny üýtget</string>
     <string name="air_dossier_rename_title">Lakam</string>
     <string name="air_dossier_files_title">Faýllar</string>
+    <string name="air_dossier_page_title">Kontaktyň profili</string>
+    <string name="air_chat_call">Jaň et</string>
     <string name="air_dossier_files">Goşundylar</string>
     <string name="air_dossier_block">Petikle</string>
     <string name="air_dossier_block_title_format">%1$s petiklensinmi?</string>

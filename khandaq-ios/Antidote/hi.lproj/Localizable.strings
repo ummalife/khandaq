@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "इस चैट की हिस्ट्री साफ़ करें?";
 
 "air_dossier_clear_history_message" = "मैसेज और उनकी फ़ाइलें सिर्फ़ इस डिवाइस से हटेंगी; सामने वाले के पास उनकी कॉपी रहेगी।";
+"air_dossier_page_title" = "संपर्क की प्रोफ़ाइल";
 
 "air_group_settings" = "ग्रुप सेटिंग्स";
 

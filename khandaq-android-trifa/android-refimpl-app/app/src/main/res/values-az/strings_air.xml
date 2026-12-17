@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Adını dəyiş</string>
     <string name="air_dossier_rename_title">Ləqəb</string>
     <string name="air_dossier_files_title">Fayllar</string>
+    <string name="air_dossier_page_title">Kontakt profili</string>
+    <string name="air_chat_call">Zəng et</string>
     <string name="air_dossier_files">Qoşmalar</string>
     <string name="air_dossier_block">Blokla</string>
     <string name="air_dossier_block_title_format">%1$s bloklansın?</string>

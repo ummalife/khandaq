@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "تاریخچهٔ این گفت‌وگو پاک شود؟";
 
 "air_dossier_clear_history_message" = "پیام‌ها و فایل‌هایشان فقط از این دستگاه حذف می‌شوند؛ طرف مقابل نسخهٔ خودش را نگه می‌دارد.";
+"air_dossier_page_title" = "پروفایل مخاطب";
 
 "air_group_settings" = "تنظیمات گروه";
 

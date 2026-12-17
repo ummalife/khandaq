@@ -206,6 +206,8 @@
     <string name="air_dossier_rename">Preimenuj</string>
     <string name="air_dossier_rename_title">Nadimak</string>
     <string name="air_dossier_files_title">Datoteke</string>
+    <string name="air_dossier_page_title">Profil kontakta</string>
+    <string name="air_chat_call">Pozovi</string>
     <string name="air_dossier_files">Prilozi</string>
     <string name="air_dossier_block">Blokiraj</string>
     <string name="air_dossier_block_title_format">Blokirati kontakt %1$s?</string>

@@ -486,6 +486,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "El contacto no está en línea: la invitación está en cola y se enviará cuando se vuelva a conectar.",
   "Contact is unreachable": "El contacto no está accesible",
   "Contact not found. Re-open the chat and try again.": "No se ha encontrado el contacto. Vuelve a abrir el chat e inténtalo de nuevo.",
+  "Contact profile": "Perfil del contacto",
   "Contact requests and invitations to groups": "Solicitudes de contacto e invitaciones a grupos",
   "Contact {1}": "Contacto {1}",
   "Contacts": "Contactos",

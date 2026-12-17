@@ -1040,6 +1040,7 @@
 "air_dossier_clear_history" = "Clear history";
 "air_dossier_clear_history_title" = "Clear the history of this chat?";
 "air_dossier_clear_history_message" = "The messages and their files are removed from this device only; the other person keeps theirs.";
+"air_dossier_page_title" = "Contact profile";
 "air_group_settings" = "Group settings";
 "air_group_settings_detail" = "Your name in the group, the topic, who joins and who writes";
 "air_group_settings_detail_group_name" = "Your name in the group, the group's name, who joins and who writes";

@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Umbenennen</string>
     <string name="air_dossier_rename_title">Spitzname</string>
     <string name="air_dossier_files_title">Dateien</string>
+    <string name="air_dossier_page_title">Kontaktprofil</string>
+    <string name="air_chat_call">Anrufen</string>
     <string name="air_dossier_files">Anhänge</string>
     <string name="air_dossier_block">Blockieren</string>
     <string name="air_dossier_block_title_format">%1$s blockieren?</string>

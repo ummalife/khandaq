@@ -427,6 +427,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "Kişi çevrimdışı: davet sıraya alındı, kişi yeniden bağlandığında gönderilecek.",
   "Contact is unreachable": "Kişiye ulaşılamıyor",
   "Contact not found. Re-open the chat and try again.": "Kişi bulunamadı. Sohbeti yeniden açıp tekrar deneyin.",
+  "Contact profile": "Kişi profili",
   "Contact requests and invitations to groups": "Kişi istekleri ve grup davetleri",
   "Contact {1}": "Kişi {1}",
   "Contacts": "Kişiler",

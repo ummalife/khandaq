@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Navê biguherînin</string>
     <string name="air_dossier_rename_title">Nasnav</string>
     <string name="air_dossier_files_title">Pel</string>
+    <string name="air_dossier_page_title">Profîla têkiliyê</string>
+    <string name="air_chat_call">Bang bikin</string>
     <string name="air_dossier_files">Pêvek</string>
     <string name="air_dossier_block">Asteng bikin</string>
     <string name="air_dossier_block_title_format">%1$s asteng bikin?</string>

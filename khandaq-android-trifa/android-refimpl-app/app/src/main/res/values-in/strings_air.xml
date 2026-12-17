@@ -186,6 +186,8 @@
     <string name="air_dossier_rename">Ganti nama</string>
     <string name="air_dossier_rename_title">Nama panggilan</string>
     <string name="air_dossier_files_title">File</string>
+    <string name="air_dossier_page_title">Profil kontak</string>
+    <string name="air_chat_call">Panggil</string>
     <string name="air_dossier_files">Lampiran</string>
     <string name="air_dossier_block">Blokir</string>
     <string name="air_dossier_block_title_format">Blokir %1$s?</string>

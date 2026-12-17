@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Атын өзгерту</string>
     <string name="air_dossier_rename_title">Лақап ат</string>
     <string name="air_dossier_files_title">Файлдар</string>
+    <string name="air_dossier_page_title">Контакт профилі</string>
+    <string name="air_chat_call">Қоңырау шалу</string>
     <string name="air_dossier_files">Тіркемелер</string>
     <string name="air_dossier_block">Бұғаттау</string>
     <string name="air_dossier_block_title_format">%1$s бұғатталсын ба?</string>

@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Sake suna</string>
     <string name="air_dossier_rename_title">Laƙabi</string>
     <string name="air_dossier_files_title">Fayiloli</string>
+    <string name="air_dossier_page_title">Bayanan martabar abokin hulɗa</string>
+    <string name="air_chat_call">Kira</string>
     <string name="air_dossier_files">Abubuwan da aka haɗa</string>
     <string name="air_dossier_block">Toshe</string>
     <string name="air_dossier_block_title_format">A toshe %1$s?</string>

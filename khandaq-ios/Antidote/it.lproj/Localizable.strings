@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Cancellare la cronologia di questa chat?";
 
 "air_dossier_clear_history_message" = "I messaggi e i relativi file vengono rimossi solo da questo dispositivo; l’altra persona conserva i propri.";
+"air_dossier_page_title" = "Profilo del contatto";
 
 "air_group_settings" = "Impostazioni del gruppo";
 

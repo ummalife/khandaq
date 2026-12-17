@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">Riemërto</string>
     <string name="air_dossier_rename_title">Pseudonimi</string>
     <string name="air_dossier_files_title">Skedarët</string>
+    <string name="air_dossier_page_title">Profili i kontaktit</string>
+    <string name="air_chat_call">Thirr</string>
     <string name="air_dossier_files">Bashkëngjitjet</string>
     <string name="air_dossier_block">Blloko</string>
     <string name="air_dossier_block_title_format">Të bllokohet %1$s?</string>

@@ -1818,6 +1818,7 @@
 "air_dossier_clear_history_title" = "Bu chat tarixi tozalansinmi?";
 
 "air_dossier_clear_history_message" = "Xabarlar va ularning fayllari faqat shu qurilmadan oʻchiriladi; suhbatdoshingizda ular saqlanib qoladi.";
+"air_dossier_page_title" = "Kontakt profili";
 
 "air_group_settings" = "Guruh sozlamalari";
 

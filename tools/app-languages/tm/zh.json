@@ -578,6 +578,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "联系人当前离线：邀请已排队，等对方重新上线后发送。",
   "Contact is unreachable": "无法接通该联系人",
   "Contact not found. Re-open the chat and try again.": "找不到该联系人。请重新打开聊天后再试。",
+  "Contact profile": "联系人资料",
   "Contact requests and invitations to groups": "联系人请求和群组邀请",
   "Contact {1}": "联系人 {1}",
   "Contacts": "联系人",

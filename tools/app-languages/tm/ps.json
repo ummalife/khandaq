@@ -436,6 +436,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "اړیکه آفلاین ده: بلنه په کتار کې ده، کله چې بیا ونښلي، ولېږل به شي.",
   "Contact is unreachable": "اړیکه د لاسرسي وړ نه ده",
   "Contact not found. Re-open the chat and try again.": "اړیکه ونه موندل شوه. چټ بیا پرانیزئ او بیا هڅه وکړئ.",
+  "Contact profile": "د اړیکې پروفایل",
   "Contact requests and invitations to groups": "د اړیکو غوښتنې او ګروپونو ته بلنې",
   "Contact {1}": "اړیکه {1}",
   "Contacts": "اړیکې",

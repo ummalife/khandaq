@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">تغییر نام</string>
     <string name="air_dossier_rename_title">نام مستعار</string>
     <string name="air_dossier_files_title">فایل‌ها</string>
+    <string name="air_dossier_page_title">پروفایل مخاطب</string>
+    <string name="air_chat_call">تماس</string>
     <string name="air_dossier_files">پیوست‌ها</string>
     <string name="air_dossier_block">مسدود کردن</string>
     <string name="air_dossier_block_title_format">%1$s مسدود شود؟</string>

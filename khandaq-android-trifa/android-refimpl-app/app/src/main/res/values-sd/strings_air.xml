@@ -196,6 +196,8 @@
     <string name="air_dossier_rename">نالو بدلايو</string>
     <string name="air_dossier_rename_title">عرف</string>
     <string name="air_dossier_files_title">فائلون</string>
+    <string name="air_dossier_page_title">رابطي جو پروفائل</string>
+    <string name="air_chat_call">ڪال ڪريو</string>
     <string name="air_dossier_files">منسلڪ فائلون</string>
     <string name="air_dossier_block">بلاڪ ڪريو</string>
     <string name="air_dossier_block_title_format">%1$s کي بلاڪ ڪريو؟</string>

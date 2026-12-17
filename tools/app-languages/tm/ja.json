@@ -432,6 +432,7 @@
   "Contact is offline: invitation queued, will be sent when they reconnect.": "相手はオフラインです。招待は待機中で、相手が再接続したときに送信されます。",
   "Contact is unreachable": "相手に接続できません",
   "Contact not found. Re-open the chat and try again.": "連絡先が見つかりません。チャットを開き直して、もう一度お試しください。",
+  "Contact profile": "連絡先のプロファイル",
   "Contact requests and invitations to groups": "連絡先リクエストとグループへの招待",
   "Contact {1}": "連絡先 {1}",
   "Contacts": "連絡先",

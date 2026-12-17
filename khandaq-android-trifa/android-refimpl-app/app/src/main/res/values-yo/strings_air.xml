@@ -186,6 +186,8 @@
     <string name="air_dossier_rename">Yí orúkọ padà</string>
     <string name="air_dossier_rename_title">Orúkọ ìnagijẹ</string>
     <string name="air_dossier_files_title">Àwọn fáìlì</string>
+    <string name="air_dossier_page_title">Profáìlì olùbásọ̀rọ̀</string>
+    <string name="air_chat_call">Pè</string>
     <string name="air_dossier_files">Àsomọ́</string>
     <string name="air_dossier_block">Dènà</string>
     <string name="air_dossier_block_title_format">Dènà %1$s?</string>

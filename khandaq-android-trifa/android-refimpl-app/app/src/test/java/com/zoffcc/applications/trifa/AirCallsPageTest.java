@@ -17,14 +17,16 @@ import java.util.TimeZone;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (redesign v2, C07; the owner's decision of 16.12.2026): the Calls tab (AirCallsPage), the kit's
  * {@code calls}: its lines (the days over their boxes, a call whose person the chat list does not show left out), the
- * box's corners, the large text, the glyphs, and what the page is and is not (a tab page; no call button, no "+", no
- * write).
+ * box's corners, the large text, the glyphs, and what the page is and is not (a tab page; no call button on a row, New
+ * call in its bar through the contact picker; no write).
  */
 public class AirCallsPageTest
 {
@@ -132,7 +134,7 @@ public class AirCallsPageTest
     }
 
     @Test
-    public void the_page_is_the_calls_tab_and_has_no_call_button_and_no_plus() throws IOException
+    public void the_page_is_the_calls_tab_and_has_no_call_button_on_a_row() throws IOException
     {
         assertTrue(AirTabs.create(AirTabs.Tab.CALLS) instanceof AirCallsPage);
         assertTrue(AirTabs.create(AirTabs.Tab.CALLS) instanceof AirTabPage);
@@ -150,19 +152,18 @@ public class AirCallsPageTest
         assertTrue(page.contains("android:text=\"@string/air_calls_empty\""));
         assertTrue(read(RES + "drawable/air_bg_calls_row.xml").contains("?attr/kqSurface"));
         assertTrue(read(RES + "layout/air_calls_day.xml").contains("android:accessibilityHeading=\"true\""));
-        for (final String layout : new String[]{page, row})
-        {
-            assertFalse(layout.contains("ImageButton"));
-            assertFalse(layout.contains("kq_ic_plus"));
-            assertFalse(layout.contains("Button "));
-        }
+        assertFalse(row.contains("ImageButton"));
+        assertFalse(row.contains("kq_ic_plus"));
+        assertFalse(row.contains("Button "));
+        // The bar's one button is New call (the next test).
+        assertEquals(page.indexOf("<ImageButton"), page.lastIndexOf("<ImageButton"));
         // One node for TalkBack per row: its parts are hidden, the row says "name, words, length, time".
         assertTrue(row.contains("android:importantForAccessibility=\"noHideDescendants\""));
         final String java = read(JAVA + "AirCallsPage.java");
         assertTrue(java.contains("itemView.setContentDescription(AirCallHistory.spoken(chat.title, meta, metaLength,"
                                  + " clock));"));
         assertTrue(java.contains("AirUi.markAsButton(view);"));
-        // A tap opens the conversation, nothing else: no call is started from the page.
+        // A tap on a row opens the conversation, nothing else: no call is started from a row.
         assertTrue(java.contains("FriendListHolder.show_messagelist_acticvity_for_friend(v.getContext(), key);"));
         assertFalse(java.contains("CallingActivity"));
         assertFalse(java.contains("HelperCall.call"));
@@ -180,6 +181,66 @@ public class AirCallsPageTest
         // Nothing runs while hidden; Reselect goes to the top.
         assertTrue(java.contains("public void onTabHidden()\n    {\n        // A read still under way is dropped"));
         assertTrue(java.contains("list.smoothScrollToPosition(0);"));
+    }
+
+    /**
+     * The kit's "+" of the Calls bar: New call, the existing contact picker with the people offline too, then the
+     * conversation with the one chosen places the call as its own button does, once, never to Saved Messages, never
+     * again on a rebuild or a restore; nothing is called before a person is chosen.
+     */
+    @Test
+    public void new_call_picks_a_person_then_calls_from_their_conversation() throws IOException
+    {
+        final String page = read(RES + "layout/air_calls_page.xml");
+        assertTrue(page.contains("android:id=\"@+id/air_calls_new\"\n"
+                                 + "            style=\"@style/Widget.KQ.Air.IconButton\"\n"
+                                 + "            android:contentDescription=\"@string/air_call_new\"\n"
+                                 + "            android:src=\"@drawable/kq_ic_plus\" />"));
+        // At the end of the bar, after the title, in every direction.
+        assertTrue(page.indexOf("air_calls_new") > page.indexOf("air_calls_title"));
+        assertTrue(page.contains("android:layout_width=\"0dp\"\n            android:layout_height=\"wrap_content\"\n"
+                                 + "            android:layout_weight=\"1\""));
+
+        final String java = read(JAVA + "AirCallsPage.java");
+        assertTrue(java.contains("TooltipCompat.setTooltipText(newCall, newCall.getContentDescription());"));
+        assertTrue(java.contains("final Intent intent = new Intent(requireContext(), FriendSelectSingleActivity.class);\n"
+                                 + "        intent.putExtra(\"offline\", 1);\n        pickPerson.launch(intent);"));
+        assertTrue(java.contains("MessageListActivity.call_friend_from_chat(context, key);"));
+
+        final String key = "0123456789ABCDEF0123456789ABCDEF0123456789abcdef0123456789abcdef";
+        assertEquals(key, AirCallsPage.pickedPersonKey("0:" + key));
+        assertNull(AirCallsPage.pickedPersonKey("1:" + key));
+        assertNull(AirCallsPage.pickedPersonKey("0:" + key.substring(2)));
+        assertNull(AirCallsPage.pickedPersonKey("0:" + key.substring(1) + "g"));
+        assertNull(AirCallsPage.pickedPersonKey(key));
+        assertNull(AirCallsPage.pickedPersonKey(null));
+
+        final String chat = read(JAVA + "MessageListActivity.java");
+        assertTrue(chat.contains("intent.putExtra(EXTRA_START_CALL, true);"));
+        assertTrue(chat.contains("startCallWhenShown = (savedInstanceState == null) && intent.getBooleanExtra(EXTRA_START_CALL, false);\n"
+                                 + "        intent.removeExtra(EXTRA_START_CALL);"));
+        final int asked = chat.indexOf("private void startCallIfAsked()");
+        assertTrue(asked > 0);
+        final String start = chat.substring(asked, chat.indexOf("\n    }\n", asked));
+        assertTrue(start.contains("startCallWhenShown = false;"));
+        assertTrue(start.contains("FavoritesChatHelper.isFavoritesChat(friend_pubkey)"));
+        assertTrue(start.contains("start_audio_call_to_friend(null);"));
+        assertTrue(chat.contains("schedule_delayed_message_refresh();\n        startCallIfAsked();"));
+
+        // The words in every language of the calls.
+        final java.io.File[] folders = new java.io.File(RES).listFiles();
+        assertNotNull(folders);
+        int languages = 0;
+        for (final java.io.File folder : folders)
+        {
+            final java.io.File strings = new java.io.File(folder, "strings_air_calls.xml");
+            if (strings.isFile())
+            {
+                languages++;
+                assertTrue(folder.getName(), read(strings.getPath()).contains("<string name=\"air_call_new\">"));
+            }
+        }
+        assertEquals(37, languages);
     }
 
     @Test

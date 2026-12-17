@@ -1,6 +1,8 @@
 package com.zoffcc.applications.trifa;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Outline;
 import android.os.Bundle;
@@ -30,8 +32,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.os.BundleCompat;
 import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
@@ -43,8 +49,10 @@ import androidx.recyclerview.widget.RecyclerView;
  * The call entries the conversations keep (AirCallHistory), newest first, under their day, each day a box of rows on
  * the page's ground; a row is the person (the chat list's name, photo and online dot), the glyph and the words of the
  * call with its length apart, and the time it ended. A tap opens the conversation with the person; there is no call
- * button on a row and no "+" (a call from the history would be one tap from an unwanted call; the conversation has
- * the call buttons).
+ * button on a row (a call from the history would be one tap from an unwanted call; the conversation has the call
+ * buttons). The "+" of the bar is the kit's New call: the existing contact picker (FriendSelectSingleActivity, the
+ * people offline too), then the conversation with the one chosen places the call as its own button does
+ * (MessageListActivity.call_friend_from_chat); nothing is called before a person is chosen.
  *
  * <p>Nothing is stored or written: the entries are read on a thread of the page's own when the tab comes on screen
  * (the host back in the foreground too, so a call that just ended is there), at most {@link AirCallHistory#MAX_ROWS};
@@ -79,6 +87,9 @@ public final class AirCallsPage extends Fragment implements AirTabPage
     /** The list's scroll from before a rebuild, put back once the entries are there. */
     @Nullable
     private Parcelable listState = null;
+    /** New call: the contact picker, whose answer opens the conversation with the one chosen to call them. */
+    private final ActivityResultLauncher<Intent> pickPerson =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onPersonPicked);
 
     public AirCallsPage()
     {
@@ -118,6 +129,47 @@ public final class AirCallsPage extends Fragment implements AirTabPage
         rows = new Rows();
         list.setLayoutManager(layout);
         list.setAdapter(rows);
+        final View newCall = view.findViewById(R.id.air_calls_new);
+        TooltipCompat.setTooltipText(newCall, newCall.getContentDescription());
+        newCall.setOnClickListener(v -> pickPersonToCall());
+    }
+
+    /** New call: the existing contact picker, the people offline too (a call to them offers to wait). */
+    private void pickPersonToCall()
+    {
+        final Intent intent = new Intent(requireContext(), FriendSelectSingleActivity.class);
+        intent.putExtra("offline", 1);
+        pickPerson.launch(intent);
+    }
+
+    private void onPersonPicked(final ActivityResult result)
+    {
+        final Intent data = result.getData();
+        if ((result.getResultCode() != Activity.RESULT_OK) || (data == null) || (data.getData() == null))
+        {
+            return;
+        }
+        final String key = pickedPersonKey(data.getData().toString());
+        final Context context = getContext();
+        if ((key != null) && (context != null))
+        {
+            MessageListActivity.call_friend_from_chat(context, key);
+        }
+    }
+
+    /**
+     * The person the picker gives, "0:" and their key; null for anything else (a group, which it is not asked to
+     * list, or a key of another length).
+     */
+    @Nullable
+    static String pickedPersonKey(@Nullable final String picked)
+    {
+        if ((picked == null) || !picked.startsWith("0:"))
+        {
+            return null;
+        }
+        final String key = picked.substring(2);
+        return key.matches("[0-9A-Fa-f]{" + (ToxVars.TOX_PUBLIC_KEY_SIZE * 2) + "}") ? key : null;
     }
 
     @Override

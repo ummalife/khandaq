@@ -217,6 +217,13 @@ public class MessageListActivity extends KqActivity
     AirChatPanel airPanel = null;
     /** KHANDAQ (redesign, E10): the chat opens with its dossier unfolded (Information in a row's menu). */
     static final String EXTRA_OPEN_DOSSIER = "open_dossier";
+    /**
+     * KHANDAQ (redesign v2, C07): the chat opens to call the person, as its own call button does (New call of the
+     * Calls tab: AirCallsPage). Once, on the first showing: never again on a rebuild or a restore.
+     */
+    static final String EXTRA_START_CALL = "air_start_call";
+    /** The call EXTRA_START_CALL asked for, still to start when the chat shows. */
+    private boolean startCallWhenShown = false;
     static ActionMode amode = null;
     static MenuItem amode_save_menu_item = null;
     static MenuItem amode_info_menu_item = null;
@@ -311,6 +318,9 @@ public class MessageListActivity extends KqActivity
         {
             airPanel.openDossierWhenShown();
         }
+        // A restore gives the same intent back: the call it asked for is not placed twice.
+        startCallWhenShown = (savedInstanceState == null) && intent.getBooleanExtra(EXTRA_START_CALL, false);
+        intent.removeExtra(EXTRA_START_CALL);
 
         rootView = (ViewGroup) findViewById(R.id.emoji_bar);
         ml_new_message = (com.vanniktech.emoji.EmojiEditText) findViewById(R.id.ml_new_message);
@@ -1322,6 +1332,31 @@ public class MessageListActivity extends KqActivity
         }
         wakeup_tox_thread();
         schedule_delayed_message_refresh();
+        startCallIfAsked();
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): the call EXTRA_START_CALL asked for, once the chat shows with its person: the way of
+     * its own call button (start_audio_call_to_friend: the permissions, the question for someone offline). Never to
+     * Saved Messages.
+     */
+    private void startCallIfAsked()
+    {
+        if (!startCallWhenShown)
+        {
+            return;
+        }
+        startCallWhenShown = false;
+        if ((friendnum < 0) || FavoritesChatHelper.isFavoritesChat(friend_pubkey) || (mla_handler == null))
+        {
+            return;
+        }
+        mla_handler.post(() -> {
+            if (!isFinishing() && !isDestroyed())
+            {
+                start_audio_call_to_friend(null);
+            }
+        });
     }
 
     /**
@@ -5060,6 +5095,20 @@ public class MessageListActivity extends KqActivity
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C07): opens the chat with the person to call them (New call of the Calls tab), as its call
+     * button does once it shows (EXTRA_START_CALL).
+     */
+    static void call_friend_from_chat(final Context c, final String friend_pubkey)
+    {
+        final Intent intent = new Intent(c, MessageListActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        intent.putExtra("friendnum", tox_friend_by_public_key__wrapper(friend_pubkey));
+        intent.putExtra("friend_pubkey", friend_pubkey);
+        intent.putExtra(EXTRA_START_CALL, true);
+        c.startActivity(intent);
+    }
+
     static void show_messagelist_for_friend(Context c, String friend_pubkey, String fill_out_text)
     {
         Intent intent = new Intent(c, MessageListActivity.class);
@@ -5085,6 +5134,9 @@ public class MessageListActivity extends KqActivity
             {
                 airPanel.openDossierWhenShown();
             }
+            // The same person: onResume follows and places the call.
+            startCallWhenShown = intent.getBooleanExtra(EXTRA_START_CALL, false);
+            intent.removeExtra(EXTRA_START_CALL);
             return;
         }
         try

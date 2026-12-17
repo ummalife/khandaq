@@ -29,6 +29,7 @@
     <string name="air_call_line_none">当前没有连接</string>
     <string name="air_call_outgoing">呼出通话</string>
     <string name="air_calls_empty">暂无通话</string>
+    <string name="air_call_new">新通话</string>
     <string name="air_group_video_stop">停止</string>
     <string name="air_group_video_stop_name">停止群组视频</string>
     <string name="air_group_video_next">下一个视频</string>

@@ -648,4 +648,38 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertEqual(acted, ["air.newGroup"])
         XCTAssertNil(host.presentedViewController)
     }
+
+    /// KHANDAQ (redesign v2, C02): a request is the kit's card: the glyph of a person in the action colour before the
+    /// tag, the time in the second ink, then Decline and Accept side by side and as wide, Accept on the action's fill.
+    func testARequestIsTheKitsCard() throws {
+        let request = AirRequest(id: "r1", publicKey: String(repeating: "A1", count: 32), message: "Salam, it is Amina",
+                                 timeText: "8:55", date: 100, kind: .contact)
+        let cell = AirRequestCell(style: .default, reuseIdentifier: AirRequestCell.reuseIdentifier)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        window.addSubview(cell)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        cell.configure(with: request)
+        let size = cell.contentView.systemLayoutSizeFitting(CGSize(width: 390, height: 0),
+                                                            withHorizontalFittingPriority: .required,
+                                                            verticalFittingPriority: .fittingSizeLevel)
+        cell.frame = CGRect(x: 0, y: 0, width: 390, height: ceil(size.height))
+        cell.layoutIfNeeded()
+        let glyph = try XCTUnwrap(allViews(in: cell).compactMap { $0 as? UIImageView }
+            .first { $0.tintColor == KQColor.accent && $0.image != nil })
+        XCTAssertEqual(glyph.bounds.width, KQSize.icon, accuracy: 0.5)
+        let time = try XCTUnwrap(labels(in: cell).first { $0.text == "8:55" })
+        XCTAssertEqual(time.textColor, KQColor.ink2)
+        let accept = try XCTUnwrap(allViews(in: cell).first { $0.accessibilityIdentifier == "air.request.accept" })
+        let decline = try XCTUnwrap(allViews(in: cell).first { $0.accessibilityIdentifier == "air.request.decline" })
+        let acceptFrame = accept.convert(accept.bounds, to: cell)
+        let declineFrame = decline.convert(decline.bounds, to: cell)
+        XCTAssertLessThan(declineFrame.maxX, acceptFrame.minX, "Decline first")
+        XCTAssertEqual(acceptFrame.width, declineFrame.width, accuracy: 0.5)
+        XCTAssertEqual(resolved(accept.backgroundColor, light), resolved(KQColor.accent, light))
+        XCTAssertNotEqual(resolved(decline.backgroundColor, light), resolved(KQColor.accent, light))
+        let glyphFrame = glyph.convert(glyph.bounds, to: cell)
+        let tag = try XCTUnwrap(labels(in: cell).first { $0.text == String(localized: "air_request_tag") })
+        XCTAssertEqual(tag.convert(tag.bounds, to: cell).minX - glyphFrame.maxX, KQSpace.x10, accuracy: 0.5)
+    }
 }

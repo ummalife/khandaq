@@ -69,10 +69,12 @@ class AirRequestTests: XCTestCase {
 
         let usual = layOutCard(invite, category: .large)
         XCTAssertEqual(usual.join.minY, usual.decline.minY, accuracy: 0.5, "the answers left their line at the usual size")
-        XCTAssertLessThan(usual.join.maxX, usual.decline.minX)
+        // KHANDAQ (redesign v2, C02; Android d973a2321): Decline, then Join (Accept), as wide.
+        XCTAssertLessThan(usual.decline.maxX, usual.join.minX, "Decline does not stand before Join")
+        XCTAssertEqual(usual.join.width, usual.decline.width, accuracy: 0.5, "the answers differ in width")
 
         let large = layOutCard(invite, category: .accessibilityExtraLarge)
-        XCTAssertGreaterThanOrEqual(large.decline.minY, large.join.maxY, "the answers still share a line at AX3")
+        XCTAssertGreaterThanOrEqual(large.join.minY, large.decline.maxY, "the answers still share a line at AX3")
         XCTAssertEqual(large.join.width, large.decline.width, accuracy: 0.5, "the stacked answers differ in width")
         XCTAssertFalse(large.tagCut, "the tag lost its tail beside the time")
     }

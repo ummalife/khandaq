@@ -125,8 +125,16 @@ public class ComposerLookTest
         assertFalse(panel.contains("inkPlate("));
         final String glyph = ChatPinsTest.bare(ChatPinsTest.body(panel, "static Drawable emojiGlyph("));
         assertTrue(glyph.contains("panelOpen?R.drawable.kq_ic_keyboard:R.drawable.kq_ic_smile"));
-        assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleComposer("))
-                               .contains("micSend.setBackgroundResource(MIC_SEND_PLATE);"));
+        final String style = ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleComposer("));
+        assertTrue(style.contains("micSend.setBackgroundResource(MIC_SEND_PLATE);"));
+        // The glyphs are the kit's 22 (icon-composer), centred in their 48.
+        assertEquals(22f, BubbleTokens.dimension("kq_size_icon_composer"), 0f);
+        assertTrue(style.contains("finalintinset=(res.getDimensionPixelSize(R.dimen.kq_size_target_android)"
+                                  + "-res.getDimensionPixelSize(R.dimen.kq_size_icon_composer))/2;"));
+        assertTrue(style.contains("for(finalViewbutton:newView[]{activity.findViewById(R.id.ml_button_01),emoji,"
+                                  + "micSend}){if(buttoninstanceofImageView){((ImageView)button).setScaleType("
+                                  + "ImageView.ScaleType.FIT_CENTER);button.setPaddingRelative(inset,inset,inset,"
+                                  + "inset);}}"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(panel, "static void styleVoiceBar("))
                                .contains("send.setBackgroundResource(MIC_SEND_PLATE);"));
 

@@ -319,7 +319,7 @@
                             android:importantForAccessibility="no"
                             android:maxLines="1"
                             android:textAlignment="viewStart"
-                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                            android:textAppearance="@style/TextAppearance.KQ.Tray.Title"
                             android:textColor="?attr/kqTransit" />
 
                         <TextView

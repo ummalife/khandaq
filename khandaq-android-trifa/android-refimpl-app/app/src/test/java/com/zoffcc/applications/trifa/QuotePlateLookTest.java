@@ -46,10 +46,10 @@ public class QuotePlateLookTest
 
         final Element name = PresenceInTitleTest.byId(bar, "chat_reply_header");
         assertEquals("?attr/kqAccent", name.getAttribute("android:textColor"));
-        assertEquals("@style/TextAppearance.KQ.Air.LabelStrong", name.getAttribute("android:textAppearance"));
+        assertEquals("@style/TextAppearance.KQ.Quote.Title", name.getAttribute("android:textAppearance"));
         final Element words = PresenceInTitleTest.byId(bar, "chat_reply_preview_text");
         assertEquals("?attr/kqInk2", words.getAttribute("android:textColor"));
-        assertEquals("@style/TextAppearance.KQ.Air.LabelRegular", words.getAttribute("android:textAppearance"));
+        assertEquals("@style/TextAppearance.KQ.Quote.Text", words.getAttribute("android:textAppearance"));
         assertEquals("2", words.getAttribute("android:maxLines"));
 
         final Element close = PresenceInTitleTest.byId(bar, "chat_reply_cancel");

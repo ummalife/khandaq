@@ -54,7 +54,7 @@ public class TrayLookTest
         assertEquals("@dimen/kq_size_icon_small", clock.getAttribute("android:layout_width"));
         final Element words = PresenceInTitleTest.byId(head, "air_tray_words");
         final Element count = PresenceInTitleTest.byId(words, "air_tray_title");
-        assertEquals("@style/TextAppearance.KQ.Air.LabelStrong", count.getAttribute("android:textAppearance"));
+        assertEquals("@style/TextAppearance.KQ.Tray.Title", count.getAttribute("android:textAppearance"));
         final Element reason = PresenceInTitleTest.byId(words, "air_tray_detail");
         assertEquals("@style/TextAppearance.KQ.Caption", reason.getAttribute("android:textAppearance"));
         for (final Element transit : new Element[]{count, reason})

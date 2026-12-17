@@ -594,7 +594,7 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **The bar over the field on Android since the redesign v2** (C03 reply and edit, 17.12.2026) is the kit's quote:
   on the surface, 12 in from its sides and 8 over it; the reply glyph, or the pencil of an edit, in `accent`;
   then the quote, a stripe of `accent` 3 wide as tall as its words, the head in `accent` and the words in `ink-2`
-  (the label size, 15, until the tokens carry the kit's 14); then the X, a round 48, 12 after the words. Its words
+  (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Its words
   ("In reply to", "Editing") and what it does stay.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
@@ -872,8 +872,8 @@ what differs from iOS, or is particular to Android, is listed here.
   `field-fill` with the emoji button inside at its end (the smile, the keyboard while the emoji panel is
   open) and the action colour round it while it has the focus, and the microphone or the send arrow in
   `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
-  too), 4 apart. Every button is its 48 dp target and presses round. The glyphs stay 24 until the
-  tokens have the kit's 22.
+  too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
+  (`icon-composer`, AirChatPanel.styleComposer).
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole

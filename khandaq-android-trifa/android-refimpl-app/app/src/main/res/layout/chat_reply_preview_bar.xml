@@ -65,7 +65,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textAppearance="@style/TextAppearance.KQ.Quote.Title"
                 android:textColor="?attr/kqAccent" />
 
             <TextView
@@ -75,7 +75,7 @@
                 android:ellipsize="end"
                 android:maxLines="2"
                 android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+                android:textAppearance="@style/TextAppearance.KQ.Quote.Text"
                 android:textColor="?attr/kqInk2" />
         </LinearLayout>
     </LinearLayout>

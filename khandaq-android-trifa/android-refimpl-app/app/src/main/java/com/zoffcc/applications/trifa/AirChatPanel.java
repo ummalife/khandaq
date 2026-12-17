@@ -2610,6 +2610,18 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             emoji.setContentDescription(activity.getString(R.string.emoji));
         }
+        // KHANDAQ (redesign v2, C04): the composer's glyphs are the kit's 22 (icon-composer), centred in their 48.
+        final Resources res = activity.getResources();
+        final int inset = (res.getDimensionPixelSize(R.dimen.kq_size_target_android)
+                           - res.getDimensionPixelSize(R.dimen.kq_size_icon_composer)) / 2;
+        for (final View button : new View[]{activity.findViewById(R.id.ml_button_01), emoji, micSend})
+        {
+            if (button instanceof ImageView)
+            {
+                ((ImageView) button).setScaleType(ImageView.ScaleType.FIT_CENTER);
+                button.setPaddingRelative(inset, inset, inset, inset);
+            }
+        }
     }
 
     /**

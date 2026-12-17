@@ -6106,9 +6106,11 @@ private extension ChatPrivateController {
             return
         }
         let hasPush = submanagerChats.canWake(friend)
+        // KHANDAQ (redesign v2, C07): the person's tile on the waiting screen, their photo or their initials in their tone.
         let waiting = AirCallWaitingController(name: personName(friend),
                                                shortName: AirTranscript.shortName(personName(friend)),
-                                               hasPush: hasPush)
+                                               hasPush: hasPush,
+                                               person: AirCallPerson(name: personName(friend), friend: friend))
         waiting.onCancel = { [weak self] in
             self?.stopCallWaiting(dismiss: true)
         }

@@ -534,6 +534,17 @@ class ChatGroupController: PortraitChatController {
             self.submanagerGroups.setGroupLiveVideoHighQuality(nextQuality, for: self.chat)
             self.ngcVideoOverlay.setHighQuality(nextQuality)
         }
+        // KHANDAQ (redesign v2, C07): the panel's Microphone is the group's live audio; its Stop stops your group
+        // video while it is on, and you stay in the group.
+        ngcVideoOverlay.onMicrophone = { [weak self] in
+            self?.toggleLiveAudio()
+        }
+        ngcVideoOverlay.onStopVideo = { [weak self] in
+            guard let self = self, self.submanagerGroups.isGroupLiveVideoActive() else {
+                return
+            }
+            self.toggleLiveVideo()
+        }
 
         // KHANDAQ (redesign stage 3, E13): the members, the files and the settings are in the group dossier,
         // opened from the header; search waits behind its button.
@@ -986,6 +997,7 @@ class ChatGroupController: PortraitChatController {
         // The 2 second video poll calls this: an item is touched only when its state changed.
         if let audio = groupAudioItem {
             let active = submanagerGroups.isGroupLiveAudioActive()
+            ngcVideoOverlay.setLiveAudio(active)
             let tint = active ? KQColor.live : KQColor.ink2
             if audio.tintColor != tint {
                 audio.tintColor = tint

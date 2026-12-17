@@ -261,15 +261,21 @@ final class KQTypeScaleTests: XCTestCase {
             for (key, phone) in (spec["phone"] as? [String: Any]) ?? [:] {
                 spec[key] = phone
             }
-            let parts = name.split(separator: "-").map(String.init)
-            let swift = parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
+            let swift = KQTypeScaleTests.swiftName(name)
             let use = try XCTUnwrap(KQTypeUse.allCases.first { "\($0)" == swift }, name)
-            XCTAssertEqual("\(use.role)", spec["role"] as? String, name)
+            // A role of more than one word is written as the generator writes every name (author-name, authorName).
+            XCTAssertEqual("\(use.role)", (spec["role"] as? String).map(KQTypeScaleTests.swiftName), name)
             XCTAssertEqual(use.weight, spec["weight"] as? Int, name)
             XCTAssertEqual(use.scalesWithMessage, (spec["scales"] as? String) == "message", name)
             named += 1
         }
         XCTAssertEqual(named, KQTypeUse.allCases.count)
+    }
+
+    /// A name of the tokens as DesignTokens.swift writes it: "quote-name" is quoteName.
+    private static func swiftName(_ name: String) -> String {
+        let parts = name.split(separator: "-").map(String.init)
+        return parts[0] + parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined()
     }
 
     func testAUseTakesTheSizeOfItsSetting() {
@@ -309,22 +315,23 @@ final class KQTypeScaleTests: XCTestCase {
         ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
         defer { ThemeAppearance.closeProfile() }
         ThemeAppearance.chooseText(AppearanceText(messageSize: 1.25, heavier: false, spacing: .normal), announce: false)
-        // The sizes of the roles from the tokens (the kit v2's iOS column: label 15, caption 13).
-        let labelPoints = KQFont.unscaled(.label).pointSize
-        let label = KQTypeScale.messagePoints(base: labelPoints, factor: 1.25, system: 1)
-        let captionPoints = KQFont.unscaled(.caption).pointSize
-        let captionScale = UIFontMetrics(forTextStyle: KQFont.textStyle(.caption)).scaledValue(for: captionPoints) / captionPoints
-        let caption = KQTypeScale.messagePoints(base: captionPoints, factor: 1.25, system: captionScale)
+        // The sizes of the roles from the tokens, at L: the names inside a bubble take the roles of their uses
+        // (f8310aee9: on a phone quote-name 13 and author-name 14), the quote's words the caption (13).
+        func atL(_ role: KQFontRole) -> CGFloat {
+            let points = KQFont.unscaled(role).pointSize
+            let system = UIFontMetrics(forTextStyle: KQFont.textStyle(role)).scaledValue(for: points) / points
+            return KQTypeScale.messagePoints(base: points, factor: 1.25, system: system)
+        }
 
         // The quote's name, then its words (ChatReplyQuoteView adds them in this order).
         let labels = ChatReplyQuoteView(frame: .zero).subviews.compactMap { $0 as? UILabel }
         XCTAssertEqual(labels.count, 2)
-        XCTAssertEqual(labels.first?.font.pointSize ?? 0, label, accuracy: 0.01)
-        XCTAssertEqual(labels.last?.font.pointSize ?? 0, caption, accuracy: 0.01)
+        XCTAssertEqual(labels.first?.font.pointSize ?? 0, atL(KQTypeUse.quoteName.role), accuracy: 0.01)
+        XCTAssertEqual(labels.last?.font.pointSize ?? 0, atL(.caption), accuracy: 0.01)
 
         let author = UILabel()
         AirEntryMetrics.show(author: "Aisha", color: .black, in: author)
-        XCTAssertEqual(author.font.pointSize, label, accuracy: 0.01)
+        XCTAssertEqual(author.font.pointSize, atL(KQTypeUse.authorName.role), accuracy: 0.01)
 
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         let input = ChatInputView(theme: try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8)))

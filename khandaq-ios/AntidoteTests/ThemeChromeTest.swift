@@ -306,6 +306,106 @@ class ThemeChromeTest: XCTestCase {
         return (window, navigation, page)
     }
 
+    /// KHANDAQ (18.12.2026): the contact profile, the page over a conversation that takes the conversation's bar
+    /// (AirDossierView.takeBar), opened and closed five times in one process, left to right and right to left. Its
+    /// title asks the bar for no more than the bar's width (not UILayoutFittingExpandedSize), stands in the bar, and
+    /// no constraint is broken on the way. A broken constraint left in a window crashed the layout engine later, when
+    /// the views of a pushed screen turned with the in-app language (EXC_BAD_ACCESS in -[NSISEngine
+    /// removeConstraintWithMarker:], 17.12.2026).
+    func testTheContactProfileOpensAndClosesOverAConversationBreakingNoConstraint() throws {
+        try BrokenConstraintsLog.assertItSeesAConstraintBrokenOnPurpose()
+        let start = Date()
+        let initials = AirInitials.from("QA Contact")
+        let content = AirDossierContent(name: "QA Contact", statusMessage: "Back in the evening",
+                                        tile: .person(initials: initials, tone: 0), photo: nil, initials: initials,
+                                        link: .direct, linkText: String(localized: "air_dossier_link_direct"),
+                                        notifications: String(localized: "air_dossier_push_off"),
+                                        notifyValue: String(localized: "chat_notify_value_on"),
+                                        verification: String(localized: "air_dossier_not_verified"),
+                                        isVerified: false, key: String(repeating: "A", count: 64))
+        for rightToLeft in [false, true] {
+            let window = makeWindow()
+            if #available(iOS 17.0, *) {
+                window.traitOverrides.layoutDirection = rightToLeft ? .rightToLeft : .leftToRight
+            }
+            let root = UIViewController()
+            root.title = "Chats"
+            let navigation = UINavigationController(rootViewController: root)
+            ThemeChrome.apply(to: navigation, theme: theme)
+            window.rootViewController = navigation
+            window.isHidden = false
+            // A conversation's bar: its title at the leading side, its own item at the trailing one.
+            let conversation = UIViewController()
+            let chatTitle = UIBarButtonItem(title: "QA Contact", style: .plain, target: nil, action: nil)
+            let search = UIBarButtonItem(barButtonSystemItem: .search, target: nil, action: nil)
+            conversation.navigationItem.leftBarButtonItems = [chatTitle]
+            conversation.navigationItem.rightBarButtonItems = [search]
+            navigation.pushViewController(conversation, animated: false)
+            settle(navigation, rightToLeft: rightToLeft)
+            let bar = navigation.navigationBar
+            for round in 1...5 {
+                let context = "right to left: \(rightToLeft), round \(round)"
+                // As the conversation opens it (ChatPrivateController.openDossier).
+                let dossier = AirDossierView()
+                dossier.configure(content)
+                dossier.translatesAutoresizingMaskIntoConstraints = false
+                conversation.view.addSubview(dossier)
+                NSLayoutConstraint.activate([
+                    dossier.topAnchor.constraint(equalTo: conversation.view.safeAreaLayoutGuide.topAnchor),
+                    dossier.leadingAnchor.constraint(equalTo: conversation.view.leadingAnchor),
+                    dossier.trailingAnchor.constraint(equalTo: conversation.view.trailingAnchor),
+                    dossier.bottomAnchor.constraint(equalTo: conversation.view.bottomAnchor),
+                ])
+                conversation.view.layoutIfNeeded()
+                dossier.takeBar(of: conversation.navigationItem)
+                dossier.open()
+                settle(navigation, rightToLeft: rightToLeft)
+
+                let title = try XCTUnwrap(conversation.navigationItem.titleView as? AirBarTitle, context)
+                XCTAssertLessThanOrEqual(title.intrinsicContentSize.width, ceil(bar.bounds.width), context)
+                let place = title.convert(title.bounds, to: bar)
+                XCTAssertGreaterThanOrEqual(place.minX, bar.bounds.minX - 1, context)
+                XCTAssertLessThanOrEqual(place.maxX, bar.bounds.maxX + 1, context)
+                let words = title.label.convert(title.label.bounds, to: bar)
+                XCTAssertGreaterThan(words.width, KQSpace.x48, "the words have no room, \(context)")
+                XCTAssertGreaterThan(abs(words.midX - bar.bounds.midX), KQSpace.x24,
+                                     "the words are centred, \(context)")
+
+                var closed = false
+                dossier.close {
+                    dossier.removeFromSuperview()
+                    closed = true
+                }
+                let until = Date(timeIntervalSinceNow: 2)
+                while !closed && Date() < until {
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+                }
+                XCTAssertTrue(closed, "the page did not close, \(context)")
+                settle(navigation, rightToLeft: rightToLeft)
+                XCTAssertTrue(conversation.navigationItem.leftBarButtonItems?.first === chatTitle, context)
+                XCTAssertNil(conversation.navigationItem.titleView, context)
+            }
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        let broken = try BrokenConstraintsLog.messages(since: start)
+        XCTAssertEqual(broken.count, 0, String(broken.joined(separator: "\n\n").prefix(6000)))
+    }
+
+    /// Lays the stack and its bar out, turned right to left as the in-app language turns them.
+    private func settle(_ navigation: UINavigationController, rightToLeft: Bool) {
+        for _ in 0..<2 {
+            if rightToLeft {
+                navigation.view.forceRightToLeft()
+            }
+            navigation.view.setNeedsLayout()
+            navigation.view.layoutIfNeeded()
+            navigation.navigationBar.setNeedsLayout()
+            navigation.navigationBar.layoutIfNeeded()
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
+    }
+
     /// KHANDAQ (task 18, I3; DESIGN-spaces.md 7.1): the lock shows nothing of the open profile, its theme included.
     /// Whatever the profile chose, the lock window follows the phone's own light or dark, in the default palette.
     func testTheLockFollowsThePhoneWhateverTheOpenProfileChose() throws {
@@ -418,5 +518,59 @@ class ThemeChromeTest: XCTestCase {
     private func appClass<T>(_ name: String, as type: T.Type) throws -> T {
         let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
         return unsafeBitCast(cls, to: type)
+    }
+}
+
+/// KHANDAQ (18.12.2026): the constraints UIKit broke in this process, each as UIKit is about to break it: the layout
+/// engine asks the view it lays out (-[UIView engine:willBreakConstraint:dueToMutuallyExclusiveConstraints:]), which
+/// logs "Unable to simultaneously satisfy constraints" (UIViewAlertForUnsatisfiableConstraints). The tests watch that
+/// call from their first question on and pass it on unchanged; the process's own log (OSLogStore) did not show the
+/// message to the tests on the iOS 26 simulator.
+enum BrokenConstraintsLog {
+    private static var watching = false
+    private static var broken: [(date: Date, words: String)] = []
+
+    /// The constraints broken since `start`: the one broken and those it could not stand with.
+    static func messages(since start: Date) throws -> [String] {
+        try watch()
+        return broken.filter { $0.date >= start }.map { $0.words }
+    }
+
+    /// A width asked to be 10 and 20 at once is broken and seen: a count of 0 after it says something.
+    static func assertItSeesAConstraintBrokenOnPurpose(file: StaticString = #filePath, line: UInt = #line) throws {
+        try watch()
+        let start = Date()
+        let holder = UIView(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        let probe = UIView()
+        probe.translatesAutoresizingMaskIntoConstraints = false
+        holder.addSubview(probe)
+        let both = [probe.widthAnchor.constraint(equalToConstant: 10),
+                    probe.widthAnchor.constraint(equalToConstant: 20)]
+        NSLayoutConstraint.activate(both)
+        holder.layoutIfNeeded()
+        NSLayoutConstraint.deactivate(both)
+        probe.removeFromSuperview()
+        XCTAssertFalse(try messages(since: start).isEmpty, "no constraint broken on purpose was seen", file: file,
+                       line: line)
+    }
+
+    private static func watch() throws {
+        guard !watching else {
+            return
+        }
+        let selector = NSSelectorFromString("engine:willBreakConstraint:dueToMutuallyExclusiveConstraints:")
+        let method = try XCTUnwrap(class_getInstanceMethod(UIView.self, selector),
+                                   "UIView has no engine:willBreakConstraint:dueToMutuallyExclusiveConstraints: here")
+        typealias Break = @convention(c) (AnyObject, Selector, AnyObject, AnyObject, AnyObject) -> Void
+        let original = unsafeBitCast(method_getImplementation(method), to: Break.self)
+        let watcher: @convention(block) (AnyObject, AnyObject, AnyObject, AnyObject) -> Void = {
+            view, engine, constraint, against in
+            if broken.count < 200 {
+                broken.append((Date(), "\(constraint) in \(type(of: view)), against \(against)"))
+            }
+            original(view, selector, engine, constraint, against)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(watcher))
+        watching = true
     }
 }

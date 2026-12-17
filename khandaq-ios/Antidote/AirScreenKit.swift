@@ -182,8 +182,12 @@ final class AirBarTitle: UIView {
         }
         set {
             label.text = newValue
+            invalidateIntrinsicContentSize()
         }
     }
+
+    /// The width of the bar the title stands in, 0 out of a bar.
+    private var barWidth: CGFloat = 0
 
     init() {
         super.init(frame: .zero)
@@ -206,22 +210,45 @@ final class AirBarTitle: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// All the width the bar can give between its items.
+    /// As wide as the bar it stands in: a bar gives its title view no more than the room between its items, so the
+    /// title gets all of that room. Out of a bar, as wide as its words. KHANDAQ (18.12.2026): not
+    /// UILayoutFittingExpandedSize, which put a width of millions of points into the bar's layout engine next to the
+    /// bar's own few hundred; the bar's width takes the same room with a number of the bar's own size.
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: UILayoutFittingExpandedSize.width, height: UIViewNoIntrinsicMetric)
+        return CGSize(width: max(barWidth, ceil(label.intrinsicContentSize.width)), height: UIViewNoIntrinsicMetric)
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
         applyBarLook()
+        followBarWidth()
     }
 
-    private func applyBarLook() {
+    /// The bar lays the title out again when its own width changes (a turn, a window resized): the title follows it.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        followBarWidth()
+    }
+
+    private var bar: UINavigationBar? {
         var view = superview
         while let current = view, !(current is UINavigationBar) {
             view = current.superview
         }
-        let attributes = (view as? UINavigationBar)?.standardAppearance.titleTextAttributes ?? [:]
+        return view as? UINavigationBar
+    }
+
+    private func followBarWidth() {
+        let width = window == nil ? 0 : ceil(bar?.bounds.width ?? 0)
+        guard width != barWidth else {
+            return
+        }
+        barWidth = width
+        invalidateIntrinsicContentSize()
+    }
+
+    private func applyBarLook() {
+        let attributes = bar?.standardAppearance.titleTextAttributes ?? [:]
         label.font = attributes[.font] as? UIFont ?? KQFont.unscaled(.title)
         label.textColor = attributes[.foregroundColor] as? UIColor ?? KQColor.ink
     }

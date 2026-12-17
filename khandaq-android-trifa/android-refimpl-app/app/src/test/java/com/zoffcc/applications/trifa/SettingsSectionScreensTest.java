@@ -10,6 +10,7 @@ import org.robolectric.annotation.Config;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,7 +48,8 @@ public class SettingsSectionScreensTest
     private static List<String> titleNames()
     {
         final List<String> names = new ArrayList<>();
-        final Matcher entry = Pattern.compile("\\b([A-Z_]+)\\(R\\.string\\.(\\w+)\\)").matcher(java("SettingsSection.java"));
+        final Matcher entry = Pattern.compile("\\b([A-Z_]+)\\(R\\.string\\.(\\w+)[,)]")
+                                     .matcher(java("SettingsSection.java"));
         while (entry.find())
         {
             names.add(entry.group(2));
@@ -91,6 +93,45 @@ public class SettingsSectionScreensTest
         assertEquals("Debugging", string("values", titleNames().get(12)));
     }
 
+    /** KHANDAQ (redesign v2, C11): the kit's groups, set apart by gaps, and the kit's glyph on every row. */
+    @Test
+    public void the_list_stands_in_the_kits_groups_each_row_with_its_glyph()
+    {
+        assertEquals(Arrays.asList(Collections.singletonList(SettingsSection.APPEARANCE),
+                                   Arrays.asList(SettingsSection.NOTIFICATIONS, SettingsSection.SOUNDS),
+                                   Arrays.asList(SettingsSection.PRIVACY, SettingsSection.CHATS,
+                                                 SettingsSection.DATA_AND_STORAGE, SettingsSection.CALLS),
+                                   Arrays.asList(SettingsSection.PROFILE_TRANSFER, SettingsSection.NETWORK,
+                                                 SettingsSection.STARTUP),
+                                   Arrays.asList(SettingsSection.HELP, SettingsSection.ABOUT)),
+                     SettingsSection.groups(false));
+        final List<List<SettingsSection>> debug = SettingsSection.groups(true);
+        assertEquals(6, debug.size());
+        assertEquals(Collections.singletonList(SettingsSection.DEBUGGING), debug.get(5));
+
+        final int[] glyphs = {R.drawable.kq_ic_palette, R.drawable.kq_ic_bell, R.drawable.kq_ic_volume_2,
+                              R.drawable.kq_ic_lock_keyhole, R.drawable.kq_ic_message_circle,
+                              R.drawable.kq_ic_hard_drive, R.drawable.kq_ic_phone, R.drawable.kq_ic_arrow_left_right,
+                              R.drawable.kq_ic_network, R.drawable.kq_ic_power, R.drawable.kq_ic_circle_help,
+                              R.drawable.kq_ic_info, R.drawable.kq_ic_code_xml};
+        for (int i = 0; i < glyphs.length; i++)
+        {
+            assertEquals(SettingsSection.values()[i].name(), glyphs[i], SettingsSection.values()[i].icon);
+        }
+        final String row = body(tab(), "private AirSettingRow sectionRow(final Context context, "
+                                       + "final SettingsSection section)");
+        assertTrue(row.contains("}).icon(section.icon);"));
+        assertTrue(row.contains("new AirSettingRow(context, getString(section.title), true).icon(section.icon);"));
+        assertTrue(body(tab(), "private AirSettingRow languageRow(final Context context)").contains(
+                "new AirSettingRow(context, getString(R.string.settings_language), true)"
+                + " .icon(R.drawable.kq_ic_languages);"));
+        // A plate per group, a gap between them.
+        final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
+        assertTrue(view.contains("final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);"));
+        assertTrue(view.contains("AirScreenKit.plateOf(context, rows.toArray(new View[0])));"
+                                 + " ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;"));
+    }
+
     @Test
     public void every_section_has_its_name_in_the_four_languages()
     {
@@ -122,8 +163,9 @@ public class SettingsSectionScreensTest
     public void settings_list_the_sections_and_appearance_shows_the_theme()
     {
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
-        assertTrue(view.contains("for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))"));
-        assertTrue(view.contains("final AirSettingRow row = sectionRow(context, section);"));
+        assertTrue(view.contains("for (final List<SettingsSection> group : SettingsSection.groups(BuildConfig.DEBUG))"));
+        assertTrue(view.contains("for (final SettingsSection section : group)"));
+        assertTrue(view.contains("final AirSettingRow row = sectionRow(context, section); rows.add(row);"));
         assertTrue(view.contains("showAppearanceValue();"));
         assertFalse(tab().contains("showAdvanced"));
         assertFalse(tab().contains("R.string.settings_advanced"));
@@ -184,9 +226,9 @@ public class SettingsSectionScreensTest
     {
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
         assertTrue(view.contains("if (section == SettingsSection.APPEARANCE) { appearanceRow = row; "
-                                 + "tasks.add(languageRow(context)); }"));
+                                 + "rows.add(languageRow(context)); }"));
         // Appearance goes into the list before its language row.
-        assertTrue(view.indexOf("tasks.add(row);") < view.indexOf("tasks.add(languageRow(context));"));
+        assertTrue(view.indexOf("rows.add(row);") < view.indexOf("rows.add(languageRow(context));"));
         // The list builds the only language row: no section has one.
         final String code = tab();
         assertEquals(code.indexOf("languageRow(context)"), code.lastIndexOf("languageRow(context)"));

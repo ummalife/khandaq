@@ -1304,6 +1304,12 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **Groups and glyphs (redesign v2, C11, Android):** under the profile card the list stands in the kit's
+  groups, a plate each, 12 apart: Appearance and Language | Notifications, Sounds | Privacy, Chats, Data
+  and storage, Calls | Profile transfer, Network, Startup | Help, About; Debugging alone after them. Each
+  row has the kit's glyph at the leading side in the accent (palette, languages, bell, volume-2,
+  lock-keyhole, message-circle, hard-drive, phone, arrow-left-right, network, power, circle-help, info;
+  code-xml for Debugging), a picture only: the title says what it opens.
 - **Language** is a row of the list itself, right after Appearance, with the language in use as its
   value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
   language named in itself. A new language rebuilds the interface and comes back to the list.

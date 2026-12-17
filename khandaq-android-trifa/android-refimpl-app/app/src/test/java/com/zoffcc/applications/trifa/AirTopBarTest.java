@@ -71,7 +71,7 @@ public class AirTopBarTest
         final String settings = read(JAVA + "SettingsTabFragment.java");
         final int card = settings.indexOf("AirScreenKit.addSection(column, null, null, "
                                           + "AirScreenKit.plateOf(context, profileCard.view()));");
-        final int sections = settings.indexOf("for (final SettingsSection section : SettingsSection.listed(");
+        final int sections = settings.indexOf("for (final List<SettingsSection> group : SettingsSection.groups(");
         assertTrue(card > 0 && sections > card);
         assertTrue(settings.contains("((MainActivity) activity).open_profile_activity();"));
         assertTrue(settings.contains("AirQrFullScreen.show(activity, OwnLink.of(id, own), own);"));

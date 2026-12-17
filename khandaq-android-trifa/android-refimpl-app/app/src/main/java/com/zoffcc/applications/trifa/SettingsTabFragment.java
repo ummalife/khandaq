@@ -329,35 +329,25 @@ public class SettingsTabFragment extends Fragment
         showProfileCard(false);
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, profileCard.view()));
 
-        final List<View> tasks = new ArrayList<>();
-        final List<View> help = new ArrayList<>();
-        AirSettingRow debugging = null;
-        for (final SettingsSection section : SettingsSection.listed(BuildConfig.DEBUG))
+        // KHANDAQ (redesign v2, C11): the kit's groups, a plate each, set apart by a gap smaller than between
+        // sections of a screen, so that the list reads as one; every row with its glyph.
+        final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        for (final List<SettingsSection> group : SettingsSection.groups(BuildConfig.DEBUG))
         {
-            final AirSettingRow row = sectionRow(context, section);
-            if (section == SettingsSection.DEBUGGING)
+            final List<View> rows = new ArrayList<>();
+            for (final SettingsSection section : group)
             {
-                debugging = row;
+                final AirSettingRow row = sectionRow(context, section);
+                rows.add(row);
+                if (section == SettingsSection.APPEARANCE)
+                {
+                    appearanceRow = row;
+                    rows.add(languageRow(context));
+                }
             }
-            else if (section == SettingsSection.HELP || section == SettingsSection.ABOUT)
-            {
-                help.add(row);
-            }
-            else
-            {
-                tasks.add(row);
-            }
-            if (section == SettingsSection.APPEARANCE)
-            {
-                appearanceRow = row;
-                tasks.add(languageRow(context));
-            }
-        }
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, tasks.toArray(new View[0])));
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, help.toArray(new View[0])));
-        if (debugging != null)
-        {
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, debugging));
+            final View plate = AirScreenKit.addSection(column, null, null,
+                                                       AirScreenKit.plateOf(context, rows.toArray(new View[0])));
+            ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;
         }
         showAppearanceValue();
 
@@ -400,9 +390,9 @@ public class SettingsTabFragment extends Fragment
                 {
                     activity.startActivity(new Intent(activity, Aboutpage.class));
                 }
-            });
+            }).icon(section.icon);
         }
-        final AirSettingRow row = new AirSettingRow(context, getString(section.title), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(section.title), true).icon(section.icon);
         row.setOnClickListener(v -> openSection(section));
         return row;
     }
@@ -1452,7 +1442,8 @@ public class SettingsTabFragment extends Fragment
 
     private AirSettingRow languageRow(final Context context)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_language), true);
+        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_language), true)
+                .icon(R.drawable.kq_ic_languages);
         final String[] choices = languageChoices();
         row.setValue(choices[currentLanguageChoice()]);
 

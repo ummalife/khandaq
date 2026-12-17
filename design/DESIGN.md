@@ -226,6 +226,14 @@ Rules on top of the generated palette below:
   track `switch-android-width` 49 by `switch-android-height` 29 and a knob `switch-android-knob` 20 that stands
   `switch-android-inset` 5 in from either end; iOS draws the kit's shared one, `switch-ios-width` 41 by
   `switch-height` 24 with a knob `switch-knob` 18, and the desktop keeps `switch-width` 40.
+- **Media screens (redesign v2).** The viewers of a photo, a video and a PDF, the preview of a send and
+  the camera are drawn in the dark side of the theme in force whatever the app's mode, as the kit draws them
+  (`.mm-theater`, in its dark palette): their accent, on-accent and every other role are those of the dark
+  side, black when the black background is on, with the person's dark colours. There the accent holds 4.5:1
+  on `fixed-black` and `media-shade` and `on-accent` 4.5:1 on the accent, in every dark and black palette of
+  the vectors (at the least 6.53, 5.41 and 5.11:1; KqDeriveTest, KQDeriveTests); the light side's accent
+  would not (2.13:1 on `media-shade` at the least, the pale round button of a send). No role of its own is
+  needed, and the desktop is not part of it.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 

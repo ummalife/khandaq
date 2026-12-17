@@ -220,6 +220,57 @@ public class KqDeriveTest
         assertEquals(18 + 12, palettes.size());
     }
 
+    /**
+     * KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): the media screens are drawn in the dark side of the
+     * theme in force. In every dark and black palette, authored or a person's of the vectors, the accent holds 4.5:1 on
+     * fixed-black and media-shade, and on-accent 4.5:1 on the accent.
+     */
+    @Test
+    public void the_accent_of_every_dark_side_reads_on_the_media_grounds() throws IOException
+    {
+        final Map<String, KqDerive.Palette> palettes = new LinkedHashMap<>();
+        for (final String theme : KqPaletteTokens.THEMES)
+        {
+            for (final String side : KqPaletteTokens.SIDES)
+            {
+                if (!side.equals("light"))
+                {
+                    palettes.put(theme + "-" + side, KqDerive.themePalette(theme, side));
+                }
+            }
+        }
+        for (final JsonElement element : vectors().getAsJsonArray("custom"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final String variant = vector.get("variant").getAsString();
+            if (variant.equals("light"))
+            {
+                continue;
+            }
+            final Map<String, String> person = new LinkedHashMap<>();
+            for (final Map.Entry<String, JsonElement> seed : vector.getAsJsonObject("custom").entrySet())
+            {
+                person.put(seed.getKey(), seed.getValue().getAsString());
+            }
+            final String base = vector.get("base").getAsString();
+            palettes.put(base + "-" + variant + " " + person,
+                         KqDerive.customPalette(base, KqDerive.colours(person), variant, false).palette);
+        }
+        for (final Map.Entry<String, KqDerive.Palette> entry : palettes.entrySet())
+        {
+            final KqDerive.Palette palette = entry.getValue();
+            final int accent = palette.get("accent");
+            for (final String ground : new String[]{"fixed-black", "media-shade"})
+            {
+                assertTrue(entry.getKey() + " accent on " + ground,
+                           KqContrast.worstContrast(accent, palette.get(ground)) >= 4.5);
+            }
+            assertTrue(entry.getKey() + " on-accent",
+                       KqContrast.worstContrast(palette.get("on-accent"), accent) >= 4.5);
+        }
+        assertTrue("the dark and black sides of six themes and of a person's colours", palettes.size() > 12);
+    }
+
     @Test
     public void the_swatches_are_those_of_the_vectors_exactly() throws IOException
     {

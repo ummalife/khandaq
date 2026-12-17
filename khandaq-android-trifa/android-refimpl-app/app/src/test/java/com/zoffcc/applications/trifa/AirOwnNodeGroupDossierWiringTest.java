@@ -44,7 +44,9 @@ public class AirOwnNodeGroupDossierWiringTest
         assertFalse(show.contains("headerText("));
         final String members = ChatPinsTest.bare(ChatPinsTest.body(dossier, "private void showMembers()"));
         assertTrue(members.contains("note=noteText(this,s.group);"));
-        assertTrue(members.contains("setText(membersHeading,membersTitle(this,s.group,members.size(),writes));"));
+        // KHANDAQ (redesign v2, W4): on Members, under the rows, as the kit's note.
+        assertTrue(members.contains("finalStringheading=membersTitle(this,s.group,members.size(),writes);"
+                                    + "setText(membersHeading,heading);"));
         assertTrue(ChatPinsTest.bare(ChatPinsTest.body(dossier, "static String membersTitle(")).contains(
                 "context.getString(writes&&AirConversationModel.nodeOnline(group.ownNode)"
                 + "?R.string.air_group_who_gets_now:R.string.air_group_members);"));

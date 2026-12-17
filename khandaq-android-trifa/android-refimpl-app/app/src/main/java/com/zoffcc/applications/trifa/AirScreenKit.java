@@ -19,6 +19,7 @@ import android.widget.TextView;
 import androidx.annotation.ColorRes;
 import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.IdRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.StyleRes;
@@ -655,9 +656,18 @@ final class AirScreenKit
     static ImageButton putBarIcon(final Toolbar toolbar, final BarAction action)
     {
         dropBarIcon(toolbar);
+        return addBarIcon(toolbar, action, R.id.air_bar_action);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): one more action of a header, beside those it has (the kit's Members has Invite and
+     * Group settings): the first one added stands at the very end of the bar, the next one before it.
+     */
+    static ImageButton addBarIcon(final Toolbar toolbar, final BarAction action, @IdRes final int id)
+    {
         final Context context = toolbar.getContext();
         final ImageButton button = new ImageButton(context, null, 0, R.style.Widget_KQ_Air_IconButton);
-        button.setId(R.id.air_bar_action);
+        button.setId(id);
         button.setImageResource(action.glyph);
         final CharSequence label = context.getString(action.label);
         button.setContentDescription(label);

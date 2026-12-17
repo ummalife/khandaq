@@ -175,9 +175,11 @@ public class AirPageKitTest
     public void a_header_action_is_a_glyph_at_the_end_of_the_bar()
     {
         final String kit = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirScreenKit.java"));
-        assertTrue(kit.contains("dropBarIcon(toolbar);finalContextcontext=toolbar.getContext();"
+        // One in the place of the one before (putBarIcon), or one more beside them (addBarIcon, W4).
+        assertTrue(kit.contains("dropBarIcon(toolbar);returnaddBarIcon(toolbar,action,R.id.air_bar_action);"));
+        assertTrue(kit.contains("finalContextcontext=toolbar.getContext();"
                                 + "finalImageButtonbutton=newImageButton(context,null,0,"
-                                + "R.style.Widget_KQ_Air_IconButton);"));
+                                + "R.style.Widget_KQ_Air_IconButton);button.setId(id);"));
         assertTrue(kit.contains("button.setContentDescription(label);TooltipCompat.setTooltipText(button,label);"));
         assertTrue(kit.contains("toolbar.addView(button,newToolbar.LayoutParams(target,target,"
                                 + "Gravity.END|Gravity.CENTER_VERTICAL));"));

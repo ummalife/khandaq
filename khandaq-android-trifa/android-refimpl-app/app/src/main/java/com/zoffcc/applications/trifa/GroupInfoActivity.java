@@ -95,6 +95,10 @@ public class GroupInfoActivity extends AirScreenActivity
     static final String TAG = "trifa.GrpInfoActy";
     /** The group's key in hexadecimal, as every caller puts it. */
     static final String EXTRA_GROUP_ID = "group_id";
+    /** KHANDAQ (redesign v2, W4): opened for a result by the dossier or Members, which a Leave here closes. */
+    static final int REQUEST_CODE = 0x4B52;
+    /** KHANDAQ (W4): opened from the group's Members: the group's card here goes back to them. */
+    static final String EXTRA_FROM_MEMBERS = "khandaq.group_info.from_members";
     /**
      * KHANDAQ (docs/NAMES.md §3.5): the group's own name for you that breaks the rules: the page of your name in the
      * group opens with it cleaned and the error of the old one under it; nothing is kept until Save.

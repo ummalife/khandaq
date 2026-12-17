@@ -11,6 +11,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
+import androidx.annotation.IdRes;
 import androidx.annotation.LayoutRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
@@ -132,6 +133,29 @@ abstract class AirScreenActivity extends KqActivity
     {
         return AirScreenKit.putBarIcon(findViewById(R.id.air_screen_toolbar),
                                        new AirScreenKit.BarAction(glyph, label, onTap));
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): one more action of the header beside the ones it has (AirScreenKit.addBarIcon): the
+     * first one added stands at the very end of the bar.
+     */
+    protected ImageButton addBarIcon(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap,
+                                     @IdRes final int id)
+    {
+        return AirScreenKit.addBarIcon(findViewById(R.id.air_screen_toolbar),
+                                       new AirScreenKit.BarAction(glyph, label, onTap), id);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the line under the bar's title, as the kit's Members has its counts: caption in the
+     * second ink; null for none.
+     */
+    protected void setBarSubtitle(@Nullable final CharSequence line)
+    {
+        final Toolbar toolbar = findViewById(R.id.air_screen_toolbar);
+        toolbar.setSubtitleTextAppearance(this, R.style.TextAppearance_KQ_Caption);
+        toolbar.setSubtitleTextColor(AirUi.color(this, R.color.kq_ink_2));
+        toolbar.setSubtitle(line);
     }
 
     /** A toast over this screen. */

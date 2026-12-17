@@ -57,7 +57,8 @@ public class GroupDossierKitTest
     @Test
     public void a_member_row_says_the_presence_under_the_name_and_the_role_at_its_end() throws IOException
     {
-        // The kit's km-person: the second line the presence only, the role (km-role) at the end, no chevron.
+        // The kit's km-person: the second line the presence only, the role (km-role) at the end; W4: then the kit's
+        // chevron (.km-person .i-chevron-right) on a member who opens something.
         final String row = method(dossier(), "privateViewmemberRow(");
         assertTrue(row.contains("finalStringpresence=AirGroupPanel.presenceLine(this,member,now);"));
         assertTrue(row.contains("statusView.setText(presence);"));
@@ -66,7 +67,10 @@ public class GroupDossierKitTest
         assertTrue(row.contains("AirScreenKit.text(this,R.style.TextAppearance_KQ_Air_CaptionMedium,"
                                 + "R.color.kq_ink_2);"));
         assertTrue(row.indexOf("row.addView(texts,textsParams);") < row.indexOf("row.addView(roleView,roleParams);"));
-        assertFalse(row.contains("chevron"));
+        assertTrue(row.indexOf("row.addView(roleView,roleParams);") < row.indexOf("row.addView(chevron,chevronParams);"));
+        assertTrue(row.contains("if(opens){//KHANDAQ(redesignv2,W4):thekit'schevronattheendofamemberwhoopens"
+                                + "something.finalImageViewchevron=newImageView(this);"
+                                + "chevron.setImageResource(R.drawable.kq_ic_chevron_down);"));
         // TalkBack still hears the role and the presence, in the words the line said them before.
         assertTrue(row.contains("finalStringstatus=AirGroupPanel.statusLine(this,member,now);"));
         assertTrue(row.contains("+\",\"+status);"));

@@ -1197,12 +1197,15 @@ shows.
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with
   role and presence (on Android since the redesign v2 the kit's row: the presence under the name, the
-  role at the row's end, no chevron), with a search from 20 members (those this device has not seen for 30 days stand at
+  role at the row's end, since W4 the kit's chevron on a member who opens something), with a search from 20 members (those this device has not seen for 30 days stand at
   the end under "Not seen for a long time" and are in no total; in a public group the list is headed
   "Members this device has seen: 153"); the group key in groups of four with Copy, Invite,
   QR and who can join; Notifications; History (files, service messages, clearing it from this
   device); the group settings (topic, password, member limit, who may write); Leave the group with its
-  consequence.
+  consequence. On Android since W4 the members stand on a screen of their own, as the kit's Members: the
+  dossier has the row Members with how many there are; Members has the counts under its title, Invite
+  and Group settings in its bar, the search from 20 (the kit's field always is kit-only), the rows, and
+  who they are and who gets a message now in a note under them.
 - **Your role** (GRP-05, 2 December 2026): a member of a group where only the moderators and the founder write, or
   only the founder, reads there the words of the bar in place of the field ("Read only. Here only the moderators and
   the founder write."), not that they write in the group. The founder, a moderator and an observer keep their

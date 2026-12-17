@@ -939,7 +939,10 @@ what differs from iOS, or is particular to Android, is listed here.
     Its title is "Pinned Message" when the chat has one pin and "Pinned Message N of M" when it has several, the
     numbers in the digits of the app's language (CNT-10); the words under it are the start of that message, as
     before; of a photo, a video or an album with a caption, the start of its caption, as the bubble shows it
-    (14.12.2026, inbox #153: the plate named the file of the photo).
+    (14.12.2026, inbox #153: the plate named the file of the photo). On Android since the redesign v2 the plate is
+    the kit's pinned line, 48 high and 12 in: the pin glyph and the title (at 500) in `accent`, the words after the
+    title on the same line in `ink-2`, the cross kept at its end; at the large text sizes the words stand under the
+    title, as the kit's line wraps.
   - A tap on the plate brings its message to the middle of the log and makes it glow, as before, and the plate
     moves on to the pin before it (N - 1); after the earliest it shows the latest again. A message the log has not
     loaded says so, as before, and the plate still moves on.

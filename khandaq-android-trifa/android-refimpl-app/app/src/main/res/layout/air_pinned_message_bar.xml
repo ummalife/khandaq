@@ -5,8 +5,11 @@
     KHANDAQ (UX-1, 02.12.2026): no stripe at its side, as iOS draws it (design/DESIGN.md: no coloured stripes on the
     start edge); the words begin at the padding of the plate.
     KHANDAQ (inbox 110, 04.12.2026): a chat has several pins; the title counts them ("Pinned Message 2 of 3").
+    KHANDAQ (redesign v2, C03/C06): the kit's pinned line (.km-pin): the pin glyph and the title in the action colour,
+    the title at 500, the words after it in the second ink, 12 in from the start edge; the cross stays.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/air_pinned_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -16,39 +19,55 @@
     android:gravity="center_vertical"
     android:minHeight="@dimen/kq_size_target_android"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/kq_space_16"
+    android:paddingStart="@dimen/kq_space_12"
     android:paddingBottom="@dimen/kq_stroke_hairline"
     android:visibility="gone">
 
+    <ImageView
+        android:id="@+id/air_pinned_glyph"
+        android:layout_width="@dimen/kq_size_icon_small"
+        android:layout_height="@dimen/kq_size_icon_small"
+        android:layout_marginEnd="@dimen/kq_space_6"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/kq_ic_pin"
+        app:tint="?attr/kqAccent" />
+
+    <!-- The title and the words on one line, as the kit's; one under the other at the large text sizes
+         (AirPinnedMessageBar.arrange), where the kit's line wraps. -->
     <LinearLayout
+        android:id="@+id/air_pinned_words"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:baselineAligned="true"
         android:importantForAccessibility="noHideDescendants"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:paddingTop="@dimen/kq_space_6"
         android:paddingBottom="@dimen/kq_space_6">
 
         <TextView
             android:id="@+id/air_pinned_title"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="@dimen/kq_space_6"
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/air_msg_pinned_title"
             android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionStrong"
-            android:textColor="?attr/kqInk3" />
+            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
+            android:textColor="?attr/kqAccent" />
 
         <TextView
             android:id="@+id/air_pinned_text"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="?attr/kqInk" />
+            android:textColor="?attr/kqInk2" />
     </LinearLayout>
 
     <ImageView

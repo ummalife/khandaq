@@ -172,16 +172,19 @@ public class OldColoursOnRolesTest
         assertTrue(recording.contains("android:background=\"?attr/kqSurface\""));
     }
 
-    /** The pinned message's title: the third ink, as iOS draws it, not the old brand teal in every theme. */
+    /**
+     * The pinned message's title: a role of the palette in force, not the old brand teal in every theme; on Android
+     * since the redesign v2 the kit's action colour (.km-pin b), iOS the third ink until its stage of the redesign.
+     */
     @Test
-    public void the_pinned_title_is_the_third_ink_as_on_ios()
+    public void the_pinned_title_is_a_role_of_the_palette()
     {
         final String plate = xml("layout/air_pinned_message_bar.xml");
         assertFalse(plate, OLD_COLOUR.matcher(plate).find());
         final Matcher title = Pattern.compile("android:id=\"@\\+id/air_pinned_title\"[^>]*>", Pattern.DOTALL)
                                      .matcher(plate);
         assertTrue(title.find());
-        assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqInk3\""));
+        assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqAccent\""));
         assertTrue(read(ROOT + "khandaq-ios/Antidote/AirConversationViews.swift")
                            .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)"));
     }

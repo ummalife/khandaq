@@ -9,13 +9,13 @@ import java.nio.file.Files;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (GRP-25): the QA hooks of a group's photo and of the roles of its members (QaGroupBroadcastReceiver) read
- * their arguments strictly, and change only a group of a walk: each hook that changes something finds its group
- * through walkGroupId before it acts.
+ * their arguments strictly, draw a picture of its own for each seed from the tones and tokens (no colour literal, the
+ * appearance ratchet), and change only a group of a walk: each hook that changes something finds its group through
+ * walkGroupId before it acts.
  */
 public class QaGroupPhotoHookTest
 {
@@ -35,17 +35,44 @@ public class QaGroupPhotoHookTest
     }
 
     @Test
-    public void a_colour_is_six_ascii_hex_digits()
+    public void a_seed_is_1_to_32_ascii_letters_digits_dashes_or_underscores()
     {
-        assertEquals(Integer.valueOf(0xFFFF0000), QaGroupBroadcastReceiver.parseColor("ff0000"));
-        assertEquals(Integer.valueOf(0xFF12AB9F), QaGroupBroadcastReceiver.parseColor("12Ab9f"));
-        assertNull(QaGroupBroadcastReceiver.parseColor(null));
-        assertNull(QaGroupBroadcastReceiver.parseColor(""));
-        assertNull(QaGroupBroadcastReceiver.parseColor("ff000"));
-        assertNull(QaGroupBroadcastReceiver.parseColor("ff00000"));
-        assertNull(QaGroupBroadcastReceiver.parseColor("#ff000"));
-        assertNull(QaGroupBroadcastReceiver.parseColor("gg0000"));
-        assertNull(QaGroupBroadcastReceiver.parseColor("١٢٣٤٥٦"));
+        assertTrue(QaGroupBroadcastReceiver.isSeed("p1"));
+        assertTrue(QaGroupBroadcastReceiver.isSeed("a-21_B"));
+        assertTrue(QaGroupBroadcastReceiver.isSeed("abcdefghijklmnopqrstuvwxyz012345"));
+        assertFalse(QaGroupBroadcastReceiver.isSeed(null));
+        assertFalse(QaGroupBroadcastReceiver.isSeed(""));
+        assertFalse(QaGroupBroadcastReceiver.isSeed("abcdefghijklmnopqrstuvwxyz0123456"));
+        assertFalse(QaGroupBroadcastReceiver.isSeed("p 1"));
+        assertFalse(QaGroupBroadcastReceiver.isSeed("p1&x=2"));
+        assertFalse(QaGroupBroadcastReceiver.isSeed("\u0661"));
+        assertFalse(QaGroupBroadcastReceiver.isSeed("\u00e9"));
+    }
+
+    /** The walk's seeds (21 changes from each phone and those of the main walk) draw 50 figures, no two the same. */
+    @Test
+    public void the_seeds_of_a_walk_draw_figures_no_two_the_same_inside_the_square()
+    {
+        final java.util.Set<String> seen = new java.util.HashSet<>();
+        final java.util.List<String> seeds = new java.util.ArrayList<>();
+        for (int k = 1; k <= 21; k++)
+        {
+            seeds.add(String.format(java.util.Locale.ROOT, "a%02d", k));
+            seeds.add(String.format(java.util.Locale.ROOT, "i%02d", k));
+        }
+        for (int k = 1; k <= 8; k++)
+        {
+            seeds.add("p" + k);
+        }
+        for (final String seed : seeds)
+        {
+            final int[] f = QaGroupBroadcastReceiver.figure(seed, 512);
+            assertTrue(seed, seen.add(java.util.Arrays.toString(f)));
+            assertTrue(seed, f[0] >= 32 && f[0] < 32 + 128);
+            assertTrue(seed, f[1] >= 128 && f[1] < 384 && f[2] >= 128 && f[2] < 384);
+            assertTrue(seed, f[3] >= 51 && f[3] < 51 + 64);
+        }
+        assertEquals(50, seen.size());
     }
 
     @Test

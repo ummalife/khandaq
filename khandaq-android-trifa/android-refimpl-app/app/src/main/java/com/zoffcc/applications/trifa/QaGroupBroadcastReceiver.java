@@ -63,8 +63,11 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
     public static final String EXTRA_FAIL = "fail";
     /** GROUP_ROW: true removes the row after it is logged. */
     public static final String EXTRA_FORGET = "forget";
-    /** SET_GROUP_PHOTO: the colour of the drawn square, RRGGBB in hex. */
-    public static final String EXTRA_COLOR = "color";
+    /**
+     * SET_GROUP_PHOTO: the seed of the drawn square, 1 to 32 ASCII letters, digits, '-' or '_': its tone and its figure,
+     * so that each seed gives a picture of its own.
+     */
+    public static final String EXTRA_SEED = "seed";
     /** SET_GROUP_PHOTO: the side of the drawn square in pixels, 512 when left out. */
     public static final String EXTRA_SIDE = "side";
     /** SET_GROUP_ROLE: the member's public key in the group, 64 hex digits. */
@@ -420,22 +423,21 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
             case ACTION_SET_GROUP_PHOTO:
             {
                 final String groupId = walkGroupId(action, intent);
-                final Integer color = parseColor(intent.getStringExtra(EXTRA_COLOR));
+                final String seed = intent.getStringExtra(EXTRA_SEED);
                 final int side = intent.getIntExtra(EXTRA_SIDE, PHOTO_SIDE_DEFAULT);
                 if (groupId == null)
                 {
                     return;
                 }
-                if (color == null || side < 1 || side > PHOTO_SIDE_MAX)
+                if (!isSeed(seed) || side < 1 || side > PHOTO_SIDE_MAX)
                 {
-                    Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=bad_color_or_side");
+                    Log.w(TAG, "qa_group_broadcast:fail action=" + action + " reason=bad_seed_or_side");
                     return;
                 }
-                final Bitmap square = drawnSquare(color, side);
+                final Bitmap square = drawnSquare(context, seed, side);
                 final GroupPhotos.Result result = GroupPhotos.set(groupId, square);
                 square.recycle();
-                HelperGeneric.logI(TAG, "qa_group_photo:set result=" + result + " color=" + intent.getStringExtra(
-                        EXTRA_COLOR) + " side=" + side);
+                HelperGeneric.logI(TAG, "qa_group_photo:set result=" + result + " seed=" + seed + " side=" + side);
                 logGroupPhoto(context, groupId);
                 return;
             }
@@ -531,23 +533,39 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
         return name != null && name.startsWith(WALK_GROUP_PREFIX);
     }
 
-    /** RRGGBB in hex, opaque; null for anything else. */
-    @Nullable
-    static Integer parseColor(@Nullable final String rgb)
+    /** 1 to 32 ASCII letters, digits, '-' or '_'. */
+    static boolean isSeed(@Nullable final String seed)
     {
-        if (rgb == null || rgb.length() != 6)
+        if (seed == null || seed.isEmpty() || seed.length() > 32)
         {
-            return null;
+            return false;
         }
-        for (int i = 0; i < rgb.length(); i++)
+        for (int i = 0; i < seed.length(); i++)
         {
-            final char c = rgb.charAt(i);
-            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')))
+            final char c = seed.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '-' || c == '_'))
             {
-                return null;
+                return false;
             }
         }
-        return 0xFF000000 | Integer.parseInt(rgb, 16);
+        return true;
+    }
+
+    /**
+     * The figure of a seed on a square of the side: {the band's width, the disc's x, its y, its radius}, each from a
+     * byte of the seed's hash (FNV-1a, as iOS draws it: String.hashCode leaves the high bytes of a short seed empty), so
+     * that two seeds draw two pictures even when their tones are the same.
+     */
+    static int[] figure(final String seed, final int side)
+    {
+        int h = (int) 2166136261L;
+        for (final byte value : seed.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+        {
+            h ^= (value & 255);
+            h *= 16777619;
+        }
+        return new int[]{side / 16 + side * (h & 255) / 1024, side / 4 + side * ((h >>> 8) & 255) / 512,
+                         side / 4 + side * ((h >>> 16) & 255) / 512, side / 10 + side * ((h >>> 24) & 255) / 2048};
     }
 
     /** toxcore's role for moderator, user or observer; -1 for anything else (a founder is never given). */
@@ -568,17 +586,21 @@ public class QaGroupBroadcastReceiver extends BroadcastReceiver
         return -1;
     }
 
-    /** A square of the colour with a band and a disc of its inverse, so that each colour gives a picture of its own. */
-    private static Bitmap drawnSquare(final int color, final int side)
+    /**
+     * A square of the seed's tone (the tones of the tiles, by key) with its figure, a band and a disc, in the ground
+     * colour of the tokens: no colour of its own.
+     */
+    private static Bitmap drawnSquare(final Context context, final String seed, final int side)
     {
+        final int[] figure = figure(seed, side);
         final Bitmap square = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(square);
-        canvas.drawColor(color);
+        canvas.drawColor(AirUi.toneColor(context, AirModel.Tone.index(seed)));
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(0xFF000000 | (~color & 0x00FFFFFF));
-        paint.setStrokeWidth(side / 8f);
+        paint.setColor(AirUi.color(context, R.color.kq_bg));
+        paint.setStrokeWidth(figure[0]);
         canvas.drawLine(0, side, side, 0, paint);
-        canvas.drawCircle(side / 2f, side / 2f, side / 5f, paint);
+        canvas.drawCircle(figure[1], figure[2], figure[3], paint);
         return square;
     }
 

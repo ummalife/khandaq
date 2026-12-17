@@ -173,20 +173,22 @@ final class AirBubbleTests: XCTestCase {
         XCTAssertEqual(row(1024, .own, rightToLeft: true, tablet: true).x(width: 100), 16)
     }
 
-    /// The tile of another member takes a column of its own at the start edge: 28 and 8 after the margin.
+    /// The tile of another member takes a column of its own at the start edge: the sender's tile and 8 after the
+    /// margin (redesign v2: KQSize.tileSender, 32; it was tileCompact, 28).
     func testTheTileHasAColumnBesideAnothersBubbles() {
+        XCTAssertEqual(KQSize.tileSender, 32)
         XCTAssertEqual(row(390, .other, tile: true).tileX, 12)
-        XCTAssertEqual(row(390, .other, tile: true).x(width: 100), 12 + 28 + 8)
-        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).tileX, 390 - 12 - 28)
-        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).x(width: 100), 390 - 12 - 28 - 8 - 100)
+        XCTAssertEqual(row(390, .other, tile: true).x(width: 100), 12 + 32 + 8)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).tileX, 390 - 12 - 32)
+        XCTAssertEqual(row(390, .other, tile: true, rightToLeft: true).x(width: 100), 390 - 12 - 32 - 8 - 100)
         XCTAssertEqual(row(390, .own, tile: true).x(width: 100), 390 - 12 - 100, "our bubble keeps a column for a tile")
         XCTAssertEqual(row(390, .other, tile: true, category: .accessibilityLarge).x(width: 100), 12, "a column at the accessibility sizes")
         // The tile is not counted in the share; beside it the bubble keeps to the room the tile's column leaves.
-        XCTAssertEqual(row(390, .other, tile: true).widest, 390 - 24 - 36)
+        XCTAssertEqual(row(390, .other, tile: true).widest, 390 - 24 - 40)
         XCTAssertEqual(row(390, .own).widest, 344)
         XCTAssertEqual(row(1024, .other, tile: true, tablet: true).widest, 520, "the measure, the tile beside it")
         // Where the two do not fit, the bubble gives way.
-        XCTAssertEqual(row(160, .other, tile: true).widest, 160 - 24 - 36)
+        XCTAssertEqual(row(160, .other, tile: true).widest, 160 - 24 - 40)
     }
 
     // MARK: - Parts

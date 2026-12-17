@@ -490,13 +490,13 @@ class AirEntryMetaTests: CellSnapshotTest {
         let cell = textCell(model)
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
         XCTAssertEqual(frame(of: cell.authorTile, in: cell).minX, 12, accuracy: 0.5)
-        XCTAssertEqual(bubble.minX, 12 + KQSize.tileCompact + KQSpace.x8, accuracy: 0.5)
+        XCTAssertEqual(bubble.minX, 12 + KQSize.tileSender + KQSpace.x8, accuracy: 0.5)
         XCTAssertEqual(frame(of: cell.meta, in: cell).maxX, bubble.maxX - 12, accuracy: 0.5)
 
         let turned = textCell(model, rightToLeft: true)
         XCTAssertEqual(frame(of: turned.authorTile, in: turned).maxX, AirEntryMetaTests.rowWidth - 12, accuracy: 0.5)
         XCTAssertEqual(frame(of: try XCTUnwrap(turned.bubbleView), in: turned).maxX,
-                       AirEntryMetaTests.rowWidth - 12 - KQSize.tileCompact - KQSpace.x8, accuracy: 0.5)
+                       AirEntryMetaTests.rowWidth - 12 - KQSize.tileSender - KQSpace.x8, accuracy: 0.5)
     }
 
     func testAFileHasItsTimeBesideItsLowestLine() throws {
@@ -692,7 +692,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         let bounds = tile.bounds
 
         XCTAssertFalse(tile.isHidden)
-        XCTAssertEqual(bounds.size, CGSize(width: KQSize.tileCompact, height: KQSize.tileCompact))
+        XCTAssertEqual(bounds.size, CGSize(width: KQSize.tileSender, height: KQSize.tileSender))
         XCTAssertTrue(hit(cell, tile, CGPoint(x: bounds.midX, y: bounds.midY)) === tile, "the tile")
         XCTAssertTrue(hit(cell, tile, CGPoint(x: bounds.maxX + 3, y: bounds.midY)) === tile, "the room after the tile")
         let text = try XCTUnwrap(cell.bubbleView)
@@ -746,7 +746,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         let last = textCell(entry(showsTile: true, text: "Salam!"))
         let firstText = frame(of: try XCTUnwrap(first.bubbleView), in: first)
         let lastText = frame(of: try XCTUnwrap(last.bubbleView), in: last)
-        let column = AirBubbleMetrics.margin(tablet: false) + KQSize.tileCompact + KQSpace.x8
+        let column = AirBubbleMetrics.margin(tablet: false) + KQSize.tileSender + KQSpace.x8
 
         XCTAssertEqual(firstText.minX, column, accuracy: 0.5)
         XCTAssertEqual(lastText.minX, column, accuracy: 0.5)
@@ -822,7 +822,7 @@ class AirAuthorTileTests: CellSnapshotTest {
         XCTAssertTrue(hit(cell, tile, CGPoint(x: tile.bounds.midX, y: tile.bounds.midY)) === tile)
         tile.perform(Selector(("tapped")))
         XCTAssertEqual(opened, 1)
-        let column = AirBubbleMetrics.margin(tablet: false) + KQSize.tileCompact + KQSpace.x8
+        let column = AirBubbleMetrics.margin(tablet: false) + KQSize.tileSender + KQSpace.x8
         XCTAssertEqual(frame(of: cell.bubbleView, in: cell).minX, column, accuracy: 0.5)
         XCTAssertEqual(frame(of: cell.entry.authorLabel, in: cell).minX, column + 12, accuracy: 0.5)
 

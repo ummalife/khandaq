@@ -437,7 +437,7 @@ private final class BubbleCell: UITableViewCell {
     private let durationBadge = UIView()
     private let durationLabel = UILabel()
     private let label = UILabel()
-    private let tileView = AirTileView(side: KQSize.tileCompact)
+    private let tileView = AirTileView(side: KQSize.tileSender)
     private let noticePlate = AirServicePlateView()
     private var entry = ChatPreviewEntry(text: "", side: .notice)
     private var isLargeEmoji = false
@@ -586,7 +586,7 @@ private final class BubbleCell: UITableViewCell {
         let row = self.row(logWidth: width)
         let layout = self.layout(in: row)
         bubble.frame = CGRect(x: row.x(width: layout.size.width), y: insets.top, width: layout.size.width, height: layout.size.height)
-        tileView.frame = CGRect(x: row.tileX, y: bubble.frame.maxY - KQSize.tileCompact, width: KQSize.tileCompact, height: KQSize.tileCompact)
+        tileView.frame = CGRect(x: row.tileX, y: bubble.frame.maxY - KQSize.tileSender, width: KQSize.tileSender, height: KQSize.tileSender)
 
         let corners = AirBubbleCorners.of(side: entry.bubbleSide, place: entry.runPlace, rightToLeft: row.rightToLeft, height: layout.size.height)
         fillView.frame = bubble.bounds

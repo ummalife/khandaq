@@ -285,7 +285,7 @@ struct AirBubbleRow: Equatable {
         columnWidth = column.width
         margin = AirBubbleMetrics.margin(tablet: tablet)
         // At the accessibility text sizes the bubble takes the whole column, and the name in it says whose it is.
-        tileColumn = hasTile && side == .other && !category.isAccessibilityCategory ? KQSize.tileCompact + KQSpace.x8 : 0
+        tileColumn = hasTile && side == .other && !category.isAccessibilityCategory ? KQSize.tileSender + KQSpace.x8 : 0
         let widestBubble = AirBubbleMetrics.widestBubble(column: column.width, margin: margin, category: category)
         widest = min(widestBubble, max(0, column.width - 2 * margin - tileColumn))
     }
@@ -300,7 +300,7 @@ struct AirBubbleRow: Equatable {
 
     /// The left edge of the author's tile.
     var tileX: CGFloat {
-        return rightToLeft ? columnX + columnWidth - margin - KQSize.tileCompact : columnX + margin
+        return rightToLeft ? columnX + columnWidth - margin - KQSize.tileSender : columnX + margin
     }
 }
 

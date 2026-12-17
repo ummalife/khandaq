@@ -172,7 +172,7 @@ struct AirEntryLayout: Equatable {
         }
         if showsTile, row.tileColumn > 0 {
             // Level with the bottom of the bubble, never with the reactions under it.
-            tile = CGRect(x: row.tileX, y: bubble.maxY - KQSize.tileCompact, width: KQSize.tileCompact, height: KQSize.tileCompact)
+            tile = CGRect(x: row.tileX, y: bubble.maxY - KQSize.tileSender, width: KQSize.tileSender, height: KQSize.tileSender)
         }
         height = bottom + insets.bottom
     }

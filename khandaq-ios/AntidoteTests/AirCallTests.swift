@@ -610,6 +610,21 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(CallButton.glyphSide, 24)
     }
 
+    /// C07: the person's tile and the waiting detail take the kit's tokens (.km-portrait, .km-audio p), at the sizes
+    /// they had.
+    func testTheCallPortraitAndTheWaitingDetailTakeTheKitsTokens() {
+        XCTAssertEqual(AirCallStage.avatarWidthShare, KQRatio.callPortrait)
+        XCTAssertEqual(AirCallStage.avatarMax, KQSize.callPortrait)
+        XCTAssertEqual(AirCallStage.avatarCornerShare, KQRatio.callPortraitCorner)
+        XCTAssertEqual(AirCallWaitingController.detailWidth, KQSize.callDetail)
+        XCTAssertEqual(KQRatio.callPortrait, 0.48)
+        XCTAssertEqual(KQSize.callPortrait, 190)
+        XCTAssertEqual(KQRatio.callPortraitCorner, 0.28)
+        XCTAssertEqual(KQSize.callDetail, 310)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 393, largeText: false), 189)
+        XCTAssertEqual(AirCallStage.avatarSide(stageWidth: 430, largeText: false), 190)
+    }
+
     /// C07 (the kit's large text, as on Android): two to a line once the widest words, at 80 %, outgrow a column of
     /// the one line; never while the call rings, never without words or room.
     func testTheControlsStandTwoToALineOnlyWhenTheirWordsOutgrowTheirColumns() {

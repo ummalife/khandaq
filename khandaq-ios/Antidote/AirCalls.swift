@@ -137,13 +137,14 @@ enum AirCallStage {
         return !ringing && widestWords > 0 && columnRoom > 0 && widestWords * minShare > columnRoom
     }
     /// R9, KHANDAQ (redesign v2, C07): the person's tile on a call without video takes this share of the stage's
-    /// width, up to the most; with large text a smaller share and most, so the words keep their room. Its corners
-    /// are a share of its side, and its letters (AirCallStage on Android: the same numbers).
-    static let avatarWidthShare: CGFloat = 0.48
-    static let avatarMax: CGFloat = 190
+    /// width, up to the most (the kit's .km-portrait: ratio.call-portrait, size.call-portrait); with large text a
+    /// smaller share and most, so the words keep their room. Its corners are a share of its side
+    /// (ratio.call-portrait-corner), and its letters (AirCallStage on Android: the same numbers).
+    static let avatarWidthShare = KQRatio.callPortrait
+    static let avatarMax = KQSize.callPortrait
     static let avatarLargeTextShare: CGFloat = 0.36
     static let avatarLargeTextMax: CGFloat = 138
-    static let avatarCornerShare: CGFloat = 0.28
+    static let avatarCornerShare = KQRatio.callPortraitCorner
     static let avatarInitialsShare: CGFloat = 0.36
 
     /// R9: the side of the person's tile on a stage `stageWidth` wide. Short of height it gives way below this
@@ -1210,8 +1211,8 @@ final class AirCallWaitingController: UIViewController {
     private var tileSideConstraint: Constraint?
     private var appliedTileSide: CGFloat = AirCallStage.avatarMax
 
-    /// The detail under the state stays this narrow, as on Android (air_call_waiting_detail).
-    static let detailWidth: CGFloat = 310
+    /// The detail under the state stays this narrow: the kit's .km-audio p (size.call-detail), as on Android.
+    static let detailWidth = KQSize.callDetail
 
     /// `name` heads the screen; `shortName` goes into "Waiting for Yusuf to come online"; `person` gives the tile
     /// their photo and tone (nil: the initials of `name`).

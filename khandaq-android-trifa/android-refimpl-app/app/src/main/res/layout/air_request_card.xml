@@ -2,6 +2,9 @@
 <!--
     An incoming request, above the sections: who is asking (only the key is known until it is
     accepted), what they wrote, and the two answers.
+    KHANDAQ (redesign v2, C02/C08): the kit's request card: the glyph of a person (of a group for an invitation) in
+    the action colour before the title and its time, the key (or where it comes from) under them, what they wrote,
+    then Decline and Accept side by side and as wide, Decline the card's soft button and Accept the action's fill.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -22,67 +25,99 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:baselineAligned="true"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/air_request_tag"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:accessibilityHeading="true"
-                android:text="@string/air_request_tag"
-                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
-                android:textColor="?attr/kqInk" />
+            <ImageView
+                android:id="@+id/air_request_glyph"
+                android:layout_width="@dimen/kq_size_icon"
+                android:layout_height="@dimen/kq_size_icon"
+                android:layout_marginTop="@dimen/kq_space_2"
+                android:layout_marginEnd="@dimen/kq_space_10"
+                android:importantForAccessibility="no"
+                android:src="@drawable/kq_ic_user"
+                android:tint="?attr/kqAccent" />
 
-            <TextView
-                android:id="@+id/air_request_time"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/kq_space_8"
-                android:fontFeatureSettings="tnum"
-                android:maxLines="1"
-                android:textAppearance="@style/TextAppearance.KQ.Caption"
-                android:textColor="?attr/kqInk3" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/air_request_tag"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityHeading="true"
+                        android:text="@string/air_request_tag"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                        android:textColor="?attr/kqInk" />
+
+                    <TextView
+                        android:id="@+id/air_request_time"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:textAppearance="@style/TextAppearance.KQ.Caption"
+                        android:textColor="?attr/kqInk2" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/air_request_key"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_4"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:id="@+id/air_request_message"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_8"
+            android:layout_marginTop="@dimen/kq_space_10"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Body"
             android:textColor="?attr/kqInk" />
 
-        <TextView
-            android:id="@+id/air_request_key"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_8"
-            android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="?attr/kqInk3" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_8"
+            android:layout_marginTop="@dimen/kq_space_12"
             android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/air_request_accept"
-                style="@style/Widget.KQ.Air.Button.Ink"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/friend_request_accept" />
 
             <TextView
                 android:id="@+id/air_request_decline"
                 style="@style/Widget.KQ.Air.Button"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/air_bg_button_soft_on_card"
+                android:maxLines="2"
+                android:minHeight="@dimen/kq_size_page_button"
+                android:text="@string/friend_request_decline" />
+
+            <TextView
+                android:id="@+id/air_request_accept"
+                style="@style/Widget.KQ.Air.Button.Accent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/kq_space_8"
-                android:text="@string/friend_request_decline" />
+                android:layout_weight="1"
+                android:minHeight="@dimen/kq_size_page_button"
+                android:text="@string/friend_request_accept"
+                android:textColor="?attr/kqOnAccent" />
         </LinearLayout>
 
         <!-- KHANDAQ (GRP-10): an invitation to a group also offers Join with a password, under Join and Decline. -->

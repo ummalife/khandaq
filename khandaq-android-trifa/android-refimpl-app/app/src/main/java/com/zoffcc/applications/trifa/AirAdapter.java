@@ -433,6 +433,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
 
     final class RequestHolder extends RecyclerView.ViewHolder
     {
+        /** KHANDAQ (redesign v2, C02): the kit's glyph before the title: a person, a group for an invitation. */
+        final ImageView glyph;
         final TextView tag;
         final TextView time;
         final TextView message;
@@ -446,6 +448,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         RequestHolder(final View view)
         {
             super(view);
+            glyph = view.findViewById(R.id.air_request_glyph);
             tag = view.findViewById(R.id.air_request_tag);
             time = view.findViewById(R.id.air_request_time);
             message = view.findViewById(R.id.air_request_message);
@@ -484,6 +487,8 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             time.setText(next.timeText);
             time.setVisibility(next.timeText.isEmpty() ? View.GONE : View.VISIBLE);
             joinWithPassword.setVisibility(next.kind == AirModel.Request.Kind.GROUP_INVITE ? View.VISIBLE : View.GONE);
+            glyph.setImageResource(next.kind == AirModel.Request.Kind.GROUP_INVITE ? R.drawable.kq_ic_users
+                                                                                   : R.drawable.kq_ic_user);
             if (next.kind == AirModel.Request.Kind.GROUP_INVITE)
             {
                 bindInvite(context, next);

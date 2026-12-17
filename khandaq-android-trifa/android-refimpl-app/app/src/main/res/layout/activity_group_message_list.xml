@@ -612,19 +612,16 @@
             <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
             <include layout="@layout/chat_search_steps" />
 
-            <!-- In place of the composer when you may only read: why, and whom to write to instead. -->
+            <!-- In place of the composer when you may only read: why, and whom to write to instead. KHANDAQ (redesign
+                 v2, C06-group; no mockup of its own): on the composer's own surface (air_bg_composer), with no rule over
+                 it, as the kit draws none over the composer; its ask on the base button. -->
             <LinearLayout
                 android:id="@+id/air_group_read_only"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/kqSurface"
+                android:background="@drawable/air_bg_composer"
                 android:orientation="vertical"
                 android:visibility="gone">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="@dimen/kq_stroke_hairline"
-                    android:background="?attr/kqLine" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

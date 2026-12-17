@@ -3230,8 +3230,9 @@ private final class QuietGroupScreenDelegate: ChatGroupControllerDelegate {
 }
 
 /**
- KHANDAQ (inbox #62): the dossier shows the person's own words in full, under the name and across the column. They
- stood in two lines beside "Rename", cut short, and a name of their own above them took one of the two.
+ KHANDAQ (inbox #62): the dossier shows the person's own words in full, under the name and across the column.
+ KHANDAQ (redesign v2, C08 `contact`): the kit's contact profile page: the person in the middle, their words in full
+ under the name, Rename as the pencil of the bar, the parts in the kit's order.
  */
 final class AirDossierHeadTests: XCTestCase {
     func testTheWholeStatusShowsUnderTheNameAcrossTheColumn() throws {
@@ -3254,50 +3255,87 @@ final class AirDossierHeadTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(status.bounds.height + 1, needed, "the status is cut")
 
         let name = try XCTUnwrap(labels.first { $0.text == "QA Contact" })
-        let rename = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.rename", in: dossier))
         let statusFrame = status.convert(status.bounds, to: dossier)
         let nameFrame = name.convert(name.bounds, to: dossier)
-        let renameFrame = rename.convert(rename.bounds, to: dossier)
-        XCTAssertLessThanOrEqual(renameFrame.maxY, statusFrame.minY + 1, "Rename stands beside the status")
-        XCTAssertTrue(renameFrame.midY >= nameFrame.minY - 1 && renameFrame.midY <= nameFrame.maxY + 1,
-                      "Rename is not on the line of the name")
-        // Under the name and across the column: from where the name starts to where Rename ends.
-        let column = nameFrame.union(renameFrame)
-        XCTAssertEqual(statusFrame.minX, column.minX, accuracy: 1, "the status is not under the name")
-        XCTAssertEqual(statusFrame.maxX, column.maxX, accuracy: 1, "the status does not run across the column")
-        AirDossierHeadTests.assertRenameTakesItsTouch(rename)
+        XCTAssertGreaterThanOrEqual(statusFrame.minY, nameFrame.maxY - 1, "the status is not under the name")
+        XCTAssertEqual(statusFrame.midX, nameFrame.midX, accuracy: 1, "the name and the status do not share the middle")
+        XCTAssertGreaterThan(statusFrame.width, 402 - 2 * KQSpace.x16 - 2, "the status does not run across the column")
     }
 
-    func testWithoutAStatusRenameStaysByTheName() throws {
+    /// Rename is the pencil of the bar the page takes from the conversation, and the conversation gets its bar back.
+    func testRenameIsThePencilOfThePagesBar() throws {
         let dossier = AirDossierView(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
         dossier.configure(AirDossierHeadTests.content(statusMessage: ""))
-        dossier.open()
-        dossier.layoutIfNeeded()
+        let item = UINavigationItem()
+        let chatTitle = UIBarButtonItem(title: "QA Contact", style: .plain, target: nil, action: nil)
+        let search = UIBarButtonItem(barButtonSystemItem: .search, target: nil, action: nil)
+        item.leftBarButtonItems = [chatTitle]
+        item.rightBarButtonItems = [search]
+        dossier.takeBar(of: item)
+        XCTAssertTrue(item.hidesBackButton)
+        XCTAssertEqual(item.leftBarButtonItems?.first?.accessibilityIdentifier, "air.chat.dossier.close")
+        XCTAssertEqual((item.titleView as? AirBarTitle)?.text, String(localized: "air_dossier_page_title"))
+        let rename = try XCTUnwrap(item.rightBarButtonItems?.first)
+        XCTAssertEqual(rename.accessibilityIdentifier, "air.chat.dossier.rename")
+        XCTAssertEqual(rename.accessibilityLabel, String(localized: "air_dossier_rename"))
+        var renamed = 0
+        dossier.onRename = { renamed += 1 }
+        _ = (rename.target as? NSObject)?.perform(try XCTUnwrap(rename.action))
+        XCTAssertEqual(renamed, 1)
 
-        let name = try XCTUnwrap(AirDossierHeadTests.labels(in: dossier).first { $0.text == "QA Contact" })
-        let rename = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.rename", in: dossier))
-        XCTAssertFalse(rename.isHidden)
-        let nameFrame = name.convert(name.bounds, to: dossier)
-        let renameFrame = rename.convert(rename.bounds, to: dossier)
-        XCTAssertEqual(renameFrame.midY, nameFrame.midY, accuracy: 1, "Rename is not on the line of the name")
-        XCTAssertFalse(nameFrame.intersects(renameFrame), "Rename covers the name")
-        AirDossierHeadTests.assertRenameTakesItsTouch(rename)
+        dossier.close {}
+        XCTAssertTrue(item.leftBarButtonItems?.first === chatTitle)
+        XCTAssertTrue(item.rightBarButtonItems?.first === search)
+        XCTAssertNil(item.titleView)
+        XCTAssertFalse(item.hidesBackButton)
     }
 
-    /// Rename is drawn 28 high and takes a touch 44 high (AirQuietButton). Beside the words it had the 40 of the
-    /// head; the line of the name, 28 high, must not cut it to that. The head is asked as the scrolling column of
-    /// the dossier asks it: in a test the panel around that column stays folded.
-    private static func assertRenameTakesItsTouch(_ rename: UIControl, file: StaticString = #file, line: UInt = #line) {
-        var head: UIView = rename
-        while let parent = head.superview, !(parent.superview is UIScrollView) {
-            head = parent
+    /// The parts in the kit's order: the person, the actions, Link, the rows, Key, the danger rows; the actions call
+    /// their handlers, Open chat closes the page.
+    func testThePageHasTheKitsPartsInOrder() throws {
+        let dossier = AirDossierView(frame: CGRect(x: 0, y: 0, width: 402, height: 2000))
+        dossier.configure(AirDossierHeadTests.content(statusMessage: "Back in the evening"))
+        dossier.layoutIfNeeded()
+        func top(_ identifier: String) throws -> CGFloat {
+            let view = try XCTUnwrap(AirDossierHeadTests.view(identifier, in: dossier), identifier)
+            return view.convert(view.bounds, to: dossier).minY
         }
-        let frame = rename.convert(rename.bounds, to: head)
-        for offset: CGFloat in [-19, 0, 19] {
-            let hit = head.hitTest(CGPoint(x: frame.midX, y: frame.midY + offset), with: nil)
-            XCTAssertTrue(hit?.isDescendant(of: rename) ?? false, "Rename takes no touch \(offset) pt from its middle",
-                          file: file, line: line)
+        let order = ["air.chat.dossier.tile", "air.chat.dossier.name", "air.chat.dossier.presence", "air.chat.dossier.openChat",
+                     "air.chat.dossier.video", "air.chat.dossier.link", "air.chat.dossier.notify", "air.chat.dossier.key",
+                     "air.chat.dossier.copy", "air.chat.dossier.qr", "air.chat.dossier.clear", "air.chat.dossier.block",
+                     "air.chat.dossier.remove"]
+        let tops = try order.map { try top($0) }
+        XCTAssertEqual(tops, tops.sorted(), "the parts are not in the kit's order")
+        XCTAssertEqual(try top("air.chat.dossier.openChat"), try top("air.chat.dossier.call"), accuracy: 0.5)
+        XCTAssertEqual(try top("air.chat.dossier.video"), try top("air.chat.dossier.attachments"), accuracy: 0.5)
+        let openChat = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.openChat", in: dossier) as? AirButton)
+        XCTAssertEqual(openChat.backgroundColor, KQColor.accent)
+
+        var events: [String] = []
+        dossier.onClose = { events.append("close") }
+        dossier.onCall = { events.append("call") }
+        dossier.onVideoCall = { events.append("video") }
+        dossier.onAttachments = { events.append("files") }
+        for identifier in ["air.chat.dossier.openChat", "air.chat.dossier.call", "air.chat.dossier.video",
+                           "air.chat.dossier.attachments"] {
+            AirDossierHeadTests.control(identifier, in: dossier)?.sendActions(for: .touchUpInside)
         }
+        XCTAssertEqual(events, ["close", "call", "video", "files"])
+        XCTAssertTrue(dossier.accessibilityViewIsModal)
+        XCTAssertTrue(dossier.accessibilityPerformEscape())
+        XCTAssertEqual(events.last, "close")
+    }
+
+    fileprivate static func view(_ identifier: String, in root: UIView) -> UIView? {
+        for subview in root.subviews {
+            if subview.accessibilityIdentifier == identifier {
+                return subview
+            }
+            if let found = view(identifier, in: subview) {
+                return found
+            }
+        }
+        return nil
     }
 
     fileprivate static func content(statusMessage: String) -> AirDossierContent {
@@ -3347,11 +3385,11 @@ final class ContactClearHistoryTests: XCTestCase {
         dossier.layoutIfNeeded()
 
         let verb = String(localized: "air_dossier_clear_history")
-        let clear = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.clear", in: dossier) as? AirButton,
+        // KHANDAQ (redesign v2, C08 `contact`): a row in the danger colour of the page's last card.
+        let clear = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.clear", in: dossier) as? AirSettingRow,
                                   "the dossier has no Clear history")
-        XCTAssertEqual(clear.accessibilityLabel, verb)
-        let words = try XCTUnwrap(AirDossierHeadTests.labels(in: clear).first { $0.text == verb })
-        XCTAssertEqual(words.textColor, KQColor.danger)
+        XCTAssertEqual(clear.titleLabel.text, verb)
+        XCTAssertEqual(clear.titleLabel.textColor, KQColor.danger)
         let block = try XCTUnwrap(AirDossierHeadTests.control("air.chat.dossier.block", in: dossier))
         XCTAssertLessThanOrEqual(clear.convert(clear.bounds, to: dossier).maxY,
                                  block.convert(block.bounds, to: dossier).minY + 1, "Clear history is not before Block")

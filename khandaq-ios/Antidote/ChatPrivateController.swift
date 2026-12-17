@@ -5385,6 +5385,9 @@ extension ChatPrivateController {
         // KHANDAQ (02.12.2026, inbox #104): the dossier stands over the whole log, another screen over the
         // conversation.
         absenceMark.coverChanged()
+        // KHANDAQ (redesign v2, C08 `contact`): the kit's contact profile, a page over the conversation that takes the
+        // chat's bar while it stands (AirDossierView.takeBar); closing gives the bar back.
+        dossier.takeBar(of: navigationItem)
         dossier.open()
         titleView.setExpanded(true, animated: true)
     }
@@ -5564,6 +5567,14 @@ extension ChatPrivateController {
     fileprivate func wireDossier(_ dossier: AirDossierView) {
         dossier.onClose = { [weak self] in
             self?.closeDossier()
+        }
+        // KHANDAQ (redesign v2, C08 `contact`): Call and Video call on the page are the header's own calls, with their
+        // permission and offline paths.
+        dossier.onCall = { [weak self] in
+            self?.audioCallButtonPressed()
+        }
+        dossier.onVideoCall = { [weak self] in
+            self?.videoCallButtonPressed()
         }
         // KHANDAQ (mute for a time, 30.11.2026): the row Notifications opens the items of "Mute notifications".
         dossier.notifyRow.menuProvider = { [weak self] in

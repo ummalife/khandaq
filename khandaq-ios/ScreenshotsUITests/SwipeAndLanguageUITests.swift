@@ -472,7 +472,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         guard attachments.waitForExistence(timeout: 3) else {
             return false
         }
-        let panel = app.otherElements["air.chat.dossier.panel"]
+        let panel = app.otherElements["air.chat.dossier"]
         for _ in 0..<3 where !attachments.isHittable && panel.exists {
             panel.swipeUp()
         }
@@ -551,7 +551,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         openDossierFromTitle()
         auditShot("amina-dossier")
-        let panel = app.otherElements["air.chat.dossier.panel"]
+        let panel = app.otherElements["air.chat.dossier"]
         if panel.exists {
             panel.swipeUp()
             auditShot("amina-dossier-scrolled")
@@ -808,7 +808,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
             return
         }
         openDossierFromTitle()
-        let panel = app.otherElements["air.chat.dossier.panel"]
+        let panel = app.otherElements["air.chat.dossier"]
         let block = app.buttons["air.chat.dossier.block"]
         for _ in 0..<4 where !(block.exists && block.isHittable) && panel.exists {
             panel.swipeUp()
@@ -2052,7 +2052,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("amina-conversation")
 
         let title = app.buttons["air.chat.title"]
-        let panel = app.otherElements["air.chat.dossier.panel"]
+        let panel = app.otherElements["air.chat.dossier"]
         title.tap()
         XCTAssertTrue(panel.waitForExistence(timeout: 3), "a tap on the title no longer opens the dossier")
         auditShot("title-tapped")
@@ -3225,13 +3225,15 @@ final class SwipeAndLanguageUITests: XCTestCase {
             return
         }
         title.tap()
-        _ = app.otherElements["air.chat.dossier.panel"].waitForExistence(timeout: 3)
+        _ = app.otherElements["air.chat.dossier"].waitForExistence(timeout: 3)
     }
 
+    /// KHANDAQ (redesign v2, C08 `contact`): the contact profile is a page over the conversation that takes its bar:
+    /// its way back closes it (the title is under the page's own).
     private func closeDossierFromTitle() {
-        let title = app.buttons["air.chat.title"]
-        if app.otherElements["air.chat.dossier.panel"].exists, title.exists, title.isHittable {
-            title.tap()
+        let back = app.buttons["air.chat.dossier.close"]
+        if app.otherElements["air.chat.dossier"].exists, back.exists, back.isHittable {
+            back.tap()
             usleep(600_000)
         }
     }

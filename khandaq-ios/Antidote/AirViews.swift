@@ -1696,12 +1696,15 @@ private final class AirSelfYouElement: UIAccessibilityElement {
 
 // MARK: - The band of no network
 
-/// KHANDAQ (0.2.57, SPEC-network part 2): the band under the header of the chat list and of a
-/// conversation. It comes once the device has had no network for 3 s, says Connecting while our node
+/// KHANDAQ (0.2.57, SPEC-network part 2): the band above the header of the chat list (redesign v2, C02) and under
+/// the header of a conversation. It comes once the device has had no network for 3 s, says Connecting while our node
 /// gets online again and Back online for a moment, then slides away (AirNetworkNotice). It pushes the
 /// content down and covers nothing; it makes no sound, and a screen reader hears its title once, as it
 /// comes. The line under the name and the hint under the field say what they always said. The tokens of
 /// the band on the desktop: the sunken ground over a line rule, label and caption text, a 20-point icon.
+/// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the kit's .netstrip: on the sunken ground over a hairline, 10
+/// above and below its words and 16 at the sides, the icon at 20 with 10 to the words, the words one paragraph in the
+/// caption size: the title strong in ink, the line after it in the second ink.
 final class AirNetworkBandView: UIView {
     /// Lays out the screen the band stands in; the band calls it inside its own animation.
     var layoutHost: (() -> Void)?
@@ -1710,8 +1713,10 @@ final class AirNetworkBandView: UIView {
 
     private let content = UIView()
     private let icon = UIImageView()
-    private let titleLabel = AirKit.label(.label, color: KQColor.ink, lines: 0)
-    private let lineLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    /// The title and the line, one paragraph (.netstrip b, span).
+    private let wordsLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    private var title = ""
+    private var line: String?
     private let rule = UIView()
 
     override init(frame: CGRect) {
@@ -1726,9 +1731,7 @@ final class AirNetworkBandView: UIView {
         icon.contentMode = .scaleAspectFit
         rule.backgroundColor = KQColor.line
 
-        let words = UIStackView(arrangedSubviews: [titleLabel, lineLabel])
-        words.axis = .vertical
-        words.spacing = KQSpace.x2
+        let words = wordsLabel
         content.addSubview(icon)
         content.addSubview(words)
         addSubview(content)
@@ -1744,13 +1747,14 @@ final class AirNetworkBandView: UIView {
         }
         icon.snp.makeConstraints {
             $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
-            $0.centerY.equalTo(titleLabel)
+            // Level with the first line of the words.
+            $0.centerY.equalTo(words.snp.top).offset(ceil(KQFont.lineHeight(.caption)) / 2)
             $0.size.equalTo(KQSize.icon)
         }
         words.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x8)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x8)
-            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x8)
+            $0.top.equalToSuperview().offset(KQSpace.x10)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x10)
+            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x10)
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         rule.snp.makeConstraints {
@@ -1789,7 +1793,7 @@ final class AirNetworkBandView: UIView {
         let comes = phase == .hidden && notice.phase != .hidden
         show(notice.phase, animated: animated)
         if comes, window != nil, notice.takeAnnouncement() {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, titleLabel.text)
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, title)
         }
     }
 
@@ -1892,19 +1896,30 @@ final class AirNetworkBandView: UIView {
                 glyph = "check"
                 tint = KQColor.live
         }
-        titleLabel.text = title
-        lineLabel.text = line
+        self.title = title
+        self.line = line
         icon.image = AirIcon.image(glyph)
         icon.tintColor = tint
         arrangeForTextSize()
         accessibilityLabel = [title, line].compactMap { $0 }.joined(separator: ". ")
     }
 
-    /// At the accessibility text sizes the band keeps the title and leaves the line to a screen reader, so
-    /// the band does not take the room of the log, as the presence band leaves its day strip.
+    /// The words as one paragraph: the title strong in ink, then the line in the second ink. At the accessibility
+    /// text sizes the band keeps the title and leaves the line to a screen reader, so the band does not take the
+    /// room of the log, as the presence band leaves its day strip.
     private func arrangeForTextSize() {
         let folded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        lineLabel.isHidden = folded || (lineLabel.text ?? "").isEmpty
+        let words = NSMutableAttributedString(string: title, attributes: [
+            .font: KQFont.font(.caption, weight: 600),
+            .foregroundColor: KQColor.ink,
+        ])
+        if let line = line, !line.isEmpty, !folded {
+            words.append(NSAttributedString(string: " " + line, attributes: [
+                .font: KQFont.font(.caption),
+                .foregroundColor: KQColor.ink2,
+            ]))
+        }
+        wordsLabel.attributedText = words
     }
 }
 

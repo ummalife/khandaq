@@ -548,4 +548,37 @@ final class AirKitRedesignTests: XCTestCase {
                            "the last filter does not stand at the end")
         }
     }
+
+    /// KHANDAQ (redesign v2, C02): the band of no network is the kit's .netstrip: the sunken ground, its words one
+    /// paragraph in the caption size, the title strong in ink, the line after it in the second ink; the icon at 20, 16
+    /// in from the side and 10 before the words.
+    func testTheBandOfNoNetworkIsTheKitsStrip() throws {
+        let band = AirNetworkBandView()
+        let window = placed(band, on: KQColor.surface, width: 390)
+        defer { window.isHidden = true }
+        band.show(.offline, animated: false)
+        band.frame = CGRect(x: 0, y: 0, width: 390, height: 80)
+        band.layoutIfNeeded()
+        XCTAssertEqual(resolved(band.backgroundColor, light), resolved(KQColor.sunken, light))
+        let words = try XCTUnwrap(labels(in: band).first { ($0.attributedText?.length ?? 0) > 0 })
+        let paragraph = try XCTUnwrap(words.attributedText)
+        let title = String(localized: "air_net_band_offline")
+        let line = String(localized: "air_net_band_offline_line")
+        XCTAssertEqual(paragraph.string, title + " " + line)
+        let titleFont = try XCTUnwrap(paragraph.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(titleFont.fontName, KQFont.font(.caption, weight: 600).fontName)
+        XCTAssertEqual(paragraph.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, KQColor.ink)
+        let lineAt = paragraph.length - 1
+        XCTAssertEqual(paragraph.attribute(.foregroundColor, at: lineAt, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        let icon = try XCTUnwrap(allViews(in: band).compactMap { $0 as? UIImageView }.first { $0.image != nil })
+        let iconFrame = icon.convert(icon.bounds, to: band)
+        let wordsFrame = words.convert(words.bounds, to: band)
+        XCTAssertEqual(iconFrame.width, KQSize.icon, accuracy: 0.5)
+        XCTAssertEqual(iconFrame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(wordsFrame.minX - iconFrame.maxX, KQSpace.x10, accuracy: 0.5)
+        XCTAssertEqual(band.accessibilityLabel, title + ". " + line)
+
+        band.show(.connecting, animated: false)
+        XCTAssertEqual(words.attributedText?.string, String(localized: "air_net_band_connecting"))
+    }
 }

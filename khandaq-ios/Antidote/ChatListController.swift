@@ -47,6 +47,9 @@ class ChatListController: UIViewController {
     /// KHANDAQ (names, docs/NAMES.md §3.5): over the list while an own name kept from before the rules breaks one.
     fileprivate let ownNameBanner = OwnNameBannerView()
     fileprivate let networkStack = UIStackView()
+    /// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the band of no network stands above the header, where the kit
+    /// puts its .netstrip; the banner of the own name stays under the header.
+    fileprivate let bandStack = UIStackView()
 
     /// Your tile in the "you" block, where "You" grows from (AirYouTransition).
     var youTile: UIView {
@@ -136,8 +139,10 @@ class ChatListController: UIViewController {
 
         view.addSubview(tableView)
         view.addSubview(header)
+        bandStack.axis = .vertical
+        bandStack.addArrangedSubview(networkBand)
+        view.addSubview(bandStack)
         networkStack.axis = .vertical
-        networkStack.addArrangedSubview(networkBand)
         ownNameBanner.isHidden = true
         ownNameBanner.onFix = { [weak self] in
             self?.fixOwnName()
@@ -160,8 +165,14 @@ class ChatListController: UIViewController {
             $0.top.bottom.centerX.equalTo(view)
             listColumnWidth = $0.width.equalTo(min(UIScreen.main.bounds.width, KQSize.textMeasure)).constraint
         }
-        header.snp.makeConstraints {
+        bandStack.snp.makeConstraints {
             $0.top.equalTo(view.safeAreaLayoutGuide)
+            $0.leading.trailing.equalTo(listColumn)
+            // No height of its own while the band is gone; weaker than any content.
+            $0.height.equalTo(0).priority(UILayoutPriority.defaultLow.rawValue - 1)
+        }
+        header.snp.makeConstraints {
+            $0.top.equalTo(bandStack.snp.bottom)
             $0.leading.trailing.equalTo(listColumn)
         }
         networkStack.snp.makeConstraints {

@@ -419,6 +419,58 @@ final class ContactIdTests: XCTestCase {
         XCTAssertFalse(QRScannerAimView.marks(in: frame.bounds).isEmpty)
     }
 
+    /// KHANDAQ (redesign v2, C08 `contacts`): the people of the Contacts page by name in the language's order, kept by
+    /// the search as the Air list matches a title (no case, no accents).
+    func testTheContactsPageOrdersAndFindsThePeople() {
+        let people = [("Zaid", "B"), ("Amina", "A"), ("Ömer", "C"), ("ahmad", "D")].map {
+            AirContactPerson(publicKey: $0.1, name: $0.0, reach: .direct, avatarData: nil, tone: 0)
+        }
+        XCTAssertEqual(AirContactPerson.listed(people, query: "", language: "en").map { $0.name }, ["ahmad", "Amina", "Ömer", "Zaid"])
+        XCTAssertEqual(AirContactPerson.listed(people, query: "  om ", language: "en").map { $0.name }, ["Ömer"])
+        XCTAssertEqual(AirContactPerson.listed(people, query: "a", language: "en").map { $0.name }, ["ahmad", "Amina", "Zaid"])
+    }
+
+    /// KHANDAQ (redesign v2, C08 `contacts`): the page of the Contacts tab: the title, the search, Requests and New
+    /// contact on a card, the people on theirs; a tap on a person opens them, the actions call out; while the search has
+    /// words the actions give way, and nothing found says so.
+    func testTheContactsPageShowsThePeopleAndItsActions() throws {
+        let world = try newContactWorld()
+        let page = AirContactsPage(objects: world.objects)
+        var opened: [String] = []
+        var newContact = 0
+        var requests = 0
+        page.onOpenPerson = { opened.append($0) }
+        page.onNewContact = { newContact += 1 }
+        page.onRequests = { requests += 1 }
+        page.loadViewIfNeeded()
+        XCTAssertEqual(page.title, String(localized: "contacts_title"))
+        XCTAssertEqual(page.navigationItem.rightBarButtonItem?.accessibilityLabel, String(localized: "air_new_contact"))
+        XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
+        XCTAssertNil(page.requestsRow.valueLabel.text, "a count with no request")
+
+        func all(_ view: UIView) -> [UIView] {
+            return view.subviews + view.subviews.flatMap { all($0) }
+        }
+        let row = try XCTUnwrap(all(page.view).compactMap { $0 as? AirContactRow }.first)
+        XCTAssertTrue(row.isAccessibilityElement)
+        XCTAssertTrue(row.accessibilityLabel?.contains("Amina") ?? false)
+        row.sendActions(for: .touchUpInside)
+        XCTAssertEqual(opened, [aminaKey])
+        page.newContactRow.sendActions(for: .touchUpInside)
+        page.requestsRow.sendActions(for: .touchUpInside)
+        XCTAssertEqual(newContact, 1)
+        XCTAssertEqual(requests, 1)
+
+        page.search.onChange?("zzz")
+        XCTAssertTrue(page.shown.isEmpty)
+        let nothing = try XCTUnwrap(all(page.view).first { $0.accessibilityIdentifier == "air.contacts.nothing" })
+        XCTAssertFalse(nothing.isHidden)
+        XCTAssertTrue(page.requestsRow.superview?.superview?.superview?.isHidden ?? false, "the actions stay while searching")
+        page.search.onChange?("ami")
+        XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
+        XCTAssertTrue(nothing.isHidden)
+    }
+
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.

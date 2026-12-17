@@ -1198,3 +1198,289 @@ final class AirOnlineDot: UIView {
         layer.borderColor = airCGColor(KQColor.bg)
     }
 }
+
+// MARK: - Contacts, the page of its tab
+
+/// KHANDAQ (redesign v2, C08 `contacts`, COORDINATION 13a; on Android AirContactsPage): a person on the Contacts page,
+/// as the Air list knows them: the name it shows, the reach in its words, the photo or the initials in their tone.
+struct AirContactPerson: Equatable {
+    let publicKey: String
+    let name: String
+    let reach: AirReach
+    let avatarData: Data?
+    let tone: Int
+
+    /// The people by their names in the order of the app's language; with `query`, those whose name holds it, matched
+    /// as the Air list's search matches a title.
+    static func listed(_ people: [AirContactPerson], query: String, language: String = AppLanguage.current) -> [AirContactPerson] {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let kept = needle.isEmpty ? people : people.filter {
+            $0.name.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+        }
+        let locale = Locale(identifier: language)
+        return kept.sorted { first, second in
+            let order = first.name.compare(second.name, options: [.caseInsensitive], range: nil, locale: locale)
+            return order == .orderedSame ? first.publicKey < second.publicKey : order == .orderedAscending
+        }
+    }
+
+    /// The people of the profile, from its contacts: with a conversation or without one, never a group or Saved
+    /// messages. `ownNode`: while our node is not online nothing of presence is known (NET-01), as in the Air list.
+    static func people(friends: Results<OCTFriend>, ownNode: AirNetworkState, now: TimeInterval) -> [AirContactPerson] {
+        let linkSettling = SelfConnectionTracker.friendLinksMayStillBeConnecting
+        var names: [String: String] = [:]
+        for index in 0..<friends.count {
+            let friend = friends[index]
+            let name = friend.cleanName
+            if !name.isEmpty {
+                names[friend.publicKey] = name
+            }
+        }
+        let shown = NameDisplay.disambiguated(names)
+        var people: [AirContactPerson] = []
+        for index in 0..<friends.count {
+            let friend = friends[index]
+            let reach = AirReach.friend(connection: friend.connectionStatus,
+                                        lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
+                                        now: now,
+                                        selfLinkSettling: linkSettling,
+                                        askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+                .known(ownNode: ownNode)
+            people.append(AirContactPerson(publicKey: friend.publicKey,
+                                           name: shown[friend.publicKey] ?? friend.displayName,
+                                           reach: reach,
+                                           avatarData: friend.avatarData,
+                                           tone: AirTone.index(for: friend.publicKey)))
+        }
+        return people
+    }
+}
+
+/// KHANDAQ (redesign v2, C08 `contacts`): a person's row of the Contacts page (.km-row): the tile of a row with the dot of
+/// someone online, the name, the reach in the Air list's words (online in the live colour). One button for VoiceOver:
+/// the name, then the words.
+final class AirContactRow: UIControl {
+    let person: AirContactPerson
+    private let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
+    private let dot = AirOnlineDot()
+    private let nameLabel = AirKit.label(.body, weight: 600, color: KQColor.ink, lines: 0)
+    private let reachView = AirReachView()
+
+    init(person: AirContactPerson, photo: UIImage?) {
+        self.person = person
+        super.init(frame: .zero)
+        let style: AirTileView.Style = person.reach == .pending ? .pending
+            : .person(initials: AirInitials.from(person.name), tone: person.tone)
+        tile.configure(style: style, photo: photo)
+        nameLabel.text = person.name
+        let words = AirRowCell.reachText(person.reach)
+        reachView.configure(text: words, isLive: person.reach.isLive)
+        reachView.wraps = true
+        dot.isHidden = !person.reach.isLive
+        let texts = AirKit.column([nameLabel, reachView], spacing: KQSpace.x2)
+        texts.alignment = .leading
+        texts.isUserInteractionEnabled = false
+        let row = UIStackView(arrangedSubviews: [tile, texts])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = KQSpace.x12
+        row.isUserInteractionEnabled = false
+        addSubview(row)
+        addSubview(dot)
+        tile.setContentHuggingPriority(.required, for: .horizontal)
+        tile.setContentCompressionResistancePriority(.required, for: .horizontal)
+        row.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
+        }
+        dot.snp.makeConstraints {
+            $0.size.equalTo(AirOnlineDot.side)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
+        }
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = words.isEmpty ? NameDisplay.isolate(person.name) : NameDisplay.isolate(person.name) + ", " + words
+        accessibilityIdentifier = "air.contacts.person"
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            backgroundColor = isHighlighted ? KQColor.selected : UIColor.clear
+        }
+    }
+}
+
+/// KHANDAQ (redesign v2, C08 `contacts`, COORDINATION 13a; on Android AirContactsPage): the root of the Contacts tab.
+/// The bar has the title at its leading side and New contact. Under it: the search of the names on this device,
+/// Requests with their count and New contact on a card, then the people by name on their own card, a hairline between
+/// two rows. A tap on a person opens their conversation. Nothing is stored for the page: it reads the profile's
+/// contacts and requests as the Air list does and follows them; the words of the reach are brought up to date every
+/// half minute while the page is shown. The tab shell (dsg-ios-base) gives the page its stack.
+final class AirContactsPage: AirScrollController {
+    var onNewContact: (() -> Void)?
+    var onRequests: (() -> Void)?
+    var onOpenPerson: ((String) -> Void)?
+
+    private weak var objects: OCTSubmanagerObjects?
+    private var friends: Results<OCTFriend>?
+    private var requests: Results<OCTFriendRequest>?
+    private var tokens: [RLMNotificationToken] = []
+    private var networkObserver: NSObjectProtocol?
+    private var refreshTimer: Timer?
+    private var query = ""
+
+    let search = AirSearchField(placeholder: String(localized: "air_invite_search"))
+    let requestsRow = AirSettingRow(title: String(localized: "air_filter_requests"), icon: "user-plus")
+    let newContactRow = AirSettingRow(title: String(localized: "air_new_contact"), icon: "scan")
+    private var actionsSection: UIStackView?
+    private let peopleCard = AirKit.card()
+    private let peopleList = AirKit.column([], spacing: 0)
+    private let nothingFound = AirKit.note(String(localized: "global_search_no_results"))
+    /// The people on the page now, in their order.
+    private(set) var shown: [AirContactPerson] = []
+
+    init(objects: OCTSubmanagerObjects?) {
+        self.objects = objects
+        super.init(nibName: nil, bundle: nil)
+        title = String(localized: "contacts_title")
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        tokens.forEach { $0.invalidate() }
+        refreshTimer?.invalidate()
+        if let observer = networkObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.accessibilityIdentifier = "air.contacts.screen"
+        let add = UIBarButtonItem(image: AirIcon.image("user-plus"), style: .plain, target: self, action: #selector(newContactTapped))
+        add.accessibilityLabel = String(localized: "air_new_contact")
+        add.accessibilityIdentifier = "air.contacts.new"
+        navigationItem.rightBarButtonItem = add
+
+        search.accessibilityIdentifier = "air.contacts.search"
+        search.onChange = { [weak self] words in
+            self?.query = words
+            self?.showPeople()
+        }
+        addSection(nil, views: [search])
+        requestsRow.accessibilityIdentifier = "air.contacts.requests"
+        requestsRow.addTarget(self, action: #selector(requestsTapped), for: .touchUpInside)
+        newContactRow.accessibilityIdentifier = "air.contacts.newContact"
+        newContactRow.addTarget(self, action: #selector(newContactTapped), for: .touchUpInside)
+        actionsSection = addSection(nil, rows: [requestsRow, newContactRow])
+
+        peopleCard.addSubview(peopleList)
+        peopleList.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        peopleCard.accessibilityIdentifier = "air.contacts.people"
+        nothingFound.isHidden = true
+        nothingFound.accessibilityIdentifier = "air.contacts.nothing"
+        addSection(nil, views: [peopleCard, nothingFound])
+
+        if let objects = objects {
+            let friends = objects.friends()
+            let requests = objects.friendRequests()
+            self.friends = friends
+            self.requests = requests
+            tokens.append(friends.addNotificationBlock { [weak self] _ in
+                self?.showPeople()
+            })
+            tokens.append(requests.addNotificationBlock { [weak self] _ in
+                self?.showRequests()
+            })
+        }
+        networkObserver = NotificationCenter.default.addObserver(forName: AirSelfNetwork.didChange, object: nil,
+                                                                 queue: .main) { [weak self] _ in
+            self?.showPeople()
+        }
+        showRequests()
+        showPeople()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        showPeople()
+        refreshTimer?.invalidate()
+        // "Seen 5 minutes ago" grows older while the page is shown; nothing runs while it is hidden.
+        refreshTimer = Timer.scheduledTimer(withTimeInterval: AirContactsPage.refreshInterval, repeats: true) { [weak self] _ in
+            self?.showPeople()
+        }
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        refreshTimer?.invalidate()
+        refreshTimer = nil
+    }
+
+    static let refreshInterval: TimeInterval = 30
+
+    /// Requests with their count, hidden at zero; a blocked key is not counted, as the Air list never shows it.
+    func showRequests() {
+        var count = 0
+        if let requests = requests {
+            for index in 0..<requests.count where !AirLocalStore.shared.isBlocked(publicKey: requests[index].publicKey) {
+                count += 1
+            }
+        }
+        requestsRow.setValue(count > 0 ? AppDigits.number(count) : nil)
+    }
+
+    /// The people, by name, as the search keeps them.
+    func showPeople() {
+        guard isViewLoaded else {
+            return
+        }
+        let everyone = friends.map {
+            AirContactPerson.people(friends: $0, ownNode: AirSelfNetwork.state, now: Date().timeIntervalSince1970)
+        } ?? []
+        let next = AirContactPerson.listed(everyone, query: query)
+        let searching = !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        // While the words are typed the actions give way to what they find.
+        actionsSection?.isHidden = searching
+        nothingFound.isHidden = !(searching && next.isEmpty)
+        peopleCard.isHidden = next.isEmpty
+        guard next != shown || peopleList.arrangedSubviews.count != next.count else {
+            return
+        }
+        shown = next
+        peopleList.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        let rows = next.map { person -> AirContactRow in
+            let photo = person.avatarData.flatMap { UIImage(data: $0) }
+            let row = AirContactRow(person: person, photo: photo)
+            row.addTarget(self, action: #selector(personTapped(_:)), for: .touchUpInside)
+            return row
+        }
+        rows.forEach { peopleList.addArrangedSubview($0) }
+        AirKit.addRowHairlines(rows)
+    }
+
+    @objc private func newContactTapped() {
+        onNewContact?()
+    }
+
+    @objc private func requestsTapped() {
+        onRequests?()
+    }
+
+    @objc private func personTapped(_ row: AirContactRow) {
+        onOpenPerson?(row.person.publicKey)
+    }
+}

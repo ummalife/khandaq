@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ вилучено з групи";
 
+"group_system_peer_changed_photo" = "%@ змінює фото групи";
+
+"group_system_peer_removed_photo" = "%@ видаляє фото групи";
+
 "group_system_group_created" = "Групу створено";
 
 "group_system_you_joined" = "Ви приєдналися до групи";

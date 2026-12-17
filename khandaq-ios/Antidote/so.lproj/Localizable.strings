@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ waa laga saaray kooxda";
 
+"group_system_peer_changed_photo" = "%@ ayaa beddelay sawirka kooxda";
+
+"group_system_peer_removed_photo" = "%@ ayaa ka saaray sawirka kooxda";
+
 "group_system_group_created" = "Kooxda waa la sameeyay";
 
 "group_system_you_joined" = "Waxaad ku biirtay kooxda";

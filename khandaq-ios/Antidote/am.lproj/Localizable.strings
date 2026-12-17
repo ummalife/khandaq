@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ ከቡድኑ ተወግደዋል";
 
+"group_system_peer_changed_photo" = "%@ የቡድኑን ፎቶ ቀይረዋል";
+
+"group_system_peer_removed_photo" = "%@ የቡድኑን ፎቶ አስወግደዋል";
+
 "group_system_group_created" = "ቡድኑ ተፈጥሯል";
 
 "group_system_you_joined" = "እርስዎ ቡድኑን ተቀላቅለዋል";

@@ -15,7 +15,8 @@ final class AirSystemLineTests: XCTestCase {
     private let amina = String(repeating: "A1", count: 32)
     private let bilal = String(repeating: "B2", count: 32)
     private let you = String(repeating: "5E", count: 32)
-    private let namedLines = ["group_system_peer_joined", "group_system_peer_left", "group_system_peer_kicked", "group_system_peer_renamed"]
+    private let namedLines = ["group_system_peer_joined", "group_system_peer_left", "group_system_peer_kicked", "group_system_peer_renamed",
+                              "group_system_peer_changed_photo", "group_system_peer_removed_photo"]
 
     // MARK: - The name where its placeholder stands
 

@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ کي گروپ مان ڪڍيو ويو";
 
+"group_system_peer_changed_photo" = "%@ گروپ جي تصوير بدلائي";
+
+"group_system_peer_removed_photo" = "%@ گروپ جي تصوير هٽائي";
+
 "group_system_group_created" = "گروپ ٺهيو";
 
 "group_system_you_joined" = "اوهان گروپ ۾ شامل ٿيا";

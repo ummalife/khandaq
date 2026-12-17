@@ -7,6 +7,7 @@
 
 #import "OCTToxConstants.h"
 #import "OCTGroupContactExchange.h"
+#import "OCTGroupPhoto.h"
 
 @class OCTChat;
 @class OCTMessageAbstract;
@@ -710,5 +711,45 @@ extern NSString *const kOCTNgcSignedHistoryVerdictStoredNotification;
 
 /// KHANDAQ (inbox #137, rule 31): whether `message` is a picture this device got as a preview when it joined the group.
 - (BOOL)isNewMemberHistoryPreview:(nonnull OCTMessageAbstract *)message NS_SWIFT_NAME(isNewMemberHistoryPreview(_:));
+
+/**
+ * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md section 1): whether this device may set, change or remove the group's photo now:
+ * Done for its founder and moderators while the group is connected here (toxcore's role and connection now);
+ * NotConnected while it is not, which the controls say (rule 2); NotAllowed for anyone else and for Khandaq Community
+ * (rules 1 and 3). The photo itself is the chat's: OCTChat.groupPhotoData, observed through Realm.
+ */
+- (OCTGroupPhotoResult)groupPhotoEditCheckInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(groupPhotoEditCheck(in:));
+
+/// KHANDAQ (GRP-25): groupPhotoEditCheckInChat: is Done.
+- (BOOL)canEditGroupPhotoInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(canEditGroupPhoto(in:));
+
+/**
+ * KHANDAQ (GRP-25, rules 6, 7, 13, 19 and 26): sets or changes the group's photo from the square the person chose. The
+ * picture is encoded anew off the main thread (upright, sRGB, over white, by the ladder 512/85 to 256/55, cleaned by
+ * groupPhotoClean); the group's chat then holds it at once, a line says so in its log, and the state and the photo go
+ * to the group, at most one change in 30 s (a sooner one goes when they end, the last alone). `completion` on the main
+ * thread: Done, NotAllowed, NotConnected, TooSmall (a shorter side under 64 px), Unusable (no step fits 36,701 bytes,
+ * or no picture) or Failed (the profile did not keep it). Main thread.
+ */
+- (void)setGroupPhoto:(nonnull UIImage *)image
+               inChat:(nonnull OCTChat *)chat
+           completion:(nullable void (^)(OCTGroupPhotoResult result))completion NS_SWIFT_NAME(setGroupPhoto(_:in:completion:));
+
+/// KHANDAQ (GRP-25): the same from the bytes of the square (any picture the system decodes).
+- (void)setGroupPhotoData:(nonnull NSData *)data
+                   inChat:(nonnull OCTChat *)chat
+               completion:(nullable void (^)(OCTGroupPhotoResult result))completion
+    NS_SWIFT_NAME(setGroupPhoto(data:in:completion:));
+
+/// KHANDAQ (GRP-25, rule 19): removes the group's photo: the chat shows its initials at once, a line says so in its
+/// log, and the removal goes to the group as a change does. Main thread.
+- (OCTGroupPhotoResult)removeGroupPhotoInChat:(nonnull OCTChat *)chat NS_SWIFT_NAME(removeGroupPhoto(in:));
+
+/**
+ * KHANDAQ (GRP-25, rule 8, docs/MEDIA-METADATA.md section 4): what the app's cleaning of metadata makes of a JPEG the
+ * encoder wrote (UIKit writes an Exif of its own); nil for one it cannot clean, which no step keeps. Any thread. nil:
+ * the encoder's bytes go as they are.
+ */
+@property (nonatomic, copy, nullable) NSData *_Nullable (^groupPhotoClean)(NSData *_Nonnull jpeg);
 
 @end

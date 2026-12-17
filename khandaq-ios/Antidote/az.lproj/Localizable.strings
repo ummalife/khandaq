@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ qrupdan çıxarıldı";
 
+"group_system_peer_changed_photo" = "%@ qrupun fotosunu dəyişdi";
+
+"group_system_peer_removed_photo" = "%@ qrupun fotosunu sildi";
+
 "group_system_group_created" = "Qrup yaradıldı";
 
 "group_system_you_joined" = "Siz qrupa qoşuldunuz";

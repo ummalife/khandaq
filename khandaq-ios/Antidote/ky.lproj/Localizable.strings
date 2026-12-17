@@ -933,6 +933,10 @@
 
 "group_system_peer_kicked" = "%@ топтон чыгарылды";
 
+"group_system_peer_changed_photo" = "%@ топтун сүрөтүн өзгөрттү";
+
+"group_system_peer_removed_photo" = "%@ топтун сүрөтүн алып салды";
+
 "group_system_group_created" = "Топ түзүлдү";
 
 "group_system_you_joined" = "Сиз топко кошулдуңуз";

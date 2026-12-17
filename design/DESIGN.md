@@ -216,11 +216,13 @@ Rules on top of the generated palette below:
   DESIGN-media-albums.md take it with the media stage of each client. The thumbnails of the strip under
   a picture being sent are `strip-thumb` 57 with the radius `strip-thumb` 11 (`.mm-strip .mm-tile`), and
   the glyph of a file stands on a plate `file-glyph-width` 40 by `file-glyph-height` 44 with the radius
-  `file-glyph` 12 (`.mm-file-name i`). One line of `stroke.rule` 3 in the accent marks what is chosen or
-  quoted: the line under the filter shown, the rule of the reply plate, the ring of the thumbnail shown
-  and the ring of the camera on a photo. Where the kit steps between the named insets the next step is
-  taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9 becomes 8, 7
-  becomes 6 and 5 becomes 4.
+  `file-glyph` 12 (`.mm-file-name i`). The header of a viewer (a photo, a video, a PDF) names the author in
+  `fixed-white` and under it the date and time, or the page of a PDF, in `media-ink-2` (the kit's
+  `.mm-owner span`, `#c9d6db`), over the picture or its black. One line of `stroke.rule` 3 in the accent
+  marks what is chosen or quoted: the line under the filter shown, the rule of the reply plate, the ring of
+  the thumbnail shown and the ring of the camera on a photo. Where the kit steps between the named insets
+  the next step is taken: 11 becomes 10 across and 12 along (a row of people is 64 with its `tile-row`), 9
+  becomes 8, 7 becomes 6 and 5 becomes 4.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 

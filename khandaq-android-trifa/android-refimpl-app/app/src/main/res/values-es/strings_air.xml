@@ -660,6 +660,7 @@
     <string name="air_chat_pin_limit">Puedes fijar hasta %1$d chats</string>
     <string name="air_row_pinned">fijado</string>
     <string name="air_row_muted">silenciado</string>
+    <string name="air_search_close">Cerrar</string>
     <string name="air_msg_menu_title">Acciones del mensaje</string>
     <string name="air_msg_copy_text">Copiar texto</string>
     <string name="air_msg_copy_link">Copiar enlace</string>

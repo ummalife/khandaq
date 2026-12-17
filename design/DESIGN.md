@@ -1827,7 +1827,9 @@ particular to Android, is listed here.
   we left) and the menu at every width, and Search from 380 dp at a font scale below 1.3 as the kit's large
   phone (412) has it and its small one (360) has not, else in the menu; no chevron (a tap on the name opens the dossier), so
   nothing steps aside for a long name any more. Under a group's name "N members, M online" where the count
-  of members is known (a private group); a public group says who is online (#105).
+  of members is known (a private group); a public group says who is online (#105). The search of a
+  conversation opens in the header as the kit's search field (AirQueryField through ChatSearchField, in
+  place of the platform's SearchView): its X empties the words, and with none closes the search, as before.
 - **Theme** in Settings is a segment whose parts keep one line each, sized to their words; when the
   three do not fit (a large font, a long translation) the same choice is three radio rows (3b).
 - **New contact** sets its hint in the body face; only the typed ID is in mono (3b). **You:** the name

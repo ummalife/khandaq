@@ -660,6 +660,7 @@
     <string name="air_chat_pin_limit">Možete zakačiti najviše %1$d razgovora</string>
     <string name="air_row_pinned">zakačeno</string>
     <string name="air_row_muted">utišano</string>
+    <string name="air_search_close">Zatvori</string>
     <string name="air_msg_menu_title">Radnje s porukom</string>
     <string name="air_msg_copy_text">Kopiraj tekst</string>
     <string name="air_msg_copy_link">Kopiraj link</string>

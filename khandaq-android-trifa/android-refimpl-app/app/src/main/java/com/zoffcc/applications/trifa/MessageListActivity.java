@@ -75,7 +75,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.view.ActionMode;
-import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.content.ContextCompat;
@@ -225,7 +224,8 @@ public class MessageListActivity extends KqActivity
     static boolean oncreate_finished = false;
     private boolean pendingCallAfterPermission = false;
     CustomSpinner spinner_filter_msgs = null;
-    SearchView messageSearchView = null;
+    /** KHANDAQ (redesign v2, C03): the kit's search field in the header (ChatSearchField, in place of SearchView). */
+    ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the chat, its steps on the bar where the field of the message stands. */
     ChatSearchSession<Message> chatSearch = null;
     /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
@@ -324,7 +324,7 @@ public class MessageListActivity extends KqActivity
         // KHANDAQ (0.2.60): a photo or a video pasted into the field goes out through the send preview.
         ComposerMediaPaste.attach(ml_new_message, this::sendPickedMediaToPreview);
 
-        messageSearchView = (SearchView) findViewById(R.id.search_view_messages);
+        messageSearchView = ChatSearchField.bind(findViewById(R.id.search_view_messages));
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
         messageSearchView.setIconifiedByDefault(true);
         // KHANDAQ: search opens from the ⋮ overflow and fills the header; collapsing restores it.
@@ -560,7 +560,7 @@ public class MessageListActivity extends KqActivity
             });
         }
 
-        messageSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener()
+        messageSearchView.setOnQueryTextListener(new ChatSearchField.QueryListener()
         {
             @Override
             public boolean onQueryTextSubmit(String query)

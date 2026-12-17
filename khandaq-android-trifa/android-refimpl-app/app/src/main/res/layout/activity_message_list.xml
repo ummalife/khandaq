@@ -168,14 +168,16 @@
                 app:tint="@color/air_icon_button_tint" />
 
             <!-- Search opens from the menu and fills the row while it is open. -->
-            <androidx.appcompat.widget.SearchView
+            <!-- KHANDAQ (redesign v2, C03): the kit's search field (air_query_field, ChatSearchField): the glyph,
+                 the words, the X that empties them, and with no words the X that closes the search. -->
+            <include
                 android:id="@+id/search_view_messages"
+                layout="@layout/air_query_field"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_vertical"
-                android:focusable="false"
-                android:visibility="gone"
-                app:iconifiedByDefault="false" />
+                android:layout_marginEnd="@dimen/kq_space_8"
+                android:visibility="gone" />
 
             <!-- The message filter runs from the overflow menu; the spinner keeps its selection logic. -->
             <com.zoffcc.applications.trifa.CustomSpinner

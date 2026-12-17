@@ -670,6 +670,7 @@
     <string name="air_chat_pin_limit">最多可以置顶 %1$d 个聊天</string>
     <string name="air_row_pinned">已置顶</string>
     <string name="air_row_muted">已静音</string>
+    <string name="air_search_close">关闭</string>
     <!-- KHANDAQ (wave 1, 30.11.2026): the menu of a message, its footer, the pinned message, Forward. -->
     <string name="air_msg_menu_title">消息操作</string>
     <string name="air_msg_copy_text">复制文本</string>

@@ -646,6 +646,7 @@
     <string name="air_chat_pin_limit">Waxaad kor ku hayn kartaa ilaa %1$d wada-sheekaysi</string>
     <string name="air_row_pinned">kor lagu hayo</string>
     <string name="air_row_muted">la aamusiyay</string>
+    <string name="air_search_close">Xir</string>
     <string name="air_msg_menu_title">Ficillada fariinta</string>
     <string name="air_msg_copy_text">Koobiyee qoraalka</string>
     <string name="air_msg_copy_link">Koobiyee xiriiriyaha</string>

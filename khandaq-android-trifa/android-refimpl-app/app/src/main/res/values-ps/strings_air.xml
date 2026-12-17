@@ -646,6 +646,7 @@
     <string name="air_chat_pin_limit">تاسو تر %1$d چټونو پورې پن کولی شئ</string>
     <string name="air_row_pinned">پن شوی</string>
     <string name="air_row_muted">خبرتیاوې بندې</string>
+    <string name="air_search_close">بندول</string>
     <string name="air_msg_menu_title">د پیغام کړنې</string>
     <string name="air_msg_copy_text">متن کاپي کړئ</string>
     <string name="air_msg_copy_link">لینک کاپي کړئ</string>

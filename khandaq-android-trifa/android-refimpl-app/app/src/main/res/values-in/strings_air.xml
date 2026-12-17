@@ -632,6 +632,7 @@
     <string name="air_chat_pin_limit">Anda dapat menyematkan hingga %1$d chat</string>
     <string name="air_row_pinned">disematkan</string>
     <string name="air_row_muted">dibisukan</string>
+    <string name="air_search_close">Tutup</string>
     <string name="air_msg_menu_title">Tindakan pesan</string>
     <string name="air_msg_copy_text">Salin teks</string>
     <string name="air_msg_copy_link">Salin tautan</string>

@@ -646,6 +646,7 @@
     <string name="air_chat_pin_limit">Sie können bis zu %1$d Chats anheften</string>
     <string name="air_row_pinned">angeheftet</string>
     <string name="air_row_muted">stummgeschaltet</string>
+    <string name="air_search_close">Schließen</string>
     <string name="air_msg_menu_title">Nachrichtenaktionen</string>
     <string name="air_msg_copy_text">Text kopieren</string>
     <string name="air_msg_copy_link">Link kopieren</string>

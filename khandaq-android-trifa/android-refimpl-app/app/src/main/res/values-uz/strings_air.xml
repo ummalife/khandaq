@@ -646,6 +646,7 @@
     <string name="air_chat_pin_limit">%1$d tagacha chatni qadash mumkin</string>
     <string name="air_row_pinned">qadalgan</string>
     <string name="air_row_muted">ovozsiz</string>
+    <string name="air_search_close">Yopish</string>
     <string name="air_msg_menu_title">Xabar amallari</string>
     <string name="air_msg_copy_text">Matnni nusxalash</string>
     <string name="air_msg_copy_link">Havolani nusxalash</string>

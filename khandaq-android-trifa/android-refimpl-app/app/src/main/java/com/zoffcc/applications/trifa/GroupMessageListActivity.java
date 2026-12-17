@@ -106,7 +106,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
 import androidx.appcompat.view.ActionMode;
-import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
@@ -330,7 +329,8 @@ public class GroupMessageListActivity extends KqActivity
     static MenuItem amode_save_menu_item = null;
     static MenuItem amode_info_menu_item = null;
     static boolean oncreate_finished = false;
-    SearchView messageSearchView = null;
+    /** KHANDAQ (redesign v2, C03): the kit's search field in the header (ChatSearchField, in place of SearchView). */
+    ChatSearchField messageSearchView = null;
     /** KHANDAQ (MSG-13): the search of the group, its steps on the bar where the field of the message stands. */
     ChatSearchSession<GroupMessage> chatSearch = null;
     /** KHANDAQ (MSG-13): what the field of the message and the line under it showed before the search took the place. */
@@ -551,7 +551,7 @@ public class GroupMessageListActivity extends KqActivity
         groupMentionInputController.bind(this, ml_new_group_message, findViewById(R.id.emoji_bar),
                 () -> group_id);
 
-        messageSearchView = (SearchView) findViewById(R.id.group_search_view_messages);
+        messageSearchView = ChatSearchField.bind(findViewById(R.id.group_search_view_messages));
         messageSearchView.setQueryHint(getString(R.string.messages_search_default_text));
         // KHANDAQ: hidden until the header's Search icon opens it (enterGroupSearchMode; redesign v2, W4).
         // KHANDAQ (MSG-13): folded by default, as a chat with a person's: its X on an empty query folds it, and the
@@ -855,7 +855,7 @@ public class GroupMessageListActivity extends KqActivity
         }
 
         if (com.zoffcc.applications.trifa.MainActivity.INSANE_TRACE_LOGGING) { com.zoffcc.applications.trifa.HelperGeneric.log_source_line(); }
-        messageSearchView.setOnQueryTextListener(new SearchView.OnQueryTextListener()
+        messageSearchView.setOnQueryTextListener(new ChatSearchField.QueryListener()
         {
             @Override
             public boolean onQueryTextSubmit(String query)
@@ -3537,7 +3537,7 @@ public class GroupMessageListActivity extends KqActivity
      * documents, audio and voice notes listed separately.
      *
      * Search is closed first: in a group the search field is shown by visibility, not just by the
-     * SearchView's own iconified state, so leaving it open would keep an empty bar over the list.
+     * field's own folded state, so leaving it open would keep an empty bar over the list.
      */
     private void apply_group_message_filter(final int kind)
     {

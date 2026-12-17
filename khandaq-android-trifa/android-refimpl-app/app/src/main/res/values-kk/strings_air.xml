@@ -646,6 +646,7 @@
     <string name="air_chat_pin_limit">%1$d чатқа дейін бекітуге болады</string>
     <string name="air_row_pinned">бекітілген</string>
     <string name="air_row_muted">үнсіз</string>
+    <string name="air_search_close">Жабу</string>
     <string name="air_msg_menu_title">Хабар әрекеттері</string>
     <string name="air_msg_copy_text">Мәтінді көшіру</string>
     <string name="air_msg_copy_link">Сілтемені көшіру</string>

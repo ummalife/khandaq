@@ -632,6 +632,7 @@
     <string name="air_chat_pin_limit">ピン留めできるチャットは%1$d件までです</string>
     <string name="air_row_pinned">ピン留め済み</string>
     <string name="air_row_muted">ミュート中</string>
+    <string name="air_search_close">閉じる</string>
     <string name="air_msg_menu_title">メッセージの操作</string>
     <string name="air_msg_copy_text">テキストをコピー</string>
     <string name="air_msg_copy_link">リンクをコピー</string>

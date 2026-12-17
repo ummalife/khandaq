@@ -342,15 +342,17 @@ final class AirUi
     }
 
     /**
-     * KHANDAQ (redesign, stage 3): the emoji panel on the design's grounds in both themes, the ground of
-     * the composer under its icons; it was a fixed dark grey whatever the theme.
+     * KHANDAQ (redesign, stage 3): the emoji panel on the design's grounds in both themes; it was a fixed dark grey
+     * whatever the theme. Redesign v2 (C04, W1): as the kit's panel, on the ground of the log (bg), its categories in
+     * the second ink and the one open in the action colour, a hairline over them (res/layout/emoji_view.xml puts them
+     * at the bottom).
      */
     static com.vanniktech.emoji.EmojiPopup.Builder emojiPanelColors(final Context context,
                                                                  final com.vanniktech.emoji.EmojiPopup.Builder builder)
     {
-        return builder.setBackgroundColor(color(context, R.color.kq_surface))
-                      .setIconColor(color(context, R.color.kq_ink_3))
-                      .setSelectedIconColor(color(context, R.color.kq_ink))
+        return builder.setBackgroundColor(color(context, R.color.kq_bg))
+                      .setIconColor(color(context, R.color.kq_ink_2))
+                      .setSelectedIconColor(color(context, R.color.kq_accent))
                       .setDividerColor(color(context, R.color.kq_line));
     }
 

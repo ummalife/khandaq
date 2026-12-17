@@ -964,6 +964,10 @@ what differs from iOS, or is particular to Android, is listed here.
   others under it, its corners rounded (14), then the options in their order, each a round 48 plate of
   `selected` with the kit's glyph in `accent` and its word under it. While photos are chosen, "Chosen: N of
   20" takes the title's place and "Send (N)" in `accent` stands before the close.
+  The emoji panel (C04, W1) is the kit's: the emoji above, 8 across on a phone (the column by the width,
+  air_emoji_grid.xml), the categories at the bottom with the backspace at their end, on `bg`, the
+  categories in `ink-2` and the open one in `accent`; the emoji, their categories and the rules' filters
+  are as before.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   The Android page of the redesign v2 closes by its way back, Open chat, Back or Esc.

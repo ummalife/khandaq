@@ -1981,6 +1981,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Qrup doludur: limit artırılmayınca yeni üzvlər qoşula bilməz.",
   "The group is not connected right now. Try again once it is.": "Qrup hazırda qoşulmayıb. Qoşulandan sonra yenidən cəhd edin.",
   "The group is not connected yet. Retry in a moment": "Qrup hələ qoşulmayıb. Bir azdan yenidən cəhd edin",
+  "The group is not connected. You can change its photo once it connects.": "Qrup qoşulmayıb. Qoşulduqdan sonra onun fotosunu dəyişə bilərsiniz.",
   "The group is now by invitation only": "Qrupa indi yalnız dəvətlə qoşulmaq olar",
   "The group is now open to anyone with its key": "Qrup indi açarı olan hər kəs üçün açıqdır",
   "The group key first": "Əvvəlcə qrupun açarı",

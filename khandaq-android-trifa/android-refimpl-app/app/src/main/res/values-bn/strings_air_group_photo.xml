@@ -4,4 +4,5 @@
     <string name="air_group_photo">গ্রুপের ছবি</string>
     <string name="air_group_photo_too_small">এই ছবিটি খুব ছোট।</string>
     <string name="air_group_photo_unusable">এই ছবিটি ব্যবহার করা যায়নি।</string>
+    <string name="air_group_photo_offline">গ্রুপটি সংযুক্ত নয়। সংযুক্ত হলে এর ছবি বদলাতে পারবেন।</string>
 </resources>

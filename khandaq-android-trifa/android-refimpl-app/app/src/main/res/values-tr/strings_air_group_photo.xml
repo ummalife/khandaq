@@ -4,4 +4,5 @@
     <string name="air_group_photo">Grup fotoğrafı</string>
     <string name="air_group_photo_too_small">Bu resim çok küçük.</string>
     <string name="air_group_photo_unusable">Bu resim kullanılamadı.</string>
+    <string name="air_group_photo_offline">Grup bağlı değil. Bağlandığında fotoğrafını değiştirebilirsiniz.</string>
 </resources>

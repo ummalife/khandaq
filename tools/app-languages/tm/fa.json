@@ -1967,6 +1967,7 @@
   "The group is full: new members cannot join until the limit is raised.": "گروه پر است: تا سقف افزایش نیابد، اعضای جدید نمی‌توانند بپیوندند.",
   "The group is not connected right now. Try again once it is.": "گروه اکنون وصل نیست. وقتی وصل شد دوباره تلاش کنید.",
   "The group is not connected yet. Retry in a moment": "گروه هنوز وصل نشده است. کمی بعد دوباره تلاش کنید",
+  "The group is not connected. You can change its photo once it connects.": "گروه متصل نیست. وقتی متصل شد می‌توانید عکس آن را تغییر دهید.",
   "The group is now by invitation only": "گروه اکنون فقط با دعوت است",
   "The group is now open to anyone with its key": "گروه اکنون برای هر کسی که کلید آن را دارد باز است",
   "The group key first": "اول کلید گروه",

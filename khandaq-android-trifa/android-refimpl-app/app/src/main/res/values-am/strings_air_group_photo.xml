@@ -4,4 +4,5 @@
     <string name="air_group_photo">የቡድን ፎቶ</string>
     <string name="air_group_photo_too_small">ይህ ምስል በጣም ትንሽ ነው።</string>
     <string name="air_group_photo_unusable">ይህን ምስል መጠቀም አልተቻለም።</string>
+    <string name="air_group_photo_offline">ቡድኑ አልተገናኘም። ሲገናኝ ፎቶውን መቀየር ይችላሉ።</string>
 </resources>

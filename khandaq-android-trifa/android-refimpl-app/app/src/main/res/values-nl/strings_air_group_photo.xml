@@ -4,4 +4,5 @@
     <string name="air_group_photo">Groepsfoto</string>
     <string name="air_group_photo_too_small">Deze afbeelding is te klein.</string>
     <string name="air_group_photo_unusable">Deze afbeelding kon niet worden gebruikt.</string>
+    <string name="air_group_photo_offline">De groep is niet verbonden. Je kunt de foto wijzigen zodra de groep verbonden is.</string>
 </resources>

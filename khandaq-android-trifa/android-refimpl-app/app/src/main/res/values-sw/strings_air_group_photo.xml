@@ -4,4 +4,5 @@
     <string name="air_group_photo">Picha ya kikundi</string>
     <string name="air_group_photo_too_small">Picha hii ni ndogo mno.</string>
     <string name="air_group_photo_unusable">Picha hii haikuweza kutumika.</string>
+    <string name="air_group_photo_offline">Kikundi hakijaunganishwa. Unaweza kubadilisha picha yake kikishaunganishwa.</string>
 </resources>

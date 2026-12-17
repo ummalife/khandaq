@@ -1965,6 +1965,7 @@
   "The group is full: new members cannot join until the limit is raised.": "গ্রুপ পূর্ণ: সীমা বাড়ানো না হলে নতুন সদস্যরা যোগ দিতে পারবেন না।",
   "The group is not connected right now. Try again once it is.": "গ্রুপ এখন সংযুক্ত নয়। সংযুক্ত হলে আবার চেষ্টা করুন।",
   "The group is not connected yet. Retry in a moment": "গ্রুপ এখনো সংযুক্ত হয়নি। একটু পরে আবার চেষ্টা করুন",
+  "The group is not connected. You can change its photo once it connects.": "গ্রুপটি সংযুক্ত নয়। সংযুক্ত হলে এর ছবি বদলাতে পারবেন।",
   "The group is now by invitation only": "গ্রুপটিতে এখন শুধু আমন্ত্রণে যোগ দেওয়া যায়",
   "The group is now open to anyone with its key": "গ্রুপটি এখন গ্রুপ-কি থাকলে যে কারও জন্য উন্মুক্ত",
   "The group key first": "আগে গ্রুপ-কি",

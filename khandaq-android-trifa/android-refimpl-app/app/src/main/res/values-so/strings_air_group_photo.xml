@@ -4,4 +4,5 @@
     <string name="air_group_photo">Sawirka kooxda</string>
     <string name="air_group_photo_too_small">Sawirkani aad buu u yar yahay.</string>
     <string name="air_group_photo_unusable">Sawirkan lama isticmaali karin.</string>
+    <string name="air_group_photo_offline">Kooxdu kuma xirna. Waxaad beddeli kartaa sawirkeeda marka ay ku xirmato.</string>
 </resources>

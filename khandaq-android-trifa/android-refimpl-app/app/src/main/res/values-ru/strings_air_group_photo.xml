@@ -3,4 +3,5 @@
     <string name="air_group_photo">Фото группы</string>
     <string name="air_group_photo_too_small">Это изображение слишком маленькое.</string>
     <string name="air_group_photo_unusable">Это изображение не удалось использовать.</string>
+    <string name="air_group_photo_offline">Группа не подключена. Сменить её фото можно, когда она подключится.</string>
 </resources>

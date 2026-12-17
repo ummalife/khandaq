@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 6, 7 and 35): the group photo in the group's settings -->
+    <!-- KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 2, 6, 7 and 35): the group photo in the group's settings -->
     <string name="air_group_photo">Group photo</string>
     <string name="air_group_photo_too_small">This picture is too small.</string>
     <string name="air_group_photo_unusable">This picture could not be used.</string>
+    <string name="air_group_photo_offline">The group is not connected. You can change its photo once it connects.</string>
 </resources>

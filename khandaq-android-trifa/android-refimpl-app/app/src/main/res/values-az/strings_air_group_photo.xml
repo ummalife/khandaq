@@ -4,4 +4,5 @@
     <string name="air_group_photo">Qrupun fotosu</string>
     <string name="air_group_photo_too_small">Bu şəkil çox kiçikdir.</string>
     <string name="air_group_photo_unusable">Bu şəkildən istifadə etmək mümkün olmadı.</string>
+    <string name="air_group_photo_offline">Qrup qoşulmayıb. Qoşulduqdan sonra onun fotosunu dəyişə bilərsiniz.</string>
 </resources>

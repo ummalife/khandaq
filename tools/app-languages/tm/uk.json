@@ -2012,6 +2012,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Група заповнена: нові учасники не зможуть приєднатися, доки ліміт не збільшать.",
   "The group is not connected right now. Try again once it is.": "Група зараз не підключена. Спробуйте ще раз, коли вона підключиться.",
   "The group is not connected yet. Retry in a moment": "Група ще не підключена. Повторіть за мить",
+  "The group is not connected. You can change its photo once it connects.": "Група не підключена. Змінити її фото можна, коли вона підключиться.",
   "The group is now by invitation only": "Тепер у групу можна потрапити лише за запрошенням",
   "The group is now open to anyone with its key": "Тепер група відкрита для всіх, хто має її ключ",
   "The group key first": "Спершу ключ групи",

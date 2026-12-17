@@ -4,4 +4,5 @@
     <string name="air_group_photo">Акси гурӯҳ</string>
     <string name="air_group_photo_too_small">Ин акс хеле хурд аст.</string>
     <string name="air_group_photo_unusable">Ин аксро истифода бурдан нашуд.</string>
+    <string name="air_group_photo_offline">Гурӯҳ пайваст нест. Вақте пайваст шавад, акси онро иваз карда метавонед.</string>
 </resources>

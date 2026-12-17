@@ -4,4 +4,5 @@
     <string name="air_group_photo">د ګروپ انځور</string>
     <string name="air_group_photo_too_small">دا انځور ډېر کوچنی دی.</string>
     <string name="air_group_photo_unusable">دا انځور ونه کارول شو.</string>
+    <string name="air_group_photo_offline">ګروپ نه دی وصل. کله چې وصل شي، د هغه انځور بدلولای شئ.</string>
 </resources>

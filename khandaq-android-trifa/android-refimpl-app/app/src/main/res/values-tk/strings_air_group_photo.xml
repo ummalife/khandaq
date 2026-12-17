@@ -4,4 +4,5 @@
     <string name="air_group_photo">Toparyň suraty</string>
     <string name="air_group_photo_too_small">Bu surat örän kiçi.</string>
     <string name="air_group_photo_unusable">Bu suraty ulanyp bolmady.</string>
+    <string name="air_group_photo_offline">Topar birikmedik. Birikenden soň onuň suratyny üýtgedip bilersiňiz.</string>
 </resources>

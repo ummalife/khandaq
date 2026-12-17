@@ -19,8 +19,8 @@ import static org.junit.Assert.assertTrue;
 
 /**
  * KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3, 6, 7, 34 and 35): the screens of a group's photo. The
- * group's settings offer Choose a photo, or Change photo and Remove the photo, to a founder or a moderator of a
- * connected group only, read off the main thread with the photo; the picture comes from the picker of our own photo
+ * group's settings offer Choose a photo, or Change photo and Remove the photo, to a founder or a moderator only, read
+ * off the main thread with the photo: on while the group is connected, else off with why under them (rule 2); the picture comes from the picker of our own photo
  * and its crop, and is set or removed on the worker; what did not go is said under the rows. The dossier's head shows
  * the group's tile at 96, its photo read off the main thread, and a tap on the photo opens it whole in the viewer.
  * Both screens hear GroupPhotos' listener.
@@ -65,6 +65,8 @@ public class AirGroupPhotoScreensTest
         assertTrue(english.contains("<string name=\"air_group_photo_too_small\">This picture is too small.</string>"));
         assertTrue(english.contains(
                 "<string name=\"air_group_photo_unusable\">This picture could not be used.</string>"));
+        assertTrue(english.contains("<string name=\"air_group_photo_offline\">The group is not connected. You can change"
+                                    + " its photo once it connects.</string>"));
         final List<String> languages = new ArrayList<>();
         final File res = new File(new File("src/main/res").isDirectory() ? "src/main/res" : "app/src/main/res");
         final File[] dirs = res.listFiles();
@@ -81,7 +83,7 @@ public class AirGroupPhotoScreensTest
             languages.add(dir.getName());
             final String words = read("src/main/res/" + dir.getName() + "/strings_air_group_photo.xml");
             for (final String name : new String[]{"air_group_photo", "air_group_photo_too_small",
-                                                  "air_group_photo_unusable"})
+                                                  "air_group_photo_unusable", "air_group_photo_offline"})
             {
                 final Matcher m = Pattern.compile("<string name=\"" + name + "\">([^<]+)</string>").matcher(words);
                 assertTrue(dir.getName() + " " + name, m.find());
@@ -92,22 +94,35 @@ public class AirGroupPhotoScreensTest
     }
 
     @Test
-    public void the_settings_offer_the_photo_to_a_founder_or_a_moderator_of_a_connected_group_only()
+    public void the_settings_offer_the_photo_to_a_founder_or_a_moderator_on_while_the_group_is_connected()
     {
-        // Read with the group, on the worker: the rights from toxcore, the photo from the database and the store.
+        // Read with the group, on the worker: the rights from GroupPhotos, the role from toxcore, the photo from the
+        // database and the store.
         final String read = method("GroupInfoActivity.java", "private static State read(final String groupId,");
-        assertInOrder(read, "s.photoEditable=Boolean.TRUE.equals(ask(\"photorights\",()->GroupPhotos.canEdit(groupId)));",
-                      "s.photo=s.photoEditable?ask(\"photo\",()->GroupPhotos.photo(groupId)):null;", "returns;");
+        assertInOrder(read, "s.selfRole=",
+                      "finalGroupPhotos.ResultphotoRights=ask(\"photorights\",()->GroupPhotos.get().allowed(groupId));",
+                      "s.photoEditable=photoRights==GroupPhotos.Result.DONE;",
+                      "s.photoOff=photoRights==GroupPhotos.Result.NOT_CONNECTED&&GroupPhotoRules.isManager(s.selfRole);",
+                      "s.photo=s.photoEditable||s.photoOff?ask(\"photo\",()->GroupPhotos.photo(groupId)):null;",
+                      "returns;");
         final String settings = java("GroupInfoActivity.java");
-        assertTrue(settings.contains("&&photoEditable==other.photoEditable"
+        assertTrue(settings.contains("&&photoEditable==other.photoEditable&&photoOff==other.photoOff"
                                      + "&&AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))"));
         assertInOrder(method("GroupInfoActivity.java", "private void build(final State s)"), "buildPhoto(s);",
                       "buildNames(s);");
+        // An ordinary member and Khandaq Community: no section (rules 1 and 3).
         final String rows = method("GroupInfoActivity.java", "private void buildPhoto(final State s)");
-        assertInOrder(rows, "if(!s.photoEditable){return;}", "R.string.air_you_change_photo",
-                      "R.string.air_you_photo_choose", "choose.setOnClickListener(v->pickPhoto());",
+        assertInOrder(rows, "if(!s.photoEditable&&!s.photoOff){return;}", "finalbooleanon=s.photoEditable;",
+                      "R.string.air_you_change_photo", "R.string.air_you_photo_choose",
+                      "newAirSettingRow(this,chooseTitle,on)",
+                      "if(on){choose.setOnClickListener(v->pickPhoto());}else{offRow(choose,chooseTitle);}",
                       "if(has){", "R.string.air_you_photo_remove", ".danger();",
-                      "remove.setOnClickListener(v->removePhoto());", "R.string.air_group_photo");
+                      "if(on){remove.setOnClickListener(v->removePhoto());}else{offRow(remove,removeTitle);}",
+                      "photoNote=AirScreenKit.note(this,on?\"\":getString(R.string.air_group_photo_offline));",
+                      "photoNote.setVisibility(on?View.GONE:View.VISIBLE);", "R.string.air_group_photo");
+        // Off: dimmed as the composer's Save, no button to TalkBack.
+        assertInOrder(method("GroupInfoActivity.java", "private static void offRow("), "staticRow(row,title,null);",
+                      "row.setAlpha(AirChatPanel.DISABLED_ALPHA);");
     }
 
     @Test

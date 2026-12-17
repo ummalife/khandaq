@@ -86,8 +86,8 @@ import org.khandaq.messenger.R;
  * (AirGroupSettingsModel.TopicWords).
  *
  * <p>KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3, 6, 7 and 35): the group's photo first, for a
- * founder or a moderator of a connected group only (GroupPhotos.canEdit): Choose a photo, or Change photo and Remove
- * the photo. The picture comes from the system picker and is squared by the crop of our own photo
+ * founder or a moderator only: Choose a photo, or Change photo and Remove the photo, on while the group is connected,
+ * else off with why under them (rule 2). The picture comes from the system picker and is squared by the crop of our own photo
  * (AvatarCropActivity); GroupPhotos sets or removes it on the worker, and what did not go is said under the rows.
  */
 public class GroupInfoActivity extends AirScreenActivity
@@ -203,7 +203,9 @@ public class GroupInfoActivity extends AirScreenActivity
         long ownPeriod;
         /** KHANDAQ (redesign v2, C06): we may set, change or remove the group's photo now (GroupPhotos.canEdit). */
         boolean photoEditable;
-        /** The group's photo, read when photoEditable; null for none. */
+        /** We are a founder or a moderator of a group that is not connected: the photo's rows are off (rule 2). */
+        boolean photoOff;
+        /** The group's photo, read when photoEditable or photoOff; null for none. */
         @Nullable
         ChatBubbleUiHelper.AvatarMeta photo;
 
@@ -231,7 +233,7 @@ public class GroupInfoActivity extends AirScreenActivity
                    && privacy == other.privacy && voice == other.voice && peerLimit == other.peerLimit
                    && full() == other.full() && asksPassword == other.asksPassword && connected == other.connected
                    && unsynced == other.unsynced && left == other.left && ownPeriod == other.ownPeriod
-                   && photoEditable == other.photoEditable
+                   && photoEditable == other.photoEditable && photoOff == other.photoOff
                    && AirGroupPhoto.identity(photo).equals(AirGroupPhoto.identity(other.photo))
                    && java.util.Objects.equals(passwordSetHere, other.passwordSetHere)
                    && java.util.Objects.equals(toxPassword, other.toxPassword)
@@ -609,9 +611,13 @@ public class GroupInfoActivity extends AirScreenActivity
         s.privacy = AirGroupModel.privacyToShow(toxPrivacy, connected,
                                                 row != null ? row.privacy_state : AirGroupModel.PRIVACY_UNKNOWN,
                                                 s.unsynced);
-        // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3): the photo's rows, with the photo it has.
-        s.photoEditable = Boolean.TRUE.equals(ask("photo rights", () -> GroupPhotos.canEdit(groupId)));
-        s.photo = s.photoEditable ? ask("photo", () -> GroupPhotos.photo(groupId)) : null;
+        // KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 1 to 3): the photo's rows, with the photo it has; on
+        // for a founder or a moderator of a connected group, off for one of a group that is not connected, none for
+        // anyone else and for Khandaq Community.
+        final GroupPhotos.Result photoRights = ask("photo rights", () -> GroupPhotos.get().allowed(groupId));
+        s.photoEditable = photoRights == GroupPhotos.Result.DONE;
+        s.photoOff = photoRights == GroupPhotos.Result.NOT_CONNECTED && GroupPhotoRules.isManager(s.selfRole);
+        s.photo = s.photoEditable || s.photoOff ? ask("photo", () -> GroupPhotos.photo(groupId)) : null;
         return s;
     }
 
@@ -728,34 +734,56 @@ public class GroupInfoActivity extends AirScreenActivity
     }
 
     /**
-     * KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rule 35): the group's photo, for a founder or a moderator of a
-     * connected group only: Choose a photo when it has none, else Change photo and Remove the photo; under them what
-     * did not go.
+     * KHANDAQ (redesign v2, C06; docs/GROUP-PHOTO.md rules 2 and 35): the group's photo, for a founder or a moderator
+     * only: Choose a photo when it has none, else Change photo and Remove the photo; under them what did not go. While
+     * the group is not connected the rows are there but off, and the line under them says why.
      */
     private void buildPhoto(final State s)
     {
-        if (!s.photoEditable)
+        if (!s.photoEditable && !s.photoOff)
         {
             return;
         }
+        final boolean on = s.photoEditable;
         final boolean has = s.photo != null && s.photo.loadable;
-        final AirSettingRow choose = new AirSettingRow(this, getString(has ? R.string.air_you_change_photo
-                                                                            : R.string.air_you_photo_choose), true)
+        final String chooseTitle = getString(has ? R.string.air_you_change_photo : R.string.air_you_photo_choose);
+        final AirSettingRow choose = new AirSettingRow(this, chooseTitle, on)
                 .icon(has ? R.drawable.kq_ic_image : R.drawable.kq_ic_image_plus);
-        choose.setOnClickListener(v -> pickPhoto());
+        if (on)
+        {
+            choose.setOnClickListener(v -> pickPhoto());
+        }
+        else
+        {
+            offRow(choose, chooseTitle);
+        }
         AirSettingRow remove = null;
         if (has)
         {
-            remove = new AirSettingRow(this, getString(R.string.air_you_photo_remove), false)
-                    .icon(R.drawable.kq_ic_image_minus).danger();
-            remove.setOnClickListener(v -> removePhoto());
+            final String removeTitle = getString(R.string.air_you_photo_remove);
+            remove = new AirSettingRow(this, removeTitle, false).icon(R.drawable.kq_ic_image_minus).danger();
+            if (on)
+            {
+                remove.setOnClickListener(v -> removePhoto());
+            }
+            else
+            {
+                offRow(remove, removeTitle);
+            }
         }
-        photoNote = AirScreenKit.note(this, "");
-        photoNote.setVisibility(View.GONE);
+        photoNote = AirScreenKit.note(this, on ? "" : getString(R.string.air_group_photo_offline));
+        photoNote.setVisibility(on ? View.GONE : View.VISIBLE);
         AirScreenKit.addSection(column, getString(R.string.air_group_photo), null,
                                 remove == null ? AirScreenKit.plateOf(this, choose)
                                                : AirScreenKit.plateOf(this, choose, remove),
                                 photoNote);
+    }
+
+    /** A row of the photo that is off while the group is not connected: dimmed, and read as words only. */
+    private static void offRow(final AirSettingRow row, final CharSequence title)
+    {
+        staticRow(row, title, null);
+        row.setAlpha(AirChatPanel.DISABLED_ALPHA);
     }
 
     /** The system picker, images only, as for our own photo; its return does not lock the app. */

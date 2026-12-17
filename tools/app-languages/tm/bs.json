@@ -1998,6 +1998,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Grupa je puna: novi članovi se ne mogu pridružiti dok se ograničenje ne poveća.",
   "The group is not connected right now. Try again once it is.": "Grupa trenutno nije povezana. Pokušajte ponovo kad bude.",
   "The group is not connected yet. Retry in a moment": "Grupa još nije povezana. Pokušajte ponovo za trenutak",
+  "The group is not connected. You can change its photo once it connects.": "Grupa nije povezana. Fotografiju možete promijeniti kada se poveže.",
   "The group is now by invitation only": "Grupa je sada samo uz pozivnicu",
   "The group is now open to anyone with its key": "Grupa je sada otvorena za svakoga s njenim ključem",
   "The group key first": "Prvo ključ grupe",

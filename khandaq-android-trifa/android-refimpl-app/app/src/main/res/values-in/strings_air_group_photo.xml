@@ -4,4 +4,5 @@
     <string name="air_group_photo">Foto grup</string>
     <string name="air_group_photo_too_small">Gambar ini terlalu kecil.</string>
     <string name="air_group_photo_unusable">Gambar ini tidak dapat digunakan.</string>
+    <string name="air_group_photo_offline">Grup tidak terhubung. Anda dapat mengganti fotonya setelah grup terhubung.</string>
 </resources>

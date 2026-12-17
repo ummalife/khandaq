@@ -4,4 +4,5 @@
     <string name="air_group_photo">Fotografija grupe</string>
     <string name="air_group_photo_too_small">Ova slika je premala.</string>
     <string name="air_group_photo_unusable">Ova slika se nije mogla koristiti.</string>
+    <string name="air_group_photo_offline">Grupa nije povezana. Fotografiju možete promijeniti kada se poveže.</string>
 </resources>

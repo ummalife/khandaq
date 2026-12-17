@@ -1981,6 +1981,7 @@
   "The group is full: new members cannot join until the limit is raised.": "ग्रुप भर गया है: सीमा बढ़ने तक नए सदस्य नहीं जुड़ सकते।",
   "The group is not connected right now. Try again once it is.": "ग्रुप अभी कनेक्ट नहीं है। कनेक्ट होने पर फिर से कोशिश करें।",
   "The group is not connected yet. Retry in a moment": "ग्रुप अभी कनेक्ट नहीं हुआ है। थोड़ी देर में फिर से कोशिश करें",
+  "The group is not connected. You can change its photo once it connects.": "ग्रुप कनेक्ट नहीं है। कनेक्ट होने पर आप इसकी फ़ोटो बदल सकते हैं।",
   "The group is now by invitation only": "अब ग्रुप में सिर्फ़ आमंत्रण से जुड़ा जा सकता है",
   "The group is now open to anyone with its key": "अब ग्रुप इसकी कुंजी वाले हर किसी के लिए खुला है",
   "The group key first": "पहले ग्रुप की कुंजी",

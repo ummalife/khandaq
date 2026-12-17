@@ -3,4 +3,5 @@
     <string name="air_group_photo">صورة المجموعة</string>
     <string name="air_group_photo_too_small">هذه الصورة صغيرة جدًا.</string>
     <string name="air_group_photo_unusable">تعذّر استخدام هذه الصورة.</string>
+    <string name="air_group_photo_offline">المجموعة غير متصلة. يمكنك تغيير صورتها عندما تتصل.</string>
 </resources>

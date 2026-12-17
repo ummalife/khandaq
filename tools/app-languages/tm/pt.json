@@ -2020,6 +2020,7 @@
   "The group is full: new members cannot join until the limit is raised.": "O grupo está cheio: novos membros não podem entrar até o limite ser aumentado.",
   "The group is not connected right now. Try again once it is.": "O grupo não está conectado agora. Tente novamente quando estiver.",
   "The group is not connected yet. Retry in a moment": "O grupo ainda não está conectado. Tente de novo em instantes",
+  "The group is not connected. You can change its photo once it connects.": "O grupo não está conectado. Você poderá mudar a foto quando ele se conectar.",
   "The group is now by invitation only": "Agora o grupo é só por convite",
   "The group is now open to anyone with its key": "Agora o grupo está aberto a quem tiver a chave dele",
   "The group key first": "Primeiro a chave do grupo",

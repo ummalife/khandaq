@@ -1963,6 +1963,7 @@
   "The group is full: new members cannot join until the limit is raised.": "グループは満員です。上限を引き上げるまで、新しいメンバーは参加できません。",
   "The group is not connected right now. Try again once it is.": "現在グループに接続されていません。接続されてから、もう一度お試しください。",
   "The group is not connected yet. Retry in a moment": "グループにまだ接続されていません。少ししてから再試行してください",
+  "The group is not connected. You can change its photo once it connects.": "グループに接続されていません。接続されると写真を変更できます。",
   "The group is now by invitation only": "このグループは、招待された人だけが参加できるようになりました",
   "The group is now open to anyone with its key": "このグループは、公開鍵を持つ人なら誰でも参加できるようになりました",
   "The group key first": "まずグループの公開鍵を入力",

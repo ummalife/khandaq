@@ -1990,6 +1990,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Grupi është plot: anëtarët e rinj nuk mund të bashkohen derisa të rritet kufiri.",
   "The group is not connected right now. Try again once it is.": "Grupi nuk është i lidhur tani. Provoni sërish kur të lidhet.",
   "The group is not connected yet. Retry in a moment": "Grupi ende nuk është lidhur. Provoni sërish pas pak",
+  "The group is not connected. You can change its photo once it connects.": "Grupi nuk është i lidhur. Mund ta ndryshoni foton kur të lidhet.",
   "The group is now by invitation only": "Tani në grup hyhet vetëm me ftesë",
   "The group is now open to anyone with its key": "Grupi tani është i hapur për këdo që ka çelësin e tij",
   "The group key first": "Më parë çelësi i grupit",

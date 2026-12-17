@@ -1982,6 +1982,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Топ толы: шек көтерілмейінше жаңа қатысушылар қосыла алмайды.",
   "The group is not connected right now. Try again once it is.": "Топ қазір қосылмаған. Ол қосылғанда қайталап көріңіз.",
   "The group is not connected yet. Retry in a moment": "Топ әлі қосылмаған. Біраздан кейін қайталаңыз",
+  "The group is not connected. You can change its photo once it connects.": "Топ қосылмаған. Қосылғанда оның фотосын өзгерте аласыз.",
   "The group is now by invitation only": "Топқа енді тек шақыру бойынша қосылуға болады",
   "The group is now open to anyone with its key": "Топ енді кілті бар кез келген адамға ашық",
   "The group key first": "Алдымен топ кілті",

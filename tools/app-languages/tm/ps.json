@@ -1975,6 +1975,7 @@
   "The group is full: new members cannot join until the limit is raised.": "ګروپ ډک دی: نوي غړي تر هغه نشي ورګډېدای چې حد لوړ شي.",
   "The group is not connected right now. Try again once it is.": "ګروپ همدا اوس نه دی نښلول شوی. کله چې ونښلي، بیا هڅه وکړئ.",
   "The group is not connected yet. Retry in a moment": "ګروپ لا نه دی نښلول شوی. یوه شېبه وروسته بیا هڅه وکړئ",
+  "The group is not connected. You can change its photo once it connects.": "ګروپ نه دی وصل. کله چې وصل شي، د هغه انځور بدلولای شئ.",
   "The group is now by invitation only": "ګروپ اوس یوازې د بلنې له لارې دی",
   "The group is now open to anyone with its key": "ګروپ اوس د هغه د کیلي لرونکي هر چا ته پرانیستی دی",
   "The group key first": "لومړی د ګروپ کیلي",

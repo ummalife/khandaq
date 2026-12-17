@@ -1972,6 +1972,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Топ толук: чек көтөрүлмөйүнчө жаңы мүчөлөр кошула алышпайт.",
   "The group is not connected right now. Try again once it is.": "Топ азыр туташкан эмес. Ал туташкандан кийин кайра аракет кылыңыз.",
   "The group is not connected yet. Retry in a moment": "Топ азырынча туташа элек. Бир аздан кийин кайра аракет кылыңыз",
+  "The group is not connected. You can change its photo once it connects.": "Топ туташкан эмес. Туташканда анын сүрөтүн өзгөртө аласыз.",
   "The group is now by invitation only": "Топко эми чакыруу менен гана кошулууга болот",
   "The group is now open to anyone with its key": "Топ эми анын ачкычы бар ар бир адамга ачык",
   "The group key first": "Адегенде топтун ачкычы",

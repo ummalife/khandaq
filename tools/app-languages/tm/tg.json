@@ -1954,6 +1954,7 @@
   "The group is full: new members cannot join until the limit is raised.": "Гурӯҳ пур аст: то баланд шудани ҳад аъзоёни нав ҳамроҳ шуда наметавонанд.",
   "The group is not connected right now. Try again once it is.": "Гурӯҳ ҳоло пайваст нест. Вақте ки пайваст шавад, боз кӯшиш кунед.",
   "The group is not connected yet. Retry in a moment": "Гурӯҳ ҳанӯз пайваст нашудааст. Пас аз лаҳзае такрор кунед",
+  "The group is not connected. You can change its photo once it connects.": "Гурӯҳ пайваст нест. Вақте пайваст шавад, акси онро иваз карда метавонед.",
   "The group is now by invitation only": "Акнун гурӯҳ танҳо бо даъватнома аст",
   "The group is now open to anyone with its key": "Акнун гурӯҳ барои ҳар касе, ки калиди онро дорад, кушода аст",
   "The group key first": "Аввал калиди гурӯҳ",

@@ -146,6 +146,10 @@
     <dimen name="kq_line_quote_title">18.9sp</dimen>
     <dimen name="kq_text_quote_text">14sp</dimen>
     <dimen name="kq_line_quote_text">18.9sp</dimen>
+    <dimen name="kq_text_author_name">14sp</dimen>
+    <dimen name="kq_line_author_name">18.9sp</dimen>
+    <dimen name="kq_text_quote_name">13sp</dimen>
+    <dimen name="kq_line_quote_name">17.55sp</dimen>
     <integer name="kq_dur_tap">120</integer>
     <integer name="kq_dur_state">200</integer>
     <integer name="kq_dur_layout">280</integer>

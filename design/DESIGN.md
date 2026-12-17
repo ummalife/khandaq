@@ -3845,6 +3845,8 @@ Only on Android (`font.android-role`):
 | `tray-title` | text | 600 | 14/18.9 | the header of the On its way tray over the composer |
 | `quote-title` | text | 600 | 14/18.9 | the author on the reply plate over the composer |
 | `quote-text` | text | 400 | 14/18.9 | the words quoted on the reply plate over the composer |
+| `author-name` | text | 600 | 14/18.9 | the author's name over a message in a bubble |
+| `quote-name` | text | 500 | 13/17.55 | the name over a quote inside a bubble |
 
 Only on iOS (`font.ios-role`):
 
@@ -3860,6 +3862,8 @@ Only on iOS (`font.ios-role`):
 | `tray-title` | text | 600 | 14/18.9 | subheadline | the header of the On its way tray over the composer |
 | `quote-title` | text | 600 | 14/18.9 | subheadline | the author on the reply plate over the composer |
 | `quote-text` | text | 400 | 14/18.9 | subheadline | the words quoted on the reply plate over the composer |
+| `author-name` | text | 600 | 14/18.9 | subheadline | the author's name over a message in a bubble |
+| `quote-name` | text | 500 | 13/17.55 | footnote | the name over a quote inside a bubble |
 
 ### Font files
 
@@ -3937,8 +3941,8 @@ Separation (OKLab distance; `colour` leaves lightness out):
 | --- | --- | --- |
 | `message-text` | `body` 400 (phone: `message` 400) | message |
 | `composer` | `body` 400 (phone: `message` 400) | message |
-| `author-name` | `label` 600 | message |
-| `quote-name` | `label` 600 | message |
+| `author-name` | `label` 600 (phone: `author-name` 600) | message |
+| `quote-name` | `label` 600 (phone: `quote-name` 500) | message |
 | `quote-text` | `caption` 400 | message |
 | `forward-line` | `label` 500 | message |
 | `message-meta` | `caption` 400 (phone: `time` 400) | message |

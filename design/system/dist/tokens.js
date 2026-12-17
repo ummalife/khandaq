@@ -1294,6 +1294,26 @@ window.KQ_TOKENS = {
           18.9
         ],
         "android-style": "Quote.Text"
+      },
+      "author-name": {
+        "use": "the author's name over a message in a bubble",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Author.Name"
+      },
+      "quote-name": {
+        "use": "the name over a quote inside a bubble",
+        "family": "text",
+        "weight": 500,
+        "android": [
+          13,
+          17.55
+        ],
+        "android-style": "Quote.Name"
       }
     },
     "ios-role": {
@@ -1396,6 +1416,26 @@ window.KQ_TOKENS = {
           18.9
         ],
         "ios-style": "subheadline"
+      },
+      "author-name": {
+        "use": "the author's name over a message in a bubble",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-name": {
+        "use": "the name over a quote inside a bubble",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          13,
+          17.55
+        ],
+        "ios-style": "footnote"
       }
     }
   },

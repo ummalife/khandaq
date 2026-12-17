@@ -91,4 +91,16 @@
         <item name="fontFamily">@font/ibm_plex_sans_regular</item>
         <item name="lineHeight">@dimen/kq_line_quote_text</item>
     </style>
+    <style name="TextAppearance.KQ.Author.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_author_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_author_name</item>
+    </style>
+    <style name="TextAppearance.KQ.Quote.Name" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_name</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_medium</item>
+        <item name="lineHeight">@dimen/kq_line_quote_name</item>
+    </style>
 </resources>

@@ -2331,6 +2331,8 @@ enum KQFontRole: CaseIterable {
     case trayTitle
     case quoteTitle
     case quoteText
+    case authorName
+    case quoteName
 }
 
 enum KQFont {
@@ -2361,6 +2363,8 @@ enum KQFont {
             case .trayTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
             case .quoteTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
             case .quoteText: return Spec(family: "text", weight: 400, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .authorName: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteName: return Spec(family: "text", weight: 500, size: 13, lineHeight: 17.55, style: .footnote)
         }
     }
 
@@ -2651,8 +2655,8 @@ enum KQTypeUse: CaseIterable {
         switch self {
         case .messageText: return .message
         case .composer: return .message
-        case .authorName: return .label
-        case .quoteName: return .label
+        case .authorName: return .authorName
+        case .quoteName: return .quoteName
         case .quoteText: return .caption
         case .forwardLine: return .label
         case .messageMeta: return .time
@@ -2676,7 +2680,7 @@ enum KQTypeUse: CaseIterable {
         case .messageText: return 400
         case .composer: return 400
         case .authorName: return 600
-        case .quoteName: return 600
+        case .quoteName: return 500
         case .quoteText: return 400
         case .forwardLine: return 500
         case .messageMeta: return 400

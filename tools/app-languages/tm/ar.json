@@ -221,7 +221,7 @@
   "ios:Localizable:chat_menu_today_at": "اليوم الساعة {1}",
   "ios:Localizable:chat_menu_yesterday_at": "أمس الساعة {1}",
   "ios:Localizable:chat_notify_value_on": "مفعّلة",
-  "ios:Localizable:contacts_title": "القائمة",
+  "ios:Localizable:contacts_title": "الجهات",
   "ios:Localizable:global_search_no_results": "لا توجد نتائج",
   "ios:Localizable:group_chat_default_title": "مجموعة",
   "ios:Localizable:group_chat_list_disconnected": "جاري الاتصال...",

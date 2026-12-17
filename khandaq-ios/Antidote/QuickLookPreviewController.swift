@@ -17,7 +17,7 @@ class QuickLookPreviewController: QLPreviewController, QLPreviewControllerDelega
         super.viewDidLoad()
         delegate = self
         // KHANDAQ (#10): do NOT add a custom "Done" button. A modally-presented QLPreviewController
-        // already provides its own working Done button — adding another produced two "Готово" buttons.
+        // already provides its own working Done button: adding another produced two Done buttons.
     }
 
     func previewController(_ controller: QLPreviewController, shouldOpen url: URL, for item: QLPreviewItem) -> Bool {

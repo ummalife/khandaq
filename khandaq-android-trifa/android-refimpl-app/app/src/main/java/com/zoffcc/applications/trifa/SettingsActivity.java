@@ -73,8 +73,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.appcompat.widget.Toolbar;
@@ -966,7 +968,19 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     }
                     else if (preference != null)
                     {
+                        if (opensCard(key))
+                        {
+                            // KHANDAQ (redesign v2, C11 Network): the rows before it on their card, then a card of its
+                            // own, under its heading where it has one.
+                            addPlate(column, title, rows);
+                            rows.clear();
+                            title = cardHeading(key) == 0 ? null : getString(cardHeading(key));
+                        }
                         final View row = rowFor(context, preference, false);
+                        if (row instanceof AirSettingRow && rowGlyph(key) != 0)
+                        {
+                            ((AirSettingRow) row).icon(rowGlyph(key));
+                        }
                         rows.add(row);
                         showWhileProxyOn(row, key, byKey.get(SocksProxy.PREF_OWN_ENABLED));
                     }
@@ -1000,6 +1014,30 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 observedAdapter = adapter;
             }
             refreshAirRows();
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Network; DIFFS.md W1, main's decisions 17.12.2026): a row that opens a card of its own
+         * in its section: Tor and the own proxy together under the heading Proxy, the expert switches staying on the
+         * card before them, and the log for support alone, as the kit's.
+         */
+        static boolean opensCard(final String key)
+        {
+            return "orbot_enabled".equals(key) || "network_diagnostics".equals(key);
+        }
+
+        /** The heading of the card {@link #opensCard} opens; 0 for a card with none. */
+        @StringRes
+        static int cardHeading(final String key)
+        {
+            return "orbot_enabled".equals(key) ? R.string.air_network_proxy : 0;
+        }
+
+        /** The kit's glyph of a preference's row: the log for support's notebook; 0 for none. */
+        @DrawableRes
+        static int rowGlyph(final String key)
+        {
+            return "network_diagnostics".equals(key) ? R.drawable.kq_ic_notebook_text : 0;
         }
 
         /** How a list of a section's screen is drawn in place, as the kit's check rows or as its segment. */

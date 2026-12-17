@@ -247,7 +247,8 @@ shown under its row, as on the phones; the desktop showed them only as tooltips.
 
 **The proxy.** One layout, Android's and the desktop's: the rows on the Network screen, not a page of their own; iOS
 moves them there, its Save becoming the moment the field is left, with the question of a restart it asks now (main,
-10.12.2026). **Proxy type, SOCKS5 or HTTP, on every client** (main's decision, 10.12.2026): the desktop has had both;
+10.12.2026). Android since the redesign v2 (17.12.2026) sets them apart on that screen as the kit groups them: Tor and
+the own proxy with its rows on a card of their own under the heading Proxy, the log for support alone on the last card. **Proxy type, SOCKS5 or HTTP, on every client** (main's decision, 10.12.2026): the desktop has had both;
 toxcore takes either (`TOX_PROXY_TYPE_SOCKS5`, `TOX_PROXY_TYPE_HTTP`, an HTTP proxy that answers CONNECT). iOS passes
 the type through objcTox, which has `OCTToxProxyTypeHTTP`. Android's native layer sets SOCKS5 whenever a proxy is on
 (`jni-c-toxcore.c`, `create_tox`), so HTTP there needs the type passed down and a rebuild of the native library, as

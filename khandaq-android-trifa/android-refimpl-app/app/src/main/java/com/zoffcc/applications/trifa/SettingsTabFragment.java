@@ -83,8 +83,12 @@ public class SettingsTabFragment extends Fragment
     private AirSettingRow blockedRow;
     /** KHANDAQ (redesign, E18): the network state in words, opening the Network screen. */
     private AirSettingRow connectionRow;
-    /** The title the Connection row shows now, so the poll writes the row only when the state moves. */
-    private int shownConnectionTitle = 0;
+    /** The state the Connection row and the block over it show now, so the poll writes them only when it moves. */
+    @Nullable
+    private AirModel.NetworkState shownConnectionState;
+    /** KHANDAQ (redesign v2, C11 Network): the state in the kit's block at the top of Network ("Online"). */
+    @Nullable
+    private TextView networkState;
     /** KHANDAQ (redesign v2, E4): your tile, name and node at the top of the list of sections. */
     @Nullable
     private AirProfileCard profileCard;
@@ -601,7 +605,8 @@ public class SettingsTabFragment extends Fragment
         dropPreviewBar();
         blockedRow = null;
         connectionRow = null;
-        shownConnectionTitle = 0;
+        shownConnectionState = null;
+        networkState = null;
         transferPlate = null;
         notificationsPlate = null;
         soundSetRow = null;
@@ -887,16 +892,26 @@ public class SettingsTabFragment extends Fragment
         AirScreenKit.addSection(sectionTop, null, getString(R.string.settings_import_subtitle), transferPlate);
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11 Network; DIFFS.md W1, main's decisions 17.12.2026): the kit's block on top, the network
+     * glyph on its disc over the state of our node ("Online" as the card of Settings says it), then Connection with
+     * the kit's glyph and the link as its value; the switches, the proxies and the log stand under them
+     * (SettingsActivity), Restore at the bottom.
+     */
     private void addNetworkRows(final Context context)
     {
-        shownConnectionTitle = 0;
+        shownConnectionState = null;
+        networkState = AirScreenKit.pageTitle(context, AirProfileCard.stateWords(context,
+                                                                                 AirNetworkActivity.stateNow()));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.heroDisc(context, R.drawable.kq_ic_network),
+                                networkState);
         connectionRow = navigationRow(context, R.string.air_settings_connection, () -> {
             final Activity activity = getActivity();
             if (activity != null)
             {
                 AirNetworkActivity.open(activity);
             }
-        });
+        }).icon(R.drawable.kq_ic_network);
         AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, connectionRow));
         // KHANDAQ (task 19C, NET-06): Restore default network settings, under the switches, as on iOS and the desktop.
         final AirSettingRow restore = new AirSettingRow(context, getString(R.string.air_settings_restore_network), false)
@@ -1018,6 +1033,16 @@ public class SettingsTabFragment extends Fragment
 
     private final android.os.Handler connectionHandler = new android.os.Handler(android.os.Looper.getMainLooper());
 
+    /**
+     * KHANDAQ (redesign v2, C11 Network): the value of Connection under the block that says the state, as the kit's:
+     * the link while online ("Direct", "Via a relay"), else the state itself ("Connecting", "No network").
+     */
+    static String connectionValue(final Context context, final AirModel.NetworkState state)
+    {
+        return state == AirModel.NetworkState.DIRECT || state == AirModel.NetworkState.RELAY
+               ? context.getString(AirNetworkActivity.linkOf(state)) : AirProfileCard.stateWords(context, state);
+    }
+
     private final Runnable connectionPoll = new Runnable()
     {
         @Override
@@ -1030,11 +1055,16 @@ public class SettingsTabFragment extends Fragment
             showProfileCard(true);
             if (connectionRow != null)
             {
-                final int title = AirNetworkActivity.titleOf(AirNetworkActivity.stateNow());
-                if (title != shownConnectionTitle)
+                final AirModel.NetworkState state = AirNetworkActivity.stateNow();
+                if (state != shownConnectionState)
                 {
-                    shownConnectionTitle = title;
-                    connectionRow.setValue(getString(title));
+                    shownConnectionState = state;
+                    final Context context = requireContext();
+                    connectionRow.setValue(connectionValue(context, state));
+                    if (networkState != null)
+                    {
+                        networkState.setText(AirProfileCard.stateWords(context, state));
+                    }
                 }
             }
             connectionHandler.postDelayed(this, AirNetworkActivity.POLL_MS);

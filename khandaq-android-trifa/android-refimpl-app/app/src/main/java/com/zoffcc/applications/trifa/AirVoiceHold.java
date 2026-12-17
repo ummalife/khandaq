@@ -120,13 +120,31 @@ final class AirVoiceHold implements View.OnTouchListener
         this.recorder = recorder;
     }
 
-    /** Puts the gesture on the microphone of a conversation, and keeps the system's Back off the button. */
-    static void attach(final View button, final Recorder recorder)
+    /**
+     * Puts the gesture on the microphone of a conversation, and keeps the system's Back off the button. The gesture is
+     * returned for the recording bar's Lock ({@link #lock}).
+     */
+    static AirVoiceHold attach(final View button, final Recorder recorder)
     {
-        button.setOnTouchListener(new AirVoiceHold(recorder));
+        final AirVoiceHold hold = new AirVoiceHold(recorder);
+        button.setOnTouchListener(hold);
         button.addOnLayoutChangeListener(
                 (v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> keepFromSystemGestures(v));
         keepFromSystemGestures(button);
+        return hold;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04): the recording bar's Lock, tapped while the microphone is held: what the slide up does
+     * (Step.LOCK), so that lifting the finger then sends nothing and the recording goes on hands-free. Nothing when no
+     * recording of a press is held.
+     */
+    void lock(final View button)
+    {
+        if (held)
+        {
+            take(button, Step.LOCK);
+        }
     }
 
     /** The whole button, in its own coordinates: a press there is the button's, never the system's Back. */

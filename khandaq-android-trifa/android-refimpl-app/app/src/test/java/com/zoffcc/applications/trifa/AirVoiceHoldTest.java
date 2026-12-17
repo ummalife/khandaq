@@ -217,6 +217,23 @@ public class AirVoiceHoldTest
     }
 
     @Test
+    public void the_bars_lock_does_what_the_slide_up_does_and_only_while_held()
+    {
+        // KHANDAQ (redesign v2, C04): nothing held, nothing locked.
+        hold.lock(button);
+        assertEquals("", chat.calls());
+        touch(MotionEvent.ACTION_DOWN, 0L, 0f, 0f);
+        touch(MotionEvent.ACTION_MOVE, 300L, 0f, 0f);
+        hold.lock(button);
+        assertEquals("start lock", chat.calls());
+        assertHint(R.string.voice_recording_locked);
+        // The lift after it sends nothing, and a second Lock does nothing more.
+        hold.lock(button);
+        touch(MotionEvent.ACTION_UP, 1_500L, 0f, 0f);
+        assertEquals("start lock", chat.calls());
+    }
+
+    @Test
     public void the_axis_the_finger_went_further_along_wins()
     {
         for (final boolean rightToLeft : new boolean[]{false, true})

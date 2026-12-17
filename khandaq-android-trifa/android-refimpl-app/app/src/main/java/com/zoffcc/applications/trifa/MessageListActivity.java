@@ -195,6 +195,8 @@ public class MessageListActivity extends KqActivity
     private AirHeaderFit headerFit = null;
     ImageButton ml_attach_button_01 = null;
     ImageButton ml_button_recaudio = null;
+    /** KHANDAQ (redesign v2, C04): the gesture of the microphone, for the recording bar's Lock. */
+    private AirVoiceHold voice_hold = null;
     static ChatVoiceRecordingUiHelper voiceRecordingUiHelper = null;
     static boolean ml_is_recording = false;
     static boolean ml_is_rec_ok = false;
@@ -523,6 +525,16 @@ public class MessageListActivity extends KqActivity
                         // KHANDAQ (Khandaq Testers 8249): shown once the recording is locked, hands-free.
                         final VoiceNoteRecorder recorder = voice_note_recorder.get();
                         return (recorder != null) && ml_is_recording && recorder.togglePause();
+                    }
+
+                    @Override
+                    public void onLock()
+                    {
+                        // KHANDAQ (redesign v2, C04): the bar's Lock, the slide up as a button.
+                        if (voice_hold != null)
+                        {
+                            voice_hold.lock(ml_button_recaudio);
+                        }
                     }
                 });
 
@@ -960,6 +972,7 @@ public class MessageListActivity extends KqActivity
 
                                 // A paused note's clock holds still, and so does the timer.
                                 set_recording_pop_text_s(seconds_time_format_or_empty(mAudioRecorder.elapsedSeconds()));
+                                set_recording_pop_level_s(mAudioRecorder.level());
                             }
                             // KHANDAQ: lifted before the thread started → discard (no send).
                             if (voice_rec_abort)
@@ -1071,7 +1084,7 @@ public class MessageListActivity extends KqActivity
         // start edge to cancel and up to lock, in dp and mirrored in a right-to-left interface, as in a group.
         // KHANDAQ (task 26): a tap switches the button between the microphone and the camera, and a hold records what
         // it shows: the voice note below, or a circle (CircleChat).
-        AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()
+        voice_hold = AirVoiceHold.attach(ml_button_recaudio, CircleChat.recorder(this, ml_button_recaudio, mic_icon, new AirVoiceHold.Recorder()
         {
             @Override
             public boolean sendsWords()
@@ -1532,6 +1545,24 @@ public class MessageListActivity extends KqActivity
         if (mla_handler_s != null)
         {
             mla_handler_s.post(myRunnable);
+        }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04; the owner, 16.12.2026): a level of the recorder, read on the timer's tick, for the
+     * live wave of the recording bar; NONE (paused, stopped) adds no bar.
+     */
+    static void set_recording_pop_level_s(final float level)
+    {
+        final Handler handler = mla_handler_s;
+        if (handler != null)
+        {
+            handler.post(() -> {
+                if (voiceRecordingUiHelper != null)
+                {
+                    voiceRecordingUiHelper.addLevel(level);
+                }
+            });
         }
     }
 

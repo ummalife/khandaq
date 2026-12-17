@@ -46,9 +46,11 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.drawable.DrawableCompat;
@@ -2700,9 +2702,10 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         final TextView timer = activity.findViewById(R.id.voice_recording_timer);
         if (timer != null)
         {
+            // KHANDAQ (redesign v2, C04): the kit's record: the timer in the action colour, as the wave beside it.
             TextViewCompat.setTextAppearance(timer, R.style.TextAppearance_KQ_Body);
             timer.setFontFeatureSettings("tnum");
-            timer.setTextColor(AirUi.color(activity, R.color.kq_ink));
+            timer.setTextColor(AirUi.color(activity, R.color.kq_accent));
         }
         final TextView cancel = activity.findViewById(R.id.voice_recording_cancel);
         if (cancel != null)
@@ -2710,6 +2713,17 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
             TextViewCompat.setTextAppearance(cancel, R.style.TextAppearance_KQ_Label);
             cancel.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
             cancel.setBackgroundResource(R.drawable.air_bg_icon_button);
+            // The kit's chevrons toward the start edge, where the slide that cancels goes (mirrored right to left).
+            barGlyphs(cancel, R.drawable.kq_ic_chevrons_left, 0);
+        }
+        final TextView lock = activity.findViewById(R.id.voice_recording_lock);
+        if (lock != null)
+        {
+            // KHANDAQ (redesign v2, C04): the kit's Lock: the chevron up the slide that locks goes, and the lock.
+            TextViewCompat.setTextAppearance(lock, R.style.TextAppearance_KQ_Label);
+            lock.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+            lock.setBackgroundResource(R.drawable.air_bg_icon_button);
+            barGlyphs(lock, R.drawable.kq_ic_chevron_up, R.drawable.kq_ic_lock_keyhole);
         }
         final ImageButton send = activity.findViewById(R.id.voice_recording_send);
         if (send != null)
@@ -2731,6 +2745,33 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                 ((View) send.getParent()).setBackground(null);
             }
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04): the small glyphs of the recording bar's words, {@code start} before them and
+     * {@code end} after them (0 for none), in their ink, 4 apart; mirrored in a right-to-left interface.
+     */
+    private static void barGlyphs(final TextView words, @DrawableRes final int start, @DrawableRes final int end)
+    {
+        final Context context = words.getContext();
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        final Drawable[] glyphs = new Drawable[2];
+        final int[] ids = {start, end};
+        for (int i = 0; i < ids.length; i++)
+        {
+            final Drawable glyph = (ids[i] == 0) ? null : AppCompatResources.getDrawable(context, ids[i]);
+            if (glyph != null)
+            {
+                final Drawable tinted = DrawableCompat.wrap(glyph.mutate());
+                DrawableCompat.setTint(tinted, words.getCurrentTextColor());
+                tinted.setAutoMirrored(true);
+                tinted.setBounds(0, 0, size, size);
+                glyphs[i] = tinted;
+            }
+        }
+        TextViewCompat.setCompoundDrawablesRelative(words, glyphs[0], null, glyphs[1], null);
+        words.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_4));
     }
 
     // ---- the dossier ----

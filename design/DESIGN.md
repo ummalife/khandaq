@@ -930,6 +930,14 @@ what differs from iOS, or is particular to Android, is listed here.
   `on-accent` on the round 48 plate of `accent` (`air_bg_accent_round`, the recording bar's microphone
   too), 4 apart. Every button is its 48 dp target and presses round, its glyph the kit's 22
   (`icon-composer`, AirChatPanel.styleComposer).
+  The recording bar (redesign v2, C04, the kit's record; Android first) is two rows. Over the composer,
+  outside it, Cancel with its chevrons at the start edge (mirrored right to left) and, while the microphone
+  is held, "Lock" with the chevron up and the lock at the end edge (what the slide up does); the log above
+  gives up the height, so the input row and the microphone under the finger do not move. In the composer,
+  at the height of the input row: the timer in `accent`, the live wave (bars 2 wide and 2 apart in
+  `accent`, each as tall as the level the recorder read on the timer's tick, linear in decibels from -50
+  dBFS, the newest at the end edge; it stands still while paused and is no accessibility node; the still
+  dot where fewer than 8 bars fit), the pause once locked, and the round microphone.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole

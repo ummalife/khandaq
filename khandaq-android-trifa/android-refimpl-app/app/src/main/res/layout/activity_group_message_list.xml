@@ -462,6 +462,9 @@
 
             <include layout="@layout/chat_reply_preview_bar" />
 
+            <!-- KHANDAQ (redesign v2, C04): Cancel and Lock over the recording bar, outside the composer. -->
+            <include layout="@layout/chat_voice_recording_hints" />
+
             <!-- KHANDAQ (redesign v2, C04): the kit's composer, 10 in from the sides and the top, 2 over the hint:
                  the paperclip, the write field 48 high (radius 20 on field-fill) with the emoji button inside at its
                  end, and the microphone or send on the round plate of the action colour, 4 apart. Every button is

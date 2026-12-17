@@ -682,4 +682,43 @@ final class AirKitRedesignTests: XCTestCase {
         let tag = try XCTUnwrap(labels(in: cell).first { $0.text == String(localized: "air_request_tag") })
         XCTAssertEqual(tag.convert(tag.bounds, to: cell).minX - glyphFrame.maxX, KQSpace.x10, accuracy: 0.5)
     }
+
+    /// KHANDAQ (redesign v2, C02): a heading of the list is the kit's .sec-cap: the section label in the second ink,
+    /// its count too, 16 from the top and the side.
+    func testASectionHeadingOfTheListIsTheKitsCaption() throws {
+        let header = AirSectionHeaderView(reuseIdentifier: AirSectionHeaderView.reuseIdentifier)
+        header.frame = CGRect(x: 0, y: 0, width: 390, height: 60)
+        header.layoutIfNeeded()
+        let section = KQFont.font(.sectionLabel)
+        let heading = try XCTUnwrap(labels(in: header).first { $0.font.fontName == section.fontName })
+        XCTAssertEqual(heading.textColor, KQColor.ink2)
+        let frame = heading.convert(heading.bounds, to: header)
+        XCTAssertEqual(frame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(frame.minY, KQSpace.x16, accuracy: 0.5)
+    }
+
+    /// KHANDAQ (redesign v2, C02): the banner of the own name takes the kit's band: the sunken ground over a hairline,
+    /// the pencil in the second ink 10 before the words, the words in the caption size in the second ink, Fix a link
+    /// in the action colour, the cross kept.
+    func testTheBannerOfTheOwnNameIsTheKitsBand() throws {
+        let banner = OwnNameBannerView()
+        let window = placed(banner, on: KQColor.surface, width: 390)
+        defer { window.isHidden = true }
+        banner.frame = CGRect(x: 0, y: 0, width: 390, height: 90)
+        banner.layoutIfNeeded()
+        XCTAssertEqual(resolved(banner.backgroundColor, light), resolved(KQColor.sunken, light))
+        let words = try XCTUnwrap(labels(in: banner).first { $0.text == String(localized: "own_name_not_allowed") })
+        XCTAssertEqual(words.textColor, KQColor.ink2)
+        XCTAssertEqual(words.font.pointSize, KQFont.font(.caption).pointSize, accuracy: 0.01)
+        let pencil = try XCTUnwrap(allViews(in: banner).compactMap { $0 as? UIImageView }
+            .first { $0.tintColor == KQColor.ink2 && $0.image != nil })
+        let pencilFrame = pencil.convert(pencil.bounds, to: banner)
+        XCTAssertEqual(pencilFrame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(words.convert(words.bounds, to: banner).minX - pencilFrame.maxX, KQSpace.x10, accuracy: 0.5)
+        XCTAssertTrue(allViews(in: banner).contains { $0.accessibilityIdentifier == "air.own.name.close" })
+        let line = resolved(KQColor.line, light)
+        XCTAssertTrue(allViews(in: banner).contains {
+            $0.bounds.height == KQStroke.hairline && resolved($0.backgroundColor, light) == line
+        }, "no hairline under the band")
+    }
 }

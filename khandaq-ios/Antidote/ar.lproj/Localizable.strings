@@ -1161,6 +1161,7 @@
 "air_file_too_large_unnamed_format" = "الملف كبير جدًا: يمكن إرسال ملف حتى %@.";
 "air_file_their_limit_format" = "يقبل Khandaq لديهم ملفات حتى %@.";
 "air_file_no_space_format" = "لا توجد مساحة كافية: يحتاج %1$@ إلى %2$@، والمتاح %3$@.";
+"air_file_keep_open" = "أبقِ Khandaq مفتوحًا حتى يُرسَل الملف";
 "air_video_not_small_enough_format" = "تعذّر تصغير الفيديو إلى أقل من %@. أرسل فيديو أقصر.";
 "air_media_not_taken_format" = "تعذّر أخذ %@ من المكتبة. إن كان الملف في iCloud، فتحقق من الاتصال وحاول مرة أخرى.";
 "air_media_no_room_format" = "لا توجد مساحة كافية على هذا الجهاز لـ %@.";

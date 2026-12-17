@@ -336,8 +336,10 @@ alone), then the chunks still missing; it comes while its sender keeps the file 
   holds it 20 s more, asked of the system at most once in 5 s, so it goes by its own timeout 20 s after the last byte:
   a transfer that stalls does not keep the phone awake. The chunks of a group file, in and out, also keep the
   battery-saving mode from going offline, as those of a person's file do.
-- iOS pauses a transfer when it is suspended and resumes in front. It says "Keep Khandaq open until the file is sent"
-  for a file of more than 5 minutes. This is an assumption: a `BGProcessingTask` cannot hold a Tox connection.
+- iOS pauses a transfer when it is suspended and resumes in front. Under a file of ours, to a person or a group, it
+  says "Keep Khandaq open until the file is sent" while the file moves and its time left (section 6) is over 300 s;
+  the line goes on pause, at the end, on cancel and at 300 s or less. Vectors: `keepOpen`. This is an assumption: a
+  `BGProcessingTask` cannot hold a Tox connection.
 
 ## 6. Progress, speed, time left
 

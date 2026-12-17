@@ -9,6 +9,7 @@
   "nackIndices": 256,
   "rateAlpha": 0.3,
   "etaAfterSeconds": 3,
+  "keepOpenOverSeconds": 300,
   "spaceMarginMinBytes": 100000000,
   "phoneAutoBytes": 209715200,
   "voiceAutoBytes": 4194304,
@@ -365,6 +366,38 @@
    "rate": 65536,
    "elapsedSeconds": 5,
    "expect": 32768
+  }
+ ],
+ "keepOpen": [
+  {
+   "moving": true,
+   "etaSeconds": null,
+   "expect": false
+  },
+  {
+   "moving": true,
+   "etaSeconds": 299,
+   "expect": false
+  },
+  {
+   "moving": true,
+   "etaSeconds": 300,
+   "expect": false
+  },
+  {
+   "moving": true,
+   "etaSeconds": 301,
+   "expect": true
+  },
+  {
+   "moving": false,
+   "etaSeconds": 3600,
+   "expect": false
+  },
+  {
+   "moving": true,
+   "etaSeconds": 3600,
+   "expect": true
   }
  ],
  "notice": [

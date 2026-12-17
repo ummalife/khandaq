@@ -2085,6 +2085,7 @@
 "air_file_too_large_unnamed_format" = "فائل بہت وڈی اے: فائل %@ تک ہو سکدی اے۔";
 "air_file_their_limit_format" = "اوہناں دا Khandaq %@ تک دیاں فائلاں لیندا اے۔";
 "air_file_no_space_format" = "تھاں کافی نہیں: %1$@ نوں %2$@ لوڑیندی اے، %3$@ خالی اے۔";
+"air_file_keep_open" = "جدوں تک فائل نہیں جاندی، Khandaq کھلا رکھو";
 
 "air_video_not_small_enough_format" = "ویڈیو %@ توں چھوٹی نہیں ہو سکی۔ کوئی چھوٹی ویڈیو گھلو۔";
 

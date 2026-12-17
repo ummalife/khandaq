@@ -2085,6 +2085,7 @@
 "air_file_too_large_unnamed_format" = "File terlalu besar: ukuran file maksimal %@.";
 "air_file_their_limit_format" = "Khandaq milik orang tersebut menerima file hingga %@.";
 "air_file_no_space_format" = "Ruang tidak cukup: %1$@ memerlukan %2$@, tersedia %3$@.";
+"air_file_keep_open" = "Biarkan Khandaq tetap terbuka sampai file terkirim";
 
 "air_video_not_small_enough_format" = "Video tidak dapat diperkecil di bawah %@. Kirim video yang lebih pendek.";
 

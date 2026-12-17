@@ -1161,6 +1161,7 @@
 "air_file_too_large_unnamed_format" = "文件太大：可发送的文件最大为 %@。";
 "air_file_their_limit_format" = "对方的 Khandaq 只接收最大 %@ 的文件。";
 "air_file_no_space_format" = "空间不足：%1$@ 需要 %2$@，可用 %3$@。";
+"air_file_keep_open" = "请保持 Khandaq 打开，直到文件发送完成";
 "air_video_not_small_enough_format" = "视频无法压缩到 %@ 以下。请发送更短的视频。";
 "air_media_not_taken_format" = "无法从图库获取 %@。如果文件在 iCloud 中，请检查网络连接后重试。";
 "air_media_no_room_format" = "此设备空间不足，无法容纳 %@。";

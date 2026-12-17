@@ -183,6 +183,20 @@ final class LargeFileRulesTests: XCTestCase {
         }
     }
 
+    /// MED-16, section 5: "Keep Khandaq open until the file is sent" under a file of ours while it moves and more than
+    /// 300 s are left, by the vectors keepOpen.
+    func testWhenAFileOfOursSaysKeepKhandaqOpen() throws {
+        let constants = try XCTUnwrap(try vectors()["constants"] as? [String: Any])
+        XCTAssertEqual(number(constants, "keepOpenOverSeconds"), LargeFileRules.keepOpenOverSeconds)
+        let all = try cases("keepOpen")
+        XCTAssertEqual(all.count, 6)
+        for one in all {
+            let eta = (one["etaSeconds"] as? NSNumber)?.int64Value
+            XCTAssertEqual(LargeFileRules.saysKeepOpen(moving: one["moving"] as? Bool ?? false, etaSeconds: eta),
+                           one["expect"] as? Bool, "\(one)")
+        }
+    }
+
     func testTheNoticeForOldMembers() throws {
         for one in try cases("notice") {
             let shown = LargeFileRules.noticeShownAt(textAtMs: number(one, "textAtMs"),

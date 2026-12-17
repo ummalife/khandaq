@@ -2085,6 +2085,7 @@
 "air_file_too_large_unnamed_format" = "Fáìlì náà ti tóbi jù: fáìlì lè tó %@ ní púpọ̀ jùlọ.";
 "air_file_their_limit_format" = "Khandaq tiwọn ń gba fáìlì tó tó %@.";
 "air_file_no_space_format" = "Ààyè kò tó: %1$@ nílò %2$@, %3$@ ló ṣófo.";
+"air_file_keep_open" = "Ẹ jẹ́ kí Khandaq wà ní ṣíṣí títí fáìlì náà yóò fi lọ";
 
 "air_video_not_small_enough_format" = "A kò lè mú fídíò náà kéré ju %@ lọ. Ẹ fi èyí tí ó kúrú jù ránṣẹ́.";
 

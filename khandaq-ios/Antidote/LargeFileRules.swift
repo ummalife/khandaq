@@ -133,6 +133,19 @@ enum LargeFileRules {
         return Int64((Double(max(0, sizeBytes - doneBytes)) / bytesPerSecond).rounded(.up))
     }
 
+    /// KHANDAQ (MED-16, section 5): a transfer here stops when the app is suspended; above this time left a file of
+    /// ours says "Keep Khandaq open until the file is sent".
+    static let keepOpenOverSeconds: Int64 = 300
+
+    /// Whether a file of ours, to a person or a group, says "Keep Khandaq open until the file is sent": while it moves
+    /// and its time left (`etaSeconds`, nil while there is none) is over 300 s; paused, ended or cancelled it does not.
+    static func saysKeepOpen(moving: Bool, etaSeconds: Int64?) -> Bool {
+        guard moving, let seconds = etaSeconds else {
+            return false
+        }
+        return seconds > keepOpenOverSeconds
+    }
+
     /// The speed of a transfer: an exponential average of samples a second apart, the first taken as it is; a second
     /// with nothing is a sample of 0. One meter a pass: a resume starts a new one.
     struct RateMeter {

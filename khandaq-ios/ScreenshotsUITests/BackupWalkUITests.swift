@@ -52,6 +52,9 @@ final class BackupWalkUITests: XCTestCase {
         let wrong = env["KHANDAQ_WALK_WRONG"] ?? "Wrong 2026 word"
         let profilePassword = env["KHANDAQ_WALK_PROFILE_PASSWORD"] ?? "Restored 2026 here"
         let exportPassword = env["KHANDAQ_WALK_EXPORT_PASSWORD"] ?? "Export 2026 walk"
+        // The real messenger (a backup is a real profile), as a UI test of it runs: the restored profile joins neither
+        // Khandaq Community nor anything else by itself, and the local network stays off (UI_TESTING_REAL).
+        app.launchArguments.append("UI_TESTING_REAL")
         app.launchArguments += ["-kq-backup-import", backup, "-kq-backup-export", out]
         // A question of the system (notifications) is answered so it stands in front of nothing.
         addUIInterruptionMonitor(withDescription: "system") { alert in

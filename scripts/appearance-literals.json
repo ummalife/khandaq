@@ -7,7 +7,7 @@
     "legacy @color in XML": 345,
     "token @color in XML": 0,
     "@android:color in XML": 74,
-    "text size in sp in XML": 231,
+    "text size in sp in XML": 229,
     "text size in dp or px in XML": 0,
     "setTextSize in dp or px": 6,
     "family in XML": 47,
@@ -19,7 +19,7 @@
     "UIColor from numbers": 42,
     "named UIKit colour": 91,
     "system semantic colour": 20,
-    "legacy theme role": 200,
+    "legacy theme role": 198,
     "font of a fixed size": 9,
     "font by name": 0,
     "radius": 38

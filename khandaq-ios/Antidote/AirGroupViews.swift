@@ -138,7 +138,10 @@ final class AirGroupReadOnlyBar: UIView {
 // MARK: - Member row
 
 /// A member of the group dossier: the tile with a dot while online, the name, the role and when this
-/// phone last saw them. The whole row opens the member's actions; so does a long press.
+/// phone last saw them. The whole row opens the member's actions; so does a long press. KHANDAQ (redesign v2, C06): the
+/// kit's member row (.km-person): the tile of a row (44) 14 in, the name of a person, the presence alone under it (online
+/// in the live colour) and the role at the end; at the accessibility text sizes the role goes under the name. VoiceOver
+/// hears the name and the whole status line, as before.
 final class AirGroupMemberRow: UIControl {
     var onLongPress: (() -> Void)?
 
@@ -148,12 +151,17 @@ final class AirGroupMemberRow: UIControl {
     let opens: Bool
     /// KHANDAQ (inbox #81): the photo of the contact the member is known as, the tile shows it (AirMemberPhotos).
     private(set) var photo: UIImage?
-    private let tile = AirTileView(side: KQSize.tilePhone)
+    private let tile = AirTileView(side: KQSize.tileRow)
     private let dot = UIView()
     private let nameLabel = AirKit.label(use: .personName, lines: 2)
-    private let statusLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 2)
+    private let statusLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 2)
+    private let roleLabel = AirKit.label(.caption, weight: 500, color: KQColor.ink2, lines: 1)
+    private let texts = UIStackView()
+    private let line = UIStackView()
 
-    init(member: AirGroupMember, status: String, opens: Bool, photo: UIImage? = nil) {
+    /// `status`: what VoiceOver hears after the name (the role and the presence, AirGroupRoster.statusLine);
+    /// `presence`: the second line (AirGroupRoster.presenceLine), the status where none is given.
+    init(member: AirGroupMember, status: String, presence: String? = nil, opens: Bool, photo: UIImage? = nil) {
         self.member = member
         self.opens = opens
         self.photo = photo
@@ -167,23 +175,30 @@ final class AirGroupMemberRow: UIControl {
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
         dot.layer.borderWidth = 2 * KQStroke.hairline
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
-        show(member, status: status, after: nil, photoBefore: nil)
+        roleLabel.accessibilityIdentifier = "air.group.member.role"
+        roleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        roleLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        show(member, status: status, presence: presence, after: nil, photoBefore: nil)
 
-        let texts = AirKit.column([nameLabel, statusLabel], spacing: KQSpace.x2)
-        let row = UIStackView(arrangedSubviews: [tile, texts])
-        row.axis = .horizontal
-        row.alignment = .center
-        row.spacing = KQSpace.x12
-        row.isUserInteractionEnabled = false
-        addSubview(row)
+        texts.axis = .vertical
+        texts.spacing = KQSpace.x2
+        texts.addArrangedSubview(nameLabel)
+        texts.addArrangedSubview(statusLabel)
+        line.addArrangedSubview(tile)
+        line.addArrangedSubview(texts)
+        line.axis = .horizontal
+        line.alignment = .center
+        line.spacing = KQSpace.x12
+        line.isUserInteractionEnabled = false
+        addSubview(line)
         addSubview(dot)
 
-        row.snp.makeConstraints {
+        line.snp.makeConstraints {
             $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileRow)
         }
         dot.snp.makeConstraints {
             $0.size.equalTo(KQSize.dot + 2 * KQStroke.hairline)
@@ -194,6 +209,7 @@ final class AirGroupMemberRow: UIControl {
             $0.height.greaterThanOrEqualTo(KQSize.rowDesk)
         }
         applyDotBorder()
+        arrange()
 
         if opens {
             accessibilityHint = String(localized: "air_group_member_hint")
@@ -214,21 +230,38 @@ final class AirGroupMemberRow: UIControl {
 
     /// KHANDAQ (inbox #52, 29.11.2026): the member's new name, role or presence in the row they have; an update of the
     /// members changes what the rows say, not the rows.
-    func update(member: AirGroupMember, status: String, photo: UIImage? = nil) {
+    func update(member: AirGroupMember, status: String, presence: String? = nil, photo: UIImage? = nil) {
         let previous = self.member
         let photoBefore = self.photo
         self.member = member
         self.photo = photo
-        show(member, status: status, after: previous, photoBefore: photoBefore)
+        show(member, status: status, presence: presence, after: previous, photoBefore: photoBefore)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
         applyDotBorder()
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            arrange()
+        }
+    }
+
+    /// The role at the end of the row; at the accessibility text sizes under the name, where beside it the name would
+    /// break in the middle of a word.
+    private func arrange() {
+        let under = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        roleLabel.removeFromSuperview()
+        if under {
+            texts.insertArrangedSubview(roleLabel, at: 1)
+        }
+        else {
+            line.addArrangedSubview(roleLabel)
+        }
     }
 
     /// What the row says of `member`; of what it said of `previous`, only what changed is set again.
-    private func show(_ member: AirGroupMember, status: String, after previous: AirGroupMember?, photoBefore: UIImage?) {
+    private func show(_ member: AirGroupMember, status: String, presence: String?, after previous: AirGroupMember?,
+                      photoBefore: UIImage?) {
         if previous?.name != member.name || previous?.toneKey != member.toneKey || photoBefore !== photo {
             tile.configure(style: member.isSelf
                                ? .me(initials: AirInitials.from(member.name))
@@ -242,9 +275,16 @@ final class AirGroupMemberRow: UIControl {
         if nameLabel.text != name {
             nameLabel.text = name
         }
-        if statusLabel.text != status {
-            statusLabel.text = status
+        let second = presence ?? status
+        if statusLabel.text != second {
+            statusLabel.text = second
         }
+        statusLabel.textColor = member.isOnline && presence != nil ? KQColor.live : KQColor.ink2
+        let role = member.role.groupLocalizedName
+        if roleLabel.text != role {
+            roleLabel.text = role
+        }
+        roleLabel.isHidden = presence == nil
         accessibilityLabel = name
         accessibilityValue = status
     }

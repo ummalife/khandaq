@@ -209,18 +209,19 @@ enum AirGroupRoster {
     }
 
     static func statusLine(for member: AirGroupMember, now: TimeInterval) -> String {
-        let role = AirGroupRoles.name(member.role)
-        let presence: String
+        return String(localized: "air_group_member_status_format", AirGroupRoles.name(member.role), presenceLine(for: member, now: now))
+    }
+
+    /// The presence alone: "online", or how long ago this device saw them. KHANDAQ (redesign v2, C06): the second line
+    /// of the kit's member row, whose role stands at its end (AirGroupMemberRow).
+    static func presenceLine(for member: AirGroupMember, now: TimeInterval) -> String {
         if member.isOnline {
-            presence = String(localized: "air_reach_live")
+            return String(localized: "air_reach_live")
         }
-        else if member.lastSeen > 0 {
-            presence = AirPresenceLine.awayText(seconds: max(0, now - member.lastSeen))
+        if member.lastSeen > 0 {
+            return AirPresenceLine.awayText(seconds: max(0, now - member.lastSeen))
         }
-        else {
-            presence = String(localized: "air_group_member_offline")
-        }
-        return String(localized: "air_group_member_status_format", role, presence)
+        return String(localized: "air_group_member_offline")
     }
 }
 

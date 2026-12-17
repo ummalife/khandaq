@@ -90,6 +90,30 @@ final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    func testMemberRowsOnOnePlate() {
+        let now: TimeInterval = 1_765_000_000
+        let members = [
+            AirGroupMember(peerId: 0, name: "Samir Valiev", publicKey: "", role: .founder, isOnline: true, lastSeen: 0, isSelf: true),
+            AirGroupMember(peerId: 1, name: "Amina Safina", publicKey: String(repeating: "A1", count: 32), role: .moderator,
+                           isOnline: true, lastSeen: 0, isSelf: false),
+            AirGroupMember(peerId: 2, name: "Ibrahim Gasanov", publicKey: String(repeating: "B2", count: 32), role: .user,
+                           isOnline: false, lastSeen: now - 25 * 60, isSelf: false),
+            AirGroupMember(peerId: 3, name: "Bilal Haddad", publicKey: String(repeating: "C3", count: 32), role: .observer,
+                           isOnline: false, lastSeen: 0, isSelf: false),
+        ]
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let rows = members.map { member in
+                AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                                  presence: AirGroupRoster.presenceLine(for: member, now: now), opens: !member.isSelf)
+            }
+            let page = AirScrollController()
+            show(page, size: CGSize(width: 390, height: 400), style: style)
+            page.addSection(String(localized: "air_group_members"), rows: rows)
+            settle(page.view)
+            FBSnapshotVerifyView(page.view, identifier: name(style))
+        }
+    }
+
     // MARK: - Group password
 
     func testThePasswordAskedFromBelow() {

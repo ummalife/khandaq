@@ -99,6 +99,36 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertEqual(AirGroupRoster.statusLine(for: member(2, "Хамза", .user, online: false, lastSeen: 0), now: now), "участник, не в сети")
     }
 
+    /// KHANDAQ (redesign v2, C06): the kit's member row: the tile of a row 14 in, the name, the presence alone under it
+    /// (online in the live colour) and the role at the end; VoiceOver hears the whole status line as before.
+    func testTheMemberRowHasTheRoleAtItsEnd() throws {
+        let amina = member(1, "Amina", .moderator, online: true)
+        let row = AirGroupMemberRow(member: amina, status: AirGroupRoster.statusLine(for: amina, now: now),
+                                    presence: AirGroupRoster.presenceLine(for: amina, now: now), opens: true)
+        row.frame = CGRect(x: 0, y: 0, width: 358, height: 66)
+        row.layoutIfNeeded()
+        let labels = subviews(of: row).compactMap { $0 as? UILabel }.filter { !$0.isHidden }
+        let role = try XCTUnwrap(labels.first { $0.accessibilityIdentifier == "air.group.member.role" })
+        XCTAssertEqual(role.text, "Moderator")
+        let presence = try XCTUnwrap(labels.first { $0.text == "online" })
+        XCTAssertEqual(presence.textColor, KQColor.live)
+        let name = try XCTUnwrap(labels.first { $0.text == "Amina" })
+        XCTAssertGreaterThan(role.convert(role.bounds, to: row).minX, name.convert(name.bounds, to: row).maxX,
+                             "the role stands after the name")
+        let tile = try XCTUnwrap(subviews(of: row).first { $0 is AirTileView })
+        XCTAssertEqual(tile.bounds.size, CGSize(width: KQSize.tileRow, height: KQSize.tileRow))
+        XCTAssertEqual(tile.convert(tile.bounds, to: row).minX, KQSpacing.rowInline, accuracy: 0.5)
+        XCTAssertEqual(row.accessibilityLabel, "Amina")
+        XCTAssertEqual(row.accessibilityValue, "moderator, online")
+
+        let hamza = member(2, "Hamza", .user, online: false, lastSeen: now - 25 * 60)
+        row.update(member: hamza, status: AirGroupRoster.statusLine(for: hamza, now: now),
+                   presence: AirGroupRoster.presenceLine(for: hamza, now: now))
+        XCTAssertEqual(role.text, "Member")
+        XCTAssertEqual(presence.text, "offline for 25 minutes")
+        XCTAssertEqual(presence.textColor, KQColor.ink2)
+    }
+
     func testToneFollowsTheGroupKeyWhenKnown() {
         XCTAssertEqual(member(1, "Amina", .user, key: "ABC").toneKey, "ABC")
         XCTAssertEqual(member(1, "Amina", .user).toneKey, "Amina")

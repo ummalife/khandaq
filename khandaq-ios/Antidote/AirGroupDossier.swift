@@ -110,7 +110,8 @@ final class AirGroupDossierController: AirScrollController {
         membersHolder.spacing = KQSpace.x8
         memberList.axis = .vertical
         memberPlate.backgroundColor = KQColor.surface
-        memberPlate.layer.cornerRadius = KQRadius.card
+        memberPlate.layer.cornerRadius = KQRadius.cardPhone
+        memberPlate.layer.cornerCurve = .continuous
         memberPlate.clipsToBounds = true
         memberPlate.isHidden = true
         memberPlate.addSubview(memberList)
@@ -122,7 +123,8 @@ final class AirGroupDossierController: AirScrollController {
         oldHeading.isHidden = true
         oldList.axis = .vertical
         oldPlate.backgroundColor = KQColor.surface
-        oldPlate.layer.cornerRadius = KQRadius.card
+        oldPlate.layer.cornerRadius = KQRadius.cardPhone
+        oldPlate.layer.cornerCurve = .continuous
         oldPlate.clipsToBounds = true
         oldPlate.isHidden = true
         oldPlate.addSubview(oldList)
@@ -623,6 +625,7 @@ final class AirGroupDossierController: AirScrollController {
                row.member.isSelf == member.isSelf,
                row.opens == opensActions(member) {
                 row.update(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                           presence: AirGroupRoster.presenceLine(for: member, now: now),
                            photo: memberPhotos.photo(forMember: member.publicKey))
                 rows.append(row)
             }
@@ -648,7 +651,8 @@ final class AirGroupDossierController: AirScrollController {
         }
     }
 
-    /// `rows` in `list`, in their order; a row that stood in the other list moves.
+    /// `rows` in `list`, in their order; a row that stood in the other list moves. KHANDAQ (redesign v2, C06): the kit's
+    /// rule between the rows of one plate (.row+.row), over every row but the first, the whole width.
     private func place(_ rows: [AirGroupMemberRow], in list: UIStackView) {
         for (index, row) in rows.enumerated() {
             if row.superview !== list {
@@ -658,6 +662,7 @@ final class AirGroupDossierController: AirScrollController {
             if index >= arranged.count || arranged[index] !== row {
                 list.insertArrangedSubview(row, at: index)
             }
+            AirRowHairline.rule(row).show(at: index)
         }
     }
 
@@ -725,7 +730,8 @@ final class AirGroupDossierController: AirScrollController {
     /// A member row: yours only says who you are, any other opens the actions on a tap or a long press.
     private func makeMemberRow(_ member: AirGroupMember, now: TimeInterval) -> AirGroupMemberRow {
         let opens = opensActions(member)
-        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now), opens: opens,
+        let row = AirGroupMemberRow(member: member, status: AirGroupRoster.statusLine(for: member, now: now),
+                                    presence: AirGroupRoster.presenceLine(for: member, now: now), opens: opens,
                                     photo: memberPhotos.photo(forMember: member.publicKey))
         guard opens else {
             return row

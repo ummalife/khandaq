@@ -20,6 +20,7 @@ static const NSTimeInterval kControlRetryInterval = 0.1;
 @property (assign, nonatomic) CFTimeInterval lastChunkTime;
 @property (strong, nonatomic) dispatch_block_t stallWatchdog;
 @property (assign, nonatomic, readwrite) BOOL failedBeforeAccept;
+@property (assign, atomic, readwrite) BOOL stalled;
 
 @end
 
@@ -55,8 +56,19 @@ static const NSTimeInterval kControlRetryInterval = 0.1;
     }
 
     _output = fileOutput;
+    _stallTimeout = kDownloadStallTimeout;
 
     return self;
+}
+
+- (void)setHeld:(BOOL)held
+{
+    _held = held;
+
+    if (! held && self.isExecuting) {
+        self.lastChunkTime = CACurrentMediaTime();
+        [self resetStallWatchdog];
+    }
 }
 
 #pragma mark -  Public
@@ -72,32 +84,47 @@ static const NSTimeInterval kControlRetryInterval = 0.1;
     dispatch_block_t watchdog = dispatch_block_create(0, ^{
         OCTFileDownloadOperation *strongSelf = weakSelf;
 
-        if (! strongSelf || strongSelf.isFinished) {
+        if (! strongSelf || strongSelf.isFinished || strongSelf.isCancelled || strongSelf.held) {
             return;
         }
 
         CFTimeInterval idle = CACurrentMediaTime() - strongSelf.lastChunkTime;
 
-        if (idle < kDownloadStallTimeout || strongSelf.bytesDone >= strongSelf.fileSize) {
+        if (idle < strongSelf.stallTimeout || strongSelf.bytesDone >= strongSelf.fileSize) {
             return;
         }
 
-        OCTLogWarn(@"download stalled at %lld/%lld bytes", strongSelf.bytesDone, strongSelf.fileSize);
+        // KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file that can go on from its part is paused, not
+        // cancelled. The sender keeps the file, the bytes that came stay in the part, and it goes on from them
+        // (fileSeek) when it is offered again. It was cancelled and its part deleted. One held in memory (an avatar,
+        // the last byte of a file complete here) has nothing to keep, and is cancelled as before.
+        BOOL keepsPart = [strongSelf.output respondsToSelector:@selector(prepareToWriteFromOffset:)];
+        OCTLogWarn(@"download stalled at %lld/%lld bytes, %@ it", strongSelf.bytesDone, strongSelf.fileSize,
+                   keepsPart ? @"pausing" : @"cancelling");
+        strongSelf.stalled = keepsPart;
         [strongSelf.tox fileSendControlForFileNumber:strongSelf.fileNumber
                                         friendNumber:strongSelf.friendNumber
-                                             control:OCTToxFileControlCancel
+                                             control:keepsPart ? OCTToxFileControlPause : OCTToxFileControlCancel
                                                error:nil];
+        if (keepsPart) {
+            [strongSelf.output cancel];
+        }
         [strongSelf finishWithError:[NSError acceptFileErrorInternalError]];
     });
 
     self.stallWatchdog = watchdog;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kDownloadStallTimeout * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(self.stallTimeout * NSEC_PER_SEC)),
                    dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0),
                    watchdog);
 }
 
 - (void)receiveChunk:(NSData *)chunk position:(OCTToxFileSize)position
 {
+    // KHANDAQ (MED-16): a chunk late past the stall goes nowhere; the part is closed, and the next offer brings it.
+    if (self.stalled) {
+        return;
+    }
+
     self.lastChunkTime = CACurrentMediaTime();
     [self resetStallWatchdog];
 

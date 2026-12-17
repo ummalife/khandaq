@@ -74,7 +74,8 @@ members. 2 GiB to one member takes about 68 minutes direct and about 9.1 hours r
   - Write results go unchecked (`corefile.cpp`).
   - A group without the right to write drops a paste or a drop without a word.
 - **iOS**
-  - The stall watcher and `kDownloadStallTimeout` delete the `.part`, so a 1:1 transfer cannot resume.
+  - The stall watcher and `kDownloadStallTimeout` deleted the `.part`, so a 1:1 transfer could not resume. Since
+    17.12.2026 a stall pauses it and keeps the part (section 5).
   - In the background the app has about 25 to 30 s.
   - The sender writes to Realm twice per chunk, on the main thread.
   - A group part is deleted on dealloc.
@@ -301,7 +302,10 @@ from zero while the part is there.
 
 - **Personal chats**
   - The same file id is kept, and the receiver seeks.
-  - iOS pauses instead of cancelling on a stall, and keeps a `.part` whose file id may come again.
+  - iOS pauses instead of cancelling on a stall, and keeps a `.part` whose file id may come again. A file of theirs
+    that brings no chunk for 90 s (a pause of the person's or of the sender's is none) waits for the connection with
+    its bar and its part until it is offered again, as on Android: the time its sender has to offer it again counts
+    from the next connection, as the sender only paused it. A download held in memory, as an avatar, is cancelled.
   - The desktop checks its writes.
 - **Groups**
   - The sender keeps on disk each `msgId` with its path, its size and the chunks sent (Android `kqngcsend_`; the

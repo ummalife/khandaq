@@ -7,9 +7,10 @@ already choose (section 2), so what can diverge between Android, iOS and the des
 one READS an id, where it DRAWS a cell, and which rows it JOINS into one album. Each of the three is
 frozen here with a reference implementation, and every client's tests copy these values.
 
-Run:  python3 media_album_vectors.py            # print the vectors
-      python3 media_album_vectors.py --json     # the vectors as JSON, for the tests to copy
-      python3 media_album_vectors.py --check    # re-derive everything and assert it still matches
+Run:  python3 media_album_vectors.py               # print the vectors
+      python3 media_album_vectors.py --json        # the vectors as JSON, for the tests to copy
+      python3 media_album_vectors.py --json-phone  # the phones' drawn cells as JSON (PHONES below)
+      python3 media_album_vectors.py --check       # re-derive everything and assert it still matches
 
 What is frozen:
 
@@ -22,6 +23,11 @@ What is frozen:
   floor(u * W / 600 + 1/2), that is half a point rounds UP (C++ qRound, Java Math.round, Swift
   .toNearestOrAwayFromZero on positive values; NOT Python's round(), which rounds half to even:
   257 * 300 / 600 = 128.5 is 129 here). A side that touches another cell is then inset by 1.
+- PHONES: section 4.1, redesign v2 (17.12.2026). The phones draw the gap of the kit, 3: a side that
+  touches another cell gives up 1 on its leading and top sides and 2 on its trailing and bottom
+  sides, the leading side being the right one in Arabic. The same cells as GRIDS draws (but the
+  desktop's 480), and the shaped five drawn both ways, in a file and a digest of their own: the
+  desktop keeps the gap of 2, and its vectors and their digest do not change.
 - SHAPES: section 4.3 (part 2 of task 14). The shape q of a picture from its width and height, and
   the cells laid out by the shapes of every item, in integers only, so that every client lands on
   the same edges.
@@ -231,29 +237,39 @@ def edge(units: int, width: int) -> int:
     return (2 * units * width + CANVAS_WIDTH) // (2 * CANVAS_WIDTH)
 
 
-def drawn_cells(n: int, width: int, mirrored: bool):
+# The gap of section 4.1: what a side that touches another cell gives up, on its leading and top
+# sides, and on its trailing and bottom sides. The desktop: 1 and 1, a gap of 2. The phones (redesign
+# v2, 17.12.2026, the kit's media gap): 1 and 2, a gap of 3.
+DESKTOP_GAP = (1, 1)
+PHONE_GAP = (1, 2)
+
+
+def drawn_cells(n: int, width: int, mirrored: bool, gap=DESKTOP_GAP):
     """The cells of n at width W in points, as (x, y, w, h) after the gap, and the height."""
     cells, (_, canvas_height) = grid_cells(n)
-    return draw(cells, canvas_height, width, mirrored)
+    return draw(cells, canvas_height, width, mirrored, gap)
 
 
-def draw(cells, canvas_height: int, width: int, mirrored: bool):
+def draw(cells, canvas_height: int, width: int, mirrored: bool, gap=DESKTOP_GAP):
     """Cells of the canvas at width W in points, as (x, y, w, h) after the gap, and the height."""
+    lead, trail = gap
+    # Mirrored, the leading side of a cell is its right one.
+    on_left, on_right = (trail, lead) if mirrored else (lead, trail)
     out = []
     for x, y, w, h in cells:
         if mirrored:
             x = CANVAS_WIDTH - x - w
         left, top = edge(x, width), edge(y, width)
         right, bottom = edge(x + w, width), edge(y + h, width)
-        # A side that touches another cell gives up 1, for a gap of 2.
+        # A side that touches another cell gives up its share of the gap.
         if x > 0:
-            left += 1
+            left += on_left
         if y > 0:
-            top += 1
+            top += lead
         if x + w < CANVAS_WIDTH:
-            right -= 1
+            right -= on_right
         if y + h < canvas_height:
-            bottom -= 1
+            bottom -= trail
         out.append((left, top, right - left, bottom - top))
     return out, edge(canvas_height, width)
 
@@ -261,6 +277,8 @@ def draw(cells, canvas_height: int, width: int, mirrored: bool):
 DRAWN = [(n, width, False) for width in (240, 257) for n in range(MIN_COUNT, MAX_COUNT + 1)]
 DRAWN += [(n, width, True) for width in (240, 257) for n in (3, 5, 13)]
 DRAWN += [(20, 480, False)]
+# The phones draw at the widths of the phones only (the desktop's 480 is not one).
+PHONE_DRAWN = [(n, width, mirrored) for n, width, mirrored in DRAWN if width != 480]
 
 
 # ---- shapes (section 4.3, part 2 of task 14) ----
@@ -322,6 +340,12 @@ SHAPED = [
     ("five-mixed", MIXED, 0, False),
     ("ten-mixed", MIXED * 2, 0, False),
     ("twenty-mixed", MIXED * 4, 0, False),
+    ("five-mixed-drawn-mirrored", MIXED, 240, True),
+]
+
+# The shaped grids the phones' vectors draw, both ways.
+PHONE_SHAPED = [
+    ("five-mixed-drawn", MIXED, 240, False),
     ("five-mixed-drawn-mirrored", MIXED, 240, True),
 ]
 
@@ -642,6 +666,41 @@ def compute():
             "names": names, "bodies": bodies, "assembly": assembly}
 
 
+def compute_phone():
+    """The phones' drawn cells (PHONES): the gap of 3, as 1 leading and top and 2 trailing and bottom."""
+    drawn = []
+    for n, width, mirrored in PHONE_DRAWN:
+        cells, height = drawn_cells(n, width, mirrored, PHONE_GAP)
+        drawn.append({"n": n, "width": width, "mirrored": mirrored, "height": height,
+                      "cells": [list(c) for c in cells]})
+    shaped = []
+    for name, qs, width, mirrored in PHONE_SHAPED:
+        cells, canvas = shaped_cells(qs)
+        drawn_shaped, height = draw(cells, canvas[1], width, mirrored, PHONE_GAP)
+        shaped.append({"name": name, "shapes": qs, "width": width, "mirrored": mirrored, "height": height,
+                       "drawn": [list(c) for c in drawn_shaped]})
+    return {"gap": {"lead": PHONE_GAP[0], "trail": PHONE_GAP[1]}, "drawn": drawn, "shaped": shaped}
+
+
+def gaps_between(units, drawn, mirrored: bool):
+    """The drawn distance between every two cells that meet on the canvas, across and down."""
+    if mirrored:
+        units = [(CANVAS_WIDTH - x - w, y, w, h) for x, y, w, h in units]
+    found = []
+    for i, (x1, y1, w1, h1) in enumerate(units):
+        for j, (x2, y2, w2, h2) in enumerate(units):
+            if x1 + w1 == x2 and y1 < y2 + h2 and y2 < y1 + h1:
+                found.append(drawn[j][0] - (drawn[i][0] + drawn[i][2]))
+            if y1 + h1 == y2 and x1 < x2 + w2 and x2 < x1 + w1:
+                found.append(drawn[j][1] - (drawn[i][1] + drawn[i][3]))
+    return found
+
+
+def phone_digest(phone) -> str:
+    canonical = json.dumps(phone, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+    return hashlib.sha256(canonical.encode("ascii")).hexdigest()
+
+
 def public(data):
     """What the tests copy: the derived values, without the expectations they were checked against."""
     out = {"tags": [{k: t[k] for k in ("name", "hex", "where", "read")} for t in data["tags"]],
@@ -663,6 +722,8 @@ def digest(data) -> str:
 # Frozen. A change to any value above changes it: regenerate it in the same commit as the change to
 # DESIGN-media-albums.md that calls for it.
 EXPECTED_DIGEST = "3f7bbf338699804ae742a9edfe9281e767143439ed1d64ac8f7b49ce13e3eb7c"
+# The phones' vectors (PHONES), frozen apart, so the desktop's stay as they are.
+EXPECTED_PHONE_DIGEST = "187c23820694b876a5ea5cbc09fd00f2df6dd3faed68f264642c42719aeccf80"
 
 
 def check(data) -> int:
@@ -713,11 +774,29 @@ def check(data) -> int:
     actual = digest(data)
     if actual != EXPECTED_DIGEST:
         bad.append(f"digest: expected {EXPECTED_DIGEST}, actual {actual}")
+    phone = compute_phone()
+    for d in phone["drawn"]:
+        units = grid_cells(d["n"])[0]
+        for x0, y0, w, h in d["cells"]:
+            if w <= 0 or h <= 0 or x0 < 0 or y0 < 0 or x0 + w > d["width"] or y0 + h > d["height"]:
+                bad.append(f"phone drawn {d}: a cell outside the canvas")
+        if any(g != sum(PHONE_GAP) for g in gaps_between(units, d["cells"], d["mirrored"])):
+            bad.append(f"phone drawn n={d['n']} W={d['width']}: a gap that is not {sum(PHONE_GAP)}")
+    for v in phone["shaped"]:
+        units = shaped_cells(v["shapes"])[0]
+        if any(g != sum(PHONE_GAP) for g in gaps_between(units, v["drawn"], v["mirrored"])):
+            bad.append(f"phone shaped {v['name']}: a gap that is not {sum(PHONE_GAP)}")
+    for d in data["drawn"]:
+        if any(g != sum(DESKTOP_GAP) for g in gaps_between(grid_cells(d["n"])[0], d["cells"], d["mirrored"])):
+            bad.append(f"drawn n={d['n']} W={d['width']}: a gap that is not {sum(DESKTOP_GAP)}")
+    actual_phone = phone_digest(phone)
+    if actual_phone != EXPECTED_PHONE_DIGEST:
+        bad.append(f"phone digest: expected {EXPECTED_PHONE_DIGEST}, actual {actual_phone}")
     for line in bad:
         print("MISMATCH", line)
     total = (len(data["tags"]) + len(EXPECTED_GRIDS) + len(data["drawn"]) + len(data["shapes"])
              + len(data["shaped"]) + len(data["names"]) + len(data["bodies"]) + len(data["assembly"])
-             + 1)
+             + 1 + len(phone["drawn"]) + len(phone["shaped"]) + len(data["drawn"]) + 1)
     print(f"\n{total - len(bad)}/{total} checks match")
     return 1 if bad else 0
 
@@ -726,6 +805,9 @@ def main():
     data = compute()
     if "--check" in sys.argv:
         return check(data)
+    if "--json-phone" in sys.argv:
+        print(json.dumps(compute_phone(), indent=1, ensure_ascii=False))
+        return 0
     if "--json" in sys.argv:
         print(json.dumps(public(data), indent=1, ensure_ascii=False))
         return 0
@@ -744,6 +826,10 @@ def main():
     for a in data["assembly"]:
         print(f"{a['name']:<28} {a['result']}")
     print(f"digest {digest(data)}")
+    phone = compute_phone()
+    for d in phone["drawn"]:
+        print(f"phone n={d['n']:<2} W={d['width']} {'mirrored ' if d['mirrored'] else ''}h={d['height']} {d['cells']}")
+    print(f"phone digest {phone_digest(phone)}")
     return 0
 
 

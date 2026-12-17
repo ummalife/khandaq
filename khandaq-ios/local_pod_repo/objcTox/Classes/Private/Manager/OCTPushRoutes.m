@@ -629,8 +629,10 @@ static void OCTOnMain(dispatch_block_t block)
             }
         }
         NSUInteger generation = OCTGeneration();
+        // KHANDAQ (R2 I4): the second space gives an address only while it registers push.
+        BOOL off = second ? ! OCTPushPreview.secondPushRegistered : OCTPushPreview.ownPushOff;
         sGiving = [[OCTRouteGiving alloc] initWithSecond:second
-                                                     off:! second && OCTPushPreview.ownPushOff
+                                                     off:off
                                                routeHeld:NO
                                              routeFailed:NO
                                               wakesRoute:wakes

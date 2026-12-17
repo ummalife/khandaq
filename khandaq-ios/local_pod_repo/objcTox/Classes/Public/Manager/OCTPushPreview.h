@@ -83,9 +83,16 @@ FOUNDATION_EXPORT NSString *const kOCTPushPreviewWakeFieldTtl;
 @property (class) BOOL ownPushOff;
 
 /**
+ * KHANDAQ (SEC-05, R2 I4; docs/WAKE.md 2.1 P2, P6): the second space is open and registers push by route ids only: its
+ * own level is not Off (the app says so as it opens and as its level changes). NO in the main space.
+ */
+@property (class) BOOL secondPushRegistered;
+
+/**
  * KHANDAQ (SEC-05): the token our wake URL may carry now: `token` while the open profile registers push
- * (ownPushRegistered) and its level is not Off (ownPushOff), nil otherwise. Every URL of our own and every packet
- * that goes with it (181, 190/01 to 190/03) asks this first.
+ * (ownPushRegistered, or secondPushRegistered: the second space, by route ids only, OCTPushRoutes) and the main
+ * space's level is not Off (ownPushOff), nil otherwise. Every URL of our own and every packet that goes with it (181,
+ * 190/01 to 190/03) asks this first.
  */
 + (nullable NSString *)ownWakeToken:(nullable NSString *)token;
 

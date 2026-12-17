@@ -188,10 +188,44 @@ enum KhandaqPush {
     }
 
     private static func capabilityValue(_ account: String) -> String? {
+        if OCTProfileDefaults.spaceStore != nil {
+            return secretRead(account)
+        }
         if let fromKeychain = keychainRead(account), !fromKeychain.isEmpty {
             return fromKeychain
         }
         return migrateFromDefaultsIfNeeded(account)
+    }
+
+    // MARK: The secrets of the space open now (KHANDAQ SEC-05, R2 I4)
+    //
+    // The main space's capabilities and route id are in the Keychain, this device only. The second space's are in
+    // its own sealed store (OCTProfileDefaults), never in the Keychain: the main space reads the Keychain, and a
+    // contact's key is in the name of each capability.
+
+    static func secretRead(_ account: String) -> String? {
+        if OCTProfileDefaults.spaceStore != nil {
+            let value = OCTProfileDefaults.object(forKey: account) as? String
+            return (value?.isEmpty == false) ? value : nil
+        }
+        return keychainRead(account)
+    }
+
+    @discardableResult
+    static func secretWrite(_ account: String, _ value: String) -> Bool {
+        if OCTProfileDefaults.spaceStore != nil {
+            OCTProfileDefaults.setObject(value, forKey: account)
+            return secretRead(account) == value
+        }
+        return keychainWrite(account, value)
+    }
+
+    static func secretDelete(_ account: String) {
+        if OCTProfileDefaults.spaceStore != nil {
+            OCTProfileDefaults.removeObject(forKey: account)
+            return
+        }
+        keychainDelete(account)
     }
 
     private static let capQueue = DispatchQueue(label: "org.khandaq.pushcap")
@@ -268,8 +302,8 @@ enum KhandaqPush {
                         completion(nil)
                         return
                     }
-                    guard keychainWrite(capabilityKey(forFriend: publicKey), cap),
-                          keychainWrite(capTokenKey, ownToken) else {
+                    guard secretWrite(capabilityKey(forFriend: publicKey), cap),
+                          secretWrite(capTokenKey, ownToken) else {
                         // Registering succeeded on the relay but the secret could not be stored.
                         // Publishing a capability we cannot reproduce would be worse than publishing
                         // none, so this reports failure and the URL goes out without one.
@@ -380,10 +414,12 @@ enum KhandaqPush {
                         // capability this device can no longer name in order to revoke.
                         return
                     }
-                    keychainDelete(key)
+                    secretDelete(key)
                     // Also clear any pre-KQ-08 copy, so a revoked capability cannot come back from a
-                    // preference that a migration had not reached yet.
-                    UserDefaults.standard.removeObject(forKey: key)
+                    // preference that a migration had not reached yet (the main space's only).
+                    if OCTProfileDefaults.spaceStore == nil {
+                        UserDefaults.standard.removeObject(forKey: key)
+                    }
                 }
             }
         }

@@ -292,6 +292,8 @@ class UserDefaultsManager {
             setInt(newValue.rawValue, forKey: Keys.NotificationLevel)
             // KHANDAQ (task 18, I8): the extension's items are the main space's; the second space's level stays in it.
             guard !SpaceDefaults.inSecondSpace else {
+                // KHANDAQ (SEC-05, R2 I4): Off revokes its route id, and leaving Off registers it again.
+                KhandaqPushRoutes.shared.secondLevelChanged(newValue)
                 return
             }
             PushPreviewStore.mirror(level: newValue)

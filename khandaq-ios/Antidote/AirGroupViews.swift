@@ -601,12 +601,14 @@ final class AirInviteListView: UIView {
 /// can do, and Got it, which takes it away for good in the profile. The plate of the card of encryption
 /// (ChatPrivateController): sunken, the radius of a card. At most `AirGroupReadOnlyBar.screenShare` of the
 /// conversation (ChatGroupController); past that its words scroll inside it, the title and Got it in sight.
+/// KHANDAQ (redesign v2, C06): no mockup of its own: the request card's inset of 16 (AirRequestCell) and its words in
+/// the body's size, as the request card writes its message (Android 9e6263ad6).
 final class AirCommunityCardView: UIView {
     var onGotIt: (() -> Void)?
 
     private let plate = UIView()
     private let titleLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 0)
-    private let wordsLabel = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
+    private let wordsLabel = AirKit.label(.body, weight: 400, color: KQColor.ink2, lines: 0)
     private let scroller = UIScrollView()
     let gotItButton = AirButton(style: .ink, title: "")
 
@@ -640,21 +642,21 @@ final class AirCommunityCardView: UIView {
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         titleLabel.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x12)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+            $0.top.equalToSuperview().offset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
         }
         scroller.snp.makeConstraints {
             $0.top.equalTo(titleLabel.snp.bottom).offset(KQSpace.x4)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
         }
         wordsLabel.snp.makeConstraints {
             $0.edges.equalTo(scroller.contentLayoutGuide)
         }
         gotItButton.snp.makeConstraints {
             $0.top.equalTo(scroller.snp.bottom).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x12)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x12)
-            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
+            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x16)
             // As wide as its words, at the end edge (COMMUNITY-HINT.md rule 5): an AirButton has no width of its own.
             $0.width.equalTo(0).priority(1.0)
         }

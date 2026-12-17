@@ -7674,6 +7674,13 @@ final class CommunityHintScreenTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(card.titleText, "What is this group?")
         XCTAssertEqual(card.wordsText, KhandaqCommunity.cardWords)
         XCTAssertEqual(card.gotItButton.accessibilityIdentifier, "air.group.communityHint.gotIt")
+        // KHANDAQ (redesign v2, C06): the request card's inset of 16 and its words in the body's size.
+        let words = try XCTUnwrap(AirDossierHeadTests.labels(in: card).first { $0.text == KhandaqCommunity.cardWords })
+        XCTAssertEqual(words.font.pointSize, KQFont.font(.body).pointSize, accuracy: 0.01)
+        let title = try XCTUnwrap(AirDossierHeadTests.labels(in: card).first { $0.text == card.titleText })
+        let plate = try XCTUnwrap(title.superview)
+        XCTAssertEqual(title.frame.minY, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(min(title.frame.minX, plate.bounds.width - title.frame.maxX), KQSpace.x16, accuracy: 0.5)
         // Over the messages, under the header: the log starts below it.
         let table = try XCTUnwrap(screen.tableView)
         XCTAssertLessThanOrEqual(card.convert(card.bounds, to: screen.view).maxY, table.frame.minY + 1)

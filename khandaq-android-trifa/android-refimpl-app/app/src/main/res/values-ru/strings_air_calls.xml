@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Качество видео</string>
     <string name="air_group_video_quality_high">высокое</string>
     <string name="air_group_video_quality_low">низкое</string>
+    <string name="air_conference_volume">Громкость</string>
 </resources>

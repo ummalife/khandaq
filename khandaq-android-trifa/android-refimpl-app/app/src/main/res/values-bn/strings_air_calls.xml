@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">ভিডিওর মান</string>
     <string name="air_group_video_quality_high">উচ্চ</string>
     <string name="air_group_video_quality_low">নিম্ন</string>
+    <string name="air_conference_volume">ভলিউম</string>
 </resources>

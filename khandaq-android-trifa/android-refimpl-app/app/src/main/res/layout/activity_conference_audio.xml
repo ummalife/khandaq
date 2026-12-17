@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C07): the old audio conference with push to talk in the nearest base components, as the old
+     conference chat (activity_conference_message_list.xml): the header and the page on the surface; the conference's
+     dot (live while it is connected) and name; the levels thin at the page's edges, the sound you send at the start
+     and the sound coming in at the end, as on a group's live video; the headset, the sending state and the player in
+     glyphs of the kit; Push to talk the page's main action, in the action colour and live-fill while you talk; the
+     volume under it. Every id and what each control does are kept. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/kqSurface"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
-    tools:context="com.zoffcc.applications.trifa.MessageListActivity">
+    tools:context="com.zoffcc.applications.trifa.ConferenceAudioActivity">
 
-    <androidx.appcompat.widget.Toolbar xmlns:android="http://schemas.android.com/apk/res/android"
-        xmlns:app="http://schemas.android.com/apk/res-auto"
+    <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/tg_chat_header_bg"
+        android:background="?attr/kqSurface"
         android:minHeight="?attr/actionBarSize"
         app:theme="@style/ThemeOverlay.AppCompat.DayNight.ActionBar" />
 
@@ -21,9 +27,7 @@
     <FrameLayout
         android:id="@+id/drawer_container"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/toolbar">
-
+        android:layout_height="match_parent">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -32,146 +36,105 @@
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
-                android:orientation="horizontal">
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:minHeight="@dimen/kq_size_bar_android"
+                android:orientation="horizontal"
+                android:paddingStart="@dimen/kq_space_16"
+                android:paddingEnd="@dimen/kq_space_16">
 
                 <ImageView
                     android:id="@+id/ml_icon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_alignParentTop="true"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginLeft="6dip"
-                    android:layout_marginRight="1dip"
-                    android:padding="2dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/circle_red" />
+                    android:layout_width="@dimen/kq_size_dot"
+                    android:layout_height="@dimen/kq_size_dot"
+                    android:src="@drawable/air_bg_dot"
+                    app:tint="?attr/kqInk3" />
 
                 <ImageView
                     android:id="@+id/ml_status_icon"
-                    android:layout_width="12dp"
-                    android:layout_height="12dp"
-                    android:layout_alignParentTop="true"
-                    android:layout_gravity="center_vertical"
-                    android:layout_marginLeft="1dip"
-                    android:layout_marginRight="6dip"
-                    android:padding="2dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/circle_green" />
-
+                    android:layout_width="@dimen/kq_size_dot"
+                    android:layout_height="@dimen/kq_size_dot"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/air_bg_dot"
+                    android:visibility="invisible" />
 
                 <TextView
                     android:id="@+id/ml_maintext"
-                    android:layout_width="wrap_content"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="center_vertical"
-                    android:padding="8dp"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingTop="@dimen/kq_space_8"
+                    android:paddingBottom="@dimen/kq_space_8"
                     android:text="@string/layout___name"
-                    android:textColor="@color/md_black_1000"
-                    android:textSize="15sp" />
-
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+                    android:textColor="?attr/kqInk" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/kq_stroke_hairline"
+                android:background="?attr/kqLine" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/friend_list_conf_av_round_bg"
                 android:orientation="horizontal">
 
-                <LinearLayout
-                    android:layout_width="25dp"
+                <com.google.speech.levelmeter.BarLevelDrawable
+                    android:id="@+id/audio_bar_in"
+                    android:layout_width="@dimen/kq_space_4"
                     android:layout_height="match_parent"
-                    android:layout_marginLeft="10dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="30dp"
-                        android:gravity="center_horizontal|bottom"
-                        android:text="Out"
-                        android:textColor="@color/md_black_1000"
-                        android:textSize="10sp" />
-
-                    <com.google.speech.levelmeter.BarLevelDrawable
-                        android:id="@+id/audio_bar_in"
-                        android:layout_width="25dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="30dp"
-                        android:elevation="10dp" />
-                </LinearLayout>
+                    android:layout_marginStart="@dimen/kq_space_10"
+                    android:layout_marginTop="@dimen/kq_space_24"
+                    android:layout_marginBottom="@dimen/kq_space_24"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_gravity="center"
-                    android:layout_weight="1000"
-                    android:orientation="vertical">
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingStart="@dimen/kq_space_16"
+                    android:paddingEnd="@dimen/kq_space_16">
 
-                    <ImageView
+                    <Space
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="2" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_gravity="center"
-                        android:layout_weight="6"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
                         android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
-
-                        <ImageView
                             android:id="@+id/group_audio_device_icon"
-                            android:layout_width="50dp"
-                            android:layout_height="50dp"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginTop="6dp"
-                            android:elevation="10dp"
+                            android:layout_width="@dimen/kq_size_target_android"
+                            android:layout_height="@dimen/kq_size_target_android"
+                            android:importantForAccessibility="no"
+                            android:scaleType="center"
                             android:src="@null" />
-
-                        <ImageView
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
 
                         <ImageView
                             android:id="@+id/group_audio_send_icon"
-                            android:layout_width="50dp"
-                            android:layout_height="50dp"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginTop="6dp"
-                            android:elevation="10dp"
+                            android:layout_width="@dimen/kq_size_target_android"
+                            android:layout_height="@dimen/kq_size_target_android"
+                            android:layout_marginStart="@dimen/kq_space_24"
+                            android:importantForAccessibility="no"
+                            android:scaleType="center"
                             android:src="@null" />
-
-                        <ImageView
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
 
                         <ImageButton
                             android:id="@+id/group_audio_player_icon"
-                            android:layout_width="50dp"
-                            android:layout_height="50dp"
-                            android:layout_gravity="center_vertical"
-                            android:layout_marginTop="6dp"
-                            android:background="@null"
-                            android:elevation="10dp"
-                            android:src="@null" />
-
-                        <ImageView
-                            android:layout_width="0dp"
-                            android:layout_height="1dp"
-                            android:layout_weight="1" />
-
-
+                            style="@style/Widget.KQ.Air.IconButton"
+                            android:layout_marginStart="@dimen/kq_space_24"
+                            android:contentDescription="@string/conference_audio_activity_player_name"
+                            android:src="@drawable/kq_ic_lock" />
                     </LinearLayout>
 
-                    <ImageView
+                    <Space
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="2" />
@@ -180,16 +143,21 @@
                         android:id="@+id/AudioGroupPushToTalkButton"
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
-                        android:layout_margin="20dp"
+                        android:layout_marginTop="@dimen/kq_space_8"
+                        android:layout_marginBottom="@dimen/kq_space_8"
                         android:layout_weight="20"
-                        android:background="@drawable/button_audio_round_bg"
-                        android:elevation="20dp"
+                        android:background="@drawable/air_bg_push_to_talk"
+                        android:gravity="center"
+                        android:minHeight="@dimen/kq_size_target_android"
+                        android:paddingStart="@dimen/kq_space_20"
+                        android:paddingEnd="@dimen/kq_space_20"
+                        android:stateListAnimator="@null"
                         android:text="@string/layout___push_to_talk"
-                        android:textColor="@android:color/black"
-                        android:textAlignment="center"
-                        android:textSize="15sp" />
+                        android:textAllCaps="false"
+                        android:textAppearance="@style/TextAppearance.KQ.Button"
+                        android:textColor="@color/air_push_to_talk_text" />
 
-                    <ImageView
+                    <Space
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="2" />
@@ -197,76 +165,40 @@
                     <FrameLayout
                         android:id="@+id/group_video_box_right_volumeslider_01"
                         android:layout_width="match_parent"
-                        android:layout_height="0dp"
-                        android:layout_gravity="center|bottom"
-                        android:layout_marginLeft="55dp"
-                        android:layout_marginTop="0dp"
-                        android:layout_marginRight="55dp"
-                        android:layout_marginBottom="0dp"
-                        android:layout_weight="3"
-                        android:background="@null"
-                        android:elevation="2dp">
+                        android:layout_height="wrap_content"
+                        android:background="@null">
 
-                        <LinearLayout
+                        <SeekBar
+                            android:id="@+id/group_volume_slider_seekbar"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
+                            android:layout_height="wrap_content"
                             android:layout_gravity="center"
-                            android:background="@null"
-                            android:elevation="2dp"
-                            android:orientation="vertical">
-
-                            <SeekBar
-                                android:id="@+id/group_volume_slider_seekbar"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:layout_gravity="center"
-                                android:background="@null"
-                                android:elevation="8dp"
-                                android:indeterminate="false"
-                                android:max="100"
-                                android:progress="5" />
-
-                        </LinearLayout>
+                            android:contentDescription="@string/air_conference_volume"
+                            android:indeterminate="false"
+                            android:max="100"
+                            android:minHeight="@dimen/kq_size_target_android"
+                            android:progress="5"
+                            android:progressBackgroundTint="?attr/kqLineStrong"
+                            android:progressTint="?attr/kqAccent"
+                            android:thumbTint="?attr/kqAccent" />
                     </FrameLayout>
 
-                    <ImageView
+                    <Space
                         android:layout_width="match_parent"
                         android:layout_height="0dp"
                         android:layout_weight="4" />
-
-
                 </LinearLayout>
 
-
-                <LinearLayout
-                    android:layout_width="25dp"
+                <view
+                    android:id="@+id/audio_bar_out"
+                    class="com.google.speech.levelmeter.BarLevelDrawable"
+                    android:layout_width="@dimen/kq_space_4"
                     android:layout_height="match_parent"
-                    android:layout_marginRight="10dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="30dp"
-                        android:gravity="center_horizontal|bottom"
-                        android:text="In"
-                        android:textColor="@color/md_black_1000"
-                        android:textSize="10sp" />
-
-                    <view
-                        android:id="@+id/audio_bar_out"
-                        class="com.google.speech.levelmeter.BarLevelDrawable"
-                        android:layout_width="25dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginTop="10dp"
-                        android:layout_marginBottom="30dp"
-                        android:elevation="10dp" />
-
-                </LinearLayout>
-
-
+                    android:layout_marginTop="@dimen/kq_space_24"
+                    android:layout_marginEnd="@dimen/kq_space_10"
+                    android:layout_marginBottom="@dimen/kq_space_24"
+                    android:importantForAccessibility="no" />
             </LinearLayout>
-
-
         </LinearLayout>
 
         <include layout="@layout/floating_action_button_conference" />
@@ -274,5 +206,3 @@
     </FrameLayout>
 
 </LinearLayout>
-
-

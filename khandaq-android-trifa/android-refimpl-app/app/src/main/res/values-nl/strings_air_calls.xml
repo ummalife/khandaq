@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Videokwaliteit</string>
     <string name="air_group_video_quality_high">hoog</string>
     <string name="air_group_video_quality_low">laag</string>
+    <string name="air_conference_volume">Volume</string>
 </resources>

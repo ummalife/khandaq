@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Tayada muuqaalka</string>
     <string name="air_group_video_quality_high">sare</string>
     <string name="air_group_video_quality_low">hoose</string>
+    <string name="air_conference_volume">Heerka codka</string>
 </resources>

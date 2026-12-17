@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Ubora wa video</string>
     <string name="air_group_video_quality_high">juu</string>
     <string name="air_group_video_quality_low">chini</string>
+    <string name="air_conference_volume">Kiwango cha sauti</string>
 </resources>

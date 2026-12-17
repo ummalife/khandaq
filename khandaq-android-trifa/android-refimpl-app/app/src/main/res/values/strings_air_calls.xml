@@ -44,4 +44,7 @@
     <string name="air_group_video_quality">Video quality</string>
     <string name="air_group_video_quality_high">high</string>
     <string name="air_group_video_quality_low">low</string>
+    <!-- KHANDAQ (redesign v2, C07): the name TalkBack says of the volume slider of the old audio conference
+         (ConferenceAudioActivity). -->
+    <string name="air_conference_volume">Volume</string>
 </resources>

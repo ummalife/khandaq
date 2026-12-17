@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">ویڈیو کا معیار</string>
     <string name="air_group_video_quality_high">اعلیٰ</string>
     <string name="air_group_video_quality_low">کم</string>
+    <string name="air_conference_volume">والیوم</string>
 </resources>

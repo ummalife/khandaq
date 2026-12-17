@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">वीडियो क्वालिटी</string>
     <string name="air_group_video_quality_high">ज़्यादा</string>
     <string name="air_group_video_quality_low">कम</string>
+    <string name="air_conference_volume">वॉल्यूम</string>
 </resources>

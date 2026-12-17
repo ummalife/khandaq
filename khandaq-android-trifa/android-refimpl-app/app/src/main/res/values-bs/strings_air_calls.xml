@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Kvalitet videa</string>
     <string name="air_group_video_quality_high">visok</string>
     <string name="air_group_video_quality_low">nizak</string>
+    <string name="air_conference_volume">Jačina zvuka</string>
 </resources>

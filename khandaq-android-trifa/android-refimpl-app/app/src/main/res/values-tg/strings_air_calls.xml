@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Сифати видео</string>
     <string name="air_group_video_quality_high">баланд</string>
     <string name="air_group_video_quality_low">паст</string>
+    <string name="air_conference_volume">Баландии садо</string>
 </resources>

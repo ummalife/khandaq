@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Video sifati</string>
     <string name="air_group_video_quality_high">yuqori</string>
     <string name="air_group_video_quality_low">past</string>
+    <string name="air_conference_volume">Ovoz balandligi</string>
 </resources>

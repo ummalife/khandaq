@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">وڊيو جو معيار</string>
     <string name="air_group_video_quality_high">اعليٰ</string>
     <string name="air_group_video_quality_low">گھٽ</string>
+    <string name="air_conference_volume">آواز جي سطح</string>
 </resources>

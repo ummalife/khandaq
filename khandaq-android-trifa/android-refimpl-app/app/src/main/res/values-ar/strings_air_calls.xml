@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">جودة الفيديو</string>
     <string name="air_group_video_quality_high">عالية</string>
     <string name="air_group_video_quality_low">منخفضة</string>
+    <string name="air_conference_volume">مستوى الصوت</string>
 </resources>

@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Qalîteya vîdyoyê</string>
     <string name="air_group_video_quality_high">bilind</string>
     <string name="air_group_video_quality_low">nizm</string>
+    <string name="air_conference_volume">Asta dengî</string>
 </resources>

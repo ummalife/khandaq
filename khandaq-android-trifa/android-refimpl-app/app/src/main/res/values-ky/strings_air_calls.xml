@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Видеонун сапаты</string>
     <string name="air_group_video_quality_high">жогору</string>
     <string name="air_group_video_quality_low">төмөн</string>
+    <string name="air_conference_volume">Үндүн катуулугу</string>
 </resources>

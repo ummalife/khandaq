@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Бейне сапасы</string>
     <string name="air_group_video_quality_high">жоғары</string>
     <string name="air_group_video_quality_low">төмен</string>
+    <string name="air_conference_volume">Дыбыс деңгейі</string>
 </resources>

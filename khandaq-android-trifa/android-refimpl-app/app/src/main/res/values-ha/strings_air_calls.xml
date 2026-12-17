@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Ingancin bidiyo</string>
     <string name="air_group_video_quality_high">babba</string>
     <string name="air_group_video_quality_low">ƙarami</string>
+    <string name="air_conference_volume">Ƙara</string>
 </resources>

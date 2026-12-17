@@ -24,8 +24,7 @@ import org.khandaq.messenger.R;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
-import android.graphics.drawable.Drawable;
+import android.content.res.ColorStateList;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -45,14 +44,16 @@ import android.widget.TextView;
 
 import com.google.speech.levelmeter.BarLevelDrawable;
 import com.mikepenz.google_material_typeface_library.GoogleMaterial;
-import com.mikepenz.iconics.IconicsDrawable;
 import com.mikepenz.materialdrawer.Drawer;
 import com.mikepenz.materialdrawer.DrawerBuilder;
 import com.mikepenz.materialdrawer.holder.StringHolder;
 import com.mikepenz.materialdrawer.model.interfaces.IDrawerItem;
 import com.zoffcc.applications.nativeaudio.NativeAudio;
 
+import androidx.annotation.ColorRes;
+import androidx.annotation.DrawableRes;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.widget.ImageViewCompat;
 
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_in;
 import static com.zoffcc.applications.nativeaudio.NativeAudio.get_vu_out;
@@ -319,7 +320,9 @@ public class ConferenceAudioActivity extends KqActivity
 
 
         AudioGroupPushToTalkButton = (Button) findViewById(R.id.AudioGroupPushToTalkButton);
-        AudioGroupPushToTalkButton.setBackgroundResource(R.drawable.button_audio_round_bg);
+        // KHANDAQ (redesign v2, C07): talking shows as the button's activated state (air_bg_push_to_talk), live-fill
+        // instead of the old green circle.
+        AudioGroupPushToTalkButton.setActivated(false);
         AudioGroupPushToTalkButton.setText(getString(R.string.ConferenceAudioActivity_17));
 
         AudioGroupPushToTalkButton.setOnTouchListener(new View.OnTouchListener()
@@ -331,7 +334,7 @@ public class ConferenceAudioActivity extends KqActivity
                 {
                     try
                     {
-                        AudioGroupPushToTalkButton.setBackgroundResource(R.drawable.button_audio_round_bg_pressed);
+                        AudioGroupPushToTalkButton.setActivated(true);
                         AudioGroupPushToTalkButton.setText(getString(R.string.ConferenceAudioActivity_18));
                         push_to_talk_active = true;
                     }
@@ -344,7 +347,7 @@ public class ConferenceAudioActivity extends KqActivity
                 {
                     try
                     {
-                        AudioGroupPushToTalkButton.setBackgroundResource(R.drawable.button_audio_round_bg);
+                        AudioGroupPushToTalkButton.setActivated(false);
                         AudioGroupPushToTalkButton.setText(getString(R.string.ConferenceAudioActivity_17));
                         push_to_talk_active = false;
                         update_group_audio_send_icon(0);
@@ -362,18 +365,8 @@ public class ConferenceAudioActivity extends KqActivity
 
         ml_status_icon.setVisibility(View.INVISIBLE);
 
-        ml_icon.setImageResource(R.drawable.circle_red);
+        show_connection(false);
         set_conference_connection_status_icon();
-
-        final Drawable d1 = new IconicsDrawable(getBaseContext()).
-                icon(GoogleMaterial.Icon.gmd_sentiment_satisfied).
-                color(getResources().
-                        getColor(R.color.colorPrimaryDark)).
-                sizeDp(80);
-
-        // final Drawable add_attachement_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_attachment).color(getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
-        final Drawable send_message_icon = new IconicsDrawable(this).icon(GoogleMaterial.Icon.gmd_send).color(
-                getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
 
 
         try
@@ -400,43 +393,19 @@ public class ConferenceAudioActivity extends KqActivity
 
         group_audio_player_icon = (ImageButton) findViewById(R.id.group_audio_player_icon);
         group_audio_player_icon.setVisibility(View.VISIBLE);
-        Drawable d677 = new IconicsDrawable(caa).icon(GoogleMaterial.Icon.gmd_lock).backgroundColor(
-                Color.TRANSPARENT).color(caa.getResources().getColor(R.color.colorPrimaryDark)).sizeDp(50);
-        group_audio_player_icon.setImageDrawable(d677);
-
-        group_audio_player_icon.setOnTouchListener(new View.OnTouchListener()
-        {
-            @Override
-            public boolean onTouch(View v, MotionEvent event)
+        // KHANDAQ (redesign v2, C07): the kit's lock glyph (layout) and a click, which TalkBack and a keyboard reach,
+        // instead of a raw touch acting as the finger lifted; it opens the player as before.
+        group_audio_player_icon.setOnClickListener(v -> {
+            Log.i(TAG, "group_audio_player_icon:onClick");
+            try
             {
-
-                Log.i(TAG, "group_audio_player_icon:onTouch");
-
-                if (event.getAction() == MotionEvent.ACTION_UP)
-                {
-                    try
-                    {
-                        Intent intent = new Intent(group_audio_player_icon.getContext(), ConfGroupAudioPlayer.class);
-                        intent.putExtra("conf_id", conf_id);
-                        startActivity(intent);
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                else if ((event.getAction() == MotionEvent.ACTION_DOWN) ||
-                         (event.getAction() == MotionEvent.ACTION_CANCEL))
-                {
-                    try
-                    {
-                    }
-                    catch (Exception e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-                return false;
+                Intent player = new Intent(group_audio_player_icon.getContext(), ConfGroupAudioPlayer.class);
+                player.putExtra("conf_id", conf_id);
+                startActivity(player);
+            }
+            catch (Exception e)
+            {
+                e.printStackTrace();
             }
         });
 
@@ -780,22 +749,26 @@ public class ConferenceAudioActivity extends KqActivity
 
     static void update_group_audio_send_icon(int state)
     {
+        // KHANDAQ (redesign v2, C07): the kit's glyphs: your sound going out in live, a fault in danger.
         if (state == 0)
         {
             group_audio_send_icon.setImageDrawable(null);
         }
         else if (state == 1)
         {
-            Drawable d4 = new IconicsDrawable(caa).icon(GoogleMaterial.Icon.gmd_play_circle_outline).backgroundColor(
-                    Color.TRANSPARENT).color(caa.getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
-            group_audio_send_icon.setImageDrawable(d4);
+            show_glyph(group_audio_send_icon, R.drawable.kq_ic_audio_lines, R.color.kq_live);
         }
         else
         {
-            Drawable d4 = new IconicsDrawable(caa).icon(GoogleMaterial.Icon.gmd_report).backgroundColor(
-                    Color.TRANSPARENT).color(caa.getResources().getColor(R.color.md_red_800)).sizeDp(80);
-            group_audio_send_icon.setImageDrawable(d4);
+            show_glyph(group_audio_send_icon, R.drawable.kq_ic_circle_alert, R.color.kq_danger);
         }
+    }
+
+    /** KHANDAQ (redesign v2, C07): a state glyph of the kit on this screen, in a colour of the palette in force. */
+    private static void show_glyph(final ImageView view, @DrawableRes final int glyph, @ColorRes final int ink)
+    {
+        view.setImageResource(glyph);
+        ImageViewCompat.setImageTintList(view, ColorStateList.valueOf(AirUi.color(view.getContext(), ink)));
     }
 
     static void update_group_audio_device_icon()
@@ -817,18 +790,12 @@ public class ConferenceAudioActivity extends KqActivity
                     else if (Callstate.audio_device == 1)
                     {
                         Log.i(TAG, "update_group_audio_device_icon:headset");
-                        Drawable d4 = new IconicsDrawable(caa).icon(GoogleMaterial.Icon.gmd_headset).backgroundColor(
-                                Color.TRANSPARENT).color(caa.getResources().getColor(R.color.colorPrimaryDark)).sizeDp(
-                                80);
-                        group_audio_device_icon.setImageDrawable(d4);
+                        show_glyph(group_audio_device_icon, R.drawable.kq_ic_headphones, R.color.kq_ink_2);
                     }
                     else if (Callstate.audio_device == 2)
                     {
                         Log.i(TAG, "update_group_audio_device_icon:bluetooth");
-                        Drawable d4 = new IconicsDrawable(caa).icon(
-                                GoogleMaterial.Icon.gmd_bluetooth_audio).backgroundColor(Color.TRANSPARENT).color(
-                                caa.getResources().getColor(R.color.colorPrimaryDark)).sizeDp(80);
-                        group_audio_device_icon.setImageDrawable(d4);
+                        show_glyph(group_audio_device_icon, R.drawable.kq_ic_bluetooth, R.color.kq_ink_2);
                     }
                     else // audio_device == ??
                     {
@@ -854,14 +821,7 @@ public class ConferenceAudioActivity extends KqActivity
             {
                 try
                 {
-                    if (is_conference_active(conf_id))
-                    {
-                        ml_icon.setImageResource(R.drawable.circle_green);
-                    }
-                    else
-                    {
-                        ml_icon.setImageResource(R.drawable.circle_red);
-                    }
+                    show_connection(is_conference_active(conf_id));
                 }
                 catch (Exception e)
                 {
@@ -874,6 +834,18 @@ public class ConferenceAudioActivity extends KqActivity
         {
             conferences_av_handler_s.post(myRunnable);
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C07): the conference's dot, live while it is connected and ink-3 while not (it was green
+     * and red), and the state in words to TalkBack.
+     */
+    private void show_connection(final boolean connected)
+    {
+        ImageViewCompat.setImageTintList(ml_icon, ColorStateList.valueOf(
+                AirUi.color(this, connected ? R.color.kq_live : R.color.kq_ink_3)));
+        ml_icon.setContentDescription(getString(connected ? R.string.group_info_connection_connected
+                                                          : R.string.group_info_connection_disconnected));
     }
 
     String get_current_conf_id()

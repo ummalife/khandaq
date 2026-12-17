@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Video kalitesi</string>
     <string name="air_group_video_quality_high">yüksek</string>
     <string name="air_group_video_quality_low">düşük</string>
+    <string name="air_conference_volume">Ses düzeyi</string>
 </resources>

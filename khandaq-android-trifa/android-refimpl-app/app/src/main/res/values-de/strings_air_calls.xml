@@ -35,4 +35,5 @@
     <string name="air_group_video_quality">Videoqualität</string>
     <string name="air_group_video_quality_high">hoch</string>
     <string name="air_group_video_quality_low">niedrig</string>
+    <string name="air_conference_volume">Lautstärke</string>
 </resources>

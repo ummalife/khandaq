@@ -113,6 +113,14 @@ public class AirContactsPageTest
     }
 
     @Test
+    public void the_page_is_the_contacts_tab() throws IOException
+    {
+        assertTrue(AirTabs.create(AirTabs.Tab.CONTACTS) instanceof AirContactsPage);
+        assertTrue(AirTabs.create(AirTabs.Tab.CONTACTS) instanceof AirTabPage);
+        assertTrue(read(JAVA + "AirTabs.java").contains("case CONTACTS:\n                return new AirContactsPage();"));
+    }
+
+    @Test
     public void the_page_is_the_kit_s_contacts_on_the_chat_list_s_snapshot() throws IOException
     {
         final String page = read(RES + "layout/air_contacts_page.xml");

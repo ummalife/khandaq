@@ -93,6 +93,8 @@ final class AirTabs
         {
             case CHATS:
                 return new AirFragment();
+            case CONTACTS:
+                return new AirContactsPage();
             case CALLS:
                 return new AirCallsPage();
             case SETTINGS:

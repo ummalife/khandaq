@@ -157,6 +157,52 @@ extension ChatsTabCoordinator: ChatListControllerDelegate {
         presentJoinGroupSheet(key: nil, from: controller)
     }
 
+    /// KHANDAQ (redesign v2, C02; on Android AirFragment.scanned): the camera of the command line. A Khandaq link goes
+    /// through the router, as every scan does (a person's or a group's card, a look's preview); an ID or a group key
+    /// comes back to the line; anything else is not Khandaq's, and the camera goes on.
+    func chatListControllerDidRequestScan(_ controller: ChatListController) {
+        let scanner = QRScannerController(theme: theme)
+        scanner.didScanStringsBlock = { [weak controller, weak scanner] codes in
+            guard let scanner = scanner else {
+                return
+            }
+            let link = codes.first { URL(string: $0).map(KhandaqLinkRouter.claims) == true }
+            let command = codes.first { code in
+                switch AirCommand.parse(code) {
+                    case .contactAddress, .groupKey:
+                        return true
+                    case .empty, .query, .partialAddress:
+                        return false
+                }
+            }
+            guard let found = link ?? command else {
+                scanner.pauseScanning = true
+                let alert = UIAlertController(title: nil, message: KhandaqLink.Message.notKhandaq.text,
+                                              preferredStyle: .alert)
+                let goOn = UIAlertAction(title: String(localized: "error_ok_button"),
+                                         style: .default) { [weak scanner] _ in
+                    scanner?.pauseScanning = false
+                }
+                alert.addAction(goOn)
+                scanner.present(alert, animated: true, completion: nil)
+                return
+            }
+            scanner.pauseScanning = true
+            controller?.dismiss(animated: true) {
+                if found == link {
+                    KhandaqLinkRouter.shared.receive(found)
+                }
+                else {
+                    controller?.takeScanned(found)
+                }
+            }
+        }
+        scanner.cancelBlock = { [weak controller] in
+            controller?.dismiss(animated: true, completion: nil)
+        }
+        controller.present(KhandaqNavigationController(rootViewController: scanner), animated: true, completion: nil)
+    }
+
     func chatListControllerDidRequestProfile(_ controller: ChatListController) {
         delegate?.chatsTabCoordinatorShowProfile(self)
     }

@@ -1355,65 +1355,54 @@ enum AirPlayGlyph {
 
 // MARK: - Command line
 
-/// "Find a chat or paste an ID": one field for search and for adding a person.
-final class AirCommandField: UIView, UITextFieldDelegate {
-    let textField = UITextField()
+/// "Find a chat or paste an ID": one field for search and for adding a person. KHANDAQ (redesign v2, C02; on Android
+/// the list's AirQueryField, 87fe7eca4): the kit's search field (AirSearchField: its plate, the glyph and the hint in
+/// the second ink, the X once there are words), with Scan QR at its end while it is empty when the screen gives it
+/// (onScan). The words are taken as an ID or a key may be: no capitals, suggestions or smart punctuation.
+final class AirCommandField: UIView {
+    let field = AirSearchField(placeholder: String(localized: "air_command_placeholder"))
+
+    var textField: UITextField {
+        return field.textField
+    }
 
     var onTextChange: ((String) -> Void)?
     var onReturn: ((String) -> Void)?
     var onFocusChange: ((Bool) -> Void)?
-
-    private let icon = UIImageView(image: AirIcon.image("search"))
+    /// Scan QR at the end of the empty field (air_nc_scan); nil leaves it out.
+    var onScan: (() -> Void)? {
+        didSet {
+            guard let scan = onScan else {
+                field.removeAction()
+                return
+            }
+            field.setAction(glyph: "scan-qr-code", label: String(localized: "air_nc_scan"),
+                            identifier: "air.command.scan", onTap: scan)
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-
-        layer.cornerRadius = KQRadius.field
-        layer.borderWidth = KQStroke.hairline
-
-        icon.contentMode = .scaleAspectFit
-        icon.tintColor = KQColor.ink3
-        icon.isUserInteractionEnabled = false
-        addSubview(icon)
-
-        textField.font = KQFont.font(.body)
-        textField.adjustsFontForContentSizeCategory = true
-        textField.textColor = KQColor.ink
-        textField.tintColor = KQColor.ink
-        textField.borderStyle = .none
-        textField.clearButtonMode = .whileEditing
-        textField.returnKeyType = .search
-        textField.autocapitalizationType = .none
-        textField.autocorrectionType = .no
-        textField.spellCheckingType = .no
-        textField.smartDashesType = .no
-        textField.smartQuotesType = .no
-        textField.smartInsertDeleteType = .no
-        textField.enablesReturnKeyAutomatically = true
-        textField.delegate = self
-        textField.accessibilityIdentifier = "air.command"
-        textField.accessibilityLabel = String(localized: "air_command_placeholder")
-        textField.attributedPlaceholder = NSAttributedString(
-                string: String(localized: "air_command_placeholder"),
-                attributes: [NSAttributedStringKey.foregroundColor: KQColor.ink3])
-        textField.addTarget(self, action: #selector(textChanged), for: .editingChanged)
-        addSubview(textField)
-
-        icon.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x10)
-            $0.centerY.equalToSuperview()
-            $0.size.equalTo(KQSize.icon)
+        addSubview(field)
+        field.snp.makeConstraints {
+            $0.edges.equalToSuperview()
         }
-        textField.snp.makeConstraints {
-            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
-            $0.top.bottom.equalToSuperview()
+        let words = field.textField
+        words.autocapitalizationType = .none
+        words.smartDashesType = .no
+        words.smartQuotesType = .no
+        words.smartInsertDeleteType = .no
+        words.enablesReturnKeyAutomatically = true
+        words.accessibilityIdentifier = "air.command"
+        field.onChange = { [weak self] _ in
+            self?.reportChange()
         }
-        snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        field.onReturn = { [weak self] words in
+            self?.onReturn?(words)
         }
-
-        apply()
+        field.onFocusChange = { [weak self] focused in
+            self?.onFocusChange?(focused)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1423,26 +1412,16 @@ final class AirCommandField: UIView, UITextFieldDelegate {
     /// Setting it does not call `onTextChange`: the caller already knows what it wrote.
     var text: String {
         get {
-            return textField.text ?? ""
+            return field.text
         }
         set {
-            textField.text = newValue
+            field.text = newValue
             reportedText = newValue
         }
     }
 
-    /// The last text handed to `onTextChange`, so the clear button and `.editingChanged` never
-    /// report the same value twice.
+    /// The last text handed to `onTextChange`, so the X and `.editingChanged` never report the same value twice.
     private var reportedText = ""
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        apply()
-    }
-
-    @objc private func textChanged() {
-        reportChange()
-    }
 
     private func reportChange() {
         let current = text
@@ -1451,35 +1430,6 @@ final class AirCommandField: UIView, UITextFieldDelegate {
         }
         reportedText = current
         onTextChange?(current)
-    }
-
-    func textFieldShouldClear(_ textField: UITextField) -> Bool {
-        // The field is emptied after this returns; report on the next turn, when it really is empty.
-        DispatchQueue.main.async { [weak self] in
-            self?.reportChange()
-        }
-        return true
-    }
-
-    func textFieldDidBeginEditing(_ textField: UITextField) {
-        apply()
-        onFocusChange?(true)
-    }
-
-    func textFieldDidEndEditing(_ textField: UITextField) {
-        apply()
-        onFocusChange?(false)
-    }
-
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        onReturn?(text)
-        return false
-    }
-
-    private func apply() {
-        let focused = textField.isFirstResponder
-        backgroundColor = focused ? KQColor.raised : KQColor.sunken
-        layer.borderColor = airCGColor(focused ? KQColor.ink : KQColor.line)
     }
 }
 

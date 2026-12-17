@@ -18,6 +18,9 @@ protocol ChatListControllerDelegate: class {
     /// "Join a group" with the key the command line holds.
     func chatListController(_ controller: ChatListController, didRequestJoinGroupWithKey key: String)
     func chatListControllerDidRequestScanGroupQR(_ controller: ChatListController)
+    /// KHANDAQ (redesign v2, C02): Scan QR of the command line: a Khandaq link goes through the router, an ID or a
+    /// group key comes back to the line (takeScanned).
+    func chatListControllerDidRequestScan(_ controller: ChatListController)
     /// The "you" block: your profile.
     func chatListControllerDidRequestProfile(_ controller: ChatListController)
     func chatListControllerDidRequestSettings(_ controller: ChatListController)
@@ -364,6 +367,12 @@ class ChatListController: UIViewController {
         applyFilter(.requests)
     }
 
+    /// KHANDAQ (redesign v2, C02): a scanned ID or group key, as if it were pasted into the command line: a whole ID
+    /// opens New contact with it, a group key Join a group.
+    func takeScanned(_ code: String) {
+        commandChanged(code)
+    }
+
     /// KHANDAQ (redesign v2, the tabs): a second tap on the tab of Chats brings the list back to its top.
     func scrollToTop() {
         guard isViewLoaded else {
@@ -397,6 +406,12 @@ private extension ChatListController {
         }
         header.commandField.onFocusChange = { [weak self] _ in
             self?.updateSearchingState()
+        }
+        header.commandField.onScan = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.delegate?.chatListControllerDidRequestScan(self)
         }
         commandIdRow.addTarget(self, action: #selector(commandIdRowPressed), for: .touchUpInside)
         commandGroupRow.addTarget(self, action: #selector(commandGroupRowPressed), for: .touchUpInside)

@@ -405,4 +405,70 @@ final class AirKitRedesignTests: XCTestCase {
         }
         XCTAssertTrue(heading, "the heading is the section label")
     }
+
+    /// KHANDAQ (redesign v2, C02): an action at the end of the empty search field (the list's Scan QR): shown while
+    /// there are no words, named for VoiceOver, told on a tap; the X takes its place once there are words. Return tells
+    /// the words and keeps the focus when the screen listens to it.
+    func testTheSearchFieldHoldsAnActionWhileItIsEmpty() {
+        let field = AirSearchField(placeholder: "Find")
+        XCTAssertTrue(field.actionButton.isHidden, "no action until the screen gives one")
+        var tapped = 0
+        field.setAction(glyph: "scan-qr-code", label: "Scan QR", identifier: "test.scan") { tapped += 1 }
+        XCTAssertFalse(field.actionButton.isHidden)
+        XCTAssertTrue(field.clearButton.isHidden)
+        XCTAssertEqual(field.actionButton.accessibilityLabel, "Scan QR")
+        XCTAssertEqual(field.actionButton.accessibilityIdentifier, "test.scan")
+        field.actionButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(tapped, 1)
+
+        field.textField.text = "Ami"
+        field.textField.sendActions(for: .editingChanged)
+        XCTAssertTrue(field.actionButton.isHidden, "the X takes the action's place")
+        XCTAssertFalse(field.clearButton.isHidden)
+        field.clearButton.sendActions(for: .touchUpInside)
+        XCTAssertFalse(field.actionButton.isHidden, "the action comes back with the empty field")
+        field.removeAction()
+        XCTAssertTrue(field.actionButton.isHidden)
+
+        var returned: [String] = []
+        field.text = "Bilal"
+        XCTAssertTrue(field.textFieldShouldReturn(field.textField), "with no one listening, Return closes the keyboard")
+        field.onReturn = { returned.append($0) }
+        XCTAssertFalse(field.textFieldShouldReturn(field.textField), "the focus stays for the screen")
+        XCTAssertEqual(returned, ["Bilal"])
+    }
+
+    /// KHANDAQ (redesign v2, C02): the command line of the chat list is the kit's search field: air.command for the UI
+    /// tests, Scan QR at its end while it is empty (air_nc_scan), the X once there are words; what is typed is told
+    /// once, what the screen writes is not.
+    func testTheCommandLineIsTheKitsSearchFieldWithScanQR() {
+        let command = AirCommandField()
+        XCTAssertEqual(command.textField.accessibilityIdentifier, "air.command")
+        XCTAssertEqual(command.textField.autocapitalizationType, .none)
+        XCTAssertEqual(command.textField.autocorrectionType, .no)
+        XCTAssertEqual(command.field.layer.cornerRadius, KQRadius.queryIos)
+        XCTAssertTrue(command.field.actionButton.isHidden, "no Scan QR until the list gives it")
+        var scans = 0
+        command.onScan = { scans += 1 }
+        XCTAssertFalse(command.field.actionButton.isHidden)
+        XCTAssertEqual(command.field.actionButton.accessibilityIdentifier, "air.command.scan")
+        XCTAssertEqual(command.field.actionButton.accessibilityLabel, String(localized: "air_nc_scan"))
+        command.field.actionButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(scans, 1)
+
+        var told: [String] = []
+        command.onTextChange = { told.append($0) }
+        command.text = "written by the screen"
+        XCTAssertEqual(told, [], "what the screen writes is not told back")
+        command.textField.text = "Ami"
+        command.textField.sendActions(for: .editingChanged)
+        command.textField.sendActions(for: .editingChanged)
+        XCTAssertEqual(told, ["Ami"], "the same words are told once")
+        XCTAssertTrue(command.field.actionButton.isHidden)
+        command.field.clearButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(told, ["Ami", ""])
+        XCTAssertFalse(command.field.actionButton.isHidden, "Scan QR comes back with the empty line")
+        command.onScan = nil
+        XCTAssertTrue(command.field.actionButton.isHidden)
+    }
 }

@@ -479,12 +479,23 @@ final class AirRoundMark: UIView {
 /// The X shows while there are words and keeps its room while there are none, so the words do not move under the
 /// finger; a tap on it empties the words (`onChange` then gets "", and the screen shows its whole list) and leaves the
 /// focus in them. VoiceOver reads the hint as the field's name and the X as "Clear".
+///
+/// KHANDAQ (redesign v2, C02; on Android AirQueryField.action, 87fe7eca4): an action of the screen may stand at the end
+/// of the empty field, as the list's Scan QR does (setAction): a target of 44 with the kit's glyph in the second ink,
+/// named for VoiceOver; the X takes its place once there are words.
 final class AirSearchField: UIView, UITextFieldDelegate {
     var onChange: ((String) -> Void)?
+    /// Told the words on Return, the focus kept in the field; with none, Return closes the keyboard.
+    var onReturn: ((String) -> Void)?
+    /// Told when the words are taken up to be typed (true) and left (false).
+    var onFocusChange: ((Bool) -> Void)?
 
     let textField = UITextField()
     /// The X that clears the words.
     let clearButton = UIButton(type: .custom)
+    /// The action at the end of the empty field (setAction).
+    let actionButton = UIButton(type: .custom)
+    private var onAction: (() -> Void)?
     private let glyph = UIImageView(image: AirIcon.image("search"))
 
     init(placeholder: String) {
@@ -511,9 +522,13 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         clearButton.tintColor = KQColor.ink2
         clearButton.accessibilityLabel = String(localized: "air_nc_clear")
         clearButton.addTarget(self, action: #selector(clearTapped), for: .touchUpInside)
+        actionButton.tintColor = KQColor.ink2
+        actionButton.isHidden = true
+        actionButton.addTarget(self, action: #selector(actionTapped), for: .touchUpInside)
         addSubview(glyph)
         addSubview(textField)
         addSubview(clearButton)
+        addSubview(actionButton)
         glyph.snp.makeConstraints {
             $0.leading.equalToSuperview().offset(KQSpace.x12)
             $0.centerY.equalToSuperview()
@@ -528,6 +543,9 @@ final class AirSearchField: UIView, UITextFieldDelegate {
             $0.trailing.centerY.equalToSuperview()
             $0.size.equalTo(KQSize.targetIos)
         }
+        actionButton.snp.makeConstraints {
+            $0.edges.equalTo(clearButton)
+        }
         snp.makeConstraints {
             $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
@@ -538,13 +556,39 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The words; set by the screen, they tell no one (onChange is for what is typed).
     var text: String {
-        return textField.text ?? ""
+        get {
+            return textField.text ?? ""
+        }
+        set {
+            textField.text = newValue
+            apply()
+        }
+    }
+
+    /// The action at the end of the empty field: the kit's `glyph` at the bar's size, `label` for VoiceOver; nil takes
+    /// it away.
+    func setAction(glyph: String, label: String, identifier: String, onTap: @escaping () -> Void) {
+        actionButton.setImage(AirIcon.image(glyph, side: KQSize.icon), for: .normal)
+        actionButton.accessibilityLabel = label
+        actionButton.accessibilityIdentifier = identifier
+        onAction = onTap
+        apply()
+    }
+
+    func removeAction() {
+        onAction = nil
+        apply()
     }
 
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        textField.resignFirstResponder()
-        return true
+        guard let onReturn = onReturn else {
+            textField.resignFirstResponder()
+            return true
+        }
+        onReturn(text)
+        return false
     }
 
     /// The plate takes its colour from the ground it stands on, known once it is placed.
@@ -565,6 +609,11 @@ final class AirSearchField: UIView, UITextFieldDelegate {
 
     @objc private func focusChanged() {
         apply()
+        onFocusChange?(textField.isEditing)
+    }
+
+    @objc private func actionTapped() {
+        onAction?()
     }
 
     @objc private func clearTapped() {
@@ -580,6 +629,7 @@ final class AirSearchField: UIView, UITextFieldDelegate {
         layer.borderWidth = textField.isEditing ? KQStroke.focus : 0
         layer.borderColor = airCGColor(KQColor.accent)
         clearButton.isHidden = text.isEmpty
+        actionButton.isHidden = onAction == nil || !text.isEmpty
     }
 }
 

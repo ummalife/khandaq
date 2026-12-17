@@ -1030,7 +1030,8 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   the heading face; the fields are the kit's fields of a page (surface, the form radius, the accent edge
   with the focus), the verdict has the check or the alert before it in its colour, and Scan QR and QR
   from a photo stand side by side, each with its glyph. Send request is the kit's filled action with
-  its glyph, and under Your ID a row, Show QR code, opens our own code full screen as My profile does.
+  its glyph, and My QR code at the end of the bar (the kit's qr-code glyph) opens our own code full
+  screen as My profile does; the sent state's bar has no such action.
   Scan QR on Android is the kit's scanQR (redesign v2): the bar with the way back (read as Close
   scanner) and "Scan QR", the camera in a square window of at most 320dp with rounded corners and the
   kit's four focus corners in the fixed white over it, the hint under it. It still answers with the

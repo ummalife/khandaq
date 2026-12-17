@@ -95,7 +95,7 @@ public class AirNewContactKitTest
     }
 
     @Test
-    public void send_is_the_filled_action_and_our_code_is_one_row_away() throws IOException
+    public void send_is_the_filled_action_and_our_code_is_in_the_bar() throws IOException
     {
         final String source = read(ACTIVITY);
         // Send request: the kit's filled action with its glyph (sunken, its words in the quiet ink, while it is off);
@@ -105,15 +105,18 @@ public class AirNewContactKitTest
                                 + "R.drawable.kq_ic_user_round_plus);"));
         assertTrue(bar.contains("send.setOnClickListener(v -> sendRequest());"));
         assertTrue(bar.contains("info.setHintText(why.getText());"));
-        // Show QR code: our code full screen as My profile shows it, only once our ID is there; Your ID and Copy ID
-        // stay above it.
+        // My QR code at the end of the bar (the kit's newContact): our code full screen as My profile shows it, only
+        // once our ID is there; Your ID and Copy ID stay in the column; the row it replaces is gone.
         final String form = method(source, "private void buildForm()");
-        final int own = form.indexOf("getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),");
-        final int row = form.indexOf("new AirSettingRow(this, getString(R.string.profile_show_qr), true)");
-        assertTrue(own > 0 && row > own);
-        assertTrue(form.indexOf("if (ProfileContentFragment.myIdNow() != null)") < row);
-        assertTrue(form.contains(".icon(R.drawable.kq_ic_qr_code);"));
-        assertTrue(form.contains("qr.setOnClickListener(v -> showOwnQr());"));
+        assertTrue(form.contains("getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),"));
+        final int icon = form.indexOf("myQr = barIcon(R.drawable.kq_ic_qr_code, R.string.air_you_qr_title, "
+                                      + "this::showOwnQr);");
+        assertTrue(icon > 0);
+        assertTrue(form.indexOf("if (ProfileContentFragment.myIdNow() != null)") < icon);
+        assertFalse(form.contains("R.string.profile_show_qr"));
+        // The sent state's bar has no QR action, as the kit's requestSent.
+        assertTrue(method(source, "private void showSent(final String key, @Nullable final String id,")
+                           .contains("myQr.setVisibility(View.GONE);"));
         final String show = method(source, "private void showOwnQr()");
         assertTrue(show.contains("AirQrFullScreen.showOwn(this, OwnLink.of(id, own), own, id);"));
     }

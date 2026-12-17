@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -96,6 +97,9 @@ public final class AirNewContactActivity extends AirScreenActivity
     private String sentId;
     /** The top of the sent state: the clock while the request waits, their tile once they accept. */
     private FrameLayout sentHero;
+    /** My QR code at the end of the bar, while the form is up; null until our ID is there. */
+    @Nullable
+    private ImageButton myQr;
     private TextView sentTitle;
     private TextView sentText;
     private boolean accepted = false;
@@ -351,13 +355,11 @@ public final class AirNewContactActivity extends AirScreenActivity
         });
         AirScreenKit.addSection(column, getString(R.string.air_nc_own_title), getString(R.string.air_nc_own_note),
                                 ownId, AirScreenKit.leading(copy));
-        // Redesign v2 (the kit's newContact): our own code full screen, as My profile shows it, once our ID is there.
+        // Redesign v2 (the kit's newContact): My QR code at the end of the bar opens our own code full screen, as My
+        // profile shows it, once our ID is there.
         if (ProfileContentFragment.myIdNow() != null)
         {
-            final AirSettingRow qr = new AirSettingRow(this, getString(R.string.profile_show_qr), true)
-                    .icon(R.drawable.kq_ic_qr_code);
-            qr.setOnClickListener(v -> showOwnQr());
-            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, qr));
+            myQr = barIcon(R.drawable.kq_ic_qr_code, R.string.air_you_qr_title, this::showOwnQr);
         }
     }
 
@@ -917,6 +919,11 @@ public final class AirNewContactActivity extends AirScreenActivity
     {
         sentKey = key;
         sentId = id;
+        // The sent state's bar is the way back and the title only (the kit's requestSent).
+        if (myQr != null)
+        {
+            myQr.setVisibility(View.GONE);
+        }
         final View focused = getCurrentFocus();
         if (focused != null)
         {

@@ -511,7 +511,7 @@ or what a message can do.
 - **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
   line; 4 from a bubble to its reactions.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
-  after the name, 4 after a quote, a note or a forwarded line.
+  after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
 - **Android since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side inside a
   run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and of a
   bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps
@@ -559,7 +559,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **A message that mentions you** keeps the `selected` ground it has today, now as its fill, with the inks of
   the other side.
 - **A private message in the group feed** has the `private-soft` fill on either side, its lock and note in
-  `private` as the first line (after the name), and the inks of the other side. A mention of you in it changes
+  `private` as the first line (after the name; on Android since the redesign v2 the lock the kit's small glyph,
+  16, 4 before the note), and the inks of the other side. A mention of you in it changes
   nothing: it is yours anyway.
 - **Marks** at the end of ours, the same in every conversation: amber clock in transit (`transit`); faint
   clock while leaving (meta at the 0.45 it has today); one check when sent and two when delivered in

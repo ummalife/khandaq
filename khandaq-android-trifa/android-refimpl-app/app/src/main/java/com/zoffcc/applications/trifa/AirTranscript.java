@@ -1568,7 +1568,8 @@ final class AirTranscript
         {
             final Drawable tinted = DrawableCompat.wrap(lock.mutate());
             DrawableCompat.setTint(tinted, ink);
-            final int size = Math.round(note.getTextSize());
+            // KHANDAQ (redesign v2, C06): the kit's small glyph, 16 (it was the size of the words).
+            final int size = context.getResources().getDimensionPixelSize(R.dimen.kq_size_icon_small);
             tinted.setBounds(0, 0, size, size);
             note.setCompoundDrawablesRelative(tinted, null, null, null);
             note.setCompoundDrawablePadding(context.getResources().getDimensionPixelSize(R.dimen.kq_space_4));

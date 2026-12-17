@@ -55,8 +55,11 @@ public class AirBubbleLayout extends LinearLayout
     /** The padding of a bubble (redesign v2: the tokens {@code spacing.bubble-inline} and {@code bubble-block}). */
     static final int SIDE_DP = 12;
     static final int VERTICAL_DP = 9;
-    /** After the author's name; after a note, a forwarded line and a quote. */
-    static final int AFTER_NAME_DP = 2;
+    /**
+     * After the author's name (KHANDAQ, redesign v2, C06, W1: the kit's .km-author, 4; it was 2); after a note, a
+     * forwarded line and a quote.
+     */
+    static final int AFTER_NAME_DP = 4;
     static final int AFTER_LINE_DP = 4;
     /** The padding of a service line's plate. */
     static final int LINE_SIDE_DP = 10;

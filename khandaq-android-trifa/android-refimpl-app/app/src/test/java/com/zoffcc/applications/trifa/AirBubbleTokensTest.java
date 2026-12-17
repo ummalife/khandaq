@@ -41,7 +41,8 @@ public class AirBubbleTokensTest
         // Redesign v2 (16.12.2026): 9 by 12 (8 by 12 before).
         token("kq_spacing_bubble_inline", AirBubbleLayout.SIDE_DP);
         token("kq_spacing_bubble_block", AirBubbleLayout.VERTICAL_DP);
-        token("kq_space_2", AirBubbleLayout.AFTER_NAME_DP);
+        // Redesign v2 (W1): the kit's .km-author, 4 under the name (2 before).
+        token("kq_space_4", AirBubbleLayout.AFTER_NAME_DP);
         token("kq_space_4", AirBubbleLayout.AFTER_LINE_DP);
         token("kq_space_10", AirBubbleLayout.LINE_SIDE_DP);
         token("kq_space_4", AirBubbleLayout.LINE_VERTICAL_DP);

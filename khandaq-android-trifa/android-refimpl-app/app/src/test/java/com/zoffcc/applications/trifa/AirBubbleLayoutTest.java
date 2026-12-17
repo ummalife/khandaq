@@ -177,7 +177,7 @@ public class AirBubbleLayoutTest
     }
 
     @Test
-    public void the_name_is_followed_by_2_and_a_note_a_forwarded_line_and_a_quote_by_4()
+    public void the_name_is_followed_by_4_and_a_note_a_forwarded_line_and_a_quote_by_4()
     {
         final AirBubbleLayout bubble = bubble();
         final Block name = add(bubble, R.id.air_entry_author, 80, 14);
@@ -187,7 +187,8 @@ public class AirBubbleLayoutTest
         final Block words = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
         assertEquals(9, name.getTop());
-        assertEquals(name.getBottom() + 2, note.getTop());
+        // Redesign v2 (W1): the kit's .km-author, 4 under the name (2 before).
+        assertEquals(name.getBottom() + 4, note.getTop());
         assertEquals(note.getBottom() + 4, forward.getTop());
         assertEquals(forward.getBottom() + 4, quote.getTop());
         assertEquals(quote.getBottom() + 4, words.getTop());
@@ -202,7 +203,7 @@ public class AirBubbleLayoutTest
         forward.setVisibility(View.GONE);
         quote.setVisibility(View.GONE);
         layOut(bubble);
-        assertEquals(name.getBottom() + 2, words.getTop());
+        assertEquals(name.getBottom() + 4, words.getTop());
     }
 
     @Test
@@ -212,7 +213,7 @@ public class AirBubbleLayoutTest
         final Block name = add(bubble, R.id.air_file_author, 80, 14);
         final Block file = add(bubble, View.NO_ID, 100, 20);
         layOut(bubble);
-        assertEquals(name.getBottom() + 2, file.getTop());
+        assertEquals(name.getBottom() + 4, file.getTop());
     }
 
     @Test
@@ -510,8 +511,8 @@ public class AirBubbleLayoutTest
         layOut(bubble);
         assertEquals(0, name.getLeft());
         assertEquals(0, name.getTop());
-        assertEquals(name.getBottom() + 2, frame.getTop());
-        assertEquals(new Rect(0, 16, 50, 76), bubble.groundBox());
+        assertEquals(name.getBottom() + 4, frame.getTop());
+        assertEquals(new Rect(0, 18, 50, 78), bubble.groundBox());
     }
 
     @Test

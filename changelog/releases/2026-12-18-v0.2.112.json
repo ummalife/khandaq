@@ -1,0 +1,200 @@
+{
+  "version": "0.2.112",
+  "date": "2026-12-18",
+  "title": "The new design on Android; video calls with an iPhone both ways; safer files in groups",
+  "summary": "Android and the desktop get 0.2.112. Android gets the new design with Chats, Contacts, Calls and Settings tabs, video calls with an iPhone show the picture both ways, the app freezes far less often and uses less battery at rest. On both, files that come in a group are kept apart and safe, a group member is your contact only once the contact confirms it, and deleting a chat or a group takes its files. The computer wakes a contact's phone for calls too. The iPhone app is not part of this release.",
+  "ru": {
+    "title": "Новый дизайн на Android; видеозвонки с iPhone в обе стороны; файлы в группах надёжнее",
+    "summary": "Android и компьютер получают версию 0.2.112. Android получает новый дизайн с вкладками «Чаты», «Контакты», «Звонки» и «Настройки», видеозвонки с iPhone показывают картинку в обе стороны, приложение гораздо реже зависает и меньше расходует батарею в покое. На обеих платформах файлы из групп хранятся отдельно и безопасно, участник группы считается вашим контактом, только когда контакт это подтвердит, а удаление чата или группы удаляет и их файлы. Компьютер будит телефон собеседника и звонком. Приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "important",
+      "title": "Android: the new design",
+      "description": "Khandaq for Android gets its new design: Chats, Contacts, Calls and Settings tabs at the bottom, your call history in Calls with New call, new screens for the chat list, a chat, a group, its members and its settings, and for Settings, reactions inside the message, a gallery of a chat's photos and videos, Save to Saved Messages in a message's menu, an Online filter, a live wave while you record a voice note, and a new dark palette (design v2).",
+      "ru": {
+        "title": "Android: новый дизайн",
+        "description": "Khandaq для Android получает новый дизайн: внизу вкладки «Чаты», «Контакты», «Звонки» и «Настройки», во «Звонках» история звонков и «Новый звонок», новые экраны списка чатов, чата, группы, её участников и настроек, а также «Настроек», реакции внутри сообщения, галерея фото и видео чата, «В Избранное» в меню сообщения, фильтр «В сети», живая волна при записи голосового и новая тёмная палитра (дизайн v2)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: video calls with an iPhone show the picture both ways",
+      "description": "In a call between an Android phone and an iPhone the picture now goes both ways: Android shows their video in any call, one answered with sound only too, and Camera in every call turns your camera on or off while the call goes on (task 33, #1654).",
+      "ru": {
+        "title": "Android: видеозвонки с iPhone показывают картинку в обе стороны",
+        "description": "В звонке между Android и iPhone картинка теперь идёт в обе стороны: Android показывает видео собеседника в любом звонке, в том числе принятом только со звуком, а кнопка «Камера» в каждом звонке включает или выключает вашу камеру, не прерывая звонок (задача 33, #1654)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Files that come in a group are kept apart and safe",
+      "description": "A file that comes in a group is saved under a clean name in that group's own folder and never over another file; the question where to save it names only the file; a newcomer gets only the files of the group's history; a place you chose holds when a download goes on later (#1672, #1675). On Android a group file's name is always cleaned, and its path checked on every read and delete (#1678).",
+      "ru": {
+        "title": "Файлы из групп хранятся отдельно и безопасно",
+        "description": "Файл, пришедший в группе, сохраняется под очищенным именем в папке этой группы и никогда не поверх другого файла; вопрос, куда сохранить, называет только сам файл; новичок получает только файлы истории группы; выбранное место сохраняется, когда загрузка продолжается позже (#1672, #1675). На Android имя файла группы всегда очищается, а путь проверяется при каждом чтении и удалении (#1678)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "A group member is your contact only once the contact confirms it",
+      "description": "A member of a group can no longer pass for one of your contacts: a member is linked to your contact only after that contact confirms it in their own chat with you. A link kept from an older version waits until the contact updates, and their page in the group says so. On Android a contact who joins a group by your invitation becomes your contact there by itself (SEC-08, GRP-21, GRP-23, #1601, #1602, #1615, #1720).",
+      "ru": {
+        "title": "Участник группы считается вашим контактом, только когда контакт это подтвердит",
+        "description": "Участник группы больше не может выдать себя за ваш контакт: участник связывается с вашим контактом только после того, как этот контакт подтвердит это в своём чате с вами. Связь, сохранённая старой версией, ждёт, пока контакт обновится, и его страница в группе так и говорит. На Android контакт, вошедший в группу по вашему приглашению, сразу становится там вашим контактом (SEC-08, GRP-21, GRP-23, #1601, #1602, #1615, #1720)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Deleting a chat or a group takes its files",
+      "description": "On the computer, deleting a group, removing a contact with its history, Clear history and Delete chat take the files that went with them from this device (#1755, #1756). On Android a deleted group takes the files of all its messages, and a removed profile photo is told to your contacts (#1751, #1752, #1753).",
+      "ru": {
+        "title": "Удаление чата или группы удаляет и её файлы",
+        "description": "На компьютере удаление группы, удаление контакта вместе с историей, «Очистить историю» и «Удалить чат» удаляют с этого устройства и относящиеся к ним файлы (#1755, #1756). На Android удалённая группа забирает файлы всех своих сообщений, а удалённое фото профиля сообщается контактам (#1751, #1752, #1753)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "important",
+      "title": "Android: fewer freezes",
+      "description": "Opening Khandaq, the chat list, a chat or a group no longer waits for the database on the main thread, so the app stops answering far less often on a long history: photos of the lists and bubbles, drafts, the first look of a chat, files, the outbox and the push token are read off it (Play Vitals, 18 fixes, #1710 to #1781).",
+      "ru": {
+        "title": "Android: меньше зависаний",
+        "description": "Открытие Khandaq, списка чатов, чата или группы больше не ждёт базу данных в главном потоке, поэтому на длинной истории приложение гораздо реже перестаёт отвечать: фото в списках и сообщениях, черновики, первый вид чата, файлы, исходящие и push-токен читаются вне его (Play Vitals, 18 исправлений, с #1710 по #1781)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Less battery at rest, delivery ticks sooner",
+      "description": "At rest Khandaq checks a contact's connection every 3 seconds instead of every second, and acknowledges a message in the same pass that takes it, so the sender's tick comes sooner; nothing changes on the wire. Android also slows down on a calm chat list and wakes at once for a person's message (PWR-01, #1698, #1705, #1709, #1740, #1782).",
+      "ru": {
+        "title": "Меньше расход батареи в покое, галочки доставки быстрее",
+        "description": "В покое Khandaq проверяет связь с контактом раз в 3 секунды вместо каждой секунды и подтверждает сообщение в том же проходе, в котором его получил, поэтому галочка у отправителя появляется быстрее; протокол не меняется. Android ещё и замедляется на спокойном списке чатов и сразу просыпается от сообщения человека (PWR-01, #1698, #1705, #1709, #1740, #1782)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Desktop: a call wakes a contact's phone too",
+      "description": "A call from the computer wakes the contact's phone, even while it seems online. A text, a reaction, a group's message or a file wakes it once, with its preview where that phone shows previews, and an address that does not answer is tried again after 1 minute, then less and less often up to every 2 hours. A phone that wakes by an address on Khandaq's push server now gives the computer that address, not its push token (NOT-03, SEC-05, #1622, #1628, #1629, #1630, #1640, #1793).",
+      "ru": {
+        "title": "Компьютер: звонок тоже будит телефон собеседника",
+        "description": "Звонок с компьютера будит телефон собеседника, даже если тот как будто в сети. Сообщение, реакция, сообщение группы или файл будят его один раз, с предпросмотром, если телефон показывает предпросмотр, а адрес, который не отвечает, пробуется снова через 1 минуту, затем всё реже, до раза в 2 часа. Телефон, который будят через адрес на push-сервере Khandaq, теперь даёт компьютеру этот адрес, а не свой push-токен (NOT-03, SEC-05, #1622, #1628, #1629, #1630, #1640, #1793)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: contacts wake your phone through Khandaq's push server",
+      "description": "A contact whose messages wake your phone now gets an address on Khandaq's push server, not your phone's push token, and with notifications Off the phone gives no address at all and deletes its token. A call wakes the other phone as a call, and one that comes too late shows as a missed call (SEC-05, NOT-03, #1608, #1618, #1641, #1747, #1787, #1792).",
+      "ru": {
+        "title": "Android: контакты будят телефон через push-сервер Khandaq",
+        "description": "Контакт, чьи сообщения будят ваш телефон, теперь получает адрес на push-сервере Khandaq, а не push-токен телефона, а с выключенными уведомлениями телефон не даёт никакого адреса и удаляет свой токен. Звонок будит другой телефон именно как звонок, а опоздавший показывается пропущенным (SEC-05, NOT-03, #1608, #1618, #1641, #1747, #1787, #1792)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: a group's photo and files up to 2 GB",
+      "description": "A group can have a photo that every member sees (GRP-25, #1760, #1763). A file of up to 2 GB goes to a group; above 200 MB an older version shows a notice instead (MED-16, #1738). Download again works for a file an Android phone sent and you cancelled (MED-18, #1775).",
+      "ru": {
+        "title": "Android: фото группы и файлы до 2 ГБ",
+        "description": "У группы может быть фото, которое видят все участники (GRP-25, #1760, #1763). В группу можно отправить файл до 2 ГБ; больше 200 МБ старая версия вместо файла покажет уведомление (MED-16, #1738). «Скачать снова» работает для файла, который отправил Android и который вы отменили (MED-18, #1775)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "medium",
+      "title": "Android: live video in groups shows the picture",
+      "description": "Live video in a group showed no picture on Android, and the other members got no picture from an Android phone: the frames were never converted. Now they are converted and drawn both ways, from whatever sizes the camera offers (#1794).",
+      "ru": {
+        "title": "Android: живое видео в группах показывает картинку",
+        "description": "Живое видео в группе на Android не показывало картинку, и другие участники не получали картинку с Android-телефона: кадры не преобразовывались. Теперь они преобразуются и рисуются в обе стороны, какие бы размеры ни предлагала камера (#1794)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "When a message was written",
+      "description": "A message shows when it was sent, never later than it came, in its bubble, its row and a reply's head; a group's text that waited to go says when it was written, through a restore too; a group's file carries the time it was sent and stands where it came (inbox #198, #141, MSG-35, GRP-24, #1583, #1655, #1671, #1677, #1684, #1691).",
+      "ru": {
+        "title": "Когда сообщение написано",
+        "description": "Сообщение показывает, когда оно отправлено, и никогда не позже, чем пришло: в пузыре, в строке списка и в заголовке ответа; текст группы, который ждал отправки, говорит, когда он написан, и после восстановления тоже; файл группы несёт время отправки и встаёт туда, где пришёл (inbox #198, #141, MSG-35, GRP-24, #1583, #1655, #1671, #1677, #1684, #1691)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Forward keeps a caption, a name and its sender",
+      "description": "A photo is forwarded with its caption, and a forwarded text is never a caption; a forwarded file keeps the name it came with and says whom it came from; a forwarded file and its line alert once and count as one unread message (inbox #153, #171, MSG-24, #1563, #1599, #1600, #1614, #1616, #1652, #1683).",
+      "ru": {
+        "title": "Пересылка сохраняет подпись, имя и отправителя",
+        "description": "Фото пересылается вместе с подписью, а пересланный текст никогда не становится подписью; пересланный файл сохраняет своё имя и говорит, от кого он; пересланный файл и его строка уведомляют один раз и считаются одним непрочитанным (inbox #153, #171, MSG-24, #1563, #1599, #1600, #1614, #1616, #1652, #1683)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Search in a chat steps by message",
+      "description": "The search of a chat steps from message to message over the whole history, with a counter (MSG-13, inbox #114, #1651, #1653).",
+      "ru": {
+        "title": "Поиск в чате идёт по сообщениям",
+        "description": "Поиск в чате переходит от сообщения к сообщению по всей истории, со счётчиком (MSG-13, inbox #114, #1651, #1653)."
+      },
+      "platforms": [
+        "android",
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: audio files, Share and photos",
+      "description": "An audio file that is not a voice note shows as a file with its name, Save and Share; Share is on every file that came; a photo that comes while its chat is open shows at once; the start no longer shows the old tabs for a moment (MED-06, inbox #220, #1624, #1681, #1686, #1689, #1690).",
+      "ru": {
+        "title": "Android: аудиофайлы, «Поделиться» и фото",
+        "description": "Аудиофайл, который не голосовое, показывается файлом с именем, «Сохранить» и «Поделиться»; «Поделиться» есть у каждого пришедшего файла; фото, пришедшее при открытом чате, видно сразу; при запуске больше не мелькают старые вкладки (MED-06, inbox #220, #1624, #1681, #1686, #1689, #1690)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

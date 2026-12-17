@@ -17,6 +17,7 @@
     along with Khandaq.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "src/model/air/airpushpreview.h"
 #include "src/model/air/airwake.h"
 
 #include <QFile>
@@ -217,6 +218,8 @@ private slots:
     void theBodyCarriesAPreviewWithItsEventIdOrNone();
     void aWakeOutsideThePlanMovesNoSlotButKeepsTheWaits();
     void theNextCheckWaitsForWhatHoldsAWake();
+    void ourPacket190Of04SaysWeWakeRouteAddresses();
+    void aConnectionThatStartsSendsOur190Of04First();
 
 private:
     QJsonObject all;
@@ -486,6 +489,38 @@ void TestAirWake::theNextCheckWaitsForWhatHoldsAWake()
     plan.setNodeOnline(true);
     fact.waitingMs = 0;
     QCOMPARE(plan.nextCheckMs(now + 120000, {fact}), qint64{-1});
+}
+
+/**
+ * KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P1, P2): the desktop's 190/04 is the one the vectors read as waking a route
+ * address, and the phones' (their own packet, the first case of routeAbility) byte for byte.
+ */
+void TestAirWake::ourPacket190Of04SaysWeWakeRouteAddresses()
+{
+    const QByteArray packet = Air::PushPreview::routeAbilityPacket();
+    QCOMPARE(packet.toHex().toUpper(), QByteArray("BE040101"));
+    int matched = 0;
+    for (const QJsonValue& value : all.value(QStringLiteral("routeAbility")).toArray()) {
+        const QJsonObject item = value.toObject();
+        if (QByteArray::fromHex(item.value(QStringLiteral("packet")).toString().toLatin1()) == packet) {
+            QCOMPARE(item.value(QStringLiteral("wakesRoute")).toBool(), true);
+            ++matched;
+        }
+    }
+    QCOMPARE(matched, 1);
+}
+
+/** KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P2): where it goes: first of the packets of a connection that starts. */
+void TestAirWake::aConnectionThatStartsSendsOur190Of04First()
+{
+    QFile file(QStringLiteral(KHANDAQ_REPOSITORY "/khandaq-desktop/src/core/core.cpp"));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QString core = QString::fromUtf8(file.readAll()).simplified();
+    QVERIFY(core.contains(QStringLiteral(
+        "if (core->ownIdConnections.changed(friendPk.getByteArray(), status != TOX_CONNECTION_NONE)) { "
+        "core->sendRouteAbility(friendId); core->sendOwnId(friendId); }")));
+    QVERIFY(core.contains(QStringLiteral(
+        "sendFriendLosslessPacket(friendId, Air::PushPreview::routeAbilityPacket())")));
 }
 
 QTEST_GUILESS_MAIN(TestAirWake)

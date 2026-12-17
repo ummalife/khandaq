@@ -107,7 +107,8 @@ target_compile_definitions(test_updatepolicy PRIVATE KHANDAQ_UPDATE_VECTORS="${K
 # wakes of a profile.
 set(KHANDAQ_WAKE_VECTORS "${CMAKE_SOURCE_DIR}/../tools/wake/wake_vectors.json")
 auto_test(model airwake "" "")
-target_compile_definitions(test_airwake PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}")
+target_compile_definitions(test_airwake PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}"
+  KHANDAQ_REPOSITORY="${CMAKE_SOURCE_DIR}/..")
 auto_test(net wakerelay "" "")
 target_compile_definitions(test_wakerelay PRIVATE KHANDAQ_WAKE_VECTORS="${KHANDAQ_WAKE_VECTORS}"
   KHANDAQ_WAKE_TLS_SERVER="${CMAKE_SOURCE_DIR}/test/net/wake_tls_server.py")

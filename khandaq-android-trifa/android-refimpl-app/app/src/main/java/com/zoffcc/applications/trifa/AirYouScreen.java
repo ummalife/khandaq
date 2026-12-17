@@ -488,6 +488,24 @@ final class AirYouScreen
         shownPhotoName = title;
     }
 
+    /**
+     * Redesign v2, the kit's "Delete the profile from this device?": our photo over the question, the tile of the head
+     * (the photo, or our initials without one) at the hero's side, centred in a line of its own; a picture only, which
+     * TalkBack leaves out: the question and its words say whose profile it is.
+     */
+    View photoHero(final String name)
+    {
+        final Resources res = context.getResources();
+        final AirTileView hero = new AirTileView(context);
+        hero.setLargeInitials(res.getDimension(R.dimen.kq_text_display));
+        hero.bind(AirTileView.Kind.ME, name, 0);
+        hero.showPhoto(shownPhoto != null);
+        ProfileTabAvatarHelper.loadOwnPhotoInto(hero.photoView(), context, shownPhoto);
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        return AirScreenKit.centred(hero, side, side);
+    }
+
     /** KHANDAQ (task 19C, CNT-11): the status the Status row shows. */
     void bindOwnStatus(final int status)
     {

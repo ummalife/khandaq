@@ -97,6 +97,12 @@ Top to bottom, in the page column (`space-16` margins, sections `space-24` apart
    glyph in `accent`, the words in `body`, `chevron-down` at the end) and its parts open under it on the same plate
    as Password and PIN (`key-round`); Log out (`log-out`, what it means as the row's quiet line) and Delete the
    profile from this device (`trash-2`, the danger row) share the last plate, a hairline between them.
+   Their questions, and Reset link's, are the kit's question card from below (`AirQuestion.confirm`): over the
+   question in `display` stands its hero, centred (Reset link's `refresh` and Log out's `log-out` in `accent` on a
+   `sunken` disc of `hero-disc`, our own photo or initials for Delete), then the same words centred, the verb filled
+   (Reset and Delete, with `trash-2`, in `danger`; Log out in `accent`) and Cancel as a link under it, where the focus
+   starts when the verb cannot be taken back. Same words, same verbs, same work after them; the second space keeps
+   its own question. Every other question of the app is the sheet it was.
 
 On a 390 x 844 phone items 1 to 5 fit the first screen; the code takes under a fifth of the height.
 

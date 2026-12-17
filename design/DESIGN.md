@@ -1396,6 +1396,9 @@ Decided while building it in the iOS client (12.11.2026); Android and desktop fo
 - **A dangerous action asks from below,** in reach of the thumb: the consequence in one sentence, the
   verb on the button, Cancel apart. Block, a role change, removing a member, deleting or clearing a
   conversation, leaving a group, changing the antispam, logging out, deleting and importing a profile.
+  On Android since the redesign v2, My profile's three (Reset link, Log out, Delete the profile from
+  this device) are the kit's question card: their hero over the question, the words centred, the verb
+  filled and Cancel as a link under it (docs/DESIGN-my-profile.md, item 8).
 - **A toast only confirms** what is done, with one action at most (Undo), above the composer when
   there is one; it leaves by itself and VoiceOver hears it. Errors never come as toasts.
 

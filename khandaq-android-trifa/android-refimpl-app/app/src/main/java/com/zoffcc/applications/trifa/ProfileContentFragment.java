@@ -922,10 +922,11 @@ public class ProfileContentFragment extends Fragment
                 return;
             }
             final boolean passwordSet = DbSecretKeyStorage.prefersManualPasswordUnlock(requireContext());
-            // E21: asked from below with what logging out means for this profile.
-            AirQuestion.ask(requireContext(), getString(R.string.air_you_logout_title),
-                            getString(AirYouScreen.logoutMeaning(passwordSet)), getString(R.string.air_you_logout), false,
-                            () -> performLogout());
+            // E21: asked from below with what logging out means for this profile; redesign v2: the kit's question card.
+            AirQuestion.confirm(requireContext(), AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_log_out),
+                                getString(R.string.air_you_logout_title),
+                                getString(AirYouScreen.logoutMeaning(passwordSet)), getString(R.string.air_you_logout),
+                                0, false, () -> performLogout());
         }
 
         @Override
@@ -946,10 +947,14 @@ public class ProfileContentFragment extends Fragment
             // KHANDAQ (docs/NAMES.md §7): the own name through the display path, cleaned.
             final String own = NameRules.sanitizeIncomingName(global_my_name);
             final String name = own.isEmpty() ? getString(R.string.air_you) : own;
-            // E21: asked from below, the verb on the button in the danger colour.
-            AirQuestion.ask(requireContext(), getString(R.string.air_you_delete_title),
-                            getString(R.string.air_you_delete_message_format, NameRules.isolate(name)),
-                            getString(R.string.air_you_delete_action), true, () -> {
+            // E21: asked from below, the verb on the button in the danger colour; redesign v2: the kit's question card
+            // under our photo, the verb with its bin.
+            final AirYouScreen screen = you;
+            final View hero = screen != null ? screen.photoHero(name)
+                                             : AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_trash);
+            AirQuestion.confirm(requireContext(), hero, getString(R.string.air_you_delete_title),
+                                getString(R.string.air_you_delete_message_format, NameRules.isolate(name)),
+                                getString(R.string.air_you_delete_action), R.drawable.kq_ic_trash, true, () -> {
                         final Activity activity = getActivity();
                         if (activity != null)
                         {
@@ -965,8 +970,10 @@ public class ProfileContentFragment extends Fragment
      */
     private void askNewAntispam(final int title, final int message, final int verb, final int done)
     {
-        // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(requireContext(), getString(title), getString(message), getString(verb), true, () -> {
+        // E21: asked from below, the verb on the button in the danger colour; redesign v2: the kit's question card
+        // under the refresh of the link's tile.
+        AirQuestion.confirm(requireContext(), AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_refresh),
+                            getString(title), getString(message), getString(verb), 0, true, () -> {
             if (!is_tox_started || TrifaToxService.manually_logged_out)
             {
                 return;

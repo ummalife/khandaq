@@ -34,6 +34,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -558,6 +559,99 @@ public class AirYouScreenTest
                    row.contains("ACTION_EXPAND") && row.contains("ACTION_COLLAPSE"));
     }
 
+    /**
+     * Redesign v2, the kit's question cards: Reset link?, Log out? and Delete the profile from this device? stand under
+     * their hero, centred, with the verb filled and Cancel as a link, the same words and verbs and the same work after
+     * them. Only the new ways in (AirSheet.card, AirQuestion.confirm) draw the card, from My profile alone: every
+     * other question and sheet is as it was, and the second space keeps its own question.
+     */
+    @Test
+    public void the_profile_s_questions_are_the_kit_s_cards_with_the_same_words_and_answers()
+    {
+        final String fragment = bare(code("ProfileContentFragment.java"));
+        final String logOut = body(fragment, "public void logOut()");
+        final int leave = logOut.indexOf("AirQuestion.confirm(requireContext(), "
+                                         + "AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_log_out), "
+                                         + "getString(R.string.air_you_logout_title), "
+                                         + "getString(AirYouScreen.logoutMeaning(passwordSet)), "
+                                         + "getString(R.string.air_you_logout), 0, false, () -> performLogout());");
+        assertTrue(leave > logOut.indexOf("SpaceKeeper.close(requireActivity(), true);"));
+        final String delete = body(fragment, "public void deleteProfile()");
+        final int space = delete.indexOf("AirQuestion.ask(requireContext(), "
+                                         + "getString(R.string.air_space_delete_question), "
+                                         + "getString(R.string.air_space_delete_warning), "
+                                         + "getString(R.string.air_space_delete_verb), true, () -> {");
+        final int own = delete.indexOf("AirQuestion.confirm(requireContext(), hero, "
+                                       + "getString(R.string.air_you_delete_title), "
+                                       + "getString(R.string.air_you_delete_message_format, NameRules.isolate(name)), "
+                                       + "getString(R.string.air_you_delete_action), R.drawable.kq_ic_trash, true, "
+                                       + "() -> {");
+        assertTrue(space > 0 && own > space);
+        assertTrue(delete.indexOf("delete.putExtra(PinActivity.EXTRA_MODE, PinActivity.MODE_DELETE);") < own);
+        assertTrue(delete.indexOf("ProfileDetailsActivity.wipeProfile(activity);") > own);
+        assertTrue(delete.contains("final View hero = screen != null ? screen.photoHero(name) "
+                                   + ": AirScreenKit.heroDisc(requireContext(), R.drawable.kq_ic_trash);"));
+        final String hero = body(bare(code("AirYouScreen.java")), "View photoHero(final String name)");
+        assertTrue(hero.contains("hero.bind(AirTileView.Kind.ME, name, 0);"));
+        assertTrue(hero.contains("ProfileTabAvatarHelper.loadOwnPhotoInto(hero.photoView(), context, shownPhoto);"));
+        assertTrue(hero.contains("View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS"));
+
+        // The card is My profile's alone: three questions, nothing else asks through it.
+        int cards = 0;
+        for (final File file : sourceFiles())
+        {
+            final String text = code(file.getName());
+            final int found = text.split("AirQuestion\\.confirm\\(", -1).length - 1;
+            if (file.getName().equals("ProfileContentFragment.java"))
+            {
+                cards += found;
+            }
+            else
+            {
+                assertEquals(file.getName(), 0, found);
+                if (!file.getName().equals("AirQuestion.java"))
+                {
+                    assertFalse(file.getName(), text.contains("AirSheet.card("));
+                }
+            }
+        }
+        assertEquals(3, cards);
+        // Every other question is the sheet it was: its heading, its words, its verb and Cancel.
+        final String question = bare(code("AirQuestion.java"));
+        assertTrue(body(question, "static BottomSheetDialog ask(")
+                           .contains("final AirSheet sheet = AirSheet.create(context, question, consequence);"));
+        assertTrue(body(question, "static BottomSheetDialog ask(")
+                           .contains("sheet.verbThen(verb, danger, onVerb); sheet.cancel(null);"));
+        assertTrue(body(question, "static BottomSheetDialog confirm(")
+                           .contains("sheet.fillVerbThen(verb, glyph, danger, onVerb); sheet.cancelLink();"));
+        final String sheet = bare(code("AirSheet.java"));
+        assertTrue(body(sheet, "static AirSheet create(")
+                           .contains("return new AirSheet(activity, null, title, words);"));
+        final String built = body(sheet, "private AirSheet(final Activity activity, @Nullable final View hero,");
+        assertTrue(built.contains("if (hero == null) { titleView = AirScreenKit.text(context, "
+                                  + "R.style.TextAppearance_KQ_Heading, R.color.kq_ink);"));
+        // Centred words only under a hero: the other sheets keep theirs at the start.
+        assertTrue(body(sheet, "TextView words(")
+                           .contains("if (centred) { view.setGravity(Gravity.CENTER_HORIZONTAL);"));
+        assertTrue(built.contains("centred = hero != null;"));
+    }
+
+    /** The app's Java sources, from the module directory (Gradle) or the project root (an IDE). */
+    private static File[] sourceFiles()
+    {
+        for (final String root : new String[]{"", "app/"})
+        {
+            final File folder = new File(root + JAVA);
+            if (folder.isDirectory())
+            {
+                final File[] files = folder.listFiles((dir, name) -> name.endsWith(".java"));
+                assertTrue(files != null && files.length > 0);
+                return files;
+            }
+        }
+        throw new AssertionError("no sources at " + JAVA);
+    }
+
     @Test
     public void reset_link_asks_first_and_names_the_old_id()
     {
@@ -565,10 +659,13 @@ public class AirYouScreenTest
         final String reset = body(fragment, "public void resetLink()");
         assertTrue(reset.contains("askNewAntispam(R.string.link_reset_title, R.string.link_reset_message, "
                                   + "R.string.link_reset_action, R.string.link_reset_done);"));
-        // Asked from below, the verb in the danger colour, nothing changed before it.
+        // Asked from below (redesign v2: the kit's card under the link tile's refresh), the verb in the danger colour,
+        // nothing changed before it.
         final String ask = body(fragment, "private void askNewAntispam(");
-        assertTrue(ask.indexOf("AirQuestion.ask(requireContext(), getString(title), getString(message), "
-                               + "getString(verb), true, () -> {") < ask.indexOf("set_new_random_nospam_value();"));
+        final int asked = ask.indexOf("AirQuestion.confirm(requireContext(), AirScreenKit.heroDisc(requireContext(), "
+                                      + "R.drawable.kq_ic_refresh), getString(title), getString(message), "
+                                      + "getString(verb), 0, true, () -> {");
+        assertTrue(asked >= 0 && asked < ask.indexOf("set_new_random_nospam_value();"));
         // F2: the question says what stops working, the old ID too, in the four languages.
         final String[] words = {"old ID", "прежний ID", "معرّفك القديم", "旧 ID"};
         for (int i = 0; i < LANGUAGES.length; i++)

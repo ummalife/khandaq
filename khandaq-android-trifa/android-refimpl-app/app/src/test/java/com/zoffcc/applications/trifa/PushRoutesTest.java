@@ -249,6 +249,25 @@ public class PushRoutesTest
     }
 
     @Test
+    public void theSameTokenKeptAgainKeepsTheRouteIdAndGivesNothingNew() throws Exception
+    {
+        startWithRouteOne();
+        PushRoutes.friendOnline(7, FRIEND);
+        PushRoutes.ability(FRIEND, true);
+        settle();
+        assertEquals(Arrays.asList(FRIEND + ":ROUTE"), given);
+
+        // A first start keeps the token after the route id was asked for it: no second route id, nothing new.
+        PushRoutes.tokenChanged();
+        settle();
+        assertEquals(Arrays.asList("new"), calls);
+        assertEquals(Arrays.asList(FRIEND + ":ROUTE"), given);
+        assertEquals(PushRoutes.Give.ROUTE, PushRoutes.choiceFor(FRIEND));
+        assertEquals("https://push.khandaq.org/wake?r=" + ROUTE_ONE, PushRoutes.routeAddress());
+        assertEquals(ROUTE_ONE, HelperGeneric.get_g_opts(PushRoutes.KEY_ROUTE));
+    }
+
+    @Test
     public void aNewTokenDropsTheRouteIdAndAsksForOneThatNamesIt() throws Exception
     {
         startWithRouteOne();

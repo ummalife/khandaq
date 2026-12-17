@@ -607,6 +607,8 @@ final class PushRoutes
     private static Keeper keeper;
     /** The keeper's thread only: the route id Giving was last told of. */
     private static String givenRoute;
+    /** The keeper's thread only: the hash of the token the keeper holds (tokenHash). */
+    private static String keeperTokenHash;
     /** The route id held, for the address packet 181 carries; null when none. */
     private static volatile String heldRoute;
     /** A task queued for a profile the tests have since dropped does nothing. */
@@ -796,6 +798,7 @@ final class PushRoutes
             kept.capability = (capability != null) && !capability.isEmpty();
             kept.revokeDue = kept.capability && "1".equals(HelperGeneric.get_g_opts(KEY_REVOKE));
             keeper = kept;
+            keeperTokenHash = tokenHash(token);
         }
         return keeper;
     }
@@ -1001,12 +1004,25 @@ final class PushRoutes
         }
     }
 
-    /** A new token was kept (HelperRelay.apply_notification_token_auto): every friend online gets what P4 gives. */
+    /**
+     * A token was kept (HelperRelay.apply_notification_token_auto). Another than the keeper holds: every friend online
+     * gets what P4 gives, and a route id that names it is asked for. The same one again (a first start keeps the token
+     * the route id was just asked for) changes nothing, so no route id is left behind on the relay.
+     */
     static void tokenChanged()
     {
-        heldRoute = null;
-        run(STATE, () -> giving().token());
-        onKeeper(kept -> kept.token(currentToken() != null));
+        onKeeper(kept -> {
+            final String token = currentToken();
+            if (kept.token && tokenHash(token).equals(keeperTokenHash))
+            {
+                return;
+            }
+            keeperTokenHash = tokenHash(token);
+            givenRoute = null;
+            heldRoute = null;
+            run(STATE, () -> giving().token());
+            kept.token(token != null);
+        });
     }
 
     /** The main space's level turned Off (PushOff): no address goes, and the route id is revoked. */
@@ -1054,6 +1070,7 @@ final class PushRoutes
         RELAY.submit(() -> {
             keeper = null;
             givenRoute = null;
+            keeperTokenHash = null;
         }).get(10, TimeUnit.SECONDS);
         synchronized (LOCK)
         {

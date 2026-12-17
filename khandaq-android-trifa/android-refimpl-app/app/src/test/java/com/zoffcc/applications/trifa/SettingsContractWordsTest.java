@@ -174,7 +174,11 @@ public class SettingsContractWordsTest
     public void notifications_end_with_the_background_notification_after_groups()
     {
         final String rows = body(java("SettingsTabFragment.java"), "private void addNotificationRows(");
-        assertTrue(rows.contains("notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);"));
+        assertTrue(rows.contains("notificationsPlate = AirScreenKit.plateOf(context, allow, notify);"));
+        assertTrue(rows.indexOf("AirScreenKit.plateOf(context, allow, notify);")
+                   < rows.indexOf("getString(R.string.air_settings_notify_level_note), preview);"));
+        assertTrue(rows.indexOf("getString(R.string.air_settings_notify_level_note), preview);")
+                   < rows.indexOf("AirScreenKit.plateOf(context, sound, busySound)"));
         final int groups = rows.indexOf("getString(R.string.air_settings_groups_title)");
         final int background = rows.indexOf("AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, background));");
         assertTrue(groups + " " + background, groups > 0 && background > groups);

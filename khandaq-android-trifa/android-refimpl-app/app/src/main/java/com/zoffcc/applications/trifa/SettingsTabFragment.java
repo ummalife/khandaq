@@ -698,7 +698,8 @@ public class SettingsTabFragment extends Fragment
                           });
         // KHANDAQ (task 18, A6; DESIGN-spaces.md 9.2): Notification content, the four levels, in place of Show message
         // text and in the desktop's words; its note says that the words themselves can tell who wrote them.
-        final AirSettingRow preview = notificationLevelRow(context, prefs);
+        // KHANDAQ (redesign v2, C11): inline, the kit's check rows under their heading, the note under them.
+        final View preview = notificationLevelChoices(context, prefs);
         final AirSettingRow sound = new AirSettingRow(context, getString(R.string.air_settings_notification_sound),
                                                       false);
         sound.withSwitch(MainActivity.PREF__notification_sound,
@@ -719,8 +720,11 @@ public class SettingsTabFragment extends Fragment
                                        this::openBackgroundNotificationSettings);
             background.detail(getString(R.string.air_settings_background_notification_note));
         }
-        notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);
+        notificationsPlate = AirScreenKit.plateOf(context, allow, notify);
         AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);
+        AirScreenKit.addSection(sectionTop, getString(R.string.air_settings_notify_level),
+                                getString(R.string.air_settings_notify_level_note), preview);
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, sound, busySound));
         // KHANDAQ (parity GRP-08, docs/DESIGN-group-mentions-hidden.md section 2): Groups, with the desktop's switch.
         final AirSettingRow mentionsOnly = new AirSettingRow(context, getString(R.string.air_settings_mentions_only),
                                                              false);
@@ -1521,36 +1525,31 @@ public class SettingsTabFragment extends Fragment
      * KHANDAQ (task 18, A6; docs/DESIGN-spaces.md 9.2): Notification content: Off, No text, No sender name or Normal,
      * kept at once and counted for the next notification (NotificationPreference.setLevel).
      */
-    private AirSettingRow notificationLevelRow(final Context context, final SharedPreferences prefs)
+    /**
+     * KHANDAQ (redesign v2, C11): Notification content as the kit's check rows, the four levels in the contract's order
+     * (Off, No text, No sender name, Normal), the one in force strong in the action colour with its check. A tap writes
+     * the level as the list of the dialog before it did (NotificationPreference.setLevel) and the switch of Groups
+     * follows it.
+     */
+    private View notificationLevelChoices(final Context context, final SharedPreferences prefs)
     {
         final int[] levels = {NotifyLevel.OFF, NotifyLevel.NO_TEXT, NotifyLevel.NO_SENDER, NotifyLevel.NORMAL};
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.air_settings_notify_level), true);
-        row.detail(getString(R.string.air_settings_notify_level_note));
-        row.setValue(getString(notificationLevelWord(MainActivity.PREF__notification_level)));
-        row.setOnClickListener(v -> {
-            final CharSequence[] items = new CharSequence[levels.length];
-            int current = levels.length - 1;
-            for (int i = 0; i < levels.length; i++)
-            {
-                items[i] = getString(notificationLevelWord(levels[i]));
-                if (levels[i] == MainActivity.PREF__notification_level)
+        final AirSettingRow[] rows = new AirSettingRow[levels.length];
+        for (int i = 0; i < levels.length; i++)
+        {
+            rows[i] = new AirSettingRow(context, getString(notificationLevelWord(levels[i])), false).asChoice();
+            rows[i].setChosen(levels[i] == MainActivity.PREF__notification_level);
+            final int level = levels[i];
+            rows[i].setOnClickListener(v -> {
+                NotificationPreference.setLevel(prefs, level);
+                for (int j = 0; j < levels.length; j++)
                 {
-                    current = i;
+                    rows[j].setChosen(levels[j] == level);
                 }
-            }
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.air_settings_notify_level)
-                    .setSingleChoiceItems(items, current, (d, which) -> {
-                        d.dismiss();
-                        NotificationPreference.setLevel(prefs, levels[which]);
-                        row.setValue(getString(notificationLevelWord(levels[which])));
-                        showMentionsOnlyEnabled();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
-        });
-        return row;
+                showMentionsOnlyEnabled();
+            });
+        }
+        return AirScreenKit.plateOf(context, rows);
     }
 
     /**

@@ -141,6 +141,28 @@ public class AirPageKitTest
         assertTrue(choice.contains("context.getResources().getDimensionPixelSize(R.dimen.kq_spacing_row_inline));"));
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11): an answer of a choice set inline, as the kit's check rows: the check at the trailing
+     * side in the action colour, kept in its place while hidden; the answer's title strong in the action colour; a
+     * radio button, checked or not, for TalkBack; no chevron and no value.
+     */
+    @Test
+    public void a_choice_inline_is_the_kits_check_row()
+    {
+        final String row = BubbleTokens.read(JAVA + "AirSettingRow.java");
+        final String choice = row.substring(row.indexOf("AirSettingRow asChoice()"),
+                                            row.indexOf("SwitchCompat withSwitch("));
+        assertTrue(choice.contains("chevron.setVisibility(GONE);"));
+        assertTrue(choice.contains("check.setImageResource(R.drawable.kq_ic_check);"));
+        assertTrue(choice.contains("R.color.kq_accent)));"));
+        assertTrue(choice.contains("check.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);"));
+        assertTrue(choice.contains("info.setClassName(RadioButton.class.getName());"));
+        assertTrue(choice.contains("info.setChecked(host.isSelected());"));
+        assertTrue(choice.contains("check.setVisibility(chosen ? VISIBLE : INVISIBLE);"));
+        assertTrue(choice.contains("chosen ? R.style.TextAppearance_KQ_Air_BodyStrong"));
+        assertTrue(choice.contains("chosen ? R.color.kq_accent : R.color.kq_ink"));
+    }
+
     @Test
     public void the_pictures_stay_out_of_talkbacks_way()
     {

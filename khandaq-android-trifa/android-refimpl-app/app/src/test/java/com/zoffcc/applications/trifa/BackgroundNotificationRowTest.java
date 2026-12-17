@@ -45,12 +45,14 @@ public class BackgroundNotificationRowTest
         assertTrue(guard > 0 && row > guard);
         assertTrue(settings.indexOf("background.detail(getString(R.string.air_settings_background_notification_note));")
                    > row);
-        assertTrue(settings.indexOf("final AirSettingRow preview = notificationLevelRow(context, prefs);") < row);
+        assertTrue(settings.indexOf("final View preview = notificationLevelChoices(context, prefs);") < row);
         // plateOf leaves out a row that is null: below Android 8 the plate holds the three switches alone. Sounds in
         // chat (KHANDAQ sounds, 29.11) moved to Sounds (sounds v2, 30.11; docs/SOUNDS.md, rule 9). Notify about new
         // messages and Sound stand around Show message text since task 19C (NOT-05).
+        // KHANDAQ (redesign v2, C11): the kit's cards, the levels inline under their heading, then the two sounds.
         assertTrue(settings.contains(
-                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify, preview, sound, busySound);"));
+                "notificationsPlate = AirScreenKit.plateOf(context, allow, notify);"));
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, sound, busySound)"));
         // Notifications opens a screen of its own since task 19C (G-28), whose header names it.
         assertTrue(settings.contains("AirScreenKit.addSection(sectionTop, null, null, notificationsPlate);"));
         final String kit = read(JAVA + "AirScreenKit.java");

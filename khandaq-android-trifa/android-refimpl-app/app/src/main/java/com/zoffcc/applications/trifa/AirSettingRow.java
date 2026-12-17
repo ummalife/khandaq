@@ -11,16 +11,19 @@ import android.view.ViewGroup;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.core.widget.ImageViewCompat;
+import androidx.core.widget.TextViewCompat;
 
 import org.khandaq.messenger.R;
 
@@ -48,6 +51,8 @@ final class AirSettingRow extends LinearLayout
     private ImageView lead;
     @Nullable
     private TextView counter;
+    @Nullable
+    private ImageView check;
     private boolean dangerous;
 
     AirSettingRow(final Context context, final CharSequence titleText, final boolean opens)
@@ -244,6 +249,59 @@ final class AirSettingRow extends LinearLayout
             ImageViewCompat.setImageTintList(lead, ColorStateList.valueOf(
                     AirUi.color(getContext(), dangerous ? R.color.kq_danger : R.color.kq_accent)));
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C11): one answer of a choice set inline, as the kit's check rows (Notification content,
+     * Language): a check at the trailing side in place of the value and the chevron, shown while it is the answer,
+     * whose title is then strong in the action colour. TalkBack reads it as a radio button, checked or not. The
+     * caller picks the answer with {@link #setChosen}.
+     */
+    AirSettingRow asChoice()
+    {
+        if (check == null)
+        {
+            final Resources res = getResources();
+            chevron.setVisibility(GONE);
+            value.setVisibility(GONE);
+            check = new ImageView(getContext());
+            check.setImageResource(R.drawable.kq_ic_check);
+            ImageViewCompat.setImageTintList(check, ColorStateList.valueOf(AirUi.color(getContext(),
+                                                                                       R.color.kq_accent)));
+            check.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon);
+            final LayoutParams params = new LayoutParams(size, size);
+            params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            addView(check, params);
+            ViewCompat.setAccessibilityDelegate(this, new AccessibilityDelegateCompat()
+            {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(@NonNull final View host,
+                                                              @NonNull final AccessibilityNodeInfoCompat info)
+                {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    info.setClassName(RadioButton.class.getName());
+                    info.setCheckable(true);
+                    info.setChecked(host.isSelected());
+                }
+            });
+            setChosen(false);
+        }
+        return this;
+    }
+
+    /** The answer of its choice, or not: the check, and the title strong in the action colour (asChoice). */
+    void setChosen(final boolean chosen)
+    {
+        setSelected(chosen);
+        if (check != null)
+        {
+            // Kept in its place while hidden, so that the titles do not move as the answer changes.
+            check.setVisibility(chosen ? VISIBLE : INVISIBLE);
+        }
+        TextViewCompat.setTextAppearance(title, chosen ? R.style.TextAppearance_KQ_Air_BodyStrong
+                                                       : R.style.TextAppearance_KQ_Body);
+        title.setTextColor(AirUi.color(getContext(), chosen ? R.color.kq_accent : R.color.kq_ink));
     }
 
     /**

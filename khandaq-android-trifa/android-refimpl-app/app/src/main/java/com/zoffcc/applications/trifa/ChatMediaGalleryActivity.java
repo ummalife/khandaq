@@ -87,11 +87,15 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     static final String EXTRA_CHAT_KEY = ChatGalleryReturn.EXTRA_CHAT_KEY;
     static final String EXTRA_GROUP = ChatGalleryReturn.EXTRA_GROUP;
 
-    private static final int COLUMNS = 3;
+    private static final int COLUMNS = ChatGalleryMosaic.COLUMNS;
 
     private static final int TYPE_DAY = 0;
     private static final int TYPE_TILE = 1;
     private static final int TYPE_ROW = 2;
+    /** KHANDAQ (redesign v2, W4): the head of the newest day's mosaic, its big tile and the two beside it. */
+    private static final int TYPE_MOSAIC = 3;
+    /** The stable ids of the heads of mosaics, apart from the days' (-1 less the day) and the items' (their ids). */
+    private static final long MOSAIC_IDS = -1_000_000L;
     private static final Object PAYLOAD_PLAYBACK = new Object();
     private static final String STATE_TAB = "chat_gallery_tab";
 
@@ -276,14 +280,16 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             @Override
             public int getSpanSize(final int position)
             {
-                return (adapter.getItemViewType(position) == TYPE_TILE) ? 1 : COLUMNS;
+                // KHANDAQ (redesign v2, W4): a wide last tile of the mosaic takes two columns.
+                final Entry entry = adapter.entries.get(position);
+                return (entry.type == TYPE_TILE) ? entry.span : COLUMNS;
             }
         });
         list.setLayoutManager(grid);
         list.setAdapter(adapter);
         // A read again changes what it must and nothing moves (reduced motion; a progress stands still).
         list.setItemAnimator(null);
-        gaps = new Gaps(getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));
+        gaps = new Gaps(mediaGap());
         rules = new AirRowHairline(this);
         list.addItemDecoration(gaps);
         keepTextMeasure(findViewById(R.id.air_screen_root), list);
@@ -616,6 +622,12 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         /** A tile: its column, its row in its day's block, and the corners of the block it stands at. */
         int column;
         int rowInDay;
+        /** KHANDAQ (redesign v2, W4): the columns it takes, 2 for a wide one, one row high (ChatGalleryMosaic). */
+        int span = 1;
+        boolean wide;
+        /** The head of a mosaic: its big tile and the two beside it. */
+        @Nullable
+        Entry[] trio;
         boolean topStart;
         boolean topEnd;
         boolean bottomStart;
@@ -634,24 +646,45 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     private List<Entry> entries(final List<ChatGallery.Section<ChatGalleryRead.Item>> sections)
     {
         final List<Entry> out = new ArrayList<>();
+        // KHANDAQ (redesign v2, W4): the newest day is the kit's mosaic (ChatGalleryMosaic), the days newest first.
+        boolean newest = true;
         for (final ChatGallery.Section<ChatGalleryRead.Item> section : sections)
         {
             final String day = AirTranscript.dayText(this, section.timeMs);
             if (tab == ChatGallery.Tab.MEDIA)
             {
                 out.add(new Entry(TYPE_DAY, -1L - section.day, null, day));
-                final int count = section.items.size();
-                final int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;
-                for (int i = 0; i < count; i++)
+                final List<ChatGalleryMosaic.Place> places = ChatGalleryMosaic.places(section.items.size(), newest);
+                Entry[] trio = null;
+                for (int i = 0; i < places.size(); i++)
                 {
+                    final ChatGalleryMosaic.Place place = places.get(i);
                     final ChatGalleryRead.Item item = section.items.get(i);
                     final Entry tile = new Entry(TYPE_TILE, item.id, item, day);
-                    tile.column = i % COLUMNS;
-                    tile.rowInDay = i / COLUMNS;
-                    tile.topStart = i == 0;
-                    tile.topEnd = i == (COLUMNS - 1);
-                    tile.bottomStart = i == lastRowStart;
-                    tile.bottomEnd = (i == count - 1) && (count % COLUMNS == 0);
+                    tile.column = place.column;
+                    tile.rowInDay = place.row;
+                    tile.span = place.span;
+                    tile.wide = place.wide;
+                    tile.topStart = place.topStart;
+                    tile.topEnd = place.topEnd;
+                    tile.bottomStart = place.bottomStart;
+                    tile.bottomEnd = place.bottomEnd;
+                    if (place.big)
+                    {
+                        trio = new Entry[ChatGalleryMosaic.LEAST];
+                    }
+                    if ((trio != null) && (i < ChatGalleryMosaic.LEAST))
+                    {
+                        // The big tile and the two beside it stand together, as one entry the width of the grid.
+                        trio[i] = tile;
+                        if (i == ChatGalleryMosaic.LEAST - 1)
+                        {
+                            final Entry head = new Entry(TYPE_MOSAIC, MOSAIC_IDS - section.day, trio[0].item, day);
+                            head.trio = trio;
+                            out.add(head);
+                        }
+                        continue;
+                    }
                     out.add(tile);
                 }
             }
@@ -664,6 +697,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                     first = false;
                 }
             }
+            newest = false;
         }
         return out;
     }
@@ -980,12 +1014,28 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         {
             for (int i = 0; i < entries.size(); i++)
             {
-                final ChatGalleryRead.Item item = entries.get(i).item;
-                if ((item != null) && (item.id == id))
+                if (holds(entries.get(i), id))
                 {
                     notifyItemChanged(i, PAYLOAD_PLAYBACK);
                 }
             }
+        }
+
+        /** Whether {@code entry} shows the item {@code id}: itself, or one of the tiles of a mosaic's head. */
+        private boolean holds(final Entry entry, final long id)
+        {
+            if (entry.trio != null)
+            {
+                for (final Entry tile : entry.trio)
+                {
+                    if ((tile.item != null) && (tile.item.id == id))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            return (entry.item != null) && (entry.item.id == id);
         }
 
         /** The rows of the file at {@code path} draw their Play and length again. */
@@ -1031,6 +1081,10 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             {
                 return new TileHolder(new TileView(parent.getContext()));
             }
+            if (type == TYPE_MOSAIC)
+            {
+                return new MosaicHolder(new MosaicView(parent.getContext(), mediaGap()));
+            }
             if (type == TYPE_ROW)
             {
                 return new RowHolder(LayoutInflater.from(parent.getContext())
@@ -1070,6 +1124,10 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             {
                 ((TileHolder) holder).bind(entry);
             }
+            else if (holder instanceof MosaicHolder)
+            {
+                ((MosaicHolder) holder).bind(entry);
+            }
             else if (holder instanceof RowHolder)
             {
                 ((RowHolder) holder).bind(entry);
@@ -1094,19 +1152,110 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
 
         void bind(final Entry entry)
         {
-            final ChatGalleryRead.Item item = entry.item;
-            if (item == null)
+            // KHANDAQ (redesign v2, W4): a wide last tile of the mosaic is one row high.
+            tile.wide(entry.wide ? mediaGap() : -1);
+            bindTile(tile, entry);
+        }
+    }
+
+    /** KHANDAQ (redesign v2, W4): the head of the newest day's mosaic, its three tiles each as a tile of its own. */
+    private final class MosaicHolder extends RecyclerView.ViewHolder
+    {
+        private final MosaicView mosaic;
+
+        MosaicHolder(final MosaicView mosaic)
+        {
+            super(mosaic);
+            this.mosaic = mosaic;
+        }
+
+        void bind(final Entry entry)
+        {
+            if (entry.trio == null)
             {
                 return;
             }
-            tile.corners(entry.topStart, entry.topEnd, entry.bottomStart, entry.bottomEnd);
-            final boolean isHere = item.state == ChatGallery.State.HERE;
-            final String spoken = join(kindWords(item), stateWords(item),
-                                       item.preview ? getString(R.string.air_history_preview_only) : null,
-                                       entry.day, item.time);
-            tile.show(item, isHere, isHere ? null : percentText(item), spoken);
-            tile.setOnClickListener(v -> tap(item));
-            offerMenu(tile, item);
+            for (int i = 0; i < mosaic.tiles.length; i++)
+            {
+                bindTile(mosaic.tiles[i], entry.trio[i]);
+            }
+        }
+    }
+
+    /** A tile shows its item: its corners, its picture or plate, what TalkBack says, a tap and its menu. */
+    private void bindTile(final TileView tile, @Nullable final Entry entry)
+    {
+        final ChatGalleryRead.Item item = (entry == null) ? null : entry.item;
+        if (item == null)
+        {
+            return;
+        }
+        tile.corners(entry.topStart, entry.topEnd, entry.bottomStart, entry.bottomEnd);
+        final boolean isHere = item.state == ChatGallery.State.HERE;
+        final String spoken = join(kindWords(item), stateWords(item),
+                                   item.preview ? getString(R.string.air_history_preview_only) : null,
+                                   entry.day, item.time);
+        tile.show(item, isHere, isHere ? null : percentText(item), spoken);
+        tile.setOnClickListener(v -> tap(item));
+        offerMenu(tile, item);
+    }
+
+    /** The gap between the tiles (spacing.media-gap). */
+    private int mediaGap()
+    {
+        return getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, W4): the head of the kit's mosaic (.mm-large-grid): the big tile, two columns and two rows
+     * with the gap between them, at the start; the two others one above the other at the end, as wide as a column.
+     */
+    private static final class MosaicView extends ViewGroup
+    {
+        final TileView[] tiles = new TileView[ChatGalleryMosaic.LEAST];
+        private final int gap;
+
+        MosaicView(final Context context, final int gap)
+        {
+            super(context);
+            this.gap = gap;
+            setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                          ViewGroup.LayoutParams.WRAP_CONTENT));
+            for (int i = 0; i < tiles.length; i++)
+            {
+                tiles[i] = new TileView(context);
+                addView(tiles[i]);
+            }
+        }
+
+        @Override
+        protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
+        {
+            final int width = MeasureSpec.getSize(widthMeasureSpec);
+            final int cell = Math.max(0, (width - (COLUMNS - 1) * gap) / COLUMNS);
+            final int big = Math.max(0, width - cell - gap);
+            tiles[0].measure(MeasureSpec.makeMeasureSpec(big, MeasureSpec.EXACTLY),
+                             MeasureSpec.makeMeasureSpec(big, MeasureSpec.EXACTLY));
+            for (int i = 1; i < tiles.length; i++)
+            {
+                tiles[i].measure(MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY),
+                                 MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY));
+            }
+            setMeasuredDimension(width, big);
+        }
+
+        @Override
+        protected void onLayout(final boolean changed, final int l, final int t, final int r, final int b)
+        {
+            final boolean rtl = getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            final int width = r - l;
+            final int big = tiles[0].getMeasuredWidth();
+            final int cell = tiles[1].getMeasuredWidth();
+            final int bigLeft = rtl ? width - big : 0;
+            tiles[0].layout(bigLeft, 0, bigLeft + big, big);
+            final int smallLeft = rtl ? 0 : width - cell;
+            tiles[1].layout(smallLeft, 0, smallLeft + cell, cell);
+            tiles[2].layout(smallLeft, big - cell, smallLeft + cell, big);
         }
     }
 
@@ -1257,7 +1406,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
     }
 
     /**
-     * A square tile: its picture cut to its middle, the mark of one that is not here in its middle, the length of a
+     * A square tile (a wide one in the mosaic, W4): its picture cut to its middle, the mark of one that is not here in its middle, the length of a
      * video with the play glyph at its bottom end corner, and the corners of its day's block rounded in the page's
      * ground.
      */
@@ -1281,6 +1430,8 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         private String lengthLabel;
         private boolean lengthFits = true;
         private String spokenBase = "";
+        /** KHANDAQ (redesign v2, W4): the gap of a wide tile, two columns and one row; -1 for a square. */
+        private int wideGap = -1;
 
         TileView(final Context context)
         {
@@ -1331,6 +1482,16 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                                                      Gravity.BOTTOM | Gravity.END);
             at.setMargins(side, side, side, side);
             addView(length, at);
+        }
+
+        /** KHANDAQ (redesign v2, W4): {@code gap} for a wide tile, as high as a column is wide; -1 for a square. */
+        void wide(final int gap)
+        {
+            if (gap != wideGap)
+            {
+                wideGap = gap;
+                requestLayout();
+            }
         }
 
         void corners(final boolean topStart, final boolean topEnd, final boolean bottomStart,
@@ -1445,7 +1606,9 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
                                                            : 0);
                 }
             }
-            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY));
+            // A square, or a wide tile of the mosaic as high as a column is wide (W4).
+            final int high = (wideGap >= 0) ? Math.max(0, (side - wideGap) / 2) : side;
+            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(high, MeasureSpec.EXACTLY));
         }
 
         @Override
@@ -1523,11 +1686,12 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             final Entry entry = adapter.entries.get(position);
             if (entry.type != TYPE_TILE)
             {
+                // The head of a mosaic keeps its gaps inside (MosaicView).
                 outRect.set(0, 0, 0, 0);
                 return;
             }
             final int start = entry.column * gap / COLUMNS;
-            final int end = gap - (entry.column + 1) * gap / COLUMNS;
+            final int end = gap - (entry.column + entry.span) * gap / COLUMNS;
             final boolean rtl = parent.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
             outRect.set(rtl ? end : start, (entry.rowInDay > 0) ? gap : 0, rtl ? start : end, 0);
         }

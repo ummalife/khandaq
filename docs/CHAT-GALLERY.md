@@ -88,7 +88,10 @@ Vectors: `order`, on clocks whole hours, half hours and fourteen hours from UTC,
 picture fills its tile, cut to its middle. A video says its length in a plate at the bottom end corner of its tile,
 with the play glyph; where the length does not fit at a large size of text, the glyph alone, the length then said by
 the screen reader. A picture a new member got as a preview shows as any picture and says so to the screen reader
-(docs/DESIGN-history-new-members.md rule 31).
+(docs/DESIGN-history-new-members.md rule 31). On Android since the redesign v2 (W4) the newest day is the kit's
+mosaic (`.mm-large-grid`, `ChatGalleryMosaic`) when it has three tiles or more: its first tile two columns and two
+rows, the next two beside it, then three to a row, and a last one that would leave one cell of its row empty two
+columns wide and a row high; the other days keep the grid.
 
 **Files.** A row: the glyph of its kind, as the head of its entry; its name as its entry shows it (docs/NAMES.md section
 8: File for a file without a name); under it its kind, its size and its time, under its day. An audio file plays from

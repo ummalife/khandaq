@@ -138,6 +138,28 @@ final class VoiceNoteRecorder
         return paused;
     }
 
+    /**
+     * KHANDAQ (redesign v2, C04; the owner, 16.12.2026): the level of the microphone since the last read, 0..1, for the
+     * live wave (VoiceRecordingLevels): MediaRecorder's peak, no second stream and no new permission. NONE while the
+     * note is paused or stopped, so no bar comes and the wave stands still. Read on the recording thread's tick.
+     */
+    synchronized float level()
+    {
+        if ((recorder == null) || stopped || paused)
+        {
+            return VoiceRecordingLevels.NONE;
+        }
+        try
+        {
+            return VoiceRecordingLevels.ofAmplitude(recorder.getMaxAmplitude());
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "level:EE:" + e.getMessage());
+            return VoiceRecordingLevels.NONE;
+        }
+    }
+
     /** The seconds recorded so far, without the pauses. */
     long elapsedSeconds()
     {

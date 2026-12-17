@@ -1980,7 +1980,10 @@ final class AirEmptyView: UIView {
 
 // MARK: - "Create" sheet
 
-/// The sheet behind "+": a new contact by ID, a new group, a new private group.
+/// The sheet behind "+": a new contact by ID, a new group, a new private group. KHANDAQ (redesign v2, C02; on Android
+/// ecd4b7b6d): the kit's sheet of rows: its title in the heading role, then the actions as the kit's rows of settings
+/// on one card (the glyph in the action colour, the chevron, a hairline between them), 12 under the title. iOS keeps
+/// Join a group as a third row, which Android's sheet has not.
 final class AirCreateSheetController: UIViewController {
     struct Action {
         let title: String
@@ -2030,13 +2033,22 @@ final class AirCreateSheetController: UIViewController {
         stack.spacing = KQSpace.x12
         stack.addArrangedSubview(title)
 
+        var rows: [UIView] = []
         for (index, action) in actions.enumerated() {
-            let button = AirButton(style: .normal, title: action.title, icon: action.icon)
-            button.tag = index
-            button.accessibilityIdentifier = action.identifier
-            button.addTarget(self, action: #selector(actionPressed(_:)), for: .touchUpInside)
-            stack.addArrangedSubview(button)
+            let row = AirSettingRow(title: action.title, icon: action.icon)
+            row.tag = index
+            row.accessibilityIdentifier = action.identifier
+            row.addTarget(self, action: #selector(actionPressed(_:)), for: .touchUpInside)
+            rows.append(row)
         }
+        AirKit.addRowHairlines(rows)
+        let list = AirKit.column(rows, spacing: 0)
+        let card = AirKit.card()
+        card.addSubview(list)
+        list.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        stack.addArrangedSubview(card)
 
         view.addSubview(stack)
         stack.snp.makeConstraints {
@@ -2046,7 +2058,7 @@ final class AirCreateSheetController: UIViewController {
         }
     }
 
-    @objc private func actionPressed(_ sender: AirButton) {
+    @objc private func actionPressed(_ sender: UIControl) {
         guard sender.tag >= 0, sender.tag < actions.count else {
             return
         }

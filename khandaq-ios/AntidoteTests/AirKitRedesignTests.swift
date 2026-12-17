@@ -612,4 +612,40 @@ final class AirKitRedesignTests: XCTestCase {
         let time = try XCTUnwrap(labels(in: cell).first { $0.text == "18:05" })
         XCTAssertEqual(time.textColor, KQColor.ink2)
     }
+
+    /// KHANDAQ (redesign v2, C02): the sheet behind "+" holds the kit's rows on one card: each action a row of settings
+    /// with its glyph and the chevron, a hairline between them, its identifier for the UI tests; a tap closes the sheet
+    /// and then acts.
+    func testTheCreateSheetHoldsTheKitsRows() throws {
+        var acted: [String] = []
+        let actions = ["air.newContact", "air.newGroup", "air.joinGroup"].map { identifier in
+            AirCreateSheetController.Action(title: identifier, icon: "users", identifier: identifier) {
+                acted.append(identifier)
+            }
+        }
+        let sheet = AirCreateSheetController(actions: actions)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.present(sheet, animated: false)
+        sheet.view.layoutIfNeeded()
+        let rows = allViews(in: sheet.view).compactMap { $0 as? AirSettingRow }
+        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
+                       ["air.newContact", "air.newGroup", "air.joinGroup"])
+        XCTAssertTrue(rows.allSatisfy { $0.iconView != nil }, "every row has its glyph")
+        let lines = rows.map { $0.subviews.filter { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier }.count }
+        XCTAssertEqual(lines, [0, 1, 1])
+        let card = try XCTUnwrap(rows.first?.superview?.superview)
+        XCTAssertEqual(card.layer.cornerRadius, KQRadius.cardPhone)
+        XCTAssertFalse(allViews(in: sheet.view).contains { $0 is AirButton }, "no buttons left on the sheet")
+
+        let done = expectation(description: "the row acts once the sheet is closed")
+        rows[1].sendActions(for: .touchUpInside)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { done.fulfill() }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(acted, ["air.newGroup"])
+        XCTAssertNil(host.presentedViewController)
+    }
 }

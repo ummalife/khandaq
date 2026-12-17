@@ -476,8 +476,8 @@ final class AirLineField: UIView, UITextFieldDelegate {
         eye?.accessibilityLabel = String(localized: shown ? "air_field_hide_password" : "air_field_show_password")
     }
 
-    /// The height of the kit's field (.id-field, min-block-size 52; no token yet).
-    static let height: CGFloat = KQSize.targetIos + KQSpace.x8
+    /// The height of the kit's field on a page (.id-field, min-block-size 52).
+    static let height: CGFloat = KQSize.pageField
 
     private func applyColors() {
         let focused = field.isEditing

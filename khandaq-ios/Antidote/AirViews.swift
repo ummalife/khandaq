@@ -824,8 +824,8 @@ final class AirButton: UIControl {
         case dangerFill
     }
 
-    /// The height of the kit's action button (.id-act, min-block-size 50; no token yet).
-    static let height: CGFloat = KQSize.targetIos + KQSpace.x6
+    /// The height of the kit's action button on a page (.id-act, min-block-size 50).
+    static let height: CGFloat = KQSize.pageButton
     /// The opacity of a pressed button (the kit's press).
     static let pressedAlpha: CGFloat = 0.72
 

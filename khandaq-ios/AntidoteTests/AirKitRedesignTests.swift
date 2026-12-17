@@ -50,7 +50,8 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertEqual(button.layer.borderWidth, 0)
         let size = button.systemLayoutSizeFitting(UILayoutFittingCompressedSize)
         XCTAssertGreaterThanOrEqual(size.height, AirButton.height)
-        XCTAssertEqual(AirButton.height, 50)
+        XCTAssertEqual(AirButton.height, KQSize.pageButton)
+        XCTAssertEqual(AirButton.height, 50, "the token keeps the height the button had")
     }
 
     /// The tinted plate is one step off its ground: the page's ground on paper, paper on the page.
@@ -213,6 +214,8 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertFalse(same.label.isAccessibilityElement)
         let other = AirLabelledField(label: "Name", field: AirLineField(placeholder: "Your name", secret: false))
         XCTAssertTrue(other.label.isAccessibilityElement)
+        XCTAssertEqual(AirLineField.height, KQSize.pageField)
+        XCTAssertEqual(AirLineField.height, 52, "the token keeps the height the field had")
     }
 
     func testTheConfirmationCardActsOnlyOnItsVerb() throws {

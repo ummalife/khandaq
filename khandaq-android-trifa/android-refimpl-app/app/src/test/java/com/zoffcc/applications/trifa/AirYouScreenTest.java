@@ -606,6 +606,11 @@ public class AirYouScreenTest
             {
                 cards += found;
             }
+            else if (file.getName().equals("AirChatPanel.java"))
+            {
+                // C08: Block, asked from a contact's dossier (AirBlockCardTest).
+                assertEquals(file.getName(), 1, found);
+            }
             else
             {
                 assertEquals(file.getName(), 0, found);

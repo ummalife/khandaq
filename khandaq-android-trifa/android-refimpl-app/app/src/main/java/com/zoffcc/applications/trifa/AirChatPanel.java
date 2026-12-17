@@ -3205,10 +3205,22 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        // E21: asked from below, the verb on the button in the danger colour.
-        AirQuestion.ask(activity, activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
-                        activity.getString(R.string.air_dossier_block_message),
-                        activity.getString(R.string.air_dossier_block), true, () -> {
+        // E21: asked from below, the verb on the button in the danger colour. Redesign v2 (the kit's block, C08): the
+        // card with their tile over the question, the verb with the ban glyph; the same words and the same answer.
+        final AirTileView hero = new AirTileView(activity);
+        hero.setLargeInitials(activity.getResources().getDimension(R.dimen.kq_text_display));
+        hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));
+        if (s.photo != null && s.photo.loadable)
+        {
+            hero.showPhoto(true);
+            ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView());
+        }
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final int side = activity.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        AirQuestion.confirm(activity, AirScreenKit.centred(hero, side, side),
+                            activity.getString(R.string.air_dossier_block_title_format, NameRules.isolate(s.name)),
+                            activity.getString(R.string.air_dossier_block_message),
+                            activity.getString(R.string.air_dossier_block), R.drawable.kq_ic_ban, true, () -> {
                     // The key goes on the list first, so a request that lands while the contact is being
                     // removed is already dropped; then the contact goes the way Remove takes it.
                     AirBlockList.block(key, System.currentTimeMillis());

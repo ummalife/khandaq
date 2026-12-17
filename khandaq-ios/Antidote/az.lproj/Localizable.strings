@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Bağla";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Kameranı QR koda tutun";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Göndərilən fayl:";
 

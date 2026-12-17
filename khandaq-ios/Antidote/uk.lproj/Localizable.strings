@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Закрити";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Наведіть камеру на QR-код";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Вихідний файл:";
 

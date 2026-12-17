@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Pa dé";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Ẹ dojú kámẹ́rà kọ kóòdù QR kan";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Fáìlì tí ń jáde:";
 

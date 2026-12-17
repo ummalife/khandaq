@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "بند کریں";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "کیمرے کو QR کوڈ کی طرف کریں";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "جانے والی فائل:";
 

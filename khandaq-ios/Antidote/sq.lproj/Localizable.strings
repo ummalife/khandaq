@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Mbyll";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Drejtojeni kamerën nga një kod QR";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Skedar dalës:";
 

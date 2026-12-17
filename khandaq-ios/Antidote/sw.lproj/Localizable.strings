@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Funga";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Elekeza kamera kwenye msimbo wa QR";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Faili inayotumwa:";
 

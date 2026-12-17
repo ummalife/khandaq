@@ -23,6 +23,9 @@ class QRScannerController: UIViewController {
     fileprivate var deniedContainerView: UIView?
     /// The dark plate the camera is shown in.
     let plate = UIView()
+    /// KHANDAQ (redesign v2, C08 scanQR; Android e6855ad36, main 17.12): the page's words under the plate, as Android has
+    /// them (qr_scan_hint); they go with the plate when the camera is not allowed.
+    let hintLabel = AirKit.label(.body, color: KQColor.ink2, lines: 0)
 
     var pauseScanning: Bool = false {
         didSet {
@@ -220,6 +223,7 @@ private extension QRScannerController {
         captureSession = nil
 
         plate.isHidden = true
+        hintLabel.isHidden = true
 
         if deniedContainerView == nil {
             // The kit's empty state: the camera's glyph, why there is no camera, and the way to allow it.
@@ -250,6 +254,7 @@ private extension QRScannerController {
     func hideCameraDeniedUI() {
         deniedContainerView?.isHidden = true
         plate.isHidden = false
+        hintLabel.isHidden = false
     }
 
     func createBarButtonItems() {
@@ -270,6 +275,14 @@ private extension QRScannerController {
             $0.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
             $0.width.equalTo(KQSize.qrMax).priority(.medium)
             $0.height.equalTo(plate.snp.width)
+        }
+        hintLabel.text = String(localized: "qr_scan_hint")
+        hintLabel.textAlignment = .center
+        hintLabel.accessibilityIdentifier = "air.scanner.hint"
+        view.addSubview(hintLabel)
+        hintLabel.snp.makeConstraints {
+            $0.top.equalTo(plate.snp.bottom).offset(KQSpace.x16)
+            $0.leading.trailing.equalTo(plate)
             $0.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         // The frame of the code stands still in the middle of the plate.

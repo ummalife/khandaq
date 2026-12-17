@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Rufe";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Ku nuna kyamara ga QR code";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Fayil mai fita:";
 

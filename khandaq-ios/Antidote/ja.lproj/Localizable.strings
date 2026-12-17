@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "閉じる";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "カメラをQRコードに向けてください";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "送信ファイル：";
 

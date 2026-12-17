@@ -207,6 +207,9 @@
 /* QR code screen button */
 "qr_close_button" = "Xir";
 
+/* Scan QR: the line under the camera, as on Android (qr_scan_hint) */
+"qr_scan_hint" = "Kamarada u jeedi koodh QR";
+
 /* Chats screen message text */
 "chat_outgoing_file" = "Fayl baxaya:";
 

@@ -417,6 +417,10 @@ final class ContactIdTests: XCTestCase {
         let frame = try XCTUnwrap(scanner.plate.subviews.first { $0 is QRScannerAimView })
         XCTAssertEqual(frame.frame, scanner.plate.bounds.insetBy(dx: KQSpace.x32, dy: KQSpace.x32))
         XCTAssertFalse(QRScannerAimView.marks(in: frame.bounds).isEmpty)
+        // The page's words under the plate, as on Android, in every language the app ships.
+        XCTAssertEqual(scanner.hintLabel.text, String(localized: "qr_scan_hint"))
+        XCTAssertGreaterThanOrEqual(scanner.hintLabel.frame.minY, scanner.plate.frame.maxY + KQSpace.x16 - 0.5)
+        assertTranslated(["qr_scan_hint"])
     }
 
     /// KHANDAQ (redesign v2, C08 `contacts`): the people of the Contacts page by name in the language's order, kept by

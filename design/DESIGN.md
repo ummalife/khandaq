@@ -99,7 +99,9 @@ Rules on top of the generated palette below:
   strip (`call-top`, 54) `call-mark`; the name is the type role `call-name` (28 at 600, line 1.16) and
   the state `call-state` (18), on Android and iOS alike. One's own video in its corner has the radius
   `call-self` 14. The header of the On its way tray is `tray-title` on Android and iOS (14 at 600, the
-  kit's `.tray b`), and the icons of the composer are `icon-composer` 22. Where the kit and a rule of this
+  kit's `.tray b`), and the icons of the composer are `icon-composer` 22. The reply plate over the
+  composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and the words in
+  `quote-text` (14), on Android and iOS. Where the kit and a rule of this
   file disagreed, the rule won by the least step: the light `accent` is the kit's teal turned 5 degrees
   of hue (`#00675a`, the separation `accent-meaning` from `live`), `live` keeps the green of its hue at
   the kit's lightness (Emerald and Sand keep their accent apart from it), and the selected fills of the

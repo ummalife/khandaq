@@ -575,9 +575,13 @@ public class GroupMessageListHolder_text_incoming_not_read extends RecyclerView.
                 tileName = entryAuthorName(m, peerName, peerPubkey);
                 final String name = tileName != null ? tileName : context.getString(R.string.air_group_author_unknown);
                 final int role = entryAuthorRole(m, peerPubkey);
-                entry.author = (role == AirGroupModel.ROLE_FOUNDER || role == AirGroupModel.ROLE_MODERATOR)
-                               ? context.getString(R.string.air_group_author_role_format, NameRules.isolate(name),
-                                                   AirGroupPanel.roleName(context, role)) : name;
+                // KHANDAQ (redesign v2, W1): the name alone over the bubble, as the kit's; TalkBack still hears the
+                // founder's or a moderator's role with it.
+                entry.author = name;
+                entry.authorSpoken = (role == AirGroupModel.ROLE_FOUNDER || role == AirGroupModel.ROLE_MODERATOR)
+                                     ? context.getString(R.string.air_group_author_role_format,
+                                                         NameRules.isolate(name), AirGroupPanel.roleName(context, role))
+                                     : null;
                 final boolean keyless = (peerPubkey == null) || peerPubkey.isEmpty();
                 tileTone = AirModel.Tone.index(keyless ? name : peerPubkey);
                 // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): in its tone, or the ink with Colored names off.

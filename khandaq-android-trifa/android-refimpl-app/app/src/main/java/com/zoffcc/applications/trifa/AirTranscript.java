@@ -1146,8 +1146,13 @@ final class AirTranscript
      */
     static final class GroupEntry
     {
-        /** In full: "You", the name with the founder's or a moderator's role, or "Author not confirmed". */
+        /** "You", the name, or "Author not confirmed": what stands over the bubble (since W1 without the role). */
         String author = "";
+        /**
+         * KHANDAQ (redesign v2, W1): what TalkBack says of the author, the name with the founder's or a moderator's role;
+         * null for the author as it stands.
+         */
+        String authorSpoken;
         int authorColor;
         /** "Private message to you" or "Private message to Amina"; null for a message to the group. */
         String privateNote;
@@ -1521,7 +1526,8 @@ final class AirTranscript
         if (views.container != null)
         {
             final StringBuilder spokenText = new StringBuilder(
-                    spoken(context, entry.author, views.time.getText(), views.spokenQuote, spokenWords(views),
+                    spoken(context, (entry.authorSpoken != null) ? entry.authorSpoken : entry.author,
+                           views.time.getText(), views.spokenQuote, spokenWords(views),
                            m.edited, outgoingStatus(m, entry)));
             if (!TextUtils.isEmpty(entry.privateNote))
             {

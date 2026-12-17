@@ -497,6 +497,8 @@ final class AirFileEntry
                                                         m.msg_id_hash)
                         ? context.getString(R.string.air_history_preview_only) : null);
         String full;
+        // KHANDAQ (redesign v2, W1): what stands over the bubble, the name alone (full adds a role for TalkBack).
+        String shown = null;
         // "Author not confirmed" is in the meta of its bubble.
         int color = AirUi.color(context, fill.meta);
         if (outgoing)
@@ -508,6 +510,7 @@ final class AirFileEntry
             final CharSequence named = views.peerName == null ? null : views.peerName.getText();
             final String name = named == null ? "" : named.toString().trim();
             full = name;
+            shown = name;
             if (!name.isEmpty() && !name.equals(context.getString(R.string.group_msg_relayed_unattributed)))
             {
                 final int role = authorRole(m);
@@ -526,8 +529,9 @@ final class AirFileEntry
         }
         // "You" is drawn nowhere: the side and the tint say it. AirBubbles shows the name over the first of a run.
         look(views, m.id, AirTranscript.ours(m), fill);
+        // KHANDAQ (redesign v2, W1): the name alone over the bubble, as the kit's; the role in what TalkBack says.
         frame(views, AirUi.localDigits(context, HelperGeneric.format_group_message_time(m, outgoing)), full,
-              outgoing ? null : full, color, fill);
+              shown, color, fill);
         final MessageReplyHelper.ReplyMeta reply = HelperFileReply.replyOf(m.reply_header);
         HelperReply.markDeletedTarget(reply, m);
         bindQuote(itemRoot, reply, fill, true, HelperReply::scrollToReplyTargetInGroupChat);

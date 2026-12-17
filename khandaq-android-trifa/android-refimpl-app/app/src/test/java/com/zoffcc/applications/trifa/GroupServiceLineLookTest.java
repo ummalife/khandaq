@@ -49,7 +49,8 @@ public class GroupServiceLineLookTest
         assertTrue(group.indexOf("bindTime(") < group.indexOf(bare("serviceLine(views, line);")));
         assertTrue(group.indexOf(bare("serviceLine(views, line);")) < group.indexOf("bindGroupState("));
         assertTrue(bare(body(transcript, "private static void bindGroupState(")).contains(
-                bare("spoken(context, entry.author, views.time.getText(),")));
+                bare("spoken(context, (entry.authorSpoken != null) ? entry.authorSpoken : entry.author,"
+                     + " views.time.getText(),")));
 
         final String line = bare(body(transcript, "private static void serviceLine("));
         assertTrue(line.contains(bare("views.text.setTextAlignment(line ? View.TEXT_ALIGNMENT_CENTER"

@@ -122,9 +122,10 @@ public class MediaAlbumWiringTest
         assertTrue(screen.contains("getString(R.string.album_and_size,holds,AirByteSize.text(app,bytes))"));
 
         final String layout = bare(read(RES + "layout/activity_media_send_preview.xml"));
-        assertInOrder(layout, "android:id=\"@+id/media_preview_album_line\"",
-                      "androidx.appcompat.widget.SwitchCompat", "android:id=\"@+id/media_preview_group\"",
+        // Redesign v2 (C05 preview): Group is a check row before the line of what goes; on at the start, as before.
+        assertInOrder(layout, "androidx.appcompat.widget.AppCompatCheckBox", "android:id=\"@+id/media_preview_group\"",
                       "android:checked=\"true\"", "android:text=\"@string/album_group\"",
+                      "android:id=\"@+id/media_preview_album_line\"",
                       "android:id=\"@+id/media_preview_caption\"", "android:id=\"@+id/media_preview_caption_error\"",
                       "android:text=\"@string/album_caption_too_long\"");
         assertTrue(layout.contains("android:contentDescription=\"@string/album_remove_item\""));

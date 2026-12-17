@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 preview): the ring of the thumbnail on screen in the preview's strip, in the action
+     colour inside the tile's own corners (the tile clips to them). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <stroke android:width="3dp" android:color="?attr/kqAccent" />
+    <corners android:radius="@dimen/kq_radius_card" />
+</shape>

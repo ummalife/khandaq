@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 preview): a round control on the media ground (Add of the preview's strip): the
+     translucent media control, with a white focus ring under a keyboard; the press is the view's ripple. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqMediaControl" />
+            <stroke android:width="@dimen/kq_stroke_focus" android:color="?attr/kqFixedWhite" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="?attr/kqMediaControl" />
+        </shape>
+    </item>
+</selector>

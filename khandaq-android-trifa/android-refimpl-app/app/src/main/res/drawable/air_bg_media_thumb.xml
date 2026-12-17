@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C05 preview): a thumbnail of the preview's strip: rounded, on the media control while
+     its picture loads; the tile clips its picture to this outline. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqMediaControl" />
+    <corners android:radius="@dimen/kq_radius_card" />
+</shape>

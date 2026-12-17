@@ -16,14 +16,19 @@
         android:scaleType="fitCenter"
         android:visibility="gone" />
 
+    <!-- KHANDAQ (redesign v2, C05 preview): a video's page says what it is with the filled play glyph on the media
+         plate, as an album's video cell. -->
     <ImageView
         android:id="@+id/media_preview_video_icon"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
+        android:layout_width="@dimen/kq_space_64"
+        android:layout_height="@dimen/kq_space_64"
         android:layout_gravity="center"
-        android:src="@android:drawable/ic_media_play"
+        android:background="@drawable/air_bg_media_plate"
+        android:importantForAccessibility="no"
+        android:padding="@dimen/kq_space_20"
+        android:src="@drawable/kq_ic_play_filled"
         android:visibility="gone"
-        app:tint="@android:color/white"
+        app:tint="?attr/kqFixedWhite"
         xmlns:app="http://schemas.android.com/apk/res-auto" />
 
 </FrameLayout>

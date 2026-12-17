@@ -70,13 +70,14 @@ final class GroupPhotoStoreTests: XCTestCase {
                    data: OCTGroupPhoto.askPacket(digest: first.digest))
         XCTAssertEqual(tox.privates.map { $0.peer }, [1, 2, 3])
 
-        // A change by the private path, its JPEG by the public one; the line names the moderator.
+        // A change by the private path, its JPEG by the public one, handed on by the observer: a JPEG is taken by its
+        // hash, whoever brings it (rule 23), before the check of an observer; the line names the moderator.
         let second = OCTGroupPhotoState.photo(wide, setAt: now)
         groups.tox(tox, groupCustomPrivatePacketWithGroupNumber: bed.group, peerId: 1,
                    data: OCTGroupPhoto.statePacket(change: true, state: second))
         XCTAssertEqual(bed.chat.groupPhotoHash, second.digest)
         XCTAssertNil(bed.chat.groupPhotoData, "the JPEG of the state before stayed with the new one")
-        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 1,
+        groups.tox(tox, groupCustomPacketWithGroupNumber: bed.group, peerId: 3,
                    data: OCTGroupPhoto.photoPacket(digest: second.digest, jpeg: wide))
         XCTAssertEqual(bed.chat.groupPhotoData, wide)
         try assertLine(try XCTUnwrap(try lines(in: bed).last), "group_system_peer_changed_photo", key: Self.moderatorKey)
@@ -369,7 +370,7 @@ final class GroupPhotoStoreTests: XCTestCase {
 
     private func chats(in realmManager: OCTRealmManager) throws -> [AnyObject] {
         let chatClass: AnyClass = try GroupTestBed.appClass("OCTChat", as: AnyClass.self)
-        let rows = realmManager.objects(with: chatClass, predicate: NSPredicate(value: true))
+        let rows = try XCTUnwrap(realmManager.objects(with: chatClass, predicate: NSPredicate(value: true)))
         return (0..<rows.count).map { rows.object(at: $0) as AnyObject }
     }
 
@@ -380,12 +381,12 @@ final class GroupPhotoStoreTests: XCTestCase {
 
     /// Every chat of the profile with its id and photo, and every file under the bed's folder but the profile's own.
     private func snapshot(_ bed: GroupTestBed) throws -> Snapshot {
-        var chats: [String: String] = [:]
+        var byId: [String: String] = [:]
         for chat in try chats(in: bed.realmManager) {
             let id = chat.value(forKey: "uniqueIdentifier") as? String ?? ""
             let photo = (chat.value(forKey: "groupPhotoData") as? Data).map { OCTNewMemberHistory.upperHex($0) } ?? "-"
             let hash = (chat.value(forKey: "groupPhotoHash") as? Data).map { OCTNewMemberHistory.upperHex($0) } ?? "-"
-            chats[id] = "\(chat.value(forKey: "groupChatIdHex") ?? "-") \(chat.value(forKey: "groupPhotoSetAt") ?? "-") "
+            byId[id] = "\(chat.value(forKey: "groupChatIdHex") ?? "-") \(chat.value(forKey: "groupPhotoSetAt") ?? "-") "
                 + "\(chat.value(forKey: "groupPhotoSize") ?? "-") \(hash) \(photo)"
         }
         var files: [String: Int] = [:]
@@ -395,7 +396,7 @@ final class GroupPhotoStoreTests: XCTestCase {
                 files[name] = (attributes[.type] as? FileAttributeType) == .typeDirectory ? -1 : (attributes[.size] as? Int ?? 0)
             }
         }
-        return Snapshot(chats: chats, files: files)
+        return Snapshot(chats: byId, files: files)
     }
 
     private func showGroupSystemLines(_ bed: GroupTestBed) throws {
@@ -593,6 +594,11 @@ final class PhotoDataSource: NSObject {
     }
 
     @objc func managerGetChats() -> NSObject? {
+        return nil
+    }
+
+    /// No file storage: a group deleted here has no folder of files to take.
+    @objc func managerGetFileStorage() -> NSObject? {
         return nil
     }
 }

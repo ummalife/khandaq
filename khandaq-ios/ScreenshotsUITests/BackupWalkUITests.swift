@@ -102,7 +102,11 @@ final class BackupWalkUITests: XCTestCase {
         shot("chats")
 
         // Export profile: the backup first, the .tox file under it (W1 to W4).
-        element("air.settings").tap()
+        // KHANDAQ (redesign v2, the tabs): Settings is a tab; the gear of the Air screen is hidden while its command
+        // line holds the focus, as it does when a profile first opens.
+        let settingsTab = app.tabBars.buttons["air.tab.settings"]
+        XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "no tab Settings")
+        settingsTab.tap()
         let transfer = element("settings.transfer")
         XCTAssertTrue(transfer.waitForExistence(timeout: 20), "no Profile transfer")
         transfer.tap()

@@ -750,6 +750,21 @@ if "Looper.myLooper() == Looper.getMainLooper()" not in main_branch or "offeredS
         or "selectFromFileDB(" in main_branch:
     failures.append("CircleRows.java: directSize asks FileDB for a circle's size on the main thread again, not its "
                     "words (offeredSize) - re-aim check 18")
+# The list to choose a contact or a group from (sharing, inviting to a group) asked the database on the main thread at
+# every bind of a row (main_get_friend, get_relay_for_friend, get_pushurl_for_friend) and inflated a new row each time;
+# it draws from what the list read, uses its rows again, and reads the contacts' relays once on the list's reader.
+pick_bind = body(java_code("FriendSelectSingleAdapter.java"), r"public View getView\(")
+if re.search(r"main_get_friend\(|get_relay_for_friend\(|get_pushurl_for_friend\(|orma\.", pick_bind) \
+        or "if (holder == null)" not in pick_bind:
+    failures.append("FriendSelectSingleAdapter.java: a row of the list to choose from asks the database on the main "
+                    "thread at its bind again, or is made anew each time - re-aim check 18")
+pick = java_code("FriendSelectSingleActivity.java")
+pick_open = body(pick, r"protected void onCreate\(")
+pick_rows = body(pick, r"static List<FriendSelectSingle> read_rows\(")
+if "orma." in pick_open or not re.search(r"GROUP_MEMBERS_READER\.execute\(\(\) -> \{[^}]*read_rows\(", pick_open) \
+        or ".as_read(f));" not in pick_rows or "FriendSelectSingleAdapter.read_relays(keys)" not in pick_rows:
+    failures.append("FriendSelectSingleActivity.java: the list is read on the main thread again, or its rows no longer "
+                    "take what it read with their relays, on the list's reader (read_rows) - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
@@ -763,4 +778,5 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
       f"with no lock of sqldb, a chat's flags on its load's worker, "
       f"an edit's Save on its own thread, "
-      f"a group's members on its load's worker, a person's file row from facts read off the main thread")
+      f"a group's members on its load's worker, a person's file row from facts read off the main thread, "
+      f"the rows of the list to choose from as it read them")

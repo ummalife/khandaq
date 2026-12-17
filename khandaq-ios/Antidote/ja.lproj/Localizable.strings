@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "ピン留めできるチャットは%d件までです";
 
 "air_pinned_a11y" = "ピン留め済み";
+"air_row_muted" = "ミュート中";
 
 "air_presence_away_days" = "%d日前からオフライン";
 

@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "حداکثر %d گفت‌وگو را می‌توانید سنجاق کنید";
 
 "air_pinned_a11y" = "سنجاق‌شده";
+"air_row_muted" = "بی‌صدا";
 
 "air_presence_away_days" = "آفلاین از %d روز پیش";
 

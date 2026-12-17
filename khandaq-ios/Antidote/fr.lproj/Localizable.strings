@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Vous pouvez épingler %d conversations au maximum";
 
 "air_pinned_a11y" = "Conversation épinglée";
+"air_row_muted" = "en sourdine";
 
 "air_presence_away_days" = "hors ligne depuis %d jours";
 

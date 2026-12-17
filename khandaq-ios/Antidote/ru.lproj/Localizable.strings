@@ -877,6 +877,7 @@
 "air_pin_remove" = "Открепить";
 "air_pin_limit" = "Можно закрепить не больше %d чатов";
 "air_pinned_a11y" = "Закреплён";
+"air_row_muted" = "без звука";
 "air_presence_away_days" = "не в сети %d дня";
 "air_presence_away_hours" = "не в сети %d часа";
 "air_presence_away_just_now" = "не в сети меньше минуты";

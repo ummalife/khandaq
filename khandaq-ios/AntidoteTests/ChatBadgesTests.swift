@@ -261,6 +261,47 @@ final class ChatBadgesTests: XCTestCase {
         XCTAssertLessThan(unread.lowerBound, reactions.lowerBound, "the marks come after the unread part")
     }
 
+    /// KHANDAQ (redesign v2, C02, §3): a muted chat shows the kit's bell off after its preview, in the second ink, on
+    /// either side, and VoiceOver hears "muted" right after the pinned word; the flags stay as they are.
+    func testAMutedChatShowsTheBellOffAfterItsPreviewAndSaysMuted() throws {
+        var muted = ChatBadgesTests.entry(id: "g3", unread: 2)
+        muted.isMuted = true
+        muted.pinOrder = 1
+        let loud = ChatBadgesTests.entry(id: "g4", unread: 2)
+        for rightToLeft in [false, true] {
+            let cell = ChatBadgesTests.row(muted, rightToLeft: rightToLeft, style: .light)
+            let bell = try XCTUnwrap(ChatBadgesTests.view(in: cell) { $0.accessibilityIdentifier == "air.row.muted" })
+            XCTAssertFalse(bell.isHidden, "no bell off on a muted chat")
+            XCTAssertEqual((bell as? UIImageView)?.tintColor, KQColor.ink2)
+            XCTAssertEqual(bell.bounds.width, KQSize.iconSmall, accuracy: 0.5)
+            let preview = try XCTUnwrap(ChatBadgesTests.view(in: cell) { ($0 as? UILabel)?.text == muted.preview })
+            let bellFrame = bell.convert(bell.bounds, to: cell)
+            let previewFrame = preview.convert(preview.bounds, to: cell)
+            if rightToLeft {
+                XCTAssertLessThanOrEqual(bellFrame.maxX, previewFrame.minX + 0.5, "the bell is not after the preview")
+            }
+            else {
+                XCTAssertGreaterThanOrEqual(bellFrame.minX, previewFrame.maxX - 0.5,
+                                            "the bell is not after the preview")
+            }
+            let flags = try XCTUnwrap(ChatBadgesTests.flagStack(in: cell))
+            XCTAssertEqual(flags.arrangedSubviews.filter { !$0.isHidden }.map { String(describing: type(of: $0)) },
+                           ["AirCountBadge"], "the bell is not one of the flags")
+        }
+        let quiet = ChatBadgesTests.row(loud, rightToLeft: false, style: .light)
+        let silent = ChatBadgesTests.view(in: quiet) { $0.accessibilityIdentifier == "air.row.muted" }
+        XCTAssertEqual(silent?.isHidden, true, "a bell off on a chat that is not muted")
+
+        let spoken = AirRowCell.accessibilityText(for: muted, reach: "")
+        let pinned = try XCTUnwrap(spoken.range(of: String(localized: "air_pinned_a11y")))
+        let word = try XCTUnwrap(spoken.range(of: String(localized: "air_row_muted")), spoken)
+        let unread = try XCTUnwrap(spoken.range(of: String(localized: "air_unread_a11y", 2)))
+        XCTAssertLessThan(pinned.lowerBound, word.lowerBound, "muted comes after the pinned word")
+        XCTAssertLessThan(word.lowerBound, unread.lowerBound, "muted comes before the unread part")
+        XCTAssertFalse(AirRowCell.accessibilityText(for: loud, reach: "").contains(String(localized: "air_row_muted")))
+        XCTAssertNotEqual(String(localized: "air_row_muted"), "air_row_muted", "the word is not in the strings")
+    }
+
     /// The pictures of the row: a group with a new reaction, a mention and unread messages, and one with the mention
     /// alone, in the light and in the dark, left to right and in Arabic right to left.
     func testThePicturesOfTheRow() throws {
@@ -569,6 +610,19 @@ final class ChatBadgesTests: XCTestCase {
             }
         }
         return false
+    }
+
+    /// The first view under `view` that `matches`, depth first.
+    static func view(in view: UIView, where matches: (UIView) -> Bool) -> UIView? {
+        for subview in view.subviews {
+            if matches(subview) {
+                return subview
+            }
+            if let found = self.view(in: subview, where: matches) {
+                return found
+            }
+        }
+        return nil
     }
 
     /// The stack of the flags of a row: the one that holds the unread count.

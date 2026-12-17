@@ -463,6 +463,10 @@ struct AirEntry: Equatable {
     var reactionTarget: String?
     var mentionCount = 0
     var mentionTarget: String?
+    /// KHANDAQ (redesign v2, C02, docs/DESIGN-chatlist-badges.md §3): the chat's notifications are muted now
+    /// (muted_until, docs/SOUNDS.md rule 11): the row shows the bell off after its preview. Not a flag: it changes none
+    /// of them. Saved Messages, a contact without a chat and a request are never muted.
+    var isMuted = false
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {

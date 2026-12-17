@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "%d tagacha chatni qadash mumkin";
 
 "air_pinned_a11y" = "Qadalgan";
+"air_row_muted" = "ovozsiz";
 
 "air_presence_away_days" = "%d kundan beri oflayn";
 

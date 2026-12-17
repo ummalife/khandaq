@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Ən çox %d çat bərkidə bilərsiniz";
 
 "air_pinned_a11y" = "Bərkidilib";
+"air_row_muted" = "səssiz";
 
 "air_presence_away_days" = "%d gündür oflayndır";
 

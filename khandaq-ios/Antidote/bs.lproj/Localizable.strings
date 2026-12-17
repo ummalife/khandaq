@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Možete zakačiti najviše %d razgovora";
 
 "air_pinned_a11y" = "Zakačeno";
+"air_row_muted" = "utišano";
 
 "air_presence_away_days" = "van mreže %d dana";
 

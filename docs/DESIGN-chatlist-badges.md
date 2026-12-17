@@ -149,9 +149,10 @@ At the end of the second line of the row, in the flags it already has, from the 
 - **Spoken** (TalkBack, VoiceOver, the desktop's `spokenRow`): after the unread part of the row's text, "new reactions:
   N" and "mentions of you: N", the numbers counted as in §2 (strings in §7).
 - A muted chat shows the same marks (`f8`); this contract adds no look of its own for it. Since the redesign v2 (C02)
-  Android draws the kit's bell off (`bell-off`, `icon-small` in `ink-2`) after the preview, before the marks, while the
-  chat is muted (`muted_until`, docs/SOUNDS.md rule 11), and TalkBack says "muted"; it is not one of the flags and
-  changes none of them. iOS and the desktop draw none yet.
+  Android and iOS draw the kit's bell off (`bell-off`, `icon-small` in `ink-2`) after the preview, before the marks,
+  while the chat is muted (`muted_until`, docs/SOUNDS.md rule 11), and TalkBack and VoiceOver say "muted"
+  (`air_row_muted`) right after the pinned word; it is not one of the flags and changes none of them. iOS reads the
+  mute again when it changes or runs out (`chatNotificationsDidChange`). The desktop draws none yet.
 
 The design system page (`design/system/site/system.js`, `index.html`) gets the reaction disc and this order in the
 commit that brings the first client.
@@ -300,4 +301,4 @@ The proposed way was taken for each, D5 with an addendum (below).
   not the list. Reactions of a group sent while a member is offline come with the D5 addendum (§11).
 - A notification of a reaction that opens the reacted message (today it opens the chat).
 - The count of the app icon, the dock and the tab: they count unread messages as today.
-- A look for muted chats (Android's bell off of the redesign v2, §3, is not a flag of this contract).
+- A look for muted chats (the bell off of Android and iOS in the redesign v2, §3, is not a flag of this contract).

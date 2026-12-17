@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "En fazla %d sohbet sabitleyebilirsiniz";
 
 "air_pinned_a11y" = "Sabitlendi";
+"air_row_muted" = "sessizde";
 
 "air_presence_away_days" = "%d gündür çevrimdışı";
 

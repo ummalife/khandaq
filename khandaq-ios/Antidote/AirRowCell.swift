@@ -24,6 +24,9 @@ final class AirRowCell: UITableViewCell {
     private let atFlag = AirAtFlag()
     /// KHANDAQ (wave 1, 30.11.2026): the pin of a row pinned at the top of the list (ChatPinsStore).
     private let pinIcon = UIImageView(image: AirIcon.image("pin"))
+    /// KHANDAQ (redesign v2, C02, docs/DESIGN-chatlist-badges.md §3): the kit's bell off after the preview of a muted
+    /// chat, in the second ink; VoiceOver hears "muted" in the row's words instead.
+    private let mutedIcon = UIImageView(image: AirIcon.image("bell-off"))
     private let top = UIStackView()
     private let last = UIStackView()
     private let spacer = UIView()
@@ -91,10 +94,23 @@ final class AirRowCell: UITableViewCell {
         flags.setContentHuggingPriority(.required, for: .horizontal)
         flags.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        mutedIcon.tintColor = KQColor.ink2
+        mutedIcon.contentMode = .scaleAspectFit
+        mutedIcon.isHidden = true
+        mutedIcon.isAccessibilityElement = false
+        mutedIcon.accessibilityIdentifier = "air.row.muted"
+        mutedIcon.setContentHuggingPriority(.required, for: .horizontal)
+        mutedIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        mutedIcon.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+
         last.addArrangedSubview(deliveryIcon)
         last.addArrangedSubview(previewLabel)
+        last.addArrangedSubview(mutedIcon)
         last.axis = .horizontal
         last.spacing = KQSpace.x4
+        last.setCustomSpacing(KQSpace.x6, after: previewLabel)
 
         [timeLabel, last, spacer, flags].forEach { bottom.addArrangedSubview($0) }
         bottom.axis = .horizontal
@@ -224,6 +240,7 @@ final class AirRowCell: UITableViewCell {
         reactionDisc.isHidden = !shown.contains(.reaction)
         atFlag.isHidden = !shown.contains(.mention)
         pinIcon.isHidden = !shown.contains(.pin)
+        mutedIcon.isHidden = !entry.isMuted
 
         accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: reach)
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
@@ -309,6 +326,10 @@ final class AirRowCell: UITableViewCell {
         var parts = [NameDisplay.spokenName(entry.title)].filter { !$0.isEmpty }
         if entry.pinOrder != nil {
             parts.append(String(localized: "air_pinned_a11y"))
+        }
+        // KHANDAQ (redesign v2, C02): right after the pinned word, as Android's row says it.
+        if entry.isMuted {
+            parts.append(String(localized: "air_row_muted"))
         }
         if !reach.isEmpty {
             parts.append(reach)

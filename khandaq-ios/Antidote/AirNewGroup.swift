@@ -282,7 +282,8 @@ final class AirChoiceRow: UIControl {
 }
 
 /// "Join a group" (E15) by its key, a sheet the height of the screen like "New group": the key typed,
-/// pasted or scanned from the dossier's QR code, the password if the founder set one, how joining works,
+/// pasted or read from the dossier's QR code, by the camera or from a photo (redesign v2, C02, as Android
+/// 174ff36d5 and New contact), the password if the founder set one, how joining works,
 /// and "Join" on a bar above the keyboard with the reason when it waits. The group is found once one of
 /// its members is online; a contact of yours among them is asked for the invitation (objcTox). A key
 /// of a group already on this device opens that group instead.
@@ -300,6 +301,8 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
     private let keyNote = AirFieldNote(hint: String(localized: "air_join_key_hint"))
     private let openButton = AirQuietButton(title: String(localized: "air_join_open_group"))
     private let scanButton = AirButton(style: .normal, title: String(localized: "air_nc_scan"), icon: "scan")
+    /// KHANDAQ (redesign v2, C02; Android 174ff36d5): the code of a group in a photo, as New contact reads a person's.
+    private let photoButton = AirButton(style: .normal, title: String(localized: "air_nc_scan_photo"), icon: "image")
     private let passwordField = AirLineField(placeholder: String(localized: "air_join_password_placeholder"), secret: true)
     private let bar = UIView()
     private let joinButton = AirButton(style: .ink, title: String(localized: "air_invite_join"))
@@ -347,8 +350,12 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
         openButton.addTarget(self, action: #selector(openTapped), for: .touchUpInside)
         scanButton.accessibilityIdentifier = "air.joinGroup.scan"
         scanButton.addTarget(self, action: #selector(scanTapped), for: .touchUpInside)
+        photoButton.accessibilityIdentifier = "air.joinGroup.photo"
+        photoButton.addTarget(self, action: #selector(photoTapped), for: .touchUpInside)
+        photoButton.isHidden = !UIImagePickerController.isSourceTypeAvailable(.photoLibrary)
+        let scanRow = AirKit.buttonRow([scanButton, photoButton], traits: traitCollection)
         keyNote.accessibilityIdentifier = "air.joinGroup.keyNote"
-        addSection(String(localized: "air_group_key"), views: [keyField, keyNote, AirKit.leading(openButton), AirKit.leading(scanButton)])
+        addSection(String(localized: "air_group_key"), views: [keyField, keyNote, AirKit.leading(openButton), scanRow])
 
         // The password.
         passwordField.field.accessibilityIdentifier = "air.joinGroup.password"
@@ -446,13 +453,35 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
     @objc private func scanTapped() {
         view.endEditing(true)
         onScan? { [weak self] text in
-            guard let self = self else {
-                return
-            }
-            let key = GroupJoinHelper.normalizedGroupChatIdHex(from: text) ?? AirGroupKey.clean(text).text
-            self.keyField.text = AirKeyFormat.lines(key)
-            self.refresh()
+            self?.takeScanned(text)
         }
+    }
+
+    @objc private func photoTapped() {
+        view.endEditing(true)
+        let picker = UIImagePickerController()
+        picker.sourceType = .photoLibrary
+        picker.delegate = self
+        present(picker, animated: true, completion: nil)
+    }
+
+    /// What a code says, read by the camera or from a photo: a group's link reads as its key; the note under the field
+    /// then says what it is.
+    private func takeScanned(_ text: String) {
+        let key = GroupJoinHelper.normalizedGroupChatIdHex(from: text) ?? AirGroupKey.clean(text).text
+        keyField.text = AirKeyFormat.lines(key)
+        refresh()
+    }
+
+    /// KHANDAQ (redesign v2, C02; Android 174ff36d5): the code in a photo picked, read as New contact reads one
+    /// (AirNewContactController.qrText) and taken as a scanned one; a photo with no code says the words of a key
+    /// that is none, as Android says them, in a toast as New contact says its own.
+    func takeQrPhoto(_ image: UIImage) {
+        guard let text = AirNewContactController.qrText(in: image) else {
+            AirToast.show(String(localized: "air_join_key_not_key"), in: view)
+            return
+        }
+        takeScanned(text)
     }
 
     @objc private func openTapped() {
@@ -482,6 +511,25 @@ final class AirJoinGroupController: AirScrollController, UIAdaptivePresentationC
     /// Swiped away: the same as "Cancel", the sheet is already gone.
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         onCancel?()
+    }
+}
+
+extension AirJoinGroupController: UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+    func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [String: Any]) {
+        picker.dismiss(animated: true) { [weak self] in
+            guard let self = self else {
+                return
+            }
+            guard let image = info[UIImagePickerControllerOriginalImage] as? UIImage else {
+                AirToast.show(String(localized: "air_join_key_not_key"), in: self.view)
+                return
+            }
+            self.takeQrPhoto(image)
+        }
+    }
+
+    func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
+        picker.dismiss(animated: true, completion: nil)
     }
 }
 

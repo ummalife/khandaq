@@ -729,6 +729,27 @@ if "is_message_file_complete(" in quote_here or "FileRowFacts.complete(m)" not i
 if "is_message_file_complete(" in body(entry, r"static AirConversationModel\.EntryStatus outgoingDirectStatus\("):
     failures.append("AirFileEntry.java: outgoingDirectStatus reads whether our file is whole on the main thread, a "
                     "fact its mark never uses - re-aim check 18")
+# An album's cell asked FileDB twice, the store and the phone's folder at every bind; a circle of theirs asked FileDB
+# for its size at every bind of it, of a quote of it and of its line in the chat's panel.
+album = java_code("MediaAlbumUi.java")
+cell_built = body(album, r"private static Cell ofDirect\(final Context context, final Message m, final boolean drawn\)")
+if album.count("Cell.drawnDirect(context, (Message) row)") != 2 \
+        or "c.here = c.own || (drawn ? FileRowFacts.complete(m) : hereDirect(m));" not in cell_built \
+        or "(c.own || drawn) ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m)" not in cell_built \
+        or "bindVideoPreviewSavedLater(context, cell.path, cell.id, cell.exportPathLater()," not in album:
+    failures.append("MediaAlbumUi.java: an album's cell asks FileDB, the store or the phone's folder on the main "
+                    "thread at its bind again, not Cell.drawnDirect - re-aim check 18")
+panel = java_code("AirChatPanel.java")
+if "MediaAlbumUi.Cell.drawnDirect(activity, item.picture)" not in panel \
+        or "MediaAlbumUi.Cell.ofDirect(activity, item.picture)" in panel:
+    failures.append("AirChatPanel.java: the picture of the chat's panel is drawn from a cell read on the main thread "
+                    "again, not Cell.drawnDirect - re-aim check 18")
+circle_size = body(java_code("CircleRows.java"), r"static long directSize\(")
+main_branch = circle_size[:circle_size.find("else if")]
+if "Looper.myLooper() == Looper.getMainLooper()" not in main_branch or "offeredSize(m.text)" not in main_branch \
+        or "selectFromFileDB(" in main_branch:
+    failures.append("CircleRows.java: directSize asks FileDB for a circle's size on the main thread again, not its "
+                    "words (offeredSize) - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")

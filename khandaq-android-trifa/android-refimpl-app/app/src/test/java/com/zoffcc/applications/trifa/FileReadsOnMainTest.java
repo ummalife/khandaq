@@ -30,6 +30,7 @@ import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CO
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_PAUSE;
 import static com.zoffcc.applications.trifa.ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_RESUME;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 /**
@@ -106,6 +107,61 @@ public class FileReadsOnMainTest
         here.setAccessible(true);
         assertEquals("whole by its guess, its FileDB row", Boolean.TRUE, here.invoke(null, context, circle));
         assertEquals("FileDB or Filetransfer asked on the main thread", 0, db.onMain.size());
+    }
+
+    @Test
+    public void an_album_cell_of_theirs_is_drawn_with_nothing_asked_and_its_saved_copy_read_off_the_main_thread()
+            throws Exception
+    {
+        final Context context = RuntimeEnvironment.getApplication();
+        final Message photo = theirsStored("p.jpg", 0L);
+        Files.write(new File(photo.filename_fullpath).toPath(), new byte[5]);
+        final String exportBefore = MainActivity.SD_CARD_FILES_EXPORT_DIR;
+        try
+        {
+            MainActivity.SD_CARD_FILES_EXPORT_DIR = folder.getRoot().getAbsolutePath() + "/export";
+            final File saved = new File(MainActivity.SD_CARD_FILES_EXPORT_DIR + "/" + photo.tox_friendpubkey, "p.jpg");
+            assertTrue(saved.getParentFile().mkdirs());
+            Files.write(saved.toPath(), new byte[5]);
+
+            final MediaAlbumUi.Cell cell = MediaAlbumUi.Cell.drawnDirect(context, photo);
+            assertEquals("FileDB or Filetransfer asked on the main thread", 0, db.onMain.size());
+            assertTrue("whole by its guess, its FileDB row", cell.here);
+            assertEquals(null, cell.exportPath);
+
+            // The preview's thread reads where it was saved.
+            final String[] read = {null};
+            final Thread preview = new Thread(() -> read[0] = cell.exportPathLater().get(), "test-preview");
+            preview.start();
+            preview.join(10_000L);
+            assertEquals(saved.getPath(), new File(read[0]).getPath());
+            assertEquals(0, db.onMain.size());
+        }
+        finally
+        {
+            MainActivity.SD_CARD_FILES_EXPORT_DIR = exportBefore;
+        }
+    }
+
+    @Test
+    public void a_circle_of_theirs_is_sized_by_its_words_on_the_main_thread_and_by_its_file_row_elsewhere()
+            throws Exception
+    {
+        final Message circle = theirsStored("circle_0a0b0c0d.mp4");
+        circle.ft_id_anchor_hex = VideoMessages.writeTagHex(4_000L, 480, new byte[20]);
+        assertEquals(300L, CircleRows.directSize(circle));
+        assertTrue("a circle at its first bind", CircleRows.direct(circle) != null);
+        assertEquals("FileDB or Filetransfer asked on the main thread", 0, db.onMain.size());
+
+        circle.text = "circle_0a0b0c0d.mp4";
+        final long[] read = {-1L};
+        final Thread worker = new Thread(() -> read[0] = CircleRows.directSize(circle), "test-worker");
+        worker.start();
+        worker.join(10_000L);
+        assertEquals("off the main thread, its FileDB row", 300L, read[0]);
+        assertEquals(0L, CircleRows.offeredSize("p.jpg\nmany bytes"));
+        assertEquals(0L, CircleRows.offeredSize(null));
+        assertEquals(12L, CircleRows.offeredSize("a.bin\n12 bytes"));
     }
 
     @Test

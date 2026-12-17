@@ -386,7 +386,7 @@ public class MediaAlbumPlatesTest
         assertTrue(ui.contains("setOnClickListener(v -> cell.tap(v.getContext(), album, container));"));
         // The frame of a video alone in a cell: the cell draws its own play glyph.
         assertTrue(ui.contains("takeShape(key, MediaAlbumShapes.known(cell.path));\n"
-                               + "                                                     }, false);"));
+                               + "                                                               }, false);"));
         final String plates = source("MediaAlbumPlates.java");
         assertTrue(plates.contains("return new Sizes(res.getDimensionPixelSize(R.dimen.kq_size_control),\n"
                                    + "                             res.getDimensionPixelSize(R.dimen.kq_size_control_small),\n"

@@ -1150,3 +1150,154 @@ final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
         AirCallCamera.turn(stubborn, layer: self, to: angle)
     }
 }
+
+/**
+ KHANDAQ (redesign v2, C07): the panel of a group's live video over its chat (GroupNgcVideoOverlayView) on the kit's
+ group call, as on Android: call-ground, the sender's tile and yours side by side with the call-tile corners, the
+ quality on your tile, and Microphone and Stop under them. Stop stops your group video only: you stay in the group.
+ */
+class GroupVideoPanelTests: XCTestCase {
+    func testStopStopsYourVideoAndNeverLeavesTheGroup() {
+        let panel = GroupNgcVideoOverlayView()
+        var stopped = 0
+        var microphone = 0
+        var quality = 0
+        panel.onStopVideo = { stopped += 1 }
+        panel.onMicrophone = { microphone += 1 }
+        panel.onQualityToggle = { quality += 1 }
+        panel.setVisible(true)
+        guard let stop = button(in: panel, "air.group.video.stop") else {
+            return XCTFail("no Stop")
+        }
+        // Its word says what it stops: the group's video, not the group.
+        XCTAssertEqual(stop.accessibilityLabel, String(localized: "air_group_video_stop_name"))
+        XCTAssertTrue(words(in: panel).contains(String(localized: "air_group_video_stop")))
+        stop.sendActions(for: .touchUpInside)
+        XCTAssertEqual(stopped, 1)
+        XCTAssertEqual(microphone, 0)
+        XCTAssertEqual(quality, 0)
+        // The panel leaves its own going to the chat, which stops the video first; nothing else is asked of it.
+        XCTAssertFalse(panel.isHidden)
+        XCTAssertEqual((stop as? CallButton)?.type, .decline)
+        XCTAssertEqual(stop.backgroundColor, KQColor.dangerFill)
+    }
+
+    func testTheMicrophoneFollowsTheGroupsLiveAudio() {
+        let panel = GroupNgcVideoOverlayView()
+        var microphone = 0
+        panel.onMicrophone = { microphone += 1 }
+        guard let mic = button(in: panel, "air.group.video.mic") as? CallButton else {
+            return XCTFail("no Microphone")
+        }
+        XCTAssertEqual(mic.accessibilityLabel, String(localized: "air_call_mic"))
+        // Live audio off: the microphone is off, its switch on.
+        XCTAssertTrue(mic.isSelected)
+        XCTAssertEqual(mic.accessibilityValue, String(localized: "air_call_mic_off"))
+        panel.setLiveAudio(true)
+        XCTAssertFalse(mic.isSelected)
+        XCTAssertEqual(mic.accessibilityValue, String(localized: "air_call_mic_on"))
+        XCTAssertEqual(mic.backgroundColor, KQColor.callControl)
+        panel.setLiveAudio(false)
+        XCTAssertTrue(mic.isSelected)
+        XCTAssertEqual(mic.backgroundColor, KQColor.callControlOn)
+        mic.sendActions(for: .touchUpInside)
+        XCTAssertEqual(microphone, 1)
+    }
+
+    func testThePanelStandsOnTheKitsGroupCall() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
+        panel.setVisible(true)
+        // Frames larger than the panel: they fit their tiles and leave the controls in their place.
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 720, height: 1280)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 720, height: 1280))
+        }
+        panel.updateRemoteFrame(frame)
+        panel.updateLocalFrame(frame)
+        panel.layoutIfNeeded()
+        XCTAssertEqual(panel.backgroundColor, KQColor.callGround)
+
+        guard let remote = panel.descendant(withIdentifier: "air.group.video.remote"),
+              let own = panel.descendant(withIdentifier: "air.group.video.own"),
+              let theirs = remote.superview, let yours = own.superview,
+              let stop = button(in: panel, "air.group.video.stop"), let mic = button(in: panel, "air.group.video.mic"),
+              let quality = button(in: panel, "air.group.video.quality") else {
+            return XCTFail("a part of the panel is missing")
+        }
+        for tile in [theirs, yours] {
+            XCTAssertEqual(tile.backgroundColor, KQColor.callTile)
+            XCTAssertEqual(tile.layer.cornerRadius, KQRadius.callTile)
+            XCTAssertTrue(tile.clipsToBounds)
+        }
+        XCTAssertEqual(theirs.frame.minX, 10, accuracy: 0.5)
+        XCTAssertEqual(theirs.frame.minY, 10, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.minX, theirs.frame.maxX + GroupNgcVideoOverlayView.tileGap, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.maxX, 383, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.width, theirs.frame.width, accuracy: 0.5)
+        XCTAssertEqual(yours.frame.height, theirs.frame.height, accuracy: 0.5)
+
+        // The controls 12 under the tiles and 10 over the panel's bottom, 60 pt circles in the middle.
+        let micFrame = mic.convert(mic.bounds, to: panel)
+        let stopFrame = stop.convert(stop.bounds, to: panel)
+        XCTAssertEqual(micFrame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        XCTAssertEqual(stopFrame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+        XCTAssertEqual(micFrame.minY, theirs.frame.maxY + 12, accuracy: 0.5)
+        XCTAssertEqual((micFrame.minX + stopFrame.maxX) / 2, panel.bounds.midX, accuracy: 0.5)
+        guard let row = mic.superview?.superview else {
+            return XCTFail("no row")
+        }
+        XCTAssertEqual(row.frame.maxY, 590, accuracy: 0.5)
+
+        // The quality on your tile, at its top end on its 44 pt target; on while your video goes in high quality.
+        XCTAssertTrue(quality.superview === yours)
+        XCTAssertEqual(quality.frame, CGRect(x: yours.bounds.width - 48, y: 4, width: 44, height: 44))
+        XCTAssertEqual(quality.accessibilityLabel, String(localized: "group_live_video_quality_toggle"))
+        XCTAssertEqual(quality.accessibilityValue, String(localized: "group_live_video_quality_low"))
+        XCTAssertEqual(quality.backgroundColor, KQColor.callControl)
+        panel.setHighQuality(true)
+        XCTAssertEqual(quality.accessibilityValue, String(localized: "group_live_video_quality_high"))
+        XCTAssertEqual(quality.backgroundColor, KQColor.callControlOn)
+        XCTAssertEqual(quality.tintColor, KQColor.callGround)
+
+        // Who sends, at the bottom start of their tile over its shade, while it is known.
+        let shades = panel.descendants(of: GroupVideoNameShade.self)
+        XCTAssertEqual(shades.count, 2)
+        XCTAssertFalse(words(in: panel).contains("Videos: 2"))
+        panel.setStreamInfo("Videos: 2")
+        panel.layoutIfNeeded()
+        XCTAssertTrue(words(in: panel).contains("Videos: 2"))
+        XCTAssertTrue(shades.allSatisfy { !$0.isHidden })
+        XCTAssertTrue(words(in: panel).contains(String(localized: "air_you")))
+        panel.clearFrames()
+        XCTAssertFalse(words(in: panel).contains("Videos: 2"))
+        XCTAssertEqual(GroupVideoNameShade.alphas, [0, 0.87, 0.87])
+    }
+
+    private func button(in view: UIView, _ identifier: String) -> UIControl? {
+        return view.descendant(withIdentifier: identifier) as? UIControl
+    }
+
+    private func words(in view: UIView) -> [String] {
+        return view.descendants(of: UILabel.self).filter { !$0.isHidden }.compactMap { $0.text }
+    }
+}
+
+private extension UIView {
+    func descendant(withIdentifier identifier: String) -> UIView? {
+        for view in subviews {
+            if view.accessibilityIdentifier == identifier {
+                return view
+            }
+            if let found = view.descendant(withIdentifier: identifier) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    func descendants<T: UIView>(of type: T.Type) -> [T] {
+        return subviews.flatMap { view -> [T] in
+            return ((view as? T).map { [$0] } ?? []) + view.descendants(of: type)
+        }
+    }
+}

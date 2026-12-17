@@ -787,6 +787,57 @@ class CallStageScreenshotTest: SnapshotBaseTest {
     }
 }
 
+/**
+ KHANDAQ (redesign v2, C07): the panel of a group's live video over its chat on the kit's group call: their video and
+ yours in the call-tile tiles, who sends at the bottom start of theirs, the quality on yours, Microphone and Stop under
+ them; left to right and mirrored.
+ */
+class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
+    private var window: UIWindow?
+
+    override func tearDown() {
+        window?.isHidden = true
+        window = nil
+        super.tearDown()
+    }
+
+    func testTheGroupVideoPanel() {
+        let panel = GroupNgcVideoOverlayView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 640))
+        window.overrideUserInterfaceStyle = .dark
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        self.window = window
+        host.view.addSubview(panel)
+        panel.frame = host.view.bounds
+        panel.setVisible(true)
+        panel.updateRemoteFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.1, green: 0.42, blue: 0.47, alpha: 1)))
+        panel.updateLocalFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.62, green: 0.33, blue: 0.12, alpha: 1)))
+        panel.setStreamInfo(String(localized: "group_live_video_streams_format", UInt64(2), "Amina Karimova" as NSString))
+        panel.setHighQuality(true)
+        panel.setLiveAudio(true)
+        panel.layoutIfNeeded()
+        verifyView(panel)
+    }
+
+    /// A made-up frame: a ground with a white ring in its middle, so its shape shows.
+    private func picture(_ size: CGSize, color: UIColor) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            color.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            let side = min(size.width, size.height) * 0.6
+            let ring = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2, width: side, height: side)
+            UIColor.white.setStroke()
+            let path = UIBezierPath(ovalIn: ring)
+            path.lineWidth = side / 30
+            path.stroke()
+        }
+    }
+}
+
 /// KHANDAQ (task 23): a pan that reports the drag a test plays through it.
 private final class ScriptedBoxPan: UIPanGestureRecognizer {
     var scriptedState: UIGestureRecognizer.State = .possible

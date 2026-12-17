@@ -5,14 +5,37 @@
 import UIKit
 import SnapKit
 
+/// KHANDAQ (redesign v2, C07): the live video of a group, the kit's group call (its frame `single`: one sender shown
+/// at a time) in the panel over the chat, as on Android (AirGroupVideoPanel): call-ground, 10 in; the sender's tile and
+/// yours side by side, call-tile with the call-tile corners, each its words at its bottom start over a shade of
+/// call-ground; the quality of your video on your tile; under them the call's controls, 60 pt circles with their words:
+/// Microphone (the group's live audio) and Stop (your group video stops, you stay in the group).
 final class GroupNgcVideoOverlayView: UIView {
     var onQualityToggle: (() -> Void)?
+    /// The Microphone control: the group's live audio on or off.
+    var onMicrophone: (() -> Void)?
+    /// Stop: your group video stops; you stay in the group and in its chat.
+    var onStopVideo: (() -> Void)?
 
+    /// The gap between the two tiles.
+    static let tileGap = KQSpace.x6
+    /// The row of controls at most this wide, its two controls a quarter of the kit's four columns each.
+    static let controlsWidth: CGFloat = 192
+
+    private let theirTile = UIView()
+    private let ownTile = UIView()
     private let remoteImageView = UIImageView()
     private let localPreviewView = UIImageView()
-    private let qualityButton = UIButton(type: .system)
-    private var waitingIndicator: UIActivityIndicatorView!
+    private let theirShade = GroupVideoNameShade()
+    private let ownShade = GroupVideoNameShade()
+    private let ownNameLabel = UILabel()
+    private let qualityButton = UIButton(type: .custom)
+    private let waitingIndicator = UIActivityIndicatorView(activityIndicatorStyle: .large)
     private let streamInfoLabel = UILabel()
+    private let microphone = AirCallControl(button: CallButton(theme: nil, type: .mute, buttonSize: .small),
+                                            title: String(localized: "air_call_mic"))
+    private let stop = AirCallControl(button: CallButton(theme: nil, type: .decline, buttonSize: .small),
+                                      title: String(localized: "air_group_video_stop"))
     private var highQuality = false
 
     override init(frame: CGRect) {
@@ -26,74 +49,137 @@ final class GroupNgcVideoOverlayView: UIView {
     }
 
     private func setupViews() {
-        backgroundColor = UIColor.black.withAlphaComponent(0.85)
+        backgroundColor = KQColor.callGround
         isHidden = true
         clipsToBounds = true
 
-        remoteImageView.contentMode = .scaleAspectFit
-        remoteImageView.backgroundColor = .black
-        addSubview(remoteImageView)
-
-        if #available(iOS 13.0, *) {
-            waitingIndicator = UIActivityIndicatorView(activityIndicatorStyle: .large)
-        } else {
-            waitingIndicator = UIActivityIndicatorView(activityIndicatorStyle: .whiteLarge)
+        for tile in [theirTile, ownTile] {
+            tile.backgroundColor = KQColor.callTile
+            tile.layer.cornerRadius = KQRadius.callTile
+            tile.layer.cornerCurve = .continuous
+            tile.clipsToBounds = true
+            addSubview(tile)
         }
-        waitingIndicator.color = .white
+
+        // A frame fits the tile, whatever its size: the size of a picture never pushes the controls off the panel.
+        for imageView in [remoteImageView, localPreviewView] {
+            for axis in [UILayoutConstraintAxis.horizontal, .vertical] {
+                imageView.setContentCompressionResistancePriority(.fittingSizeLevel, for: axis)
+                imageView.setContentHuggingPriority(.fittingSizeLevel, for: axis)
+            }
+        }
+        remoteImageView.contentMode = .scaleAspectFit
+        remoteImageView.accessibilityIdentifier = "air.group.video.remote"
+        theirTile.addSubview(remoteImageView)
+
+        waitingIndicator.color = KQColor.callInk2
         waitingIndicator.hidesWhenStopped = true
-        addSubview(waitingIndicator)
+        theirTile.addSubview(waitingIndicator)
+
+        theirTile.addSubview(theirShade)
+        streamInfoLabel.font = KQFont.tabular(KQFont.font(.label, weight: 500))
+        streamInfoLabel.adjustsFontForContentSizeCategory = true
+        streamInfoLabel.textColor = KQColor.callInk
+        streamInfoLabel.numberOfLines = 2
+        streamInfoLabel.lineBreakMode = .byTruncatingTail
+        streamInfoLabel.textAlignment = .natural
+        theirTile.addSubview(streamInfoLabel)
 
         localPreviewView.contentMode = .scaleAspectFill
         localPreviewView.clipsToBounds = true
-        localPreviewView.layer.cornerRadius = 8
-        localPreviewView.layer.borderWidth = 1
-        localPreviewView.layer.borderColor = UIColor.white.withAlphaComponent(0.6).cgColor
-        localPreviewView.backgroundColor = UIColor(white: 0.1, alpha: 1)
-        addSubview(localPreviewView)
+        localPreviewView.accessibilityIdentifier = "air.group.video.own"
+        ownTile.addSubview(localPreviewView)
 
-        qualityButton.tintColor = .white
-        qualityButton.backgroundColor = UIColor.black.withAlphaComponent(0.45)
-        qualityButton.layer.cornerRadius = 8
-        qualityButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        ownTile.addSubview(ownShade)
+        ownNameLabel.text = String(localized: "air_you")
+        ownNameLabel.font = KQFont.font(.label, weight: 500)
+        ownNameLabel.adjustsFontForContentSizeCategory = true
+        ownNameLabel.textColor = KQColor.callInk
+        ownNameLabel.numberOfLines = 1
+        ownNameLabel.lineBreakMode = .byTruncatingTail
+        ownNameLabel.textAlignment = .natural
+        ownNameLabel.isAccessibilityElement = false
+        ownTile.addSubview(ownNameLabel)
+
+        let qualityGlyph = AirIcon.image("sliders-horizontal", side: KQSize.icon)
+        qualityButton.setImage(qualityGlyph, for: .normal)
+        qualityButton.layer.cornerRadius = KQSize.targetIos / 2
+        qualityButton.accessibilityIdentifier = "air.group.video.quality"
         qualityButton.addTarget(self, action: #selector(qualityButtonTapped), for: .touchUpInside)
-        addSubview(qualityButton)
+        AirLargeContent.show(on: qualityButton, title: String(localized: "group_live_video_quality_toggle"), image: qualityGlyph)
+        ownTile.addSubview(qualityButton)
         updateQualityButtonTitle()
 
-        streamInfoLabel.font = KQFont.tabular(KQFont.unscaled(.caption, weight: 500))
-        streamInfoLabel.textColor = UIColor.white.withAlphaComponent(0.85)
-        streamInfoLabel.numberOfLines = 2
-        streamInfoLabel.textAlignment = .center
-        streamInfoLabel.isHidden = true
-        addSubview(streamInfoLabel)
+        microphone.button.accessibilityIdentifier = "air.group.video.mic"
+        microphone.button.addTarget(self, action: #selector(microphoneTapped), for: .touchUpInside)
+        // Live audio is off until the chat says otherwise: the microphone switch is on while the microphone is off.
+        microphone.button.isSelected = true
+        stop.button.accessibilityIdentifier = "air.group.video.stop"
+        // The word under the circle is short; VoiceOver says what it stops.
+        stop.button.accessibilityLabel = String(localized: "air_group_video_stop_name")
+        stop.button.addTarget(self, action: #selector(stopTapped), for: .touchUpInside)
 
-        remoteImageView.snp.makeConstraints { make in
-            make.edges.equalToSuperview()
+        let controls = UIStackView(arrangedSubviews: [microphone, stop])
+        controls.axis = .horizontal
+        controls.alignment = .top
+        controls.distribution = .fillEqually
+        addSubview(controls)
+
+        theirTile.snp.makeConstraints {
+            $0.top.equalTo(safeAreaLayoutGuide.snp.top).offset(KQSpace.x10)
+            $0.leading.equalTo(safeAreaLayoutGuide.snp.leading).offset(KQSpace.x10)
+        }
+        ownTile.snp.makeConstraints {
+            $0.top.bottom.width.equalTo(theirTile)
+            $0.leading.equalTo(theirTile.snp.trailing).offset(GroupNgcVideoOverlayView.tileGap)
+            $0.trailing.equalTo(safeAreaLayoutGuide.snp.trailing).offset(-KQSpace.x10)
+        }
+        controls.snp.makeConstraints {
+            $0.top.equalTo(theirTile.snp.bottom).offset(KQSpace.x12)
+            $0.bottom.equalTo(safeAreaLayoutGuide.snp.bottom).offset(-KQSpace.x10)
+            $0.centerX.equalTo(safeAreaLayoutGuide.snp.centerX)
+            $0.width.lessThanOrEqualTo(GroupNgcVideoOverlayView.controlsWidth)
+            $0.width.lessThanOrEqualTo(safeAreaLayoutGuide.snp.width).offset(-2 * KQSpace.x10)
+            $0.width.equalTo(GroupNgcVideoOverlayView.controlsWidth).priority(.high)
         }
 
-        waitingIndicator.snp.makeConstraints { make in
-            make.center.equalToSuperview()
+        remoteImageView.snp.makeConstraints {
+            $0.edges.equalToSuperview()
         }
-
-        localPreviewView.snp.makeConstraints { make in
-            make.width.equalTo(96)
-            make.height.equalTo(128)
-            make.trailing.equalToSuperview().inset(12)
-            make.top.equalTo(safeAreaLayoutGuide.snp.top).offset(12)
+        waitingIndicator.snp.makeConstraints {
+            $0.center.equalToSuperview()
         }
-
-        qualityButton.snp.makeConstraints { make in
-            make.leading.equalToSuperview().inset(12)
-            make.top.equalTo(safeAreaLayoutGuide.snp.top).offset(12)
+        localPreviewView.snp.makeConstraints {
+            $0.edges.equalToSuperview()
         }
-
-        streamInfoLabel.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview().inset(12)
-            make.bottom.equalTo(safeAreaLayoutGuide.snp.bottom).inset(12)
+        for (tile, shade, label) in [(theirTile, theirShade, streamInfoLabel), (ownTile, ownShade, ownNameLabel)] {
+            label.snp.makeConstraints {
+                $0.leading.trailing.equalToSuperview().inset(KQSpace.x12)
+                $0.bottom.equalToSuperview().offset(-KQSpace.x10)
+            }
+            shade.snp.makeConstraints {
+                $0.leading.trailing.bottom.equalTo(tile)
+                $0.top.equalTo(label).offset(-KQSpace.x24)
+            }
         }
+        qualityButton.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x4)
+            $0.trailing.equalToSuperview().offset(-KQSpace.x4)
+            $0.size.equalTo(KQSize.targetIos)
+        }
+        setStreamInfo(nil)
     }
 
     @objc private func qualityButtonTapped() {
         onQualityToggle?()
+    }
+
+    @objc private func microphoneTapped() {
+        onMicrophone?()
+    }
+
+    @objc private func stopTapped() {
+        onStopVideo?()
     }
 
     func setVisible(_ visible: Bool) {
@@ -107,6 +193,13 @@ final class GroupNgcVideoOverlayView: UIView {
     func setHighQuality(_ enabled: Bool) {
         highQuality = enabled
         updateQualityButtonTitle()
+    }
+
+    /// The group's live audio as the chat has it: the Microphone switch is on while the microphone is off.
+    func setLiveAudio(_ active: Bool) {
+        if microphone.button.isSelected == active {
+            microphone.button.isSelected = !active
+        }
     }
 
     func updateRemoteFrame(_ image: UIImage?) {
@@ -138,12 +231,46 @@ final class GroupNgcVideoOverlayView: UIView {
             streamInfoLabel.text = nil
             streamInfoLabel.isHidden = true
         }
+        theirShade.isHidden = streamInfoLabel.isHidden
     }
 
+    /// The quality is a switch on your tile: on (call-control-on, a glyph of the ground) while your video is sent
+    /// in high quality; its word and its state to VoiceOver.
     private func updateQualityButtonTitle() {
-        qualityButton.setTitle(
-            String(localized: highQuality ? "group_live_video_quality_high" : "group_live_video_quality_low"),
-            for: .normal)
+        qualityButton.backgroundColor = highQuality ? KQColor.callControlOn : KQColor.callControl
+        qualityButton.tintColor = highQuality ? KQColor.callGround : KQColor.fixedWhite
         qualityButton.accessibilityLabel = String(localized: "group_live_video_quality_toggle")
+        qualityButton.accessibilityValue = String(localized: highQuality ? "group_live_video_quality_high" : "group_live_video_quality_low")
+    }
+}
+
+/// KHANDAQ (redesign v2, C07): the shade under the words at the bottom of a tile of the group's video: call-ground,
+/// clear at its top, at 87 % from its middle down (the kit's #0b151fdf, NAME_SHADE_ALPHA on Android). It takes no
+/// touch.
+final class GroupVideoNameShade: UIView {
+    static let alphas: [CGFloat] = [0, 0.87, 0.87]
+
+    override class var layerClass: AnyClass {
+        return CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        applyColors()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyColors()
+    }
+
+    private func applyColors() {
+        (layer as? CAGradientLayer)?.colors = GroupVideoNameShade.alphas.map { airCGColor(KQColor.callGround.withAlphaComponent($0)) }
     }
 }

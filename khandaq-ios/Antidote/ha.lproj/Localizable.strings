@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Da bidiyo";
 
 "air_call_end" = "Kashe";
+"air_group_video_stop" = "Dakatar";
+"air_group_video_stop_name" = "Dakatar da bidiyon rukuni";
 
 "air_call_mic" = "Makirufo";
 

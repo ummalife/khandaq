@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "ভিডিওসহ";
 
 "air_call_end" = "শেষ করুন";
+"air_group_video_stop" = "থামান";
+"air_group_video_stop_name" = "গ্রুপ ভিডিও থামান";
 
 "air_call_mic" = "মাইক্রোফোন";
 

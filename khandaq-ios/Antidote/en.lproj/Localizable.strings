@@ -1229,6 +1229,8 @@
 "air_call_answer" = "Answer";
 "air_call_answer_video" = "With video";
 "air_call_end" = "End";
+"air_group_video_stop" = "Stop";
+"air_group_video_stop_name" = "Stop group video";
 "air_call_mic" = "Microphone";
 "air_call_mic_on" = "on";
 "air_call_mic_off" = "off";

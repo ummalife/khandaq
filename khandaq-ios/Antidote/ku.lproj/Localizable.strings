@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Bi vîdyoyê";
 
 "air_call_end" = "Biqedînin";
+"air_group_video_stop" = "Bisekinînin";
+"air_group_video_stop_name" = "Vîdyoya komê bisekinînin";
 
 "air_call_mic" = "Mîkrofon";
 

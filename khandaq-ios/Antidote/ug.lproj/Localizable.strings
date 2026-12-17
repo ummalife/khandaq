@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "سىن بىلەن";
 
 "air_call_end" = "تۈگىتىش";
+"air_group_video_stop" = "توختىتىش";
+"air_group_video_stop_name" = "گۇرۇپپا سىنىنى توختىتىش";
 
 "air_call_mic" = "مىكروفون";
 

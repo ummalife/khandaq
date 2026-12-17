@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "ビデオで応答";
 
 "air_call_end" = "終了";
+"air_group_video_stop" = "停止";
+"air_group_video_stop_name" = "グループビデオを停止";
 
 "air_call_mic" = "マイク";
 

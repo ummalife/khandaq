@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "З відео";
 
 "air_call_end" = "Завершити";
+"air_group_video_stop" = "Зупинити";
+"air_group_video_stop_name" = "Зупинити групове відео";
 
 "air_call_mic" = "Мікрофон";
 

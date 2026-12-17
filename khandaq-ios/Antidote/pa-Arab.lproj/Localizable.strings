@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "ویڈیو نال";
 
 "air_call_end" = "مکاؤ";
+"air_group_video_stop" = "روکو";
+"air_group_video_stop_name" = "گروپ ویڈیو روکو";
 
 "air_call_mic" = "مائیکروفون";
 

@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Dengan video";
 
 "air_call_end" = "Tamatkan";
+"air_group_video_stop" = "Hentikan";
+"air_group_video_stop_name" = "Hentikan video kumpulan";
 
 "air_call_mic" = "Mikrofon";
 

@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Бо видео";
 
 "air_call_end" = "Анҷом додан";
+"air_group_video_stop" = "Қатъ кардан";
+"air_group_video_stop_name" = "Қатъ кардани видеои гурӯҳ";
 
 "air_call_mic" = "Микрофон";
 

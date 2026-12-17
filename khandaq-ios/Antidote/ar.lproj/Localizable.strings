@@ -1213,6 +1213,8 @@
 "air_call_answer" = "رد";
 "air_call_answer_video" = "بالفيديو";
 "air_call_end" = "إنهاء";
+"air_group_video_stop" = "إيقاف";
+"air_group_video_stop_name" = "إيقاف فيديو المجموعة";
 "air_call_mic" = "الميكروفون";
 "air_call_mic_on" = "مفعّل";
 "air_call_mic_off" = "متوقف";

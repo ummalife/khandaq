@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Kwa video";
 
 "air_call_end" = "Kata simu";
+"air_group_video_stop" = "Simamisha";
+"air_group_video_stop_name" = "Simamisha video ya kikundi";
 
 "air_call_mic" = "Maikrofoni";
 

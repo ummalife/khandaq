@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "ویڈیو کے ساتھ";
 
 "air_call_end" = "ختم کریں";
+"air_group_video_stop" = "روکیں";
+"air_group_video_stop_name" = "گروپ ویڈیو روکیں";
 
 "air_call_mic" = "مائیکروفون";
 

@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Wideo bilen";
 
 "air_call_end" = "Tamamla";
+"air_group_video_stop" = "Duruz";
+"air_group_video_stop_name" = "Topar wideosyny duruz";
 
 "air_call_mic" = "Mikrofon";
 

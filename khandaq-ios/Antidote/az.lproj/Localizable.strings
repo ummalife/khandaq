@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Video ilə";
 
 "air_call_end" = "Bitir";
+"air_group_video_stop" = "Dayandır";
+"air_group_video_stop_name" = "Qrup videosunu dayandır";
 
 "air_call_mic" = "Mikrofon";
 

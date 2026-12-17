@@ -1229,6 +1229,8 @@
 "air_call_answer" = "Ответить";
 "air_call_answer_video" = "С видео";
 "air_call_end" = "Завершить";
+"air_group_video_stop" = "Остановить";
+"air_group_video_stop_name" = "Остановить групповое видео";
 "air_call_mic" = "Микрофон";
 "air_call_mic_on" = "включён";
 "air_call_mic_off" = "выключен";

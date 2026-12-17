@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "با ویدیو";
 
 "air_call_end" = "پایان";
+"air_group_video_stop" = "توقف";
+"air_group_video_stop_name" = "توقف ویدیوی گروهی";
 
 "air_call_mic" = "میکروفون";
 

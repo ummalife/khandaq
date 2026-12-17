@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Me video";
 
 "air_call_end" = "Përfundo";
+"air_group_video_stop" = "Ndalo";
+"air_group_video_stop_name" = "Ndalo videon në grup";
 
 "air_call_mic" = "Mikrofoni";
 

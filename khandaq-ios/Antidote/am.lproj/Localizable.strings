@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "ከቪዲዮ ጋር";
 
 "air_call_end" = "ጨርስ";
+"air_group_video_stop" = "አቁም";
+"air_group_video_stop_name" = "የቡድን ቪዲዮ አቁም";
 
 "air_call_mic" = "ማይክሮፎን";
 

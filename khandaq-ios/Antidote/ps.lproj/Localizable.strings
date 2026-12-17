@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "له ویډیو سره";
 
 "air_call_end" = "پای";
+"air_group_video_stop" = "درول";
+"air_group_video_stop_name" = "ګروپي ویډیو درول";
 
 "air_call_mic" = "مایکروفون";
 

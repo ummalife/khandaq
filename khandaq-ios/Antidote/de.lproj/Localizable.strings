@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Mit Video";
 
 "air_call_end" = "Beenden";
+"air_group_video_stop" = "Stoppen";
+"air_group_video_stop_name" = "Gruppenvideo stoppen";
 
 "air_call_mic" = "Mikrofon";
 

@@ -2180,6 +2180,8 @@
 "air_call_answer_video" = "Video bilan";
 
 "air_call_end" = "Tugatish";
+"air_group_video_stop" = "Toʻxtatish";
+"air_group_video_stop_name" = "Guruh videosini toʻxtatish";
 
 "air_call_mic" = "Mikrofon";
 

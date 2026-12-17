@@ -35,18 +35,18 @@ import org.khandaq.messenger.R;
  * whole row toggles. Rows sit flush on a plate (AirScreenKit.plateOf), 48dp high at least (KHANDAQ, redesign v2:
  * the kit's .id-row, the token settings-row, 10 above and below and 14 at the sides). When the
  * value beside the title would leave the title too narrow for its widest word (a large font), the value
- * goes under the title instead, where it has the whole width.
+ * goes under the title instead, on a line of its own at the end, as the kit's at 200 % (Appearance: Air).
  */
 @SuppressLint("ViewConstructor")
 final class AirSettingRow extends LinearLayout
 {
+    private final LinearLayout texts;
     private final TextView title;
     private final TextView detail;
     private final TextView value;
     private final TextView valueBelow;
     private final ImageView chevron;
     private final int valueSpace;
-    private final int chevronSpace;
     @Nullable
     private SwitchCompat toggle;
     @Nullable
@@ -73,12 +73,14 @@ final class AirSettingRow extends LinearLayout
         setClickable(true);
         setFocusable(true);
 
-        final LinearLayout texts = new LinearLayout(context);
+        texts = new LinearLayout(context);
         texts.setOrientation(VERTICAL);
         title = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink);
         title.setText(titleText);
         texts.addView(title, AirScreenKit.matchWidth());
         valueBelow = AirScreenKit.text(context, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
+        // KHANDAQ (redesign v2, DIFFS.md W3): at the end of its own line, by the chevron, as the kit's.
+        valueBelow.setTextAlignment(TEXT_ALIGNMENT_VIEW_END);
         valueBelow.setVisibility(GONE);
         final LayoutParams belowParams = AirScreenKit.matchWidth();
         belowParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_2);
@@ -110,7 +112,6 @@ final class AirSettingRow extends LinearLayout
         final LayoutParams chevronParams = new LayoutParams(icon, icon);
         chevronParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
         addView(chevron, chevronParams);
-        chevronSpace = icon + res.getDimensionPixelSize(R.dimen.kq_space_8);
         pointChevron();
 
         AirUi.markAsButton(this);
@@ -148,13 +149,49 @@ final class AirSettingRow extends LinearLayout
         boolean below = false;
         if (shown && MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED)
         {
+            // KHANDAQ (redesign v2, DIFFS.md W3): the room of the words is what the glyph, a count and the chevron
+            // leave; the glyph was not counted, and at 200 % the Russian "Appearance" broke inside the word.
             final int room = MeasureSpec.getSize(widthMeasureSpec) - getPaddingStart() - getPaddingEnd() - valueSpace
-                             - (chevron.getVisibility() == GONE ? 0 : chevronSpace);
-            below = widestUnbreakable(title) + value.getPaint().measureText(value.getText().toString()) > room;
+                             - besideWords();
+            below = valueGoesBelow(widestUnbreakable(title), value.getPaint().measureText(value.getText().toString()),
+                                   room);
         }
         value.setVisibility(shown && !below ? VISIBLE : GONE);
         valueBelow.setVisibility(shown && below ? VISIBLE : GONE);
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    /** Whether the value goes under the title: beside it, the title's widest word would not fit in {@code room}. */
+    static boolean valueGoesBelow(final float widestWord, final float valueWidth, final int room)
+    {
+        return widestWord + valueWidth > room;
+    }
+
+    /**
+     * The width the row's other parts take beside its words and its value, their margins with them: the glyph, a
+     * count, the chevron, a check, a ring of work, whatever is shown.
+     */
+    private int besideWords()
+    {
+        int taken = 0;
+        for (int i = 0; i < getChildCount(); i++)
+        {
+            final View child = getChildAt(i);
+            if (child == texts || child == value || child.getVisibility() == GONE)
+            {
+                continue;
+            }
+            final LayoutParams params = (LayoutParams) child.getLayoutParams();
+            int width = params.width;
+            if (width < 0)
+            {
+                child.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                              MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                width = child.getMeasuredWidth();
+            }
+            taken += width + params.getMarginStart() + params.getMarginEnd();
+        }
+        return taken;
     }
 
     /** The widest piece of the text a line may not break inside: a word, or one CJK character. */

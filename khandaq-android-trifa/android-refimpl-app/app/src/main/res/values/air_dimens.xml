@@ -63,6 +63,8 @@
          glyph, as the kit's pages draw them; a card's padding, and the height of a page's buttons. -->
     <dimen name="air_hero_tile">54dp</dimen>
     <dimen name="air_hero_glyph">24dp</dimen>
+    <!-- The glyph of the kit's hero disc (kq_size_hero_disc) over a question card: Reset link?, Log out?. -->
+    <dimen name="air_hero_disc_glyph">32dp</dimen>
     <dimen name="air_card_padding">15dp</dimen>
     <dimen name="air_page_button">50dp</dimen>
     <!-- The height of a page's field (AirStepKit.LineField.pageLook). -->

@@ -86,6 +86,12 @@ public class CancelFirstTest
         // Every question that cannot be taken back is such a sheet.
         assertTrue(bare(method("AirQuestion.java", "static BottomSheetDialog ask("))
                            .contains("sheet.verbThen(verb,danger,onVerb);sheet.cancel(null);returnsheet.show()"));
+        // The kit's question card (redesign v2): its filled verb in the danger colour and its Cancel as a link too.
+        assertTrue(bare(method("AirSheet.java", "TextView fillVerbThen(")).contains("if(harm){danger=true;}"));
+        assertTrue(bare(method("AirSheet.java", "TextView cancelLink()")).contains("cancelButton=cancel;"));
+        assertTrue(bare(method("AirQuestion.java", "static BottomSheetDialog confirm("))
+                           .contains("sheet.fillVerbThen(verb,glyph,danger,onVerb);sheet.cancelLink();"
+                                     + "returnsheet.show()"));
     }
 
     @Test

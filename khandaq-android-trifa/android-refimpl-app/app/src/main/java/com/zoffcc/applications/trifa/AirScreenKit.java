@@ -16,6 +16,7 @@ import android.widget.RadioButton;
 import android.widget.TextView;
 
 import androidx.annotation.ColorRes;
+import androidx.annotation.DimenRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
@@ -297,16 +298,37 @@ final class AirScreenKit
     static FrameLayout heroTile(final Context context, @DrawableRes final int glyph, @ColorRes final int groundRes,
                                 @ColorRes final int glyphRes)
     {
+        return glyphGround(context, glyph, groundRes, glyphRes, R.dimen.kq_radius_field_android,
+                           R.dimen.air_hero_glyph);
+    }
+
+    /**
+     * The kit's hero disc over a question card (Reset link?): its glyph in the action colour on sunken, at
+     * kq_size_hero_disc with the corners kq_radius_hero_disc, centred in a line of its own. A picture only, which
+     * TalkBack leaves out: the question says it.
+     */
+    static View heroDisc(final Context context, @DrawableRes final int glyph)
+    {
+        final int side = context.getResources().getDimensionPixelSize(R.dimen.kq_size_hero_disc);
+        return centred(glyphGround(context, glyph, R.color.kq_sunken, R.color.kq_accent, R.dimen.kq_radius_hero_disc,
+                                   R.dimen.air_hero_disc_glyph), side, side);
+    }
+
+    /** A glyph centred on a rounded ground: the hero tile and the hero disc. TalkBack leaves it out. */
+    private static FrameLayout glyphGround(final Context context, @DrawableRes final int glyph,
+                                           @ColorRes final int groundRes, @ColorRes final int glyphRes,
+                                           @DimenRes final int radiusRes, @DimenRes final int glyphSizeRes)
+    {
         final Resources res = context.getResources();
         final FrameLayout tile = new FrameLayout(context);
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(context, groundRes));
-        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_field_android));
+        ground.setCornerRadius(res.getDimension(radiusRes));
         tile.setBackground(ground);
         final ImageView image = new ImageView(context);
         image.setImageResource(glyph);
         ImageViewCompat.setImageTintList(image, ColorStateList.valueOf(AirUi.color(context, glyphRes)));
-        final int size = res.getDimensionPixelSize(R.dimen.air_hero_glyph);
+        final int size = res.getDimensionPixelSize(glyphSizeRes);
         tile.addView(image, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
         tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return tile;

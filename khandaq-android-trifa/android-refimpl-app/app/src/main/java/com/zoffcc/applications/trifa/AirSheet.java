@@ -18,6 +18,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.DimenRes;
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -44,6 +45,8 @@ final class AirSheet
     private boolean fields;
     /** A verb in the danger colour, which cannot be taken back: the focus starts on Cancel (X-8). */
     private boolean danger;
+    /** The kit's question card ({@link #card}): its words stand centred under the hero and the question. */
+    private final boolean centred;
     @Nullable
     private TextView cancelButton;
 
@@ -56,11 +59,31 @@ final class AirSheet
         {
             return null;
         }
-        return new AirSheet(activity, title, words);
+        return new AirSheet(activity, null, title, words);
     }
 
-    private AirSheet(final Activity activity, final CharSequence title, @Nullable final CharSequence words)
+    /**
+     * KHANDAQ (redesign v2): the kit's question card from below, not shown yet: {@code hero} (a line with the action's
+     * disc or the person's photo, AirScreenKit.heroDisc) centred over the question in display and its consequence,
+     * centred; its verb comes filled ({@link #fillVerbThen}) and Cancel as a link ({@link #cancelLink}). Null when
+     * the activity is gone.
+     */
+    @Nullable
+    static AirSheet card(final Context context, final View hero, final CharSequence title,
+                         @Nullable final CharSequence words)
     {
+        final Activity activity = activityOf(context);
+        if (activity == null || activity.isFinishing() || activity.isDestroyed())
+        {
+            return null;
+        }
+        return new AirSheet(activity, hero, title, words);
+    }
+
+    private AirSheet(final Activity activity, @Nullable final View hero, final CharSequence title,
+                     @Nullable final CharSequence words)
+    {
+        centred = hero != null;
         dialog = new BottomSheetDialog(activity, R.style.ThemeOverlay_KQ_Air_Sheet)
         {
             @Override
@@ -95,9 +118,21 @@ final class AirSheet
         gripParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
         content.addView(grip, gripParams);
 
-        final TextView titleView = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        titleView.setText(title);
-        ViewCompat.setAccessibilityHeading(titleView, true);
+        final TextView titleView;
+        if (hero == null)
+        {
+            titleView = AirScreenKit.text(context, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+            titleView.setText(title);
+            ViewCompat.setAccessibilityHeading(titleView, true);
+        }
+        else
+        {
+            final LinearLayout.LayoutParams heroParams = AirScreenKit.matchWidth();
+            heroParams.bottomMargin = res.getDimensionPixelSize(R.dimen.kq_space_16);
+            content.addView(hero, heroParams);
+            // Display, centred, a heading: AirScreenKit.pageTitle in the sheet's own context.
+            titleView = AirScreenKit.pageTitle(context, title);
+        }
         content.addView(titleView, AirScreenKit.matchWidth());
 
         if (words != null && words.length() > 0)
@@ -146,6 +181,11 @@ final class AirSheet
     {
         final TextView view = AirScreenKit.text(context, R.style.TextAppearance_KQ_Body, R.color.kq_ink_2);
         view.setText(text);
+        if (centred)
+        {
+            view.setGravity(Gravity.CENTER_HORIZONTAL);
+            view.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        }
         return add(view, R.dimen.kq_space_8);
     }
 
@@ -181,6 +221,33 @@ final class AirSheet
     TextView verbThen(final CharSequence label, final boolean danger, final Runnable action)
     {
         return verb(label, danger, v -> dismissThen(action));
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the verb of the kit's question card, filled with its glyph before its words: the danger
+     * fill for what cannot be taken back (the focus then starts on Cancel, X-8), else the action colour. It closes
+     * the sheet first, then acts.
+     */
+    TextView fillVerbThen(final CharSequence label, @DrawableRes final int glyph, final boolean harm,
+                          final Runnable action)
+    {
+        final TextView button = harm ? AirScreenKit.dangerButton(context, label, glyph)
+                                     : AirScreenKit.accentButton(context, label, glyph);
+        if (harm)
+        {
+            danger = true;
+        }
+        button.setOnClickListener(v -> dismissThen(action));
+        return add(button, R.dimen.kq_space_24);
+    }
+
+    /** Cancel of the kit's question card: the quiet link under the verb, apart from it. */
+    TextView cancelLink()
+    {
+        final TextView cancel = AirScreenKit.linkButton(context, context.getString(R.string.cancel), 0);
+        cancel.setOnClickListener(v -> dismiss());
+        cancelButton = cancel;
+        return add(cancel, R.dimen.kq_space_12);
     }
 
     /** A second way on, under the verb, in the plain button. */

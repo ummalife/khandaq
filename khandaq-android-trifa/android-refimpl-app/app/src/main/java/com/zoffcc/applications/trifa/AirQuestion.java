@@ -1,7 +1,9 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.Context;
+import android.view.View;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -36,6 +38,26 @@ final class AirQuestion
         // The sheet goes first, then the action runs, so whatever it opens comes in over the screen.
         sheet.verbThen(verb, danger, onVerb);
         sheet.cancel(null);
+        return sheet.show() ? sheet.dialog : null;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the question as the kit's card from below ({@link AirSheet#card}): {@code hero} over the
+     * question and its consequence, centred, the verb filled with its {@code glyph} (the danger fill when
+     * {@code danger}) and Cancel as a link under it. As {@link #ask}, nothing happens until the verb is tapped.
+     */
+    @Nullable
+    static BottomSheetDialog confirm(final Context context, final View hero, final CharSequence question,
+                                     @Nullable final CharSequence consequence, final CharSequence verb,
+                                     @DrawableRes final int glyph, final boolean danger, final Runnable onVerb)
+    {
+        final AirSheet sheet = AirSheet.card(context, hero, question, consequence);
+        if (sheet == null)
+        {
+            return null;
+        }
+        sheet.fillVerbThen(verb, glyph, danger, onVerb);
+        sheet.cancelLink();
         return sheet.show() ? sheet.dialog : null;
     }
 }

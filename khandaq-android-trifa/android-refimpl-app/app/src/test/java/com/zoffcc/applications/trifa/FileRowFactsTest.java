@@ -3,6 +3,9 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.os.Looper;
 
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
+
 import com.zoffcc.applications.sorm.FileDB;
 import com.zoffcc.applications.sorm.Filetransfer;
 import com.zoffcc.applications.sorm.InMemoryOrma;
@@ -24,6 +27,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -42,8 +46,10 @@ import static org.robolectric.Shadows.shadowOf;
  * KHANDAQ (ANR, 16.12.2026): the row of a person's file asked the database (FileDB, Filetransfer) and the store on the
  * main thread at every bind, every progress payload and every second of a file under way. FileRowFacts reads them off
  * it: the load of the log for its newest files, READER for a row whose facts are old or missing; a row with none is
- * drawn from its message and drawn again when its read comes; a tap on an action of such a drawing acts only when the
- * facts say the same.
+ * drawn from its message and drawn again when its read comes, whole when the read changes what it offers; a tap on an
+ * action of such a drawing acts only when the facts say the same. 17.12.2026 (the emulator walk): a row of a file that
+ * came while the chat was open was bound from a guess, its read drew only its progress, and its Accept, made from the
+ * guess, did nothing at every tap until the chat was opened again.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -86,8 +92,11 @@ public class FileRowFactsTest
 
     private OrmaDatabase before;
     private LongConsumer redrawBefore;
+    private LongConsumer redrawWholeBefore;
+    private MessageListFragment chatBefore;
     private AskedOrma db;
     private final List<Long> redrawn = new CopyOnWriteArrayList<>();
+    private final List<Long> redrawnWhole = new CopyOnWriteArrayList<>();
     private static long nextId = 9_100L;
 
     @Before
@@ -95,15 +104,20 @@ public class FileRowFactsTest
     {
         before = TrifaToxService.orma;
         redrawBefore = FileRowFacts.redraw;
+        redrawWholeBefore = FileRowFacts.redrawWhole;
+        chatBefore = MainActivity.message_list_fragment;
         db = new AskedOrma();
         TrifaToxService.orma = db;
         FileRowFacts.redraw = redrawn::add;
+        FileRowFacts.redrawWhole = redrawnWhole::add;
     }
 
     @After
     public void close()
     {
         FileRowFacts.redraw = redrawBefore;
+        FileRowFacts.redrawWhole = redrawWholeBefore;
+        MainActivity.message_list_fragment = chatBefore;
         TrifaToxService.orma = before;
     }
 
@@ -126,6 +140,34 @@ public class FileRowFactsTest
         assertNotNull(ChatTransferProgressHelper.snapshotFromMessage(context, moving, false));
         ChatTransferProgressHelper.directCallbacks(context, null, moving, false);
         assertEquals("FileDB or Filetransfer asked on the main thread", 0, db.askedOnMain());
+
+        // The caption rule asks whether a file of theirs is whole, at every bind of it and of the text after it.
+        final Message here = theirsHere();
+        assertTrue(FileRowFacts.complete(here));
+        ChatCaptionHelper.file_shows_inline_media(context, here);
+        assertEquals("FileDB asked on the main thread by the caption rule", 0, db.askedOnMain());
+        settle();
+        // Off the main thread it reads: a file whose FileDB row is there but whose bytes are not is not whole, though
+        // its guess (by the FileDB row) says it is.
+        final Message notWhole = theirsHere();
+        final boolean[] fromWorker = {true};
+        final Throwable[] failed = {null};
+        final Thread worker = new Thread(() -> {
+            try
+            {
+                fromWorker[0] = FileRowFacts.complete(notWhole);
+            }
+            catch (Throwable e)
+            {
+                failed[0] = e;
+            }
+        }, "test-worker");
+        worker.start();
+        worker.join(10_000L);
+        assertNull(failed[0]);
+        assertFalse("off the main thread it reads", fromWorker[0]);
+        assertTrue(FileRowFacts.guess(notWhole).complete);
+        assertEquals(0, db.askedOnMain());
     }
 
     @Test
@@ -138,17 +180,32 @@ public class FileRowFactsTest
         assertNull(guessed.transfer);
         settle();
         assertEquals("FileDB or Filetransfer asked on the main thread", 0, db.askedOnMain());
-        assertEquals(Collections.singletonList(moving.id), redrawn);
+        assertEquals("the read found a transfer the guess had not: drawn whole", Collections.singletonList(moving.id),
+                     redrawnWhole);
+        assertTrue(redrawn.isEmpty());
         final FileRowFacts.Facts read = FileRowFacts.of(moving);
         assertFalse(read.guessed);
         assertEquals(500L, read.transfer.current_position);
 
-        // A message changed since (its file stored) has no facts: a guess again, whole by its FileDB row.
+        // A message changed since (its file stored) has no facts: a guess again, whole by its FileDB row. Its read is
+        // weighed against that guess, which the row drew, not against the facts of the message before: drawn whole.
         moving.filedb_id = 77L;
         final FileRowFacts.Facts changed = FileRowFacts.of(moving);
         assertTrue(changed.guessed);
         assertTrue(changed.complete);
         settle();
+        assertEquals(Arrays.asList(moving.id, moving.id), redrawnWhole);
+
+        // A read that offers what its guess offered draws the progress only.
+        final Message none = new Message();
+        none.id = ++nextId;
+        none.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        none.filedb_id = -1L;
+        none.filetransfer_id = -1L;
+        FileRowFacts.of(none);
+        settle();
+        assertEquals(Collections.singletonList(none.id), redrawn);
+        assertEquals(Arrays.asList(moving.id, moving.id), redrawnWhole);
     }
 
     @Test
@@ -172,14 +229,22 @@ public class FileRowFactsTest
         FileRowFacts.of(moving);
         settle();
         assertTrue("an old file under way is read again", db.askedOn.size() > reads);
-        assertTrue("the same facts draw nothing again", redrawn.isEmpty());
+        assertTrue("the same facts draw nothing again", redrawn.isEmpty() && redrawnWhole.isEmpty());
 
         db.updateFiletransfer().idEq(moving.filetransfer_id).current_position(900L).execute();
         Thread.sleep(FileRowFacts.FRESH_MS + 50L);
         FileRowFacts.of(moving);
         settle();
-        assertEquals(Collections.singletonList(moving.id), redrawn);
+        assertEquals("moved bytes draw the progress", Collections.singletonList(moving.id), redrawn);
+        assertTrue("and nothing whole", redrawnWhole.isEmpty());
         assertEquals(900L, FileRowFacts.of(moving).transfer.current_position);
+
+        db.updateFiletransfer().idEq(moving.filetransfer_id).current_position(3_000L).execute();
+        Thread.sleep(FileRowFacts.FRESH_MS + 50L);
+        FileRowFacts.of(moving);
+        settle();
+        assertEquals("all its bytes change what it offers: drawn whole", Collections.singletonList(moving.id),
+                     redrawnWhole);
         assertEquals(0, db.askedOnMain());
     }
 
@@ -193,7 +258,7 @@ public class FileRowFactsTest
         final FileRowFacts.Facts guessed = FileRowFacts.guess(moving);
         FileRowFacts.whenKnown(moving, guessed, () -> done.add("cancel"));
         assertTrue(done.isEmpty());
-        assertEquals(Collections.singletonList(moving.id), redrawn);
+        assertEquals("drawn whole, its actions made anew", Collections.singletonList(moving.id), redrawnWhole);
         assertFalse("read at the tap", FileRowFacts.drawnFrom(moving).guessed);
 
         // The guess says what the facts say: the tap acts.
@@ -211,6 +276,59 @@ public class FileRowFactsTest
         assertEquals(java.util.Arrays.asList("retry", "accept"), done);
         assertEquals(reads, db.askedOn.size());
         settle();
+    }
+
+    @Test
+    public void a_row_bound_before_its_facts_accepts_at_the_first_tap_once_its_read_comes() throws Exception
+    {
+        // The chat in front, with its real adapter: what a read draws goes through MessagelistAdapter.
+        FileRowFacts.redraw = redrawBefore;
+        FileRowFacts.redrawWhole = redrawWholeBefore;
+        final Message offered = underWay(5_000L, 0L, 7L);
+        offered.ft_accepted = false;
+        final MessageListFragment chat = new MessageListFragment();
+        chat.adapter = new MessagelistAdapter(RuntimeEnvironment.getApplication(),
+                                              new ArrayList<>(Collections.singletonList(offered)));
+        MainActivity.message_list_fragment = chat;
+        final List<Object> payloads = new ArrayList<>();
+        final FileRowFacts.Facts[] drawn = new FileRowFacts.Facts[1];
+        chat.adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver()
+        {
+            @Override
+            public void onItemRangeChanged(final int start, final int count, @Nullable final Object payload)
+            {
+                payloads.add((payload == null) ? "whole" : payload);
+                if (payload == null)
+                {
+                    // A whole bind makes the row's actions anew, as the holder does (directCallbacks, accept()).
+                    drawn[0] = FileRowFacts.drawnFrom(offered);
+                }
+            }
+        });
+
+        // The file comes while the chat is open: its row is bound before any read of it.
+        drawn[0] = FileRowFacts.drawnFrom(offered);
+        FileRowFacts.of(offered);
+        assertTrue(drawn[0].guessed);
+        settle();
+        assertEquals(Collections.singletonList("whole"), payloads);
+
+        final List<String> done = new ArrayList<>();
+        FileRowFacts.whenKnown(offered, drawn[0], () -> done.add("accept"));
+        assertEquals("Accept acts at the first tap", Collections.singletonList("accept"), done);
+
+        // Its bytes come: the progress only, the row and its actions stay.
+        db.updateFiletransfer().idEq(offered.filetransfer_id).current_position(100L).execute();
+        Thread.sleep(FileRowFacts.FRESH_MS + 50L);
+        FileRowFacts.of(offered);
+        settle();
+        assertEquals("the first bytes change what it offers", Arrays.asList("whole", "whole"), payloads);
+        db.updateFiletransfer().idEq(offered.filetransfer_id).current_position(900L).execute();
+        Thread.sleep(FileRowFacts.FRESH_MS + 50L);
+        FileRowFacts.of(offered);
+        settle();
+        assertEquals(Arrays.asList("whole", "whole", MessagelistAdapter.PAYLOAD_TRANSFER_PROGRESS), payloads);
+        assertEquals(0, db.askedOnMain());
     }
 
     @Test
@@ -250,6 +368,27 @@ public class FileRowFactsTest
         m.filedb_id = -1L;
         m.filetransfer_id = ft.id;
         m.ft_accepted = true;
+        return m;
+    }
+
+    /**
+     * A file of theirs drawn as here: its FileDB row, no transfer left; its bytes are not (no size recorded, no path,
+     * so that is_message_file_complete asks no store of a JVM).
+     */
+    private Message theirsHere()
+    {
+        final FileDB file = new FileDB();
+        file.path_name = folder.getRoot().getAbsolutePath() + "/";
+        file.file_name = "here-" + (++nextId) + ".jpg";
+        file.filesize = 0L;
+        file.id = db.insertIntoFileDB(file);
+        final Message m = new Message();
+        m.id = ++nextId;
+        m.direction = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.filedb_id = file.id;
+        m.filetransfer_id = -1L;
+        m.filename_fullpath = null;
         return m;
     }
 

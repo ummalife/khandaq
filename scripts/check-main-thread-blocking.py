@@ -647,6 +647,10 @@ if not (0 <= snapshot.find("final long writesBefore = WRITES.get();") < snapshot
 # the file is whole (its FileDB row and its length in the store, iocipher's own database), whether it plays, its FileDB
 # size and its Filetransfer row, some twice. FileRowFacts reads them on the load's worker and on its READER; a row
 # takes them from there. Drawn from a guess, no action of the row goes before its facts say the same (whenKnown).
+# 17.12.2026 (the emulator walk): a read that changes what the row offers draws it whole (redraw_row), so its actions
+# are made anew from the facts (Accept of a file that came while the chat was open did nothing at every tap, made from
+# the guess); the caption rule asks the facts too (the walk caught the main thread in the store's stat there, in a
+# frame of 618 ms opening a chat of 55 files).
 
 def java_code(name: str) -> str:
     return code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
@@ -686,6 +690,19 @@ facts_code = java_code("FileRowFacts.java")
 if not re.search(r"static final ExecutorService READER\s*=\s*Executors\.newSingleThreadExecutor\(", facts_code) \
         or "READER.execute(" not in body(facts_code, r"private static void ask\("):
     failures.append("FileRowFacts.java: a row's facts are no longer read on READER - re-aim check 18")
+ask = body(facts_code, r"private static void ask\(")
+if "read.decidesAs(drawn) ? redraw : redrawWhole" not in ask \
+        or "redrawWhole.accept(m.id);" not in body(facts_code, r"static void whenKnown\(") \
+        or "rows.redraw_row(messageId);" not in body(facts_code, r"private static void redrawWholeInChat\("):
+    failures.append("FileRowFacts.java: a read or a tap that changes what a row offers draws only its progress; its "
+                    "actions stay made from the guess (redraw_row) - re-aim check 18")
+whole_row = body(java_code("MessagelistAdapter.java"), r"public void redraw_row\(")
+if "this.notifyItemChanged(pos);" not in whole_row:
+    failures.append("MessagelistAdapter.java: redraw_row does not bind the row anew - re-aim check 18")
+inline = body(java_code("ChatCaptionHelper.java"), r"static boolean file_shows_inline_media\(")
+if "is_message_file_complete(" in inline or "FileRowFacts.complete(m)" not in inline:
+    failures.append("ChatCaptionHelper.java: the caption rule asks whether a file is whole on the main thread again, "
+                    "not FileRowFacts.complete - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")

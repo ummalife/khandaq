@@ -25,10 +25,11 @@ import java.util.function.LongConsumer;
  * the file is whole (is_message_file_complete: its FileDB row and its length in the store, iocipher's own database when
  * the store is encrypted, which the writer of a file coming in holds), whether it plays, its FileDB size and its
  * Filetransfer row, some of them twice. The load of a chat's log reads them for its newest files (keep, on the load's
- * worker); a row takes them from here (of) and asks a fresh read on READER when they are old; a read that changes them
- * draws the row again (redraw_progress_only). A file with no facts yet is drawn from its message's own fields
- * (guessed) until its read comes, in milliseconds; a tap on an action of such a drawing acts only once the facts,
- * read then, say what the guess said (whenKnown).
+ * worker); a row takes them from here (of) and asks a fresh read on READER when they are old; a read that changes what
+ * the row offers (decidesAs) draws it again whole (redraw_row: its holder, and the facts its actions were made from,
+ * bound anew), one that moves only its bytes draws its progress (redraw_progress_only). A file with no facts yet is
+ * drawn from its message's own fields (guessed) until its read comes, in milliseconds; a tap on an action of such a
+ * drawing acts only once the facts, read then, say what the guess said (whenKnown).
  */
 final class FileRowFacts
 {
@@ -49,8 +50,14 @@ final class FileRowFacts
     private static final ConcurrentHashMap<Long, Facts> KEPT = new ConcurrentHashMap<>();
     /** The messages whose read is asked and not done. */
     private static final Set<Long> ASKED = ConcurrentHashMap.newKeySet();
-    /** Draws the row of a message again, on the main thread: the chat in front's progress payload. */
+    /** Draws the progress of the row of a message again, on the main thread: the chat in front's progress payload. */
     static volatile LongConsumer redraw = FileRowFacts::redrawInChat;
+    /**
+     * Draws the row of a message again whole, on the main thread: its holder bound anew, with the actions it offers
+     * made from the facts known now (17.12.2026 walk: a row of a file that came while the chat was open was bound from
+     * a guess, its read drew only its progress, and Accept, made from the guess, did nothing at every tap).
+     */
+    static volatile LongConsumer redrawWhole = FileRowFacts::redrawWholeInChat;
 
     /** What one read found of the file of a message, for the message as it was then (its key). */
     static final class Facts
@@ -180,6 +187,16 @@ final class FileRowFacts
     }
 
     /**
+     * Whether the file of m is whole (is_message_file_complete), for a row that draws it: on the main thread from its
+     * facts (of), elsewhere read now.
+     */
+    static boolean complete(final Message m)
+    {
+        return (Looper.myLooper() == Looper.getMainLooper()) ? of(m).complete
+                                                             : HelperFiletransfer.is_message_file_complete(m);
+    }
+
+    /**
      * The facts of m read now, on the caller's thread: the database and the store, as the row read them before.
      * Off the main thread, but for a tap on a row drawn from a guess (whenKnown).
      */
@@ -284,11 +301,15 @@ final class FileRowFacts
         }
         else
         {
-            redraw.accept(m.id);
+            redrawWhole.accept(m.id);
         }
     }
 
-    /** A read of the facts of m on READER, unless one is asked already; a read that changes them draws m's row. */
+    /**
+     * A read of the facts of m on READER, unless one is asked already. A read that changes what m's row drew (the facts
+     * kept of m as it is, else its guess) draws the row again: whole when it changes what the row offers, else its
+     * progress.
+     */
     private static void ask(final Message m)
     {
         if (!ASKED.add(m.id))
@@ -303,9 +324,11 @@ final class FileRowFacts
                 {
                     final Facts read = read(asked);
                     final Facts was = put(read);
-                    if (!read.drawsAs(was))
+                    final Facts drawn = ((was != null) && was.isOf(asked)) ? was : guess(asked);
+                    if (!read.drawsAs(drawn))
                     {
-                        new Handler(Looper.getMainLooper()).post(() -> redraw.accept(asked.id));
+                        final LongConsumer again = read.decidesAs(drawn) ? redraw : redrawWhole;
+                        new Handler(Looper.getMainLooper()).post(() -> again.accept(asked.id));
                     }
                 }
                 catch (Throwable ignored)
@@ -349,11 +372,26 @@ final class FileRowFacts
 
     private static void redrawInChat(final long messageId)
     {
-        final MessageListFragment chat = MainActivity.message_list_fragment;
-        final MessagelistAdapter rows = (chat == null) ? null : chat.adapter;
+        final MessagelistAdapter rows = rowsInChat();
         if (rows != null)
         {
             rows.redraw_progress_only(messageId);
         }
+    }
+
+    private static void redrawWholeInChat(final long messageId)
+    {
+        final MessagelistAdapter rows = rowsInChat();
+        if (rows != null)
+        {
+            rows.redraw_row(messageId);
+        }
+    }
+
+    @Nullable
+    private static MessagelistAdapter rowsInChat()
+    {
+        final MessageListFragment chat = MainActivity.message_list_fragment;
+        return (chat == null) ? null : chat.adapter;
     }
 }

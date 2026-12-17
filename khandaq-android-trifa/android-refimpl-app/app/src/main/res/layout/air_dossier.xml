@@ -1,448 +1,603 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    KHANDAQ (redesign, stage 2): the contact dossier (02-plan.md, screen 10), as AirDossierView on iOS. It
-    unfolds from the chat header over the conversation, which dims under it: the person, the link, the
-    notifications and the chat's wallpaper (task 16, stage 3, part 2), the key check and the key, the files,
-    then "Block" and "Remove". One column that scrolls once it is taller than the screen allows; a grip at the
-    foot folds it back up. Push addresses and the relay's own settings are not shown. KHANDAQ (task 19A,
-    MSG-22): no "Last 24 hours"; the link is the only place that says how the person is reached.
+    KHANDAQ (redesign v2, C08, W1): the contact's profile, the kit's `contact` page, as a page over the whole
+    conversation (AirDossier puts it on the window's content and slides it in): its bar with the way back, the title
+    and Rename; the person (their photo or initials, the name, their own words, Online); Open chat, Call, Video call
+    and Files; the link in words; Notifications, Auto-delete and the chat's Wallpaper; the key with its check, Copy and
+    the key's QR code; then Clear history, Block and Remove, each of which asks first. Push addresses and the relay's
+    own settings are not shown. KHANDAQ (task 19A, MSG-22): no "Last 24 hours"; the link card is the only place that
+    says how the person is reached.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/air_dossier"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_gravity="top"
-    android:background="@drawable/air_bg_dossier"
+    android:layout_height="match_parent"
+    android:background="?attr/kqBg"
     android:clickable="true"
     android:focusable="false"
     android:orientation="vertical"
     android:visibility="gone">
 
-    <com.zoffcc.applications.trifa.AirCappedScrollView
-        android:id="@+id/air_dossier_scroll"
+    <!-- The kit's bar: the way back, the title, and Rename (the kit has no Rename; it stays here as a glyph). -->
+    <LinearLayout
+        android:id="@+id/air_dossier_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:scrollbars="vertical">
+        android:background="?attr/kqSurface"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_bar_android"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_4">
+
+        <ImageButton
+            android:id="@+id/air_dossier_back"
+            style="@style/Widget.KQ.Air.IconButton"
+            android:contentDescription="@string/air_you_qr_close"
+            android:src="@drawable/kq_ic_arrow_left" />
+
+        <TextView
+            android:id="@+id/air_dossier_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/kq_space_4"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/air_dossier_page_title"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BarTitle"
+            android:textColor="?attr/kqInk" />
+
+        <ImageButton
+            android:id="@+id/air_dossier_rename"
+            style="@style/Widget.KQ.Air.IconButton"
+            android:contentDescription="@string/air_dossier_rename"
+            android:src="@drawable/kq_ic_pencil" />
+    </LinearLayout>
+
+    <ScrollView
+        android:id="@+id/air_dossier_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:id="@+id/air_dossier_content"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="@dimen/kq_space_16">
+            android:paddingStart="@dimen/kq_space_16"
+            android:paddingTop="@dimen/kq_space_24"
+            android:paddingEnd="@dimen/kq_space_16"
+            android:paddingBottom="@dimen/kq_space_32">
 
-            <!-- The person: the tile, the name and their own words, and "Rename". -->
-            <LinearLayout
-                android:id="@+id/air_dossier_head"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <com.zoffcc.applications.trifa.AirTileView
-                    android:id="@+id/air_dossier_tile"
-                    android:layout_width="@dimen/air_dossier_tile"
-                    android:layout_height="@dimen/air_dossier_tile" />
-
-                <LinearLayout
-                    android:id="@+id/air_dossier_names"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_12"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/air_dossier_name"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Heading"
-                        android:textColor="?attr/kqInk" />
-
-                    <!-- KHANDAQ (inbox #62): their own words whole, however many lines: no other screen shows
-                         a contact's status in full. It was cut at two lines beside "Rename"; the dossier
-                         scrolls once it is taller than the screen. -->
-                    <TextView
-                        android:id="@+id/air_dossier_status"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/kq_space_2"
-                        android:textAlignment="viewStart"
-                        android:textAppearance="@style/TextAppearance.KQ.Caption"
-                        android:textColor="?attr/kqInk2"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/air_dossier_rename"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_12"
-                    android:background="@drawable/air_bg_icon_button"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:minHeight="@dimen/kq_size_target_android"
-                    android:paddingStart="@dimen/kq_space_8"
-                    android:paddingEnd="@dimen/kq_space_8"
-                    android:text="@string/air_dossier_rename"
-                    android:textAppearance="@style/TextAppearance.KQ.Label"
-                    android:textColor="?attr/kqInk" />
-            </LinearLayout>
-
-            <!-- The link: the path picture and the same thought in words. -->
-            <TextView
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_link_title" />
-
-            <com.zoffcc.applications.trifa.AirPathView
-                android:id="@+id/air_dossier_path"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8" />
+            <!-- The person: their photo or initials, the name, their own words, and Online. -->
+            <com.zoffcc.applications.trifa.AirTileView
+                android:id="@+id/air_dossier_tile"
+                android:layout_width="@dimen/kq_size_signin_portrait"
+                android:layout_height="@dimen/kq_size_signin_portrait"
+                android:layout_gravity="center_horizontal"
+                android:importantForAccessibility="noHideDescendants" />
 
             <TextView
-                android:id="@+id/air_dossier_link_text"
-                style="@style/Widget.KQ.Air.DossierBody" />
+                android:id="@+id/air_dossier_name"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_12"
+                android:accessibilityHeading="true"
+                android:gravity="center_horizontal"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.KQ.Display"
+                android:textColor="?attr/kqInk" />
 
-            <!-- Notifications: whether they reach the person and why, and this contact's own sound. -->
+            <!-- KHANDAQ (inbox #62): their own words whole, however many lines: no other screen shows a contact's
+                 status in full. -->
             <TextView
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_notifications_title" />
-
-            <TextView
-                android:id="@+id/air_dossier_push"
-                style="@style/Widget.KQ.Air.DossierBody" />
-
-            <LinearLayout
-                android:id="@+id/air_dossier_mute_row"
+                android:id="@+id/air_dossier_status"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8"
-                android:background="?attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:orientation="horizontal">
-
-                <!-- KHANDAQ (sounds v2, 30.11): the row Notifications and its value, which opens Mute
-                     notifications (docs/SOUNDS.md, rule 11). -->
-                <TextView
-                    android:id="@+id/air_dossier_mute_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:importantForAccessibility="no"
-                    android:text="@string/air_dossier_notifications_title"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk" />
-
-                <TextView
-                    android:id="@+id/air_dossier_mute"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_12"
-                    android:importantForAccessibility="no"
-                    android:textAlignment="viewEnd"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk2" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/air_dossier_wallpaper_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:orientation="horizontal">
-
-                <!-- KHANDAQ (task 16, stage 3, part 2): the row Wallpaper under Notifications, its value this chat's
-                     own wallpaper or Same as all chats; it opens the screen of the chat's wallpaper. -->
-                <TextView
-                    android:id="@+id/air_dossier_wallpaper_label"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:importantForAccessibility="no"
-                    android:text="@string/air_wallpaper_chat"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk" />
-
-                <TextView
-                    android:id="@+id/air_dossier_wallpaper"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_12"
-                    android:importantForAccessibility="no"
-                    android:textAlignment="viewEnd"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk2" />
-            </LinearLayout>
-
-            <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): the row Auto-delete messages under Wallpaper, its
-                 value the chat's timer (Off, 1 week); it opens the choices. -->
-            <LinearLayout
-                android:id="@+id/air_dossier_autodelete_row"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="?attr/selectableItemBackground"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:importantForAccessibility="no"
-                    android:text="@string/air_autodelete_title"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk" />
-
-                <TextView
-                    android:id="@+id/air_dossier_autodelete"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/kq_space_12"
-                    android:importantForAccessibility="no"
-                    android:textAlignment="viewEnd"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk2" />
-            </LinearLayout>
-
-            <!-- KHANDAQ (task 31, section 11 rule 3): under the row, while the person has not sent our change back,
-                 that it waits for them or that their app does not support it; gone once confirmed. The row's own
-                 description says it. -->
-            <TextView
-                android:id="@+id/air_dossier_autodelete_note"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/kq_space_8"
-                android:importantForAccessibility="no"
-                android:textAlignment="viewStart"
+                android:layout_marginTop="@dimen/kq_space_4"
+                android:gravity="center_horizontal"
+                android:textAlignment="center"
                 android:textAppearance="@style/TextAppearance.KQ.Caption"
                 android:textColor="?attr/kqInk2"
                 android:visibility="gone" />
 
-            <!-- The key check: when it was checked, or the button to check it. -->
+            <!-- Online with the live dot while they are linked (the kit's id-online), Offline in the second ink. -->
             <TextView
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_verify_title" />
-
-            <TextView
-                android:id="@+id/air_dossier_verify_text"
-                style="@style/Widget.KQ.Air.DossierBody" />
-
-            <LinearLayout
-                android:id="@+id/air_dossier_verify"
-                style="@style/Widget.KQ.Air.ButtonRow"
-                android:layout_width="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8">
-
-                <ImageView
-                    android:layout_width="@dimen/kq_size_icon"
-                    android:layout_height="@dimen/kq_size_icon"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/kq_ic_eye"
-                    app:tint="?attr/kqInk" />
-
-                <TextView
-                    style="@style/Widget.KQ.Air.ButtonRowText"
-                    android:text="@string/air_dossier_verify" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/air_dossier_unverify"
+                android:id="@+id/air_dossier_presence"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_4"
-                android:background="@drawable/air_bg_icon_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:maxLines="1"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:paddingStart="@dimen/kq_space_8"
-                android:paddingEnd="@dimen/kq_space_8"
-                android:text="@string/air_dossier_unverify"
-                android:textAppearance="@style/TextAppearance.KQ.Label"
-                android:textColor="?attr/kqInk2"
-                android:visibility="gone" />
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/kq_space_8"
+                android:drawablePadding="@dimen/kq_space_8"
+                android:gravity="center_vertical"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqInk2" />
 
-            <!-- The key itself, in groups of four, to read out; copy it or show it as a QR code. -->
-            <TextView
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_key_title" />
-
-            <TextView
-                android:id="@+id/air_dossier_key"
+            <!-- Open chat, Call, Video call, Files: two by two, one above the other at large text sizes. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_actions_top"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8"
-                android:textAlignment="viewStart"
-                android:textAppearance="@style/TextAppearance.KQ.Mono"
-                android:textColor="?attr/kqInk"
-                android:textDirection="ltr" />
+                android:layout_marginTop="@dimen/kq_space_16"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/air_dossier_open_chat"
+                    style="@style/Widget.KQ.Air.ButtonRow"
+                    android:layout_width="0dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/air_bg_button_accent"
+                    android:gravity="center"
+                    android:minHeight="@dimen/kq_size_page_button">
+
+                    <ImageView
+                        android:layout_width="@dimen/kq_size_icon"
+                        android:layout_height="@dimen/kq_size_icon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/kq_ic_message_circle"
+                        app:tint="?attr/kqOnAccent" />
+
+                    <TextView
+                        style="@style/Widget.KQ.Air.ButtonRowText"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:ellipsize="none"
+                        android:maxLines="2"
+                        android:text="@string/air_nc_open_chat"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                        android:textColor="?attr/kqOnAccent" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/air_dossier_call"
+                    style="@style/Widget.KQ.Air.ButtonSoft"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="@dimen/kq_space_8"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:minHeight="@dimen/kq_size_page_button">
+
+                    <ImageView
+                        android:layout_width="@dimen/kq_size_icon"
+                        android:layout_height="@dimen/kq_size_icon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/kq_ic_phone"
+                        app:tint="?attr/kqAccent" />
+
+                    <TextView
+                        style="@style/Widget.KQ.Air.ButtonRowText"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:ellipsize="none"
+                        android:maxLines="2"
+                        android:text="@string/air_chat_call"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong" />
+                </LinearLayout>
+            </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/air_dossier_key_buttons"
+                android:id="@+id/air_dossier_actions_bottom"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/kq_space_8"
                 android:orientation="horizontal">
 
                 <LinearLayout
-                    android:id="@+id/air_dossier_copy"
-                    style="@style/Widget.KQ.Air.ButtonRow"
+                    android:id="@+id/air_dossier_video"
+                    style="@style/Widget.KQ.Air.ButtonSoft"
                     android:layout_width="0dp"
-                    android:layout_weight="1">
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:minHeight="@dimen/kq_size_page_button">
 
                     <ImageView
                         android:layout_width="@dimen/kq_size_icon"
                         android:layout_height="@dimen/kq_size_icon"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/kq_ic_copy"
-                        app:tint="?attr/kqInk" />
+                        android:src="@drawable/kq_ic_video"
+                        app:tint="?attr/kqAccent" />
 
-                    <!-- "Copy ID" once their whole ID is known, "Copy key" until then (DESIGN-contact-ids.md §2). -->
                     <TextView
-                        android:id="@+id/air_dossier_copy_label"
                         style="@style/Widget.KQ.Air.ButtonRowText"
-                        android:text="@string/air_dossier_copy_key" />
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:ellipsize="none"
+                        android:maxLines="2"
+                        android:text="@string/chat_action_video"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/air_dossier_files"
+                    style="@style/Widget.KQ.Air.ButtonSoft"
+                    android:layout_width="0dp"
+                    android:layout_marginStart="@dimen/kq_space_8"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:minHeight="@dimen/kq_size_page_button">
+
+                    <ImageView
+                        android:layout_width="@dimen/kq_size_icon"
+                        android:layout_height="@dimen/kq_size_icon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/kq_ic_files"
+                        app:tint="?attr/kqAccent" />
+
+                    <TextView
+                        style="@style/Widget.KQ.Air.ButtonRowText"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:ellipsize="none"
+                        android:maxLines="2"
+                        android:text="@string/air_dossier_files_title"
+                        android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- The link, in words: direct, through a relay, or none now. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_link_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_14"
+                android:background="@drawable/air_bg_plate"
+                android:orientation="vertical"
+                android:padding="@dimen/kq_spacing_card">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/air_dossier_link_title"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Heading"
+                    android:textColor="?attr/kqInk" />
+
+                <TextView
+                    android:id="@+id/air_dossier_link_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_8"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+                    android:textColor="?attr/kqInk2" />
+            </LinearLayout>
+
+            <!-- Notifications, Auto-delete and the chat's Wallpaper: rows on a card, each opening its choices. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_14"
+                android:background="@drawable/air_bg_plate"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/air_dossier_mute_row"
+                    style="@style/Widget.KQ.Air.DossierRow">
+
+                    <ImageView
+                        style="@style/Widget.KQ.Air.DossierRowGlyph"
+                        android:src="@drawable/kq_ic_bell" />
+
+                    <!-- KHANDAQ (sounds v2, 30.11): the row Notifications and its value, which opens Mute
+                         notifications (docs/SOUNDS.md, rule 11). -->
+                    <TextView
+                        android:id="@+id/air_dossier_mute_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:importantForAccessibility="no"
+                        android:text="@string/air_dossier_notifications_title"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Body"
+                        android:textColor="?attr/kqInk" />
+
+                    <TextView
+                        android:id="@+id/air_dossier_mute"
+                        style="@style/Widget.KQ.Air.DossierRowValue" />
+
+                    <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                </LinearLayout>
+
+                <View style="@style/Widget.KQ.Air.DossierRowRule" />
+
+                <!-- KHANDAQ (task 31, docs/AUTO-DELETE.md section 9): the row Auto-delete messages, its value the
+                     chat's timer (Off, 1 week); it opens the choices. -->
+                <LinearLayout
+                    android:id="@+id/air_dossier_autodelete_row"
+                    style="@style/Widget.KQ.Air.DossierRow">
+
+                    <ImageView
+                        style="@style/Widget.KQ.Air.DossierRowGlyph"
+                        android:src="@drawable/kq_ic_timer" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:importantForAccessibility="no"
+                        android:text="@string/air_autodelete_title"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Body"
+                        android:textColor="?attr/kqInk" />
+
+                    <TextView
+                        android:id="@+id/air_dossier_autodelete"
+                        style="@style/Widget.KQ.Air.DossierRowValue" />
+
+                    <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                </LinearLayout>
+
+                <View style="@style/Widget.KQ.Air.DossierRowRule" />
+
+                <!-- KHANDAQ (task 16, stage 3, part 2): the row Wallpaper, its value this chat's own wallpaper or Same
+                     as all chats; it opens the screen of the chat's wallpaper. The kit has no such row; the function
+                     stays here, with the other rows of the chat. -->
+                <LinearLayout
+                    android:id="@+id/air_dossier_wallpaper_row"
+                    style="@style/Widget.KQ.Air.DossierRow">
+
+                    <ImageView
+                        style="@style/Widget.KQ.Air.DossierRowGlyph"
+                        android:src="@drawable/kq_ic_wallpaper" />
+
+                    <TextView
+                        android:id="@+id/air_dossier_wallpaper_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:importantForAccessibility="no"
+                        android:text="@string/air_wallpaper_chat"
+                        android:textAlignment="viewStart"
+                        android:textAppearance="@style/TextAppearance.KQ.Body"
+                        android:textColor="?attr/kqInk" />
+
+                    <TextView
+                        android:id="@+id/air_dossier_wallpaper"
+                        style="@style/Widget.KQ.Air.DossierRowValue" />
+
+                    <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Under the rows: whether notifications reach the person and why; and, while the person has not sent
+                 our change of auto-delete back, that it waits for them or that their app does not support it (task 31,
+                 section 11 rule 3), gone once confirmed; the row's own description says it. -->
+            <TextView
+                android:id="@+id/air_dossier_push"
+                style="@style/Widget.KQ.Air.DossierNote" />
+
+            <TextView
+                android:id="@+id/air_dossier_autodelete_note"
+                style="@style/Widget.KQ.Air.DossierNote"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
+            <!-- The key in groups of four, to read out; whether it was checked; Copy and Verify, and the key's QR
+                 code. -->
+            <LinearLayout
+                android:id="@+id/air_dossier_key_card"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_14"
+                android:background="@drawable/air_bg_plate"
+                android:orientation="vertical"
+                android:padding="@dimen/kq_spacing_card">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/air_dossier_key_title"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Heading"
+                    android:textColor="?attr/kqInk" />
+
+                <TextView
+                    android:id="@+id/air_dossier_key"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_8"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.MonoEntry"
+                    android:textColor="?attr/kqInk"
+                    android:textDirection="ltr" />
+
+                <TextView
+                    android:id="@+id/air_dossier_verify_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_8"
+                    android:textAlignment="viewStart"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+                    android:textColor="?attr/kqInk2" />
+
+                <LinearLayout
+                    android:id="@+id/air_dossier_key_buttons"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_12"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/air_dossier_copy"
+                        style="@style/Widget.KQ.Air.ButtonSoft.OnCard"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:minHeight="@dimen/kq_size_page_button">
+
+                        <ImageView
+                            android:layout_width="@dimen/kq_size_icon"
+                            android:layout_height="@dimen/kq_size_icon"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/kq_ic_copy"
+                            app:tint="?attr/kqAccent" />
+
+                        <!-- "Copy ID" once their whole ID is known, "Copy key" until then (DESIGN-contact-ids.md
+                             §2). -->
+                        <TextView
+                            android:id="@+id/air_dossier_copy_label"
+                            style="@style/Widget.KQ.Air.ButtonRowText"
+                            android:layout_marginStart="@dimen/kq_space_8"
+                            android:ellipsize="none"
+                            android:maxLines="2"
+                            android:text="@string/air_dossier_copy_key"
+                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/air_dossier_verify"
+                        style="@style/Widget.KQ.Air.ButtonSoft.OnCard"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:minHeight="@dimen/kq_size_page_button">
+
+                        <ImageView
+                            android:layout_width="@dimen/kq_size_icon"
+                            android:layout_height="@dimen/kq_size_icon"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/kq_ic_shield_check"
+                            app:tint="?attr/kqAccent" />
+
+                        <TextView
+                            style="@style/Widget.KQ.Air.ButtonRowText"
+                            android:layout_marginStart="@dimen/kq_space_8"
+                            android:ellipsize="none"
+                            android:maxLines="2"
+                            android:text="@string/air_dossier_verify"
+                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong" />
+                    </LinearLayout>
+
+                    <!-- In Verify's place once the key is checked. -->
+                    <LinearLayout
+                        android:id="@+id/air_dossier_unverify"
+                        style="@style/Widget.KQ.Air.ButtonSoft.OnCard"
+                        android:layout_width="0dp"
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:minHeight="@dimen/kq_size_page_button"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/Widget.KQ.Air.ButtonRowText"
+                            android:layout_marginStart="0dp"
+                            android:ellipsize="none"
+                            android:maxLines="2"
+                            android:text="@string/air_dossier_unverify"
+                            android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                            android:textColor="?attr/kqInk2" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Beside "Copy key": their whole ID comes later (DESIGN-contact-ids.md §2). -->
+                <TextView
+                    android:id="@+id/air_dossier_copy_note"
+                    style="@style/Widget.KQ.Air.DossierNote"
+                    android:text="@string/air_dossier_id_later"
+                    android:visibility="gone" />
+
+                <!-- The key's QR code: the kit has none here; it stays, a quiet link under the buttons. -->
                 <LinearLayout
                     android:id="@+id/air_dossier_qr"
                     style="@style/Widget.KQ.Air.ButtonRow"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="@dimen/kq_space_8"
-                    android:layout_weight="1">
+                    android:layout_width="wrap_content"
+                    android:layout_marginTop="@dimen/kq_space_4"
+                    android:background="@drawable/air_bg_icon_button">
 
                     <ImageView
                         android:layout_width="@dimen/kq_size_icon"
                         android:layout_height="@dimen/kq_size_icon"
                         android:importantForAccessibility="no"
-                        android:src="@drawable/kq_ic_scan"
-                        app:tint="?attr/kqInk" />
+                        android:src="@drawable/kq_ic_qr_code"
+                        app:tint="?attr/kqAccent" />
 
                     <TextView
                         style="@style/Widget.KQ.Air.ButtonRowText"
-                        android:text="@string/air_dossier_qr" />
+                        android:layout_marginStart="@dimen/kq_space_8"
+                        android:text="@string/air_dossier_qr"
+                        android:textColor="?attr/kqAccent" />
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Beside "Copy key": their whole ID comes later (DESIGN-contact-ids.md §2). -->
-            <TextView
-                android:id="@+id/air_dossier_copy_note"
-                style="@style/Widget.KQ.Air.DossierNote"
-                android:text="@string/air_dossier_id_later"
-                android:visibility="gone" />
-
-            <!-- The files of this conversation. -->
-            <TextView
-                style="@style/Widget.KQ.Air.DossierHeading"
-                android:text="@string/air_dossier_files_title" />
-
+            <!-- At the end, in the danger colour, each asking first: Clear history (task 19C, CNT-12, as a group's
+                 dossier has it), then Block and Remove. -->
             <LinearLayout
-                android:id="@+id/air_dossier_files"
-                style="@style/Widget.KQ.Air.ButtonRow"
-                android:layout_width="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_8">
-
-                <ImageView
-                    android:layout_width="@dimen/kq_size_icon"
-                    android:layout_height="@dimen/kq_size_icon"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/kq_ic_paperclip"
-                    app:tint="?attr/kqInk" />
-
-                <TextView
-                    style="@style/Widget.KQ.Air.ButtonRowText"
-                    android:text="@string/air_dossier_files" />
-            </LinearLayout>
-
-            <!-- KHANDAQ (task 19C, CNT-12): Clear history, as a group's dossier has it; it asks first. -->
-            <LinearLayout
-                android:id="@+id/air_dossier_clear"
-                style="@style/Widget.KQ.Air.ButtonRow"
-                android:layout_width="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_24">
-
-                <TextView
-                    style="@style/Widget.KQ.Air.ButtonRowText"
-                    android:layout_marginStart="0dp"
-                    android:text="@string/air_dossier_clear_history"
-                    android:textColor="?attr/kqDanger" />
-            </LinearLayout>
-
-            <!-- At the end: block and remove, each asks first. -->
-            <LinearLayout
-                android:id="@+id/air_dossier_danger"
+                android:id="@+id/air_dossier_danger_card"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/kq_space_24"
-                android:orientation="horizontal">
+                android:layout_marginTop="@dimen/kq_space_14"
+                android:background="@drawable/air_bg_plate"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/air_dossier_block"
-                    style="@style/Widget.KQ.Air.ButtonRow"
-                    android:layout_width="0dp"
-                    android:layout_weight="1">
-
-                    <TextView
-                        style="@style/Widget.KQ.Air.ButtonRowText"
-                        android:layout_marginStart="0dp"
-                        android:text="@string/air_dossier_block"
-                        android:textColor="?attr/kqDanger" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/air_dossier_remove"
-                    style="@style/Widget.KQ.Air.ButtonRow"
-                    android:layout_width="0dp"
-                    android:layout_marginStart="@dimen/kq_space_8"
-                    android:layout_weight="1">
+                    android:id="@+id/air_dossier_clear"
+                    style="@style/Widget.KQ.Air.DossierRow">
 
                     <ImageView
-                        android:layout_width="@dimen/kq_size_icon"
-                        android:layout_height="@dimen/kq_size_icon"
-                        android:importantForAccessibility="no"
+                        style="@style/Widget.KQ.Air.DossierRowGlyph"
                         android:src="@drawable/kq_ic_trash"
                         app:tint="?attr/kqDanger" />
 
                     <TextView
-                        style="@style/Widget.KQ.Air.ButtonRowText"
-                        android:text="@string/air_dossier_remove"
+                        style="@style/Widget.KQ.Air.DossierRowLabel"
+                        android:text="@string/air_dossier_clear_history"
                         android:textColor="?attr/kqDanger" />
+
+                    <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                </LinearLayout>
+
+                <View style="@style/Widget.KQ.Air.DossierRowRule" />
+
+                <LinearLayout
+                    android:id="@+id/air_dossier_danger"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:id="@+id/air_dossier_block"
+                        style="@style/Widget.KQ.Air.DossierRow">
+
+                        <ImageView
+                            style="@style/Widget.KQ.Air.DossierRowGlyph"
+                            android:src="@drawable/kq_ic_ban"
+                            app:tint="?attr/kqDanger" />
+
+                        <TextView
+                            style="@style/Widget.KQ.Air.DossierRowLabel"
+                            android:text="@string/air_dossier_block"
+                            android:textColor="?attr/kqDanger" />
+
+                        <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                    </LinearLayout>
+
+                    <View style="@style/Widget.KQ.Air.DossierRowRule" />
+
+                    <LinearLayout
+                        android:id="@+id/air_dossier_remove"
+                        style="@style/Widget.KQ.Air.DossierRow">
+
+                        <ImageView
+                            style="@style/Widget.KQ.Air.DossierRowGlyph"
+                            android:src="@drawable/kq_ic_trash_2"
+                            app:tint="?attr/kqDanger" />
+
+                        <TextView
+                            style="@style/Widget.KQ.Air.DossierRowLabel"
+                            android:text="@string/air_dossier_remove"
+                            android:textColor="?attr/kqDanger" />
+
+                        <ImageView style="@style/Widget.KQ.Air.DossierRowChevron" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </com.zoffcc.applications.trifa.AirCappedScrollView>
-
-    <!-- The grip: pulled up, it folds the dossier away. -->
-    <FrameLayout
-        android:id="@+id/air_dossier_grip_area"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/kq_space_24"
-        android:importantForAccessibility="no">
-
-        <View
-            android:layout_width="@dimen/kq_size_grip_width"
-            android:layout_height="@dimen/kq_size_grip_height"
-            android:layout_gravity="center"
-            android:background="@drawable/air_bg_grip"
-            android:importantForAccessibility="no" />
-    </FrameLayout>
+    </ScrollView>
 </LinearLayout>

@@ -514,17 +514,5 @@
             <!-- KHANDAQ (MSG-13): the steps of a search, in the place of the field while it is open. -->
             <include layout="@layout/chat_search_steps" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/air_dossier_scrim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="?attr/kqScrim"
-            android:clickable="true"
-            android:contentDescription="@string/air_dossier_close_hint"
-            android:focusable="false"
-            android:visibility="gone" />
-
-        <include layout="@layout/air_dossier" />
     </FrameLayout>
 </LinearLayout>

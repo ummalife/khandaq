@@ -831,7 +831,13 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   in groups of four with Copy key and QR code, the only place the key shows; Files; Clear history,
   which takes the messages and their files from this device only and keeps the contact (task 19C,
   CNT-12); then Block and Remove. All three ask first, the verb in the danger colour. Last day (the
-  strip and "usually") went with task 19A.
+  strip and "usually") went with task 19A. On Android since the redesign v2 (C08, W1) it is the kit's
+  contact profile, a page over the whole conversation with its bar (the way back, "Contact profile",
+  Rename as the pencil): the photo or initials, the name, their words, Online with the live dot; Open
+  chat (which closes the page), Call, Video call and Files two by two; Link in words on its card (the
+  path picture went; the kind of link stays in those words); Notifications, Auto-delete and Wallpaper
+  as rows of a card; Key with its check, Copy and Verify, and the key's QR code; Clear history, Block
+  and Remove as rows in the danger colour. It slides in from the end, and appears with reduced motion.
 - **Local only:** mute and the verification date stay on this device. Mute silences this device's
   alerts; the push relay still sends its wake signal, and from 0.2.64 a wake that carries a sealed
   preview shows it, since the notification extension cannot read the mute (docs/PUSH_PREVIEWS.md).
@@ -949,6 +955,7 @@ what differs from iOS, or is particular to Android, is listed here.
   with the kit's glyph in `accent` and its word under it.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
+  The Android page of the redesign v2 closes by its way back, Open chat, Back or Esc.
   Files opens the log filtered to attachments; "All messages" in the overflow menu brings the whole
   log back. Block follows the contract below (stage 3).
   Dialogs keep their buttons in normal case. A dialog with a field (Rename, editing a tray entry)

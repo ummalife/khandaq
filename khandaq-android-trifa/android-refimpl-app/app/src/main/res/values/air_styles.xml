@@ -117,24 +117,64 @@
         <item name="android:textColor">?attr/kqFixedWhite</item>
     </style>
 
-    <!-- The dossier: a section heading, the words under it and a quiet note. -->
-    <style name="Widget.KQ.Air.DossierHeading" parent="">
+    <!-- The contact's profile (redesign v2, the kit's contact): a row of a card with its glyph, its words, its value
+         and the chevron, a rule between two rows, and a quiet note under a card. -->
+    <style name="Widget.KQ.Air.DossierRow" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">@dimen/kq_space_24</item>
-        <item name="android:accessibilityHeading">true</item>
-        <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@style/TextAppearance.KQ.Label</item>
-        <item name="android:textColor">?attr/kqInk3</item>
+        <item name="android:minHeight">@dimen/kq_size_target_android</item>
+        <item name="android:background">@drawable/air_bg_row</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingStart">@dimen/kq_space_14</item>
+        <item name="android:paddingEnd">@dimen/kq_space_14</item>
+        <item name="android:paddingTop">@dimen/kq_space_8</item>
+        <item name="android:paddingBottom">@dimen/kq_space_8</item>
     </style>
 
-    <style name="Widget.KQ.Air.DossierBody" parent="">
-        <item name="android:layout_width">match_parent</item>
+    <style name="Widget.KQ.Air.DossierRowGlyph" parent="">
+        <item name="android:layout_width">@dimen/kq_size_icon</item>
+        <item name="android:layout_height">@dimen/kq_size_icon</item>
+        <item name="android:layout_marginEnd">@dimen/kq_space_10</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="tint">?attr/kqInk2</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowLabel" parent="">
+        <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">@dimen/kq_space_8</item>
+        <item name="android:layout_weight">1</item>
         <item name="android:textAlignment">viewStart</item>
-        <item name="android:textAppearance">@style/TextAppearance.KQ.Air.LabelRegular</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Body</item>
+        <item name="android:textColor">?attr/kqInk</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowValue" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">@dimen/kq_space_12</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textAlignment">viewEnd</item>
+        <item name="android:textAppearance">@style/TextAppearance.KQ.Body</item>
         <item name="android:textColor">?attr/kqInk2</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowChevron" parent="">
+        <item name="android:layout_width">@dimen/kq_size_icon_small</item>
+        <item name="android:layout_height">@dimen/kq_size_icon_small</item>
+        <item name="android:layout_marginStart">@dimen/kq_space_8</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:src">@drawable/kq_ic_chevron_right</item>
+        <item name="tint">?attr/kqInk3</item>
+    </style>
+
+    <style name="Widget.KQ.Air.DossierRowRule" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/kq_stroke_hairline</item>
+        <item name="android:background">?attr/kqLine</item>
+        <item name="android:importantForAccessibility">no</item>
     </style>
 
     <style name="Widget.KQ.Air.DossierNote" parent="">

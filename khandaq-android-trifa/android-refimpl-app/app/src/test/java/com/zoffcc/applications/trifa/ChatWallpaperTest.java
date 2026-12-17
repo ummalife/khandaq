@@ -716,11 +716,12 @@ public class ChatWallpaperTest
         assertEquals("Как у всех чатов", AirWallpapers.dossierValue(words("values-ru", new Locale("ru")),
                 new KqBackground.Resolved(KqBackground.SCOPE_ALL, KqBackground.Background.none())));
 
-        // A person's dossier: the row under Notifications; a group's: a plate of its own under Notifications.
+        // A person's dossier: the row under Notifications, before the key (the profile page of the redesign v2, C08);
+        // a group's: a plate of its own under Notifications.
         final String layout = BubbleTokens.read("src/main/res/layout/air_dossier.xml");
         final int mute = layout.indexOf("android:id=\"@+id/air_dossier_mute_row\"");
         final int row = layout.indexOf("android:id=\"@+id/air_dossier_wallpaper_row\"");
-        assertTrue(mute > 0 && row > mute && row < layout.indexOf("@string/air_dossier_verify_title"));
+        assertTrue(mute > 0 && row > mute && row < layout.indexOf("@string/air_dossier_key_title"));
         assertTrue(layout.contains("android:text=\"@string/air_wallpaper_chat\""));
         final String dossier = BubbleTokens.read(JAVA + "AirDossier.java");
         assertTrue(dossier.contains("wallpaper.setText(content.wallpaper);"));

@@ -3197,6 +3197,20 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
                                                                                        : s.name));
     }
 
+    /** Redesign v2 (C08): Call on the contact's profile page, the same call as the header's phone. */
+    @Override
+    public void onDossierCall()
+    {
+        activity.start_audio_call_to_friend(null);
+    }
+
+    /** Redesign v2 (C08): Video call on the contact's profile page, the same call as the header's camera. */
+    @Override
+    public void onDossierVideoCall()
+    {
+        activity.start_call_to_friend(null);
+    }
+
     @Override
     public void onDossierFiles()
     {

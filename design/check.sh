@@ -246,7 +246,6 @@ CLIENT_FILES=(
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_card.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_composer_button.xml
-  khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dossier.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_dot.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_field.xml
   khandaq-android-trifa/android-refimpl-app/app/src/main/res/drawable/air_bg_grip.xml

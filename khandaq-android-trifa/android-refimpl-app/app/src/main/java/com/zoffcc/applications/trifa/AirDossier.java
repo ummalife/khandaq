@@ -1,33 +1,33 @@
 package com.zoffcc.applications.trifa;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
-import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
-import android.view.MotionEvent;
-import android.view.VelocityTracker;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.AnimationUtils;
 import android.view.animation.Interpolator;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import org.khandaq.messenger.R;
 
 /**
- * KHANDAQ (redesign, stage 2): the contact dossier (02-plan.md, screen 10), as AirDossierView on iOS. It
- * unfolds from the header over the conversation in 440 ms while the conversation dims under it, and
- * folds back up in 280 ms; with animations off it simply appears and goes. A tap on the dimmed part,
- * the back key, Esc, a pull up on the grip or a swipe up at the end of the content closes it.
+ * KHANDAQ (redesign, stage 2): the contact dossier (02-plan.md, screen 10), as AirDossierView on iOS. Redesign v2
+ * (C08, W1): the kit's contact profile, a page over the whole conversation with its own bar; it slides in from the
+ * end and back out, and with animations off it simply appears and goes. The way back of its bar, Open chat and the
+ * back key close it.
  *
  * <p>This class only draws and animates: what the dossier says comes in {@link Content}, and every
  * action goes to the {@link Listener}, which is AirChatPanel.
@@ -66,6 +66,12 @@ final class AirDossier
 
         /** KHANDAQ (task 19C, CNT-12): Clear history, which asks first. */
         void onDossierClearHistory();
+
+        /** Redesign v2 (C08): Call on the profile page, as the header's phone. */
+        void onDossierCall();
+
+        /** Redesign v2 (C08): Video call on the profile page, as the header's camera. */
+        void onDossierVideoCall();
     }
 
     /** Everything the dossier shows, in words ready for the screen. */
@@ -123,27 +129,22 @@ final class AirDossier
         }
     }
 
-    /** A pull on the grip closes the dossier past this distance (dp) or speed (dp per second), as on iOS. */
-    private static final float GRIP_CLOSE_DISTANCE_DP = 16f;
-    private static final float GRIP_CLOSE_SPEED_DP = 300f;
-    /** From this system text size on, button pairs stack and "Rename" goes under the name. */
+    /** From this system text size on, the pairs of buttons stack, as iOS does at the accessibility sizes. */
     private static final float STACK_FONT_SCALE = 1.3f;
 
     private final Activity activity;
     private final Listener listener;
-    private final View body;
-    private final View conversation;
-    private final View chevron;
+    /** The conversation's own layout under the page: out of reach for TalkBack while the page is up. */
+    private final View chatRoot;
     private final View root;
-    private final View scrim;
-    private final AirCappedScrollView scroll;
+    private final ScrollView scroll;
     private final AirTileView tile;
     private final TextView name;
     private final TextView status;
-    private final TextView rename;
-    private final LinearLayout head;
-    private final LinearLayout names;
-    private final AirPathView path;
+    private final TextView presence;
+    private final View rename;
+    private final LinearLayout actionsTop;
+    private final LinearLayout actionsBottom;
     private final TextView linkText;
     private final TextView push;
     /** KHANDAQ (sounds v2, 30.11): the value of the row Notifications, and its row. */
@@ -155,7 +156,7 @@ final class AirDossier
     /** KHANDAQ (task 31): the value of the row Auto-delete messages, and its row. */
     private final TextView autoDelete;
     private final View autoDeleteRow;
-    /** KHANDAQ (task 31, section 11 rule 3): `waiting` or `unsupported` under the row; gone once confirmed. */
+    /** KHANDAQ (task 31, section 11 rule 3): `waiting` or `unsupported` under the rows; gone once confirmed. */
     private final TextView autoDeleteNote;
     /** The muted_until the row shows, read again when the time passes. */
     private long shownMutedUntil = 0L;
@@ -170,76 +171,79 @@ final class AirDossier
     private final TextView copyLabel;
     private final TextView copyNote;
     private final View qr;
-    private final LinearLayout danger;
     private final View block;
     private final View remove;
 
-    private final Rect clip = new Rect();
     private final Interpolator easeOut;
-    private ValueAnimator reveal = null;
     private boolean open = false;
     private String photoKey = null;
     private String tileTitle = null;
     private boolean stacked = false;
-    private VelocityTracker gripTracker = null;
-    private float gripDownY = 0f;
 
-    @SuppressLint("ClickableViewAccessibility")
     AirDossier(final Activity activity, final Listener listener)
     {
         this.activity = activity;
         this.listener = listener;
-        body = activity.findViewById(R.id.air_chat_body);
-        conversation = activity.findViewById(R.id.air_chat_conversation);
-        chevron = activity.findViewById(R.id.air_chat_chevron);
-        root = activity.findViewById(R.id.air_dossier);
-        scrim = activity.findViewById(R.id.air_dossier_scrim);
-        scroll = activity.findViewById(R.id.air_dossier_scroll);
-        tile = activity.findViewById(R.id.air_dossier_tile);
-        head = activity.findViewById(R.id.air_dossier_head);
-        names = activity.findViewById(R.id.air_dossier_names);
-        name = activity.findViewById(R.id.air_dossier_name);
-        status = activity.findViewById(R.id.air_dossier_status);
-        rename = activity.findViewById(R.id.air_dossier_rename);
-        path = activity.findViewById(R.id.air_dossier_path);
-        linkText = activity.findViewById(R.id.air_dossier_link_text);
-        push = activity.findViewById(R.id.air_dossier_push);
-        mute = activity.findViewById(R.id.air_dossier_mute);
-        muteRow = activity.findViewById(R.id.air_dossier_mute_row);
-        wallpaper = activity.findViewById(R.id.air_dossier_wallpaper);
-        wallpaperRow = activity.findViewById(R.id.air_dossier_wallpaper_row);
-        autoDelete = activity.findViewById(R.id.air_dossier_autodelete);
-        autoDeleteRow = activity.findViewById(R.id.air_dossier_autodelete_row);
-        autoDeleteNote = activity.findViewById(R.id.air_dossier_autodelete_note);
-        verifyText = activity.findViewById(R.id.air_dossier_verify_text);
-        verify = activity.findViewById(R.id.air_dossier_verify);
-        unverify = activity.findViewById(R.id.air_dossier_unverify);
-        key = activity.findViewById(R.id.air_dossier_key);
-        keyButtons = activity.findViewById(R.id.air_dossier_key_buttons);
-        copy = activity.findViewById(R.id.air_dossier_copy);
-        copyLabel = activity.findViewById(R.id.air_dossier_copy_label);
-        copyNote = activity.findViewById(R.id.air_dossier_copy_note);
-        qr = activity.findViewById(R.id.air_dossier_qr);
-        danger = activity.findViewById(R.id.air_dossier_danger);
-        block = activity.findViewById(R.id.air_dossier_block);
-        remove = activity.findViewById(R.id.air_dossier_remove);
+        // The page stands over the window's whole content, the conversation's header and composer included.
+        final ViewGroup content = activity.findViewById(android.R.id.content);
+        chatRoot = content.getChildAt(0);
+        root = LayoutInflater.from(activity).inflate(R.layout.air_dossier, content, false);
+        content.addView(root);
+        scroll = root.findViewById(R.id.air_dossier_scroll);
+        tile = root.findViewById(R.id.air_dossier_tile);
+        name = root.findViewById(R.id.air_dossier_name);
+        status = root.findViewById(R.id.air_dossier_status);
+        presence = root.findViewById(R.id.air_dossier_presence);
+        rename = root.findViewById(R.id.air_dossier_rename);
+        actionsTop = root.findViewById(R.id.air_dossier_actions_top);
+        actionsBottom = root.findViewById(R.id.air_dossier_actions_bottom);
+        linkText = root.findViewById(R.id.air_dossier_link_text);
+        push = root.findViewById(R.id.air_dossier_push);
+        mute = root.findViewById(R.id.air_dossier_mute);
+        muteRow = root.findViewById(R.id.air_dossier_mute_row);
+        wallpaper = root.findViewById(R.id.air_dossier_wallpaper);
+        wallpaperRow = root.findViewById(R.id.air_dossier_wallpaper_row);
+        autoDelete = root.findViewById(R.id.air_dossier_autodelete);
+        autoDeleteRow = root.findViewById(R.id.air_dossier_autodelete_row);
+        autoDeleteNote = root.findViewById(R.id.air_dossier_autodelete_note);
+        verifyText = root.findViewById(R.id.air_dossier_verify_text);
+        verify = root.findViewById(R.id.air_dossier_verify);
+        unverify = root.findViewById(R.id.air_dossier_unverify);
+        key = root.findViewById(R.id.air_dossier_key);
+        keyButtons = root.findViewById(R.id.air_dossier_key_buttons);
+        copy = root.findViewById(R.id.air_dossier_copy);
+        copyLabel = root.findViewById(R.id.air_dossier_copy_label);
+        copyNote = root.findViewById(R.id.air_dossier_copy_note);
+        qr = root.findViewById(R.id.air_dossier_qr);
+        block = root.findViewById(R.id.air_dossier_block);
+        remove = root.findViewById(R.id.air_dossier_remove);
+        final View back = root.findViewById(R.id.air_dossier_back);
+        final View openChat = root.findViewById(R.id.air_dossier_open_chat);
+        final View call = root.findViewById(R.id.air_dossier_call);
+        final View video = root.findViewById(R.id.air_dossier_video);
+        final View files = root.findViewById(R.id.air_dossier_files);
+        final View clear = root.findViewById(R.id.air_dossier_clear);
         easeOut = AnimationUtils.loadInterpolator(activity, R.interpolator.kq_ease_out);
 
-        for (final View button : new View[]{rename, verify, unverify, copy, qr,
-                                            activity.findViewById(R.id.air_dossier_files),
-                                            activity.findViewById(R.id.air_dossier_clear), block, remove})
+        for (final View button : new View[]{openChat, call, video, files, verify, unverify, copy, qr, clear, block,
+                                            remove})
         {
             AirUi.markAsButton(button);
         }
+        back.setOnClickListener(v -> listener.onDossierCloseRequested());
         rename.setOnClickListener(v -> listener.onDossierRename());
+        // Open chat is the conversation under the page.
+        openChat.setOnClickListener(v -> listener.onDossierCloseRequested());
+        call.setOnClickListener(v -> listener.onDossierCall());
+        video.setOnClickListener(v -> listener.onDossierVideoCall());
         verify.setOnClickListener(v -> listener.onDossierVerify());
         unverify.setOnClickListener(v -> listener.onDossierUnverify());
         copy.setOnClickListener(v -> listener.onDossierCopy());
         qr.setOnClickListener(v -> listener.onDossierShowQr());
-        activity.findViewById(R.id.air_dossier_files).setOnClickListener(v -> listener.onDossierFiles());
+        files.setOnClickListener(v -> listener.onDossierFiles());
         block.setOnClickListener(v -> listener.onDossierBlock());
         remove.setOnClickListener(v -> listener.onDossierRemove());
-        activity.findViewById(R.id.air_dossier_clear).setOnClickListener(v -> listener.onDossierClearHistory());
+        clear.setOnClickListener(v -> listener.onDossierClearHistory());
 
         // KHANDAQ (sounds v2, 30.11): the row Notifications says how things stand and opens Mute notifications.
         muteRow.setOnClickListener(v -> listener.onDossierNotifications(muteRow));
@@ -248,16 +252,15 @@ final class AirDossier
         // KHANDAQ (task 31): the row Auto-delete messages says the chat's timer and opens its choices.
         autoDeleteRow.setOnClickListener(v -> listener.onDossierAutoDelete());
 
-        scrim.setOnClickListener(v -> listener.onDossierCloseRequested());
-        scroll.setOnSwipeUpAtEnd(listener::onDossierCloseRequested);
-        activity.findViewById(R.id.air_dossier_grip_area).setOnTouchListener(this::onGripTouch);
-
-        // The scroll keeps the conversation 64dp below the dossier, as on iOS.
-        body.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            if (bottom - top != oldBottom - oldTop)
-            {
-                v.post(this::updateCap);
-            }
+        // The cards clip their rows' pressed ground to their corners.
+        for (final int card : new int[]{R.id.air_dossier_rows, R.id.air_dossier_danger_card})
+        {
+            root.findViewById(card).setClipToOutline(true);
+        }
+        // Edge to edge: the bar clears the status bar and the column the navigation bar.
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            fitBars(insets);
+            return insets;
         });
         applyTextScale();
     }
@@ -265,6 +268,17 @@ final class AirDossier
     boolean isOpen()
     {
         return open;
+    }
+
+    private void fitBars(@Nullable final WindowInsetsCompat insets)
+    {
+        if (insets == null)
+        {
+            return;
+        }
+        final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                                             | WindowInsetsCompat.Type.displayCutout());
+        root.setPadding(bars.left, bars.top, bars.right, bars.bottom);
     }
 
     // ---- content ----
@@ -275,6 +289,7 @@ final class AirDossier
         if (!TextUtils.equals(tileTitle, content.name) || tile.kind() != AirTileView.Kind.PERSON)
         {
             tileTitle = content.name;
+            tile.setLargeInitials(context.getResources().getDimension(R.dimen.kq_text_display));
             tile.bind(AirTileView.Kind.PERSON, content.name, content.tone);
             photoKey = null;
         }
@@ -305,8 +320,8 @@ final class AirDossier
         name.setText(content.name);
         status.setText(content.statusLines);
         status.setVisibility(content.statusLines.isEmpty() ? View.GONE : View.VISIBLE);
+        showPresence(content.link != AirConversationModel.LinkState.NONE);
 
-        path.configure(content.link, content.initials, content.name);
         linkText.setText(content.linkText);
 
         push.setText(content.notifications);
@@ -317,6 +332,8 @@ final class AirDossier
         wallpaperRow.setContentDescription(activity.getString(R.string.air_wallpaper_chat) + ", " + content.wallpaper);
 
         verifyText.setText(content.verification);
+        verifyText.setContentDescription(context.getString(R.string.air_dossier_verify_title) + ": "
+                                         + content.verification);
         verify.setVisibility(content.verified ? View.GONE : View.VISIBLE);
         unverify.setVisibility(content.verified ? View.VISIBLE : View.GONE);
 
@@ -331,7 +348,19 @@ final class AirDossier
         applyTextScale();
     }
 
-    /** At large system text sizes the button pairs stack, as iOS does at the accessibility sizes. */
+    /**
+     * Online with the live dot while the person is linked, by either way (the kit's id-online: how the link goes is
+     * the card under it); Offline in the second ink otherwise.
+     */
+    private void showPresence(final boolean online)
+    {
+        presence.setText(online ? R.string.air_you_presence_online : R.string.air_you_presence_offline);
+        presence.setTextColor(AirUi.color(activity, online ? R.color.kq_live : R.color.kq_ink_2));
+        final Drawable dot = online ? AppCompatResources.getDrawable(activity, R.drawable.air_bg_dot) : null;
+        presence.setCompoundDrawablesRelativeWithIntrinsicBounds(dot, null, null, null);
+    }
+
+    /** At large system text sizes the pairs of buttons stack, as iOS does at the accessibility sizes. */
     private void applyTextScale()
     {
         final boolean next = activity.getResources().getConfiguration().fontScale >= STACK_FONT_SCALE;
@@ -340,29 +369,13 @@ final class AirDossier
             return;
         }
         stacked = next;
-        stack(keyButtons, next, qr);
-        stack(danger, next, remove);
-        // "Rename" moves under the name, which then keeps the width of the row.
-        final ViewGroupSwap swap = new ViewGroupSwap(rename);
-        if (next)
-        {
-            swap.moveTo(names);
-            final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rename.getLayoutParams();
-            lp.gravity = android.view.Gravity.START;
-            lp.setMarginStart(-activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8));
-            rename.setLayoutParams(lp);
-        }
-        else
-        {
-            swap.moveTo(head);
-            final LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) rename.getLayoutParams();
-            lp.gravity = android.view.Gravity.CENTER_VERTICAL;
-            lp.setMarginStart(activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8));
-            rename.setLayoutParams(lp);
-        }
+        stack(actionsTop, next);
+        stack(actionsBottom, next);
+        stack(keyButtons, next);
     }
 
-    private void stack(final LinearLayout row, final boolean vertical, final View second)
+    /** Side by side with a gap between them, or one above the other; the first child keeps no margin. */
+    private void stack(final LinearLayout row, final boolean vertical)
     {
         row.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         final int gap = activity.getResources().getDimensionPixelSize(R.dimen.kq_space_8);
@@ -380,36 +393,9 @@ final class AirDossier
                 lp.width = 0;
                 lp.weight = 1f;
             }
-            lp.setMarginStart(child == second && !vertical ? gap : 0);
-            lp.topMargin = child == second && vertical ? gap : 0;
+            lp.setMarginStart(i > 0 && !vertical ? gap : 0);
+            lp.topMargin = i > 0 && vertical ? gap : 0;
             child.setLayoutParams(lp);
-        }
-    }
-
-    /** Moves one view from its parent to the end of another, keeping its layout parameters' type. */
-    private static final class ViewGroupSwap
-    {
-        private final View view;
-
-        ViewGroupSwap(final View view)
-        {
-            this.view = view;
-        }
-
-        void moveTo(final LinearLayout target)
-        {
-            if (view.getParent() == target)
-            {
-                return;
-            }
-            final android.view.ViewParent parent = view.getParent();
-            final LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            if (parent instanceof android.view.ViewGroup)
-            {
-                ((android.view.ViewGroup) parent).removeView(view);
-            }
-            target.addView(view, lp);
         }
     }
 
@@ -422,42 +408,29 @@ final class AirDossier
             return;
         }
         open = true;
-        cancelReveal();
-        updateCap();
+        root.animate().cancel();
+        fitBars(ViewCompat.getRootWindowInsets(chatRoot));
+        scroll.scrollTo(0, 0);
         root.setVisibility(View.VISIBLE);
-        scrim.setVisibility(View.VISIBLE);
-        root.setAlpha(1f);
-        scrim.setAlpha(0f);
-        // The conversation under the dimmed part is out of reach, for touch and for TalkBack.
-        conversation.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        rotateChevron(true);
+        root.bringToFront();
+        // The conversation under the page is out of reach, for touch and for TalkBack.
+        chatRoot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         if (AirUi.reducedMotion())
         {
-            root.setClipBounds(null);
-            root.setAlpha(0f);
-            final long duration = AirUi.duration(activity, R.integer.kq_dur_reveal);
-            root.animate().alpha(1f).setDuration(duration).start();
-            scrim.animate().alpha(1f).setDuration(duration).start();
+            root.setTranslationX(0f);
+            root.setAlpha(1f);
             focusHeading();
             return;
         }
-        // Hidden until it is measured, then unfolded from the top.
-        clip.set(0, 0, Math.max(1, root.getWidth()), 0);
-        root.setClipBounds(clip);
-        root.post(() -> {
-            if (!open)
-            {
-                return;
-            }
-            final int height = root.getHeight();
-            runReveal(0, height, activity.getResources().getInteger(R.integer.kq_dur_reveal), null);
-            scrim.animate().alpha(1f).setInterpolator(easeOut)
-                 .setDuration(activity.getResources().getInteger(R.integer.kq_dur_reveal)).start();
-            focusHeading();
-        });
+        // Slid in from the end of the line: from the right, or from the left in a right-to-left language.
+        root.setAlpha(1f);
+        root.setTranslationX(slideDistance());
+        root.animate().translationX(0f).setInterpolator(easeOut)
+            .setDuration(activity.getResources().getInteger(R.integer.kq_dur_reveal)).start();
+        focusHeading();
     }
 
-    /** Folds the dossier back up; {@code animated} false puts it away at once (the screen is leaving). */
+    /** Takes the page away; {@code animated} false at once (the screen is leaving). */
     void close(final boolean animated)
     {
         if (!open)
@@ -465,25 +438,23 @@ final class AirDossier
             return;
         }
         open = false;
-        cancelReveal();
-        rotateChevron(false);
-        conversation.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        if (!animated || !root.isLaidOut())
+        root.animate().cancel();
+        chatRoot.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if (!animated || !root.isLaidOut() || AirUi.reducedMotion())
         {
             finishClose();
             return;
         }
-        if (AirUi.reducedMotion())
-        {
-            final long duration = AirUi.duration(activity, R.integer.kq_dur_reveal);
-            root.animate().alpha(0f).setDuration(duration).withEndAction(this::finishCloseIfClosed).start();
-            scrim.animate().alpha(0f).setDuration(duration).start();
-            return;
-        }
-        final long duration = activity.getResources().getInteger(R.integer.kq_dur_layout);
-        final int from = root.getClipBounds() != null ? root.getClipBounds().height() : root.getHeight();
-        runReveal(from, 0, duration, this::finishCloseIfClosed);
-        scrim.animate().alpha(0f).setInterpolator(easeOut).setDuration(duration).start();
+        root.animate().translationX(slideDistance()).setInterpolator(easeOut)
+            .setDuration(activity.getResources().getInteger(R.integer.kq_dur_layout))
+            .withEndAction(this::finishCloseIfClosed).start();
+    }
+
+    private float slideDistance()
+    {
+        final float width = root.getWidth() > 0 ? root.getWidth()
+                                                : activity.getResources().getDisplayMetrics().widthPixels;
+        return root.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL ? -width : width;
     }
 
     private void finishCloseIfClosed()
@@ -497,79 +468,9 @@ final class AirDossier
     private void finishClose()
     {
         root.animate().cancel();
-        scrim.animate().cancel();
         root.setVisibility(View.GONE);
-        scrim.setVisibility(View.GONE);
-        root.setClipBounds(null);
+        root.setTranslationX(0f);
         root.setAlpha(1f);
-        scrim.setAlpha(1f);
-        scroll.scrollTo(0, 0);
-    }
-
-    private void runReveal(final int from, final int to, final long duration, final Runnable end)
-    {
-        final ValueAnimator animator = ValueAnimator.ofInt(from, to);
-        animator.setDuration(duration);
-        animator.setInterpolator(easeOut);
-        animator.addUpdateListener(a -> {
-            clip.set(0, 0, root.getWidth(), (Integer) a.getAnimatedValue());
-            root.setClipBounds(clip);
-        });
-        animator.addListener(new AnimatorListenerAdapter()
-        {
-            private boolean cancelled = false;
-
-            @Override
-            public void onAnimationCancel(final Animator animation)
-            {
-                cancelled = true;
-            }
-
-            @Override
-            public void onAnimationEnd(final Animator animation)
-            {
-                if (reveal == animator)
-                {
-                    reveal = null;
-                }
-                if (cancelled)
-                {
-                    return;
-                }
-                if (open)
-                {
-                    root.setClipBounds(null);
-                }
-                if (end != null)
-                {
-                    end.run();
-                }
-            }
-        });
-        reveal = animator;
-        animator.start();
-    }
-
-    private void cancelReveal()
-    {
-        if (reveal != null)
-        {
-            final ValueAnimator running = reveal;
-            reveal = null;
-            running.cancel();
-        }
-        root.animate().cancel();
-        scrim.animate().cancel();
-    }
-
-    private void rotateChevron(final boolean up)
-    {
-        if (chevron == null)
-        {
-            return;
-        }
-        chevron.animate().cancel();
-        chevron.animate().rotation(up ? 180f : 0f).setDuration(AirUi.duration(activity, R.integer.kq_dur_state)).start();
     }
 
     private void focusHeading()
@@ -580,71 +481,6 @@ final class AirDossier
                 name.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
             }
         });
-    }
-
-    /** The scroll stops 64dp above the bottom of the conversation, under the grip and the rule. */
-    private void updateCap()
-    {
-        final int bodyHeight = body.getHeight();
-        if (bodyHeight <= 0)
-        {
-            return;
-        }
-        final android.content.res.Resources res = activity.getResources();
-        final int cap = bodyHeight - res.getDimensionPixelSize(R.dimen.air_dossier_gap)
-                        - res.getDimensionPixelSize(R.dimen.kq_space_24)
-                        - res.getDimensionPixelSize(R.dimen.kq_stroke_hairline);
-        scroll.setMaxHeight(Math.max(res.getDimensionPixelSize(R.dimen.kq_size_target_android), cap));
-    }
-
-    private boolean onGripTouch(final View view, final MotionEvent event)
-    {
-        switch (event.getActionMasked())
-        {
-            case MotionEvent.ACTION_DOWN:
-                gripDownY = event.getRawY();
-                if (gripTracker == null)
-                {
-                    gripTracker = VelocityTracker.obtain();
-                }
-                else
-                {
-                    gripTracker.clear();
-                }
-                gripTracker.addMovement(event);
-                return true;
-            case MotionEvent.ACTION_MOVE:
-                if (gripTracker != null)
-                {
-                    gripTracker.addMovement(event);
-                }
-                return true;
-            case MotionEvent.ACTION_UP:
-                if (gripTracker != null)
-                {
-                    gripTracker.addMovement(event);
-                    gripTracker.computeCurrentVelocity(1000);
-                    final float density = activity.getResources().getDisplayMetrics().density;
-                    final float movement = event.getRawY() - gripDownY;
-                    if (movement < -GRIP_CLOSE_DISTANCE_DP * density
-                        || gripTracker.getYVelocity() < -GRIP_CLOSE_SPEED_DP * density)
-                    {
-                        listener.onDossierCloseRequested();
-                    }
-                    gripTracker.recycle();
-                    gripTracker = null;
-                }
-                return true;
-            case MotionEvent.ACTION_CANCEL:
-                if (gripTracker != null)
-                {
-                    gripTracker.recycle();
-                    gripTracker = null;
-                }
-                return true;
-            default:
-                return false;
-        }
     }
 
     /** The header announces what a tap on it does now. */
@@ -658,13 +494,8 @@ final class AirDossier
 
     void release()
     {
-        cancelReveal();
-        scroll.setOnSwipeUpAtEnd(null);
-        if (gripTracker != null)
-        {
-            gripTracker.recycle();
-            gripTracker = null;
-        }
+        root.animate().cancel();
+        mute.removeCallbacks(muteTick);
     }
 
     /**

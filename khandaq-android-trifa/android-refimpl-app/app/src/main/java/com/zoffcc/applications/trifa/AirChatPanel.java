@@ -1205,7 +1205,17 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         setText(name, title);
         tile.bind(saved ? AirTileView.Kind.SAVED : AirTileView.Kind.PERSON, title, AirModel.Tone.index(publicKey));
         chevron.setVisibility(hasDossier() && !chevronDropped ? View.VISIBLE : View.GONE);
-        presence.setVisibility(View.GONE);
+        if (saved)
+        {
+            // KHANDAQ (redesign v2, C09): Saved Messages say where they are kept, in the presence line's place.
+            setText(presence, activity.getString(R.string.air_hint_saved));
+            presence.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
+            presence.setVisibility(View.VISIBLE);
+        }
+        else
+        {
+            presence.setVisibility(View.GONE);
+        }
         tile.setPresence(false, AirUi.color(activity, R.color.kq_surface), false);
     }
 
@@ -1253,7 +1263,9 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         // KHANDAQ (task 19A, MSG-22): the person's presence, in this one line under the name.
         final AirModel.NetworkState own = AirNetworkActivity.stateNow();
         final AirConversationModel.PresenceLine line = presenceLine(s, own);
-        final String spokenPresence = presenceText(s, own, line);
+        // KHANDAQ (redesign v2, C09): Saved Messages have no presence; the line says where they are kept, as the kit's
+        // saved ("only on this device", the words of their row in the list).
+        final String spokenPresence = saved ? activity.getString(R.string.air_hint_saved) : presenceText(s, own, line);
         setText(presence, spokenPresence);
         presence.setVisibility(spokenPresence.isEmpty() ? View.GONE : View.VISIBLE);
         // KHANDAQ (redesign v2, PRS-01, docs/DESIGN-online-badge.md section 3): "online" in live, every other line in

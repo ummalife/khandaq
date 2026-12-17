@@ -38,6 +38,13 @@ public class BackupRestoreWiringTest
         assertTrue(failed > 0 && restart > failed);
         assertTrue(restore.substring(failed, restart).contains("R.string.restore_failed"));
         assertTrue(restore.substring(failed, restart).contains("return;"));
+        // Redesign v2: the wait and the refusal are the kit's sheets, as the backup's are; no platform dialog.
+        assertTrue(restore.contains("AirSheet.create(activity, activity.getString(R.string.restore_password_title),"));
+        assertTrue(restore.contains("progress.holdOpen().show();"));
+        assertTrue(restore.contains("activity.runOnUiThread(() -> bar.set(pct));"));
+        assertTrue(restore.substring(failed, restart).contains("AirSheet.sayUnderOrTell(null, activity,"));
+        assertFalse(restore.contains("ProgressDialog"));
+        assertFalse(restore.contains("DialogBuilder"));
     }
 
     @Test

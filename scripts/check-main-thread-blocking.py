@@ -765,6 +765,17 @@ if "orma." in pick_open or not re.search(r"GROUP_MEMBERS_READER\.execute\(\(\) -
         or ".as_read(f));" not in pick_rows or "FriendSelectSingleAdapter.read_relays(keys)" not in pick_rows:
     failures.append("FriendSelectSingleActivity.java: the list is read on the main thread again, or its rows no longer "
                     "take what it read with their relays, on the list's reader (read_rows) - re-aim check 18")
+# 17.12.2026 (the walk 9): the first circle shown registered the Battery Saver receiver on the main thread, in a stop
+# of 514 ms opening a chat; the first file sent to a person read the chat's auto-delete timer in the database there.
+power = body(java_code("CirclePlayback.java"), r"private static void watchPower\(")
+if "OPEN.execute(() -> {" not in power or power.find("OPEN.execute(") > power.find("registerReceiver("):
+    failures.append("CirclePlayback.java: the Battery Saver receiver is registered on the main thread again, not on "
+                    "OPEN - re-aim check 18")
+sweep_start = body(java_code("AutoDeleteFriend.java"), r"static void start\(\)")
+if not (0 <= sweep_start.find("sweeper.execute(") < sweep_start.find(".warmPersonTimers();")
+        < sweep_start.find("store.prune();")):
+    failures.append("AutoDeleteFriend.java: the timers of the chats with people are no longer read at the start, on "
+                    "the sweeper, before a chat asks for its own on the main thread - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
@@ -779,4 +790,4 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"with no lock of sqldb, a chat's flags on its load's worker, "
       f"an edit's Save on its own thread, "
       f"a group's members on its load's worker, a person's file row from facts read off the main thread, "
-      f"the rows of the list to choose from as it read them")
+      f"the rows of the list to choose from as it read them, the first circle's and the first file's reads off it")

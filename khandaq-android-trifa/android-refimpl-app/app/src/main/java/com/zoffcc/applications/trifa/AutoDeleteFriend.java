@@ -845,6 +845,19 @@ final class AutoDeleteFriend
         sweeper.execute(() -> {
             try
             {
+                // KHANDAQ (ANR, 17.12.2026): the timers of the chats with people read here, before a chat asks for
+                // its own on the main thread (AutoDeleteBook.DatabaseStore.warmPersonTimers).
+                if (store instanceof AutoDeleteBook.DatabaseStore)
+                {
+                    ((AutoDeleteBook.DatabaseStore) store).warmPersonTimers();
+                }
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "start:warm:EE:" + e.getMessage());
+            }
+            try
+            {
                 synchronized (LOCK)
                 {
                     store.prune();

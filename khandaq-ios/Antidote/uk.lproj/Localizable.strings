@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Голосові";
 
 "attachments_empty" = "Тут поки нічого немає";
+"chat_gallery_tab_media" = "Фото і відео";
+"chat_gallery_tab_voice" = "Голосові повідомлення";
+"chat_gallery_read_failed" = "Не вдалося прочитати вкладення.";
+"chat_gallery_show_in_chat" = "Показати в чаті";
 
 "attachments_not_downloaded" = "Цей файл ще не завантажено.";
 

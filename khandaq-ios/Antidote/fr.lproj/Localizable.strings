@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Vocaux";
 
 "attachments_empty" = "Rien pour l’instant";
+"chat_gallery_tab_media" = "Photos et vidéos";
+"chat_gallery_tab_voice" = "Messages vocaux";
+"chat_gallery_read_failed" = "Impossible de lire les pièces jointes.";
+"chat_gallery_show_in_chat" = "Afficher dans la conversation";
 
 "attachments_not_downloaded" = "Ce fichier n’a pas encore été téléchargé.";
 

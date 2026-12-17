@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Glasovne";
 
 "attachments_empty" = "Ovdje još nema ničega";
+"chat_gallery_tab_media" = "Fotografije i videozapisi";
+"chat_gallery_tab_voice" = "Glasovne poruke";
+"chat_gallery_read_failed" = "Prilozi se nisu mogli pročitati.";
+"chat_gallery_show_in_chat" = "Prikaži u razgovoru";
 
 "attachments_not_downloaded" = "Ova datoteka još nije preuzeta.";
 

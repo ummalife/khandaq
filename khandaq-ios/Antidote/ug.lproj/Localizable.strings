@@ -1025,6 +1025,10 @@
 "attachments_voice" = "ئاۋازلىق ئۇچۇرلار";
 
 "attachments_empty" = "بۇ يەردە تېخى ھېچنېمە يوق";
+"chat_gallery_tab_media" = "سۈرەت ۋە سىنلار";
+"chat_gallery_tab_voice" = "ئاۋازلىق ئۇچۇرلار";
+"chat_gallery_read_failed" = "قوشۇمچە ھۆججەتلەرنى ئوقۇغىلى بولمىدى.";
+"chat_gallery_show_in_chat" = "سۆھبەتتە كۆرسىتىش";
 
 "attachments_not_downloaded" = "بۇ ھۆججەت تېخى چۈشۈرۈلمىدى.";
 

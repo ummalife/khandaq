@@ -1025,6 +1025,10 @@
 "attachments_voice" = "صوتی";
 
 "attachments_empty" = "یہاں ابھی کچھ نہیں";
+"chat_gallery_tab_media" = "تصاویر اور ویڈیوز";
+"chat_gallery_tab_voice" = "صوتی پیغامات";
+"chat_gallery_read_failed" = "منسلکات پڑھے نہیں جا سکے۔";
+"chat_gallery_show_in_chat" = "چیٹ میں دکھائیں";
 
 "attachments_not_downloaded" = "یہ فائل ابھی ڈاؤن لوڈ نہیں ہوئی۔";
 

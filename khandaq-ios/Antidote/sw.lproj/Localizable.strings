@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Jumbe za sauti";
 
 "attachments_empty" = "Bado hakuna kitu hapa";
+"chat_gallery_tab_media" = "Picha na video";
+"chat_gallery_tab_voice" = "Jumbe za sauti";
+"chat_gallery_read_failed" = "Viambatisho havikuweza kusomwa.";
+"chat_gallery_show_in_chat" = "Onyesha kwenye gumzo";
 
 "attachments_not_downloaded" = "Faili hii bado haijapakuliwa.";
 

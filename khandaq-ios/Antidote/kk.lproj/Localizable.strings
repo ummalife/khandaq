@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Дауыстық хабарлар";
 
 "attachments_empty" = "Әзірге мұнда ештеңе жоқ";
+"chat_gallery_tab_media" = "Фотолар мен бейнелер";
+"chat_gallery_tab_voice" = "Дауыстық хабарлар";
+"chat_gallery_read_failed" = "Тіркемелерді оқу мүмкін болмады.";
+"chat_gallery_show_in_chat" = "Чатта көрсету";
 
 "attachments_not_downloaded" = "Бұл файл әлі жүктеп алынбаған.";
 

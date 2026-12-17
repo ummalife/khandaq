@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Sprache";
 
 "attachments_empty" = "Hier ist noch nichts";
+"chat_gallery_tab_media" = "Fotos und Videos";
+"chat_gallery_tab_voice" = "Sprachnachrichten";
+"chat_gallery_read_failed" = "Die Anhänge konnten nicht gelesen werden.";
+"chat_gallery_show_in_chat" = "Im Chat anzeigen";
 
 "attachments_not_downloaded" = "Diese Datei wurde noch nicht heruntergeladen.";
 

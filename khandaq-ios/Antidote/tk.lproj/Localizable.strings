@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Sesli habarlar";
 
 "attachments_empty" = "Bu ýerde entek hiç zat ýok";
+"chat_gallery_tab_media" = "Suratlar we wideolar";
+"chat_gallery_tab_voice" = "Sesli habarlar";
+"chat_gallery_read_failed" = "Goşundylary okap bolmady.";
+"chat_gallery_show_in_chat" = "Çatda görkez";
 
 "attachments_not_downloaded" = "Bu faýl entek ýükläp alynmady.";
 

@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Suara";
 
 "attachments_empty" = "Belum ada apa-apa di sini";
+"chat_gallery_tab_media" = "Foto dan video";
+"chat_gallery_tab_voice" = "Mesej suara";
+"chat_gallery_read_failed" = "Lampiran tidak dapat dibaca.";
+"chat_gallery_show_in_chat" = "Tunjukkan dalam sembang";
 
 "attachments_not_downloaded" = "Fail ini belum dimuat turun.";
 

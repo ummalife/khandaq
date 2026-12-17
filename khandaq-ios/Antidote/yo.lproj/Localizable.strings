@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Ohùn";
 
 "attachments_empty" = "Kò tíì sí nǹkan kan níbí";
+"chat_gallery_tab_media" = "Àwọn fọ́tò àti fídíò";
+"chat_gallery_tab_voice" = "Ìfiránṣẹ́ ohùn";
+"chat_gallery_read_failed" = "A kò lè ka àwọn àsomọ́ náà.";
+"chat_gallery_show_in_chat" = "Fi hàn nínú ìjíròrò";
 
 "attachments_not_downloaded" = "A kò tíì gba fáìlì yìí sílẹ̀.";
 

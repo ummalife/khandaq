@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Dengî";
 
 "attachments_empty" = "Li vir hîn tiştek tune";
+"chat_gallery_tab_media" = "Wêne û vîdyo";
+"chat_gallery_tab_voice" = "Peyamên dengî";
+"chat_gallery_read_failed" = "Pêvek nehatin xwendin.";
+"chat_gallery_show_in_chat" = "Di sohbetê de nîşan bidin";
 
 "attachments_not_downloaded" = "Ev pel hîn nehatiye daxistin.";
 

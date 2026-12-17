@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Овозӣ";
 
 "attachments_empty" = "Ҳоло ин ҷо холӣ аст";
+"chat_gallery_tab_media" = "Аксҳо ва видеоҳо";
+"chat_gallery_tab_voice" = "Паёмҳои овозӣ";
+"chat_gallery_read_failed" = "Замимаҳоро хондан нашуд.";
+"chat_gallery_show_in_chat" = "Дар чат нишон додан";
 
 "attachments_not_downloaded" = "Ин файл ҳанӯз боргирӣ нашудааст.";
 

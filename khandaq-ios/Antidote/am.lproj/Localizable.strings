@@ -1025,6 +1025,10 @@
 "attachments_voice" = "ድምፅ";
 
 "attachments_empty" = "እዚህ እስካሁን ምንም የለም";
+"chat_gallery_tab_media" = "ፎቶዎች እና ቪዲዮዎች";
+"chat_gallery_tab_voice" = "የድምፅ መልእክቶች";
+"chat_gallery_read_failed" = "አባሪዎቹን ማንበብ አልተቻለም።";
+"chat_gallery_show_in_chat" = "በውይይት ውስጥ አሳይ";
 
 "attachments_not_downloaded" = "ይህ ፋይል ገና አልወረደም።";
 

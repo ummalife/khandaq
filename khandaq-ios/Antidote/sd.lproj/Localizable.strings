@@ -1025,6 +1025,10 @@
 "attachments_voice" = "آوازي پيغام";
 
 "attachments_empty" = "اڃا هتي ڪجھ به ناهي";
+"chat_gallery_tab_media" = "تصويرون ۽ وڊيوز";
+"chat_gallery_tab_voice" = "آوازي پيغام";
+"chat_gallery_read_failed" = "منسلڪ فائلون پڙهي نه سگهيون.";
+"chat_gallery_show_in_chat" = "چيٽ ۾ ڏيکاريو";
 
 "attachments_not_downloaded" = "هيءَ فائل اڃا ڊائونلوڊ نه ٿي آهي.";
 

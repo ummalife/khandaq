@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Murya";
 
 "attachments_empty" = "Babu komai a nan tukuna";
+"chat_gallery_tab_media" = "Hotuna da bidiyo";
+"chat_gallery_tab_voice" = "Saƙonnin murya";
+"chat_gallery_read_failed" = "Ba a iya karanta abubuwan da aka haɗa ba.";
+"chat_gallery_show_in_chat" = "Nuna a cikin hira";
 
 "attachments_not_downloaded" = "Ba a sauke wannan fayil ba tukuna.";
 

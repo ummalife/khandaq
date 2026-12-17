@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Mesazhet zanore";
 
 "attachments_empty" = "Ende asgjë këtu";
+"chat_gallery_tab_media" = "Foto dhe video";
+"chat_gallery_tab_voice" = "Mesazhet zanore";
+"chat_gallery_read_failed" = "Bashkëngjitjet nuk u lexuan dot.";
+"chat_gallery_show_in_chat" = "Shfaqe në bisedë";
 
 "attachments_not_downloaded" = "Ky skedar ende nuk është shkarkuar.";
 

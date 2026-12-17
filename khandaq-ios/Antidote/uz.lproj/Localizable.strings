@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Ovozli";
 
 "attachments_empty" = "Bu yerda hozircha hech narsa yoʻq";
+"chat_gallery_tab_media" = "Rasmlar va videolar";
+"chat_gallery_tab_voice" = "Ovozli xabarlar";
+"chat_gallery_read_failed" = "Biriktirmalarni oʻqib boʻlmadi.";
+"chat_gallery_show_in_chat" = "Chatda koʻrsatish";
 
 "attachments_not_downloaded" = "Bu fayl hali yuklab olinmagan.";
 

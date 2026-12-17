@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Cod";
 
 "attachments_empty" = "Weli halkan waxba ma yaallaan";
+"chat_gallery_tab_media" = "Sawirro iyo fiidiyowyo";
+"chat_gallery_tab_voice" = "Fariimaha codka";
+"chat_gallery_read_failed" = "Lifaaqyada lama akhrin karin.";
+"chat_gallery_show_in_chat" = "Ku muuji wada-sheekaysiga";
 
 "attachments_not_downloaded" = "Faylkan weli lama soo dejin.";
 

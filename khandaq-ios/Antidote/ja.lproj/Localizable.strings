@@ -1025,6 +1025,10 @@
 "attachments_voice" = "ボイス";
 
 "attachments_empty" = "まだ何もありません";
+"chat_gallery_tab_media" = "写真と動画";
+"chat_gallery_tab_voice" = "ボイスメッセージ";
+"chat_gallery_read_failed" = "添付ファイルを読み込めませんでした。";
+"chat_gallery_show_in_chat" = "チャットで表示";
 
 "attachments_not_downloaded" = "このファイルはまだダウンロードされていません。";
 

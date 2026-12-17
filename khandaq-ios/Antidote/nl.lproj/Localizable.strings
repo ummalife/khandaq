@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Spraak";
 
 "attachments_empty" = "Hier is nog niets";
+"chat_gallery_tab_media" = "Foto's en video's";
+"chat_gallery_tab_voice" = "Spraakberichten";
+"chat_gallery_read_failed" = "De bijlagen konden niet worden gelezen.";
+"chat_gallery_show_in_chat" = "Tonen in de chat";
 
 "attachments_not_downloaded" = "Dit bestand is nog niet gedownload.";
 

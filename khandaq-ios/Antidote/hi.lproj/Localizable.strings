@@ -1025,6 +1025,10 @@
 "attachments_voice" = "वॉइस";
 
 "attachments_empty" = "यहाँ अभी कुछ नहीं है";
+"chat_gallery_tab_media" = "फ़ोटो और वीडियो";
+"chat_gallery_tab_voice" = "वॉइस मैसेज";
+"chat_gallery_read_failed" = "अटैचमेंट पढ़े नहीं जा सके।";
+"chat_gallery_show_in_chat" = "चैट में दिखाएँ";
 
 "attachments_not_downloaded" = "यह फ़ाइल अभी डाउनलोड नहीं हुई है।";
 

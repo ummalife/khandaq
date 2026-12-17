@@ -623,6 +623,10 @@
 "attachments_audio" = "Audio";
 "attachments_voice" = "Voice";
 "attachments_empty" = "Nothing here yet";
+"chat_gallery_tab_media" = "Photos and videos";
+"chat_gallery_tab_voice" = "Voice messages";
+"chat_gallery_read_failed" = "The attachments could not be read.";
+"chat_gallery_show_in_chat" = "Show in chat";
 "attachments_not_downloaded" = "This file has not been downloaded yet.";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */

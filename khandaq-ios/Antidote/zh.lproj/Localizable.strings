@@ -608,6 +608,10 @@
 "attachments_audio" = "音频";
 "attachments_voice" = "语音";
 "attachments_empty" = "这里还没有内容";
+"chat_gallery_tab_media" = "照片和视频";
+"chat_gallery_tab_voice" = "语音消息";
+"chat_gallery_read_failed" = "无法读取附件。";
+"chat_gallery_show_in_chat" = "在聊天中显示";
 "attachments_not_downloaded" = "此文件尚未下载。";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */

@@ -1025,6 +1025,10 @@
 "attachments_voice" = "غږیز";
 
 "attachments_empty" = "دلته تر اوسه هېڅ نشته";
+"chat_gallery_tab_media" = "انځورونه او ویډیوګانې";
+"chat_gallery_tab_voice" = "غږیز پیغامونه";
+"chat_gallery_read_failed" = "ضمیمې ونه لوستل شوې.";
+"chat_gallery_show_in_chat" = "په چټ کې ښودل";
 
 "attachments_not_downloaded" = "دا فایل تر اوسه نه دی ډاونلوډ شوی.";
 

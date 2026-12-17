@@ -1025,6 +1025,10 @@
 "attachments_voice" = "Sesli";
 
 "attachments_empty" = "Burada henüz bir şey yok";
+"chat_gallery_tab_media" = "Fotoğraflar ve videolar";
+"chat_gallery_tab_voice" = "Sesli mesajlar";
+"chat_gallery_read_failed" = "Ekler okunamadı.";
+"chat_gallery_show_in_chat" = "Sohbette göster";
 
 "attachments_not_downloaded" = "Bu dosya henüz indirilmedi.";
 

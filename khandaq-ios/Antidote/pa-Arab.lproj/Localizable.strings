@@ -1025,6 +1025,10 @@
 "attachments_voice" = "آواز سنیہے";
 
 "attachments_empty" = "اجے ایتھے کجھ نہیں";
+"chat_gallery_tab_media" = "تصویراں تے ویڈیوز";
+"chat_gallery_tab_voice" = "آواز سنیہے";
+"chat_gallery_read_failed" = "اٹیچمنٹاں پڑھیاں نہیں جا سکیاں۔";
+"chat_gallery_show_in_chat" = "چیٹ وچ وکھاؤ";
 
 "attachments_not_downloaded" = "ایہہ فائل اجے ڈاؤن لوڈ نہیں ہوئی۔";
 

@@ -608,6 +608,10 @@
 "attachments_audio" = "الصوتيات";
 "attachments_voice" = "الرسائل الصوتية";
 "attachments_empty" = "لا شيء هنا بعد";
+"chat_gallery_tab_media" = "صور وفيديو";
+"chat_gallery_tab_voice" = "الرسائل الصوتية";
+"chat_gallery_read_failed" = "تعذّرت قراءة المرفقات.";
+"chat_gallery_show_in_chat" = "عرض في المحادثة";
 "attachments_not_downloaded" = "لم يتم تنزيل هذا الملف بعد.";
 
 /* KHANDAQ (18.08): About screen, owner/developer credit, links to https://1sa.me/ */

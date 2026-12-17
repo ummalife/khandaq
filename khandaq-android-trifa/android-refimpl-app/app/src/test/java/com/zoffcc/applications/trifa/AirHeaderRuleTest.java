@@ -107,6 +107,22 @@ public class AirHeaderRuleTest
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, X2 of the shots of W1): one size of the title on every page, the kit's: the bar of a
+     * screen of its own, the header of Settings, its sections and My profile, and the pages of Contacts and Calls.
+     */
+    @Test
+    public void every_page_has_one_size_of_its_title() throws Exception
+    {
+        final String bar = "android:textAppearance=\"@style/TextAppearance.KQ.Air.BarTitle\"";
+        assertTrue(read("res/layout/main_toolbar_branding.xml").contains(bar));
+        assertTrue(read("res/layout/air_contacts_page.xml").contains(bar));
+        assertTrue(read("res/layout/air_calls_page.xml").contains(bar));
+        assertTrue(read(JAVA + "AirScreenActivity.java").contains(
+                "toolbar.setTitleTextAppearance(this, R.style.TextAppearance_KQ_Air_BarTitle);"));
+        assertFalse(read("res/layout/main_toolbar_branding.xml").contains("TextAppearance.KQ.Heading"));
+    }
+
     private static String read(final String name) throws IOException
     {
         // Gradle runs unit tests from the module directory; an IDE may use the project root.

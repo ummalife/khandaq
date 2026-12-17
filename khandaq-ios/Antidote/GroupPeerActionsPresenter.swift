@@ -117,7 +117,7 @@ enum GroupPeerActionsPresenter {
                 }
                 if let address = submanagerGroups.contactAddress(forMemberPublicKeyHex: pubkey, in: chat) {
                     alert.addAction(UIAlertAction(title: String(localized: "group_member_action_copy_id"), style: .default) { _ in
-                        UIPasteboard.general.string = address
+                        AppPasteboard.current.string = address
                         AirToast.show(String(localized: "group_member_action_copy_done"), in: viewController.view)
                     })
                 }

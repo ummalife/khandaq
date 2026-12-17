@@ -1437,7 +1437,7 @@ extension ChatRowMenu {
                     guard let host = host, !chat.isInvalidated, let key = chat.groupChatIdHex, !key.isEmpty else {
                         return
                     }
-                    UIPasteboard.general.string = key
+                    AppPasteboard.current.string = key
                     AirToast.show(String(localized: "air_group_key_copied"), in: host.rowMenuTable.superview ?? host.rowMenuTable)
                 }
             case .rename:

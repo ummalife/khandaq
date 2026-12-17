@@ -95,9 +95,9 @@ enum VoiceHoldGeometry {
 /// through the three blocks, which the tests replace.
 final class ChatInputTextView: UITextView {
     var onPasteImages: (([UIImage]) -> Void)?
-    var pasteboardHasImages: () -> Bool = { UIPasteboard.general.hasImages }
-    var pasteboardHasStrings: () -> Bool = { UIPasteboard.general.hasStrings }
-    var pasteboardImages: () -> [UIImage] = { UIPasteboard.general.images ?? [] }
+    var pasteboardHasImages: () -> Bool = { AppPasteboard.current.hasImages }
+    var pasteboardHasStrings: () -> Bool = { AppPasteboard.current.hasStrings }
+    var pasteboardImages: () -> [UIImage] = { AppPasteboard.current.images ?? [] }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(paste(_:)), onPasteImages != nil, pasteboardHasImages() {

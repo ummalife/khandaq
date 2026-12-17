@@ -81,7 +81,7 @@ enum AirAppearanceExport {
 /// look too large for a code; Copy link, whatever the link's length. The link never holds a picture.
 final class AirAppearanceExportController: AirScrollController {
     /// Where Copy link puts the link; a test gives a pasteboard of its own.
-    var pasteboard: UIPasteboard = .general
+    var pasteboard: UIPasteboard = AppPasteboard.current
     /// The share sheet with the file from `source`; `done` runs when it goes. A test stands in.
     lazy var shareFile: (URL, UIView, @escaping () -> Void) -> Void = { [weak self] file, source, done in
         self?.presentShareSheet(file, source: source, done: done)

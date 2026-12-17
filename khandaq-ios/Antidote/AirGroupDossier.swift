@@ -799,7 +799,7 @@ final class AirGroupDossierController: AirScrollController {
             privacyMayHaveChanged()
             return
         }
-        UIPasteboard.general.string = chatIdHex
+        AppPasteboard.current.string = chatIdHex
         toast(String(localized: "air_group_key_copied"))
     }
 
@@ -1106,7 +1106,7 @@ final class AirGroupMemberSheet {
                 addContact(member)
             case .copyId:
                 if let address = submanagerGroups.contactAddress(forMemberPublicKeyHex: key, in: chat) {
-                    UIPasteboard.general.string = address
+                    AppPasteboard.current.string = address
                     toast(String(localized: "group_member_action_copy_done"))
                 }
             case .mute, .unmute:

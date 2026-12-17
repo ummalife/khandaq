@@ -21,6 +21,8 @@ final class AntidoteTestsPrincipal: NSObject, XCTestObservation {
 
     func testBundleWillStart(_ testBundle: Bundle) {
         AntidoteTestsPrincipal.takeTheSimulatorsLanguage()
+        // KHANDAQ (18.12.2026): no test may change the system's general pasteboard (AppPasteboard).
+        GeneralPasteboardGuard.shared.start()
     }
 
     /// The simulator's language, as if the app had never been told one. A clean app, with no language stored, is left

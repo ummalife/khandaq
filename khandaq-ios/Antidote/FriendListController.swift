@@ -217,7 +217,7 @@ extension FriendListController : UITextViewDelegate {
             let alert = UIAlertController(title: String(localized: "my_tox_id"), message: toxId, preferredStyle: .alert)
 
             alert.addAction(UIAlertAction(title: String(localized: "copy"), style: .default) { [weak self] _ -> Void in
-                UIPasteboard.general.string = toxId
+                AppPasteboard.current.string = toxId
                 self?.showCopiedHUD(String(localized: "group_member_action_copy_done"))
             })
 
@@ -370,7 +370,7 @@ private extension FriendListController {
     }
 
     @objc private func emptyCopyMyIdPressed() {
-        UIPasteboard.general.string = submanagerUser.userAddress
+        AppPasteboard.current.string = submanagerUser.userAddress
         showCopiedHUD(String(localized: "group_member_action_copy_done"))
     }
 

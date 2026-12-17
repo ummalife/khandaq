@@ -373,7 +373,7 @@ enum ChatMessageCopy: Equatable {
     }
 
     /// Puts it on `pasteboard`, the general one unless a screen gives its own; a photo that no longer opens puts nothing.
-    func copyToPasteboard(_ pasteboard: UIPasteboard = .general) {
+    func copyToPasteboard(_ pasteboard: UIPasteboard = AppPasteboard.current) {
         switch self {
             case .text(let words):
                 pasteboard.string = words

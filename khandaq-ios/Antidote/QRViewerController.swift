@@ -46,7 +46,7 @@ class QRViewerController: UIViewController {
 
     weak var delegate: QRViewerControllerDelegate?
     /// The pasteboard; the tests give their own.
-    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+    var copyText: (String) -> Void = { AppPasteboard.current.string = $0 }
 
     fileprivate let theme: Theme
     fileprivate let text: String

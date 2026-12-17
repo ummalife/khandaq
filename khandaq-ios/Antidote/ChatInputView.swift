@@ -287,6 +287,17 @@ class ChatInputView: UIView {
     // buttons then finish it. Coexists with the slide that cancels: the dominant axis wins.
     fileprivate var recordingTouchStartY: CGFloat = 0
     fileprivate var recordingLocked = false
+    /// KHANDAQ (redesign v2, C04; the owner, 16.12.2026): the live wave of a voice recording in the composer's bar,
+    /// between the timer and the controls; nil until useAirStyle().
+    fileprivate var recordingWave: VoiceRecordingWaveView?
+    /// KHANDAQ (redesign v2, C04, as Android's 556a2757e): the row over the composer while a voice note is held,
+    /// Cancel at the start edge and Lock at the end; nil until useAirStyle().
+    fileprivate var recordingHints: AirRecordingHints?
+    /// The top of the composer's frame: under the row of a held voice note while it shows.
+    fileprivate var airBoxTop: Constraint?
+    /// The recorder's level on the timer's tick (GroupVoiceMessageRecorder.currentLevel), given by the screen's input
+    /// manager; nil, or a nil level, adds nothing to the wave.
+    var recordingLevel: (() -> Float?)?
     fileprivate var myHeight: Constraint!
     fileprivate var didconstraint = 0
     fileprivate var isEmojiActive = false
@@ -623,6 +634,7 @@ extension ChatInputView {
             slideHintLabel.text = String(localized: "voice_recording_release_to_cancel")
             slideHintLabel.textColor = UIColor(red: 1.0, green: 0.23, blue: 0.19, alpha: 1.0)
             recordingTimerLabel.alpha = 0.4
+            recordingHints?.showsRelease(true)
         }
         else {
             // KHANDAQ (#G7-lock): advertise both gestures — slide left to cancel, up to lock hands-free.
@@ -630,6 +642,7 @@ extension ChatInputView {
             slideHintLabel.text = String(localized: recordingIsVideo ? "video_message_slide_to_cancel" : "voice_recording_slide_hint")
             slideHintLabel.textColor = theme.colorForType(.ChatInformationText)
             recordingTimerLabel.alpha = 1.0
+            recordingHints?.showsRelease(false)
         }
     }
 
@@ -640,6 +653,7 @@ extension ChatInputView {
         recordingLocked = true
         recordingWillCancel = false
         slideHintLabel.isHidden = true
+        showAirRecordingParts(held: false)
         recordingCancelButton.isHidden = false
         recordingSendButton.isHidden = false
         // KHANDAQ (task 26): a circle has no pause in v1.
@@ -1172,12 +1186,16 @@ private extension ChatInputView {
         recordingTimer?.invalidate()
         recordingTimer = ChatInputView.scheduleRecordingTimer(interval: 0.2) { [weak self] _ in
             self?.updateRecordingTimerLabel()
+            self?.readRecordingLevel()
         }
+        recordingWave?.clear()
+        showAirRecordingParts(held: !showControls)
     }
 
     func hideRecordingBar() {
         recordingTimer?.invalidate()
         recordingTimer = nil
+        showAirRecordingParts(held: false, recording: false)
         recordingClock.reset()
         recordingPaused = false
         updateRecordingPauseButton()
@@ -1326,7 +1344,8 @@ extension ChatInputView {
         recordingDot.backgroundColor = KQColor.danger
         recordingDot.layer.cornerRadius = KQSize.dot / 2
         recordingTimerLabel.font = KQFont.tabular(KQFont.font(.body))
-        recordingTimerLabel.textColor = KQColor.ink
+        // KHANDAQ (redesign v2, C04): the timer in the action colour, as the kit's record.
+        recordingTimerLabel.textColor = KQColor.accent
         slideHintLabel.font = KQFont.font(.label, weight: 400)
         slideHintLabel.textColor = KQColor.ink3
         recordingCancelButton.setTitleColor(KQColor.ink2, for: .normal)
@@ -1340,6 +1359,17 @@ extension ChatInputView {
         recordingSendButton.setTitle(nil, for: .normal)
         recordingSendButton.setImage(AirIcon.image("arrow-up"), for: .normal)
 
+        let wave = VoiceRecordingWaveView()
+        wave.accessibilityIdentifier = "air.chat.recording.wave"
+        recordingBar.addSubview(wave)
+        recordingWave = wave
+        let held = AirRecordingHints()
+        held.isHidden = true
+        held.cancelButton.addTarget(self, action: #selector(ChatInputView.recordingCancelTapped), for: .touchUpInside)
+        held.lockButton.addTarget(self, action: #selector(ChatInputView.recordingLockTapped), for: .touchUpInside)
+        addSubview(held)
+        recordingHints = held
+
         let hint = AirComposeHintView()
         addSubview(hint)
         hintView = hint
@@ -1351,8 +1381,13 @@ extension ChatInputView {
             didconstraint = 0
         }
 
-        box.snp.makeConstraints {
+        held.snp.makeConstraints {
             $0.top.equalTo(self).offset(KQSpace.x8)
+            $0.leading.trailing.equalTo(box)
+            $0.height.equalTo(KQSize.targetIos)
+        }
+        box.snp.makeConstraints {
+            airBoxTop = $0.top.equalTo(self).offset(KQSpace.x8).constraint
             $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x12)
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x12)
         }
@@ -1387,6 +1422,12 @@ extension ChatInputView {
             $0.trailing.equalTo(recordingBar).offset(-KQSpace.x4 + KQStroke.hairline)
             $0.centerY.equalTo(recordingBar)
             recordingSendSide = $0.width.height.equalTo(recordingSendPlate.side).constraint
+        }
+        wave.snp.makeConstraints {
+            $0.leading.equalTo(recordingTimerLabel.snp.trailing).offset(KQSpace.x12)
+            $0.trailing.equalTo(recordingPauseButton.snp.leading).offset(-KQSpace.x8)
+            $0.centerY.equalTo(recordingBar)
+            $0.height.equalTo(KQSize.controlSmall)
         }
         layoutAirText()
 
@@ -1699,5 +1740,128 @@ final class AirHoldWithLargeContent: NSObject, UIGestureRecognizerDelegate, UILa
     func largeContentViewerInteraction(_ interaction: UILargeContentViewerInteraction,
                                        didEndOn item: UILargeContentViewerItem?, at point: CGPoint) {
         // The hold that ran with the viewer has sent or cancelled the recording when the finger lifted.
+    }
+}
+
+// MARK: KHANDAQ (redesign v2, C04) the live wave and the row of a held voice note
+
+extension ChatInputView {
+    /// The level of the recorder on the timer's tick: one bar more at the end of the wave; nothing while paused. The
+    /// still dot stands in for the wave where it has no room, and for a circle.
+    fileprivate func readRecordingLevel() {
+        guard let wave = recordingWave, isVoiceRecording, !recordingIsVideo else {
+            return
+        }
+        if !recordingPaused {
+            wave.add(recordingLevel?())
+        }
+        recordingDot.isHidden = wave.hasRoom
+    }
+
+    /// The parts of the redesign around a recording: the wave of a voice note, and while it is held the row over the
+    /// composer with Cancel and Lock, the bar's own hint then hidden. A circle keeps its dot and its hint.
+    fileprivate func showAirRecordingParts(held: Bool, recording: Bool = true) {
+        guard isAirStyle else {
+            return
+        }
+        let voice = recording && !recordingIsVideo
+        recordingWave?.isHidden = !voice
+        recordingDot.isHidden = voice && (recordingWave?.hasRoom ?? false)
+        let rowShows = voice && held
+        if rowShows {
+            slideHintLabel.isHidden = true
+            recordingHints?.showsRelease(recordingWillCancel)
+        }
+        guard recordingHints?.isHidden != !rowShows else {
+            return
+        }
+        recordingHints?.isHidden = !rowShows
+        airBoxTop?.update(offset: KQSpace.x8 + (rowShows ? KQSize.targetIos : 0))
+        invalidateIntrinsicContentSize()
+        superview?.setNeedsLayout()
+    }
+
+    /// KHANDAQ (redesign v2, C04, as Android's AirVoiceHold.lock): Lock in the row does what the slide up does; with
+    /// nothing held it does nothing.
+    @objc func recordingLockTapped() {
+        guard isVoiceRecording, !recordingEndedByControl, !recordingLocked else {
+            return
+        }
+        lockRecording()
+    }
+}
+
+/// KHANDAQ (redesign v2, C04, the kit's record; Android's chat_voice_recording_hints): the row over the composer while
+/// a voice note is held, outside the field, so that the microphone under the finger does not move: Cancel with the
+/// kit's chevrons at the start edge ("Release to cancel" in red once the slide arms it), and Lock with the chevron up
+/// and the lock at the end edge, what the slide up does, for a touch and for VoiceOver. Both mirror right to left.
+final class AirRecordingHints: UIView {
+    let cancelButton = UIButton(type: .system)
+    let lockButton = UIButton(type: .system)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = KQColor.surface
+
+        var cancel = UIButton.Configuration.plain()
+        cancel.image = AirIcon.image("chevrons-left")?.imageFlippedForRightToLeftLayoutDirection()
+        cancel.imagePadding = KQSpace.x4
+        cancel.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: KQSpace.x8, bottom: 0, trailing: KQSpace.x8)
+        cancelButton.configuration = cancel
+        cancelButton.accessibilityIdentifier = "air.chat.recording.hint.cancel"
+        addSubview(cancelButton)
+
+        var lock = UIButton.Configuration.plain()
+        lock.image = AirIcon.image("lock")
+        lock.imagePlacement = .trailing
+        lock.imagePadding = KQSpace.x4
+        lock.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: KQSpace.x8, bottom: 0, trailing: KQSpace.x8)
+        lockButton.configuration = lock
+        lockButton.accessibilityIdentifier = "air.chat.recording.lock"
+        lockButton.accessibilityLabel = String(localized: "voice_recording_lock")
+        addSubview(lockButton)
+        let up = UIImageView(image: AirIcon.image("chevron-up"))
+        up.tintColor = KQColor.ink2
+        up.isAccessibilityElement = false
+        addSubview(up)
+
+        cancelButton.snp.makeConstraints {
+            $0.leading.centerY.equalToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        lockButton.snp.makeConstraints {
+            $0.trailing.centerY.equalToSuperview()
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
+        up.snp.makeConstraints {
+            $0.trailing.equalTo(lockButton.snp.leading)
+            $0.centerY.equalToSuperview()
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+        showsRelease(false)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Cancel says "Release to cancel" in red once the slide toward the start edge arms it, "Cancel" otherwise.
+    func showsRelease(_ armed: Bool) {
+        let words = String(localized: armed ? "voice_recording_release_to_cancel" : "voice_recording_cancel")
+        let colour = armed ? KQColor.danger : KQColor.ink2
+        var cancel = cancelButton.configuration ?? UIButton.Configuration.plain()
+        var title = AttributedString(words)
+        title.font = KQFont.font(.label)
+        cancel.attributedTitle = title
+        cancel.baseForegroundColor = colour
+        cancelButton.configuration = cancel
+        cancelButton.accessibilityLabel = words
+
+        var lock = lockButton.configuration ?? UIButton.Configuration.plain()
+        var lockWords = AttributedString(String(localized: "voice_recording_lock"))
+        lockWords.font = KQFont.font(.label)
+        lock.attributedTitle = lockWords
+        lock.baseForegroundColor = KQColor.ink2
+        lockButton.configuration = lock
     }
 }

@@ -522,6 +522,7 @@
 		KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */; };
 		B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344153578340000000002 /* AirGroupModelTests.swift */; };
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
+		DSGIOSGRP000000000000001 /* AirGroupScreensSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */; };
 		KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */; };
 		KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */; };
 		KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */; };
@@ -1386,6 +1387,7 @@
 		KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaSeekSpeedTests.swift; sourceTree = "<group>"; };
 		B3C344153578340000000002 /* AirGroupModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModelTests.swift; sourceTree = "<group>"; };
 		KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupDossierSnapshotTest.swift; sourceTree = "<group>"; };
+		DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupScreensSnapshotTest.swift; sourceTree = "<group>"; };
 		KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupOnlineCountTests.swift; sourceTree = "<group>"; };
 		KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = HeaderBarItemsTests.swift; sourceTree = "<group>"; };
 		KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PresenceInTheTitleTests.swift; sourceTree = "<group>"; };
@@ -1807,6 +1809,7 @@
 				KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */,
 				B3C344153578340000000002 /* AirGroupModelTests.swift */,
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
+				DSGIOSGRP000000000000002 /* AirGroupScreensSnapshotTest.swift */,
 				KQONLINE0000000000000002 /* GroupOnlineCountTests.swift */,
 				KQBARFIX0000000000000002 /* HeaderBarItemsTests.swift */,
 				KQT19APRESENCE0000000002 /* PresenceInTheTitleTests.swift */,
@@ -3747,6 +3750,7 @@
 				KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */,
 				B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */,
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,
+				DSGIOSGRP000000000000001 /* AirGroupScreensSnapshotTest.swift in Sources */,
 				KQONLINE0000000000000001 /* GroupOnlineCountTests.swift in Sources */,
 				KQBARFIX0000000000000001 /* HeaderBarItemsTests.swift in Sources */,
 				KQT19APRESENCE0000000001 /* PresenceInTheTitleTests.swift in Sources */,

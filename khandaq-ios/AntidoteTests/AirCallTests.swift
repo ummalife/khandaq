@@ -588,6 +588,28 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(png(mute.image(for: [.selected, .highlighted])), png(mute.image(for: .selected)))
     }
 
+    /// C07: the controls carry the kit's line glyphs at 24 pt, as on Android; a switch shows the glyph of its state.
+    func testTheControlsOfACallCarryTheKitsGlyphs() {
+        let glyphs: [(CallButton.ButtonType, String, String?)] = [
+            (.decline, "phone-off", nil),
+            (.answerAudio, "phone", nil),
+            (.answerVideo, "video", nil),
+            (.mute, "mic", "mic-off"),
+            (.speaker, "volume-2", nil),
+            (.video, "video-off", "video"),
+        ]
+        for (type, normal, selected) in glyphs {
+            let button = CallButton(theme: nil, type: type, buttonSize: .small)
+            XCTAssertEqual(button.image(for: .normal)?.size, CGSize(width: CallButton.glyphSide, height: CallButton.glyphSide), normal)
+            XCTAssertEqual(button.image(for: .normal)?.renderingMode, .alwaysTemplate, normal)
+            XCTAssertEqual(png(button.image(for: .normal)), png(CallButton.glyph(normal)), normal)
+            if let selected = selected {
+                XCTAssertEqual(png(button.image(for: .selected)), png(CallButton.glyph(selected)), selected)
+            }
+        }
+        XCTAssertEqual(CallButton.glyphSide, 24)
+    }
+
     private func png(_ image: UIImage?) -> Data? {
         return image.flatMap { UIImagePNGRepresentation($0) }
     }

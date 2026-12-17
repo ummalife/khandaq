@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Erê, vîdyoyê dest pê bikin";
 
-"group_video_join_decline" = "Na";
-
 "group_live_video_stream_unknown_peer" = "Nenas";
 
 "group_live_media_not_connected" = "Kom ne girêdayî ye. Li bendê bin heta ku kom serhêl bibe, paşê dîsa biceribînin.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Bi vîdyoyê";
 
 "air_call_end" = "Biqedînin";
-"air_group_video_stop" = "Bisekinînin";
+"air_call_minimize" = "Biçûk bike";
 "air_group_video_stop_name" = "Vîdyoya komê bisekinînin";
 
 "air_call_mic" = "Mîkrofon";

@@ -313,7 +313,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "Neznámý";
 
 "microphone_access_denied_message" = "Přístup k mikrofonu je vypnutý. Povolte mikrofon v Nastavení pro použití této funkce.";

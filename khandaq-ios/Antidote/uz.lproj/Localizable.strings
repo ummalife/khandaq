@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Ha, videoni boshlash";
 
-"group_video_join_decline" = "Yoʻq";
-
 "group_live_video_stream_unknown_peer" = "Noma’lum";
 
 "group_live_media_not_connected" = "Guruh ulanmagan. Guruh onlayn boʻlishini kuting, soʻng qayta urinib koʻring.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Video bilan";
 
 "air_call_end" = "Tugatish";
-"air_group_video_stop" = "Toʻxtatish";
+"air_call_minimize" = "Kichraytirish";
 "air_group_video_stop_name" = "Guruh videosini toʻxtatish";
 
 "air_call_mic" = "Mikrofon";

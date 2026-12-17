@@ -305,7 +305,6 @@
 "group_video_join_title" = "Entrar no vídeo do grupo?";
 "group_video_join_message" = "Enviar seu vídeo e áudio a todos no grupo?";
 "group_video_join_confirm" = "Sim, iniciar vídeo";
-"group_video_join_decline" = "Não";
 "group_live_video_stream_unknown_peer" = "Desconhecido";
 
 "microphone_access_denied_message" = "O acesso ao microfone está desativado. Permita o microfone em Ajustes para usar este recurso.";

@@ -146,7 +146,6 @@
 "group_video_join_title" = "குழு வீடியோவில் சேரவா?";
 "group_video_join_message" = "இந்த குழுவில் அனைவருக்கும் உங்கள் வீடியோ மற்றும் ஆடியோவை அனுப்ப?";
 "group_video_join_confirm" = "ஆம், வீடியோ தொடங்கு";
-"group_video_join_decline" = "இல்லை";
 "group_live_video_stream_unknown_peer" = "தெரியாது";
 
 "microphone_access_denied_message" = "மைக்ரோஃபோன் அணுகல் முடக்கப்பட்டுள்ளது. இந்த அம்சத்தைப் பயன்படுத்த அமைப்புகளில் மைக்ரோஃபோனை அனுமதிக்கவும்.";

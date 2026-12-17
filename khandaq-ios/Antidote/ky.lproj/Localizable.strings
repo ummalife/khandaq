@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Ооба, видеону баштоо";
 
-"group_video_join_decline" = "Жок";
-
 "group_live_video_stream_unknown_peer" = "Белгисиз";
 
 "group_live_media_not_connected" = "Топ туташкан жок. Топ онлайн болгонго чейин күтүп, андан кийин кайра аракет кылыңыз.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Видео менен";
 
 "air_call_end" = "Бүтүрүү";
-"air_group_video_stop" = "Токтотуу";
+"air_call_minimize" = "Кичирейтүү";
 "air_group_video_stop_name" = "Топтук видеону токтотуу";
 
 "air_call_mic" = "Микрофон";

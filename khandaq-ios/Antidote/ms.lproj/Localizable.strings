@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Ya, mulakan video";
 
-"group_video_join_decline" = "Tidak";
-
 "group_live_video_stream_unknown_peer" = "Tidak diketahui";
 
 "group_live_media_not_connected" = "Kumpulan tidak bersambung. Tunggu sehingga kumpulan dalam talian, kemudian cuba lagi.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Dengan video";
 
 "air_call_end" = "Tamatkan";
-"air_group_video_stop" = "Hentikan";
+"air_call_minimize" = "Kecilkan";
 "air_group_video_stop_name" = "Hentikan video kumpulan";
 
 "air_call_mic" = "Mikrofon";

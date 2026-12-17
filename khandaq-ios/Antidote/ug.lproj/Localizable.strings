@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "ھەئە، سىننى باشلاش";
 
-"group_video_join_decline" = "ياق";
-
 "group_live_video_stream_unknown_peer" = "نامەلۇم";
 
 "group_live_media_not_connected" = "گۇرۇپپا ئۇلانمىغان. گۇرۇپپا تورغا چىققۇچە كۈتۈپ، ئاندىن قايتا سىناڭ.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "سىن بىلەن";
 
 "air_call_end" = "تۈگىتىش";
-"air_group_video_stop" = "توختىتىش";
+"air_call_minimize" = "كىچىكلىتىش";
 "air_group_video_stop_name" = "گۇرۇپپا سىنىنى توختىتىش";
 
 "air_call_mic" = "مىكروفون";

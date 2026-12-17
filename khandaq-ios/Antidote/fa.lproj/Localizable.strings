@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "بله، شروع ویدیو";
 
-"group_video_join_decline" = "خیر";
-
 "group_live_video_stream_unknown_peer" = "ناشناس";
 
 "group_live_media_not_connected" = "گروه وصل نیست. صبر کنید تا گروه آنلاین شود، سپس دوباره تلاش کنید.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "با ویدیو";
 
 "air_call_end" = "پایان";
-"air_group_video_stop" = "توقف";
+"air_call_minimize" = "کوچک کردن";
 "air_group_video_stop_name" = "توقف ویدیوی گروهی";
 
 "air_call_mic" = "میکروفون";

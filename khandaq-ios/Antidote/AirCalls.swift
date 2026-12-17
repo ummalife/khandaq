@@ -676,6 +676,26 @@ final class AirCallTopBar: UIView {
     /// The mark and the word.
     let brand = UIStackView()
 
+    /// A control of the screen at the start of the bar (the kit's minimise of a group call), its 44 pt target 10 in
+    /// from the start.
+    var startControl: UIView? {
+        didSet {
+            guard startControl !== oldValue else {
+                return
+            }
+            oldValue?.removeFromSuperview()
+            guard let control = startControl else {
+                return
+            }
+            addSubview(control)
+            control.snp.makeConstraints {
+                $0.centerY.equalToSuperview()
+                $0.leading.equalToSuperview().offset(KQSpace.x10)
+                $0.size.equalTo(KQSize.targetIos)
+            }
+        }
+    }
+
     /// A control of the screen at the end of the bar (the switch of the camera on a video call), its 44 pt target
     /// 10 in from the end.
     var endControl: UIView? {

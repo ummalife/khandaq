@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "አዎ፣ ቪዲዮ ጀምር";
 
-"group_video_join_decline" = "አይ";
-
 "group_live_video_stream_unknown_peer" = "ያልታወቀ";
 
 "group_live_media_not_connected" = "ቡድኑ አልተገናኘም። ቡድኑ መስመር ላይ እስኪሆን ይጠብቁ፣ ከዚያም እንደገና ይሞክሩ።";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "ከቪዲዮ ጋር";
 
 "air_call_end" = "ጨርስ";
-"air_group_video_stop" = "አቁም";
+"air_call_minimize" = "አሳንስ";
 "air_group_video_stop_name" = "የቡድን ቪዲዮ አቁም";
 
 "air_call_mic" = "ማይክሮፎን";

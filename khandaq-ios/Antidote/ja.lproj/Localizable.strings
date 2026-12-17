@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "はい、ビデオを開始";
 
-"group_video_join_decline" = "いいえ";
-
 "group_live_video_stream_unknown_peer" = "不明";
 
 "group_live_media_not_connected" = "グループに接続されていません。グループがオンラインになるまで待ってから、もう一度お試しください。";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "ビデオで応答";
 
 "air_call_end" = "終了";
-"air_group_video_stop" = "停止";
+"air_call_minimize" = "最小化";
 "air_group_video_stop_name" = "グループビデオを停止";
 
 "air_call_mic" = "マイク";

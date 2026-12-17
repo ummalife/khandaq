@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Hawa, wideony başla";
 
-"group_video_join_decline" = "Ýok";
-
 "group_live_video_stream_unknown_peer" = "Näbelli";
 
 "group_live_media_not_connected" = "Topar birikmedik. Topar onlaýn bolýança garaşyň, soňra täzeden synanyşyň.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Wideo bilen";
 
 "air_call_end" = "Tamamla";
-"air_group_video_stop" = "Duruz";
+"air_call_minimize" = "Kiçelt";
 "air_group_video_stop_name" = "Topar wideosyny duruz";
 
 "air_call_mic" = "Mikrofon";

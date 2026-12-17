@@ -1290,9 +1290,9 @@ class GroupVideoPanelTests: XCTestCase {
         guard let stop = button(in: panel, "air.group.video.stop") else {
             return XCTFail("no Stop")
         }
-        // Its word says what it stops: the group's video, not the group.
+        // Its word is the call's End (W6); VoiceOver says what it stops: the group's video, not the group.
         XCTAssertEqual(stop.accessibilityLabel, String(localized: "air_group_video_stop_name"))
-        XCTAssertTrue(words(in: panel).contains(String(localized: "air_group_video_stop")))
+        XCTAssertTrue(words(in: panel).contains(String(localized: "air_call_end")))
         stop.sendActions(for: .touchUpInside)
         XCTAssertEqual(stopped, 1)
         XCTAssertEqual(microphone, 0)
@@ -1325,9 +1325,13 @@ class GroupVideoPanelTests: XCTestCase {
         XCTAssertEqual(microphone, 1)
     }
 
+    /// W6 (as on Android): the kit's group call on the whole screen, its frame `single`: the top bar (Minimise, the
+    /// mark and the word), the group's name and the clock, the sender's tile over yours, the row of Microphone, Speaker
+    /// and End, the quality on your tile, the words of who sends over a shade.
     func testThePanelStandsOnTheKitsGroupCall() {
-        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         panel.setVisible(true)
+        panel.setGroupName("Trip to Elbrus")
         // Frames larger than the panel: they fit their tiles and leave the controls in their place.
         let frame = UIGraphicsImageRenderer(size: CGSize(width: 720, height: 1280)).image { context in
             UIColor.gray.setFill()
@@ -1342,7 +1346,10 @@ class GroupVideoPanelTests: XCTestCase {
               let own = panel.descendant(withIdentifier: "air.group.video.own"),
               let theirs = remote.superview, let yours = own.superview,
               let stop = button(in: panel, "air.group.video.stop"), let mic = button(in: panel, "air.group.video.mic"),
-              let quality = button(in: panel, "air.group.video.quality") else {
+              let speaker = button(in: panel, "air.group.video.speaker"),
+              let quality = button(in: panel, "air.group.video.quality"),
+              let minimize = button(in: panel, "air.group.video.minimize"),
+              let name = panel.descendant(withIdentifier: "air.group.video.name") as? UILabel else {
             return XCTFail("a part of the panel is missing")
         }
         for tile in [theirs, yours] {
@@ -1350,24 +1357,37 @@ class GroupVideoPanelTests: XCTestCase {
             XCTAssertEqual(tile.layer.cornerRadius, KQRadius.callTile)
             XCTAssertTrue(tile.clipsToBounds)
         }
+        // The top bar at the top, Minimise at its start; the group's name under it, a heading.
+        XCTAssertEqual(panel.topBar.frame.minY, 0, accuracy: 0.5)
+        XCTAssertEqual(panel.topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+        XCTAssertTrue(minimize.superview === panel.topBar)
+        XCTAssertEqual(minimize.frame.minX, 10, accuracy: 0.5)
+        XCTAssertEqual(name.text, "Trip to Elbrus")
+        XCTAssertNotEqual(name.accessibilityTraits & UIAccessibilityTraitHeader, 0)
+        let nameFrame = name.convert(name.bounds, to: panel)
+        XCTAssertGreaterThanOrEqual(nameFrame.minY, panel.topBar.frame.maxY - 0.5)
+        XCTAssertEqual(nameFrame.minX, 16, accuracy: 0.5)
+        // The sender's tile over yours, 10 in from the sides, 6 between, as high as each other.
         XCTAssertEqual(theirs.frame.minX, 10, accuracy: 0.5)
-        XCTAssertEqual(theirs.frame.minY, 10, accuracy: 0.5)
-        XCTAssertEqual(yours.frame.minX, theirs.frame.maxX + GroupNgcVideoOverlayView.tileGap, accuracy: 0.5)
-        XCTAssertEqual(yours.frame.maxX, 383, accuracy: 0.5)
+        XCTAssertEqual(theirs.frame.maxX, 383, accuracy: 0.5)
+        XCTAssertEqual(theirs.frame.minY, nameFrame.maxY + 10, accuracy: 1)
+        XCTAssertEqual(yours.frame.minY, theirs.frame.maxY + GroupNgcVideoOverlayView.tileGap, accuracy: 0.5)
         XCTAssertEqual(yours.frame.width, theirs.frame.width, accuracy: 0.5)
         XCTAssertEqual(yours.frame.height, theirs.frame.height, accuracy: 0.5)
 
-        // The controls 12 under the tiles and 10 over the panel's bottom, 60 pt circles in the middle.
-        let micFrame = mic.convert(mic.bounds, to: panel)
-        let stopFrame = stop.convert(stop.bounds, to: panel)
-        XCTAssertEqual(micFrame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
-        XCTAssertEqual(stopFrame.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
-        XCTAssertEqual(micFrame.minY, theirs.frame.maxY + 12, accuracy: 0.5)
-        XCTAssertEqual((micFrame.minX + stopFrame.maxX) / 2, panel.bounds.midX, accuracy: 0.5)
-        guard let row = mic.superview?.superview else {
-            return XCTFail("no row")
+        // The controls 12 under the tiles and 14 over the bottom, 60 pt circles, in the kit's order.
+        let frames = [mic, speaker, stop].map { $0.convert($0.bounds, to: panel) }
+        for control in frames {
+            XCTAssertEqual(control.width, KQSize.callButton, accuracy: 0.5)
+            XCTAssertEqual(control.height, KQSize.callButton, accuracy: 0.5)
+            XCTAssertEqual(control.midY, frames[0].midY, accuracy: 0.5)
+            XCTAssertEqual(control.minY, yours.frame.maxY + 12, accuracy: 0.5)
         }
-        XCTAssertEqual(row.frame.maxY, 590, accuracy: 0.5)
+        XCTAssertLessThan(frames[0].minX, frames[1].minX)
+        XCTAssertLessThan(frames[1].minX, frames[2].minX)
+        XCTAssertEqual(panel.controls.frame.maxY, 852 - 14, accuracy: 0.5)
+        XCTAssertEqual(speaker.accessibilityLabel, String(localized: "air_call_speaker"))
+        XCTAssertEqual((speaker as? CallButton)?.type, .speaker)
 
         // The quality on your tile, at its top end on its 44 pt target; on while your video goes in high quality.
         XCTAssertTrue(quality.superview === yours)
@@ -1392,6 +1412,60 @@ class GroupVideoPanelTests: XCTestCase {
         panel.clearFrames()
         XCTAssertFalse(words(in: panel).contains("Videos: 2"))
         XCTAssertEqual(GroupVideoNameShade.alphas, [0, 0.87, 0.87])
+    }
+
+    /// W6: Minimise (and VoiceOver's escape) gives the chat back; the clock counts from the start of the video while
+    /// the call shows; Speaker follows where the sound goes and asks the chat to move it.
+    func testMinimiseTheClockAndTheSpeaker() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var minimised = 0
+        var speaker = 0
+        panel.onMinimize = { minimised += 1 }
+        panel.onSpeaker = { speaker += 1 }
+        guard let minimize = button(in: panel, "air.group.video.minimize"),
+              let loud = button(in: panel, "air.group.video.speaker") as? CallButton,
+              let timer = panel.descendant(withIdentifier: "air.group.video.timer") as? UILabel else {
+            return XCTFail("no Minimise, Speaker or clock")
+        }
+        XCTAssertEqual(minimize.accessibilityLabel, String(localized: "air_call_minimize"))
+        minimize.sendActions(for: .touchUpInside)
+        XCTAssertEqual(minimised, 1)
+        XCTAssertTrue(panel.accessibilityPerformEscape())
+        XCTAssertEqual(minimised, 2)
+
+        XCTAssertEqual(GroupNgcVideoOverlayView.clock(since: nil, now: Date()), "")
+        let now = Date()
+        XCTAssertEqual(GroupNgcVideoOverlayView.clock(since: now.addingTimeInterval(-252), now: now), AppDigits.local("4:12"))
+        panel.setVisible(true)
+        panel.setStarted(now.addingTimeInterval(-252))
+        XCTAssertEqual(timer.text, AppDigits.local("4:12"))
+        panel.setStarted(nil)
+        XCTAssertEqual(timer.text, "")
+
+        // The group's sound starts on the loudspeaker: Speaker on; the chat says where it goes.
+        XCTAssertTrue(loud.isSelected)
+        XCTAssertEqual(loud.accessibilityValue, String(localized: "air_call_speaker_on"))
+        panel.setSpeaker(false)
+        XCTAssertFalse(loud.isSelected)
+        XCTAssertEqual(loud.accessibilityValue, String(localized: "air_call_speaker_off"))
+        loud.sendActions(for: .touchUpInside)
+        XCTAssertEqual(speaker, 1)
+        XCTAssertTrue(AirGroupCallSound.options(onSpeaker: true).contains(.defaultToSpeaker))
+        XCTAssertFalse(AirGroupCallSound.options(onSpeaker: false).contains(.defaultToSpeaker))
+        XCTAssertTrue(AirGroupCallSound.options(onSpeaker: false).contains(.allowBluetoothHFP))
+    }
+
+    /// W6: the call is its own screen over the chat, the chat as it is under it, VoiceOver kept to the call.
+    func testTheGroupCallIsAScreenOverTheChat() {
+        let panel = GroupNgcVideoOverlayView()
+        let call = AirGroupCallController(panel: panel)
+        XCTAssertEqual(call.modalPresentationStyle, .overFullScreen)
+        XCTAssertEqual(call.overrideUserInterfaceStyle, .dark)
+        XCTAssertEqual(call.preferredStatusBarStyle, .lightContent)
+        call.loadViewIfNeeded()
+        XCTAssertTrue(panel.superview === call.view)
+        XCTAssertTrue(call.view.accessibilityViewIsModal)
+        XCTAssertFalse(call.isShown)
     }
 
     private func button(in view: UIView, _ identifier: String) -> UIControl? {

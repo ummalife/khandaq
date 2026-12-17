@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Так, почати відео";
 
-"group_video_join_decline" = "Ні";
-
 "group_live_video_stream_unknown_peer" = "Невідомо";
 
 "group_live_media_not_connected" = "Група не підключена. Зачекайте, доки група з’явиться в мережі, і спробуйте ще раз.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "З відео";
 
 "air_call_end" = "Завершити";
-"air_group_video_stop" = "Зупинити";
+"air_call_minimize" = "Згорнути";
 "air_group_video_stop_name" = "Зупинити групове відео";
 
 "air_call_mic" = "Мікрофон";

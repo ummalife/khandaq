@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Иә, бейнені бастау";
 
-"group_video_join_decline" = "Жоқ";
-
 "group_live_video_stream_unknown_peer" = "Белгісіз";
 
 "group_live_media_not_connected" = "Топ қосылмаған. Топ желіге қосылғанша күтіп, қайталап көріңіз.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Бейнемен";
 
 "air_call_end" = "Аяқтау";
-"air_group_video_stop" = "Тоқтату";
+"air_call_minimize" = "Кішірейту";
 "air_group_video_stop_name" = "Топ бейнесін тоқтату";
 
 "air_call_mic" = "Микрофон";

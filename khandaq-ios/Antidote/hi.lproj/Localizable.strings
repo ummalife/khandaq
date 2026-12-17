@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "हाँ, वीडियो शुरू करें";
 
-"group_video_join_decline" = "नहीं";
-
 "group_live_video_stream_unknown_peer" = "अज्ञात";
 
 "group_live_media_not_connected" = "ग्रुप कनेक्ट नहीं है। ग्रुप के ऑनलाइन होने तक रुकें, फिर कोशिश करें।";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "वीडियो के साथ";
 
 "air_call_end" = "ख़त्म करें";
-"air_group_video_stop" = "रोकें";
+"air_call_minimize" = "छोटा करें";
 "air_group_video_stop_name" = "ग्रुप वीडियो रोकें";
 
 "air_call_mic" = "माइक्रोफ़ोन";

@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Po, nis videon";
 
-"group_video_join_decline" = "Jo";
-
 "group_live_video_stream_unknown_peer" = "I panjohur";
 
 "group_live_media_not_connected" = "Grupi nuk është i lidhur. Prisni derisa grupi të jetë në linjë, pastaj provoni sërish.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Me video";
 
 "air_call_end" = "Përfundo";
-"air_group_video_stop" = "Ndalo";
+"air_call_minimize" = "Minimizo";
 "air_group_video_stop_name" = "Ndalo videon në grup";
 
 "air_call_mic" = "Mikrofoni";

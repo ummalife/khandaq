@@ -21,7 +21,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "Okänd";
 
 "microphone_access_denied_message" = "Mikrofonåtkomst är inaktiverad. Tillåt mikrofon i Inställningar för att använda den här funktionen.";

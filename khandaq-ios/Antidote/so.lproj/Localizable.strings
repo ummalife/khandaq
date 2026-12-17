@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Haa, bilow muuqaalka";
 
-"group_video_join_decline" = "Maya";
-
 "group_live_video_stream_unknown_peer" = "Lama yaqaan";
 
 "group_live_media_not_connected" = "Xiriir kooxda lama hayo. Sug ilaa kooxdu khadka soo gasho, kadibna mar kale isku day.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Muuqaal leh";
 
 "air_call_end" = "Jooji";
-"air_group_video_stop" = "Jooji";
+"air_call_minimize" = "Yaree";
 "air_group_video_stop_name" = "Jooji muuqaalka kooxda";
 
 "air_call_mic" = "Makarafoon";

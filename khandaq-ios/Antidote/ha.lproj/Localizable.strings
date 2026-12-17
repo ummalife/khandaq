@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "I, fara bidiyo";
 
-"group_video_join_decline" = "Aʼa";
-
 "group_live_video_stream_unknown_peer" = "Ba a sani ba";
 
 "group_live_media_not_connected" = "Rukunin bai haɗu ba. Ku jira har rukunin ya shigo kan layi, sannan ku sake gwadawa.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Da bidiyo";
 
 "air_call_end" = "Kashe";
-"air_group_video_stop" = "Dakatar";
+"air_call_minimize" = "Rage";
 "air_group_video_stop_name" = "Dakatar da bidiyon rukuni";
 
 "air_call_mic" = "Makirufo";

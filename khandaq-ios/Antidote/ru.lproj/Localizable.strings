@@ -538,7 +538,6 @@
 "group_video_join_title" = "Присоединиться к групповому видео?";
 "group_video_join_message" = "Отправить своё видео и аудио всем в группе?";
 "group_video_join_confirm" = "Да, начать видео";
-"group_video_join_decline" = "Нет";
 "group_live_video_stream_unknown_peer" = "Неизвестно";
 "group_live_media_not_connected" = "Группа не подключена. Дождитесь подключения и попробуйте снова.";
 "group_live_media_start_failed" = "Не удалось запустить live-медиа в этой группе.";
@@ -1232,7 +1231,7 @@
 "air_call_answer" = "Ответить";
 "air_call_answer_video" = "С видео";
 "air_call_end" = "Завершить";
-"air_group_video_stop" = "Остановить";
+"air_call_minimize" = "Свернуть";
 "air_group_video_stop_name" = "Остановить групповое видео";
 "air_call_mic" = "Микрофон";
 "air_call_mic_on" = "включён";

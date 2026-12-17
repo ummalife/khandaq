@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Da, pokreni video";
 
-"group_video_join_decline" = "Ne";
-
 "group_live_video_stream_unknown_peer" = "Nepoznato";
 
 "group_live_media_not_connected" = "Grupa nije povezana. Sačekajte da grupa bude na mreži, a zatim pokušajte ponovo.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "S videom";
 
 "air_call_end" = "Završi";
-"air_group_video_stop" = "Zaustavi";
+"air_call_minimize" = "Smanji";
 "air_group_video_stop_name" = "Zaustavi grupni video";
 
 "air_call_mic" = "Mikrofon";

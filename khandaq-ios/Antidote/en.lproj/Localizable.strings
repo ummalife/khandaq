@@ -538,7 +538,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "Unknown";
 "group_live_media_not_connected" = "Group is not connected. Wait until the group is online, then try again.";
 "group_live_media_start_failed" = "Could not start live media in this group.";
@@ -1232,7 +1231,8 @@
 "air_call_answer" = "Answer";
 "air_call_answer_video" = "With video";
 "air_call_end" = "End";
-"air_group_video_stop" = "Stop";
+/* The kit's minimise of the group call (its chevron down at the start of the top bar): the chat again, the video going on. */
+"air_call_minimize" = "Minimise";
 "air_group_video_stop_name" = "Stop group video";
 "air_call_mic" = "Microphone";
 "air_call_mic_on" = "on";

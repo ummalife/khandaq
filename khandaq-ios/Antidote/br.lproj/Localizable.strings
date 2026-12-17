@@ -314,7 +314,6 @@
 "group_video_join_title" = "Join group video?";
 "group_video_join_message" = "Send your video and audio to everyone in this group?";
 "group_video_join_confirm" = "Yes, start video";
-"group_video_join_decline" = "No";
 "group_live_video_stream_unknown_peer" = "Dianav";
 
 "microphone_access_denied_message" = "An aotre ar c'hroñs-labour zo lazhet. Aotreit ar c'hroñs-labour e Arventennoù evit implijout an arc'hweladenn-mañ.";

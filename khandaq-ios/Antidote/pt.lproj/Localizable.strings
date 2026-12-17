@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Sim, iniciar vídeo";
 
-"group_video_join_decline" = "Não";
-
 "group_live_video_stream_unknown_peer" = "Desconhecido";
 
 "group_live_media_not_connected" = "O grupo não está conectado. Aguarde até o grupo ficar online e tente novamente.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Com vídeo";
 
 "air_call_end" = "Encerrar";
-"air_group_video_stop" = "Parar";
+"air_call_minimize" = "Minimizar";
 "air_group_video_stop_name" = "Parar o vídeo em grupo";
 
 "air_call_mic" = "Microfone";

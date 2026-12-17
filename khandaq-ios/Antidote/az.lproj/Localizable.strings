@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Bəli, videonu başlat";
 
-"group_video_join_decline" = "Xeyr";
-
 "group_live_video_stream_unknown_peer" = "Naməlum";
 
 "group_live_media_not_connected" = "Qrup qoşulmayıb. Qrup onlayn olana qədər gözləyin, sonra yenidən cəhd edin.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Video ilə";
 
 "air_call_end" = "Bitir";
-"air_group_video_stop" = "Dayandır";
+"air_call_minimize" = "Kiçilt";
 "air_group_video_stop_name" = "Qrup videosunu dayandır";
 
 "air_call_mic" = "Mikrofon";

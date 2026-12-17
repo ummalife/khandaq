@@ -308,7 +308,6 @@
 "group_video_join_title" = "加入群组视频？";
 "group_video_join_message" = "向群组中的所有人发送您的视频和音频？";
 "group_video_join_confirm" = "是，开始视频";
-"group_video_join_decline" = "否";
 "group_live_video_stream_unknown_peer" = "未知";
 
 "microphone_access_denied_message" = "麦克风访问已关闭。请在设置中允许麦克风以使用此功能。";
@@ -1216,7 +1215,7 @@
 "air_call_answer" = "接听";
 "air_call_answer_video" = "视频接听";
 "air_call_end" = "挂断";
-"air_group_video_stop" = "停止";
+"air_call_minimize" = "最小化";
 "air_group_video_stop_name" = "停止群组视频";
 "air_call_mic" = "麦克风";
 "air_call_mic_on" = "已开启";

@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Бале, оғоз кардани видео";
 
-"group_video_join_decline" = "Не";
-
 "group_live_video_stream_unknown_peer" = "Номаълум";
 
 "group_live_media_not_connected" = "Гурӯҳ пайваст нест. Интизор шавед, то гурӯҳ дар шабака бошад, баъд боз кӯшиш кунед.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Бо видео";
 
 "air_call_end" = "Анҷом додан";
-"air_group_video_stop" = "Қатъ кардан";
+"air_call_minimize" = "Хурд кардан";
 "air_group_video_stop_name" = "Қатъ кардани видеои гурӯҳ";
 
 "air_call_mic" = "Микрофон";

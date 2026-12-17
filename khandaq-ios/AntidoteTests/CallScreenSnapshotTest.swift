@@ -939,7 +939,7 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
 
     func testTheGroupVideoPanel() {
         let panel = GroupNgcVideoOverlayView()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 640))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         window.overrideUserInterfaceStyle = .dark
         let host = UIViewController()
         window.rootViewController = host
@@ -951,6 +951,8 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
         panel.updateRemoteFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.1, green: 0.42, blue: 0.47, alpha: 1)))
         panel.updateLocalFrame(picture(CGSize(width: 720, height: 1280), color: UIColor(red: 0.62, green: 0.33, blue: 0.12, alpha: 1)))
         panel.setStreamInfo(String(localized: "group_live_video_streams_format", UInt64(2), "Amina Karimova" as NSString))
+        panel.setGroupName("Trip to Elbrus")
+        panel.setStarted(Date(timeIntervalSinceNow: -252))
         panel.setHighQuality(true)
         panel.setLiveAudio(true)
         panel.layoutIfNeeded()
@@ -961,7 +963,7 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
     /// the sender's tile while nobody sends, with the words that say so, and your face on yours.
     func testTheGroupVideoPanelWhileNobodySends() {
         let panel = GroupNgcVideoOverlayView()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 640))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
         window.overrideUserInterfaceStyle = .dark
         let host = UIViewController()
         window.rootViewController = host
@@ -975,6 +977,7 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
         panel.updateRemoteFrame(nil)
         panel.setSenders(0)
         panel.setStreamInfo(String(localized: "group_live_video_streams_empty"))
+        panel.setGroupName("Trip to Elbrus")
         panel.layoutIfNeeded()
         verifyView(panel)
     }

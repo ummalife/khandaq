@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "ها، وڊيو شروع ڪريو";
 
-"group_video_join_decline" = "نه";
-
 "group_live_video_stream_unknown_peer" = "اڻڄاتل";
 
 "group_live_media_not_connected" = "گروپ ڪنيڪٽ ناهي. گروپ آن لائين ٿيڻ تائين انتظار ڪريو، پوءِ ٻيهر ڪوشش ڪريو.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "وڊيو سان";
 
 "air_call_end" = "ختم ڪريو";
-"air_group_video_stop" = "بند ڪريو";
+"air_call_minimize" = "ننڍو ڪريو";
 "air_group_video_stop_name" = "گروپ وڊيو بند ڪريو";
 
 "air_call_mic" = "مائڪروفون";

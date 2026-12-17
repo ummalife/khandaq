@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "ہاں، ویڈیو شروع کرو";
 
-"group_video_join_decline" = "نہیں";
-
 "group_live_video_stream_unknown_peer" = "اݨجاݨ";
 
 "group_live_media_not_connected" = "گروپ جڑیا ہویا نہیں۔ گروپ آن لائن ہوݨ تک اڈیکو، فیر کوشش کرو۔";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "ویڈیو نال";
 
 "air_call_end" = "مکاؤ";
-"air_group_video_stop" = "روکو";
+"air_call_minimize" = "چھوٹا کرو";
 "air_group_video_stop_name" = "گروپ ویڈیو روکو";
 
 "air_call_mic" = "مائیکروفون";

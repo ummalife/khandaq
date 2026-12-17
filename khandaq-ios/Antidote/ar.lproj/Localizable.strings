@@ -308,7 +308,6 @@
 "group_video_join_title" = "الانضمام إلى فيديو المجموعة؟";
 "group_video_join_message" = "إرسال الفيديو والصوت إلى الجميع في هذه المجموعة؟";
 "group_video_join_confirm" = "نعم، بدء الفيديو";
-"group_video_join_decline" = "لا";
 "group_live_video_stream_unknown_peer" = "غير معروف";
 
 "microphone_access_denied_message" = "الوصول إلى الميكروفون معطل. اسمح بالميكروفون في الإعدادات لاستخدام هذه الميزة.";
@@ -1216,7 +1215,7 @@
 "air_call_answer" = "رد";
 "air_call_answer_video" = "بالفيديو";
 "air_call_end" = "إنهاء";
-"air_group_video_stop" = "إيقاف";
+"air_call_minimize" = "تصغير";
 "air_group_video_stop_name" = "إيقاف فيديو المجموعة";
 "air_call_mic" = "الميكروفون";
 "air_call_mic_on" = "مفعّل";

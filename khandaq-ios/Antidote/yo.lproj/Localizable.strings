@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "Bẹ́ẹ̀ ni, bẹ̀rẹ̀ fídíò";
 
-"group_video_join_decline" = "Rárá";
-
 "group_live_video_stream_unknown_peer" = "Àìmọ̀";
 
 "group_live_media_not_connected" = "Ẹgbẹ́ kò sopọ̀. Ẹ dúró títí ẹgbẹ́ yóò fi wà lórí ayélujára, lẹ́yìn náà ẹ tún gbìyànjú.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "Pẹ̀lú fídíò";
 
 "air_call_end" = "Parí";
-"air_group_video_stop" = "Dúró";
+"air_call_minimize" = "Dín kù";
 "air_group_video_stop_name" = "Dá fídíò ẹgbẹ́ dúró";
 
 "air_call_mic" = "Gbohùngbohùn";

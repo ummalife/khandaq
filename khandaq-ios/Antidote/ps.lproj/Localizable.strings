@@ -864,8 +864,6 @@
 
 "group_video_join_confirm" = "هو، ویډیو پیل کړئ";
 
-"group_video_join_decline" = "نه";
-
 "group_live_video_stream_unknown_peer" = "نامعلوم";
 
 "group_live_media_not_connected" = "ګروپ نه دی نښلول شوی. انتظار وکړئ تر څو ګروپ آنلاین شي، بیا هڅه وکړئ.";
@@ -2185,7 +2183,7 @@
 "air_call_answer_video" = "له ویډیو سره";
 
 "air_call_end" = "پای";
-"air_group_video_stop" = "درول";
+"air_call_minimize" = "کوچنی کول";
 "air_group_video_stop_name" = "ګروپي ویډیو درول";
 
 "air_call_mic" = "مایکروفون";

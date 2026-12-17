@@ -792,12 +792,8 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if nameField.text.isEmpty {
-            nameField.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1; as Android's 754a1a744): the page raises no keyboard by itself, so the links under the
+    // form stay in view (the kit's start); a tap on the name field brings it.
 
     var cleanName: String {
         return nameField.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -885,21 +881,11 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
             if !taken {
                 handleErrorWithType(.convertImageToPNG, error: nil)
             }
-            self?.raiseKeyboardForName()
         }
     }
 
     func imagePickerControllerDidCancel(_ picker: UIImagePickerController) {
-        dismiss(animated: true) { [weak self] in
-            self?.raiseKeyboardForName()
-        }
-    }
-
-    /// Back from the library with no name yet, the field takes the keyboard again, as when the page came in.
-    private func raiseKeyboardForName() {
-        if nameField.text.isEmpty {
-            nameField.field.becomeFirstResponder()
-        }
+        dismiss(animated: true)
     }
 
     /// What this page asked for, kept in the profile made from it: the name, and the photo as the avatar
@@ -1152,10 +1138,8 @@ final class AirPasswordChoiceController: AirStepController {
         if !withPassword {
             view.endEditing(true)
         }
+        // KHANDAQ (redesign v2, W1): the fields come without the keyboard; a tap on one brings it.
         updateChoice(announce: true)
-        if withPassword, passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
     }
 
     override func mainTapped() {

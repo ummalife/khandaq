@@ -96,13 +96,7 @@ class ChangePasswordController: AirStepController {
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        let first = setsPassword ? newField : oldField
-        if first.text.isEmpty {
-            first.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
 
     private var reason: String? {
         if !setsPassword, oldField.text.isEmpty {

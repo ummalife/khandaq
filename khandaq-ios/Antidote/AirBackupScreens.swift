@@ -88,12 +88,7 @@ final class AirBackupController: AirStepController {
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)

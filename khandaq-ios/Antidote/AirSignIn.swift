@@ -179,11 +179,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if selectedProfile?.needsPassword == true, passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
-        // VoiceOver starts at the name, which says what the page says of the profile (screenTitle); the keyboard stays
-        // in the password field.
+        // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
+        // VoiceOver starts at the name, which says what the page says of the profile (screenTitle).
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nameField)
     }
 
@@ -295,10 +292,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
         }
         selected = index
         applySelection()
-        if selectedProfile?.needsPassword == true {
-            passwordField.field.becomeFirstResponder()
-        }
-        else {
+        // The keyboard comes with a tap on the password field, not with the choice of a profile (W1).
+        if selectedProfile?.needsPassword != true {
             view.endEditing(true)
         }
     }
@@ -467,12 +462,7 @@ final class AirImportPasswordController: AirStepController {
         update()
     }
 
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        if passwordField.text.isEmpty {
-            passwordField.field.becomeFirstResponder()
-        }
-    }
+    // KHANDAQ (redesign v2, W1, as Android 754a1a744): no keyboard by itself; a tap on a field brings it.
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)

@@ -608,7 +608,8 @@ final class AirRequestCell: UITableViewCell {
 }
 
 /// A message that matched the command line: the conversation, the time, and the line with the match
-/// set in ink.
+/// set in ink. KHANDAQ (redesign v2, C02; on Android 6415e2188): the kit's hit (.cr-info mark): in a group its author
+/// isolated before the words ("Yusuf · …"), the match strong in ink on the tint, the time in the second ink.
 final class AirMessageCell: UITableViewCell {
     static let reuseIdentifier = "AirMessageCell"
 
@@ -633,7 +634,7 @@ final class AirMessageCell: UITableViewCell {
 
         timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         timeLabel.adjustsFontForContentSizeCategory = true
-        timeLabel.textColor = KQColor.ink3
+        timeLabel.textColor = KQColor.ink2
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -677,17 +678,22 @@ final class AirMessageCell: UITableViewCell {
         tile.configure(style: style, photo: photo)
         titleLabel.text = hit.title
         timeLabel.text = hit.timeText
-        snippetLabel.attributedText = AirMessageCell.highlighted(hit.snippet, query: query)
+        snippetLabel.attributedText = AirMessageCell.highlighted(hit.snippet, query: query, author: hit.author)
         accessibilityLabel = AirMessageCell.spokenText(for: hit)
     }
 
-    /// A hit for VoiceOver: the name of its chat isolated, then the words and the time (UX-1, CNT-09).
+    /// A hit for VoiceOver: the name of its chat isolated, then its author in a group, the words and the time (UX-1,
+    /// CNT-09).
     static func spokenText(for hit: AirMessageHit) -> String {
-        return [NameDisplay.spokenName(hit.title), hit.snippet, hit.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
+        return [NameDisplay.spokenName(hit.title), NameDisplay.spokenName(hit.author), hit.snippet, hit.timeText]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    static func highlighted(_ snippet: String, query: String) -> NSAttributedString {
-        let result = NSMutableAttributedString(string: snippet, attributes: [
+    /// The line of a hit: the author isolated and " · " in a group, then the words, the match strong in ink on the
+    /// tint (the kit's mark); the author is never marked.
+    static func highlighted(_ snippet: String, query: String, author: String = "") -> NSAttributedString {
+        let prefix = author.isEmpty ? "" : NameDisplay.isolate(author) + " · "
+        let result = NSMutableAttributedString(string: prefix + snippet, attributes: [
             NSAttributedStringKey.font: KQFont.font(.label, weight: 400),
             NSAttributedStringKey.foregroundColor: KQColor.ink2,
         ])
@@ -696,8 +702,9 @@ final class AirMessageCell: UITableViewCell {
             return result
         }
 
-        let text = snippet as NSString
-        var searchRange = NSRange(location: 0, length: text.length)
+        let text = result.string as NSString
+        let start = (prefix as NSString).length
+        var searchRange = NSRange(location: start, length: text.length - start)
         while searchRange.length > 0 {
             let found = text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange)
             guard found.location != NSNotFound, found.length > 0 else {
@@ -706,6 +713,7 @@ final class AirMessageCell: UITableViewCell {
             result.addAttributes([
                 NSAttributedStringKey.font: KQFont.font(.label, weight: 600),
                 NSAttributedStringKey.foregroundColor: KQColor.ink,
+                NSAttributedStringKey.backgroundColor: KQColor.selected,
             ], range: found)
             let next = found.location + found.length
             searchRange = NSRange(location: next, length: text.length - next)

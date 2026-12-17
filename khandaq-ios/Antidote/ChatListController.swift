@@ -943,7 +943,15 @@ enum GlobalSearchScrollTarget {
 /// filters rows by name itself and uses the message matches.
 enum GlobalChatSearch {
     struct ChatHit { let chat: OCTChat; let title: String }
-    struct MessageHit { let chat: OCTChat; let title: String; let snippet: String; let messageId: String; let date: Date }
+    struct MessageHit {
+        let chat: OCTChat
+        let title: String
+        let snippet: String
+        let messageId: String
+        let date: Date
+        /// KHANDAQ (redesign v2, C02): the member who wrote it in a group; "" for ours and in a person's chat.
+        var author = ""
+    }
     struct Outcome { let chats: [ChatHit]; let messages: [MessageHit] }
 
     // Cap message results so a huge history can't stall the UI on every keystroke.
@@ -1006,9 +1014,10 @@ enum GlobalChatSearch {
                fileName.range(of: trimmed, options: opts) == nil {
                 continue
             }
+            let author = chat.isGroup && !message.isOutgoing() ? AirGroupTranscript.authorName(of: message) ?? "" : ""
             messageHits.append(MessageHit(chat: chat, title: MessageForwarder.displayName(for: chat),
                                           snippet: snippet, messageId: message.uniqueIdentifier ?? "",
-                                          date: message.date()))
+                                          date: message.date(), author: author))
         }
 
         return Outcome(chats: chatHits, messages: messageHits)

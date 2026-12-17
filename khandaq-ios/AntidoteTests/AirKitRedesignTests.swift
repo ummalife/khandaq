@@ -581,4 +581,35 @@ final class AirKitRedesignTests: XCTestCase {
         band.show(.connecting, animated: false)
         XCTAssertEqual(words.attributedText?.string, String(localized: "air_net_band_connecting"))
     }
+
+    /// KHANDAQ (redesign v2, C02): a hit of the message search is the kit's: in a group its author isolated and " · "
+    /// before the words, the match strong in ink on the tint and never in the author's name; VoiceOver hears the chat,
+    /// the author, the words and the time; the time in the second ink.
+    func testAHitOfTheMessageSearchNamesItsAuthorAndMarksTheMatch() throws {
+        let line = AirMessageCell.highlighted("Five is fine by me", query: "fi", author: "Fiona")
+        let prefix = NameDisplay.isolate("Fiona") + " · "
+        XCTAssertEqual(line.string, prefix + "Five is fine by me")
+        let start = (prefix as NSString).length
+        XCTAssertNil(line.attribute(.backgroundColor, at: 1, effectiveRange: nil), "the author is not marked")
+        XCTAssertEqual(line.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        var marked = NSRange()
+        let tint = line.attribute(.backgroundColor, at: start, effectiveRange: &marked) as? UIColor
+        XCTAssertEqual(tint, KQColor.selected, "the match is on the tint")
+        XCTAssertEqual(marked.length, 2)
+        XCTAssertEqual(line.attribute(.foregroundColor, at: start, effectiveRange: nil) as? UIColor, KQColor.ink)
+        let font = try XCTUnwrap(line.attribute(.font, at: start, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(font.fontName, KQFont.font(.label, weight: 600).fontName)
+        let marks = (0..<line.length).filter { line.attribute(.backgroundColor, at: $0, effectiveRange: nil) != nil }
+        XCTAssertEqual(marks.count, 4, "both matches in the words, none in the name")
+
+        XCTAssertEqual(AirMessageCell.highlighted("Fine", query: "fi").string, "Fine", "no author, no prefix")
+        let hit = AirMessageHit(id: "m1", chatId: "g1", title: "Book club", snippet: "Fine", timeText: "18:05",
+                                author: "Fiona")
+        XCTAssertEqual(AirMessageCell.spokenText(for: hit),
+                       NameDisplay.isolate("Book club") + ", " + NameDisplay.isolate("Fiona") + ", Fine, 18:05")
+        let cell = AirMessageCell(style: .default, reuseIdentifier: nil)
+        cell.configure(with: hit, query: "fi", tile: .group(initials: "BC", tone: 1), photo: nil)
+        let time = try XCTUnwrap(labels(in: cell).first { $0.text == "18:05" })
+        XCTAssertEqual(time.textColor, KQColor.ink2)
+    }
 }

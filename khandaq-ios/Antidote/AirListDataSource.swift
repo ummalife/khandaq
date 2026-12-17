@@ -797,7 +797,8 @@ private extension AirListDataSource {
                                       chatId: hit.chat.uniqueIdentifier,
                                       title: hit.title,
                                       snippet: hit.snippet,
-                                      timeText: ChatListContent.timeText(for: hit.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter)))
+                                      timeText: ChatListContent.timeText(for: hit.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter),
+                                      author: hit.author))
         }
         return hits
     }

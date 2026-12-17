@@ -532,6 +532,9 @@ struct AirMessageHit: Equatable {
     let title: String
     let snippet: String
     let timeText: String
+    /// KHANDAQ (redesign v2, C02; on Android MessageHit.author, 6415e2188): who wrote it in a group, before the words
+    /// ("Yusuf · …"); "" for our own messages and in a person's chat, where the title says who.
+    var author = ""
 }
 
 enum AirSectionKind: Equatable {

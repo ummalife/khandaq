@@ -141,6 +141,26 @@ final class AirCallPictureTests: XCTestCase {
         let shown = content.view.allSubviews(of: UILabel.self).filter { !$0.isHiddenOrInHiddenTree && !$0.isInTile }
         XCTAssertEqual(shown.map { $0.text ?? "" }, ["Amina Karimova"])
     }
+
+    /// C07: the person in the picture on call-ground, the tile's corners 28 % of its side, the name in the label size
+    /// at 600 in call-ink, "Calling" in call-ink-2.
+    func testThePictureShowsThePersonInTheCallsOwnColours() throws {
+        guard #available(iOS 15.0, *) else {
+            throw XCTSkip("picture in picture of a call is iOS 15")
+        }
+        let content = AirCallPictureContent()
+        content.view.frame = CGRect(x: 0, y: 0, width: 180, height: 320)
+        content.show(person: nil, name: "Amina Karimova", calling: true)
+        content.view.layoutIfNeeded()
+        XCTAssertEqual(content.view.backgroundColor, KQColor.callGround)
+        let labels = content.view.allSubviews(of: UILabel.self).filter { !$0.isHidden && !$0.isInTile }
+        XCTAssertEqual(labels.first?.textColor, KQColor.callInk)
+        XCTAssertEqual(labels.first?.font.pointSize, KQFont.font(.label, weight: 600).pointSize)
+        XCTAssertEqual(labels.last?.textColor, KQColor.callInk2)
+        let tile = content.view.allSubviews(of: AirTileView.self).first
+        XCTAssertEqual(tile?.bounds.width ?? 0, AirCallPictureContent.tileSide, accuracy: 0.5)
+        XCTAssertEqual(tile?.currentCornerRadius ?? 0, AirCallPictureContent.tileSide * AirCallStage.avatarCornerShare, accuracy: 0.01)
+    }
 }
 
 private extension UIView {

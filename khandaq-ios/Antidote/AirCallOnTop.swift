@@ -93,13 +93,19 @@ extension AirCallOnTop {
  KHANDAQ (CALL-04, docs/CALL-ON-TOP.md section 8): what the system's picture in picture shows of a video call: their
  video, filling it; until it comes and while they send none, their tile on the ground of the call screens with their
  name, and "Calling" under it while ours rings. It takes no touches: the system draws its own buttons over it.
+ KHANDAQ (redesign v2, C07): on call-ground, the tile with the corners and the letters of the call screen's (shares
+ of its side), the name in the label size at 600 in call-ink, "Calling" in call-ink-2.
  */
 @available(iOS 15.0, *)
 final class AirCallPictureContent: AVPictureInPictureVideoCallViewController {
     static let tileSide: CGFloat = 64
 
-    private let tile = AirTileView(side: AirCallPictureContent.tileSide, initialsFont: KQFont.font(.heading),
-                                   cornerRadius: KQRadius.control)
+    private let tile: AirTileView = {
+        let tile = AirTileView(side: AirCallPictureContent.tileSide, initialsFont: KQFont.font(.heading),
+                               cornerRadius: KQRadius.control)
+        tile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
+        return tile
+    }()
     private let nameLabel = UILabel()
     private let stateLabel = UILabel()
     private let person = UIStackView()
@@ -108,14 +114,15 @@ final class AirCallPictureContent: AVPictureInPictureVideoCallViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = KQColor.lockTop
+        view.backgroundColor = KQColor.callGround
         for label in [nameLabel, stateLabel] {
-            label.textColor = KQColor.fixedWhite
             label.textAlignment = .center
             label.numberOfLines = 1
             label.lineBreakMode = .byTruncatingTail
         }
-        nameLabel.font = KQFont.font(.body)
+        nameLabel.textColor = KQColor.callInk
+        nameLabel.font = KQFont.font(.label, weight: 600)
+        stateLabel.textColor = KQColor.callInk2
         stateLabel.font = KQFont.font(.caption)
         person.axis = .vertical
         person.alignment = .center

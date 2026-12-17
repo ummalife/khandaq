@@ -2,7 +2,9 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -115,6 +117,7 @@ final class AutoDeleteWords
         {
             dialog.getListView().addFooterView(notes(context, notes), null, false);
         }
+        hairlines(context, dialog);
         AirUi.showDialog(context, dialog, false);
     }
 
@@ -154,7 +157,24 @@ final class AutoDeleteWords
                 })
                 .setNegativeButton(R.string.cancel, null)
                 .create();
+        hairlines(context, dialog);
         AirUi.showDialog(context, dialog, false);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03 auto): the kit's terms are rows with a hairline in the line colour between each two;
+     * none over the notes that end the list.
+     */
+    private static void hairlines(final Context context, final AlertDialog dialog)
+    {
+        final ListView list = dialog.getListView();
+        if (list == null)
+        {
+            return;
+        }
+        list.setDivider(new ColorDrawable(AirUi.color(context, R.color.kq_line)));
+        list.setDividerHeight(context.getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+        list.setFooterDividersEnabled(false);
     }
 
     /**

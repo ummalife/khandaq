@@ -250,6 +250,14 @@ public class AutoDeleteWiringTest
                                     + " now)),");
         has("SettingsTabFragment.java", "AutoDeleteFriend.setDefaultPeriod(period);");
         has("HelperFriend.java", "AutoDeleteFriend.beginsWithDefault(friend_public_key);");
+        // KHANDAQ (redesign v2, C03 auto): the terms in both lists are rows with hairlines between them, none over
+        // the notes.
+        has("AutoDeleteWords.java", "list.setDivider(new ColorDrawable(AirUi.color(context, R.color.kq_line)));");
+        has("AutoDeleteWords.java", "list.setFooterDividersEnabled(false);");
+        final String words = code("AutoDeleteWords.java");
+        final String shown = "hairlines(context,dialog);AirUi.showDialog(context,dialog,false);";
+        assertTrue(words.indexOf(shown) >= 0 && words.indexOf(shown) != words.lastIndexOf(shown));
+        assertTrue(words.indexOf(shown, words.lastIndexOf(shown) + 1) < 0);
     }
 
     @Test

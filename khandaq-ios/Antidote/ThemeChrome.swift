@@ -174,22 +174,13 @@ enum ThemeChrome {
         let backgroundColor = theme.colorForType(.NormalBackground)
         tabBarController.view.backgroundColor = backgroundColor
 
-        if let themedTabBar = tabBarController as? TabBarController {
-            themedTabBar.applyTheme(theme)
-        } else {
-            let backgroundColor = theme.colorForType(.NormalBackground)
-            tabBarController.tabBar.isTranslucent = false
-            tabBarController.tabBar.barTintColor = backgroundColor
-            tabBarController.tabBar.tintColor = KQColor.accent
-            tabBarController.tabBar.unselectedItemTintColor = KQColor.ink2
-            if #available(iOS 13.0, *) {
-                let appearance = tabBarAppearance(theme: theme)
-                tabBarController.tabBar.standardAppearance = appearance
-                if #available(iOS 15.0, *) {
-                    tabBarController.tabBar.scrollEdgeAppearance = appearance
-                }
-            }
-        }
+        tabBarController.tabBar.isTranslucent = false
+        tabBarController.tabBar.barTintColor = backgroundColor
+        tabBarController.tabBar.tintColor = KQColor.accent
+        tabBarController.tabBar.unselectedItemTintColor = KQColor.ink2
+        let appearance = tabBarAppearance(theme: theme)
+        tabBarController.tabBar.standardAppearance = appearance
+        tabBarController.tabBar.scrollEdgeAppearance = appearance
 
         tabBarController.viewControllers?.forEach { controller in
             apply(to: controller, theme: theme)

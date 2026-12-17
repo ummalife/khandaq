@@ -8,11 +8,14 @@ import UIKit
 /// back, never the system's word: UIKit has no words in 18 of the app's 37 languages (fa, uz, ky, tg, az, tk, bs, sq,
 /// sw, am, so, ha, ps, ku, pnb, sd, ug, yo) and says "Back" in English there, nor does it follow a language picked in
 /// the app. The chevron is named by the screen's title, or by our "Back" when it has none: VoiceOver says that name,
-/// and the menu of a long press on the chevron lists it.
+/// and the menu of a long press on the chevron lists it. KHANDAQ (redesign v2, the tabs): in a tab, the bar of the
+/// tabs stands under the root of the stack only; a screen above it hides the bar, as on Android, where a chat, a
+/// section of Settings and My profile open over the tabs.
 class KhandaqNavigationController: UINavigationController {
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {
         if let below = topViewController {
             KhandaqNavigationController.givesOnlyTheChevron(below)
+            viewController.hidesBottomBarWhenPushed = true
         }
         super.pushViewController(viewController, animated: animated)
     }
@@ -20,6 +23,7 @@ class KhandaqNavigationController: UINavigationController {
     // The property `viewControllers` sets the stack through this too.
     override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
         viewControllers.dropLast().forEach(KhandaqNavigationController.givesOnlyTheChevron)
+        viewControllers.dropFirst().forEach { $0.hidesBottomBarWhenPushed = true }
         super.setViewControllers(viewControllers, animated: animated)
     }
 

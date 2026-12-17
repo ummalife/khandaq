@@ -1129,24 +1129,26 @@ final class AirGroupPanel
     /** The second line of a member: the role, then "online" or how long ago this device saw them. */
     static String statusLine(final Context context, final AirGroupModel.Member member, final long nowMs)
     {
-        final String presence;
-        if (member.online)
-        {
-            presence = context.getString(R.string.air_reach_live);
-        }
-        else if (member.lastSeenMs > 0L)
-        {
-            presence = AirUi.awayText(context, Math.max(0L, nowMs - member.lastSeenMs) / 1000L);
-        }
-        else
-        {
-            presence = context.getString(R.string.air_group_member_offline);
-        }
+        final String presence = presenceLine(context, member, nowMs);
         if (!AirGroupModel.isKnownRole(member.role))
         {
             return presence;
         }
         return context.getString(R.string.air_group_member_status_format, roleName(context, member.role), presence);
+    }
+
+    /** A member's presence alone: online, how long ago, or offline (the second line of the group dossier's row). */
+    static String presenceLine(final Context context, final AirGroupModel.Member member, final long nowMs)
+    {
+        if (member.online)
+        {
+            return context.getString(R.string.air_reach_live);
+        }
+        if (member.lastSeenMs > 0L)
+        {
+            return AirUi.awayText(context, Math.max(0L, nowMs - member.lastSeenMs) / 1000L);
+        }
+        return context.getString(R.string.air_group_member_offline);
     }
 
     /** The role in words: "founder", "moderator", "member", "observer"; empty when toxcore did not say. */

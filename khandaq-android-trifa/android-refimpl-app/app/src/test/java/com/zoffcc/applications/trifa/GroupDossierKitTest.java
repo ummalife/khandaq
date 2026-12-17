@@ -55,6 +55,27 @@ public class GroupDossierKitTest
     }
 
     @Test
+    public void a_member_row_says_the_presence_under_the_name_and_the_role_at_its_end() throws IOException
+    {
+        // The kit's km-person: the second line the presence only, the role (km-role) at the end, no chevron.
+        final String row = method(dossier(), "privateViewmemberRow(");
+        assertTrue(row.contains("finalStringpresence=AirGroupPanel.presenceLine(this,member,now);"));
+        assertTrue(row.contains("statusView.setText(presence);"));
+        assertTrue(row.contains("AirGroupModel.isKnownRole(member.role)?AirGroupPanel.roleName(this,member.role)"
+                                + ":\"\";"));
+        assertTrue(row.contains("AirScreenKit.text(this,R.style.TextAppearance_KQ_Air_CaptionMedium,"
+                                + "R.color.kq_ink_2);"));
+        assertTrue(row.indexOf("row.addView(texts,textsParams);") < row.indexOf("row.addView(roleView,roleParams);"));
+        assertFalse(row.contains("chevron"));
+        // TalkBack still hears the role and the presence, in the words the line said them before.
+        assertTrue(row.contains("finalStringstatus=AirGroupPanel.statusLine(this,member,now);"));
+        assertTrue(row.contains("+\",\"+status);"));
+        final String panel = new String(Files.readAllBytes(Paths.get(JAVA + "AirGroupPanel.java")),
+                                        StandardCharsets.UTF_8);
+        assertTrue(panel.contains("final String presence = presenceLine(context, member, nowMs);"));
+    }
+
+    @Test
     public void the_group_tile_is_single_and_nothing_makes_room_above_it() throws IOException
     {
         final String s = dossier();

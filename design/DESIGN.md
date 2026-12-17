@@ -1180,7 +1180,8 @@ shows.
 - **The dossier** is a screen pushed from the title, not the folding panel of a person: the members
   with their search and the screens they open need the height. In order: name and counts; Your role
   in one or two sentences; the members by role, online first, then the most recently seen, each with
-  role and presence, with a search from 20 members (those this device has not seen for 30 days stand at
+  role and presence (on Android since the redesign v2 the kit's row: the presence under the name, the
+  role at the row's end, no chevron), with a search from 20 members (those this device has not seen for 30 days stand at
   the end under "Not seen for a long time" and are in no total; in a public group the list is headed
   "Members this device has seen: 153"); the group key in groups of four with Copy, Invite,
   QR and who can join; Notifications; History (files, service messages, clearing it from this

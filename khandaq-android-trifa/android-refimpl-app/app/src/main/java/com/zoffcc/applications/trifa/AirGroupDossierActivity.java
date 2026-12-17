@@ -971,7 +971,10 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         nameView.setEllipsize(TextUtils.TruncateAt.END);
         texts.addView(nameView, AirScreenKit.matchWidth());
 
+        // Redesign v2 (the kit's km-person): the second line says the presence only; the role stands at the row's end.
+        // TalkBack still hears both, as the line said them before (status).
         final String status = AirGroupPanel.statusLine(this, member, now);
+        final String presence = AirGroupPanel.presenceLine(this, member, now);
         final LinearLayout statusRow = new LinearLayout(this);
         statusRow.setOrientation(LinearLayout.HORIZONTAL);
         statusRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -988,7 +991,7 @@ public final class AirGroupDossierActivity extends AirScreenActivity
         }
         final TextView statusView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_3);
         statusView.setFontFeatureSettings("tnum");
-        statusView.setText(status);
+        statusView.setText(presence);
         statusView.setMaxLines(2);
         statusView.setEllipsize(TextUtils.TruncateAt.END);
         statusRow.addView(statusView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -1001,6 +1004,24 @@ public final class AirGroupDossierActivity extends AirScreenActivity
                                                                                     1f);
         textsParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
         row.addView(texts, textsParams);
+        // The role at the end of the row (the kit's km-role: 13 at 500 in the second ink, at most 40% of the row);
+        // none when toxcore did not say.
+        final String role = AirGroupModel.isKnownRole(member.role) ? AirGroupPanel.roleName(this, member.role) : "";
+        if (!role.isEmpty())
+        {
+            final TextView roleView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_CaptionMedium,
+                                                        R.color.kq_ink_2);
+            roleView.setText(role);
+            roleView.setMaxLines(2);
+            roleView.setEllipsize(TextUtils.TruncateAt.END);
+            roleView.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
+            roleView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            roleView.setMaxWidth(res.getDisplayMetrics().widthPixels * 2 / 5);
+            final LinearLayout.LayoutParams roleParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            roleParams.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_12));
+            row.addView(roleView, roleParams);
+        }
         // KHANDAQ (UX-1): anyone's name isolated in the words said of them, as your own is (docs/NAMES.md §6.2).
         row.setContentDescription((member.self ? title : NameRules.isolate(member.name)) + ", " + status);
         row.setFocusable(true);

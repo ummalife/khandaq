@@ -2920,9 +2920,11 @@ public class HelperFriend
 
     static void send_pushurl_to_friend(final String friend_pubkey)
     {
-        own_push_token_load();
+        // KHANDAQ (SEC-05, R2 A6): the token of the space that registers push; the second space gives no token
+        // address.
+        final String own_token = HelperRelay.route_space_token();
 
-        if (TRIFAGlobals.global_notification_token != null)
+        if (own_token != null)
         {
             // KHANDAQ (SEC-05, R2; docs/WAKE.md 2.1 P4): the route address to a friend that wakes one and the token
             // address to one that does not; nothing new while a route id is on its way (KEEP), though the packets 190
@@ -2934,7 +2936,7 @@ public class HelperFriend
             }
             String notification_push_url = (give == PushRoutes.Give.ROUTE) ? PushRoutes.routeAddress()
                                             : (give == PushRoutes.Give.TOKEN)
-                                              ? push_token_to_push_url(TRIFAGlobals.global_notification_token) : null;
+                                              ? push_token_to_push_url(own_token) : null;
             // KHANDAQ (re-audit 2026-08-22, K-01): publish the capability this device issued to THIS
             // contact, so the relay will wake us for them and for nobody who merely unpacked the APK.
             //
@@ -2944,7 +2946,6 @@ public class HelperFriend
             // the behaviour that existed before this feature — and the capability is registered on a
             // background thread that re-publishes once it succeeds. A contact therefore never waits
             // on the relay to receive a working push URL.
-            final String own_token = TRIFAGlobals.global_notification_token;
             final String cap = KhandaqPushCapability.capabilityFor(friend_pubkey, own_token);
             if ((cap != null) && (notification_push_url != null))
             {
@@ -2999,9 +3000,7 @@ public class HelperFriend
 
     static void send_pushurl_to_all_friends()
     {
-        own_push_token_load();
-
-        if (TRIFAGlobals.global_notification_token == null)
+        if (HelperRelay.route_space_token() == null)
         {
             return;
         }

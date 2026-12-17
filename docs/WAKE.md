@@ -168,6 +168,11 @@ longer wake us.
 
   Until R3 a phone whose main space is at Off holds no token (P6), so the third row comes only from R3 on; a phone shows
   it so already, as a stray push may come. Vectors: `placing` (section 6).
+  A phone holds only the running space's `M` (the lead, 17 December 2026). The process of the second space knows both
+  levels and places a wake by the whole table. The process of the main space knows nothing of a second space and places
+  as if there were none: a wake of the second space while that space is closed looks like the main space's generic one
+  (as a wake without a preview goes today), and shows nothing while the main space is at Off. No mark of the second
+  space is kept where the main space could read it.
 - P7. What an older client does:
   - A contact whose build does not send 190/04 (the builds of R1 included) keeps the main space's token address and
     wakes us as before; it gets no address of the second space, as before R2.
@@ -379,7 +384,7 @@ keeps addresses in a plain file, as it keeps its history.
 The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector of `addresses`, `requests`, `answers` and
 `schedules`; Android runs them against what it does today (`WakeVectorsTest`, section 1), and `routeAbility`,
 `addressChoice`, `giving` and `routeKeeping` too (`PushRoutesVectorsTest`, section 10), and so does iOS
-(`PushRoutesVectorsTests`, section 9). No client runs `placing` yet.
+(`PushRoutesVectorsTests`, section 9). Android runs `placing` too (`PushRoutesVectorsTest`, `WakePlacing`).
 
 ## 7. Decisions (the lead, 14 December 2026)
 
@@ -491,5 +496,16 @@ the token (`KhandaqPushCapability.challengeFor`), on a thread of its own and thr
 and with each new token; it is refreshed after 30 days and revoked at Off (`PushOff`). What it keeps (each friend's
 `wakesRoute`, the route capability, the route id and when it was made, a hash of the token it names) is in the
 profile's database, which no backup carries; neither the route capability nor the route id is logged
-(`PushRoutesTest`). The second space gives no address and asks the relay for nothing until it registers push, and P9
-waits for it too.
+(`PushRoutesTest`).
+
+R2 in the second space (A6, 17 December 2026): while neither its level nor the main space's is Off
+(`PushRoutes.secondRegisters`), the second space registers push by route ids only. Firebase starts for it, and it holds
+the device's token in memory (`HelperRelay.route_space_token`): never in its database, never sent to a relay of its own,
+never in an address. It asks for a route id of its own with a route capability of its own and its contacts'
+capabilities with the same challenge, which the FCM service now hands to the second space's request in place of
+dropping it. Packet 181 carries its route address to a friend that wakes one and nothing to any other (P4). Its level
+set to Off revokes its route id, and leaving Off asks for a new one (`PushRoutes.secondLevelChanged`); the main space at
+Off closes it too (P6). A wake that comes while it runs is placed by P9 (`WakePlacing`): a preview its `M` opens shows
+by its level, and any other wake by both levels, the main space's as the generic notification of the main space
+(`SpaceNotifications.mainWake`), the second space's as a wake without a preview goes, on its neutral channel
+(`WakePush.secondWake`), or nothing. The main space's process places as if there were no second space (P9).

@@ -64,7 +64,22 @@ public final class WakePush
     /** Called by the FCM service for a push that is not a registration challenge. */
     public static void onWake(final Context context, final boolean dataOnly)
     {
-        final Action action = decide(dataOnly, TrifaToxService.is_tox_started, notificationsWanted(context));
+        act(context, dataOnly, decide(dataOnly, TrifaToxService.is_tox_started, notificationsWanted(context)));
+    }
+
+    /**
+     * KHANDAQ (SEC-05, R2 A6; docs/WAKE.md 2.1 P9): a wake of the second space without a preview, while it runs, goes
+     * as onWake goes, by the second space's own level (which placed it): it wakes the running core, the second space's,
+     * or shows the generic text as the second space's notification (SpaceNotifications).
+     */
+    static void secondWake(final Context context, final boolean dataOnly)
+    {
+        act(context, dataOnly, decide(dataOnly, TrifaToxService.is_tox_started,
+                                      NotificationManagerCompat.from(context).areNotificationsEnabled()));
+    }
+
+    private static void act(final Context context, final boolean dataOnly, final Action action)
+    {
         Log.i(TAG, "wake push: dataOnly=" + dataOnly + " action=" + action);
         switch (action)
         {

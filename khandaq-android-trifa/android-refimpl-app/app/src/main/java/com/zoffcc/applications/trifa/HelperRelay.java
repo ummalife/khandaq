@@ -384,13 +384,34 @@ public class HelperRelay
         return thread;
     });
 
+    /**
+     * KHANDAQ (SEC-05, R2 A6; docs/WAKE.md 2.1 P6, docs/DESIGN-spaces.md 10): the device's token while the second space
+     * runs and registers push. The second space uses it for its route id and its contacts' capabilities only: it gives
+     * no address but its route address (P4), keeps no token in its database and sends none to a relay of its own.
+     */
+    private static volatile String second_space_token = null;
+
+    /**
+     * The token the open space registers push with: the main space's own (own_push_token_load), the second space's
+     * while it registers push (PushRoutes.secondRegisters); null otherwise.
+     */
+    static String route_space_token()
+    {
+        if (Spaces.secondLive())
+        {
+            return PushRoutes.secondRegisters() ? second_space_token : null;
+        }
+        own_push_token_load();
+        return TRIFAGlobals.global_notification_token;
+    }
+
     static void own_push_token_load()
     {
         if (Spaces.secondLive() || PushOff.off)
         {
-            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space has no push address until R2, so it
-            // gives contacts none, wakes no relay and sends no presence or wake set; with it closed it gets nothing.
-            // KHANDAQ (SEC-05): nor the main space at Off (PushOff).
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10): the second space gives no token address, wakes no relay
+            // of its own and keeps no token (from R2 it registers push by route ids, route_space_token); with it closed
+            // it gets nothing. KHANDAQ (SEC-05): nor the main space at Off (PushOff).
             TRIFAGlobals.global_notification_token = null;
             return;
         }
@@ -508,7 +529,19 @@ public class HelperRelay
     /** Apply FCM/push token silently — no user dialog (Khandaq 0.2 embedded FCM). */
     public static void apply_notification_token_auto(final String token)
     {
-        if (Spaces.secondLive() || PushOff.off)
+        if (Spaces.secondLive())
+        {
+            // KHANDAQ (SEC-05, R2 A6): the second space registers push with the device's token while neither space is
+            // at Off, in memory only; a new one asks for a new route id (PushRoutes).
+            final String normalized = PushUrlValidator.normalizeOwnToken(token);
+            if ((normalized != null) && PushRoutes.secondRegisters() && !normalized.equals(second_space_token))
+            {
+                second_space_token = normalized;
+                PushRoutes.tokenChanged();
+            }
+            return;
+        }
+        if (PushOff.off)
         {
             // KHANDAQ (task 18, A10): the device's token is the main space's; the second space keeps none (10).
             // KHANDAQ (SEC-05): at Off none is kept or given out; leaving Off gives the next (PushOff).

@@ -1005,21 +1005,85 @@ final class AirCallLinkChip: UIView {
     }
 }
 
+/// KHANDAQ (redesign v2, C07): a wide action on the call ground, the kit's .km-cancel: call-control with the iOS
+/// button corners, its words in the button type in call-ink, as high as the kit's action button at least
+/// (AirButton.height); pressed, it fades as AirButton does. At the large text sizes the words wrap whole instead of
+/// being cut.
+final class AirCallPillButton: UIControl {
+    static let minHeight = AirButton.height
+
+    let titleLabel = UILabel()
+
+    init(title: String) {
+        super.init(frame: .zero)
+        backgroundColor = KQColor.callControl
+        layer.cornerRadius = KQRadius.buttonIos
+        layer.cornerCurve = .continuous
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityLabel = title
+
+        titleLabel.text = title
+        titleLabel.font = KQFont.font(.button)
+        titleLabel.adjustsFontForContentSizeCategory = true
+        titleLabel.textColor = KQColor.callInk
+        titleLabel.textAlignment = .center
+        titleLabel.numberOfLines = 0
+        titleLabel.isAccessibilityElement = false
+        addSubview(titleLabel)
+        titleLabel.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x14)
+        }
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(AirCallPillButton.minHeight)
+        }
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override var isHighlighted: Bool {
+        didSet {
+            alpha = isHighlighted ? AirButton.pressedAlpha : 1
+        }
+    }
+}
+
 /// Waiting for someone who is offline before a call: their name, what the app is doing, and Cancel.
 /// The call starts on its own when they come online (ChatPrivateController watches for it). Nothing
 /// moves while it waits: the brief bans endless animation.
+/// KHANDAQ (redesign v2, C07): the kit's waiting screen, as on Android: on call-ground under the top bar, the person's
+/// tile at the call screen's size (their photo, else their initials), the name in Call.Name and call-ink, what the
+/// app waits for in Call.State and call-ink-2, what it does in the label size and ink-2, in the middle of the room
+/// and scrolling at the large text sizes; Cancel the wide pill where End stands on a call.
 final class AirCallWaitingController: UIViewController {
     var onCancel: (() -> Void)?
 
     private let name: String
     private let shortName: String
     private let hasPush: Bool
+    private let person: AirCallPerson?
+    private let topBar = AirCallTopBar()
+    private let tile: AirTileView = {
+        let tile = AirTileView(side: AirCallStage.avatarMax, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.sheet)
+        tile.sideShares = (corner: AirCallStage.avatarCornerShare, initials: AirCallStage.avatarInitialsShare)
+        return tile
+    }()
+    private var tileSideConstraint: Constraint?
+    private var appliedTileSide: CGFloat = AirCallStage.avatarMax
 
-    /// `name` heads the screen; `shortName` goes into "Waiting for Yusuf to come online".
-    init(name: String, shortName: String, hasPush: Bool) {
+    /// The detail under the state stays this narrow, as on Android (air_call_waiting_detail).
+    static let detailWidth: CGFloat = 310
+
+    /// `name` heads the screen; `shortName` goes into "Waiting for Yusuf to come online"; `person` gives the tile
+    /// their photo and tone (nil: the initials of `name`).
+    init(name: String, shortName: String, hasPush: Bool, person: AirCallPerson? = nil) {
         self.name = name
         self.shortName = shortName
         self.hasPush = hasPush
+        self.person = person
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
         modalTransitionStyle = .crossDissolve
@@ -1035,28 +1099,30 @@ final class AirCallWaitingController: UIViewController {
     }
 
     override func loadView() {
-        view = AirCallBackdropView()
+        view = AirCallBackdropView(ground: KQColor.callGround)
         view.accessibilityViewIsModal = true
+        view.addSubview(topBar)
+
+        tile.isAccessibilityElement = false
+        tile.accessibilityElementsHidden = true
+        tile.configure(style: person?.tile ?? .person(initials: AirInitials.from(name), tone: AirTone.index(for: name)),
+                       photo: person?.photo)
 
         let nameLabel = UILabel()
         nameLabel.text = name
-        nameLabel.font = KQFont.font(.display)
+        nameLabel.font = KQFont.font(.callName)
         nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.textColor = KQColor.fixedWhite
+        nameLabel.textColor = KQColor.callInk
         nameLabel.textAlignment = .center
         nameLabel.numberOfLines = 2
+        nameLabel.lineBreakMode = .byTruncatingTail
         nameLabel.accessibilityTraits = UIAccessibilityTraitHeader
-
-        let clock = UIImageView(image: AirIcon.image("clock"))
-        clock.tintColor = KQColor.fixedWhite
-        clock.contentMode = .scaleAspectFit
-        clock.isAccessibilityElement = false
 
         let waitingLabel = UILabel()
         waitingLabel.text = AirCallText.waiting(name: shortName)
-        waitingLabel.font = KQFont.font(.body)
+        waitingLabel.font = KQFont.font(.callState)
         waitingLabel.adjustsFontForContentSizeCategory = true
-        waitingLabel.textColor = KQColor.fixedWhite
+        waitingLabel.textColor = KQColor.callInk2
         waitingLabel.textAlignment = .center
         waitingLabel.numberOfLines = 0
 
@@ -1064,34 +1130,86 @@ final class AirCallWaitingController: UIViewController {
         detailLabel.text = AirCallText.waitingDetail(hasPush: hasPush)
         detailLabel.font = KQFont.font(.label)
         detailLabel.adjustsFontForContentSizeCategory = true
-        detailLabel.textColor = KQColor.fixedWhite
+        detailLabel.textColor = KQColor.ink2
         detailLabel.textAlignment = .center
         detailLabel.numberOfLines = 0
 
-        let head = UIStackView(arrangedSubviews: [nameLabel, clock, waitingLabel, detailLabel])
+        let head = UIStackView(arrangedSubviews: [tile, nameLabel, waitingLabel, detailLabel])
         head.axis = .vertical
         head.alignment = .center
-        head.spacing = KQSpace.x12
-        head.setCustomSpacing(KQSpace.x24, after: nameLabel)
-        view.addSubview(head)
+        head.spacing = KQSpace.x10
+        head.setCustomSpacing(KQSpace.x24, after: tile)
 
-        let cancel = AirCallControl(button: CallButton(theme: nil, type: .decline, buttonSize: .big),
-                                    title: String(localized: "air_call_cancel"))
-        cancel.button.accessibilityIdentifier = "air.call.waiting.cancel"
-        cancel.button.addTarget(self, action: #selector(cancelPressed), for: .touchUpInside)
+        // The head in the middle of the room between the top bar and Cancel, scrolling once it is taller.
+        let scroll = UIScrollView()
+        scroll.alwaysBounceVertical = false
+        let content = UIView()
+        scroll.addSubview(content)
+        content.addSubview(head)
+        view.addSubview(scroll)
+
+        let cancel = AirCallPillButton(title: String(localized: "air_call_cancel"))
+        cancel.accessibilityIdentifier = "air.call.waiting.cancel"
+        cancel.addTarget(self, action: #selector(cancelPressed), for: .touchUpInside)
         view.addSubview(cancel)
 
+        topBar.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+        }
+        scroll.snp.makeConstraints {
+            $0.top.equalTo(topBar.snp.bottom)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide)
+            $0.bottom.equalTo(cancel.snp.top).offset(-KQSpace.x14)
+        }
+        content.snp.makeConstraints {
+            $0.edges.equalTo(scroll.contentLayoutGuide)
+            $0.width.equalTo(scroll.frameLayoutGuide)
+            $0.height.greaterThanOrEqualTo(scroll.frameLayoutGuide)
+        }
         head.snp.makeConstraints {
-            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x48)
+            $0.centerY.equalToSuperview().priority(.high)
+            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x12)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x24)
             $0.leading.trailing.equalToSuperview().inset(KQSpace.x24)
         }
-        clock.snp.makeConstraints {
-            $0.size.equalTo(KQSize.icon)
+        tile.snp.makeConstraints {
+            tileSideConstraint = $0.size.equalTo(AirCallStage.avatarMax).priority(700).constraint
+            $0.width.equalTo(tile.snp.height)
+        }
+        // The side the rule gives, under the side the tile was made with too (as on the call screens).
+        tile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+        tile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        for label in [nameLabel, waitingLabel] {
+            label.snp.makeConstraints {
+                $0.width.equalToSuperview()
+            }
+        }
+        detailLabel.snp.makeConstraints {
+            $0.width.lessThanOrEqualTo(AirCallWaitingController.detailWidth)
+            $0.width.lessThanOrEqualToSuperview()
         }
         cancel.snp.makeConstraints {
-            $0.centerX.equalToSuperview()
-            $0.top.greaterThanOrEqualTo(head.snp.bottom).offset(KQSpace.x24)
-            $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x32)
+            $0.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(KQSpace.x32)
+            $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x28)
+        }
+    }
+
+    /// The tile at the call screen's size: min(48 % of the width, 190), with large text min(36 %, 138).
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let side = AirCallStage.avatarSide(stageWidth: view.bounds.width,
+                                           largeText: traitCollection.preferredContentSizeCategory > .large)
+        if side != appliedTileSide {
+            appliedTileSide = side
+            tileSideConstraint?.update(offset: side)
+        }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if traitCollection.preferredContentSizeCategory != previousTraitCollection?.preferredContentSizeCategory {
+            view.setNeedsLayout()
         }
     }
 

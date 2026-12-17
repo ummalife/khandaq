@@ -111,6 +111,110 @@ class CallScreenSnapshotTest: SnapshotBaseTest {
         verifyScreen(controller)
     }
 
+    /// C07: the kit's waiting screen, as on Android: call-ground under the top bar, the person's tile at the call
+    /// screen's size, the name in Call.Name, what the app waits for in Call.State, what it does in the label size and
+    /// ink-2 at most 310 wide, all in the middle of the room over Cancel, the wide pill of call-control 32 in from the
+    /// safe sides and 28 over the safe bottom, which cancels.
+    func testTheWaitingScreenInTheKitsStyles() {
+        let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: true)
+        var cancelled = 0
+        controller.onCancel = { cancelled += 1 }
+        host(controller, size: CGSize(width: 390, height: 844))
+        let view = controller.view!
+        let safe = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+
+        XCTAssertEqual(view.backgroundColor, KQColor.callGround)
+        guard let topBar = view.subviews.first(where: { $0 is AirCallTopBar }) else {
+            return XCTFail("no top bar")
+        }
+        XCTAssertEqual(topBar.frame.minY, safe.minY, accuracy: 0.5)
+        XCTAssertEqual(topBar.frame.height, KQSize.callTop, accuracy: 0.5)
+
+        guard let cancel = view.firstSubview(withIdentifier: "air.call.waiting.cancel") as? AirCallPillButton else {
+            return XCTFail("no Cancel")
+        }
+        XCTAssertEqual(cancel.frame.minX, safe.minX + 32, accuracy: 0.5)
+        XCTAssertEqual(cancel.frame.maxX, safe.maxX - 32, accuracy: 0.5)
+        XCTAssertEqual(cancel.frame.maxY, safe.maxY - 28, accuracy: 0.5)
+        XCTAssertGreaterThanOrEqual(cancel.frame.height, AirCallPillButton.minHeight - 0.5)
+        XCTAssertEqual(cancel.backgroundColor, KQColor.callControl)
+        XCTAssertEqual(cancel.layer.cornerRadius, KQRadius.buttonIos)
+        XCTAssertEqual(cancel.titleLabel.font.pointSize, KQFont.font(.button).pointSize)
+        XCTAssertEqual(cancel.titleLabel.textColor, KQColor.callInk)
+        XCTAssertEqual(cancel.accessibilityLabel, String(localized: "air_call_cancel"))
+        XCTAssertNotEqual(cancel.accessibilityTraits & UIAccessibilityTraitButton, 0)
+        cancel.sendActions(for: .touchUpInside)
+        XCTAssertEqual(cancelled, 1)
+
+        let labels = view.visibleLabels().filter { !($0.superview is AirTileView) && !$0.isDescendant(of: topBar) }
+        let name = labels.first { $0.text == "Yusuf Rahman" }
+        let waiting = labels.first { $0.text == AirCallText.waiting(name: "Yusuf") }
+        let detail = labels.first { $0.text == AirCallText.waitingDetail(hasPush: true) }
+        XCTAssertEqual(name?.font.pointSize, KQFont.font(.callName).pointSize)
+        XCTAssertEqual(name?.textColor, KQColor.callInk)
+        XCTAssertEqual(waiting?.font.pointSize, KQFont.font(.callState).pointSize)
+        XCTAssertEqual(waiting?.textColor, KQColor.callInk2)
+        XCTAssertEqual(detail?.font.pointSize, KQFont.font(.label).pointSize)
+        XCTAssertEqual(detail?.textColor, KQColor.ink2)
+        XCTAssertLessThanOrEqual(detail?.bounds.width ?? .infinity, AirCallWaitingController.detailWidth + 0.5)
+
+        // The tile, the name, the state and the detail in the middle of the room between the bar and Cancel.
+        guard let tile = view.descendants(of: AirTileView.self).first else {
+            return XCTFail("no tile")
+        }
+        XCTAssertEqual(tile.bounds.width, 187, accuracy: 0.5)
+        XCTAssertEqual(tile.currentCornerRadius, 187 * AirCallStage.avatarCornerShare, accuracy: 0.01)
+        let tileFrame = tile.convert(tile.bounds, to: view)
+        let detailFrame = detail.map { $0.convert($0.bounds, to: view) } ?? .zero
+        let room = (top: topBar.frame.maxY, bottom: cancel.frame.minY - 14)
+        XCTAssertEqual((tileFrame.minY + detailFrame.maxY) / 2, (room.top + room.bottom) / 2, accuracy: 1)
+        XCTAssertEqual(tileFrame.midX, view.bounds.midX, accuracy: 0.5)
+    }
+
+    /// C07: the waiting screen shows the person's photo when they have one; at the largest text the head scrolls over
+    /// Cancel, which stays whole on the screen.
+    func testTheWaitingScreenShowsThePhotoAndScrollsAtTheLargestText() {
+        let friend = OCTFriend()
+        friend.publicKey = String(repeating: "D", count: 64)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        friend.avatarData = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8), format: format).pngData { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let controller = AirCallWaitingController(name: "Yusuf Rahman", shortName: "Yusuf", hasPush: false,
+                                                  person: AirCallPerson(name: "Yusuf Rahman", friend: friend))
+        let holder = UIViewController()
+        holder.addChildViewController(controller)
+        holder.view.addSubview(controller.view)
+        controller.didMove(toParentViewController: holder)
+        holder.setOverrideTraitCollection(UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge),
+                                          forChildViewController: controller)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 568))
+        window.rootViewController = holder
+        window.isHidden = false
+        self.window = window
+        holder.view.frame = window.bounds
+        controller.view.frame = holder.view.bounds
+        holder.view.layoutIfNeeded()
+        controller.view.layoutIfNeeded()
+        guard let tile = controller.view.descendants(of: AirTileView.self).first else {
+            return XCTFail("no tile")
+        }
+        XCTAssertNotNil(tile.subviews.compactMap { $0 as? UIImageView }.first { $0.image != nil && !$0.isHidden },
+                        "the photo they chose does not show")
+
+        // With large text the tile takes min(36 % of the width, 138).
+        XCTAssertEqual(tile.bounds.width, AirCallStage.avatarSide(stageWidth: 320, largeText: true), accuracy: 0.5)
+        guard let scroll = controller.view.descendants(of: UIScrollView.self).first,
+              let cancel = controller.view.firstSubview(withIdentifier: "air.call.waiting.cancel") else {
+            return XCTFail("no scroll or no Cancel")
+        }
+        XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, "the head does not scroll at the largest text")
+        XCTAssertLessThanOrEqual(cancel.frame.maxY, controller.view.bounds.maxY - controller.view.safeAreaInsets.bottom - 28 + 0.5)
+        XCTAssertGreaterThanOrEqual(cancel.frame.minY, scroll.frame.maxY + 14 - 0.5)
+    }
+
     func testTheRowOfControlsFitsTheNarrowestPhone() {
         let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
         controller.state = .active(duration: 5)
@@ -958,6 +1062,12 @@ private extension UIView {
 }
 
 private extension UIView {
+    func descendants<T: UIView>(of type: T.Type) -> [T] {
+        return subviews.flatMap { view -> [T] in
+            return ((view as? T).map { [$0] } ?? []) + view.descendants(of: type)
+        }
+    }
+
     func firstSubview(withIdentifier identifier: String) -> UIView? {
         if accessibilityIdentifier == identifier {
             return self

@@ -17,7 +17,22 @@ check made at that time; the client checks at 0 ms, at every event, and when its
 wake it makes takes the next of "answers" at once. "wakes" are the wakes it makes: [time, contact, answer]. A client
 that checked more often would make the same wakes; one that slept past a due time would not.
 
-Standard library only.
+R2, which address a phone gives (section 2.1), in five more:
+
+"routeAbility": the bytes of a packet 190/04, its id first, and what they say (P1): true, false or null (nothing).
+
+"addressChoice": a space, its level, a friend's wakesRoute, whether a route id is held and whether the relay knows no
+routes, and what packet 181 carries to that friend (P4): "route", "token", "none" (no address) or "keep" (nothing new).
+
+"giving": one space in time (P3, P5): its friends come online, send 190/04 and go; the space gets a route id, a new
+token, the answer that the relay knows no routes, or the level Off. "sent" are the packets 181 it sends: [time, friend,
+"route" or "token"]. The 10 s of a friend that came online end before anything else that happens at that moment.
+
+"routeKeeping": the route id of one space in time (P6): "requests" are the calls it makes, [time, "new", "refresh" or
+"revoke", the status it took from "answers"]. "new" is the challenge and POST /route as one call.
+
+"placing": a wake that came to a phone, by the levels of its two spaces and the key its preview opens under, and what
+the phone shows of it (P9).
 """
 import hashlib
 import hmac
@@ -48,6 +63,11 @@ BACKOFF_FIRST_MS = MINUTE
 BACKOFF_MAX_MS = 2 * HOUR
 ADDRESS_DAYS = 180
 CALL_TTL_S = 3600     # W10: what a call's wake asks the push services to keep it for (section 4)
+ROUTE_PACKET = bytes([0xBE, 0x04, 0x01])  # P1: packet 190/04, version 1, then one byte of abilities
+WAKES_ROUTE = 0x01                        # P1: bit 0, the friend wakes a route address of our relay
+ABILITY_WAIT_MS = 10 * SECOND             # P3, P5: how long a friend that came online has to send 190/04
+ROUTE_REFRESH_DAYS = 30                   # P6: a route id made or refreshed longer ago is refreshed at a start
+LEVELS = ("off", "no_text", "no_sender", "normal")  # DESIGN-spaces.md 9.2, as tools/spaces names them
 
 T0 = 1_765_700_000_000  # 14 December 2026, 08:13:20 UTC: the clock of every schedule starts here
 TEST_SECRET = "khandaq wake test secret"
@@ -364,6 +384,279 @@ def run(schedule):
     return wakes
 
 
+# ---------------------------------------------------------------------------------------------- R2 (section 2.1)
+
+def read_route_ability(packet):
+    """P1: what a packet 190/04 says, its id first: True (it wakes a route address), False (it does not), None for any
+    other length or version (nothing: what was kept stays)."""
+    if len(packet) != 4 or packet[:3] != ROUTE_PACKET:
+        return None
+    return bool(packet[3] & WAKES_ROUTE)
+
+
+def address_choice(space, off, wakes_route, route_held, routes_unknown):
+    """P4: what packet 181 carries to a friend: "route", "token", "none" (no address) or "keep" (nothing new: the
+    friend keeps the address it has). Only "route" and "token" send a packet."""
+    if off:
+        return "none"
+    if wakes_route and route_held:
+        return "route"
+    if space == "second":
+        return "none"
+    if not wakes_route:
+        return "token"
+    return "token" if routes_unknown else "keep"
+
+
+class Friend:
+    def __init__(self, wakes_route=False):
+        self.wakes_route = wakes_route
+        self.online = False
+        self.confirmed = False   # a 190/04 with bit 0 came since its link came up
+        self.deferred = False    # its packet 181 of this connection waits for its 190/04
+        self.ends = None         # when its 10 s end
+
+
+class Giving:
+    """P3 and P5 for one space: when packet 181 goes to each friend, and with which address (P4)."""
+
+    def __init__(self, start):
+        self.space = start["space"]
+        self.off = start.get("off", False)
+        self.route_held = start.get("routeHeld", False)
+        self.routes_unknown = start.get("routesUnknown", False)
+        self.friends = {key: Friend(state.get("wakesRoute", False)) for key, state in start["friends"].items()}
+        self.sent = []
+
+    def give(self, now, key):
+        friend = self.friends[key]
+        kind = address_choice(self.space, self.off, friend.wakes_route, self.route_held, self.routes_unknown)
+        friend.deferred = False
+        if kind in ("route", "token"):
+            self.sent.append([now, key, kind])
+
+    def to_everyone(self, now, only_wakes_route):
+        for key in sorted(self.friends):
+            friend = self.friends[key]
+            if friend.online and not friend.deferred and (friend.wakes_route or not only_wakes_route):
+                self.give(now, key)
+
+    def wakes_route_now(self, now, key, wakes):
+        friend = self.friends[key]
+        was = friend.wakes_route
+        friend.wakes_route = wakes
+        if was != wakes or friend.deferred:
+            self.give(now, key)
+
+    def end_waits(self, now):
+        """The 10 s of each friend that came online, ending now: without a 190/04 with bit 0, wakesRoute is cleared."""
+        for key in sorted(self.friends):
+            friend = self.friends[key]
+            if friend.online and friend.ends == now:
+                friend.ends = None
+                if not friend.confirmed:
+                    self.wakes_route_now(now, key, False)
+
+    def apply(self, now, event):
+        if "friend" in event:
+            key = event["friend"]
+            friend = self.friends.setdefault(key, Friend())
+            if "online" in event:
+                friend.online = event["online"]
+                friend.confirmed = False
+                friend.ends = now + ABILITY_WAIT_MS if friend.online else None
+                friend.deferred = friend.online and not friend.wakes_route
+                if friend.online and friend.wakes_route:
+                    self.give(now, key)
+            if "ability" in event and friend.online:
+                says = read_route_ability(bytes.fromhex(event["ability"]))
+                if says is None:
+                    return
+                friend.confirmed = friend.confirmed or says
+                if not says:
+                    friend.ends = None
+                self.wakes_route_now(now, key, says)
+            return
+        if event.get("route"):
+            self.route_held, self.routes_unknown = True, False
+            self.to_everyone(now, only_wakes_route=True)
+        if event.get("token"):
+            self.route_held = False
+            self.to_everyone(now, only_wakes_route=False)
+        if event.get("routesUnknown"):
+            self.route_held, self.routes_unknown = False, True
+            self.to_everyone(now, only_wakes_route=True)
+        if "off" in event:
+            self.off = event["off"]
+            if self.off:
+                self.route_held = False
+
+    def next_end(self):
+        ends = [f.ends for f in self.friends.values() if f.online and f.ends is not None]
+        return min(ends) if ends else None
+
+
+def run_giving(case):
+    giving = Giving(case["start"])
+    events = sorted(case["events"], key=lambda e: e["t"])
+    now, at = 0, 0
+    while True:
+        giving.end_waits(now)
+        while at < len(events) and events[at]["t"] == now:
+            giving.apply(now, events[at])
+            at += 1
+        nxt = giving.next_end()
+        if at < len(events):
+            nxt = events[at]["t"] if nxt is None else min(nxt, events[at]["t"])
+        if nxt is None or nxt > case["endMs"]:
+            break
+        now = nxt
+    return giving.sent
+
+
+class RouteKeeper:
+    """P6 for one space: when it asks the relay for its route id, refreshes it and revokes it."""
+
+    def __init__(self, start):
+        self.space = start["space"]
+        self.token = start.get("token", True)
+        self.off = start.get("off", False)
+        self.main_off = start.get("mainOff", False)
+        self.route_at = start.get("routeAt")   # when the route id held was made or refreshed; None: none held
+        self.capability = self.route_at is not None or start.get("capability", False)
+        self.routes_unknown = False
+        self.refresh_due = False
+        self.revoke_due = False
+        self.misses = 0
+        self.retry_at = 0
+
+    def closed(self):
+        """Off, or the second space while the main space is at Off (no token on the device until R3)."""
+        return self.off or (self.space == "second" and self.main_off)
+
+    def wait(self, now):
+        self.misses += 1
+        self.retry_at = now + miss_ms(self.misses)
+
+    def answered(self):
+        self.misses, self.retry_at = 0, 0
+
+    def step(self, now, answers):
+        if now < self.retry_at:
+            return None
+        if self.closed():
+            if not self.revoke_due:
+                return None
+            status = answers.pop(0)
+            if 200 <= status <= 299:
+                self.revoke_due = False
+                self.answered()
+            else:
+                self.wait(now)
+            return [now, "revoke", status]
+        if not self.token or self.routes_unknown:
+            return None
+        if self.route_at is None:
+            status = answers.pop(0)
+            self.capability = True
+            if 200 <= status <= 299:
+                self.route_at = now
+                self.answered()
+            elif status in (404, 501):
+                self.routes_unknown = True
+                self.answered()
+            else:
+                self.wait(now)
+            return [now, "new", status]
+        if self.refresh_due:
+            status = answers.pop(0)
+            if 200 <= status <= 299:
+                self.route_at, self.refresh_due = now, False
+                self.answered()
+            elif status == 404:
+                self.route_at, self.refresh_due = None, False
+                self.answered()
+            else:
+                self.wait(now)
+            return [now, "refresh", status]
+        return None
+
+    def check(self, now, answers):
+        out = []
+        while True:
+            request = self.step(now, answers)
+            if request is None:
+                return out
+            out.append(request)
+
+    def close(self):
+        self.revoke_due = self.capability
+        self.route_at, self.refresh_due = None, False
+        self.answered()
+
+    def apply(self, now, event):
+        was_closed = self.closed()
+        if event.get("start"):
+            self.routes_unknown = False
+            self.answered()
+            if self.route_at is not None and now - self.route_at > ROUTE_REFRESH_DAYS * DAY:
+                self.refresh_due = True
+        if "token" in event:
+            self.token = event["token"]
+            self.route_at, self.refresh_due = None, False
+            self.answered()
+        if "off" in event:
+            self.off = event["off"]
+        if "mainOff" in event:
+            self.main_off = event["mainOff"]
+        if self.closed() and not was_closed:
+            self.close()
+        elif was_closed and not self.closed():
+            self.revoke_due = False
+            self.answered()
+
+
+def run_keeping(case):
+    keeper = RouteKeeper(case["start"])
+    answers = list(case["answers"])
+    events = sorted(case["events"], key=lambda e: e["t"])
+    out = []
+    now, at = case["startMs"], 0
+    while True:
+        while at < len(events) and events[at]["t"] == now:
+            keeper.apply(now, events[at])
+            at += 1
+        out += keeper.check(now, answers)
+        nxt = keeper.retry_at if keeper.retry_at > now else None
+        if at < len(events):
+            nxt = events[at]["t"] if nxt is None else min(nxt, events[at]["t"])
+        if nxt is None or nxt > case["endMs"]:
+            break
+        now = nxt
+    return out
+
+
+def place_wake(main_level, second_level, opens_under):
+    """P9: what a phone shows of a wake. main_level and second_level are the levels of its spaces (second_level None:
+    no second space); opens_under is the space whose key M opens the wake's preview, None when it has none or none
+    opens it. "main" and "second": shown by that space's level with its preview; "generic-main": the generic text, as
+    a wake without a preview shows today, by the main space's rules; "generic-second": the generic text as the second
+    space's notification (its neutral channel, private on the lock screen, no badge); "nothing"."""
+    if opens_under == "main":
+        return "nothing" if main_level == "off" else "main"
+    if opens_under == "second":
+        return "nothing" if second_level in (None, "off") else "second"
+    if second_level is None:
+        return "nothing" if main_level == "off" else "generic-main"
+    if main_level == "off" and second_level == "off":
+        return "nothing"
+    if main_level == "off":
+        return "generic-second"
+    if second_level == "off":
+        return "generic-main"
+    return "generic-second"
+
+
 # ---------------------------------------------------------------------------------------------- the cases
 
 def address_cases():
@@ -592,6 +885,179 @@ def schedule_vectors():
     return out
 
 
+def route_ability_vectors():
+    packets = ["BE040101", "BE0401FF", "BE040103", "BE040100", "BE0401FE", "BE0401", "BE04010100", "BE040201",
+               "BE04", "BE030101", "BF040101"]
+    return [{"packet": p, "wakesRoute": read_route_ability(bytes.fromhex(p))} for p in packets]
+
+
+def address_choice_vectors():
+    out = []
+    for space in ("main", "second"):
+        for off in (False, True):
+            for wakes_route in (False, True):
+                for route_held in (False, True):
+                    for routes_unknown in (False, True):
+                        if route_held and routes_unknown:
+                            continue
+                        out.append({"space": space, "off": off, "wakesRoute": wakes_route, "routeHeld": route_held,
+                                    "routesUnknown": routes_unknown,
+                                    "gives": address_choice(space, off, wakes_route, route_held, routes_unknown)})
+    return out
+
+
+def giving_cases():
+    s = SECOND
+    main = {"space": "main", "routeHeld": True, "friends": {"F": {}}}
+    cases = []
+
+    def case(says, start, events, end):
+        cases.append({"says": says, "start": start, "events": events, "endMs": end})
+
+    case("A friend on a build with 190/04: its bit 0 at 2 s, the route address at once", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 2 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("A friend that sends no 190/04: the token address 10 s after it came online", main,
+         [{"t": 0, "friend": "F", "online": True}], 30 * s)
+    case("A friend that says it does not wake routes: the token address at once", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 3 * s, "friend": "F", "ability": "BE040100"}], 30 * s)
+    case("A packet 190/04 of another length or version changes nothing: the token address at 10 s", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE04010100"},
+          {"t": 2 * s, "friend": "F", "ability": "BE040201"}], 30 * s)
+    case("A 190/04 at exactly 10 s comes after the 10 s: the token address, then the route address", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 10 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("wakesRoute kept from before: the route address at once, and its 190/04 confirms it",
+         {"space": "main", "routeHeld": True, "friends": {"F": {"wakesRoute": True}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("wakesRoute kept from before, gone back to a build without 190/04: the token address 10 s later",
+         {"space": "main", "routeHeld": True, "friends": {"F": {"wakesRoute": True}}},
+         [{"t": 0, "friend": "F", "online": True}], 30 * s)
+    case("wakesRoute kept, the bit cleared at 4 s: the token address at once, nothing more at 10 s",
+         {"space": "main", "routeHeld": True, "friends": {"F": {"wakesRoute": True}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 4 * s, "friend": "F", "ability": "BE040100"}], 30 * s)
+    case("It goes offline within its 10 s: nothing goes", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 5 * s, "friend": "F", "online": False}], 30 * s)
+    case("No route id held yet: a friend with bit 0 keeps what it has until the route id comes",
+         {"space": "main", "friends": {"F": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 20 * s, "route": True}], 30 * s)
+    case("No route id held and the relay knows no routes: the token address to a friend with bit 0",
+         {"space": "main", "friends": {"F": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 5 * s, "routesUnknown": True}], 30 * s)
+    case("A new route id at 60 s goes to every online friend with wakesRoute, and to no other",
+         {"space": "main", "routeHeld": True, "friends": {"F": {}, "G": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
+          {"t": 1 * s, "friend": "F", "ability": "BE040101"}, {"t": 1 * s, "friend": "G", "ability": "BE040100"},
+          {"t": 60 * s, "route": True}], 90 * s)
+    case("A new token: its address to a friend without wakesRoute; one with it waits for the new route id",
+         {"space": "main", "routeHeld": True, "friends": {"F": {}, "G": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
+          {"t": 1 * s, "friend": "F", "ability": "BE040101"}, {"t": 1 * s, "friend": "G", "ability": "BE040100"},
+          {"t": 60 * s, "token": True}, {"t": 70 * s, "route": True}], 90 * s)
+    case("At Off nothing goes, to anyone", {"space": "main", "off": True, "friends": {"F": {}, "G": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
+          {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("Off while online: nothing more goes, the route id is gone with the token", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 20 * s, "off": True}, {"t": 25 * s, "route": True}], 30 * s)
+    case("The second space: the route address to a friend with bit 0, nothing to one without",
+         {"space": "second", "routeHeld": True, "friends": {"F": {}, "G": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 0, "friend": "G", "online": True},
+          {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("The second space without a route id: nothing, whatever the friend says",
+         {"space": "second", "routesUnknown": True, "friends": {"F": {}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"}], 30 * s)
+    case("The second space: a friend that clears its bit is given nothing more",
+         {"space": "second", "routeHeld": True, "friends": {"F": {"wakesRoute": True}}},
+         [{"t": 0, "friend": "F", "online": True}, {"t": 2 * s, "friend": "F", "ability": "BE040100"},
+          {"t": 30 * s, "route": True}], 60 * s)
+    case("A friend that comes back online goes through its 10 s again", main,
+         [{"t": 0, "friend": "F", "online": True}, {"t": 1 * s, "friend": "F", "ability": "BE040101"},
+          {"t": 60 * s, "friend": "F", "online": False}, {"t": 120 * s, "friend": "F", "online": True}], 180 * s)
+    return cases
+
+
+def giving_vectors():
+    out = []
+    for case in giving_cases():
+        case = dict(case)
+        case["sent"] = run_giving(case)
+        out.append(case)
+    return out
+
+
+def keeping_cases():
+    cases = []
+
+    def case(says, start, events, answers, end):
+        start = dict(start)
+        if start.get("routeAt") is not None:
+            start["routeAt"] = T0 + start["routeAt"]
+        cases.append({"says": says, "startMs": T0, "start": start,
+                      "events": [{n: (T0 + v if n == "t" else v) for n, v in e.items()} for e in events],
+                      "answers": answers, "endMs": T0 + end})
+
+    main = {"space": "main"}
+    case("A token and no route id: a new one at once", main, [{"t": 0, "start": True}], [200], HOUR)
+    case("No answer, then 5xx, then a challenge refused: asked again 1 min later, doubling", main,
+         [{"t": 0, "start": True}], [-1, 503, 403, 400, 200], 4 * HOUR)
+    case("The waits stop at 2 h", main, [{"t": 0, "start": True}], [-1] * 9 + [200], 16 * HOUR)
+    case("A relay that knows no routes (404 or 501): asked again at the next start only", main,
+         [{"t": 0, "start": True}, {"t": DAY, "start": True}], [501, 200], 2 * DAY)
+    case("No token: nothing is asked", {"space": "main", "token": False}, [{"t": 0, "start": True}], [200], HOUR)
+    case("A route id of 31 days is refreshed at a start", {"space": "main", "routeAt": -31 * DAY},
+         [{"t": 0, "start": True}], [200], HOUR)
+    case("A route id of 29 days is not", {"space": "main", "routeAt": -29 * DAY}, [{"t": 0, "start": True}], [200],
+         HOUR)
+    case("A refresh answered 404: a new route id at once", {"space": "main", "routeAt": -40 * DAY},
+         [{"t": 0, "start": True}], [404, 200], HOUR)
+    case("A refresh without an answer is asked again 1 min later", {"space": "main", "routeAt": -40 * DAY},
+         [{"t": 0, "start": True}], [-1, 200], HOUR)
+    case("A refresh is asked only at a start, however old the route id grows",
+         {"space": "main", "routeAt": -29 * DAY}, [{"t": 0, "start": True}], [200], 5 * DAY)
+    case("The token changes: the route id is dropped and a new one asked at once", {"space": "main", "routeAt": 0},
+         [{"t": HOUR, "token": True}], [200], 2 * HOUR)
+    case("Off: the route id is revoked, and nothing else is asked", {"space": "main", "routeAt": 0},
+         [{"t": HOUR, "off": True, "token": False}], [200], 2 * HOUR)
+    case("Off with no answer to the revoke: asked again 1 min later, doubling, while Off",
+         {"space": "main", "routeAt": 0}, [{"t": HOUR, "off": True, "token": False}], [-1, 500, 200], 3 * HOUR)
+    case("Off while a new route id was asked and no answer came: revoked all the same", main,
+         [{"t": 0, "start": True}, {"t": 30 * SECOND, "off": True, "token": False}], [-1, 200], HOUR)
+    case("Off before any route id was ever asked: nothing to revoke", {"space": "main", "token": False, "off": True},
+         [{"t": 0, "start": True}], [200], HOUR)
+    case("Leaving Off: a new token, then a new route id", {"space": "main", "off": True, "token": False},
+         [{"t": 0, "start": True}, {"t": HOUR, "off": False}, {"t": HOUR + 5 * SECOND, "token": True}], [200],
+         2 * HOUR)
+    case("Leaving Off while a revoke waits: it is dropped, the new route id replaces the old",
+         {"space": "main", "routeAt": 0},
+         [{"t": HOUR, "off": True, "token": False}, {"t": HOUR + 30 * SECOND, "off": False},
+          {"t": HOUR + 40 * SECOND, "token": True}], [-1, 200], 3 * HOUR)
+    case("The second space while the main space is at Off: its route id is revoked, none asked",
+         {"space": "second", "routeAt": 0}, [{"t": HOUR, "mainOff": True, "token": False}], [200], 2 * HOUR)
+    case("The second space at Off: revoked, while the main space keeps its own",
+         {"space": "second", "routeAt": 0}, [{"t": HOUR, "off": True}], [200], 2 * HOUR)
+    return cases
+
+
+def keeping_vectors():
+    out = []
+    for case in keeping_cases():
+        case = dict(case)
+        case["requests"] = run_keeping(case)
+        out.append(case)
+    return out
+
+
+def placing_vectors():
+    out = []
+    for main_level in LEVELS:
+        for second_level in (None,) + LEVELS:
+            for opens_under in (None, "main", "second"):
+                out.append({"main": main_level, "second": second_level, "opensUnder": opens_under,
+                            "shows": place_wake(main_level, second_level, opens_under)})
+    return out
+
+
 def build():
     return {
         "contract": "docs/WAKE.md",
@@ -610,6 +1076,13 @@ def build():
         "requests": request_vectors(),
         "answers": answer_vectors(),
         "schedules": schedule_vectors(),
+        "abilityWaitMs": ABILITY_WAIT_MS,
+        "routeRefreshDays": ROUTE_REFRESH_DAYS,
+        "routeAbility": route_ability_vectors(),
+        "addressChoice": address_choice_vectors(),
+        "giving": giving_vectors(),
+        "routeKeeping": keeping_vectors(),
+        "placing": placing_vectors(),
     }
 
 

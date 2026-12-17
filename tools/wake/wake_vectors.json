@@ -2241,5 +2241,1889 @@
     ]
    ]
   }
+ ],
+ "abilityWaitMs": 10000,
+ "routeRefreshDays": 30,
+ "routeAbility": [
+  {
+   "packet": "BE040101",
+   "wakesRoute": true
+  },
+  {
+   "packet": "BE0401FF",
+   "wakesRoute": true
+  },
+  {
+   "packet": "BE040103",
+   "wakesRoute": true
+  },
+  {
+   "packet": "BE040100",
+   "wakesRoute": false
+  },
+  {
+   "packet": "BE0401FE",
+   "wakesRoute": false
+  },
+  {
+   "packet": "BE0401",
+   "wakesRoute": null
+  },
+  {
+   "packet": "BE04010100",
+   "wakesRoute": null
+  },
+  {
+   "packet": "BE040201",
+   "wakesRoute": null
+  },
+  {
+   "packet": "BE04",
+   "wakesRoute": null
+  },
+  {
+   "packet": "BE030101",
+   "wakesRoute": null
+  },
+  {
+   "packet": "BF040101",
+   "wakesRoute": null
+  }
+ ],
+ "addressChoice": [
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "token"
+  },
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "token"
+  },
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "token"
+  },
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "keep"
+  },
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "token"
+  },
+  {
+   "space": "main",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "route"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "main",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": false,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": false,
+   "wakesRoute": true,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "route"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": false,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": false,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": false,
+   "routesUnknown": true,
+   "gives": "none"
+  },
+  {
+   "space": "second",
+   "off": true,
+   "wakesRoute": true,
+   "routeHeld": true,
+   "routesUnknown": false,
+   "gives": "none"
+  }
+ ],
+ "giving": [
+  {
+   "says": "A friend on a build with 190/04: its bit 0 at 2 s, the route address at once",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 2000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     2000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A friend that sends no 190/04: the token address 10 s after it came online",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     10000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "A friend that says it does not wake routes: the token address at once",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 3000,
+     "friend": "F",
+     "ability": "BE040100"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     3000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "A packet 190/04 of another length or version changes nothing: the token address at 10 s",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE04010100"
+    },
+    {
+     "t": 2000,
+     "friend": "F",
+     "ability": "BE040201"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     10000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "A 190/04 at exactly 10 s comes after the 10 s: the token address, then the route address",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 10000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     10000,
+     "F",
+     "token"
+    ],
+    [
+     10000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "wakesRoute kept from before: the route address at once, and its 190/04 confirms it",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     0,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "wakesRoute kept from before, gone back to a build without 190/04: the token address 10 s later",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     0,
+     "F",
+     "route"
+    ],
+    [
+     10000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "wakesRoute kept, the bit cleared at 4 s: the token address at once, nothing more at 10 s",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 4000,
+     "friend": "F",
+     "ability": "BE040100"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     0,
+     "F",
+     "route"
+    ],
+    [
+     4000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "It goes offline within its 10 s: nothing goes",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 5000,
+     "friend": "F",
+     "online": false
+    }
+   ],
+   "endMs": 30000,
+   "sent": []
+  },
+  {
+   "says": "No route id held yet: a friend with bit 0 keeps what it has until the route id comes",
+   "start": {
+    "space": "main",
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 20000,
+     "route": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     20000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "No route id held and the relay knows no routes: the token address to a friend with bit 0",
+   "start": {
+    "space": "main",
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 5000,
+     "routesUnknown": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     5000,
+     "F",
+     "token"
+    ]
+   ]
+  },
+  {
+   "says": "A new route id at 60 s goes to every online friend with wakesRoute, and to no other",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {},
+     "G": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 0,
+     "friend": "G",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 1000,
+     "friend": "G",
+     "ability": "BE040100"
+    },
+    {
+     "t": 60000,
+     "route": true
+    }
+   ],
+   "endMs": 90000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ],
+    [
+     1000,
+     "G",
+     "token"
+    ],
+    [
+     60000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A new token: its address to a friend without wakesRoute; one with it waits for the new route id",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {},
+     "G": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 0,
+     "friend": "G",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 1000,
+     "friend": "G",
+     "ability": "BE040100"
+    },
+    {
+     "t": 60000,
+     "token": true
+    },
+    {
+     "t": 70000,
+     "route": true
+    }
+   ],
+   "endMs": 90000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ],
+    [
+     1000,
+     "G",
+     "token"
+    ],
+    [
+     60000,
+     "G",
+     "token"
+    ],
+    [
+     70000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "At Off nothing goes, to anyone",
+   "start": {
+    "space": "main",
+    "off": true,
+    "friends": {
+     "F": {},
+     "G": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 0,
+     "friend": "G",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": []
+  },
+  {
+   "says": "Off while online: nothing more goes, the route id is gone with the token",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 20000,
+     "off": true
+    },
+    {
+     "t": 25000,
+     "route": true
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "The second space: the route address to a friend with bit 0, nothing to one without",
+   "start": {
+    "space": "second",
+    "routeHeld": true,
+    "friends": {
+     "F": {},
+     "G": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 0,
+     "friend": "G",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "The second space without a route id: nothing, whatever the friend says",
+   "start": {
+    "space": "second",
+    "routesUnknown": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    }
+   ],
+   "endMs": 30000,
+   "sent": []
+  },
+  {
+   "says": "The second space: a friend that clears its bit is given nothing more",
+   "start": {
+    "space": "second",
+    "routeHeld": true,
+    "friends": {
+     "F": {
+      "wakesRoute": true
+     }
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 2000,
+     "friend": "F",
+     "ability": "BE040100"
+    },
+    {
+     "t": 30000,
+     "route": true
+    }
+   ],
+   "endMs": 60000,
+   "sent": [
+    [
+     0,
+     "F",
+     "route"
+    ]
+   ]
+  },
+  {
+   "says": "A friend that comes back online goes through its 10 s again",
+   "start": {
+    "space": "main",
+    "routeHeld": true,
+    "friends": {
+     "F": {}
+    }
+   },
+   "events": [
+    {
+     "t": 0,
+     "friend": "F",
+     "online": true
+    },
+    {
+     "t": 1000,
+     "friend": "F",
+     "ability": "BE040101"
+    },
+    {
+     "t": 60000,
+     "friend": "F",
+     "online": false
+    },
+    {
+     "t": 120000,
+     "friend": "F",
+     "online": true
+    }
+   ],
+   "endMs": 180000,
+   "sent": [
+    [
+     1000,
+     "F",
+     "route"
+    ],
+    [
+     120000,
+     "F",
+     "route"
+    ],
+    [
+     130000,
+     "F",
+     "token"
+    ]
+   ]
+  }
+ ],
+ "routeKeeping": [
+  {
+   "says": "A token and no route id: a new one at once",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "No answer, then 5xx, then a challenge refused: asked again 1 min later, doubling",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    -1,
+    503,
+    403,
+    400,
+    200
+   ],
+   "endMs": 1765714400000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     -1
+    ],
+    [
+     1765700060000,
+     "new",
+     503
+    ],
+    [
+     1765700180000,
+     "new",
+     403
+    ],
+    [
+     1765700420000,
+     "new",
+     400
+    ],
+    [
+     1765700900000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "The waits stop at 2 h",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    200
+   ],
+   "endMs": 1765757600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     -1
+    ],
+    [
+     1765700060000,
+     "new",
+     -1
+    ],
+    [
+     1765700180000,
+     "new",
+     -1
+    ],
+    [
+     1765700420000,
+     "new",
+     -1
+    ],
+    [
+     1765700900000,
+     "new",
+     -1
+    ],
+    [
+     1765701860000,
+     "new",
+     -1
+    ],
+    [
+     1765703780000,
+     "new",
+     -1
+    ],
+    [
+     1765707620000,
+     "new",
+     -1
+    ],
+    [
+     1765714820000,
+     "new",
+     -1
+    ],
+    [
+     1765722020000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "A relay that knows no routes (404 or 501): asked again at the next start only",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    },
+    {
+     "t": 1765786400000,
+     "start": true
+    }
+   ],
+   "answers": [
+    501,
+    200
+   ],
+   "endMs": 1765872800000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     501
+    ],
+    [
+     1765786400000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "No token: nothing is asked",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "token": false
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": []
+  },
+  {
+   "says": "A route id of 31 days is refreshed at a start",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1763021600000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "refresh",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "A route id of 29 days is not",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1763194400000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": []
+  },
+  {
+   "says": "A refresh answered 404: a new route id at once",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1762244000000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    404,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "refresh",
+     404
+    ],
+    [
+     1765700000000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "A refresh without an answer is asked again 1 min later",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1762244000000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    -1,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "refresh",
+     -1
+    ],
+    [
+     1765700060000,
+     "refresh",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "A refresh is asked only at a start, however old the route id grows",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1763194400000
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1766132000000,
+   "requests": []
+  },
+  {
+   "says": "The token changes: the route id is dropped and a new one asked at once",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "token": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765707200000,
+   "requests": [
+    [
+     1765703600000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "Off: the route id is revoked, and nothing else is asked",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "off": true,
+     "token": false
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765707200000,
+   "requests": [
+    [
+     1765703600000,
+     "revoke",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "Off with no answer to the revoke: asked again 1 min later, doubling, while Off",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "off": true,
+     "token": false
+    }
+   ],
+   "answers": [
+    -1,
+    500,
+    200
+   ],
+   "endMs": 1765710800000,
+   "requests": [
+    [
+     1765703600000,
+     "revoke",
+     -1
+    ],
+    [
+     1765703660000,
+     "revoke",
+     500
+    ],
+    [
+     1765703780000,
+     "revoke",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "Off while a new route id was asked and no answer came: revoked all the same",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main"
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    },
+    {
+     "t": 1765700030000,
+     "off": true,
+     "token": false
+    }
+   ],
+   "answers": [
+    -1,
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": [
+    [
+     1765700000000,
+     "new",
+     -1
+    ],
+    [
+     1765700030000,
+     "revoke",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "Off before any route id was ever asked: nothing to revoke",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "token": false,
+    "off": true
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765703600000,
+   "requests": []
+  },
+  {
+   "says": "Leaving Off: a new token, then a new route id",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "off": true,
+    "token": false
+   },
+   "events": [
+    {
+     "t": 1765700000000,
+     "start": true
+    },
+    {
+     "t": 1765703600000,
+     "off": false
+    },
+    {
+     "t": 1765703605000,
+     "token": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765707200000,
+   "requests": [
+    [
+     1765703605000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "Leaving Off while a revoke waits: it is dropped, the new route id replaces the old",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "main",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "off": true,
+     "token": false
+    },
+    {
+     "t": 1765703630000,
+     "off": false
+    },
+    {
+     "t": 1765703640000,
+     "token": true
+    }
+   ],
+   "answers": [
+    -1,
+    200
+   ],
+   "endMs": 1765710800000,
+   "requests": [
+    [
+     1765703600000,
+     "revoke",
+     -1
+    ],
+    [
+     1765703640000,
+     "new",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "The second space while the main space is at Off: its route id is revoked, none asked",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "second",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "mainOff": true,
+     "token": false
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765707200000,
+   "requests": [
+    [
+     1765703600000,
+     "revoke",
+     200
+    ]
+   ]
+  },
+  {
+   "says": "The second space at Off: revoked, while the main space keeps its own",
+   "startMs": 1765700000000,
+   "start": {
+    "space": "second",
+    "routeAt": 1765700000000
+   },
+   "events": [
+    {
+     "t": 1765703600000,
+     "off": true
+    }
+   ],
+   "answers": [
+    200
+   ],
+   "endMs": 1765707200000,
+   "requests": [
+    [
+     1765703600000,
+     "revoke",
+     200
+    ]
+   ]
+  }
+ ],
+ "placing": [
+  {
+   "main": "off",
+   "second": null,
+   "opensUnder": null,
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": null,
+   "opensUnder": "main",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": null,
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "off",
+   "opensUnder": null,
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "off",
+   "opensUnder": "main",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "off",
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "no_text",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "off",
+   "second": "no_text",
+   "opensUnder": "main",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "no_text",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "off",
+   "second": "no_sender",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "off",
+   "second": "no_sender",
+   "opensUnder": "main",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "no_sender",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "off",
+   "second": "normal",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "off",
+   "second": "normal",
+   "opensUnder": "main",
+   "shows": "nothing"
+  },
+  {
+   "main": "off",
+   "second": "normal",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_text",
+   "second": null,
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "no_text",
+   "second": null,
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_text",
+   "second": null,
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "no_text",
+   "second": "off",
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "no_text",
+   "second": "off",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_text",
+   "second": "off",
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "no_text",
+   "second": "no_text",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_text",
+   "second": "no_text",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_text",
+   "second": "no_text",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_text",
+   "second": "no_sender",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_text",
+   "second": "no_sender",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_text",
+   "second": "no_sender",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_text",
+   "second": "normal",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_text",
+   "second": "normal",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_text",
+   "second": "normal",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_sender",
+   "second": null,
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "no_sender",
+   "second": null,
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_sender",
+   "second": null,
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "no_sender",
+   "second": "off",
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "no_sender",
+   "second": "off",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_sender",
+   "second": "off",
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_text",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_text",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_text",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_sender",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_sender",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_sender",
+   "second": "no_sender",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "no_sender",
+   "second": "normal",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "no_sender",
+   "second": "normal",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "no_sender",
+   "second": "normal",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "normal",
+   "second": null,
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "normal",
+   "second": null,
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "normal",
+   "second": null,
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "normal",
+   "second": "off",
+   "opensUnder": null,
+   "shows": "generic-main"
+  },
+  {
+   "main": "normal",
+   "second": "off",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "normal",
+   "second": "off",
+   "opensUnder": "second",
+   "shows": "nothing"
+  },
+  {
+   "main": "normal",
+   "second": "no_text",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "normal",
+   "second": "no_text",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "normal",
+   "second": "no_text",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "normal",
+   "second": "no_sender",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "normal",
+   "second": "no_sender",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "normal",
+   "second": "no_sender",
+   "opensUnder": "second",
+   "shows": "second"
+  },
+  {
+   "main": "normal",
+   "second": "normal",
+   "opensUnder": null,
+   "shows": "generic-second"
+  },
+  {
+   "main": "normal",
+   "second": "normal",
+   "opensUnder": "main",
+   "shows": "main"
+  },
+  {
+   "main": "normal",
+   "second": "normal",
+   "opensUnder": "second",
+   "shows": "second"
+  }
  ]
 }

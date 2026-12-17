@@ -182,7 +182,8 @@ or, for a group text, its mark in `khq_tm` (see "Group message wakes").
 * Remember the event keys shown from pushes for 30 minutes; the Tox path skips its own alert for an
   event key already shown (it may still update the notification silently).
 
-**Both.** A preview older than 48 hours (`ts`) is shown as the fallback text. `notification
+**Both.** A wake whose preview no key of the phone opens, or that has none, is shown by WAKE.md 2.1 P9 on a phone with
+a second space. A preview older than 48 hours (`ts`) is shown as the fallback text. `notification
 _show_content` (Android) / "show message preview" (iOS) off → title = the sender (or group) name,
 body = "New message" / "New reaction".
 

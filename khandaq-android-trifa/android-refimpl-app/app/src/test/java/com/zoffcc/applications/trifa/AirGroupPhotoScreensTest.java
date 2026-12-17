@@ -119,7 +119,9 @@ public class AirGroupPhotoScreensTest
                       "if(has){", "R.string.air_you_photo_remove", ".danger();",
                       "if(on){remove.setOnClickListener(v->removePhoto());}else{offRow(remove,removeTitle);}",
                       "photoNote=AirScreenKit.note(this,on?\"\":getString(R.string.air_group_photo_offline));",
-                      "photoNote.setVisibility(on?View.GONE:View.VISIBLE);", "R.string.air_group_photo");
+                      "photoNote.setVisibility(on?View.GONE:View.VISIBLE);",
+                      // Redesign v2, C06: no heading over it, as the kit's group settings have none.
+                      "AirScreenKit.addSection(column,null,null,");
         // Off: dimmed as the composer's Save, no button to TalkBack.
         assertInOrder(method("GroupInfoActivity.java", "private static void offRow("), "staticRow(row,title,null);",
                       "row.setAlpha(AirChatPanel.DISABLED_ALPHA);");

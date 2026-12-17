@@ -113,8 +113,6 @@ public class GroupInfoActivity extends AirScreenActivity
                                                ToxVars.Tox_Group_Voice_State.TOX_GROUP_VOICE_STATE_FOUNDER.value};
     private static final int[] VOICE_TITLES = {R.string.air_gs_voice_all, R.string.air_gs_voice_moderator,
                                                R.string.air_gs_voice_founder};
-    private static final int[] VOICE_ROWS = {R.id.air_gs_voice_all_row, R.id.air_gs_voice_moderator_row,
-                                             R.id.air_gs_voice_founder_row};
     private static final Object WORKER_LOCK = new Object();
     private static Handler worker = null;
     /** The square the crop writes the group's photo to, in the cache; gone once the photo is set or refused. */
@@ -305,8 +303,9 @@ public class GroupInfoActivity extends AirScreenActivity
     };
 
     private String groupId = "";
+    /** History for new members, as the kit's option row (redesign v2, C06): the question, the value, the arrow. */
     @Nullable
-    private LinearLayout[] historyRows;
+    private AirSettingRow historyRow;
     @Nullable
     private TextView historyNote;
     @Nullable
@@ -323,15 +322,19 @@ public class GroupInfoActivity extends AirScreenActivity
     private int reads = 0;
 
     // The list.
+    /** Who can join, for the founder, as the kit's option row; under it what the value shown means. */
     @Nullable
-    private LinearLayout inviteOnlyRow;
+    private AirSettingRow joinRow;
     @Nullable
-    private LinearLayout openRow;
-    /** E21: why who can join did not change, under the two choices. */
+    private TextView joinWhat;
+    /** E21: why who can join did not change, under its row. */
     @Nullable
     private TextView joinNote;
+    /** Who can write, for the founder, as the kit's option row; under it what the value shown means. */
     @Nullable
-    private LinearLayout[] voiceRows;
+    private AirSettingRow writeRow;
+    @Nullable
+    private TextView writeWhat;
     @Nullable
     private TextView writeNote;
     @Nullable
@@ -709,14 +712,15 @@ public class GroupInfoActivity extends AirScreenActivity
     private void build(final State s)
     {
         column.removeAllViews();
-        inviteOnlyRow = null;
-        openRow = null;
+        joinRow = null;
+        joinWhat = null;
         joinNote = null;
-        voiceRows = null;
+        writeRow = null;
+        writeWhat = null;
         writeNote = null;
         lockSwitch = null;
         lockNote = null;
-        historyRows = null;
+        historyRow = null;
         historyNote = null;
         historyFailure = null;
         photoNote = null;
@@ -773,7 +777,8 @@ public class GroupInfoActivity extends AirScreenActivity
         }
         photoNote = AirScreenKit.note(this, on ? "" : getString(R.string.air_group_photo_offline));
         photoNote.setVisibility(on ? View.GONE : View.VISIBLE);
-        AirScreenKit.addSection(column, getString(R.string.air_group_photo), null,
+        // KHANDAQ (redesign v2, C06): no heading over it, as the kit's group settings have none.
+        AirScreenKit.addSection(column, null, null,
                                 remove == null ? AirScreenKit.plateOf(this, choose)
                                                : AirScreenKit.plateOf(this, choose, remove),
                                 photoNote);
@@ -971,7 +976,9 @@ public class GroupInfoActivity extends AirScreenActivity
 
     /**
      * KHANDAQ (inbox #137): History for new members, the founder's alone and never for Khandaq Community
-     * (docs/DESIGN-history-new-members.md, section 1). The note under the choices is the one of the value shown.
+     * (docs/DESIGN-history-new-members.md, section 1). KHANDAQ (redesign v2, C06): the kit's option row, History for
+     * new members with Visible or Hidden and the arrow, which offers the two; the note under it is the one of the
+     * value shown.
      */
     private void buildHistory(final State s)
     {
@@ -979,31 +986,29 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             return;
         }
-        final LinearLayout visible = AirScreenKit.choiceRow(this, getString(R.string.air_gs_history_visible), null);
-        visible.setId(R.id.air_gs_history_visible_row);
-        visible.setOnClickListener(v -> setHistory(true));
-        final LinearLayout hidden = AirScreenKit.choiceRow(this, getString(R.string.air_gs_history_hidden), null);
-        hidden.setId(R.id.air_gs_history_hidden_row);
-        hidden.setOnClickListener(v -> setHistory(false));
-        historyRows = new LinearLayout[]{visible, hidden};
+        final String[] choices = {getString(R.string.air_gs_history_visible), getString(R.string.air_gs_history_hidden)};
+        final AirSettingRow row = new AirSettingRow(this, getString(R.string.air_gs_history_title), true);
+        row.setId(R.id.air_gs_history_row);
+        row.setOnClickListener(v -> chooseOne(R.string.air_gs_history_title, choices,
+                                              NewMemberHistorySetting.isVisible(this, groupId) ? 0 : 1,
+                                              which -> setHistory(which == 0)));
+        historyRow = row;
         historyNote = AirScreenKit.note(this, "");
         historyNote.setId(R.id.air_gs_history_note);
         historyFailure = failureLine();
-        AirScreenKit.addSection(column, getString(R.string.air_gs_history_title), null, choices(visible, hidden),
-                                historyNote, historyFailure);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), historyNote, historyFailure);
         showHistory(NewMemberHistorySetting.isVisible(this, groupId));
     }
 
     private void showHistory(final boolean visible)
     {
-        final LinearLayout[] rows = historyRows;
+        final AirSettingRow row = historyRow;
         final State s = shown;
-        if (rows == null || historyNote == null)
+        if (row == null || historyNote == null)
         {
             return;
         }
-        AirScreenKit.applyChoice(rows[0], visible);
-        AirScreenKit.applyChoice(rows[1], !visible);
+        row.setValue(getString(visible ? R.string.air_gs_history_visible : R.string.air_gs_history_hidden));
         final String note;
         if (visible)
         {
@@ -1076,33 +1081,41 @@ public class GroupInfoActivity extends AirScreenActivity
         AirScreenKit.addSection(column, null, getString(note), AirScreenKit.plateOf(this, topic));
     }
 
-    /** Who can join; for the founder also the password and the member limit. */
+    /**
+     * Who can join; for the founder also the password and the member limit. KHANDAQ (redesign v2, C06): the kit's
+     * option row, Who can join with its value and, for the founder, the arrow that offers the two choices; under it
+     * what the value shown means. No heading over it, as the kit's group settings have none.
+     */
     private void buildJoin(final State s)
     {
-        final String heading = getString(R.string.air_gs_join);
+        final String question = getString(R.string.air_gs_join);
         if (s.unsynced)
         {
             // KHANDAQ (GRP-05, section 6, rule 6): toxcore's default is no answer: Connecting, for the founder too.
             final String connecting = getString(R.string.air_network_title_connecting);
-            final AirSettingRow row = new AirSettingRow(this, connecting, false);
+            final AirSettingRow row = new AirSettingRow(this, question, false);
             row.setId(R.id.air_gs_join_row);
-            staticRow(row, connecting, null);
-            AirScreenKit.addSection(column, heading, null, AirScreenKit.plateOf(this, row));
+            row.setValue(connecting);
+            staticRow(row, question, connecting);
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row));
         }
         else if (s.founder() && s.extended)
         {
-            final LinearLayout inviteOnly = AirScreenKit.choiceRow(this, getString(R.string.air_group_privacy_invite_only),
-                                                                   getString(R.string.air_group_privacy_invite_only_note));
-            inviteOnly.setId(R.id.air_gs_invite_only_row);
-            inviteOnly.setOnClickListener(v -> setPrivacy(PRIVACY_PRIVATE));
-            final LinearLayout openToAll = AirScreenKit.choiceRow(this, getString(R.string.air_group_privacy_open),
-                                                                  getString(R.string.air_group_privacy_open_note));
-            openToAll.setId(R.id.air_gs_open_row);
-            openToAll.setOnClickListener(v -> setPrivacy(PRIVACY_PUBLIC));
-            inviteOnlyRow = inviteOnly;
-            openRow = openToAll;
+            final String[] choices = {getString(R.string.air_group_privacy_invite_only),
+                                      getString(R.string.air_group_privacy_open)};
+            final AirSettingRow row = new AirSettingRow(this, question, true);
+            row.setId(R.id.air_gs_join_row);
+            row.setOnClickListener(v -> {
+                final State now = shown;
+                final int privacy = now == null ? s.privacy : now.privacy;
+                chooseOne(R.string.air_gs_join, choices,
+                          privacy == PRIVACY_PRIVATE ? 0 : (privacy == PRIVACY_PUBLIC ? 1 : -1),
+                          which -> setPrivacy(which == 0 ? PRIVACY_PRIVATE : PRIVACY_PUBLIC));
+            });
+            joinRow = row;
+            joinWhat = AirScreenKit.note(this, "");
             joinNote = failureLine();
-            AirScreenKit.addSection(column, heading, null, choices(inviteOnly, openToAll), joinNote);
+            AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), joinWhat, joinNote);
             showPrivacy(s.privacy);
         }
         else
@@ -1110,7 +1123,8 @@ public class GroupInfoActivity extends AirScreenActivity
             final AirSettingRow row = privacyRow(s.privacy);
             if (row != null)
             {
-                AirScreenKit.addSection(column, heading, null, AirScreenKit.plateOf(this, row));
+                AirScreenKit.addSection(column, null, getString(privacyNote(s.privacy)),
+                                        AirScreenKit.plateOf(this, row));
             }
         }
         buildPasswordAndLimit(s);
@@ -1233,32 +1247,43 @@ public class GroupInfoActivity extends AirScreenActivity
         return limit;
     }
 
-    /** Who can write; for the founder also whether only the founder and the moderators change the topic. */
+    /**
+     * Who can write; for the founder also whether only the founder and the moderators change the topic. KHANDAQ
+     * (redesign v2, C06): the kit's option row, as Who can join.
+     */
     private void buildWrite(final State s)
     {
-        final String heading = getString(R.string.air_gs_write);
+        final String question = getString(R.string.air_gs_write);
         if (!s.founder())
         {
             final AirSettingRow row = voiceRow(s.voice);
             if (row != null)
             {
-                AirScreenKit.addSection(column, heading, getString(R.string.air_gs_founder_only),
+                final int choice = AirGroupSettingsModel.voiceChoice(s.voice);
+                final String founderOnly = getString(R.string.air_gs_founder_only);
+                AirScreenKit.addSection(column, null, choice == 0 ? getString(R.string.air_gs_voice_all_note) + " "
+                                                                    + founderOnly : founderOnly,
                                         AirScreenKit.plateOf(this, row));
             }
             return;
         }
-        final LinearLayout[] rows = new LinearLayout[VOICE_STATES.length];
-        for (int i = 0; i < rows.length; i++)
+        final String[] choices = new String[VOICE_STATES.length];
+        for (int i = 0; i < choices.length; i++)
         {
-            final int state = VOICE_STATES[i];
-            rows[i] = AirScreenKit.choiceRow(this, getString(VOICE_TITLES[i]),
-                                             i == 0 ? getString(R.string.air_gs_voice_all_note) : null);
-            rows[i].setId(VOICE_ROWS[i]);
-            rows[i].setOnClickListener(v -> setVoice(state));
+            choices[i] = getString(VOICE_TITLES[i]);
         }
-        voiceRows = rows;
+        final AirSettingRow row = new AirSettingRow(this, question, true);
+        row.setId(R.id.air_gs_voice_row);
+        row.setOnClickListener(v -> {
+            final State now = shown;
+            chooseOne(R.string.air_gs_write, choices,
+                      AirGroupSettingsModel.voiceChoice(now == null ? s.voice : now.voice),
+                      which -> setVoice(VOICE_STATES[which]));
+        });
+        writeRow = row;
+        writeWhat = AirScreenKit.note(this, "");
         writeNote = failureLine();
-        AirScreenKit.addSection(column, heading, null, choices(rows), writeNote);
+        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(this, row), writeWhat, writeNote);
         showVoice(s.voice);
 
         // The old screen showed the switch only while toxcore answered for the lock.
@@ -1273,33 +1298,41 @@ public class GroupInfoActivity extends AirScreenActivity
         }
     }
 
-    /** Who can join as it is, for a member: the choice in words, with what it means. */
+    /** Who can join as it is, for a member: the question and the choice in words; what it means stands under it. */
     @Nullable
     private AirSettingRow privacyRow(final int privacy)
     {
-        final int title;
-        final int detail;
-        if (privacy == PRIVACY_PRIVATE)
-        {
-            title = R.string.air_group_privacy_invite_only;
-            detail = R.string.air_group_privacy_invite_only_note;
-        }
-        else if (privacy == PRIVACY_PUBLIC)
-        {
-            title = R.string.air_group_privacy_open;
-            detail = R.string.air_group_privacy_open_note;
-        }
-        else
+        final int choice = privacyWord(privacy);
+        if (choice == 0)
         {
             return null;
         }
-        final AirSettingRow row = new AirSettingRow(this, getString(title), false).detail(getString(detail));
+        final String question = getString(R.string.air_gs_join);
+        final String value = getString(choice);
+        final AirSettingRow row = new AirSettingRow(this, question, false);
         row.setId(R.id.air_gs_join_row);
-        staticRow(row, getString(title), getString(detail));
+        row.setValue(value);
+        staticRow(row, question, value);
         return row;
     }
 
-    /** Who can write as it is, for a member. */
+    /** The words of who can join, or 0 while it is not known. */
+    @StringRes
+    private static int privacyWord(final int privacy)
+    {
+        return privacy == PRIVACY_PRIVATE ? R.string.air_group_privacy_invite_only
+                                          : (privacy == PRIVACY_PUBLIC ? R.string.air_group_privacy_open : 0);
+    }
+
+    /** What who can join means, or 0 while it is not known. */
+    @StringRes
+    private static int privacyNote(final int privacy)
+    {
+        return privacy == PRIVACY_PRIVATE ? R.string.air_group_privacy_invite_only_note
+                                          : (privacy == PRIVACY_PUBLIC ? R.string.air_group_privacy_open_note : 0);
+    }
+
+    /** Who can write as it is, for a member: the question and the choice in words. */
     @Nullable
     private AirSettingRow voiceRow(final int voice)
     {
@@ -1308,11 +1341,12 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             return null;
         }
-        final String title = getString(VOICE_TITLES[choice]);
-        final String detail = choice == 0 ? getString(R.string.air_gs_voice_all_note) : null;
-        final AirSettingRow row = new AirSettingRow(this, title, false).detail(detail);
+        final String question = getString(R.string.air_gs_write);
+        final String value = getString(VOICE_TITLES[choice]);
+        final AirSettingRow row = new AirSettingRow(this, question, false);
         row.setId(R.id.air_gs_voice_row);
-        staticRow(row, title, detail);
+        row.setValue(value);
+        staticRow(row, question, value);
         return row;
     }
 
@@ -1326,30 +1360,39 @@ public class GroupInfoActivity extends AirScreenActivity
         row.setContentDescription(TextUtils.isEmpty(words) ? title : title + ". " + words);
     }
 
-    /** Choice rows on one plate with a hairline between them, as on New group. */
-    private LinearLayout choices(final LinearLayout... rows)
+    /**
+     * KHANDAQ (redesign v2, C06): the choices of an option row, as the option rows of Settings offer theirs: one of
+     * {@code choices}, the one at {@code current} marked (none for -1); another one chosen goes to {@code chosen}.
+     */
+    private void chooseOne(@StringRes final int title, final String[] choices, final int current,
+                           final java.util.function.IntConsumer chosen)
     {
-        final LinearLayout plate = AirScreenKit.plate(this);
-        for (int i = 0; i < rows.length; i++)
+        if (busy || destroyed)
         {
-            if (i > 0)
-            {
-                plate.addView(rule());
-            }
-            plate.addView(rows[i], AirScreenKit.matchWidth());
+            return;
         }
-        return plate;
+        final androidx.appcompat.app.AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
+                .setTitle(title)
+                .setSingleChoiceItems(choices, current, (d, which) -> {
+                    d.dismiss();
+                    if (which != current)
+                    {
+                        chosen.accept(which);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .create();
+        AirUi.showDialog(this, dialog, false);
     }
 
-    private View rule()
+    /** The line under an option row that says what its value means; none when there is nothing to say. */
+    private static void showWhat(@Nullable final TextView line, @Nullable final CharSequence words)
     {
-        final View rule = new View(this);
-        rule.setBackgroundColor(AirUi.color(this, R.color.kq_line));
-        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, getResources().getDimensionPixelSize(R.dimen.kq_stroke_hairline));
-        params.setMarginStart(getResources().getDimensionPixelSize(R.dimen.kq_space_16));
-        rule.setLayoutParams(params);
-        return rule;
+        if (line != null)
+        {
+            line.setText(words);
+            line.setVisibility(TextUtils.isEmpty(words) ? View.GONE : View.VISIBLE);
+        }
     }
 
     /** E21: the line a failure stands on under its section, hidden until there is one. */
@@ -1362,25 +1405,26 @@ public class GroupInfoActivity extends AirScreenActivity
 
     private void showPrivacy(final int privacy)
     {
-        if (inviteOnlyRow != null && openRow != null)
+        final AirSettingRow row = joinRow;
+        if (row != null)
         {
-            AirScreenKit.applyChoice(inviteOnlyRow, privacy == PRIVACY_PRIVATE);
-            AirScreenKit.applyChoice(openRow, privacy == PRIVACY_PUBLIC);
+            final int word = privacyWord(privacy);
+            final int note = privacyNote(privacy);
+            row.setValue(word == 0 ? null : getString(word));
+            showWhat(joinWhat, note == 0 ? null : getString(note));
         }
     }
 
     private void showVoice(final int voice)
     {
-        final LinearLayout[] rows = voiceRows;
-        if (rows == null)
+        final AirSettingRow row = writeRow;
+        if (row == null)
         {
             return;
         }
         final int choice = AirGroupSettingsModel.voiceChoice(voice);
-        for (int i = 0; i < rows.length; i++)
-        {
-            AirScreenKit.applyChoice(rows[i], i == choice);
-        }
+        row.setValue(choice < 0 ? null : getString(VOICE_TITLES[choice]));
+        showWhat(writeWhat, choice == 0 ? getString(R.string.air_gs_voice_all_note) : null);
     }
 
     // ---- changes on the list ----

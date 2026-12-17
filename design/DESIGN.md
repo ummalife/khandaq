@@ -372,8 +372,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   contact) the search, Requests with their count and New contact on a plate, then the people by name on
   theirs, a hairline between two rows: the persons of the chat list, with a conversation or without one,
   no group and no Saved messages. A row has the chat list's tile with its online dot, the name, and the
-  reach in words under it (online in the live colour, how long ago, waiting for reply; nothing while our
-  own node is not online); a tap opens the conversation. The search reads the name as the chat list's
+  reach in words under it (Online with the live dot before it in the live colour, by either link, how
+  long ago, waiting for reply; nothing while our own node is not online; whether the link is direct or
+  through a relay is in their profile, not on this list); a tap opens the conversation. The search reads the name as the chat list's
   does, and while it has words the plate gives its place to what it finds; Back empties it first.
   Requests open the chat list's Requests; nothing is read or stored for the page, it shows the chat
   list's people.

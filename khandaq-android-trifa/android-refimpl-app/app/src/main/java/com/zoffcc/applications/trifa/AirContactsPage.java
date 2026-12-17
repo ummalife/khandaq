@@ -488,6 +488,22 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         return entry.reach.isLive() ? R.color.kq_live : R.color.kq_ink_2;
     }
 
+    /**
+     * Whether the row says Online with the live dot (the kit's "● Online"): a person online by either link. Whether
+     * the link is direct or through a relay is in their profile, not on this list.
+     */
+    static boolean saysOnline(final AirModel.Reach reach)
+    {
+        return reach.kind == AirModel.Reach.Kind.DIRECT || reach.kind == AirModel.Reach.Kind.RELAY;
+    }
+
+    /** The words under the name: Online for a person online, else the reach as the chat list says it. */
+    static String reachWords(final Context context, final AirModel.Reach reach)
+    {
+        return saysOnline(reach) ? context.getString(R.string.air_you_presence_online)
+                                 : AirUi.reachText(context, reach);
+    }
+
     /** What TalkBack says of a row: the name isolated, then the words of the reach when there are any. */
     static String spoken(final String name, final String reach)
     {
@@ -573,9 +589,12 @@ public final class AirContactsPage extends Fragment implements AirTabPage
             AirAdapter.bindTile(tile, entry, photos);
             tile.setPresence(entry.presenceDot(), AirUi.color(context, R.color.kq_surface), same);
             name.setText(AirAdapter.peopleWords(context, entry.title, KqType.SEMIBOLD));
-            final String words = AirUi.reachText(context, entry.reach);
+            final String words = reachWords(context, entry.reach);
             reach.setText(words);
             reach.setTextColor(AirUi.color(context, reachColor(entry)));
+            // The live dot before Online; TalkBack reads the words only.
+            reach.setCompoundDrawablesRelativeWithIntrinsicBounds(saysOnline(entry.reach) ? R.drawable.air_bg_dot : 0,
+                                                                  0, 0, 0);
             reach.setVisibility(words.isEmpty() ? View.GONE : View.VISIBLE);
             itemView.setContentDescription(spoken(entry.title, words));
         }

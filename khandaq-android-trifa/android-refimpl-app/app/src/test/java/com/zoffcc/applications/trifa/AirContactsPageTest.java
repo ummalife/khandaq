@@ -97,6 +97,8 @@ public class AirContactsPageTest
         final String page = read(JAVA + "AirContactsPage.java");
         assertTrue(page.contains("final String needle = AirModel.fold(words == null ? \"\" : words.trim());"));
         assertTrue(page.contains("!AirModel.fold(entry.title).contains(needle)"));
+        assertTrue(page.contains("final String words = reachWords(context, entry.reach);"));
+        assertTrue(page.contains("saysOnline(entry.reach) ? R.drawable.air_bg_dot : 0"));
     }
 
     @Test
@@ -107,6 +109,12 @@ public class AirContactsPageTest
         assertEquals(R.color.kq_ink_2, AirContactsPage.reachColor(person("A", "A", AirModel.Reach.away(5L))));
         assertEquals(R.color.kq_ink_2, AirContactsPage.reachColor(person("A", "A", AirModel.Reach.PENDING)));
         assertEquals(R.color.kq_ink_2, AirContactsPage.reachColor(person("A", "A", AirModel.Reach.OWN_NODE)));
+        // Online with the live dot for either link; the link's kind is in their profile (W1 decision).
+        assertTrue(AirContactsPage.saysOnline(AirModel.Reach.DIRECT));
+        assertTrue(AirContactsPage.saysOnline(AirModel.Reach.RELAY));
+        assertFalse(AirContactsPage.saysOnline(AirModel.Reach.away(5L)));
+        assertFalse(AirContactsPage.saysOnline(AirModel.Reach.PENDING));
+        assertFalse(AirContactsPage.saysOnline(AirModel.Reach.OWN_NODE));
         assertEquals(NameRules.isolate("Amina") + ", online", AirContactsPage.spoken("Amina", "online"));
         // While our own node is not online nothing of presence is known: the name alone.
         assertEquals(NameRules.isolate("Amina"), AirContactsPage.spoken("Amina", ""));

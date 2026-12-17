@@ -52,7 +52,7 @@ enum AirTab: String, CaseIterable {
 /// stands under the root of a tab only: a screen pushed above it hides the bar (KhandaqNavigationController).
 final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
     /// The tabs shown, in the kit's order.
-    private(set) var tabs: [AirTab] = []
+    private(set) var shownTabs: [AirTab] = []
     /// Told when the person chooses another tab.
     var onSelect: ((AirTab) -> Void)?
     /// Told on a tap on the chosen tab while its root is in front (the chat list goes back to its top); with a screen
@@ -81,15 +81,15 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
     /// The tabs of `pages` in the kit's order; a tab with no page is not shown. The chosen tab stays chosen while it
     /// is shown.
     func setPages(_ pages: [AirTab: UINavigationController]) {
-        let chosen = tabs.isEmpty ? nil : selectedTab
-        tabs = AirTab.allCases.filter { pages[$0] != nil }
-        viewControllers = tabs.compactMap { tab in
+        let chosen = shownTabs.isEmpty ? nil : chosenTab
+        shownTabs = AirTab.allCases.filter { pages[$0] != nil }
+        viewControllers = shownTabs.compactMap { tab in
             let navigation = pages[tab]
             navigation?.tabBarItem = AirTabsController.item(tab)
             return navigation
         }
         if let chosen = chosen {
-            select(chosen)
+            bringToFront(chosen)
         }
     }
 
@@ -103,24 +103,24 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
 
     /// The stack of `tab`, nil when it is not shown.
     func navigation(for tab: AirTab) -> UINavigationController? {
-        guard let index = tabs.firstIndex(of: tab) else {
+        guard let index = shownTabs.firstIndex(of: tab) else {
             return nil
         }
         return viewControllers?[index] as? UINavigationController
     }
 
     /// The tab in front.
-    var selectedTab: AirTab? {
-        guard tabs.indices.contains(selectedIndex) else {
-            return tabs.first
+    var chosenTab: AirTab? {
+        guard shownTabs.indices.contains(selectedIndex) else {
+            return shownTabs.first
         }
-        return tabs[selectedIndex]
+        return shownTabs[selectedIndex]
     }
 
     /// Brings `tab` to the front when it is shown, and gives its stack.
     @discardableResult
-    func select(_ tab: AirTab) -> UINavigationController? {
-        guard let index = tabs.firstIndex(of: tab) else {
+    func bringToFront(_ tab: AirTab) -> UINavigationController? {
+        guard let index = shownTabs.firstIndex(of: tab) else {
             return nil
         }
         selectedIndex = index
@@ -138,7 +138,7 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
 
     func tabBarController(_ tabBarController: UITabBarController,
                           shouldSelect viewController: UIViewController) -> Bool {
-        if viewController === selectedViewController, let tab = selectedTab,
+        if viewController === selectedViewController, let tab = chosenTab,
            ((viewController as? UINavigationController)?.viewControllers.count ?? 0) <= 1 {
             onReselect?(tab)
         }
@@ -146,7 +146,7 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
-        if let tab = selectedTab {
+        if let tab = chosenTab {
             onSelect?(tab)
         }
     }

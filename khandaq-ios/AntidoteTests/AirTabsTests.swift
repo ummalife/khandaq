@@ -29,9 +29,9 @@ final class AirTabsTests: XCTestCase {
 
     func testTheTabsStandInTheKitsOrderWithTheirGlyphsAndNames() {
         let tabs = AirTabsController(theme: theme, pages: pages([.settings, .calls, .chats, .contacts]))
-        XCTAssertEqual(tabs.tabs, [.chats, .contacts, .calls, .settings])
+        XCTAssertEqual(tabs.shownTabs, [.chats, .contacts, .calls, .settings])
         XCTAssertEqual(AirTab.allCases.map { $0.glyph }, ["messages-square", "contact-round", "phone", "settings"])
-        for (index, tab) in tabs.tabs.enumerated() {
+        for (index, tab) in tabs.shownTabs.enumerated() {
             let item = tabs.viewControllers?[index].tabBarItem
             XCTAssertEqual(item?.title, tab.title)
             XCTAssertEqual(item?.accessibilityIdentifier, "air.tab." + tab.rawValue)
@@ -45,17 +45,17 @@ final class AirTabsTests: XCTestCase {
 
     func testATabWithoutAPageIsNotShown() {
         let tabs = AirTabsController(theme: theme, pages: pages([.chats, .settings]))
-        XCTAssertEqual(tabs.tabs, [.chats, .settings])
+        XCTAssertEqual(tabs.shownTabs, [.chats, .settings])
         XCTAssertEqual(tabs.viewControllers?.count, 2)
         XCTAssertNil(tabs.navigation(for: .contacts))
-        XCTAssertNil(tabs.select(.calls), "a tab that is not shown cannot be chosen")
-        XCTAssertEqual(tabs.selectedTab, .chats)
-        XCTAssertNotNil(tabs.select(.settings))
-        XCTAssertEqual(tabs.selectedTab, .settings)
+        XCTAssertNil(tabs.bringToFront(.calls), "a tab that is not shown cannot be chosen")
+        XCTAssertEqual(tabs.chosenTab, .chats)
+        XCTAssertNotNil(tabs.bringToFront(.settings))
+        XCTAssertEqual(tabs.chosenTab, .settings)
 
         tabs.setPages(pages([.chats, .contacts, .calls, .settings]))
-        XCTAssertEqual(tabs.tabs, AirTab.allCases)
-        XCTAssertEqual(tabs.selectedTab, .settings, "the chosen tab stays chosen when a page comes")
+        XCTAssertEqual(tabs.shownTabs, AirTab.allCases)
+        XCTAssertEqual(tabs.chosenTab, .settings, "the chosen tab stays chosen when a page comes")
     }
 
     func testTheBarTakesTheKitsLook() {

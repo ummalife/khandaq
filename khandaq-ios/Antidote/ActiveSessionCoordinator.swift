@@ -68,7 +68,7 @@ private struct IphoneObjects {
     /// The stack of Chats in front, as a chat, a request or a new contact opens.
     @discardableResult
     func chatsInFront() -> UINavigationController {
-        tabs.select(.chats)
+        tabs.bringToFront(.chats)
         return navigationController
     }
 
@@ -112,7 +112,7 @@ private struct IphoneObjects {
                 return .profile
             }
         }
-        switch tabs.selectedTab {
+        switch tabs.chosenTab {
             case .contacts?:
                 return .contacts
             case .calls?:
@@ -1803,7 +1803,7 @@ private extension ActiveSessionCoordinator {
     func showSettings(options settingsOptions: CoordinatorOptions?, animated: Bool) {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.tabs.select(.settings)
+                iPhone.tabs.bringToFront(.settings)
                 settingsCoordinator.pushSettings(options: settingsOptions, animated: animated)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
@@ -1826,9 +1826,9 @@ private extension ActiveSessionCoordinator {
             case .air:
                 break
             case .contacts:
-                iPhone.tabs.select(.contacts)
+                iPhone.tabs.bringToFront(.contacts)
             case .calls:
-                iPhone.tabs.select(.calls)
+                iPhone.tabs.bringToFront(.calls)
             case .settings:
                 showSettings(options: nil, animated: false)
             case .profile:

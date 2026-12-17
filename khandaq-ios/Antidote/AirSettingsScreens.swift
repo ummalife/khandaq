@@ -89,6 +89,12 @@ final class AirAppearanceController: AirScrollController {
         restoreRow.accessibilityIdentifier = "settings.restore-appearance"
         restoreRow.addTarget(self, action: #selector(restoreChosen), for: .touchUpInside)
         addSection(nil, rows: [restoreRow])
+        // KHANDAQ (redesign v2, C11 `appearance`; Android d70cd6e33): the kit's reset glyph at the end of the bar, the
+        // same question as the Restore row, which stays (PARITY-settings.md, Appearance row 9).
+        navigationItem.rightBarButtonItem = AirBarItem.make(icon: "rotate-ccw",
+                                                            label: String(localized: "settings_restore_appearance"),
+                                                            identifier: "settings.restore-appearance.bar",
+                                                            target: self, action: #selector(restoreChosen))
 
         view.addSubview(previewBar)
         previewBar.snp.makeConstraints {

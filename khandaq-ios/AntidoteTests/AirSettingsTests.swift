@@ -582,6 +582,31 @@ class AirSettingsTests: XCTestCase {
         XCTAssertEqual(appearance.themeControl.selectedIndex, ThemePreference.allCases.firstIndex(of: ThemeAppearance.preference))
     }
 
+    /// KHANDAQ (redesign v2, C11 `appearance`; Android d70cd6e33): the kit's reset glyph at the end of the bar, named
+    /// as the Restore row, asking the row's question; the row stays.
+    func testAppearanceHasTheResetGlyphInItsBarAndKeepsTheRow() throws {
+        let appearance = AirAppearanceController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = UINavigationController(rootViewController: appearance)
+        window.isHidden = false
+        defer {
+            window.rootViewController?.dismiss(animated: false, completion: nil)
+            window.isHidden = true
+        }
+        window.layoutIfNeeded()
+        let item = try XCTUnwrap(appearance.navigationItem.rightBarButtonItem)
+        XCTAssertEqual(item.accessibilityIdentifier, "settings.restore-appearance.bar")
+        XCTAssertEqual(item.accessibilityLabel, String(localized: "settings_restore_appearance"))
+        XCTAssertNotNil(item.image)
+        XCTAssertTrue(appearance.view.allSubviews.contains { $0.accessibilityIdentifier == "settings.restore-appearance" },
+                      "the Restore row went")
+        let action = try XCTUnwrap(item.action)
+        XCTAssertTrue(item.target === appearance)
+        _ = appearance.perform(action)
+        let question = try XCTUnwrap(appearance.presentedViewController as? UIAlertController, "the glyph asks nothing")
+        XCTAssertEqual(question.title, String(localized: "settings_restore_appearance_question"))
+    }
+
     func testTheSegmentSaysOnlyAChoiceThatChanges() {
         let segment = AirSegmentedControl(label: "Theme", titles: ["System", "Light", "Dark"],
                                           identifiers: ["system", "light", "dark"], selectedIndex: 0)

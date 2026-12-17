@@ -29,10 +29,12 @@ final class BubbleRows
     static final int SELECTED = 0xFFC3E3DB;
     static final int GROUND = 0xFFF4F5F8;
     static final int SCRIM = 0x420A0C10;
+    /** The margin of the log on a phone: air_bubble_margin, the kit's spacing.chat (redesign v2; it was 8). */
+    static final int MARGIN = 12;
     /** The words of a message, and their bubble at the margin of the log. */
     static final int WORDS_WIDTH = 100;
     static final int WORDS_HEIGHT = 20;
-    static final Rect BUBBLE = new Rect(8, 0, 8 + WORDS_WIDTH + 2 * AirBubbleLayout.SIDE_DP,
+    static final Rect BUBBLE = new Rect(MARGIN, 0, MARGIN + WORDS_WIDTH + 2 * AirBubbleLayout.SIDE_DP,
                                         WORDS_HEIGHT + 2 * AirBubbleLayout.VERTICAL_DP);
     /** A frame of the screen. */
     private static final Duration FRAME = Duration.ofMillis(16);

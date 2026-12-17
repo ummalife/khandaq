@@ -46,7 +46,7 @@ public class AirBubbleCallTest
     private static final long NOON = 1_796_126_400_000L;
     private static final long MINUTE = 60_000L;
     private static final int LOG = 360;
-    private static final int MARGIN = 8;
+    private static final int MARGIN = 12;
     private static final String[] LANGUAGES = {"values", "values-ru", "values-ar", "values-zh-rCN"};
     /**
      * What the builds before 0.2.46 wrote as a call began, in the same languages, as the string files of 0.2.45 have it

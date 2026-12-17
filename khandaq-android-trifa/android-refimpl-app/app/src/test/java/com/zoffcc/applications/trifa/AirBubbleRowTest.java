@@ -34,7 +34,7 @@ import static org.junit.Assert.assertTrue;
 public class AirBubbleRowTest
 {
     private static final int LOG = 360;
-    private static final int MARGIN = 8;
+    private static final int MARGIN = 12;
 
     private Context app;
 
@@ -180,8 +180,8 @@ public class AirBubbleRowTest
     {
         final Row r = row(1000, 1f, false);
         layOut(r, LOG);
-        // Redesign v2 (16.12.2026): 0.94 of the column (four fifths before).
-        assertEquals(LOG * AirBubbleWidth.COLUMN_SHARE_PER_MILLE / 1000, r.row.bubbleBox().width());
+        // Redesign v2: 0.94 (16.12.2026, four fifths before) of the column between its margins (17.12.2026).
+        assertEquals((LOG - 2 * MARGIN) * AirBubbleWidth.COLUMN_SHARE_PER_MILLE / 1000, r.row.bubbleBox().width());
         final Row large = row(1000, 1.3f, false);
         layOut(large, LOG);
         assertEquals(LOG - 2 * MARGIN, large.row.bubbleBox().width());

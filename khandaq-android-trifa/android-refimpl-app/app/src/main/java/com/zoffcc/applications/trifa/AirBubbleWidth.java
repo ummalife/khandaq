@@ -34,20 +34,22 @@ final class AirBubbleWidth
     }
 
     /**
-     * The widest bubble: the smaller of its share of the column ({@link #COLUMN_SHARE_PER_MILLE}), rounded down, and
-     * {@code bubbleMeasure} (520 at the default message size, in proportion with a larger or smaller one); the tile
-     * beside it is not counted, only left its room ({@code tileRoom}) where the column is too narrow for both. At the
-     * accessibility text sizes the whole column between its margins.
+     * The widest bubble: the smaller of its share ({@link #COLUMN_SHARE_PER_MILLE}), rounded down, of the column
+     * between its margins (redesign v2, 17.12.2026: as the kit's 94% of the log inside its padding; it was of the
+     * whole column), and {@code bubbleMeasure} (520 at the default message size, in proportion with a larger or
+     * smaller one); the tile beside it is not counted, only left its room ({@code tileRoom}) where the column is too
+     * narrow for both. At the accessibility text sizes the whole column between its margins.
      */
     static int widest(final int column, final int margin, final int tileRoom, final int bubbleMeasure,
                       final float fontScale)
     {
-        final int room = Math.max(0, column - 2 * margin - tileRoom);
+        final int inside = Math.max(0, column - 2 * margin);
+        final int room = Math.max(0, inside - tileRoom);
         if (fontScale >= WHOLE_COLUMN_FONT_SCALE)
         {
             return room;
         }
-        final int share = (int) ((long) column * COLUMN_SHARE_PER_MILLE / 1000L);
+        final int share = (int) ((long) inside * COLUMN_SHARE_PER_MILLE / 1000L);
         return Math.min(room, Math.min(share, bubbleMeasure));
     }
 

@@ -415,14 +415,16 @@ or what a message can do.
   a screen reader still says the author of every message first. In Saved Messages everything is ours but a
   forward of a message of somebody else: it stands at the start edge on `bubble-other` under its forwarded
   line, with no name and no tile (02.12.2026, inbox #113; "A forwarded message" below).
-- **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop.
+- **Margin** from a bubble to the edge of its column: 8 on a phone, 16 on a tablet and the desktop. On the phones
+  since the redesign v2 it is `spacing.chat`, 12 (17.12.2026, the kit's `.log`).
 - **The column** is the width of the log inside the safe area, at any width: on a tablet, a phone on its side
   and a wide window too, ours stand at the end edge of the log and theirs at its start edge, as in Telegram
   (owner, 04.12.2026, inbox #138). Until then it stopped at `text-measure` (760) in the middle of the ground,
   and in a wide window both sides stood in the middle. The widest bubble below keeps the lines short.
 - **Widest bubble:** the smaller of 0.8 of the column, rounded down, and `bubble-measure` (520 at the default
   message size, in proportion with a larger or smaller one), the tile beside it not counted. On Android since the
-  redesign v2 the share is `bubble-width` (0.94) instead of 0.8; iOS and the desktop keep 0.8 until their stage. At the
+  redesign v2 the share is `bubble-width` (0.94) instead of 0.8, of the column between its margins (the kit's 94% of
+  the log inside its padding); iOS and the desktop keep 0.8 until their stage. At the
   accessibility text sizes (iOS from AX1, Android from font scale 1.3) the whole column between its margins.
   A bubble is as wide as its content needs up to that, never stretched to it.
 - **In a group** another member's bubble starts after their tile: the margin, `tile-compact` (28), 8. The

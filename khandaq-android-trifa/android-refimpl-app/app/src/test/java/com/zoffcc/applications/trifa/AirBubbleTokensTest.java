@@ -74,11 +74,13 @@ public class AirBubbleTokensTest
     }
 
     @Test
-    public void the_margin_of_the_column_is_8_and_16_on_a_tablet()
+    public void the_margin_of_the_column_is_the_kits_12_and_16_on_a_tablet()
     {
         final Map<String, String> phone = BubbleTokens.values("values/air_dimens.xml");
         final Map<String, String> tablet = BubbleTokens.values("values-sw600dp/air_dimens.xml");
-        assertEquals("@dimen/kq_space_8", phone.get("air_bubble_margin"));
+        // Redesign v2 (17.12.2026): spacing.chat, the kit's .log padding; it was 8.
+        assertEquals("@dimen/kq_spacing_chat", phone.get("air_bubble_margin"));
+        assertEquals(12f, BubbleTokens.dimension("kq_spacing_chat"), 0f);
         assertEquals("@dimen/kq_space_16", tablet.get("air_bubble_margin"));
         assertEquals("only the margin differs on a tablet", 1, tablet.size());
     }

@@ -148,8 +148,8 @@ public class OldColoursOnRolesTest
     {
         final String reply = method("ChatReplyPreviewController.java", "private static void applyTheme(");
         assertTrue(reply.contains("final Context themed = bar.getContext();"));
-        assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));"));
-        assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));"));
+        assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_surface));"));
+        assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_accent));"));
         assertTrue(reply.contains("previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));"));
         final String jump = method("MessageListFragment.java", "void tint_jump_button(");
         assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)"));
@@ -165,8 +165,8 @@ public class OldColoursOnRolesTest
         // Their layouts as drawn before the code styles them, so a first frame is in the roles too.
         final String bar = xml("layout/chat_reply_preview_bar.xml");
         assertFalse(bar, OLD_COLOUR.matcher(bar).find());
-        assertTrue(bar.contains("android:background=\"?attr/kqSunken\""));
-        assertTrue(bar.contains("android:textColor=\"?attr/kqInk\""));
+        assertTrue(bar.contains("android:background=\"?attr/kqSurface\""));
+        assertTrue(bar.contains("android:textColor=\"?attr/kqAccent\""));
         final String recording = xml("layout/chat_voice_recording_bar.xml");
         assertFalse(recording, OLD_COLOUR.matcher(recording).find());
         assertTrue(recording.contains("android:background=\"?attr/kqSurface\""));

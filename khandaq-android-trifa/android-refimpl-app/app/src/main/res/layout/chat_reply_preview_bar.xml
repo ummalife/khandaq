@@ -1,72 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C03 reply and edit): the kit's quote over the field, on the surface: the glyph of what the
+     field does (reply, or the pencil of an edit) in the action colour, the name in the action colour and the words in
+     the second ink after a stripe of the action colour, and the X that drops it, 12 apart. AirChatPanel.styleReplyBar
+     and ChatReplyPreviewController draw the same over the first frame. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/chat_reply_preview_bar"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/kqSunken"
+    android:background="?attr/kqSurface"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="8dp"
-    android:paddingTop="6dp"
-    android:paddingEnd="4dp"
-    android:paddingBottom="6dp"
+    android:paddingStart="@dimen/kq_space_12"
+    android:paddingTop="@dimen/kq_space_8"
+    android:paddingEnd="@dimen/kq_space_12"
     android:visibility="gone">
 
-    <View
-        android:id="@+id/chat_reply_accent_bar"
-        android:layout_width="3dp"
-        android:layout_height="match_parent"
-        android:layout_marginEnd="8dp"
-        android:background="?attr/kqLineStrong"
-        android:minHeight="36dp" />
-
-    <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
     <ImageView
-        android:id="@+id/circle_quote_picture"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_gravity="center_vertical"
-        android:layout_marginEnd="8dp"
+        android:id="@+id/chat_reply_glyph"
+        android:layout_width="@dimen/kq_size_icon"
+        android:layout_height="@dimen/kq_size_icon"
+        android:layout_marginEnd="@dimen/kq_space_12"
         android:importantForAccessibility="no"
-        android:scaleType="centerCrop"
-        android:visibility="gone" />
+        android:src="@drawable/kq_ic_reply"
+        app:tint="?attr/kqAccent" />
 
+    <!-- The quote: the stripe as tall as its words, as the kit's border at the start of them. -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_marginEnd="@dimen/kq_space_12"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:baselineAligned="false"
+        android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/chat_reply_header"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="?attr/kqInk"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <View
+            android:id="@+id/chat_reply_accent_bar"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="@dimen/kq_space_8"
+            android:background="?attr/kqAccent" />
 
-        <TextView
-            android:id="@+id/chat_reply_preview_text"
-            android:layout_width="match_parent"
+        <!-- KHANDAQ (task 26): a circle quoted, as a small circle of its first picture (CircleQuote). -->
+        <ImageView
+            android:id="@+id/circle_quote_picture"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="8dp"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="?attr/kqInk2"
-            android:textSize="13sp" />
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/chat_reply_header"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelStrong"
+                android:textColor="?attr/kqAccent" />
+
+            <TextView
+                android:id="@+id/chat_reply_preview_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textAlignment="viewStart"
+                android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+                android:textColor="?attr/kqInk2" />
+        </LinearLayout>
     </LinearLayout>
 
     <ImageButton
         android:id="@+id/chat_reply_cancel"
-        android:layout_width="@dimen/chat_input_icon_size"
-        android:layout_height="@dimen/chat_input_icon_size"
-        android:background="?attr/selectableItemBackgroundBorderless"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_composer_button"
         android:contentDescription="@string/chat_reply_cancel"
-        android:padding="6dp"
-        android:scaleType="centerInside"
-        android:src="@drawable/ic_close_white_24dp"
+        android:scaleType="center"
+        android:src="@drawable/kq_ic_x"
         app:tint="?attr/kqInk2" />
 
 </LinearLayout>

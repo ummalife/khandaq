@@ -2612,7 +2612,11 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         }
     }
 
-    /** No coloured stripe at the side: a sunken plate with the design's words and close button. */
+    /**
+     * KHANDAQ (redesign v2, C03 reply and edit): the kit's quote over the field (chat_reply_preview_bar.xml): the glyph
+     * of what the field does and the stripe in the action colour, the name in it and the words in the second ink, the X
+     * a round 48. Its colours read in the palette in force; ChatReplyPreviewController keeps the bar's and the words'.
+     */
     static void styleReplyBar(final Activity activity)
     {
         final View bar = activity.findViewById(R.id.chat_reply_preview_bar);
@@ -2620,33 +2624,30 @@ final class AirChatPanel implements AirDossier.Listener, AirContactMarks.Listene
         {
             return;
         }
-        final Resources res = activity.getResources();
-        bar.setPaddingRelative(res.getDimensionPixelSize(R.dimen.kq_space_16), res.getDimensionPixelSize(R.dimen.kq_space_6),
-                               res.getDimensionPixelSize(R.dimen.kq_space_4), res.getDimensionPixelSize(R.dimen.kq_space_6));
-        final View accent = activity.findViewById(R.id.chat_reply_accent_bar);
-        if (accent != null)
+        final int accent = AirUi.color(activity, R.color.kq_accent);
+        final View stripe = activity.findViewById(R.id.chat_reply_accent_bar);
+        if (stripe != null)
         {
-            accent.setVisibility(View.GONE);
+            stripe.setBackgroundColor(accent);
+        }
+        final ImageView glyph = activity.findViewById(R.id.chat_reply_glyph);
+        if (glyph != null)
+        {
+            ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(accent));
         }
         final TextView header = activity.findViewById(R.id.chat_reply_header);
         if (header != null)
         {
-            TextViewCompat.setTextAppearance(header, R.style.TextAppearance_KQ_Label);
-            header.setTextColor(AirUi.color(activity, R.color.kq_ink));
+            header.setTextColor(accent);
         }
         final TextView preview = activity.findViewById(R.id.chat_reply_preview_text);
         if (preview != null)
         {
-            TextViewCompat.setTextAppearance(preview, R.style.TextAppearance_KQ_Caption);
             preview.setTextColor(AirUi.color(activity, R.color.kq_ink_2));
         }
         final ImageButton close = activity.findViewById(R.id.chat_reply_cancel);
         if (close != null)
         {
-            close.setImageResource(R.drawable.kq_ic_x);
-            close.setBackgroundResource(R.drawable.air_bg_icon_button);
-            close.setScaleType(ImageView.ScaleType.CENTER);
-            close.setPadding(0, 0, 0, 0);
             ImageViewCompat.setImageTintList(close, ContextCompat.getColorStateList(activity,
                                                                                   R.color.air_icon_button_tint));
         }

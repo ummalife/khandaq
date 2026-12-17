@@ -589,6 +589,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   (01.12.2026, inbox #115; the cases are the "heads" of the same file). The head carries the time its message was
   sent, by which the device of its author finds it: for a message that came by the history of a group, the time of its
   record, never when it came here (14.12.2026, inbox #162).
+- **The bar over the field on Android since the redesign v2** (C03 reply and edit, 17.12.2026) is the kit's quote:
+  on the surface, 12 in from its sides and 8 over it; the reply glyph, or the pencil of an edit, in `accent`;
+  then the quote, a stripe of `accent` 3 wide as tall as its words, the head in `accent` and the words in `ink-2`
+  (the label size, 15, until the tokens carry the kit's 14); then the X, a round 48, 12 after the words. Its words
+  ("In reply to", "Editing") and what it does stay.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
   file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line

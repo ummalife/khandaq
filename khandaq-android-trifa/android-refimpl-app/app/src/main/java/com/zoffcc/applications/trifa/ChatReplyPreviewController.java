@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.vanniktech.emoji.EmojiEditText;
@@ -48,6 +49,9 @@ final class ChatReplyPreviewController
     private static TextView headerView;
     @Nullable
     private static TextView previewView;
+    /** KHANDAQ (redesign v2, C03 reply and edit): what the field does, the reply glyph or the pencil of an edit. */
+    @Nullable
+    private static ImageView glyphView;
     @Nullable
     private static EmojiEditText inputField;
     /**
@@ -76,6 +80,7 @@ final class ChatReplyPreviewController
         bar = activity.findViewById(R.id.chat_reply_preview_bar);
         headerView = activity.findViewById(R.id.chat_reply_header);
         previewView = activity.findViewById(R.id.chat_reply_preview_text);
+        glyphView = activity.findViewById(R.id.chat_reply_glyph);
         final ImageButton cancel = activity.findViewById(R.id.chat_reply_cancel);
         if (cancel != null)
         {
@@ -175,6 +180,7 @@ final class ChatReplyPreviewController
         bar = null;
         headerView = null;
         previewView = null;
+        glyphView = null;
         inputField = null;
     }
 
@@ -288,6 +294,7 @@ final class ChatReplyPreviewController
         if (bar != null && headerView != null && previewView != null)
         {
             applyTheme(context);
+            showGlyph(R.drawable.kq_ic_pencil);
             headerView.setText(context.getString(R.string.chat_edit_header));
             previewView.setText(MessageReplyHelper.previewForDisplay(context, body, 120));
             // An edit is chosen, never restored: under an open search it closes the search, the field back with it.
@@ -612,6 +619,7 @@ final class ChatReplyPreviewController
             return;
         }
         applyTheme(context);
+        showGlyph(R.drawable.kq_ic_reply);
         headerView.setText(barTitle(context, meta));
         previewView.setText(MessageReplyHelper.quoteForDisplay(context, meta.previewText, 120));
         // KHANDAQ (task 26): a circle quoted shows as a small circle of its first picture.
@@ -625,6 +633,15 @@ final class ChatReplyPreviewController
         if (focus && (inputField != null))
         {
             inputField.requestFocus();
+        }
+    }
+
+    /** The glyph at the start of the bar: the pencil of an edit, or the reply's (the kit's quote). */
+    private static void showGlyph(final int drawable)
+    {
+        if (glyphView != null)
+        {
+            glyphView.setImageResource(drawable);
         }
     }
 
@@ -675,9 +692,10 @@ final class ChatReplyPreviewController
         {
             // KHANDAQ (task 16, APP-01): the roles of the palette in force, read in the bar's own (the activity's)
             // context: a token's resource is Air's in every theme, and the context handed in may be the app's.
+            // KHANDAQ (redesign v2, C03 reply and edit): the kit's quote on the surface, the name in the action colour.
             final Context themed = bar.getContext();
-            bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));
-            headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));
+            bar.setBackgroundColor(AirUi.color(themed, R.color.kq_surface));
+            headerView.setTextColor(AirUi.color(themed, R.color.kq_accent));
             previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));
             return;
         }

@@ -55,6 +55,35 @@ static NSString *const kPartialFilePrefix = @".";
     return (owner.length > 0) ? owner : nil;
 }
 
++ (NSUInteger)keepPartialFilesOutOfBackupUnderDirectory:(nonnull NSString *)directory
+{
+    NSArray<NSURLResourceKey> *keys = @[NSURLIsRegularFileKey, NSURLIsExcludedFromBackupKey];
+    // Hidden files are walked: every part is one.
+    NSDirectoryEnumerator<NSURL *> *walk = [[NSFileManager defaultManager]
+                                            enumeratorAtURL:[NSURL fileURLWithPath:directory isDirectory:YES]
+                                            includingPropertiesForKeys:keys
+                                                               options:0
+                                                          errorHandler:nil];
+    NSUInteger marked = 0;
+
+    for (NSURL *url in walk) {
+        if (! [self ownerIdentifierOfPartialFileName:url.lastPathComponent]) {
+            continue;
+        }
+
+        NSDictionary<NSURLResourceKey, id> *values = [url resourceValuesForKeys:keys error:nil];
+        if (! [values[NSURLIsRegularFileKey] boolValue] || [values[NSURLIsExcludedFromBackupKey] boolValue]) {
+            continue;
+        }
+
+        if ([OCTFileTools setExcludedFromBackup:YES atPath:url.path]) {
+            marked++;
+        }
+    }
+
+    return marked;
+}
+
 #pragma mark -  Lifecycle
 
 - (nullable instancetype)initWithTempFolder:(nonnull NSString *)tempFolder
@@ -150,6 +179,12 @@ static NSString *const kPartialFilePrefix = @".";
         return NO;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): a part stays out of the iCloud backup, one an earlier version
+    // left too; the file it becomes goes into it (finishWriting).
+    if (! [OCTFileTools setExcludedFromBackup:YES atPath:self.tempFilePath]) {
+        OCTLogWarn(@"OCTFilePathOutput cannot keep %@ out of the backup", self.tempFilePath);
+    }
+
     // Truncating to a point past the end would pad the file with zeros, bytes the friend never sent.
     OCTToxFileSize length = [[fileManager attributesOfItemAtPath:self.tempFilePath error:nil] fileSize];
     if (length < offset) {
@@ -242,6 +277,12 @@ static NSString *const kPartialFilePrefix = @".";
     if (! [fileManager moveItemAtPath:self.tempFilePath toPath:self.resultFilePath error:&moveError]) {
         OCTLogWarn(@"OCTFilePathOutput cannot move %@ -> %@: %@", self.tempFilePath, self.resultFilePath, moveError);
         return NO;
+    }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the mark of its part came with it; a file that came is in the
+    // backup like any other.
+    if (self.keepsPartialData && ! [OCTFileTools setExcludedFromBackup:NO atPath:self.resultFilePath]) {
+        OCTLogWarn(@"OCTFilePathOutput cannot put %@ into the backup", self.resultFilePath);
     }
 
     return YES;

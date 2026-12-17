@@ -19,6 +19,8 @@ const NSUInteger kOCTLargeFileNoticeHashLength = 8;
 const int64_t kOCTLargeFileNoticeHoldMs = 10000;
 const NSUInteger kOCTLargeFileNackRequests = 24;
 const uint64_t kOCTLargeFileNackWindowMs = 600000;
+const uint64_t kOCTLargeFileEarlierAndroidRefusesFromBytes = 209715200ULL;
+const int64_t kOCTLargeFileTheirLimitCancelMs = 10000;
 
 static const uint8_t kOCTLargeFileMagic[6] = {0x66, 0x77, 0x88, 0x11, 0x34, 0x35};
 static const uint8_t kOCTLargeFilePacketBegin = 0x12;
@@ -120,6 +122,16 @@ static uint64_t OCTLargeFileU64(const uint8_t *in)
 + (BOOL)withinCap:(uint64_t)sizeBytes
 {
     return sizeBytes <= kOCTLargeFileCapBytes;
+}
+
++ (BOOL)cancelledByTheirLimitOfSize:(uint64_t)sizeBytes
+                           accepted:(BOOL)accepted
+                      positionBytes:(uint64_t)positionBytes
+                        offeredAtMs:(int64_t)offeredAtMs
+                              nowMs:(int64_t)nowMs
+{
+    return sizeBytes >= kOCTLargeFileEarlierAndroidRefusesFromBytes && ! accepted && positionBytes == 0
+           && offeredAtMs > 0 && nowMs >= offeredAtMs && nowMs - offeredAtMs <= kOCTLargeFileTheirLimitCancelMs;
 }
 
 + (uint64_t)chunksForSize:(uint64_t)sizeBytes

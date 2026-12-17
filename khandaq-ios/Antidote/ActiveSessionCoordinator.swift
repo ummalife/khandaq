@@ -226,6 +226,10 @@ class ActiveSessionCoordinator: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(ActiveSessionCoordinator.groupContactAdded(_:)), name: .octGroupContactAdded, object: nil)
         // KHANDAQ (29.11.2026, inbox #70, DESIGN-group-invite-members.md): a contact told which member of a group they are.
         NotificationCenter.default.addObserver(self, selector: #selector(ActiveSessionCoordinator.groupInviteMember(_:)), name: .octGroupInviteMember, object: nil)
+        // KHANDAQ (task 14, docs/LARGE-FILES.md section 8): an earlier Android refused a file of ours for its size.
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(ActiveSessionCoordinator.fileOverTheirLimit(_:)),
+                                               name: .octFileOverTheirLimit, object: nil)
         notificationCoordinator.groupSelfIdentity = { [weak self] chat in
             guard let groups = self?.toxManager?.groups, !chat.isInvalidated else {
                 return (nil, nil)
@@ -461,6 +465,20 @@ class ActiveSessionCoordinator: NSObject {
             }
             AirToast.show(String(localized: "air_invite_already_member_format", NameDisplay.isolate(AirInviteCandidates.name(of: found.firstObject))),
                           in: self.window)
+        }
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): a file of ours to a person that their earlier Android called
+    /// off at its offer for its size; its entry says it was cancelled, this says why, as the desktop's toast does.
+    @objc func fileOverTheirLimit(_ notification: Notification) {
+        guard notification.userInfo?[kOCTFileOverTheirLimitPublicKeyKey] is String else {
+            return
+        }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else {
+                return
+            }
+            AirToast.show(AirFileLimits.theirLimitText, in: self.window)
         }
     }
 
@@ -1890,6 +1908,14 @@ private extension ActiveSessionCoordinator {
                     // or video (section 7) go as they are.
                     if !chat.isSavedMessages, item.relativePath != nil,
                        let isVideo = OutgoingMedia.sharedMediaIsVideo(fileName: item.fileName ?? filePath) {
+                        // KHANDAQ (task 14, docs/LARGE-FILES.md section 2): its clean copy needs room for it first;
+                        // without, it is refused at once with the room it needs.
+                        let sharedName = item.fileName ?? (filePath as NSString).lastPathComponent
+                        if let size = AirFileLimits.byteCount(atPath: filePath),
+                           let words = AirFileLimits.noRoomText(name: sharedName, sizeBytes: size) {
+                            refusals.append(words)
+                            continue
+                        }
                         let prepared = OutgoingMedia.cleanCopy(of: .file(filePath), isVideo: isVideo)
                         if case .ready(let clean) = prepared {
                             filePath = clean.path

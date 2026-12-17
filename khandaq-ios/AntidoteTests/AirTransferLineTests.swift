@@ -113,6 +113,67 @@ final class AirTransferLineTests: XCTestCase {
                        "1,2 ГБ из 2,1 ГБ, 3,4 МБ/с, осталось 5 мин")
     }
 
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5, vectors keepOpen): under a file of ours, to a person or a group,
+    /// "Keep Khandaq open until the file is sent" while it moves and more than 5 minutes are left; never under one of
+    /// theirs, nor at 5 minutes, nor before it has a time left; in the four languages.
+    func testAFileOfOursSaysKeepKhandaqOpenWhileMoreThanFiveMinutesAreLeft() {
+        func text(_ eta: Int64?, outgoing: Bool = true) -> String? {
+            let figures = LargeFileRules.TransferPass.Figures(bytesPerSecond: 3_400_000, etaSeconds: eta)
+            return AirFileEntryText.movingText(bytesTotal: 2_100_000_000, done: 1_200_000_000, figures: figures,
+                                               outgoing: outgoing)
+        }
+        let moving = "\(size(1_200_000_000)) of \(size(2_100_000_000)), \(size(3_400_000))/s"
+        XCTAssertEqual(text(301), "\(moving), 5 min left\nKeep Khandaq open until the file is sent")
+        XCTAssertEqual(text(301, outgoing: false), "\(moving), 5 min left", "a file of theirs")
+        XCTAssertEqual(text(300), "\(moving), 5 min left")
+        XCTAssertEqual(text(nil), "\(size(900_000_000)) left")
+        let words = [("ru", "Не закрывайте Khandaq, пока файл не отправится"),
+                     ("ar", "أبقِ Khandaq مفتوحًا حتى يُرسَل الملف"),
+                     ("zh", "请保持 Khandaq 打开，直到文件发送完成")]
+        for (language, expected) in words {
+            AppLanguage.set(language)
+            XCTAssertEqual(text(3600)?.components(separatedBy: "\n").last, expected, language)
+        }
+    }
+
+    /// KHANDAQ (MED-16): the line of a file of ours says it while more than 5 minutes are left and goes once 5 minutes
+    /// or less are; the row tells its cell when the note has another count of lines, so the table measures it again.
+    func testTheLineOfAFileOfOursSaysKeepKhandaqOpenUntilFiveMinutesAreLeft() {
+        var now: Int64 = 0
+        let line = AirTransferLine(nowMs: { now }, startClock: { _ in AirTransferLine.Clock(stop: {}) })
+        line.outgoing = true
+        let row = AirFileRowView()
+        var grew: [Bool] = []
+        line.draw = { share, note in
+            grew.append(row.updateProgress(share, note: note))
+        }
+        let total: Int64 = 2_100_000_000
+        func moved(_ bytes: Int64) {
+            line.bytes(share: Float(Double(bytes) / Double(total)), total: total)
+        }
+        let keepOpen = "Keep Khandaq open until the file is sent"
+
+        moved(0)
+        XCTAssertEqual(line.note, "\(size(2_100_000_000)) left")
+        for second in 1 ... 3 {
+            now = Int64(second) * 1000
+            moved(Int64(second) * 3_400_000)
+        }
+        XCTAssertEqual(line.note?.components(separatedBy: "\n").last, keepOpen, "10 min left")
+        // 5 minutes or less left: it goes.
+        now = 4000
+        moved(total - 3_400_000 * 299)
+        XCTAssertEqual(line.note?.contains(keepOpen), false, line.note ?? "")
+        XCTAssertEqual(grew, [false, false, false, true, true], "it came under the file, then went")
+
+        let theirs = AirTransferLine(nowMs: { now }, startClock: { _ in AirTransferLine.Clock(stop: {}) })
+        for second in 0 ... 3 {
+            now = Int64(second) * 1000
+            theirs.bytes(share: Float(Double(Int64(second) * 3_400_000) / Double(total)), total: total)
+        }
+        XCTAssertEqual(theirs.note?.contains(keepOpen), false, "a file of theirs")
+    }
+
     /// The line of a file under way with a clock of the test: drawn by its bytes at most twice a second, once a second by
     /// its clock while it is on screen and none come, and never off screen.
     func testTheLineIsDrawnTwiceASecondAndTicksOnlyOnScreen() {

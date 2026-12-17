@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) je prevelika: najveća dozvoljena veličina datoteke je %3$@.";
 
 "air_file_too_large_unnamed_format" = "Datoteka je prevelika: najveća dozvoljena veličina je %@.";
+"air_file_their_limit_format" = "Khandaq te osobe prima datoteke do %@.";
+"air_file_no_space_format" = "Nema dovoljno prostora: za %1$@ je potrebno %2$@, slobodno je %3$@.";
+"air_file_keep_open" = "Ne zatvarajte Khandaq dok se datoteka ne pošalje";
 
 "air_video_not_small_enough_format" = "Video nije bilo moguće smanjiti ispod %@. Pošaljite kraći.";
 

@@ -176,6 +176,36 @@ final class SavedMessagesQueue {
         }
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 2 and 4): the steps of a send whose copies have room, counted
+    /// together in their order, and the words of the files that have not ("Not enough space: ..."), which are refused
+    /// at once, before anything of them is written. A file moved into place takes no room of its own; a step of no
+    /// file stays.
+    static func withRoom(_ steps: [Step],
+                         freeBytes: Int64? = AirFileLimits.freeBytes()) -> (kept: [Step], refused: [String]) {
+        var kept: [Step] = []
+        var refused: [String] = []
+        var copied: Int64 = 0
+        for step in steps {
+            let bytes: Int64
+            switch step.source {
+            case .none, .path(_, move: true):
+                bytes = 0
+            case let .path(path, move: false):
+                bytes = AirFileLimits.byteCount(atPath: path) ?? 0
+            case let .data(data):
+                bytes = Int64(data.count)
+            }
+            if bytes > 0, let words = AirFileLimits.noRoomText(name: step.fileName, sizeBytes: copied + bytes,
+                                                                 freeBytes: freeBytes) {
+                refused.append(words)
+                continue
+            }
+            copied += bytes
+            kept.append(step)
+        }
+        return (kept, refused)
+    }
+
     /// "Could not save 1 of 2 files to Saved Messages", the words Android and the desktop say.
     static func failedText(failed: Int, of files: Int) -> String {
         return String(localized: "air_saved_failed_format", failed, files)

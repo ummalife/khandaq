@@ -841,6 +841,19 @@ groupNumber:(OCTToxGroupNumber)groupNumber
 + (OCTMessageFilePausedBy)pausedByAfterAStart:(OCTMessageFile *)file NS_SWIFT_NAME(pausedByAfterAStart(_:));
 @end
 
+// KHANDAQ (MED-16, 17.12.2026): a person's file that stalls, as StalledDownloadTests gives it chunks: the download, the
+// failure that makes it wait for the connection, and the grace of a link. objcTox is unchanged by these declarations.
+#import "../local_pod_repo/objcTox/Classes/Private/Manager/Files/OCTFileDownloadOperation.h"
+@interface OCTSubmanagerFilesImpl (StalledDownload)
+@property (assign, nonatomic) NSTimeInterval reofferGraceInterval;
+@property (strong, nonatomic, readonly, nonnull) NSMutableDictionary *friendLinkGenerations;
+- (nonnull OCTFileBaseOperationFailureBlock)fileFailureBlockWithMessage:(nonnull OCTMessageAbstract *)message
+    userFailureBlock:(nullable void (^)(NSError *_Nonnull))userFailureBlock
+    NS_SWIFT_NAME(fileFailureBlock(with:userFailureBlock:));
+- (void)endReofferGraceForFriendWithPublicKey:(nonnull NSString *)publicKey generation:(NSUInteger)generation
+    NS_SWIFT_NAME(endReofferGrace(publicKey:generation:));
+@end
+
 // KHANDAQ (msgV3 receipt shown as "_"): the 1:1 message receive path and the msgV3 receipt sender,
 // declared here so MsgV3ReceiptTests can check which message gets a receipt. cType is a
 // TOX_MESSAGE_TYPE (0 normal, 1 action, 2 receipt).

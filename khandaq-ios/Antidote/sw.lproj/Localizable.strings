@@ -2083,6 +2083,9 @@
 "air_file_too_large_format" = "%1$@ (%2$@) ni kubwa mno: faili inaweza kuwa hadi %3$@.";
 
 "air_file_too_large_unnamed_format" = "Faili ni kubwa mno: faili inaweza kuwa hadi %@.";
+"air_file_their_limit_format" = "Khandaq yake hupokea faili za hadi %@.";
+"air_file_no_space_format" = "Hakuna nafasi ya kutosha: %1$@ inahitaji %2$@, %3$@ zimebaki wazi.";
+"air_file_keep_open" = "Usifunge Khandaq hadi faili litumwe";
 
 "air_video_not_small_enough_format" = "Video haikuweza kufanywa ndogo kuliko %@. Tuma iliyo fupi zaidi.";
 

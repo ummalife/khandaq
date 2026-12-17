@@ -20,6 +20,8 @@ final class UploadToQuickReceiverTests: XCTestCase {
     private var tox: QuickReceiverTox?
     private var dataSource: QuickReceiverDataSource?
     private var files: OCTSubmanagerFilesImpl?
+    /// 200 MiB, from which an earlier Android refuses a file at its offer (docs/LARGE-FILES.md section 8).
+    private let theirLimitBytes = Int(kOCTLargeFileEarlierAndroidRefusesFromBytes)
 
     override func setUp() {
         super.setUp()
@@ -111,6 +113,93 @@ final class UploadToQuickReceiverTests: XCTestCase {
         XCTAssertEqual(message.messageFile?.pausedBy, .userCancel, "as a Cancel of theirs leaves a file of ours")
     }
 
+    // MARK: - An earlier Android's limit (task 14, docs/LARGE-FILES.md section 8)
+
+    /// An earlier Android cancels a file of 200 MiB or more at once, before its upload is even queued: the app is told
+    /// their Khandaq's limit, once, with the friend's key.
+    func testALargeFileTheFriendCallsOffAtItsOfferSaysTheirLimit() throws {
+        try makeProfile()
+        let tox = try XCTUnwrap(self.tox)
+        tox.earlyAsks = 0
+        tox.cancelsAfterEarlyAsks = true
+        let notes = try theirLimitNotes()
+        let message = try send(name: "course.mp4", bytes: theirLimitBytes, fileIdHex: nil, sparse: true)
+
+        try waitUntil("the row says the friend called it off") { message.messageFile?.fileType == .canceled }
+        try waitUntil("their limit is said") { !notes.keys.isEmpty }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(notes.keys, [QuickReceiverTox.friendKey], "once, for the friend")
+        XCTAssertEqual(tox.sentPositions, [], "no chunk of it went")
+        XCTAssertEqual(try offersNotTaken().count, 0, "the offer is no longer noted")
+        XCTAssertTrue(ToxNotificationBridge.names.contains(.octFileOverTheirLimit),
+                      "the app hears it on its own center")
+    }
+
+    /// A file every Khandaq takes, called off at once, is the person's own cancel.
+    func testASmallerFileTheFriendCallsOffAtItsOfferSaysNothingMore() throws {
+        try makeProfile()
+        let tox = try XCTUnwrap(self.tox)
+        tox.earlyAsks = 0
+        tox.cancelsAfterEarlyAsks = true
+        let notes = try theirLimitNotes()
+        let message = try send(name: "course.mp4", bytes: theirLimitBytes - 1, fileIdHex: nil, sparse: true)
+
+        try waitUntil("the row says the friend called it off") { message.messageFile?.fileType == .canceled }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(notes.keys, [], "200 MiB less a byte goes to an earlier Android too")
+    }
+
+    /// The upload waits for the friend's asks: a cancel within 10 s of the offer, not taken, says their limit.
+    func testALargeFileCalledOffWhileItsUploadWaitsSaysTheirLimit() throws {
+        try makeProfile()
+        try XCTUnwrap(tox).earlyAsks = 0
+        let notes = try theirLimitNotes()
+        let message = try send(name: "course.mp4", bytes: theirLimitBytes, fileIdHex: nil, sparse: true)
+        let files = try XCTUnwrap(self.files)
+        try waitUntil("its upload is queued") { files.queue.operationCount == 1 }
+
+        files.tox(nil, fileReceive: .cancel, friendNumber: QuickReceiverTox.friendNumber, fileNumber: 0)
+        try waitUntil("their limit is said") { !notes.keys.isEmpty }
+        XCTAssertEqual(notes.keys, [QuickReceiverTox.friendKey])
+        XCTAssertEqual(message.messageFile?.fileType, .canceled)
+    }
+
+    /// A cancel more than 10 s after the offer is the person's own.
+    func testALargeFileCalledOffLaterThanTenSecondsAfterItsOfferSaysNothingMore() throws {
+        try makeProfile()
+        try XCTUnwrap(tox).earlyAsks = 0
+        let notes = try theirLimitNotes()
+        let message = try send(name: "course.mp4", bytes: theirLimitBytes, fileIdHex: nil, sparse: true)
+        let files = try XCTUnwrap(self.files)
+        try waitUntil("its upload is queued") { files.queue.operationCount == 1 }
+        let offers = try offersNotTaken()
+        let key = try XCTUnwrap(offers.allKeys.first as? String)
+        let offer = try XCTUnwrap(offers[key] as? [NSNumber])
+        offers[key] = [NSNumber(value: offer[0].int64Value - kOCTLargeFileTheirLimitCancelMs - 1), offer[1]]
+
+        files.tox(nil, fileReceive: .cancel, friendNumber: QuickReceiverTox.friendNumber, fileNumber: 0)
+        try waitUntil("the row says the friend called it off") { message.messageFile?.fileType == .canceled }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(notes.keys, [])
+    }
+
+    /// A file the friend took (Resume) and then called off is their own cancel, however large and soon.
+    func testALargeFileTakenAndThenCalledOffSaysNothingMore() throws {
+        try makeProfile()
+        try XCTUnwrap(tox).earlyAsks = 0
+        let notes = try theirLimitNotes()
+        let message = try send(name: "course.mp4", bytes: theirLimitBytes, fileIdHex: nil, sparse: true)
+        let files = try XCTUnwrap(self.files)
+        try waitUntil("its upload is queued") { files.queue.operationCount == 1 }
+
+        files.tox(nil, fileReceive: .resume, friendNumber: QuickReceiverTox.friendNumber, fileNumber: 0)
+        XCTAssertEqual(try offersNotTaken().count, 0, "taken, the offer is no longer noted")
+        files.tox(nil, fileReceive: .cancel, friendNumber: QuickReceiverTox.friendNumber, fileNumber: 0)
+        try waitUntil("the row says the friend called it off") { message.messageFile?.fileType == .canceled }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(notes.keys, [])
+    }
+
     func testAnOfferThatGetsNoRowLetsTheAsksGoAndIsCalledOff() throws {
         try makeProfile()
         try giveNoRows()
@@ -136,11 +225,20 @@ final class UploadToQuickReceiverTests: XCTestCase {
         return tag.map { String(format: "%02x", $0) }.joined()
     }
 
-    private func send(name: String, bytes: Int, fileIdHex: String?) throws -> OCTMessageAbstract {
+    /// A file of `bytes` offered to friend 5; a `sparse` one takes no room on the disk (a large file never read).
+    private func send(name: String, bytes: Int, fileIdHex: String?, sparse: Bool = false) throws -> OCTMessageAbstract {
         let directory = try XCTUnwrap(self.directory)
         let path = directory.appendingPathComponent(name).path
-        let content = Data((0 ..< bytes).map { UInt8($0 % 251) })
-        XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: content))
+        if sparse {
+            XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: nil))
+            let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+            try handle.truncate(atOffset: UInt64(bytes))
+            try handle.close()
+        }
+        else {
+            let content = Data((0 ..< bytes).map { UInt8($0 % 251) })
+            XCTAssertTrue(FileManager.default.createFile(atPath: path, contents: content))
+        }
         let files = try XCTUnwrap(self.files)
         try XCTUnwrap(tox).fileSize = OCTToxFileSize(bytes)
         files.sendFile(atPath: path, moveToUploads: false, replyHeader: nil, fileIdHex: fileIdHex, to: try XCTUnwrap(chat),
@@ -158,6 +256,16 @@ final class UploadToQuickReceiverTests: XCTestCase {
             RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
         }
         XCTAssertTrue(condition(), "never: \(what)")
+    }
+
+    /// What objcTox tells the app of an earlier Android's limit, from now on.
+    private func theirLimitNotes() throws -> TheirLimitNotes {
+        return TheirLimitNotes(center: try XCTUnwrap(dataSource).managerGetNotificationCenter())
+    }
+
+    /// The offers of ours the friend has not taken yet, as objcTox keeps them (offersNotTaken).
+    private func offersNotTaken() throws -> NSMutableDictionary {
+        return try XCTUnwrap(try XCTUnwrap(files).value(forKey: "offersNotTaken") as? NSMutableDictionary)
     }
 
     private func makeProfile() throws {
@@ -394,6 +502,26 @@ private final class QuickReceiverTox: NSObject {
     func sendLosslessPacket(friendNumber: OCTToxFriendNumber, bytes: Data, error: NSErrorPointer) -> Bool {
         askIfDue()
         return true
+    }
+}
+
+/// The friends' keys of kOCTFileOverTheirLimitNotification, in the order it came, while it lives.
+private final class TheirLimitNotes {
+    private(set) var keys: [String] = []
+    private let center: NotificationCenter
+    private var token: NSObjectProtocol?
+
+    init(center: NotificationCenter) {
+        self.center = center
+        token = center.addObserver(forName: .octFileOverTheirLimit, object: nil, queue: nil) { [weak self] note in
+            self?.keys.append(note.userInfo?[kOCTFileOverTheirLimitPublicKeyKey] as? String ?? "")
+        }
+    }
+
+    deinit {
+        if let token = token {
+            center.removeObserver(token)
+        }
     }
 }
 

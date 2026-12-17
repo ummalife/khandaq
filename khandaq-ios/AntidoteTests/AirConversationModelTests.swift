@@ -6734,6 +6734,29 @@ final class CommunityFileUnderWayTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(groups.fetchedGroupFiles.map { $0.uniqueIdentifier }, [stopped.uniqueIdentifier])
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): Download again without room here for the file asks nothing of
+    /// the group: it waits and says the room it needs; with room it is asked for.
+    func testAFileThatStoppedIsNotAskedForWithoutRoomForIt() throws {
+        let (chat, realmManager) = try community()
+        let stopped = try storeMemberFile(type: .canceled, progress: 0, in: chat, realmManager)
+        let groups = OCTSubmanagerGroupsMock()
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.3)
+        let keptFree = AirFileLimits.freeBytes
+        defer {
+            AirFileLimits.freeBytes = keptFree
+        }
+        let need = LargeFileRules.freeSpaceNeeded(stopped.messageFile?.fileSize ?? 0)
+
+        AirFileLimits.freeBytes = { need - 1 }
+        let retry = try XCTUnwrap(try button(.retry, of: stopped, in: screen))
+        retry.sendActions(for: .touchUpInside)
+        XCTAssertEqual(groups.fetchedGroupFiles.count, 0, "nothing asked of the group without room for the file")
+        AirFileLimits.freeBytes = { need }
+        retry.sendActions(for: .touchUpInside)
+        XCTAssertEqual(groups.fetchedGroupFiles.map { $0.uniqueIdentifier }, [stopped.uniqueIdentifier])
+    }
+
     /// The button of `action` on the entry of `message`, nil for none.
     private func button(_ action: AirFileAction, of message: OCTMessageAbstract, in screen: ChatGroupController) throws -> UIControl? {
         let table = try XCTUnwrap(screen.tableView)

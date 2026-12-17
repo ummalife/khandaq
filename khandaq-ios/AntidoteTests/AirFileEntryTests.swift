@@ -372,6 +372,88 @@ class AirFileEntryTests: XCTestCase {
                        "\u{2068}video.mp4\u{2069}（\(AirByteSize.text(412_300_000))）太大：可发送的文件最大为 \(AirByteSize.text(200_000_000))。")
     }
 
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 7 and 8): an earlier Android refused a file of ours for its size:
+    /// its sender is told their Khandaq's limit, 200 MiB said as "200 MB", in the four languages.
+    func testTheirLimitSaysTheLimitOfAnEarlierAndroid() {
+        XCTAssertEqual(AirFileLimits.theirLimitText, "Their Khandaq takes files up to 200 MB.")
+        use("ru")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "Их Khandaq принимает файлы до \(AirByteSize.text(200_000_000)).")
+        use("ar")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "يقبل Khandaq لديهم ملفات حتى \(AirByteSize.text(200_000_000)).")
+        use("zh")
+        XCTAssertEqual(AirFileLimits.theirLimitText, "对方的 Khandaq 只接收最大 \(AirByteSize.text(200_000_000)) 的文件。")
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 2 and 7): a file accepted, copied or made smaller needs its size
+    /// and max(5 %, 100 MB) free (vectors freeSpace: 300 MB needs 400 MB); without, the words say the room it needs and
+    /// the room there is, in the four languages, the name isolated; a room not known lets it be.
+    func testNoRoomSaysTheRoomAFileNeedsAndTheRoomThereIs() {
+        let need: Int64 = 400_000_000
+        XCTAssertEqual(LargeFileRules.freeSpaceNeeded(300_000_000), need)
+        XCTAssertNil(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: need))
+        XCTAssertNil(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: nil))
+        XCTAssertEqual(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: need - 1),
+                       "Not enough space: \u{2068}video.mp4\u{2069} needs \(AirByteSize.text(need)), "
+                           + "\(AirByteSize.text(need - 1)) free.")
+        XCTAssertEqual(AirFileLimits.noRoomText(name: "50%@.mov", sizeBytes: 1_000, freeBytes: 0),
+                       "Not enough space: \u{2068}50%@.mov\u{2069} needs \(AirByteSize.text(100_001_000)), "
+                           + "\(AirByteSize.text(0)) free.")
+        use("ru")
+        XCTAssertEqual(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: 1_000_000),
+                       "Не хватает места: \u{2068}video.mp4\u{2069} нужно \(AirByteSize.text(need)), "
+                           + "свободно \(AirByteSize.text(1_000_000)).")
+        use("ar")
+        XCTAssertEqual(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: 1_000_000),
+                       "لا توجد مساحة كافية: يحتاج \u{2068}video.mp4\u{2069} إلى \(AirByteSize.text(need))، "
+                           + "والمتاح \(AirByteSize.text(1_000_000)).")
+        use("zh")
+        XCTAssertEqual(AirFileLimits.noRoomText(name: "video.mp4", sizeBytes: 300_000_000, freeBytes: 1_000_000),
+                       "空间不足：\u{2068}video.mp4\u{2069} 需要 \(AirByteSize.text(need))，可用 \(AirByteSize.text(1_000_000))。")
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a picked video without room for its copy is refused before the
+    /// preview, with the room it needs; with room it is not.
+    func testAPickedVideoWithoutRoomForItsCopyIsRefused() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("room-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+        let kept = AirFileLimits.freeBytes
+        defer {
+            AirFileLimits.freeBytes = kept
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let video = folder.appendingPathComponent("clip.mov")
+        XCTAssertTrue(FileManager.default.createFile(atPath: video.path, contents: nil))
+        let handle = try FileHandle(forWritingTo: video)
+        try handle.truncate(atOffset: 300_000_000)
+        try handle.close()
+
+        AirFileLimits.freeBytes = { 399_999_999 }
+        let refusal = VideoSendPreprocessor.shared.refusal(forPickedVideoAt: video, name: "clip.mov")
+        XCTAssertEqual(refusal, .noRoom(name: "clip.mov", bytes: 300_000_000))
+        XCTAssertEqual(refusal?.errorDescription,
+                       AirFileLimits.noRoomText(name: "clip.mov", sizeBytes: 300_000_000, freeBytes: 399_999_999))
+        AirFileLimits.freeBytes = { 400_000_000 }
+        XCTAssertNil(VideoSendPreprocessor.shared.refusal(forPickedVideoAt: video, name: "clip.mov"))
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): every tap that takes a file of a person (Accept, Download
+    /// again, a voice note's play) goes through the one place that asks for its room first.
+    func testEveryTapOnAPersonsFileAsksForRoomFirst() throws {
+        let root = URL(fileURLWithPath: "\(#filePath)").deletingLastPathComponent().deletingLastPathComponent()
+        let source = root.appendingPathComponent("Antidote/ChatPrivateController.swift")
+        let text = try String(contentsOf: source, encoding: .utf8)
+        XCTAssertEqual(text.components(separatedBy: "submanagerFiles.acceptFileTransfer(").count - 1, 1,
+                       "a tap takes a file of theirs only through acceptIncomingFile")
+        let place = try XCTUnwrap(text.range(of: "fileprivate func acceptIncomingFile("))
+        let body = String(text[place.upperBound...].prefix(600))
+        let check = try XCTUnwrap(body.range(of: "AirFileLimits.noRoomText("))
+        let accept = try XCTUnwrap(body.range(of: "submanagerFiles.acceptFileTransfer("))
+        XCTAssertLessThan(check.lowerBound, accept.lowerBound, "the room is asked for before the file is taken")
+        XCTAssertEqual(text.components(separatedBy: "self?.acceptIncomingFile(message)").count - 1, 3,
+                       "Accept, Download again and a voice note's play")
+    }
+
     /// KHANDAQ (task 14, MED-14): a file over the cap of a group is refused before the core takes it, on every way it
     /// comes (a share too): named by the name it was shared under, else its own, and weighed; one at the cap is not.
     func testAFileOverTheGroupCapIsRefusedByItsName() throws {

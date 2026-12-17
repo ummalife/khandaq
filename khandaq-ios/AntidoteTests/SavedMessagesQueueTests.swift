@@ -151,4 +151,29 @@ final class SavedMessagesQueueTests: XCTestCase {
         let left = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         XCTAssertTrue(left.filter { $0.hasSuffix(".part") }.isEmpty)
     }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the copies of a send are counted together in their order: one
+    /// that finds no room for itself after those before it is refused with the room it needs; a file moved into place
+    /// and a caption take none.
+    func testACopyWithoutRoomIsRefusedAtOnceWithTheRoomItNeeds() throws {
+        let copied = try file("first.txt", String(repeating: "a", count: 1_000))
+        let moved = try file("moved.txt", String(repeating: "m", count: 5_000))
+        let steps: [SavedMessagesQueue.Step] = [
+            .file(.path(copied, move: false), named: "first.txt") { _ in },
+            .file(.path(moved, move: true), named: "moved.txt") { _ in },
+            .file(.data(Data(count: 1_000)), named: "second.jpg") { _ in },
+            .text {},
+        ]
+        // Room for 1,000 bytes and the margin of 100 MB, not for 2,000.
+        let free = LargeFileRules.freeSpaceNeeded(1_000) + 500
+        let roomy = SavedMessagesQueue.withRoom(steps, freeBytes: free)
+        XCTAssertEqual(roomy.kept.map { $0.fileName }, ["first.txt", "moved.txt", ""])
+        let words = try XCTUnwrap(AirFileLimits.noRoomText(name: "second.jpg", sizeBytes: 2_000, freeBytes: free))
+        XCTAssertEqual(roomy.refused, [words])
+
+        let room = SavedMessagesQueue.withRoom(steps, freeBytes: LargeFileRules.freeSpaceNeeded(2_000))
+        XCTAssertEqual(room.kept.count, 4)
+        XCTAssertEqual(room.refused, [])
+        XCTAssertEqual(SavedMessagesQueue.withRoom(steps, freeBytes: nil).kept.count, 4, "a room not known keeps all")
+    }
 }

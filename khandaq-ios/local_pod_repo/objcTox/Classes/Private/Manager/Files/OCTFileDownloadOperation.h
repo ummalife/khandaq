@@ -38,6 +38,25 @@
 @property (assign, nonatomic, readonly) BOOL failedBeforeAccept;
 
 /**
+ * KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): no chunk came for stallTimeout to an output that goes on from a
+ * part (prepareToWriteFromOffset:). The transfer was paused, not cancelled, and the bytes that came stay in the part
+ * to go on from when the file is offered again, as Android keeps them (OCTSubmanagerFilesImpl).
+ */
+@property (assign, atomic, readonly) BOOL stalled;
+
+/**
+ * KHANDAQ (MED-16): how long the transfer may bring no chunk before it is paused as stalled: 90 s. A test sets its
+ * own before the operation starts.
+ */
+@property (assign, nonatomic) NSTimeInterval stallTimeout;
+
+/**
+ * KHANDAQ (MED-16): the transfer is paused by the person or by the friend, so no chunk comes and it is no stall. Let
+ * go, its clock of the stall starts again.
+ */
+@property (assign, nonatomic) BOOL held;
+
+/**
  * Create operation.
  *
  * @param fileOutput Output to use as a destination for file transfer.

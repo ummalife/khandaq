@@ -126,7 +126,10 @@ struct AirFileEntryText: Equatable {
     /// KHANDAQ (task 14, part 2, docs/LARGE-FILES.md sections 6 and 7): the line of a file under way, "1.2 GB of 2.1 GB,
     /// 3.4 MB/s, 5 min left", once it has a time left; what is left before ("900 MB left"); nil while its size is
     /// unknown. Sizes and speed in decimal units.
-    static func movingText(bytesTotal: Int64, done: Int64, figures: LargeFileRules.TransferPass.Figures) -> String? {
+    /// KHANDAQ (MED-16, section 5): a file of ours (`outgoing`) says under it "Keep Khandaq open until the file is
+    /// sent" while its time left is over 5 minutes (LargeFileRules.saysKeepOpen).
+    static func movingText(bytesTotal: Int64, done: Int64, figures: LargeFileRules.TransferPass.Figures,
+                           outgoing: Bool = false) -> String? {
         guard bytesTotal > 0 else {
             return nil
         }
@@ -134,11 +137,15 @@ struct AirFileEntryText: Equatable {
         guard let seconds = figures.etaSeconds else {
             return String(localized: "air_file_left_format", AirByteSize.text(bytesTotal - moved))
         }
-        return String(localized: "air_file_moving_format",
-                      AirByteSize.text(moved),
-                      AirByteSize.text(bytesTotal),
-                      AirByteSize.text(Int64(figures.bytesPerSecond.rounded())),
-                      etaText(seconds))
+        let line = String(localized: "air_file_moving_format",
+                          AirByteSize.text(moved),
+                          AirByteSize.text(bytesTotal),
+                          AirByteSize.text(Int64(figures.bytesPerSecond.rounded())),
+                          etaText(seconds))
+        guard outgoing, LargeFileRules.saysKeepOpen(moving: true, etaSeconds: seconds) else {
+            return line
+        }
+        return line + "\n" + String(localized: "air_file_keep_open")
     }
 
     /// The words of a time left (LargeFileRules.etaWords): "less than a minute", "5 min", "1 h 30 min", "more than a
@@ -279,6 +286,46 @@ enum AirFileLimits {
             return capBytes / mib * 1_000_000
         }
         return capBytes
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 8): why a file of 200 MiB or more to a person was called off at
+    /// its offer by their earlier Android: "Their Khandaq takes files up to 200 MB.", as Android and the desktop
+    /// say it.
+    static var theirLimitText: String {
+        return String(localized: "air_file_their_limit_format",
+                      AirByteSize.text(shownBytes(Int64(kOCTLargeFileEarlierAndroidRefusesFromBytes))))
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the free bytes of the volume the app keeps its files on, as
+    /// the system counts them for what the person asked for; nil when it does not say. The tests set their own.
+    static var freeBytes: () -> Int64? = {
+        let home = URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        let values = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md sections 2 and 7): why a file of `sizeBytes` is not accepted, copied or
+    /// made smaller now: "Not enough space: video.mp4 needs 2.25 GB, 1.1 GB free.", the name isolated. Nil while there
+    /// is room for it (its size and max(5 %, 100 MB), LargeFileRules.hasRoom) or the room is not known.
+    static func noRoomText(name: String?, sizeBytes: Int64, freeBytes: Int64? = AirFileLimits.freeBytes()) -> String? {
+        guard let free = freeBytes, !LargeFileRules.hasRoom(sizeBytes, freeBytes: free) else {
+            return nil
+        }
+        return String(localized: "air_file_no_space_format", NameDisplay.isolate(NameDisplay.fileName(name)),
+                      AirByteSize.text(LargeFileRules.freeSpaceNeeded(sizeBytes)), AirByteSize.text(max(0, free)))
+    }
+
+    /// Says `words` in a toast over the screen in front: a file that waits for room, a copy refused for want of it.
+    static func sayOverTheScreen(_ words: String) {
+        DispatchQueue.main.async {
+            let windows = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+            guard let window = windows.first(where: { $0.isKeyWindow }) ?? windows.first else {
+                return
+            }
+            AirToast.show(words, in: window)
+        }
     }
 
     /// KHANDAQ (task 14): why a file over the limit was not sent, as the other clients say it: "video.mp4
@@ -507,20 +554,30 @@ final class AirFileRowView: UIView {
     }
 
     /// A new share has moved: the bar slides and the note says what is left. The bar and a note show from the first share
-    /// on (AirFileEntryText.make), so the row keeps its height.
-    func updateProgress(_ progress: Float, note: String?) {
+    /// on (AirFileEntryText.make), so the row keeps its height, but for the line "Keep Khandaq open until the file is
+    /// sent" under a file of ours (MED-16): true when the note has another count of lines than before, and the row
+    /// another height.
+    @discardableResult
+    func updateProgress(_ progress: Float, note: String?) -> Bool {
         bar.setProgress(progress, animated: true)
         if bar.isHidden {
             bar.isHidden = false
             setNeedsLayout()
         }
-        if let note = note {
-            noteLabel.text = note
-            if noteLabel.isHidden {
-                noteLabel.isHidden = false
-                setNeedsLayout()
-            }
+        guard let note = note else {
+            return false
         }
+        let linesBefore = noteLabel.isHidden ? nil : (noteLabel.text ?? "").components(separatedBy: "\n").count
+        noteLabel.text = note
+        if noteLabel.isHidden {
+            noteLabel.isHidden = false
+            setNeedsLayout()
+        }
+        guard let before = linesBefore, before != note.components(separatedBy: "\n").count else {
+            return false
+        }
+        setNeedsLayout()
+        return true
     }
 
     /// The actions for VoiceOver, in order, as custom actions of the whole entry.

@@ -17,6 +17,9 @@ class AutomationCoordinator: NSObject {
     fileprivate var hiddenObserver: NSObjectProtocol?
     fileprivate weak var submanagerObjects: OCTSubmanagerObjects?
     fileprivate weak var submanagerGroups: OCTSubmanagerGroups?
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): the files that would have come by themselves and wait for want
+    /// of room, said once this session.
+    fileprivate var toldNoRoom = Set<String>()
 
     /// KHANDAQ (task 14, part 2): the notices for old members of this session (LargeFileNotices).
     let largeFileNotices = LargeFileNotices()
@@ -94,15 +97,17 @@ class AutomationCoordinator: NSObject {
         // for a tap. A file of another member of Khandaq Community waits for a tap under every choice, a voice note too
         // (decision X-5, 10.12.2026, as on Android; AirAutoDownload.groupFileComes).
         submanagerGroups?.groupFileComesByItself = { [weak self] chat, fileName, fileSize in
-            guard let self = self else {
+            guard let self = self,
+                  AirAutoDownload.groupFileComes(community: KhandaqCommunity.isCommunity(chat),
+                                                 choice: self.userDefaults.autodownloadImages,
+                                                 onWiFi: self.usingWiFi(),
+                                                 size: fileSize,
+                                                 voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
+                                                     fileName: fileName, fileSize: fileSize)) else {
                 return false
             }
-            return AirAutoDownload.groupFileComes(community: KhandaqCommunity.isCommunity(chat),
-                                                  choice: self.userDefaults.autodownloadImages,
-                                                  onWiFi: self.usingWiFi(),
-                                                  size: fileSize,
-                                                  voiceNote: VoiceMessageHelper.isAutoFetchableVoiceNote(
-                                                      fileName: fileName, fileSize: fileSize))
+            return self.hasRoomToComeByItself(key: "\(chat.uniqueIdentifier ?? "")/\(fileName)/\(fileSize)",
+                                              name: fileName, size: fileSize)
         }
 
         // KHANDAQ (inbox #106, task 14, docs/LARGE-FILES.md section 10): a blocked person's ask for a file of ours again
@@ -190,10 +195,26 @@ private extension AutomationCoordinator {
         let usingWiFi = self.usingWiFi()
         os_log("AutomationCoordinator:usingWiFi=%d", usingWiFi)
 
-        return AirAutoDownload.personFileComes(choice: userDefaults.autodownloadImages,
-                                               onWiFi: usingWiFi,
-                                               fileName: file.fileName,
-                                               size: file.fileSize)
+        guard AirAutoDownload.personFileComes(choice: userDefaults.autodownloadImages,
+                                              onWiFi: usingWiFi,
+                                              fileName: file.fileName,
+                                              size: file.fileSize) else {
+            return false
+        }
+        return hasRoomToComeByItself(key: message.uniqueIdentifier ?? "\(file.fileName ?? "")/\(file.fileSize)",
+                                     name: file.fileName, size: file.fileSize)
+    }
+
+    /// KHANDAQ (task 14, docs/LARGE-FILES.md section 2): a file that would come by itself needs the room of any other;
+    /// without it, it waits for a tap and says the room it needs, once a session for the file `key`.
+    func hasRoomToComeByItself(key: String, name: String?, size: Int64) -> Bool {
+        guard let words = AirFileLimits.noRoomText(name: name, sizeBytes: size) else {
+            return true
+        }
+        if toldNoRoom.insert(key).inserted {
+            AirFileLimits.sayOverTheScreen(words)
+        }
+        return false
     }
 
     func usingWiFi() -> Bool

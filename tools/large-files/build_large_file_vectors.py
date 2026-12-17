@@ -28,6 +28,7 @@ NACK_WINDOW_MS = 10 * 60 * 1000
 NACK_INDICES = 256
 RATE_ALPHA = 0.3
 ETA_AFTER_S = 3
+KEEP_OPEN_OVER_S = 300              # iOS says "Keep Khandaq open until the file is sent" above this time left
 SPACE_MARGIN_MIN = 100 * 1000 * 1000
 PHONE_AUTO_BYTES = V1_GROUP_CAP_BYTES  # the most a phone takes without a tap (section 2, automatic download)
 VOICE_AUTO_BYTES = 4 * MIB          # a voice note comes by itself up to this, under every choice
@@ -94,6 +95,12 @@ def eta_seconds(size, done, rate, elapsed_s):
     if elapsed_s < ETA_AFTER_S or rate <= 0:
         return None
     return int(-(-(size - done) // rate))
+
+
+def keep_open(moving, eta):
+    """Under a file of ours, to a person or a group (iOS, section 5): "Keep Khandaq open until the file is sent" while
+    it moves and its time left (section 6; None while there is none) is over 300 s; paused, ended or cancelled, not."""
+    return moving and eta is not None and eta > KEEP_OPEN_OVER_S
 
 
 def notice_shown(text_at_ms, begin_at_ms):
@@ -477,6 +484,7 @@ def build():
         "constants": {"capBytes": CAP_BYTES, "v1GroupCapBytes": V1_GROUP_CAP_BYTES, "chunkPayload": CHUNK_PAYLOAD,
                       "noticeHoldMs": NOTICE_HOLD_MS, "nackRequests": NACK_REQUESTS, "nackWindowMs": NACK_WINDOW_MS,
                       "nackIndices": NACK_INDICES, "rateAlpha": RATE_ALPHA, "etaAfterSeconds": ETA_AFTER_S,
+                      "keepOpenOverSeconds": KEEP_OPEN_OVER_S,
                       "spaceMarginMinBytes": SPACE_MARGIN_MIN, "phoneAutoBytes": PHONE_AUTO_BYTES,
                       "voiceAutoBytes": VOICE_AUTO_BYTES, "longSendAskSeconds": LONG_SEND_ASK_SECONDS,
                       "paceBytesPerSecond": PACE_BYTES, "relayPaceBytesPerSecond": RELAY_PACE_BYTES,
@@ -498,6 +506,8 @@ def build():
         "eta": [{"size": z, "done": d, "rate": r, "elapsedSeconds": e, "expect": eta_seconds(z, d, r, e)}
                 for z, d, r, e in [(1000, 0, 100, 2), (1000, 0, 100, 3), (1000, 0, 0, 10), (1000, 999, 100, 10),
                                    (CAP_BYTES, 0, 65536, 5)]],
+        "keepOpen": [{"moving": m, "etaSeconds": e, "expect": keep_open(m, e)}
+                     for m, e in [(True, None), (True, 299), (True, 300), (True, 301), (False, 3600), (True, 3600)]],
         "notice": [{"textAtMs": t, "beginAtMs": b, "expect": notice_shown(t, b)}
                    for t, b in [(1000, 500), (1000, 1000), (1000, 11000), (1000, 11001), (1000, None)]],
         "nack": [{"events": ev, "expect": nack_allowed(ev)} for ev in [
@@ -784,6 +794,7 @@ HAND = {
                  ["moreThanDay"]],
     "percent": [0, 1, 99, 99, 100, 99, 0],
     "notice": [False, False, False, True, True],
+    "keepOpen": [False, False, False, True, False, True],
     "nack.first": [True] * 24 + [False],
     "beginLength": 6 + 2 + 32 + 4 + 255 + 8 + 4 + 4 + 32 + 8,
     "autoDownload": ["auto", "tap", "tap", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "auto", "tap", "tap",
@@ -821,6 +832,7 @@ def check_hand(v):
     same("etaWords", [c["expect"] for c in v["etaWords"]], HAND["etaWords"])
     same("percent", [c["expect"] for c in v["percent"]], HAND["percent"])
     same("notice", [c["expect"]["shown"] for c in v["notice"]], HAND["notice"])
+    same("keepOpen", [c["expect"] for c in v["keepOpen"]], HAND["keepOpen"])
     same("nack.first", v["nack"][0]["expect"], HAND["nack.first"])
     same("beginLength", v["beginV2"]["expectLength"], HAND["beginLength"])
     same("autoDownload", [c["expect"] for c in v["autoDownload"]], HAND["autoDownload"])

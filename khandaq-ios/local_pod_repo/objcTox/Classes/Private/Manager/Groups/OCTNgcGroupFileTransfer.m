@@ -1406,6 +1406,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
         return nil;
     }
 
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the part stays out of the iCloud backup; the file it becomes
+    // goes into it (moveCompleteAssemblyToItsName:).
+    if (! [OCTFileTools setExcludedFromBackup:YES atPath:partialPath]) {
+        OCTLogWarn(@"NGC group file: cannot keep %@ out of the backup", partialPath);
+    }
+
     NSFileHandle *handle = [NSFileHandle fileHandleForWritingAtPath:partialPath];
 
     if (! handle) {
@@ -1936,6 +1942,12 @@ typedef NS_ENUM(NSInteger, OCTNgcSentFileLookupStep) {
     if (! [fileManager moveItemAtPath:assembly.partialPath toPath:assembly.outPath error:&error]) {
         OCTLogWarn(@"NGC group file: cannot move %@ to %@: %@", assembly.partialPath, assembly.outPath, error);
         return NO;
+    }
+
+    // KHANDAQ (MED-16, docs/LARGE-FILES.md section 4): the mark of its part came with it; a file that came is in the
+    // backup like any other (one of Khandaq Community that waits for Show goes out of it there).
+    if (! [OCTFileTools setExcludedFromBackup:NO atPath:assembly.outPath]) {
+        OCTLogWarn(@"NGC group file: cannot put %@ into the backup", assembly.outPath);
     }
 
     return YES;

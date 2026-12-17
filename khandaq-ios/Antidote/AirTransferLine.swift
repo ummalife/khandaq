@@ -54,6 +54,9 @@ final class AirTransferLine {
     private(set) var note: String?
     /// The entry on screen that shows the file; nil while none does.
     var draw: Draw?
+    /// KHANDAQ (MED-16, docs/LARGE-FILES.md section 5): a file of ours, whose line says "Keep Khandaq open until the
+    /// file is sent" while its time left is over 5 minutes.
+    var outgoing = false
 
     init(nowMs: @escaping () -> Int64 = AirTransferLine.uptimeMs,
          startClock: @escaping (@escaping () -> Void) -> Clock = AirTransferLine.everySecond) {
@@ -117,7 +120,7 @@ final class AirTransferLine {
     private func figure(at now: Int64) {
         let done = Int64((Double(total) * Double(share)).rounded(.down))
         let figures = pass.moving(nowMs: now, done: done, size: total)
-        note = AirFileEntryText.movingText(bytesTotal: total, done: done, figures: figures)
+        note = AirFileEntryText.movingText(bytesTotal: total, done: done, figures: figures, outgoing: outgoing)
     }
 
     private func drawNow(at now: Int64) {

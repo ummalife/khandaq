@@ -959,8 +959,10 @@ what differs from iOS, or is particular to Android, is listed here.
   The attach sheet (C04, the kit's attachments) is on `surface` with the phone's sheet radius (24): the grip,
   "Attachments" with the close (x, "Cancel") at the end of its title, a group's file limit, the recent media
   where the phone already lets the app read them (nothing asks for the photos as the sheet opens: Gallery's
-  own picker needs no permission), then the options in their order, each a round 48 plate of `selected`
-  with the kit's glyph in `accent` and its word under it.
+  own picker needs no permission) as the kit's row, three square cells across, one row in sight and the
+  others under it, its corners rounded (14), then the options in their order, each a round 48 plate of
+  `selected` with the kit's glyph in `accent` and its word under it. While photos are chosen, "Chosen: N of
+  20" takes the title's place and "Send (N)" in `accent` stands before the close.
 - **Dossier:** closes by the header, the dimmed area, Back or Esc, and by a swipe up only when its
   content was already at the end as the finger went down, so reading to the end does not close it.
   The Android page of the redesign v2 closes by its way back, Open chat, Back or Esc.

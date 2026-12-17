@@ -2076,12 +2076,13 @@ public class MessageListActivity extends KqActivity
         // permission is missing the grid stays hidden and the Галерея chip (system picker) is the fallback.
         final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
-        final android.widget.TextView chosenCount = content.findViewById(R.id.attach_selected_count);
         // KHANDAQ (0.2.56): the recent media are read off the main thread, a spinner in their place meanwhile.
         // On a phone with a large gallery the query held the sheet back before it opened.
         if (MediaSendPreviewHelper.hasMediaReadPermission(this))
         {
             final View mediaLoading = content.findViewById(R.id.attach_media_loading);
+            // KHANDAQ (redesign v2, W2): the place of the row, one cell tall.
+            AttachSheet.oneRowTall(mediaLoading);
             mediaLoading.setVisibility(View.VISIBLE);
             final Context app = getApplicationContext();
             new Thread(() ->
@@ -2094,7 +2095,7 @@ public class MessageListActivity extends KqActivity
                     {
                         return;
                     }
-                    grid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 4));
+                    grid.setLayoutManager(AttachSheet.recentRow(this, grid));
                     grid.setAdapter(new MediaGridAdapter(recentMedia,
                             uri ->
                             {   // quick single send (no selection active)
@@ -2103,19 +2104,8 @@ public class MessageListActivity extends KqActivity
                             },
                             selectedList ->
                             {   // selection changed -> update the "Send (N)" button
-                                // KHANDAQ (task 14): and how many are chosen of the most an album takes.
-                                MediaSendPreviewHelper.showChosen(chosenCount, selectedList.size());
-                                if (selectedList.isEmpty())
-                                {
-                                    sendSelected.setVisibility(View.GONE);
-                                    sendSelected.setTag(null);
-                                }
-                                else
-                                {
-                                    sendSelected.setText(getString(R.string.attach_send_selected, selectedList.size()));
-                                    sendSelected.setTag(new java.util.ArrayList<>(selectedList));
-                                    sendSelected.setVisibility(View.VISIBLE);
-                                }
+                                // KHANDAQ (task 14; redesign v2, W2): how many are chosen and their Send, in the title row.
+                                AttachSheet.showChoice(content, selectedList);
                             }));
                     sendSelected.setOnClickListener(v ->
                     {

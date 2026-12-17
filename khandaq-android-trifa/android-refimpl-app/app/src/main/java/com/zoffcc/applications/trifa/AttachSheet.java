@@ -3,11 +3,19 @@ package com.zoffcc.applications.trifa;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.core.widget.ImageViewCompat;
+import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -21,6 +29,9 @@ import org.khandaq.messenger.R;
  */
 final class AttachSheet
 {
+    /** KHANDAQ (redesign v2, C04; W2): the cells of the row of recent media across, as the kit's .mm-grid. */
+    static final int RECENT_ACROSS = 3;
+
     private AttachSheet()
     {
     }
@@ -76,6 +87,86 @@ final class AttachSheet
         if (close != null)
         {
             close.setOnClickListener(v -> sheet.dismiss());
+        }
+    }
+
+    /** The side of a square cell when a row {@code width} wide holds {@link #RECENT_ACROSS} of them {@code gap} apart. */
+    static int cellSide(final int width, final int gap)
+    {
+        return Math.max(0, (width - (RECENT_ACROSS - 1) * gap) / RECENT_ACROSS);
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04; W2): the recent media as the kit's row: {@link #RECENT_ACROSS} square cells across
+     * (MediaGridGaps between them), one row in sight and the others under it, the row's outer corners rounded.
+     */
+    static GridLayoutManager recentRow(final Context context, final RecyclerView row)
+    {
+        final int gap = context.getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap);
+        row.setClipToOutline(true);
+        oneRowTall(row);
+        return new GridLayoutManager(context, RECENT_ACROSS)
+        {
+            @Override
+            public boolean checkLayoutParams(final RecyclerView.LayoutParams params)
+            {
+                // Each cell as tall as it is wide.
+                final int side = cellSide(getWidth() - getPaddingLeft() - getPaddingRight(), gap);
+                if (side > 0)
+                {
+                    params.height = side;
+                }
+                return super.checkLayoutParams(params);
+            }
+        };
+    }
+
+    /** Keeps {@code view} one cell tall for the width it is laid out in: the row, or the place it keeps while read. */
+    static void oneRowTall(final View view)
+    {
+        final int gap = view.getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap);
+        view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            final int side = cellSide(right - left - v.getPaddingLeft() - v.getPaddingRight(), gap);
+            final ViewGroup.LayoutParams params = v.getLayoutParams();
+            if ((side > 0) && (params.height != side))
+            {
+                params.height = side;
+                // Not within the layout that told it.
+                v.post(() -> v.setLayoutParams(params));
+            }
+        });
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C04; W2): what the title row says while photos are chosen: how many of the most an album
+     * takes ("Chosen: 7 of 20") in the title's place, and "Send (7)" before the close, which keeps the chosen in its
+     * tag; with none chosen, the title again. In reach over the row, and the sheet keeps its height (tester 23.11).
+     */
+    static void showChoice(final View content, final List<Uri> chosen)
+    {
+        final TextView title = content.findViewById(R.id.attach_sheet_title);
+        final TextView count = content.findViewById(R.id.attach_selected_count);
+        final TextView send = content.findViewById(R.id.attach_send_selected);
+        final boolean some = (chosen != null) && !chosen.isEmpty();
+        MediaSendPreviewHelper.showChosen(count, some ? chosen.size() : 0);
+        if (title != null)
+        {
+            title.setVisibility(some ? View.GONE : View.VISIBLE);
+        }
+        if (send == null)
+        {
+            return;
+        }
+        if (some)
+        {
+            send.setText(content.getContext().getString(R.string.attach_send_selected, chosen.size()));
+            send.setTag(new ArrayList<>(chosen));
+            send.setVisibility(View.VISIBLE);
+        }
+        else
+        {
+            send.setVisibility(View.GONE);
+            send.setTag(null);
         }
     }
 

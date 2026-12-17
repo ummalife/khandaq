@@ -2213,11 +2213,10 @@ public class GroupMessageListActivity extends KqActivity
 
         final androidx.recyclerview.widget.RecyclerView grid = content.findViewById(R.id.attach_media_grid);
         final android.widget.Button sendSelected = content.findViewById(R.id.attach_send_selected);
-        final android.widget.TextView chosenCount = content.findViewById(R.id.attach_selected_count);
         final java.util.ArrayList<Uri> recentMedia = MediaSendPreviewHelper.queryRecentMedia(this, 60);
         if (!recentMedia.isEmpty())
         {
-            grid.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 4));
+            grid.setLayoutManager(AttachSheet.recentRow(this, grid));
             grid.setAdapter(new MediaGridAdapter(recentMedia,
                     uri ->
                     {
@@ -2226,19 +2225,8 @@ public class GroupMessageListActivity extends KqActivity
                     },
                     selectedList ->
                     {
-                        // KHANDAQ (task 14): how many are chosen of the most an album takes.
-                        MediaSendPreviewHelper.showChosen(chosenCount, selectedList.size());
-                        if (selectedList.isEmpty())
-                        {
-                            sendSelected.setVisibility(View.GONE);
-                            sendSelected.setTag(null);
-                        }
-                        else
-                        {
-                            sendSelected.setText(getString(R.string.attach_send_selected, selectedList.size()));
-                            sendSelected.setTag(new java.util.ArrayList<>(selectedList));
-                            sendSelected.setVisibility(View.VISIBLE);
-                        }
+                        // KHANDAQ (task 14; redesign v2, W2): how many are chosen and their Send, in the title row.
+                        AttachSheet.showChoice(content, selectedList);
                     }));
             sendSelected.setOnClickListener(v ->
             {

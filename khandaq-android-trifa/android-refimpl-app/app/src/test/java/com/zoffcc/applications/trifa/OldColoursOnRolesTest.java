@@ -211,8 +211,9 @@ public class OldColoursOnRolesTest
         final Matcher send = Pattern.compile("android:id=\"@\\+id/attach_send_selected\"[^>]*>", Pattern.DOTALL)
                                     .matcher(sheet);
         assertTrue(send.find());
-        assertTrue(send.group(), send.group().contains("android:backgroundTint=\"?attr/kqInk\""));
-        assertTrue(send.group(), send.group().contains("android:textColor=\"?attr/kqOnInk\""));
+        // Redesign v2 (W2): Send of a choice is the action, in the title row.
+        assertTrue(send.group(), send.group().contains("android:backgroundTint=\"?attr/kqAccent\""));
+        assertTrue(send.group(), send.group().contains("android:textColor=\"?attr/kqOnAccent\""));
         for (final String activity : new String[]{"MessageListActivity.java", "GroupMessageListActivity.java"})
         {
             final String attach = method(activity, "public void send_attatchment(");

@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ topardan aýryldy";
 
+"group_system_peer_changed_photo" = "%@ toparyň suratyny üýtgetdi";
+
+"group_system_peer_removed_photo" = "%@ toparyň suratyny aýyrdy";
+
 "group_system_group_created" = "Topar döredildi";
 
 "group_system_you_joined" = "Siz topara goşuldyňyz";

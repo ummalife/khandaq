@@ -650,7 +650,11 @@ final class CirclePlayback
         return power != null && power.isPowerSaveMode();
     }
 
-    /** Battery Saver turned on stops the autoplay at once; turned off, it may start again. */
+    /**
+     * Battery Saver turned on stops the autoplay at once; turned off, it may start again. KHANDAQ (ANR, 17.12.2026):
+     * registered once a process on OPEN, not on the main thread at the first circle shown (the emulator walk 9 caught
+     * the main thread there, in a stop of 514 ms opening a chat with a circle); its news come on the main thread still.
+     */
     private static void watchPower(final Context context)
     {
         if (powerWatched)
@@ -658,25 +662,28 @@ final class CirclePlayback
             return;
         }
         powerWatched = true;
-        try
-        {
-            androidx.core.content.ContextCompat.registerReceiver(context.getApplicationContext(), new BroadcastReceiver()
+        final Context app = context.getApplicationContext();
+        OPEN.execute(() -> {
+            try
             {
-                @Override
-                public void onReceive(final Context c, final Intent intent)
+                androidx.core.content.ContextCompat.registerReceiver(app, new BroadcastReceiver()
                 {
-                    if (!sound)
+                    @Override
+                    public void onReceive(final Context c, final Intent intent)
                     {
-                        stop();
+                        if (!sound)
+                        {
+                            stop();
+                        }
+                        soon();
                     }
-                    soon();
-                }
-            }, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-               androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
-        }
-        catch (Exception e)
-        {
-            Log.i(TAG, "power: not watched");
-        }
+                }, new IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+                   androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+            }
+            catch (Exception e)
+            {
+                Log.i(TAG, "power: not watched");
+            }
+        });
     }
 }

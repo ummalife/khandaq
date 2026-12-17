@@ -2,6 +2,7 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Looper;
 
 import androidx.annotation.Nullable;
 
@@ -97,11 +98,21 @@ final class CircleRows
         return name;
     }
 
-    /** The size of a person's file: its transfer's, its own, or the file table's; 0 when none is known. */
+    /**
+     * The size of a person's file: its transfer's, its own, or the file table's; 0 when none is known. KHANDAQ (ANR,
+     * 17.12.2026): on the main thread the file table's is not asked there (every bind of a circle of theirs did): it is
+     * the size its sender offered, which the words of a file of theirs keep ("N bytes"), else as read off the main
+     * thread (FileRowFacts).
+     */
     static long directSize(final Message m)
     {
         long size = ChatFileBubbleHelper.resolveMessageFileSize(m);
-        if (size <= 0 && m.filedb_id > 0 && TrifaToxService.orma != null)
+        if (size <= 0 && m.filedb_id > 0 && Looper.myLooper() == Looper.getMainLooper())
+        {
+            final long offered = (m.direction == 0) ? offeredSize(m.text) : 0L;
+            size = (offered > 0) ? offered : FileRowFacts.of(m).storedSize;
+        }
+        else if (size <= 0 && m.filedb_id > 0 && TrifaToxService.orma != null)
         {
             try
             {
@@ -114,6 +125,30 @@ final class CircleRows
             }
         }
         return Math.max(0L, size);
+    }
+
+    /** The size in the words of a file of theirs, "name" and "N bytes" on the next line; 0 without them. */
+    static long offeredSize(@Nullable final String text)
+    {
+        final int newline = (text == null) ? -1 : text.indexOf('\n');
+        if (newline < 0)
+        {
+            return 0L;
+        }
+        final String line = text.substring(newline + 1).trim();
+        final String unit = " bytes";
+        if (!line.endsWith(unit))
+        {
+            return 0L;
+        }
+        try
+        {
+            return Math.max(0L, Long.parseLong(line.substring(0, line.length() - unit.length())));
+        }
+        catch (NumberFormatException e)
+        {
+            return 0L;
+        }
     }
 
     /** "Video message, 0:12": the chat list's words for a circle (a group's caller adds "Amina: "). */

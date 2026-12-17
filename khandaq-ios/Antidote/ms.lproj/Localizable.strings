@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ telah dikeluarkan daripada kumpulan";
 
+"group_system_peer_changed_photo" = "%@ menukar foto kumpulan";
+
+"group_system_peer_removed_photo" = "%@ mengalih keluar foto kumpulan";
+
 "group_system_group_created" = "Kumpulan dicipta";
 
 "group_system_you_joined" = "Anda menyertai kumpulan";

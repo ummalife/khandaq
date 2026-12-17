@@ -3681,8 +3681,13 @@ public class MainActivity extends KqActivity
             // message (166), AutoDeleteFriend.
             last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_TIMER);
             last_res = tox_callback_friend_lossless_packet_per_pktid(AutoDelete.PKT_END);
+            // KHANDAQ (MED-18, 17.12.2026): and the ask for a file of ours again (164, HelperFileReoffer,
+            // docs/LARGE-FILES.md section 10). Not registered, toxcore dropped it here: an Android sender never
+            // answered Download again, from any client, and the entry there said it was not sent again (walk 9).
+            last_res = tox_callback_friend_lossless_packet_per_pktid(FileReoffer.PKT_REOFFER);
             // plain android Log on purpose: this runs very early, before the app logger is up
-            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 165, 166, 184-191, last_res=" + last_res);
+            android.util.Log.i("trifa.KQREG", "registered lossless pktids 161, 162, 164, 165, 166, 184-191, last_res="
+                                              + last_res);
         }
         catch (Throwable e)
         {

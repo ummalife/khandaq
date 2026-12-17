@@ -489,12 +489,16 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
     /** Save and Share of the entry of a finished file of theirs, {@code exported} its copy outside the app, if any. */
     private AirFileEntry.CopyActions copyActions(final Message message2, final String exported)
     {
+        // KHANDAQ (ANR, 16.12.2026): drawn from a guess, Save and Share wait for the facts (FileRowFacts.whenKnown).
+        final FileRowFacts.Facts drawn = FileRowFacts.drawnFrom(message2);
         return new AirFileEntry.CopyActions()
         {
             @Override
             public void save(final View anchor)
             {
-                ask_export(anchor, message2);
+                FileRowFacts.whenKnown(message2, drawn, () -> {
+                    ask_export(anchor, message2);
+                });
             }
 
             @Override
@@ -506,8 +510,10 @@ public class MessageListHolder_file_incoming_state_cancel extends RecyclerView.V
             @Override
             public void share(final View anchor)
             {
-                AirFileEntry.share(anchor, AirFileEntry.shareSource(exported, message2.filename_fullpath,
-                                                                    FavoritesChatHelper.directForwardName(message2)));
+                FileRowFacts.whenKnown(message2, drawn, () -> {
+                    AirFileEntry.share(anchor, AirFileEntry.shareSource(
+                            exported, message2.filename_fullpath, FavoritesChatHelper.directForwardName(message2)));
+                });
             }
         };
     }

@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ ameondolewa kwenye kikundi";
 
+"group_system_peer_changed_photo" = "%@ amebadilisha picha ya kikundi";
+
+"group_system_peer_removed_photo" = "%@ ameondoa picha ya kikundi";
+
 "group_system_group_created" = "Kikundi kimeundwa";
 
 "group_system_you_joined" = "Umejiunga na kikundi";

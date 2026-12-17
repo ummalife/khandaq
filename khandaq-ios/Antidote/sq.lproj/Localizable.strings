@@ -934,6 +934,10 @@
 
 "group_system_peer_kicked" = "%@ u hoq nga grupi";
 
+"group_system_peer_changed_photo" = "%@ ndryshoi foton e grupit";
+
+"group_system_peer_removed_photo" = "%@ hoqi foton e grupit";
+
 "group_system_group_created" = "Grupi u krijua";
 
 "group_system_you_joined" = "U bashkuat me grupin";

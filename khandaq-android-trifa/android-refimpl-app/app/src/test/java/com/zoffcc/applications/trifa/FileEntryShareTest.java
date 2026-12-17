@@ -73,9 +73,11 @@ public class FileEntryShareTest
         final String copy = bare(body(holder, "private AirFileEntry.CopyActions copyActions(final Message message2,"));
         assertTrue(copy.contains("publicbooleancanShare(){returnAirFileEntry.canShare(exported,"
                                  + "message2.filename_fullpath);}"));
-        assertTrue(copy.contains("publicvoidshare(finalViewanchor){AirFileEntry.share(anchor,"
-                                 + "AirFileEntry.shareSource(exported,message2.filename_fullpath,"
-                                 + "FavoritesChatHelper.directForwardName(message2)));}"));
+        // KHANDAQ (ANR, 16.12.2026): drawn from a guess of its facts, Share waits for them (FileRowFacts.whenKnown).
+        assertTrue(copy.contains("publicvoidshare(finalViewanchor){FileRowFacts.whenKnown(message2,drawn,()->{"
+                                 + "AirFileEntry.share(anchor,AirFileEntry.shareSource("
+                                 + "exported,message2.filename_fullpath,"
+                                 + "FavoritesChatHelper.directForwardName(message2)));});}"));
     }
 
     @Test

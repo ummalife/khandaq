@@ -73,6 +73,23 @@
  */
 @property int32_t groupPeerLimit;
 
+/**
+ * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 29): the state of the group's photo this device holds, written by objcTox
+ * alone, never by a backup (rule 31): when it was set or removed, Unix seconds as its setter wrote them (unsigned; 0:
+ * no state held), the bytes of its JPEG (0: the group has no photo) and the SHA-256 of that JPEG (32 bytes; 32 zero
+ * bytes for a removal; nil with no state).
+ */
+@property int64_t groupPhotoSetAt;
+@property int32_t groupPhotoSize;
+@property (nullable) NSData *groupPhotoHash;
+
+/**
+ * KHANDAQ (GRP-25, rules 11 and 34): the JPEG of that state, the picture the group's tile shows, centre-cropped; nil
+ * while it has not come, for a group without a photo and for Khandaq Community: its initials (or its logo). Written
+ * with its state, in one transaction; gone with the chat.
+ */
+@property (nullable) NSData *groupPhotoData;
+
 @property (nonnull) RLMArray<OCTFriend> *friends;
 
 /**

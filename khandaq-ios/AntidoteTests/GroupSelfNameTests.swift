@@ -194,4 +194,9 @@ final class GroupTestProfile: NSObject {
     @objc func managerUseFauxOfflineMessaging() -> Bool {
         return false
     }
+
+    /// No file storage: a group deleted here has no folder of files to take (#1757 asks the data source for one).
+    @objc func managerGetFileStorage() -> NSObject? {
+        return nil
+    }
 }

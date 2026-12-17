@@ -504,8 +504,11 @@ public class FileResumeTest
         // Written before a cancel deletes its bytes by the row (delete_filetransfer_tmpfile reads the row).
         assertTrue(resume.indexOf("delete_filetransfer_tmpfile(f.id);") > resumeWritten);
         assertTrue(resume.indexOf("update_filetransfer_db_full(f);") > resumeWritten);
-        // Its bytes are deleted where its row says.
+        // Its bytes are deleted where its row says (the path read apart from their removal, which a cancel on the
+        // main thread leaves to IncomingTempDeletes, 17.12.2026).
         assertTrue(bare(method(helper, "public static void delete_filetransfer_tmpfile(long filetransfer_id)")).contains(
+                "delete_tmpfile_at(filetransfer_tmpfile_path(filetransfer_id));"));
+        assertTrue(bare(method(helper, "static String filetransfer_tmpfile_path(final long filetransfer_id)")).contains(
                 "((ft.direction==TRIFA_FT_DIRECTION_INCOMING.value)&&(ft.path_name!=null))?ft.path_name:"));
         // Its end never moves it over a finished file: it takes a free name.
         final String chunk = bare(method(main, "static void android_tox_callback_file_recv_chunk_cb_method("));

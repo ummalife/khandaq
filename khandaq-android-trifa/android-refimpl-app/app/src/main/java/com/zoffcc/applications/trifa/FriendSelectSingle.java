@@ -19,6 +19,8 @@
 
 package com.zoffcc.applications.trifa;
 
+import com.zoffcc.applications.sorm.FriendList;
+
 public class FriendSelectSingle
 {
     /** KHANDAQ (QA 02.10): the local "Favorites" (Saved Messages) chat as a share target. */
@@ -32,6 +34,29 @@ public class FriendSelectSingle
      * row is read, not chosen.
      */
     boolean already_member = false;
+    /**
+     * KHANDAQ (ANR, 17.12.2026): what a contact's row shows, read with the list (its FriendList row) and by the list's
+     * reader (its relay), not by the row's bind on the main thread (FriendSelectSingleAdapter.getView).
+     */
+    int connection_real = 0;
+    int connection = 0;
+    String push_url = null;
+    /** Its relay, null for none or before the list's reader has read it. */
+    Relay relay = null;
+
+    /** KHANDAQ (ANR, 17.12.2026): a contact's relay, as the list's reader found it. */
+    static final class Relay
+    {
+        final String key;
+        /** The relay's connection, null when the relay is not a friend of ours. */
+        final Integer connection_real;
+
+        Relay(final String key, final Integer connection_real)
+        {
+            this.key = key;
+            this.connection_real = connection_real;
+        }
+    }
 
     public FriendSelectSingle(String name, String pubkey, int type)
     {
@@ -45,6 +70,15 @@ public class FriendSelectSingle
         this.name = name;
         this.pubkey = pubkey;
         this.type = 0; // 0 -> friend, 2 -> ngc group
+    }
+
+    /** KHANDAQ (ANR, 17.12.2026): the row of a contact takes what it shows from their row as the list read it. */
+    FriendSelectSingle as_read(final FriendList f)
+    {
+        connection_real = f.TOX_CONNECTION_real;
+        connection = f.TOX_CONNECTION;
+        push_url = f.push_url;
+        return this;
     }
 
     public String getName()

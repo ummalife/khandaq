@@ -974,6 +974,25 @@ public class MessagelistAdapter extends RecyclerView.Adapter implements FastScro
         }
     }
 
+    /**
+     * KHANDAQ (ANR, 17.12.2026): one row drawn again whole, its holder bound anew, and the captions of its neighbours,
+     * which merge by its state: what the row of a file offers changed with its facts (FileRowFacts).
+     */
+    synchronized public void redraw_row(final long messageId)
+    {
+        for (int pos = 0; pos < this.messagelistitems.size(); pos++)
+        {
+            final Message m = this.messagelistitems.get(pos);
+            if ((m != null) && (m.id == messageId))
+            {
+                this.notifyItemChanged(pos);
+                notify_caption_state(pos - 1);
+                notify_caption_state(pos + 1);
+                return;
+            }
+        }
+    }
+
     synchronized public boolean update_item(final Message new_item)
     {
         // Log.i(TAG, "update_item:" + new_item);

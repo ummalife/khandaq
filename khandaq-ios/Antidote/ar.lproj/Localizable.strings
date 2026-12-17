@@ -558,6 +558,8 @@
 "group_system_peer_joined" = "%@ انضم إلى المجموعة";
 "group_system_peer_left" = "%@ غادر المجموعة";
 "group_system_peer_kicked" = "تمت إزالة %@ من المجموعة";
+"group_system_peer_changed_photo" = "غيّر %@ صورة المجموعة";
+"group_system_peer_removed_photo" = "حذف %@ صورة المجموعة";
 "group_system_group_created" = "تم إنشاء المجموعة";
 "group_system_you_joined" = "انضممت إلى المجموعة";
 "air_system_line_open_member_format" = "فتح القائمة: %@";

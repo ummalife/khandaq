@@ -581,7 +581,8 @@ for src in sorted(TRIFA.glob("*.java")):
                         "worker's load is update_all_messages_async")
 chat_reload = "message_list_fragment.update_all_messages_async(false, false, true);"
 group_reload = "group_message_list_fragment.update_all_messages_async(false);"
-for name, call, n in (("MessageListActivity.java", chat_reload, 5), ("HelperGeneric.java", chat_reload, 1),
+# (design/v2, MED-29: the gallery of a chat took the old Files path, show_all_attachments, and its reload.)
+for name, call, n in (("MessageListActivity.java", chat_reload, 4), ("HelperGeneric.java", chat_reload, 1),
                       ("MessageListHolder_paging.java", chat_reload, 2),
                       ("GroupMessageListActivity.java", group_reload, 1)):
     code = code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
@@ -640,6 +641,144 @@ if not (0 <= snapshot.find("final long writesBefore = WRITES.get();") < snapshot
     failures.append("GroupPeerSnapshot.java: keep() takes the count of writes after it reads the rows; a write "
                     "between them would leave an old snapshot good - re-aim check 17")
 
+# ------------------------------------------- 18. a person's file row draws from facts read off the main thread
+#
+# 16.12.2026: the binding of the row of a person's file (ChatTransferProgressHelper.applyDirect, AirFileEntry's
+# applyDirectState) asked on the main thread, at every bind, progress payload and second of a file under way: whether
+# the file is whole (its FileDB row and its length in the store, iocipher's own database), whether it plays, its FileDB
+# size and its Filetransfer row, some twice. FileRowFacts reads them on the load's worker and on its READER; a row
+# takes them from there. Drawn from a guess, no action of the row goes before its facts say the same (whenKnown).
+# 17.12.2026 (the emulator walk): a read that changes what the row offers draws it whole (redraw_row), so its actions
+# are made anew from the facts (Accept of a file that came while the chat was open did nothing at every tap, made from
+# the guess); the caption rule asks the facts too (the walk caught the main thread in the store's stat there, in a
+# frame of 618 ms opening a chat of 55 files).
+
+def java_code(name: str) -> str:
+    return code_lines((TRIFA / name).read_text(encoding="utf-8", errors="replace"))
+
+
+entry = java_code("AirFileEntry.java")
+for method, start, fact in (("applyDirectState", r"static void applyDirectState\(", "FileRowFacts.of(m).complete"),
+                           ("storedSize", r"private static long storedSize\(", "FileRowFacts.of(m).storedSize"),
+                           ("transferOf", r"(?:private )?static Filetransfer transferOf\(",
+                            "FileRowFacts.of(m).transfer")):
+    part = body(entry, start)
+    if fact not in part or re.search(r"selectFrom(FileDB|Filetransfer)\(|is_message_file_complete\(", part):
+        failures.append(f"AirFileEntry.java: {method} reads the file's row on the main thread again, not "
+                        f"{fact} - re-aim check 18")
+progress = java_code("ChatTransferProgressHelper.java")
+for read in ("selectFromFiletransfer(", "selectFromFileDB(", "is_message_file_complete(",
+             "isMediaFileReadyForPlayback(", "get_filetransfer_filesize_from_id("):
+    if read in progress:
+        failures.append(f"ChatTransferProgressHelper.java: {read} on the main thread again; the row's facts are "
+                        "FileRowFacts'")
+direct_calls = body(progress, r"static Callbacks directCallbacks\(")
+if direct_calls.count("FileRowFacts.whenKnown(message, drawn, () -> {") != 2:
+    failures.append("ChatTransferProgressHelper.java: Cancel or Retry of a person's file acts by a guess "
+                    "(FileRowFacts.whenKnown) - re-aim check 18")
+if "!facts.guessed && !outgoing && (snap.phase == Phase.TRANSFERRING" not in progress:
+    failures.append("ChatTransferProgressHelper.java: a retry of a file of theirs is scheduled from a guess")
+size = body(java_code("ChatFileBubbleHelper.java"), r"static long resolveMessageFileSize\(")
+if "get_filetransfer_filesize_from_id(" in size or "FileRowFacts.of(message).transferSize()" not in size:
+    failures.append("ChatFileBubbleHelper.java: resolveMessageFileSize reads the transfer's row on the main thread "
+                    "again - re-aim check 18")
+load = body(java_code("MessageListFragment.java"),
+            r"void update_all_messages_async\(final boolean from_resume_fragment,\s*final boolean "
+            r"scroll_to_end_if_at_bottom,\s*final boolean unread\)")
+if not (0 <= load.find("act.runOnUiThread(") < load.find("FileRowFacts.keep(ml);")):
+    failures.append("MessageListFragment.java: the load no longer reads the facts of its newest files, after the log "
+                    "is handed over (FileRowFacts.keep) - re-aim check 18")
+facts_code = java_code("FileRowFacts.java")
+if not re.search(r"static final ExecutorService READER\s*=\s*Executors\.newSingleThreadExecutor\(", facts_code) \
+        or "READER.execute(" not in body(facts_code, r"private static void ask\("):
+    failures.append("FileRowFacts.java: a row's facts are no longer read on READER - re-aim check 18")
+ask = body(facts_code, r"private static void ask\(")
+if "read.decidesAs(drawn) ? redraw : redrawWhole" not in ask \
+        or "redrawWhole.accept(m.id);" not in body(facts_code, r"static void whenKnown\(") \
+        or "rows.redraw_row(messageId);" not in body(facts_code, r"private static void redrawWholeInChat\("):
+    failures.append("FileRowFacts.java: a read or a tap that changes what a row offers draws only its progress; its "
+                    "actions stay made from the guess (redraw_row) - re-aim check 18")
+whole_row = body(java_code("MessagelistAdapter.java"), r"public void redraw_row\(")
+if "this.notifyItemChanged(pos);" not in whole_row:
+    failures.append("MessagelistAdapter.java: redraw_row does not bind the row anew - re-aim check 18")
+inline = body(java_code("ChatCaptionHelper.java"), r"static boolean file_shows_inline_media\(")
+if "is_message_file_complete(" in inline or "FileRowFacts.complete(m)" not in inline:
+    failures.append("ChatCaptionHelper.java: the caption rule asks whether a file is whole on the main thread again, "
+                    "not FileRowFacts.complete - re-aim check 18")
+# 17.12.2026 (the second walk): Cancel of a file of theirs removed its temp bytes in the store on the main thread
+# (323 ms for the part of 419 MB); IncomingTempDeletes removes them on its own thread, and Download again and Accept
+# wait for that removal, not on the main thread. A quote of a circle asked FileDB and the store at every bind, and the
+# long press of our file asked them for a fact its mark never uses.
+helper = java_code("HelperFiletransfer.java")
+cancel = body(helper, r"static void cancel_incoming_filetransfer\(")
+if "delete_filetransfer_tmpfile(" in cancel or "IncomingTempDeletes.remove(message.filetransfer_id);" not in cancel:
+    failures.append("HelperFiletransfer.java: Cancel of a file of theirs removes its temp bytes on the main thread "
+                    "again, not IncomingTempDeletes.remove - re-aim check 18")
+for method in ("retry_incoming_filetransfer", "accept_incoming_filetransfer_by_person"):
+    waits = f"IncomingTempDeletes.after(message.filetransfer_id, () -> {method}(message))"
+    if waits not in body(helper, rf"static synchronized void {method}\("):
+        failures.append(f"HelperFiletransfer.java: {method} no longer waits for the removal of the bytes a cancel "
+                        "left (IncomingTempDeletes.after): the new file could hold the old part - re-aim check 18")
+deletes = java_code("IncomingTempDeletes.java")
+if "REMOVER.execute(" not in body(deletes, r"static void remove\(") \
+        or "Looper.myLooper() != Looper.getMainLooper()" not in body(deletes, r"static void remove\("):
+    failures.append("IncomingTempDeletes.java: a cancel on the main thread no longer leaves the removal to REMOVER "
+                    "- re-aim check 18")
+quote_here = body(java_code("CircleQuote.java"), r"private static boolean here\(")
+if "is_message_file_complete(" in quote_here or "FileRowFacts.complete(m)" not in quote_here:
+    failures.append("CircleQuote.java: here asks FileDB and the store on the main thread again, not "
+                    "FileRowFacts.complete - re-aim check 18")
+if "is_message_file_complete(" in body(entry, r"static AirConversationModel\.EntryStatus outgoingDirectStatus\("):
+    failures.append("AirFileEntry.java: outgoingDirectStatus reads whether our file is whole on the main thread, a "
+                    "fact its mark never uses - re-aim check 18")
+# An album's cell asked FileDB twice, the store and the phone's folder at every bind; a circle of theirs asked FileDB
+# for its size at every bind of it, of a quote of it and of its line in the chat's panel.
+album = java_code("MediaAlbumUi.java")
+cell_built = body(album, r"private static Cell ofDirect\(final Context context, final Message m, final boolean drawn\)")
+if album.count("Cell.drawnDirect(context, (Message) row)") != 2 \
+        or "c.here = c.own || (drawn ? FileRowFacts.complete(m) : hereDirect(m));" not in cell_built \
+        or "(c.own || drawn) ? null : HelperFiletransfer.check_if_incoming_file_was_exported(m)" not in cell_built \
+        or "bindVideoPreviewSavedLater(context, cell.path, cell.id, cell.exportPathLater()," not in album:
+    failures.append("MediaAlbumUi.java: an album's cell asks FileDB, the store or the phone's folder on the main "
+                    "thread at its bind again, not Cell.drawnDirect - re-aim check 18")
+panel = java_code("AirChatPanel.java")
+if "MediaAlbumUi.Cell.drawnDirect(activity, item.picture)" not in panel \
+        or "MediaAlbumUi.Cell.ofDirect(activity, item.picture)" in panel:
+    failures.append("AirChatPanel.java: the picture of the chat's panel is drawn from a cell read on the main thread "
+                    "again, not Cell.drawnDirect - re-aim check 18")
+circle_size = body(java_code("CircleRows.java"), r"static long directSize\(")
+main_branch = circle_size[:circle_size.find("else if")]
+if "Looper.myLooper() == Looper.getMainLooper()" not in main_branch or "offeredSize(m.text)" not in main_branch \
+        or "selectFromFileDB(" in main_branch:
+    failures.append("CircleRows.java: directSize asks FileDB for a circle's size on the main thread again, not its "
+                    "words (offeredSize) - re-aim check 18")
+# The list to choose a contact or a group from (sharing, inviting to a group) asked the database on the main thread at
+# every bind of a row (main_get_friend, get_relay_for_friend, get_pushurl_for_friend) and inflated a new row each time;
+# it draws from what the list read, uses its rows again, and reads the contacts' relays once on the list's reader.
+pick_bind = body(java_code("FriendSelectSingleAdapter.java"), r"public View getView\(")
+if re.search(r"main_get_friend\(|get_relay_for_friend\(|get_pushurl_for_friend\(|orma\.", pick_bind) \
+        or "if (holder == null)" not in pick_bind:
+    failures.append("FriendSelectSingleAdapter.java: a row of the list to choose from asks the database on the main "
+                    "thread at its bind again, or is made anew each time - re-aim check 18")
+pick = java_code("FriendSelectSingleActivity.java")
+pick_open = body(pick, r"protected void onCreate\(")
+pick_rows = body(pick, r"static List<FriendSelectSingle> read_rows\(")
+if "orma." in pick_open or not re.search(r"GROUP_MEMBERS_READER\.execute\(\(\) -> \{[^}]*read_rows\(", pick_open) \
+        or ".as_read(f));" not in pick_rows or "FriendSelectSingleAdapter.read_relays(keys)" not in pick_rows:
+    failures.append("FriendSelectSingleActivity.java: the list is read on the main thread again, or its rows no longer "
+                    "take what it read with their relays, on the list's reader (read_rows) - re-aim check 18")
+# 17.12.2026 (the walk 9): the first circle shown registered the Battery Saver receiver on the main thread, in a stop
+# of 514 ms opening a chat; the first file sent to a person read the chat's auto-delete timer in the database there.
+power = body(java_code("CirclePlayback.java"), r"private static void watchPower\(")
+if "OPEN.execute(() -> {" not in power or power.find("OPEN.execute(") > power.find("registerReceiver("):
+    failures.append("CirclePlayback.java: the Battery Saver receiver is registered on the main thread again, not on "
+                    "OPEN - re-aim check 18")
+sweep_start = body(java_code("AutoDeleteFriend.java"), r"static void start\(\)")
+if not (0 <= sweep_start.find("sweeper.execute(") < sweep_start.find(".warmPersonTimers();")
+        < sweep_start.find("store.prune();")):
+    failures.append("AutoDeleteFriend.java: the timers of the chats with people are no longer read at the start, on "
+                    "the sweeper, before a chat asks for its own on the main thread - re-aim check 18")
+
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
     for f in failures:
@@ -652,4 +791,5 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"a chat's open off the database, the push token in memory, the main thread's reads on the reader, "
       f"with no lock of sqldb, a chat's flags on its load's worker, "
       f"an edit's Save on its own thread, "
-      f"a group's members on its load's worker")
+      f"a group's members on its load's worker, a person's file row from facts read off the main thread, "
+      f"the rows of the list to choose from as it read them, the first circle's and the first file's reads off it")

@@ -429,7 +429,8 @@ final class ChatFileBubbleHelper
         {
             try
             {
-                final long sz = HelperFiletransfer.get_filetransfer_filesize_from_id(message.filetransfer_id);
+                // KHANDAQ (ANR, 16.12.2026): its transfer's size as read off the main thread (FileRowFacts).
+                final long sz = FileRowFacts.of(message).transferSize();
                 if (sz > 0)
                 {
                     return sz;

@@ -573,6 +573,8 @@
 "group_system_peer_joined" = "%@ вошёл(а) в группу";
 "group_system_peer_left" = "%@ вышел(а) из группы";
 "group_system_peer_kicked" = "%@ исключён(а) из группы";
+"group_system_peer_changed_photo" = "%@ сменил(а) фото группы";
+"group_system_peer_removed_photo" = "%@ удалил(а) фото группы";
 "group_system_group_created" = "Группа создана";
 "group_system_you_joined" = "Вы вошли в группу";
 "air_system_line_open_member_format" = "Открыть меню: %@";

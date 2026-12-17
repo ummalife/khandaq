@@ -178,9 +178,13 @@ private extension LoginCoordinator {
     func showIdStep(address: String, name: String) {
         // KHANDAQ (links, task 11): the QR code and Share hold the profile's link; an invitation pasted here waits in
         // the router and opens its card once the profile is up, instead of the keyboard on the command line.
-        let controller = AirIdReadyController(address: address, link: KhandaqLink.ownLink(address: address, name: name))
+        let controller = AirIdReadyController(address: address, link: KhandaqLink.ownLink(address: address, name: name), name: name)
         controller.onAddFirstPerson = { [weak self] in
             self?.finishFirstLaunch()
+        }
+        // KHANDAQ (redesign v2, C01): Done in the bar goes in as an invitation does, without the command line's keyboard.
+        controller.onDone = { [weak self] in
+            self?.finishFirstLaunch(focusCommandLine: false)
         }
         controller.onInvitation = { [weak self] link in
             KhandaqLinkRouter.shared.receive(link)

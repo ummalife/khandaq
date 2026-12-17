@@ -17,6 +17,8 @@ private struct Options {
     static let StoredOptions = "StoredOptions"
     static let ThemeReloadOnlyKey = "ThemeReloadOnly"
     static let SelectedTabIndexKey = "SelectedTabIndex"
+    /// KHANDAQ (redesign v2, the tabs): the chat open in the stack of Chats, brought back after a rebuild.
+    static let OpenChatKey = "OpenChat"
 
     enum Coordinator {
         case none
@@ -50,15 +52,47 @@ private struct IphoneObjects {
         /// KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 1): Settings > Chats, whose Text formatting and Colored names
         /// in groups make the app again.
         case chats = 7
+        /// KHANDAQ (redesign v2, the tabs): the tab of Contacts, and of Calls, in front.
+        case contacts = 8
+        case calls = 9
     }
 
     let chatsCoordinator: ChatsTabCoordinator
 
-    /// One stack for the whole phone UI: the Air screen at its root, everything else pushed above it.
+    /// The stack of the tab Chats: the Air screen at its root, a chat, My profile and New contact pushed above it.
     let navigationController: UINavigationController
+    /// KHANDAQ (redesign v2, COORDINATION 13a): the tabs, the root of the window; Settings is a stack of its own.
+    let tabs: AirTabsController
+    let settingsNavigation: UINavigationController
+
+    /// The stack of Chats in front, as a chat, a request or a new contact opens.
+    @discardableResult
+    func chatsInFront() -> UINavigationController {
+        tabs.select(.chats)
+        return navigationController
+    }
+
+    /// The screens of the tab in front, the root first.
+    private var screensInFront: [UIViewController] {
+        let inFront = tabs.selectedViewController as? UINavigationController
+        return inFront?.viewControllers ?? navigationController.viewControllers
+    }
+
+    /// The chat open in the stack of Chats, whichever tab is in front.
+    var openChat: OCTChat? {
+        for controller in navigationController.viewControllers.reversed() {
+            if let group = controller as? ChatGroupController {
+                return group.chat
+            }
+            if let person = controller as? ChatPrivateController {
+                return person.chat
+            }
+        }
+        return nil
+    }
 
     var currentScreen: Screen {
-        for controller in navigationController.viewControllers.reversed() {
+        for controller in screensInFront.reversed() {
             if controller is AirYourColoursController {
                 return .yourColours
             }
@@ -78,7 +112,14 @@ private struct IphoneObjects {
                 return .profile
             }
         }
-        return .air
+        switch tabs.selectedTab {
+            case .contacts?:
+                return .contacts
+            case .calls?:
+                return .calls
+            default:
+                return .air
+        }
     }
 }
 
@@ -115,8 +156,17 @@ class ActiveSessionCoordinator: NSObject {
         return iPhone.currentScreen.rawValue
     }
 
-    /// The phone's single navigation stack, created before the coordinators that push onto it.
+    /// KHANDAQ (redesign v2, the tabs): the identifier of the chat open in the stack of Chats, for a rebuild to bring
+    /// it back (nil on iPad).
+    var openChatIdentifier: String? {
+        guard case .iPhone = InterfaceIdiom.current(), let iPhone = iPhone else { return nil }
+        return iPhone.openChat?.uniqueIdentifier
+    }
+
+    /// The phone's stack of Chats, created before the coordinators that push onto it.
     fileprivate let phoneNavigationController: UINavigationController?
+    /// KHANDAQ (redesign v2, the tabs): the phone's stack of Settings, a tab of its own.
+    fileprivate let settingsNavigationController: UINavigationController?
     /// "You" growing out of the "you" block (E17); the stack's delegate, which holds it weakly.
     fileprivate let youTransition = AirYouTransition()
 
@@ -143,18 +193,23 @@ class ActiveSessionCoordinator: NSObject {
         self.window = window
         self.toxManager = toxManager
 
-        // The phone has no tabs: Contacts, Settings and Profile push onto the Air screen's stack.
+        // KHANDAQ (redesign v2, the tabs): the phone's tabs Chats and Settings are stacks of their own; New contact and
+        // My profile push onto the stack of Chats, the Air screen at its root.
         let phoneNavigation: UINavigationController?
+        let settingsNavigation: UINavigationController?
         switch InterfaceIdiom.current() {
             case .iPhone:
                 phoneNavigation = KhandaqNavigationController()
+                settingsNavigation = KhandaqNavigationController()
             case .iPad:
                 phoneNavigation = nil
+                settingsNavigation = nil
         }
         self.phoneNavigationController = phoneNavigation
+        self.settingsNavigationController = settingsNavigation
 
         self.friendsCoordinator = FriendsTabCoordinator(theme: theme, toxManager: toxManager, navigationController: phoneNavigation)
-        self.settingsCoordinator = SettingsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, toxManager: toxManager, navigationController: phoneNavigation)
+        self.settingsCoordinator = SettingsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, toxManager: toxManager, navigationController: settingsNavigation)
         self.profileCoordinator = ProfileTabCoordinator(theme: theme, toxManager: toxManager, navigationController: phoneNavigation)
         self.notificationCoordinator = NotificationCoordinator(theme: theme, submanagerObjects: toxManager.objects)
         self.automationCoordinator = AutomationCoordinator(submanagerObjects: toxManager.objects,
@@ -542,7 +597,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                window.rootViewController = iPhone.navigationController
+                window.rootViewController = iPhone.tabs
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
                 window.rootViewController = iPad.splitController
@@ -560,9 +615,11 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                // Only the Air screen starts: the other coordinators share its stack and push their
-                // screens when asked (starting them would replace the stack's root).
+                // The Air screen and Settings start, each at the root of its tab; Contacts and Profile push onto
+                // the stack of Chats when asked (starting them would replace its root).
                 iPhone.chatsCoordinator.startWithOptions(nil)
+                settingsCoordinator.startWithOptions(nil)
+                iPhone.tabs.preloadPages()
             case .iPad:
                 friendsCoordinator.startWithOptions(nil)
                 settingsCoordinator.startWithOptions(settingsOptions)
@@ -603,8 +660,8 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         PushNameMirror.shared.start(objects: toxManager.objects)
 
         if case .iPhone = InterfaceIdiom.current() {
-            iPhone.navigationController.view.setNeedsLayout()
-            iPhone.navigationController.view.layoutIfNeeded()
+            iPhone.tabs.view.setNeedsLayout()
+            iPhone.tabs.view.layoutIfNeeded()
         }
 
         let themeReloadOnly = options?[Options.ThemeReloadOnlyKey] as? Bool ?? false
@@ -633,11 +690,17 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
                 // KHANDAQ (#98): on a theme reload come back to the screen the person was on (the
                 // toggle lives in Settings); a fresh session starts on the Air screen.
                 let isThemeReload = options?[Options.ThemeReloadOnlyKey] as? Bool ?? false
-                if case .iPhone = InterfaceIdiom.current(),
-                   isThemeReload,
-                   let index = options?[Options.SelectedTabIndexKey] as? Int,
-                   let screen = IphoneObjects.Screen(rawValue: index) {
-                    showPhoneScreen(screen)
+                if case .iPhone = InterfaceIdiom.current(), isThemeReload {
+                    // KHANDAQ (redesign v2, the tabs): the chat open in Chats comes back too, whichever tab is in
+                    // front, then the tab and its screen.
+                    if let identifier = options?[Options.OpenChatKey] as? String,
+                       let chat = toxManager.objects.object(withUniqueIdentifier: identifier, for: .chat) as? OCTChat {
+                        iPhone.chatsCoordinator.showChat(chat, animated: false)
+                    }
+                    if let index = options?[Options.SelectedTabIndexKey] as? Int,
+                       let screen = IphoneObjects.Screen(rawValue: index) {
+                        showPhoneScreen(screen)
+                    }
                 }
             case .settings:
                 showSettings(options: settingsOptions, animated: false)
@@ -755,7 +818,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.navigationController.present(alert, animated: true, completion: nil)
+                iPhone.tabs.present(alert, animated: true, completion: nil)
             case .iPad:
                 iPad.splitController.present(alert, animated: true, completion: nil)
         }
@@ -772,7 +835,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
         let host: UIViewController
         switch InterfaceIdiom.current() {
             case .iPhone:
-                host = iPhone.navigationController
+                host = iPhone.tabs
             case .iPad:
                 host = iPad.splitController
         }
@@ -970,6 +1033,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     func presentGroupJoin(chatIdHex: String, from presenter: UIViewController? = nil) {
         switch InterfaceIdiom.current() {
             case .iPhone:
+                iPhone.chatsInFront()
                 iPhone.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex, from: presenter)
             case .iPad:
                 iPad.chatsCoordinator.joinGroupFromExternal(chatIdHex: chatIdHex, from: presenter)
@@ -992,7 +1056,7 @@ extension ActiveSessionCoordinator: TopCoordinatorProtocol {
     func showNewContact(prefilledAddress address: String?) {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.navigationController.popToRootViewController(animated: false)
+                iPhone.chatsInFront().popToRootViewController(animated: false)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
                 friendsCoordinator.navigationController.popToRootViewController(animated: false)
@@ -1097,7 +1161,7 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 // Invitations are answered right in the Air list, with the requests.
-                iPhone.navigationController.popToRootViewController(animated: false)
+                iPhone.chatsInFront().popToRootViewController(animated: false)
                 iPhone.chatsCoordinator.listController?.showRequests()
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
@@ -1124,7 +1188,7 @@ extension ActiveSessionCoordinator: NotificationCoordinatorDelegate {
     func notificationCoordinator(_ coordinator: NotificationCoordinator, updateChatsBadge badge: Int) {
         switch InterfaceIdiom.current() {
             case .iPhone, .iPad:
-                // The Air screen shows unread counts on its rows; there is no tab to badge.
+                // The Air screen shows unread counts on its rows; the kit draws no count on the tab of Chats.
                 break
         }
     }
@@ -1170,7 +1234,7 @@ extension ActiveSessionCoordinator: FriendsTabCoordinatorDelegate {
     func friendsTabCoordinatorShowRequests(_ coordinator: FriendsTabCoordinator) {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.navigationController.popToRootViewController(animated: true)
+                iPhone.chatsInFront().popToRootViewController(animated: true)
                 iPhone.chatsCoordinator.listController?.showRequests()
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
@@ -1435,16 +1499,44 @@ extension ActiveSessionCoordinator: FriendSelectControllerDelegate {
 }
 
 private extension ActiveSessionCoordinator {
+    /// KHANDAQ (redesign v2, COORDINATION 13a): the page of a tab the session does not build itself, nil while its
+    /// screen gives none: Contacts (dsg-ios-onboard) and Calls (dsg-ios-media) give theirs here, each the root of a
+    /// stack of its own. A tab with no page is not shown, as on Android.
+    func tabPage(_ tab: AirTab) -> UIViewController? {
+        switch tab {
+            case .contacts, .calls:
+                return nil
+            case .chats, .settings:
+                // Built by their coordinators.
+                return nil
+        }
+    }
+
     func createDeviceSpecificObjects() {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                guard let navigationController = phoneNavigationController else {
-                    preconditionFailure("The phone stack is created in init")
+                guard let navigationController = phoneNavigationController,
+                      let settingsNavigation = settingsNavigationController else {
+                    preconditionFailure("The phone stacks are created in init")
                 }
                 let chatsCoordinator = ChatsTabCoordinator(theme: theme, submanagerObjects: toxManager.objects, submanagerChats: toxManager.chats, submanagerGroups: toxManager.groups, submanagerFiles: toxManager.files, submanagerUser: toxManager.user, submanagerFriends: toxManager.friends, navigationController: navigationController)
                 chatsCoordinator.delegate = self
 
-                iPhone = IphoneObjects(chatsCoordinator: chatsCoordinator, navigationController: navigationController)
+                var pages: [AirTab: UINavigationController] = [.chats: navigationController,
+                                                               .settings: settingsNavigation]
+                for tab in [AirTab.contacts, .calls] {
+                    if let page = tabPage(tab) {
+                        pages[tab] = KhandaqNavigationController(rootViewController: page)
+                    }
+                }
+                let tabs = AirTabsController(theme: theme, pages: pages)
+                tabs.onReselect = { [weak chatsCoordinator] tab in
+                    if tab == .chats {
+                        chatsCoordinator?.listController?.scrollToTop()
+                    }
+                }
+                iPhone = IphoneObjects(chatsCoordinator: chatsCoordinator, navigationController: navigationController,
+                                       tabs: tabs, settingsNavigation: settingsNavigation)
 
             case .iPad:
                 let splitController = UISplitViewController()
@@ -1471,7 +1563,7 @@ private extension ActiveSessionCoordinator {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                presentingController = iPhone.navigationController
+                presentingController = iPhone.tabs
             case .iPad:
                 presentingController = iPad.splitController
         }
@@ -1492,7 +1584,7 @@ private extension ActiveSessionCoordinator {
         switch InterfaceIdiom.current() {
             case .iPhone:
                 // Requests are answered right in the Air list.
-                iPhone.navigationController.popToRootViewController(animated: false)
+                iPhone.chatsInFront().popToRootViewController(animated: false)
                 iPhone.chatsCoordinator.listController?.showRequests()
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
@@ -1551,6 +1643,7 @@ private extension ActiveSessionCoordinator {
     func showChat(_ chat: OCTChat) {
         switch InterfaceIdiom.current() {
             case .iPhone:
+                iPhone.chatsInFront()
                 iPhone.chatsCoordinator.showChat(chat, animated: false)
             case .iPad:
                 if chat.isGroup {
@@ -1609,7 +1702,7 @@ private extension ActiveSessionCoordinator {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                iPhone.navigationController.pushViewController(infoController, animated: true)
+                iPhone.chatsInFront().pushViewController(infoController, animated: true)
             case .iPad:
                 if let navigation = iPadDetailController()?.navigationController {
                     navigation.pushViewController(infoController, animated: true)
@@ -1670,7 +1763,7 @@ private extension ActiveSessionCoordinator {
         let base: UIViewController
         switch InterfaceIdiom.current() {
             case .iPhone:
-                base = iPhone.navigationController
+                base = iPhone.tabs
             case .iPad:
                 base = iPad.splitController
         }
@@ -1710,6 +1803,7 @@ private extension ActiveSessionCoordinator {
     func showSettings(options settingsOptions: CoordinatorOptions?, animated: Bool) {
         switch InterfaceIdiom.current() {
             case .iPhone:
+                iPhone.tabs.select(.settings)
                 settingsCoordinator.pushSettings(options: settingsOptions, animated: animated)
             case .iPad:
                 primaryIpadControllerShowFriends(iPad.primaryController)
@@ -1719,6 +1813,7 @@ private extension ActiveSessionCoordinator {
     func showProfile(animated: Bool) {
         switch InterfaceIdiom.current() {
             case .iPhone:
+                iPhone.chatsInFront()
                 profileCoordinator.pushProfile(animated: animated)
             case .iPad:
                 primaryIpadControllerShowProfile(iPad.primaryController)
@@ -1730,6 +1825,10 @@ private extension ActiveSessionCoordinator {
         switch screen {
             case .air:
                 break
+            case .contacts:
+                iPhone.tabs.select(.contacts)
+            case .calls:
+                iPhone.tabs.select(.calls)
             case .settings:
                 showSettings(options: nil, animated: false)
             case .profile:
@@ -1813,7 +1912,7 @@ private extension ActiveSessionCoordinator {
     func rootViewController() -> UIViewController {
         switch InterfaceIdiom.current() {
             case .iPhone:
-                return iPhone.navigationController
+                return iPhone.tabs
             case .iPad:
                 return iPad.splitController
         }

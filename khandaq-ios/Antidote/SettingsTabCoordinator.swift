@@ -34,7 +34,7 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     /// KHANDAQ (task 18, I4): the sheets behind Settings > Privacy > Lock, while it is open.
     fileprivate var lockFlow: AirLockSettingsFlow?
 
-    /// `navigationController`: on the phone the stack is shared with the Air screen at its root.
+    /// `navigationController`: on the phone the stack of the tab Settings, its main screen at the root.
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
         self.submanagerObjects = submanagerObjects
         self.toxManager = toxManager
@@ -51,11 +51,10 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
         pushStoredScreen(from: options)
     }
 
-    /// The phone has no tabs: Settings open above the Air screen in the shared stack, and a rebuilt
-    /// stack (a language change) comes back with the screen that asked for it.
+    /// KHANDAQ (redesign v2, the tabs): Settings is a tab, its main screen the root of its stack (startWithOptions):
+    /// it comes back to it, and a rebuilt stack (a language change) with the screen that asked for it.
     func pushSettings(options: CoordinatorOptions?, animated: Bool) {
-        navigationController.popToRootViewController(animated: false)
-        navigationController.pushViewController(makeMainController(), animated: animated)
+        navigationController.popToRootViewController(animated: animated)
         pushStoredScreen(from: options)
     }
 

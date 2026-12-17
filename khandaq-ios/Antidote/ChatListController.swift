@@ -363,6 +363,14 @@ class ChatListController: UIViewController {
         cancelSearch()
         applyFilter(.requests)
     }
+
+    /// KHANDAQ (redesign v2, the tabs): a second tap on the tab of Chats brings the list back to its top.
+    func scrollToTop() {
+        guard isViewLoaded else {
+            return
+        }
+        tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: true)
+    }
 }
 
 // MARK: - Header and command line

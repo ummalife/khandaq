@@ -161,6 +161,10 @@ extension RunningCoordinator {
         if let tabIndex = activeSessionCoordinator?.currentTabIndex {
             reloadOptions["SelectedTabIndex"] = tabIndex
         }
+        // KHANDAQ (redesign v2, the tabs): and the chat open in Chats.
+        if let chat = activeSessionCoordinator?.openChatIdentifier {
+            reloadOptions["OpenChat"] = chat
+        }
 
         let oldSession = activeSessionCoordinator
 

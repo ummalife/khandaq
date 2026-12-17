@@ -179,4 +179,42 @@ public class CallSettingsTest
         assertTrue(notDrawn.contains("\"mic_gain_factor\""));
         assertTrue(notDrawn.contains("\"mic_gain_factor_toggle\""));
     }
+
+    /**
+     * KHANDAQ (redesign v2, C11 Calls; DIFFS.md X4, main's decisions 17.12.2026): Audio quality is chosen in place, the
+     * kit's check rows under its name with its line as the footnote, and Camera resolution is the kit's segment of
+     * Standard and HD under its name; each writes what the choice of its dialog wrote. Echo and noise stay two
+     * switches with their lines; the headings Call sound and Call video give way to the names of the lists, as on iOS.
+     */
+    @Test
+    public void theListsOfCallsStandInPlaceUnderTheirNames()
+    {
+        assertEquals(SettingsActivity.GeneralPreferenceFragment.InPlace.CHECKS,
+                     SettingsActivity.GeneralPreferenceFragment.inPlace("higher_audio_quality"));
+        assertEquals(SettingsActivity.GeneralPreferenceFragment.InPlace.SEGMENT,
+                     SettingsActivity.GeneralPreferenceFragment.inPlace("video_cam_resolution"));
+        for (final String key : new String[]{"aec_active", "rnnoise_active", "gainprocessing_active",
+                                             "camera_get_preview_format", "own_proxy_type", "set_fps"})
+        {
+            assertEquals(key, null, SettingsActivity.GeneralPreferenceFragment.inPlace(key));
+        }
+        final String settings = java("SettingsActivity.java");
+        final String build = body(settings, "private void buildAirRows()");
+        assertTrue(build.contains("if (preference instanceof ListPreference && inPlace(key) != null) { "
+                                  + "addPlate(column, title, rows); rows.clear(); title = null; "
+                                  + "addInPlace(column, (ListPreference) preference, inPlace(key)); }"));
+        final String place = body(settings, "private void addInPlace(final LinearLayout column,");
+        assertTrue(place.contains("rows[i] = new AirSettingRow(context, entries[i], false).asChoice();"));
+        assertTrue(place.contains("rows[i].setChosen(i == chosen);"));
+        assertTrue(place.contains("AirScreenKit.segment( context, preference.getTitle(), Arrays.copyOf(entries, count),"));
+        assertTrue(place.contains("AirScreenKit.showSegment(segment, preference.findIndexOfValue(preference.getValue()));"));
+        assertTrue(place.contains("AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), "
+                                  + "choices);"));
+        // The same writes and guards as the dialog's choice (pick).
+        assertTrue(body(settings, "private void choose(final ListPreference preference, final String value)").contains(
+                "if (takesTaps(preference) && !value.equals(preference.getValue()) && accepts(preference, value)) "
+                + "{ preference.setValue(value); } refreshAirRows();"));
+        // Two entries make the segment: Standard and HD.
+        assertEquals(2, items(read(RES + "values/strings_air_settings.xml"), "air_pref_resolution_entries"));
+    }
 }

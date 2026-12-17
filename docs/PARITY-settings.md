@@ -215,7 +215,7 @@ rows follow the shared ones of their group.
 | 7 | The desktop's camera; Android's camera and encoder rows | | the same |
 | 8 | Keep the call on top, the desktop's and iOS's (CALL-04, [CALL-ON-TOP.md](CALL-ON-TOP.md) sections 3 and 8.4), at the head of the page, on the desktop above the devices, whose part of the page scrolls by itself | On by default; the desktop's line "A small window of the call stays over other programs while Khandaq's window is minimised or behind them.", under Wayland off and not to be turned, its line "Wayland does not let a program keep its window over others."; iOS's line "A video call stays on the screen in picture in picture while you use other apps.", kept on the phone, the row only where the device has picture in picture | new (the desktop 14.12.2026, iOS 15.12.2026); Android's picture in picture is the system's setting of each app |
 
-iOS draws its four rows without these two headings: its two lists of choices stand under their own names.
+iOS draws its four rows without these two headings: its two lists of choices stand under their own names. So does Android since the redesign v2 (17.12.2026): Audio quality as check rows and Camera resolution as a segment, each under its name with its line under it.
 
 **When a change takes effect** ([DESIGN-call-quality.md](DESIGN-call-quality.md) section 3: the row says so under
 it). A line ends with "Applies from the next call." where its setting is read as a call starts: Audio quality on every

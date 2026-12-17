@@ -67,6 +67,7 @@ import com.mikepenz.fontawesome_typeface_library.FontAwesome;
 import com.mikepenz.iconics.IconicsDrawable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -948,18 +949,29 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                     continue;
                 }
                 final List<View> rows = new ArrayList<>();
+                // The screen's title names a section of one plate already.
+                CharSequence title = only == null || platesIn(only) > 1 ? getString(SECTION_TITLES[section]) : null;
                 for (final String key : SECTION_KEYS[section])
                 {
                     final Preference preference = byKey.get(key);
-                    if (preference != null)
+                    if (preference instanceof ListPreference && inPlace(key) != null)
+                    {
+                        // KHANDAQ (redesign v2, C11, X4): a list the kit draws in place stands under its own name, as
+                        // iOS draws Calls (docs/PARITY-settings.md): the rows before it keep the plate's title, and a
+                        // plate it opens needs none.
+                        addPlate(column, title, rows);
+                        rows.clear();
+                        title = null;
+                        addInPlace(column, (ListPreference) preference, inPlace(key));
+                    }
+                    else if (preference != null)
                     {
                         final View row = rowFor(context, preference, false);
                         rows.add(row);
                         showWhileProxyOn(row, key, byKey.get(SocksProxy.PREF_OWN_ENABLED));
                     }
                 }
-                // The screen's title names a section of one plate already.
-                addPlate(column, only == null || platesIn(only) > 1 ? getString(SECTION_TITLES[section]) : null, rows);
+                addPlate(column, title, rows);
             }
             for (final Map.Entry<PreferenceGroup, List<Preference>> category : byCategory.entrySet())
             {
@@ -986,6 +998,92 @@ public class SettingsActivity extends AppCompatPreferenceActivity
                 }
                 adapter.registerDataSetObserver(airObserver);
                 observedAdapter = adapter;
+            }
+            refreshAirRows();
+        }
+
+        /** How a list of a section's screen is drawn in place, as the kit's check rows or as its segment. */
+        enum InPlace
+        {
+            CHECKS,
+            SEGMENT
+        }
+
+        /**
+         * KHANDAQ (redesign v2, C11 Calls; DIFFS.md X4, main's decisions 17.12.2026): Audio quality as the kit's check
+         * rows, Camera resolution as its segment of Standard and HD; null for a list that opens its choice.
+         */
+        @Nullable
+        static InPlace inPlace(final String key)
+        {
+            if ("higher_audio_quality".equals(key))
+            {
+                return InPlace.CHECKS;
+            }
+            if ("video_cam_resolution".equals(key))
+            {
+                return InPlace.SEGMENT;
+            }
+            return null;
+        }
+
+        /**
+         * A list drawn in place under its name, its line under it as the kit's footnote: a tap writes what the choice
+         * of its dialog wrote (accepts, then setValue; the same answer again changes nothing), and the answer in force
+         * shows whatever changed it.
+         */
+        private void addInPlace(final LinearLayout column, final ListPreference preference, final InPlace how)
+        {
+            final Context context = column.getContext();
+            final CharSequence[] entries = preference.getEntries();
+            final CharSequence[] values = preference.getEntryValues();
+            if (entries == null || values == null)
+            {
+                return;
+            }
+            final int count = Math.min(entries.length, values.length);
+            final View choices;
+            if (how == InPlace.SEGMENT)
+            {
+                final LinearLayout segment = AirScreenKit.segment(
+                        context, preference.getTitle(), Arrays.copyOf(entries, count),
+                        preference.findIndexOfValue(preference.getValue()),
+                        index -> choose(preference, values[index].toString()));
+                airRows.add(() -> {
+                    AirScreenKit.showSegment(segment, preference.findIndexOfValue(preference.getValue()));
+                    showEnabled(segment, preference.isEnabled());
+                });
+                choices = segment;
+            }
+            else
+            {
+                final AirSettingRow[] rows = new AirSettingRow[count];
+                for (int i = 0; i < count; i++)
+                {
+                    rows[i] = new AirSettingRow(context, entries[i], false).asChoice();
+                    final String value = values[i].toString();
+                    rows[i].setOnClickListener(v -> choose(preference, value));
+                }
+                final LinearLayout plate = AirScreenKit.plateOf(context, rows);
+                airRows.add(() -> {
+                    final int chosen = preference.findIndexOfValue(preference.getValue());
+                    for (int i = 0; i < rows.length; i++)
+                    {
+                        rows[i].setChosen(i == chosen);
+                    }
+                    showEnabled(plate, preference.isEnabled());
+                });
+                choices = plate;
+            }
+            AirScreenKit.addSection(column, preference.getTitle(), preference.getSummary(), choices);
+        }
+
+        /** An answer of a list drawn in place, as pick() takes one from its dialog. */
+        private void choose(final ListPreference preference, final String value)
+        {
+            if (takesTaps(preference) && !value.equals(preference.getValue()) && accepts(preference, value))
+            {
+                preference.setValue(value);
             }
             refreshAirRows();
         }

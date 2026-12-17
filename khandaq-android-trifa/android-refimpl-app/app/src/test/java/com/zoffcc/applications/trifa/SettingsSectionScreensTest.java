@@ -268,8 +268,9 @@ public class SettingsSectionScreensTest
         final String build = body(settings, "private void buildAirRows()");
         assertTrue(build.contains("if (only != null && SECTION_OF[section] != only) { continue; }"));
         assertTrue(build.contains("if (only != null && only != SettingsSection.DEBUGGING) { break; }"));
-        assertTrue(build.contains("addPlate(column, only == null || platesIn(only) > 1 ? "
-                                  + "getString(SECTION_TITLES[section]) : null, rows);"));
+        assertTrue(build.contains("CharSequence title = only == null || platesIn(only) > 1 ? "
+                                  + "getString(SECTION_TITLES[section]) : null;"));
+        assertTrue(build.contains("addPlate(column, title, rows);"));
         assertTrue(body(settings, "public View onCreateView(final LayoutInflater inflater,").contains(
                 "inflater.inflate(section() != null ? R.layout.air_pref_section : R.layout.air_pref_screen, "
                 + "container, false);"));

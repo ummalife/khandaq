@@ -34,6 +34,13 @@ public class MediaViewerActivity extends KqActivity
 {
     private static final String TAG = "trifa.MediaViewerActy";
 
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
+
     private PhotoView photoView;
     private PlayerView playerView;
     private ProgressBar loadingView;

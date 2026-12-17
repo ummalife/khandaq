@@ -7,6 +7,7 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 
 import java.util.Arrays;
 
@@ -38,6 +39,14 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     @Override
     protected void attachBaseContext(final Context newBase)
     {
+        // KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): a screen drawn dark takes the night resources
+        // whatever the app's mode, so KqPalette.apply puts on the dark side of the theme in force (black with the black
+        // background) and the person's dark colours. Set before AppCompat makes the base context, it applies at
+        // creation and recreates nothing, as on the call screens.
+        if (drawnDark())
+        {
+            getDelegate().setLocalNightMode(AppCompatDelegate.MODE_NIGHT_YES);
+        }
         // KHANDAQ (task 18, A8): the second space's preferences and folders, while this process runs it (Spaces.wrap).
         if (!profileLook())
         {
@@ -54,6 +63,16 @@ public class KqActivity extends AppCompatActivity implements KqPalette.Holder
     protected boolean profileLook()
     {
         return true;
+    }
+
+    /**
+     * KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): whether this activity is drawn in the dark side of the
+     * theme in force whatever the app's mode, as the kit draws its media screens. Asked before the activity has its
+     * intent, so the answer may not depend on it.
+     */
+    protected boolean drawnDark()
+    {
+        return false;
     }
 
     /**

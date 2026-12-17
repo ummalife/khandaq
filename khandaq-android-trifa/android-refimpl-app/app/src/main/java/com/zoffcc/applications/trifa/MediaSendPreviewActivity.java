@@ -51,6 +51,13 @@ import androidx.viewpager2.widget.ViewPager2;
 public class MediaSendPreviewActivity extends KqActivity
 {
     private static final String TAG = "trifa.MediaSendPrev";
+
+    /** KHANDAQ (redesign v2, design/DESIGN.md "Media screens"): drawn in the dark side of the theme in force. */
+    @Override
+    protected boolean drawnDark()
+    {
+        return true;
+    }
     /** KHANDAQ (Khandaq Testers 8265): the chat's media picker, opened by the tile that adds more. */
     private static final int REQUEST_ADD_MORE = 8011;
     /** KHANDAQ (Khandaq Testers 8264): Draw and write (PhotoMarkupActivity), the second edit of a photo. */

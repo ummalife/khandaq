@@ -9,7 +9,9 @@ import SnapKit
 /// at a time) in the panel over the chat, as on Android (AirGroupVideoPanel): call-ground, 10 in; the sender's tile and
 /// yours side by side, call-tile with the call-tile corners, each its words at its bottom start over a shade of
 /// call-ground; the quality of your video on your tile; under them the call's controls, 60 pt circles with their words:
-/// Microphone (the group's live audio) and Stop (your group video stops, you stay in the group).
+/// Microphone (the group's live audio) and Stop (your group video stops, you stay in the group). A tile without a
+/// picture shows a face in its middle, as on Android (bind_ngc_faces): the group's while nobody sends, yours while your
+/// camera sends nothing; while someone sends and their first frame is still on its way, the wait turns.
 final class GroupNgcVideoOverlayView: UIView {
     var onQualityToggle: (() -> Void)?
     /// The Microphone control: the group's live audio on or off.
@@ -24,6 +26,11 @@ final class GroupNgcVideoOverlayView: UIView {
 
     private let theirTile = UIView()
     private let ownTile = UIView()
+    /// The faces of the tiles without a picture, a row's tile at the size of a call's circle.
+    private let theirFace = GroupNgcVideoOverlayView.face(identifier: "air.group.video.face.group")
+    private let ownFace = GroupNgcVideoOverlayView.face(identifier: "air.group.video.face.own")
+    /// How many members send video now, as the chat counts them.
+    private var senders = 0
     private let remoteImageView = UIImageView()
     private let localPreviewView = UIImageView()
     private let theirShade = GroupVideoNameShade()
@@ -49,6 +56,8 @@ final class GroupNgcVideoOverlayView: UIView {
     }
 
     private func setupViews() {
+        // The call's own colours in either appearance, as the call screens have them: the faces too.
+        overrideUserInterfaceStyle = .dark
         backgroundColor = KQColor.callGround
         isHidden = true
         clipsToBounds = true
@@ -75,6 +84,7 @@ final class GroupNgcVideoOverlayView: UIView {
         waitingIndicator.color = KQColor.callInk2
         waitingIndicator.hidesWhenStopped = true
         theirTile.addSubview(waitingIndicator)
+        theirTile.addSubview(theirFace)
 
         theirTile.addSubview(theirShade)
         streamInfoLabel.font = KQFont.tabular(KQFont.font(.label, weight: 500))
@@ -89,6 +99,7 @@ final class GroupNgcVideoOverlayView: UIView {
         localPreviewView.clipsToBounds = true
         localPreviewView.accessibilityIdentifier = "air.group.video.own"
         ownTile.addSubview(localPreviewView)
+        ownTile.addSubview(ownFace)
 
         ownTile.addSubview(ownShade)
         ownNameLabel.text = String(localized: "air_you")
@@ -149,6 +160,12 @@ final class GroupNgcVideoOverlayView: UIView {
         waitingIndicator.snp.makeConstraints {
             $0.center.equalToSuperview()
         }
+        for face in [theirFace, ownFace] {
+            face.snp.makeConstraints {
+                $0.center.equalToSuperview()
+                $0.size.equalTo(KQSize.callButton)
+            }
+        }
         localPreviewView.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
@@ -168,6 +185,14 @@ final class GroupNgcVideoOverlayView: UIView {
             $0.size.equalTo(KQSize.targetIos)
         }
         setStreamInfo(nil)
+        applyPictures()
+    }
+
+    private static func face(identifier: String) -> AirTileView {
+        let face = AirTileView(side: KQSize.callButton)
+        face.sideShares = (corner: KQRatio.avatarCorner, initials: AirCallStage.avatarInitialsShare)
+        face.accessibilityIdentifier = identifier
+        return face
     }
 
     @objc private func qualityButtonTapped() {
@@ -184,10 +209,23 @@ final class GroupNgcVideoOverlayView: UIView {
 
     func setVisible(_ visible: Bool) {
         isHidden = !visible
+        applyPictures()
+    }
 
-        if !visible {
-            waitingIndicator.stopAnimating()
+    /// The faces of the tiles: the group's on the sender's tile, yours on your tile.
+    func setFaces(group: AirTileView.Style, own: AirTileView.Style) {
+        theirFace.configure(style: group, photo: nil)
+        ownFace.configure(style: own, photo: nil)
+    }
+
+    /// How many members send video now: none shows the group's face, one or more the wait for their frame.
+    func setSenders(_ count: Int) {
+        let count = max(0, count)
+        guard count != senders else {
+            return
         }
+        senders = count
+        applyPictures()
     }
 
     func setHighQuality(_ enabled: Bool) {
@@ -203,24 +241,37 @@ final class GroupNgcVideoOverlayView: UIView {
     }
 
     func updateRemoteFrame(_ image: UIImage?) {
-        if let image = image {
-            remoteImageView.image = image
-            waitingIndicator.stopAnimating()
-        } else {
-            remoteImageView.image = nil
-            waitingIndicator.startAnimating()
-        }
+        remoteImageView.image = image
+        applyPictures()
     }
 
     func updateLocalFrame(_ image: UIImage?) {
         localPreviewView.image = image
+        applyPictures()
     }
 
     func clearFrames() {
         remoteImageView.image = nil
         localPreviewView.image = nil
-        waitingIndicator.stopAnimating()
+        senders = 0
         setStreamInfo(nil)
+        applyPictures()
+    }
+
+    /// A tile shows its picture, else its face; the sender's tile shows the wait instead while someone sends and no
+    /// frame of theirs is there yet. Nothing turns while the panel is hidden.
+    private func applyPictures() {
+        let theirPicture = remoteImageView.image != nil
+        theirFace.isHidden = theirPicture || senders > 0
+        ownFace.isHidden = localPreviewView.image != nil
+        if !isHidden, !theirPicture, senders > 0 {
+            if !waitingIndicator.isAnimating {
+                waitingIndicator.startAnimating()
+            }
+        }
+        else if waitingIndicator.isAnimating {
+            waitingIndicator.stopAnimating()
+        }
     }
 
     func setStreamInfo(_ text: String?) {

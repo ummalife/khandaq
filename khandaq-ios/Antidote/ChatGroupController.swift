@@ -1139,13 +1139,28 @@ class ChatGroupController: PortraitChatController {
         submanagerGroups.prepareGroupLiveMediaMonitoring(for: chat)
     }
 
+    /// KHANDAQ (redesign v2, C07): the faces of the panel's tiles without a picture, as Android's bind_ngc_faces: the
+    /// group's tile as its header draws it, and yours by your name.
+    private func bindNgcVideoFaces() {
+        let stored = ChatListContent.groupTitle(for: chat)
+        let name = stored.isEmpty ? String(localized: "group_chat_default_title") : stored
+        let group: AirTileView.Style = KhandaqCommunity.isCommunity(chat)
+            ? .community
+            : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier))
+        ngcVideoOverlay.setFaces(group: group,
+                                 own: .me(initials: AirInitials.from(NameDisplay.own(submanagerUser?.userName()))))
+    }
+
     private func updateNgcVideoStreamInfo() {
         guard submanagerGroups.isGroupLiveVideoActive() else {
             ngcVideoOverlay.setStreamInfo(nil)
+            ngcVideoOverlay.setSenders(0)
             return
         }
 
         let streamCount = submanagerGroups.recentIncomingGroupLiveVideoPeerCount(for: chat)
+        // KHANDAQ (redesign v2, C07): nobody sending shows the group's face on the sender's tile, as on Android.
+        ngcVideoOverlay.setSenders(Int(clamping: streamCount))
 
         if streamCount == 0 {
             ngcVideoOverlay.setStreamInfo(String(localized: "group_live_video_streams_empty"))
@@ -1216,6 +1231,7 @@ class ChatGroupController: PortraitChatController {
                                                                       self?.ngcVideoOverlay.updateLocalFrame(image)
                                                                   })
                     self.ngcVideoOverlay.setHighQuality(self.submanagerGroups.isGroupLiveVideoHighQuality())
+                    self.bindNgcVideoFaces()
                     self.ngcVideoOverlay.setVisible(true)
                     self.ngcVideoOverlay.updateRemoteFrame(nil)
                     self.refreshIncomingVideoUI()

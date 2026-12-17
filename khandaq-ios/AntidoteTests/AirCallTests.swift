@@ -1225,6 +1225,59 @@ final class StubbornCameraPreview: CALayer, AirCallCameraPreview {
  quality on your tile, and Microphone and Stop under them. Stop stops your group video only: you stay in the group.
  */
 class GroupVideoPanelTests: XCTestCase {
+    /// C07 (as on Android, bind_ngc_faces): a tile without a picture shows a face, a row's tile at the size of a
+    /// call's circle in its middle: the group's on the sender's tile while nobody sends, yours on your tile while your
+    /// camera sends nothing; while someone sends and their frame is not there yet, the wait turns instead.
+    func testATileWithoutAPictureShowsItsFace() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
+        panel.setFaces(group: .group(initials: "TE", tone: 2), own: .me(initials: "AK"))
+        panel.setVisible(true)
+        panel.layoutIfNeeded()
+        // The call's own colours in either appearance of the app, the faces' too.
+        XCTAssertEqual(panel.overrideUserInterfaceStyle, .dark)
+        guard let group = panel.descendant(withIdentifier: "air.group.video.face.group") as? AirTileView,
+              let own = panel.descendant(withIdentifier: "air.group.video.face.own") as? AirTileView,
+              let wait = panel.descendants(of: UIActivityIndicatorView.self).first else {
+            return XCTFail("the faces and the wait")
+        }
+        for face in [group, own] {
+            XCTAssertFalse(face.isHidden)
+            XCTAssertEqual(face.bounds.size, CGSize(width: KQSize.callButton, height: KQSize.callButton))
+            XCTAssertEqual(face.center.x, (face.superview?.bounds.midX) ?? 0, accuracy: 0.5)
+            XCTAssertEqual(face.center.y, (face.superview?.bounds.midY) ?? 0, accuracy: 0.5)
+            XCTAssertEqual(face.currentCornerRadius, KQSize.callButton * KQRatio.avatarCorner, accuracy: 0.01)
+            XCTAssertFalse(face.isAccessibilityElement)
+        }
+        XCTAssertFalse(wait.isAnimating)
+
+        // Someone sends: the wait for their frame, then their picture.
+        panel.setSenders(2)
+        XCTAssertTrue(group.isHidden)
+        XCTAssertTrue(wait.isAnimating)
+        let frame = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16)).image { context in
+            UIColor.gray.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        panel.updateRemoteFrame(frame)
+        XCTAssertTrue(group.isHidden)
+        XCTAssertFalse(wait.isAnimating)
+        // Your camera: your picture, and your face again when it sends nothing.
+        panel.updateLocalFrame(frame)
+        XCTAssertTrue(own.isHidden)
+        panel.updateLocalFrame(nil)
+        XCTAssertFalse(own.isHidden)
+        // Hidden, nothing turns.
+        panel.updateRemoteFrame(nil)
+        XCTAssertTrue(wait.isAnimating)
+        panel.setVisible(false)
+        XCTAssertFalse(wait.isAnimating)
+        // Cleared: nobody sends, the group's face.
+        panel.setVisible(true)
+        panel.clearFrames()
+        XCTAssertFalse(group.isHidden)
+        XCTAssertFalse(wait.isAnimating)
+    }
+
     func testStopStopsYourVideoAndNeverLeavesTheGroup() {
         let panel = GroupNgcVideoOverlayView()
         var stopped = 0

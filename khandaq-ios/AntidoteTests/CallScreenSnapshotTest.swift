@@ -925,6 +925,28 @@ class GroupVideoPanelSnapshotTest: SnapshotBaseTest {
         verifyView(panel)
     }
 
+    /// C07 (the kit's calls/joining and calls/audio, as on Android): the panel before any picture: the group's face on
+    /// the sender's tile while nobody sends, with the words that say so, and your face on yours.
+    func testTheGroupVideoPanelWhileNobodySends() {
+        let panel = GroupNgcVideoOverlayView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 640))
+        window.overrideUserInterfaceStyle = .dark
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        self.window = window
+        host.view.addSubview(panel)
+        panel.frame = host.view.bounds
+        panel.setFaces(group: .group(initials: AirInitials.from("Trip to Elbrus"), tone: 2),
+                       own: .me(initials: AirInitials.from("Amina Karimova")))
+        panel.setVisible(true)
+        panel.updateRemoteFrame(nil)
+        panel.setSenders(0)
+        panel.setStreamInfo(String(localized: "group_live_video_streams_empty"))
+        panel.layoutIfNeeded()
+        verifyView(panel)
+    }
+
     /// A made-up frame: a ground with a white ring in its middle, so its shape shows.
     private func picture(_ size: CGSize, color: UIColor) -> UIImage {
         let format = UIGraphicsImageRendererFormat()

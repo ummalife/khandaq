@@ -735,7 +735,8 @@ second space's profile.
 - At level off nothing is registered, and any route id of the space is revoked at the relay.
 - iOS: the notification extension cannot hide a push it received (that needs Apple's filtering entitlement), which is
   one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
-  preview tells which); a wake without a preview shows the relay's generic text. Until the route ids of R2 the main
+  preview tells which); a wake without a preview shows the generic text by WAKE.md P9, never more than either space's
+  level allows and nothing when both are at Off. Until the route ids of R2 the main
   space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
   address and deletes its push token (SEC-05, both phones since 16 December 2026): the address contacts hold then
   wakes nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Android

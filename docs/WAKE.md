@@ -106,8 +106,9 @@ longer wake us.
   backup nor in a log. A friend that never sent one counts as not. It is confirmed at every connection: when the
   friend comes online and no 190/04 with bit 0 comes within 10 s (P5), `wakesRoute` is cleared and the friend gets
   the token address as one without it. A friend gone back to a build without 190/04 sends none, and a flag kept for
-  ever would leave it with an address it cannot wake. A 190/04 with bit 0 clear clears it at once. The desktop keeps
-  nothing, as it gives no address.
+  ever would leave it with an address it cannot wake. A 190/04 with bit 0 clear clears it at once. The 10 s end before
+  anything else that happens at that moment: a 190/04 that comes at the tenth second comes after them. The desktop
+  keeps nothing, as it gives no address.
 - P4. Which address packet 181 carries to friend F:
 
   | The space | F's `wakesRoute` | The address |
@@ -124,8 +125,9 @@ longer wake us.
   No answer, a 5xx or a challenge that has not come is no such answer: the phone asks again (P6) and gives no token
   address meanwhile, as a token address handed out on every failure of the network would give the token away.
 - P5. When packet 181 goes: as today (F comes online, the token changes, F's capability is registered), and also to F
-  at once when F's `wakesRoute` turns set, and to every online friend with `wakesRoute` when the space gets a route id
-  or a new one. When F comes online with `wakesRoute`, the route address goes at once; without it, 181 waits up to
+  at once when F's `wakesRoute` turns set or clear (a 190/04, or its 10 s that pass), and to every online friend with
+  `wakesRoute` when the space gets a route id or a new one, or the relay says it knows no routes. When F comes online
+  with `wakesRoute`, the route address goes at once; without it, 181 waits up to
   10 s for F's 190/04, so a contact on a build that sends it is never handed the token address first. Either way,
   10 s after F came online with no 190/04 with bit 0, the token address goes (P3). When the token changes, the route
   id held is dropped (the relay's route names the old token) and a new one is asked for; a friend with `wakesRoute`
@@ -134,12 +136,32 @@ longer wake us.
   and it holds none or its token changed (a challenge for the token, then `POST /route` with the space's route
   capability); refreshed (`POST /route` with `r`) at a start when it was made or refreshed more than 30 days before,
   so the relay's 180 days never run out, and asked for anew when a refresh is answered 404; a request with no answer
-  or a 5xx is asked again 1 min later, doubling to 2 h, as W7 holds an address; revoked (`POST /route/revoke`) when
-  the level turns Off, as the token is deleted (SEC-05). The route capability is 32 random bytes in base64url, made
-  once per space, kept with the space's settings, given to nobody, never in a backup nor in a log; no route id is
-  logged either. While the main space is at Off the device holds no token (SEC-05), so the second space holds no route
+  or a 5xx is asked again 1 min later, doubling to 2 h, as W7 holds an address, and so is any other answer to a new
+  route id (a challenge that failed: 400, 403); a relay that knows no routes (P4) is asked again at the next start, and
+  a start begins every wait anew; revoked (`POST /route/revoke`) when the level turns Off, as the token is deleted
+  (SEC-05), whenever the space ever asked for a route id, held or not (a request whose answer was lost may have made
+  one), and asked again so while the level stays Off; leaving Off drops the revoke, as the new route id replaces
+  whatever the route capability owned. The route capability is 32 random bytes in base64url, made once per space,
+  kept with the space's settings, given to nobody, never in a backup, a log, a screenshot or a snapshot of a test; no
+  route id is either. While the main space is at Off the device holds no token (SEC-05), so the second space
+  holds no route
   id either and gets no push; from R3, when no contact can wake a token address any more, Off revokes only the main
   space's route and keeps the token.
+- P9. What a phone shows of a wake (SEC-05; the lead, 17 December 2026). A preview that opens under the main space's
+  `M` shows by the main space's level, one that opens under the second space's `M` by the second space's level, and
+  neither shows anything at Off. A wake without a preview, or with one that no key opens, cannot be placed by what it
+  carries; a space at Off gives no address (P4), so such a wake is the other space's:
+
+  | Main space | Second space | What shows |
+  |---|---|---|
+  | not Off | none on the device | the generic text, as a wake without a preview shows it today |
+  | not Off | Off | the main space's: as today, by the main space's level |
+  | Off | not Off | the second space's: the generic text ("Khandaq", "New message"), no name, as a notification of the second space (its neutral channel, private on the lock screen, no badge) |
+  | not Off | not Off | the generic text, no name and no text, by the closer rules of the two: as a notification of the second space |
+  | Off | Off, or none | nothing |
+
+  Until R3 a phone whose main space is at Off holds no token (P6), so the third row comes only from R3 on; a phone shows
+  it so already, as a stray push may come. Vectors: `placing` (section 6).
 - P7. What an older client does:
   - A contact whose build does not send 190/04 (the builds of R1 included) keeps the main space's token address and
     wakes us as before; it gets no address of the second space, as before R2.
@@ -339,7 +361,13 @@ keeps addresses in a plain file, as it keeps its history.
   and its `ttl` too (W10);
 - `answers`: what each status means (W7);
 - `schedules`: profiles in time, their events and answers, and the wakes they give; an event `"ring"` is a call that
-  starts to the contact (W10).
+  starts to the contact (W10);
+- `routeAbility`: the bytes of a packet 190/04 and what they say (P1);
+- `addressChoice`: every row of P4, and what packet 181 carries;
+- `giving`: one space in time, its friends coming online and sending 190/04, its route id, token and level, and the
+  packets 181 it sends (P3, P5);
+- `routeKeeping`: the route id of one space in time and the calls it makes to the relay with the answers it took (P6);
+- `placing`: the levels of the two spaces, the key a wake's preview opens under, and what shows (P9).
 
 The desktop (`test_airwake`) and iOS (`WakeVectorsTests`) run every vector; Android runs them against what it does
 today (`WakeVectorsTest`, section 1).

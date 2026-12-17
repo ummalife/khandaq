@@ -216,10 +216,8 @@ public final class AirNewContactActivity extends AirScreenActivity
     private void buildForm()
     {
         final Resources res = getResources();
-        // Redesign v2 (the kit's newContact): the field's name in the heading face, Paste or Clear at its end.
-        final TextView idLabel = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
-        idLabel.setText(R.string.air_nc_id_label);
-        ViewCompat.setAccessibilityHeading(idLabel, true);
+        // Redesign v2 (the kit's newContact): the field's name as the kit's section heading, Paste or Clear at its end.
+        final TextView idLabel = AirScreenKit.heading(this, getString(R.string.air_nc_id_label));
         // Visible-password text keeps the keyboard from suggesting words in an ID.
         idField = field(R.style.TextAppearance_KQ_MonoEntry,
                         InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -299,9 +297,8 @@ public final class AirNewContactActivity extends AirScreenActivity
                              getString(R.string.air_nc_greeting), res.getDimensionPixelSize(R.dimen.kq_size_field));
         messageField.setMaxLines(6);
         messageField.setId(R.id.air_nc_message_field);
-        final TextView messageLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_nc_message_label),
-                                                              messageField);
-        ViewCompat.setAccessibilityHeading(messageLabel, true);
+        final TextView messageLabel = AirScreenKit.heading(this, getString(R.string.air_nc_message_label));
+        messageLabel.setLabelFor(messageField.getId());
         messageField.addTextChangedListener(new TextWatcher()
         {
             @Override

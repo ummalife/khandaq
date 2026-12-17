@@ -63,10 +63,9 @@ public class AirNewContactKitTest
     {
         final String source = read(ACTIVITY);
         final String form = method(source, "private void buildForm()");
-        // The field's name in the heading face, a heading for TalkBack and the label of the field; Paste or Clear at
-        // its end, in the action colour.
-        assertTrue(form.contains("AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);"));
-        assertTrue(form.contains("ViewCompat.setAccessibilityHeading(idLabel, true);"));
+        // The field's name as the kit's section heading (a heading for TalkBack) and the label of the field; Paste or
+        // Clear at its end, in the action colour.
+        assertTrue(form.contains("idLabel = AirScreenKit.heading(this, getString(R.string.air_nc_id_label));"));
         assertTrue(form.contains("idLabel.setLabelFor(idField.getId());"));
         assertTrue(form.contains("paste = quietButton(getString(R.string.air_nc_paste), R.color.kq_accent);"));
         assertTrue(form.contains("clear = quietButton(getString(R.string.air_nc_clear), R.color.kq_accent);"));
@@ -90,8 +89,9 @@ public class AirNewContactKitTest
         assertTrue(form.contains("photo.setOnClickListener(v -> photoPicker.launch(\"image/*\"));"));
         assertTrue(form.contains("final View scanRow = AirScreenKit.buttonRow(this, scan, photo);"));
         // The message under its name, a heading and the field's label.
-        assertTrue(form.contains("AirScreenKit.fieldLabel(this, getString(R.string.air_nc_message_label),"));
-        assertTrue(form.contains("ViewCompat.setAccessibilityHeading(messageLabel, true);"));
+        assertTrue(form.contains("messageLabel = AirScreenKit.heading(this, "
+                                 + "getString(R.string.air_nc_message_label));"));
+        assertTrue(form.contains("messageLabel.setLabelFor(messageField.getId());"));
     }
 
     @Test

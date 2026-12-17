@@ -774,7 +774,6 @@ public class SettingsTabFragment extends Fragment
         // preferences), then the keys blocked on this device (design/DESIGN.md, "Block, on every client"), whose note
         // closes the section under their plate.
         final AirSettingRow readReceipts = new AirSettingRow(context, getString(R.string.air_privacy_read_receipts), false);
-        readReceipts.detail(getString(R.string.air_privacy_read_receipts_note));
         readReceipts.withSwitch(PrivacyPreference.sendsSeenReceipts,
                                 (button, checked) -> PrivacyPreference.setSeenReceipts(prefs, checked));
         final AirSettingRow typing = new AirSettingRow(context, getString(R.string.air_privacy_typing), false);
@@ -796,19 +795,26 @@ public class SettingsTabFragment extends Fragment
         final AirSettingRow applyToChats = new AirSettingRow(context, getString(R.string.air_autodelete_apply), true);
         applyToChats.setId(R.id.air_autodelete_apply_row);
         applyToChats.setOnClickListener(v -> AutoDeleteWords.applyToChats(context));
-        AirScreenKit.addSection(sectionTop, null, null,
-                                AirScreenKit.plateOf(context, readReceipts, typing, autoDelete, applyToChats));
+        // KHANDAQ (redesign v2, C11): the kit's card of the two switches with the note of the receipts under it, as a
+        // footnote; the default timer and Apply to chats, client rows, on a card of their own after it.
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.air_privacy_read_receipts_note),
+                                AirScreenKit.plateOf(context, readReceipts, typing));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, autoDelete, applyToChats));
         // KHANDAQ (task 18, A4; docs/DESIGN-spaces.md 13.2): Lock, on every client in Privacy. KHANDAQ (parity X-2):
         // after Incognito keyboard and Block screenshots, the section's preferences, and before Blocked.
         final Intent lockScreen = new Intent(context, AirLockSettingsActivity.class);
-        final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen));
+        // KHANDAQ (redesign v2, C11): the kit's glyphs of Password and PIN and of Blocked; Hidden in groups, a client
+        // row, the people it hides.
+        final AirSettingRow lock = navigationRow(context, R.string.air_lock_title, () -> startActivity(lockScreen))
+                .icon(R.drawable.kq_ic_key_round);
         AirScreenKit.addSection(sectionBottom, null, null, AirScreenKit.plateOf(context, lock));
-        blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true);
+        blockedRow = new AirSettingRow(context, getString(R.string.air_blocked_title), true).icon(R.drawable.kq_ic_ban);
         blockedRow.setOnClickListener(v -> startActivity(new Intent(context, AirBlockedActivity.class)));
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_blocked_section_note),
                                 AirScreenKit.plateOf(context, blockedRow));
         // KHANDAQ (parity GRP-09, docs/DESIGN-group-mentions-hidden.md 3.2): Hidden in groups, after Blocked.
-        hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true);
+        hiddenMembersRow = new AirSettingRow(context, getString(R.string.air_hidden_title), true)
+                .icon(R.drawable.kq_ic_users);
         hiddenMembersRow.setOnClickListener(v -> startActivity(new Intent(context, AirHiddenMembersActivity.class)));
         showHiddenMembersCount();
         AirScreenKit.addSection(sectionBottom, null, getString(R.string.air_hidden_section_note),

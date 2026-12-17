@@ -395,6 +395,7 @@
     <string name="voice_recording_send">Invia messaggio vocale</string>
     <string name="voice_recording_pause">Metti in pausa la registrazione</string>
     <string name="voice_recording_resume">Riprendi la registrazione</string>
+    <string name="voice_recording_lock">Blocca</string>
     <string name="voice_recording_too_short">Troppo breve. Tieni premuto più a lungo, o scorri verso l’alto per registrare a mani libere.</string>
     <string name="message_list_open_friend_profile">Apri il profilo del contatto</string>
     <string name="group_open_group_info">Apri le informazioni del gruppo</string>

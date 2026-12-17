@@ -44,6 +44,7 @@
   "android:notification_call_title": "Thirrje",
   "android:restore_verb": "Rikthe",
   "android:title_activity_calling": "Thirrje",
+  "android:voice_recording_lock": "Kyç",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grupo",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kyçja e aplikacionit",
   "desktop:Air|None|Settings, Network: value of the Internet row": "Mungon",
@@ -54,7 +55,8 @@
   "ios:Localizable:air_restore_verb": "Rikthe",
   "ios:Localizable:air_security_lock": "Kyçja e aplikacionit",
   "ios:Localizable:media_album_group_switch": "Grupo",
-  "ios:Localizable:open_settings": "Hap „Settings“"
+  "ios:Localizable:open_settings": "Hap „Settings“",
+  "ios:Localizable:voice_recording_lock": "Kyç"
  },
  "language": "sq",
  "same_as_english": [

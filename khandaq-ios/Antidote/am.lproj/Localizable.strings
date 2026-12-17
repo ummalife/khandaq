@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ቀረጻን ለአፍታ አቁም";
 
 "voice_recording_resume" = "ቀረጻን ቀጥል";
+"voice_recording_lock" = "ቆልፍ";
 
 "voice_recording_slide_hint" = "‹ ይቅር   ⌃ ቆልፍ";
 

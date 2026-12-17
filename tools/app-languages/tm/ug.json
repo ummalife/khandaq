@@ -41,6 +41,7 @@
   "android:link_card_title": "ئۇلانما",
   "android:link_reset_action": "ئالماشتۇرۇش",
   "android:restore_verb": "ئەسلىگە كەلتۈرۈش",
+  "android:voice_recording_lock": "قۇلۇپلاش",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "ئالبوم قىلىش",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ئەپ قۇلۇپى",
   "desktop:Air|Reset|You: the verb of the question before resetting the link": "ئالماشتۇرۇش",
@@ -49,7 +50,8 @@
   "ios:Localizable:air_security_lock": "ئەپ قۇلۇپى",
   "ios:Localizable:air_you_reset_link_action": "ئالماشتۇرۇش",
   "ios:Localizable:media_album_group_switch": "ئالبوم قىلىش",
-  "ios:Localizable:open_settings": "«Settings» ئەپىنى ئېچىش"
+  "ios:Localizable:open_settings": "«Settings» ئەپىنى ئېچىش",
+  "ios:Localizable:voice_recording_lock": "قۇلۇپلاش"
  },
  "language": "ug",
  "same_as_english": [

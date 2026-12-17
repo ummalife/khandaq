@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Sesli mesaj gönder</string>
     <string name="voice_recording_pause">Kaydı duraklat</string>
     <string name="voice_recording_resume">Kayda devam et</string>
+    <string name="voice_recording_lock">Kilitle</string>
     <string name="voice_recording_too_short">Çok kısa. Daha uzun basılı tutun ya da eller serbest kayıt için yukarı kaydırın.</string>
     <string name="message_list_open_friend_profile">Kişinin profilini aç</string>
     <string name="group_open_group_info">Grup bilgisini aç</string>

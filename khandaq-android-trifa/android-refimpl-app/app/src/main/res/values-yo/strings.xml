@@ -393,6 +393,7 @@
     <string name="voice_recording_send">Fi ìfiránṣẹ́ ohùn ránṣẹ́</string>
     <string name="voice_recording_pause">Dá ìgbohùnsílẹ̀ dúró</string>
     <string name="voice_recording_resume">Tẹ̀síwájú ìgbohùnsílẹ̀</string>
+    <string name="voice_recording_lock">Tìpa</string>
     <string name="voice_recording_too_short">Ó kúrú jù. Ẹ dì í mú pẹ́ díẹ̀, tàbí kí ẹ fà á sókè láti gbà á sílẹ̀ láìdì í mú.</string>
     <string name="message_list_open_friend_profile">Ṣí profáìlì olùbásọ̀rọ̀</string>
     <string name="group_open_group_info">Ṣí ìsọfúnni ẹgbẹ́</string>

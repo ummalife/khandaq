@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Metti in pausa la registrazione";
 
 "voice_recording_resume" = "Riprendi la registrazione";
+"voice_recording_lock" = "Blocca";
 
 "voice_recording_slide_hint" = "‹ annulla   ⌃ blocca";
 

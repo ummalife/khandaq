@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ریکارڈنگ روکیں";
 
 "voice_recording_resume" = "ریکارڈنگ جاری رکھیں";
+"voice_recording_lock" = "لاک کریں";
 
 "voice_recording_slide_hint" = "‹ منسوخ   ⌃ لاک";
 

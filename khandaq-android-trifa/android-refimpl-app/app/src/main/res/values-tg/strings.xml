@@ -393,6 +393,7 @@
     <string name="voice_recording_send">Фиристодани паёми овозӣ</string>
     <string name="voice_recording_pause">Таваққуфи сабт</string>
     <string name="voice_recording_resume">Идомаи сабт</string>
+    <string name="voice_recording_lock">Қулф кардан</string>
     <string name="voice_recording_too_short">Хеле кӯтоҳ. Дарозтар нигоҳ доред ё барои сабт бе даст ба боло кашед.</string>
     <string name="message_list_open_friend_profile">Кушодани профили мухотаб</string>
     <string name="group_open_group_info">Кушодани маълумот дар бораи гурӯҳ</string>

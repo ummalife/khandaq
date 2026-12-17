@@ -44,6 +44,7 @@
   "android:notification_call_title": "Qoʻngʻiroq",
   "android:restore_verb": "Tiklash",
   "android:title_activity_calling": "Qoʻngʻiroq",
+  "android:voice_recording_lock": "Qulflash",
   "desktop:Air|Couldn't change the name|title of the error when the group refused its new name": "Nomni oʻzgartirib boʻlmadi",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "Parolni kiritish",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Guruhlash",
@@ -57,7 +58,8 @@
   "ios:Localizable:air_security_lock": "Ilova qulfi",
   "ios:Localizable:error_failed_rename_group": "Nomni oʻzgartirib boʻlmadi",
   "ios:Localizable:media_album_group_switch": "Guruhlash",
-  "ios:Localizable:open_settings": "Sozlamalarni ochish"
+  "ios:Localizable:open_settings": "Sozlamalarni ochish",
+  "ios:Localizable:voice_recording_lock": "Qulflash"
  },
  "language": "uz",
  "same_as_english": [

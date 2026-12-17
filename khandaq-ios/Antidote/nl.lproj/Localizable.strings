@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Opname pauzeren";
 
 "voice_recording_resume" = "Opname hervatten";
+"voice_recording_lock" = "Vastzetten";
 
 "voice_recording_slide_hint" = "‹ annuleren   ⌃ vergrendelen";
 

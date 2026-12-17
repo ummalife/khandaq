@@ -42,12 +42,14 @@
   "android:notification_call_title": "Arama",
   "android:restore_verb": "Geri yükle",
   "android:title_activity_calling": "Arama",
+  "android:voice_recording_lock": "Kilitle",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grupla",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Uygulama kilidi",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Geri yükle",
   "ios:Localizable:air_restore_verb": "Geri yükle",
   "ios:Localizable:air_security_lock": "Uygulama kilidi",
-  "ios:Localizable:media_album_group_switch": "Grupla"
+  "ios:Localizable:media_album_group_switch": "Grupla",
+  "ios:Localizable:voice_recording_lock": "Kilitle"
  },
  "language": "tr",
  "same_as_english": [

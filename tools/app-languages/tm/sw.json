@@ -43,6 +43,7 @@
   "android:album_group": "Weka pamoja",
   "android:notification_incoming_call_accept": "Jibu",
   "android:restore_verb": "Rejesha",
+  "android:voice_recording_lock": "Funga",
   "desktop:Air|Accept|file entry: receive the file": "Pokea",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Weka pamoja",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kufuli ya programu",
@@ -55,7 +56,8 @@
   "ios:Localizable:air_restore_verb": "Rejesha",
   "ios:Localizable:air_security_lock": "Kufuli ya programu",
   "ios:Localizable:media_album_group_switch": "Weka pamoja",
-  "ios:Localizable:open_settings": "Fungua “Settings”"
+  "ios:Localizable:open_settings": "Fungua “Settings”",
+  "ios:Localizable:voice_recording_lock": "Funga"
  },
  "language": "sw",
  "same_as_english": [

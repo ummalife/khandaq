@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Spraakbericht versturen</string>
     <string name="voice_recording_pause">Opname pauzeren</string>
     <string name="voice_recording_resume">Opname hervatten</string>
+    <string name="voice_recording_lock">Vastzetten</string>
     <string name="voice_recording_too_short">Te kort. Houd langer ingedrukt, of veeg omhoog om handsfree op te nemen.</string>
     <string name="message_list_open_friend_profile">Profiel van contact openen</string>
     <string name="group_open_group_info">Groepsinfo openen</string>

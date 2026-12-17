@@ -38,13 +38,15 @@
  "keys": {
   "android:album_group": "Ṣe àkójọpọ̀",
   "android:restore_verb": "Dá padà",
+  "android:voice_recording_lock": "Tìpa",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Ṣe àkójọpọ̀",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "Tìpa",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Títìpa áàpù",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Dá padà",
   "ios:Localizable:air_restore_verb": "Dá padà",
   "ios:Localizable:media_album_group_switch": "Ṣe àkójọpọ̀",
-  "ios:Localizable:open_settings": "Ètò ẹ̀rọ"
+  "ios:Localizable:open_settings": "Ètò ẹ̀rọ",
+  "ios:Localizable:voice_recording_lock": "Tìpa"
  },
  "language": "yo",
  "same_as_english": [

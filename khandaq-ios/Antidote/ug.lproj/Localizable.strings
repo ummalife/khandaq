@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ئۈن ئېلىشنى توختىتىپ تۇرۇش";
 
 "voice_recording_resume" = "ئۈن ئېلىشنى داۋاملاشتۇرۇش";
+"voice_recording_lock" = "قۇلۇپلاش";
 
 "voice_recording_slide_hint" = "‹ بىكار قىلىش   ⌃ قۇلۇپلاش";
 

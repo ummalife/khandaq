@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Ýazgyny wagtlaýyn duruz";
 
 "voice_recording_resume" = "Ýazgyny dowam et";
+"voice_recording_lock" = "Gulpla";
 
 "voice_recording_slide_hint" = "‹ ýatyr   ⌃ gulpla";
 

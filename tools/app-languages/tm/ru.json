@@ -97,6 +97,7 @@
   "android:settings_export_choose_message": "Зашифрованная резервная копия переносит весь профиль с чатами и файлами под паролем, который вы выбираете. Файл .tox переносит только ваш ID и контакты, для перехода в другое приложение Tox.",
   "android:title_activity_aboutpage": "О программе",
   "android:title_activity_calling": "Вызов",
+  "android:voice_recording_lock": "Закрепить",
   "desktop:Air|%1 digits|Settings, Privacy, Lock: a PIN of 4 digits; %1 is 4": "{1} цифры",
   "desktop:Air|Add to favorites|row action": "В избранное",
   "desktop:Air|Cancel|file entry: stop the transfer for good": "Отменить",
@@ -173,7 +174,8 @@
   "ios:Localizable:status_away": "Отсутствую",
   "ios:Localizable:status_busy": "Не беспокоить",
   "ios:Localizable:status_online": "онлайн",
-  "ios:Localizable:status_title": "Статус подключения"
+  "ios:Localizable:status_title": "Статус подключения",
+  "ios:Localizable:voice_recording_lock": "Закрепить"
  },
  "language": "ru",
  "same_as_english": [],

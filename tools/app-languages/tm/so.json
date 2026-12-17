@@ -43,6 +43,7 @@
   "android:notification_incoming_call_video": "Muuqaal",
   "android:restore_verb": "Soo celi",
   "android:title_activity_calling": "Wicitaan",
+  "android:voice_recording_lock": "Xir",
   "desktop:Air|%1 of %2|voice note: what a screen reader says of the knob on the wave; %1 is where it stands, %2 the length of the note, both as 0:12": "{1} ee {2}",
   "desktop:Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language": "Downloads",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Qufulka app-ka",
@@ -51,7 +52,8 @@
   "ios:Localizable:air_security_lock": "Qufulka app-ka",
   "ios:Localizable:air_voice_position_format": "{1} ee {2}",
   "ios:Localizable:media_album_group_switch": "Isku ururi",
-  "ios:Localizable:open_settings": "Fur dejinta nidaamka"
+  "ios:Localizable:open_settings": "Fur dejinta nidaamka",
+  "ios:Localizable:voice_recording_lock": "Xir"
  },
  "language": "so",
  "same_as_english": [

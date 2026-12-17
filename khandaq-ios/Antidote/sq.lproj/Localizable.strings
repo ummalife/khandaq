@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Pauzo regjistrimin";
 
 "voice_recording_resume" = "Vazhdo regjistrimin";
+"voice_recording_lock" = "Kyç";
 
 "voice_recording_slide_hint" = "‹ anulo   ⌃ kyç";
 

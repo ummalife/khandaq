@@ -394,6 +394,7 @@
     <string name="voice_recording_send">የድምፅ መልእክት ላክ</string>
     <string name="voice_recording_pause">ቀረጻን ለአፍታ አቁም</string>
     <string name="voice_recording_resume">ቀረጻን ቀጥል</string>
+    <string name="voice_recording_lock">ቆልፍ</string>
     <string name="voice_recording_too_short">በጣም አጭር ነው። ረዘም ላለ ጊዜ ተጭነው ይያዙ፣ ወይም ያለ እጅ ለመቅረጽ ወደ ላይ ያንሸራትቱ።</string>
     <string name="message_list_open_friend_profile">የእውቂያውን መገለጫ ክፈት</string>
     <string name="group_open_group_info">የቡድን መረጃ ክፈት</string>

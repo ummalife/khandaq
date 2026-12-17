@@ -39,6 +39,7 @@
   "android:album_group": "Haɗa wuri ɗaya",
   "android:link_card_title": "Mahaɗi",
   "android:restore_verb": "Maido",
+  "android:voice_recording_lock": "Kulle",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Haɗa wuri ɗaya",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kullen manhaja",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "Buɗe saitunan tsarin",
@@ -46,7 +47,8 @@
   "ios:Localizable:air_restore_verb": "Maido",
   "ios:Localizable:air_security_lock": "Kullen manhaja",
   "ios:Localizable:media_album_group_switch": "Haɗa wuri ɗaya",
-  "ios:Localizable:open_settings": "Buɗe “Settings”"
+  "ios:Localizable:open_settings": "Buɗe “Settings”",
+  "ios:Localizable:voice_recording_lock": "Kulle"
  },
  "language": "ha",
  "same_as_english": [

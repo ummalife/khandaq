@@ -44,6 +44,7 @@
   "android:notification_call_title": "Bang",
   "android:restore_verb": "Vegerînin",
   "android:title_activity_calling": "Bang",
+  "android:voice_recording_lock": "Kilît bike",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kom bikin",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kilîta sepanê",
   "desktop:Air|Reset|Settings, Appearance: button that puts the message size, Heavier and the line spacing back": "Vegerînin",
@@ -51,7 +52,8 @@
   "ios:Localizable:air_restore_verb": "Vegerînin",
   "ios:Localizable:air_security_lock": "Kilîta sepanê",
   "ios:Localizable:media_album_group_switch": "Kom bikin",
-  "ios:Localizable:open_settings": "«Settings» vekin"
+  "ios:Localizable:open_settings": "«Settings» vekin",
+  "ios:Localizable:voice_recording_lock": "Kilît bike"
  },
  "language": "ku",
  "same_as_english": [

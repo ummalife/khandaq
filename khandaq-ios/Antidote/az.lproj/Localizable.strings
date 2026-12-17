@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Yazıya fasilə ver";
 
 "voice_recording_resume" = "Yazını davam etdir";
+"voice_recording_lock" = "Kilidlə";
 
 "voice_recording_slide_hint" = "‹ ləğv   ⌃ kilid";
 

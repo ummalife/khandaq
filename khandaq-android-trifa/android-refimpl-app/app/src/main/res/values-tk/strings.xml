@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Sesli habary iber</string>
     <string name="voice_recording_pause">Ýazgyny wagtlaýyn duruz</string>
     <string name="voice_recording_resume">Ýazgyny dowam et</string>
+    <string name="voice_recording_lock">Gulpla</string>
     <string name="voice_recording_too_short">Gaty gysga. Has uzak basyp saklaň ýa-da saklamazdan ýazmak üçin ýokary süýşüriň.</string>
     <string name="message_list_open_friend_profile">Kontaktyň profilini aç</string>
     <string name="group_open_group_info">Topar barada maglumaty aç</string>

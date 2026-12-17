@@ -114,6 +114,7 @@
   "android:settings_export_choose_message": "تنقل النسخة الاحتياطية المشفرة الملف الشخصي كله مع محادثاته وملفاته، بكلمة مرور تختارها. أما ملف ‎.tox فينقل معرّفك وجهات اتصالك فقط، للانتقال إلى تطبيق Tox آخر.",
   "android:title_activity_aboutpage": "حول",
   "android:title_activity_calling": "مكالمة",
+  "android:voice_recording_lock": "قفل",
   "desktop:Air|%1 is now in your contacts|toast: the member accepted the offer to become contacts; %1 is the member": "أصبح {1} الآن في جهات اتصالك",
   "desktop:Air|%1 min|Settings: a number of minutes in a number field; %1 is the number": "{1} دقيقة",
   "desktop:Air|%1 of %2 entered|Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers": "تم إدخال {1} من {2}",
@@ -241,7 +242,8 @@
   "ios:Localizable:profile_title": "الحساب",
   "ios:Localizable:settings_chat_list_compact": "مضغوطة",
   "ios:Localizable:settings_size_m": "متوسط",
-  "ios:Localizable:status_away": "بالخارج"
+  "ios:Localizable:status_away": "بالخارج",
+  "ios:Localizable:voice_recording_lock": "قفل"
  },
  "language": "ar",
  "same_as_english": [],

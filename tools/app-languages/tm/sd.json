@@ -41,6 +41,7 @@
   "android:notification_call_title": "ڪال",
   "android:restore_verb": "بحال ڪريو",
   "android:title_activity_calling": "ڪال",
+  "android:voice_recording_lock": "لاڪ ڪريو",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "گڏ ڪريو",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ايپ جو تالو",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال ڪريو",
@@ -48,7 +49,8 @@
   "ios:Localizable:air_security_lock": "ايپ جو تالو",
   "ios:Localizable:group_peer_notifications_muted": "نوٽيفڪيشن خاموش",
   "ios:Localizable:media_album_group_switch": "گڏ ڪريو",
-  "ios:Localizable:open_settings": "سسٽم سيٽنگون"
+  "ios:Localizable:open_settings": "سسٽم سيٽنگون",
+  "ios:Localizable:voice_recording_lock": "لاڪ ڪريو"
  },
  "language": "sd",
  "same_as_english": [

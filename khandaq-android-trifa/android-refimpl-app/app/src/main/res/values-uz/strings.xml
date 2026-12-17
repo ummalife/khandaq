@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Ovozli xabarni yuborish</string>
     <string name="voice_recording_pause">Yozishni toʻxtatib turish</string>
     <string name="voice_recording_resume">Yozishni davom ettirish</string>
+    <string name="voice_recording_lock">Qulflash</string>
     <string name="voice_recording_too_short">Juda qisqa. Uzoqroq bosib turing yoki qoʻl tekkizmasdan yozish uchun yuqoriga suring.</string>
     <string name="message_list_open_friend_profile">Kontakt profilini ochish</string>
     <string name="group_open_group_info">Guruh ma’lumotlarini ochish</string>

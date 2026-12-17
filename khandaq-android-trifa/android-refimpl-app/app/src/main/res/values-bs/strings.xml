@@ -395,6 +395,7 @@
     <string name="voice_recording_send">Pošalji glasovnu poruku</string>
     <string name="voice_recording_pause">Pauziraj snimanje</string>
     <string name="voice_recording_resume">Nastavi snimanje</string>
+    <string name="voice_recording_lock">Zaključaj</string>
     <string name="voice_recording_too_short">Prekratko. Držite duže ili prevucite nagore za snimanje bez držanja.</string>
     <string name="message_list_open_friend_profile">Otvori profil kontakta</string>
     <string name="group_open_group_info">Otvori informacije o grupi</string>

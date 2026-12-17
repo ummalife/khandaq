@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Tuma ujumbe wa sauti</string>
     <string name="voice_recording_pause">Sitisha kurekodi</string>
     <string name="voice_recording_resume">Endelea kurekodi</string>
+    <string name="voice_recording_lock">Funga</string>
     <string name="voice_recording_too_short">Ni fupi mno. Shikilia kwa muda mrefu zaidi, au telezesha juu ili kurekodi bila kushikilia.</string>
     <string name="message_list_open_friend_profile">Fungua wasifu wa mwasiliani</string>
     <string name="group_open_group_info">Fungua taarifa za kikundi</string>

@@ -85,6 +85,7 @@
 "voice_recording_pause" = "録音を一時停止";
 
 "voice_recording_resume" = "録音を再開";
+"voice_recording_lock" = "ロック";
 
 "voice_recording_slide_hint" = "‹ キャンセル   ⌃ ロック";
 

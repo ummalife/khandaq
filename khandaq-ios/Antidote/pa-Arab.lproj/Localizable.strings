@@ -85,6 +85,7 @@
 "voice_recording_pause" = "ریکارڈنگ روکو";
 
 "voice_recording_resume" = "ریکارڈنگ جاری رکھو";
+"voice_recording_lock" = "لاک کرو";
 
 "voice_recording_slide_hint" = "‹ رد کرو   ⌃ لاک کرو";
 

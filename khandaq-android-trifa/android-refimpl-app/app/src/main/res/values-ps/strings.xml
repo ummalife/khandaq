@@ -394,6 +394,7 @@
     <string name="voice_recording_send">غږیز پیغام لېږل</string>
     <string name="voice_recording_pause">ثبت ودروئ</string>
     <string name="voice_recording_resume">ثبت ته دوام ورکړئ</string>
+    <string name="voice_recording_lock">قلف کړئ</string>
     <string name="voice_recording_too_short">ډېر لنډ دی. اوږد یې ونیسئ، یا پورته یې کش کړئ ترڅو له لاس پرته ثبت شي.</string>
     <string name="message_list_open_friend_profile">د اړیکې پروفایل پرانیزئ</string>
     <string name="group_open_group_info">د ګروپ معلومات پرانیزئ</string>

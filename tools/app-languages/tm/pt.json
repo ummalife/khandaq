@@ -50,6 +50,7 @@
   "android:pin_delete": "Apagar",
   "android:restore_verb": "Restaurar",
   "android:title_activity_calling": "Chamada",
+  "android:voice_recording_lock": "Bloquear",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Agrupar",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Bloqueio do app",
   "desktop:Air|Medium|Settings, Appearance: a message size, as a screen reader says XS to XL": "Médio",
@@ -67,7 +68,8 @@
   "ios:Localizable:nav_edit_done": "OK",
   "ios:Localizable:open_settings": "Ajustes",
   "ios:Localizable:pin_delete": "Apagar",
-  "ios:Localizable:settings_size_m": "Médio"
+  "ios:Localizable:settings_size_m": "Médio",
+  "ios:Localizable:voice_recording_lock": "Bloquear"
  },
  "language": "pt",
  "same_as_english": [

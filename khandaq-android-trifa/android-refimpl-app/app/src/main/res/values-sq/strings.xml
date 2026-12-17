@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Dërgo mesazhin zanor</string>
     <string name="voice_recording_pause">Pauzo regjistrimin</string>
     <string name="voice_recording_resume">Vazhdo regjistrimin</string>
+    <string name="voice_recording_lock">Kyç</string>
     <string name="voice_recording_too_short">Shumë i shkurtër. Mbajeni më gjatë, ose rrëshqitni lart për të regjistruar pa duar.</string>
     <string name="message_list_open_friend_profile">Hap profilin e kontaktit</string>
     <string name="group_open_group_info">Hap informacionin e grupit</string>

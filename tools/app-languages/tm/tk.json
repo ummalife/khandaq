@@ -39,6 +39,7 @@
   "android:chat_filter_audio_only": "Ses faýllary",
   "android:link_card_title": "Salgy",
   "android:restore_verb": "Dikelt",
+  "android:voice_recording_lock": "Gulpla",
   "desktop:Air|Audio|Attachments: the tab of the audio files": "Ses faýllary",
   "desktop:Air|Downloads|Settings, Network: under Save files to, the downloads folder of the system, by its usual name in this language": "Downloads",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Albom",
@@ -49,7 +50,8 @@
   "ios:Localizable:air_security_lock": "Programma gulpy",
   "ios:Localizable:attachments_audio": "Ses faýllary",
   "ios:Localizable:media_album_group_switch": "Albom",
-  "ios:Localizable:open_settings": "Sazlamalary aç"
+  "ios:Localizable:open_settings": "Sazlamalary aç",
+  "ios:Localizable:voice_recording_lock": "Gulpla"
  },
  "language": "tk",
  "same_as_english": [

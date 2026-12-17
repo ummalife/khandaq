@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Jeda rakaman";
 
 "voice_recording_resume" = "Sambung rakaman";
+"voice_recording_lock" = "Kunci";
 
 "voice_recording_slide_hint" = "‹ batal   ⌃ kunci";
 

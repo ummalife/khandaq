@@ -51,6 +51,7 @@
   "android:notification_call_title": "Chiamata",
   "android:restore_verb": "Ripristina",
   "android:title_activity_calling": "Chiamata",
+  "android:voice_recording_lock": "Blocca",
   "desktop:Air|Compact|Settings, Appearance: line spacing choice, the lines closer together": "Compatta",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Raggruppa",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Blocco app",
@@ -76,7 +77,8 @@
   "ios:Localizable:chat_notify_value_muted": "Silenziate",
   "ios:Localizable:media_album_group_switch": "Raggruppa",
   "ios:Localizable:settings_call_camera_standard": "Normale",
-  "ios:Localizable:settings_line_compact": "Compatta"
+  "ios:Localizable:settings_line_compact": "Compatta",
+  "ios:Localizable:voice_recording_lock": "Blocca"
  },
  "language": "it",
  "same_as_english": [

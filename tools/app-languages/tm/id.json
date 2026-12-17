@@ -41,12 +41,14 @@
   "android:album_group": "Kelompokkan",
   "android:link_card_title": "Tautan",
   "android:restore_verb": "Pulihkan",
+  "android:voice_recording_lock": "Kunci",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Kelompokkan",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "Kunci aplikasi",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "Pulihkan",
   "ios:Localizable:air_restore_verb": "Pulihkan",
   "ios:Localizable:air_security_lock": "Kunci aplikasi",
-  "ios:Localizable:media_album_group_switch": "Kelompokkan"
+  "ios:Localizable:media_album_group_switch": "Kelompokkan",
+  "ios:Localizable:voice_recording_lock": "Kunci"
  },
  "language": "id",
  "same_as_english": [

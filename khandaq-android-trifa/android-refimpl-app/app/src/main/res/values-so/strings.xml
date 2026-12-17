@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Dir fariin cod ah</string>
     <string name="voice_recording_pause">Hakad geli duubista</string>
     <string name="voice_recording_resume">Sii wad duubista</string>
+    <string name="voice_recording_lock">Xir</string>
     <string name="voice_recording_too_short">Aad bay u gaaban tahay. Hay muddo dheer, ama kor u jiid si aad u duubto adigoon gacanta ku haynin.</string>
     <string name="message_list_open_friend_profile">Fur profile-ka xiriirka</string>
     <string name="group_open_group_info">Fur macluumaadka kooxda</string>

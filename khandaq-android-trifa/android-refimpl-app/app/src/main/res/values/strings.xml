@@ -539,6 +539,9 @@
     <string name="voice_recording_send">Send voice message</string>
     <string name="voice_recording_pause">Pause recording</string>
     <string name="voice_recording_resume">Resume recording</string>
+    <!-- KHANDAQ (redesign v2, C04): the button of the recording bar that locks a held recording, so that it goes on
+         hands-free, as the slide up does; a button's word, short. -->
+    <string name="voice_recording_lock">Lock</string>
     <!-- KHANDAQ (UX-1, 02.12.2026): a hold of the microphone lifted before 0.7 s; a tap records hands-free. -->
     <string name="voice_recording_too_short">Too short. Hold longer, or slide up to record hands-free.</string>
     <string name="message_list_open_friend_profile">Open contact profile</string>

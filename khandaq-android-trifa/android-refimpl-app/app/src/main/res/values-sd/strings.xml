@@ -394,6 +394,7 @@
     <string name="voice_recording_send">آوازي پيغام موڪليو</string>
     <string name="voice_recording_pause">رڪارڊنگ روڪيو</string>
     <string name="voice_recording_resume">رڪارڊنگ جاري رکو</string>
+    <string name="voice_recording_lock">لاڪ ڪريو</string>
     <string name="voice_recording_too_short">تمام ننڍو. وڌيڪ دير دٻائي رکو، يا هٿن کانسواءِ رڪارڊ ڪرڻ لاءِ مٿي سرڪايو.</string>
     <string name="message_list_open_friend_profile">رابطي جو پروفائل کوليو</string>
     <string name="group_open_group_info">گروپ جي معلومات کوليو</string>

@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Aika saƙon murya</string>
     <string name="voice_recording_pause">Dakatar da naɗi</string>
     <string name="voice_recording_resume">Ci gaba da naɗi</string>
+    <string name="voice_recording_lock">Kulle</string>
     <string name="voice_recording_too_short">Ya yi gajere sosai. Ku riƙe da tsawo, ko ku ja sama don naɗa ba tare da riƙewa ba.</string>
     <string name="message_list_open_friend_profile">Buɗe bayanan martabar abokin hulɗa</string>
     <string name="group_open_group_info">Buɗe bayanin rukuni</string>

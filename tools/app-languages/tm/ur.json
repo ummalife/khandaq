@@ -42,6 +42,7 @@
   "android:link_card_title": "لنک",
   "android:notification_incoming_call_accept": "جواب دیں",
   "android:restore_verb": "بحال کریں",
+  "android:voice_recording_lock": "لاک کریں",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "یکجا کریں",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ایپ لاک",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال کریں",
@@ -49,7 +50,8 @@
   "ios:Localizable:air_restore_verb": "بحال کریں",
   "ios:Localizable:air_security_lock": "ایپ لاک",
   "ios:Localizable:media_album_group_switch": "یکجا کریں",
-  "ios:Localizable:open_settings": "سیٹنگ کھولیں"
+  "ios:Localizable:open_settings": "سیٹنگ کھولیں",
+  "ios:Localizable:voice_recording_lock": "لاک کریں"
  },
  "language": "ur",
  "same_as_english": [

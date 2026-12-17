@@ -47,6 +47,7 @@
   "android:restore_verb": "Відновити",
   "android:title_activity_calling": "Дзвінок",
   "android:title_activity_export": "Експорт",
+  "android:voice_recording_lock": "Закріпити",
   "desktop:Air|Couldn't change the name|title of the error when the group refused its new name": "Не вдалося змінити назву",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "Ввести пароль",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Групувати",
@@ -66,7 +67,8 @@
   "ios:Localizable:media_album_group_switch": "Групувати",
   "ios:Localizable:media_send_remove": "Прибрати",
   "ios:Localizable:open_settings": "Параметри",
-  "ios:Localizable:settings_size_m": "Середній"
+  "ios:Localizable:settings_size_m": "Середній",
+  "ios:Localizable:voice_recording_lock": "Закріпити"
  },
  "language": "uk",
  "same_as_english": [

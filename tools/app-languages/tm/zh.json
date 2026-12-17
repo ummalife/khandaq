@@ -138,6 +138,7 @@
   "android:tab_profile": "个人资料",
   "android:title_activity_calling": "呼叫",
   "android:title_activity_profile": "个人信息",
+  "android:voice_recording_lock": "锁定",
   "desktop:Air|%1 is now in your contacts|toast: the member accepted the offer to become contacts; %1 is the member": "{1} 现在是你的联系人了",
   "desktop:Air|%1 of %2 entered|Lock screen: what a screen reader hears of the PIN cells; %1 and %2 are numbers": "已输入 {1}/{2}",
   "desktop:Air|%1 of %2|the counter of the search in a conversation, beside its up and down buttons: %1 is the place of the message it stands at, counted from the newest found, %2 how many messages it finds; as chat_search_counter_format on iOS": "第 {1} 条，共 {2} 条",
@@ -227,7 +228,8 @@
   "ios:Localizable:name_error_mark_without_letter": "重音或元音符号必须紧跟在字母之后。",
   "ios:Localizable:own_name_fix": "修改",
   "ios:Localizable:qr_my_id_heading": "你的 ID",
-  "ios:Localizable:settings_call_quality": "音质"
+  "ios:Localizable:settings_call_quality": "音质",
+  "ios:Localizable:voice_recording_lock": "锁定"
  },
  "language": "zh",
  "same_as_english": [],

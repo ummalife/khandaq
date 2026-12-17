@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Призупинити запис";
 
 "voice_recording_resume" = "Продовжити запис";
+"voice_recording_lock" = "Закріпити";
 
 "voice_recording_slide_hint" = "‹ скасувати   ⌃ закріпити";
 

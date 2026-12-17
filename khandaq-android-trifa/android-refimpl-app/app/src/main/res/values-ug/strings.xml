@@ -394,6 +394,7 @@
     <string name="voice_recording_send">ئاۋازلىق ئۇچۇر يوللاش</string>
     <string name="voice_recording_pause">ئۈن ئېلىشنى توختىتىپ تۇرۇش</string>
     <string name="voice_recording_resume">ئۈن ئېلىشنى داۋاملاشتۇرۇش</string>
+    <string name="voice_recording_lock">قۇلۇپلاش</string>
     <string name="voice_recording_too_short">بەك قىسقا. ئۇزۇنراق بېسىپ تۇرۇڭ ياكى قول تەگكۈزمەي خاتىرىلەش ئۈچۈن يۇقىرىغا سۈرۈڭ.</string>
     <string name="message_list_open_friend_profile">ئالاقىداشنىڭ ئارخىپىنى ئېچىش</string>
     <string name="group_open_group_info">گۇرۇپپا تەپسىلاتىنى ئېچىش</string>

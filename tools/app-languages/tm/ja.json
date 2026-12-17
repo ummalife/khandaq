@@ -40,6 +40,7 @@
   "android:notification_incoming_call_accept": "応答",
   "android:notification_incoming_call_video": "ビデオ",
   "android:restore_verb": "復元",
+  "android:voice_recording_lock": "ロック",
   "desktop:Air|Accept|file entry: receive the file": "受信",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "まとめる",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "アプリのロック",
@@ -52,7 +53,8 @@
   "ios:Localizable:air_file_accept": "受信",
   "ios:Localizable:air_restore_verb": "復元",
   "ios:Localizable:air_security_lock": "アプリのロック",
-  "ios:Localizable:media_album_group_switch": "まとめる"
+  "ios:Localizable:media_album_group_switch": "まとめる",
+  "ios:Localizable:voice_recording_lock": "ロック"
  },
  "language": "ja",
  "same_as_english": [

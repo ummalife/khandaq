@@ -396,6 +396,7 @@
     <string name="voice_recording_send">Надіслати голосове повідомлення</string>
     <string name="voice_recording_pause">Призупинити запис</string>
     <string name="voice_recording_resume">Продовжити запис</string>
+    <string name="voice_recording_lock">Закріпити</string>
     <string name="voice_recording_too_short">Закоротко. Утримуйте довше або проведіть угору, щоб записувати без утримання.</string>
     <string name="message_list_open_friend_profile">Відкрити профіль контакту</string>
     <string name="group_open_group_info">Відкрити інформацію про групу</string>

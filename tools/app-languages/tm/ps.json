@@ -43,6 +43,7 @@
   "android:link_card_title": "لینک",
   "android:notification_incoming_call_accept": "ځوابول",
   "android:restore_verb": "بېرته راوړل",
+  "android:voice_recording_lock": "قلف کړئ",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "یو ځای کول",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "د اپلیکېشن قلف",
   "desktop:Air|Open Settings|button that opens the privacy settings of the system": "د سیسټم ترتیبات پرانیزئ",
@@ -51,7 +52,8 @@
   "ios:Localizable:air_restore_verb": "بېرته راوړل",
   "ios:Localizable:air_security_lock": "د اپلیکېشن قلف",
   "ios:Localizable:media_album_group_switch": "یو ځای کول",
-  "ios:Localizable:open_settings": "«Settings» پرانیزئ"
+  "ios:Localizable:open_settings": "«Settings» پرانیزئ",
+  "ios:Localizable:voice_recording_lock": "قلف کړئ"
  },
  "language": "ps",
  "same_as_english": [

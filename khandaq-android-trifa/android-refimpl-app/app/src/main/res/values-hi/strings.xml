@@ -394,6 +394,7 @@
     <string name="voice_recording_send">वॉइस मैसेज भेजें</string>
     <string name="voice_recording_pause">रिकॉर्डिंग रोकें</string>
     <string name="voice_recording_resume">रिकॉर्डिंग जारी रखें</string>
+    <string name="voice_recording_lock">लॉक करें</string>
     <string name="voice_recording_too_short">बहुत छोटा है। ज़्यादा देर दबाकर रखें, या बिना पकड़े रिकॉर्ड करने के लिए ऊपर खिसकाएँ।</string>
     <string name="message_list_open_friend_profile">संपर्क की प्रोफ़ाइल खोलें</string>
     <string name="group_open_group_info">ग्रुप की जानकारी खोलें</string>

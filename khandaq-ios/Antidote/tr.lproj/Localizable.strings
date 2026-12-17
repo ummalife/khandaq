@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Kaydı duraklat";
 
 "voice_recording_resume" = "Kayda devam et";
+"voice_recording_lock" = "Kilitle";
 
 "voice_recording_slide_hint" = "‹ iptal   ⌃ kilitle";
 

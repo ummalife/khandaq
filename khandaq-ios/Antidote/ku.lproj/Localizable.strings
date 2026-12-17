@@ -85,6 +85,7 @@
 "voice_recording_pause" = "Tomarkirinê rawestînin";
 
 "voice_recording_resume" = "Tomarkirinê bidomînin";
+"voice_recording_lock" = "Kilît bike";
 
 "voice_recording_slide_hint" = "‹ betal   ⌃ kilît";
 

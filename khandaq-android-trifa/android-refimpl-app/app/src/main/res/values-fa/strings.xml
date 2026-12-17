@@ -394,6 +394,7 @@
     <string name="voice_recording_send">ارسال پیام صوتی</string>
     <string name="voice_recording_pause">توقف موقت ضبط</string>
     <string name="voice_recording_resume">ادامهٔ ضبط</string>
+    <string name="voice_recording_lock">قفل کردن</string>
     <string name="voice_recording_too_short">خیلی کوتاه است. بیشتر نگه دارید، یا برای ضبط بدون نگه داشتن به بالا بکشید.</string>
     <string name="message_list_open_friend_profile">باز کردن پروفایل مخاطب</string>
     <string name="group_open_group_info">باز کردن اطلاعات گروه</string>

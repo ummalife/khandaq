@@ -393,6 +393,7 @@
     <string name="voice_recording_send">Kirim pesan suara</string>
     <string name="voice_recording_pause">Jeda rekaman</string>
     <string name="voice_recording_resume">Lanjutkan rekaman</string>
+    <string name="voice_recording_lock">Kunci</string>
     <string name="voice_recording_too_short">Terlalu singkat. Tahan lebih lama, atau geser ke atas untuk merekam tanpa menahan.</string>
     <string name="message_list_open_friend_profile">Buka profil kontak</string>
     <string name="group_open_group_info">Buka info grup</string>

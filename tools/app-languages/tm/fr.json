@@ -49,6 +49,7 @@
   "android:notification_incoming_call_accept": "Répondre",
   "android:restore_verb": "Restaurer",
   "android:title_activity_calling": "Appel",
+  "android:voice_recording_lock": "Verrouiller",
   "desktop:Air|Camera|the video call stage: the switch of our camera, under its circle": "Caméra",
   "desktop:Air|Compact|Settings, Appearance: chat list choice, the rows closer together": "Compacte",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "Grouper",
@@ -74,7 +75,8 @@
   "ios:Localizable:settings_call_camera_standard": "Normale",
   "ios:Localizable:settings_chat_list_compact": "Compacte",
   "ios:Localizable:settings_title": "Réglages",
-  "ios:Localizable:settings_your_colours_on": "Activées"
+  "ios:Localizable:settings_your_colours_on": "Activées",
+  "ios:Localizable:voice_recording_lock": "Verrouiller"
  },
  "language": "fr",
  "same_as_english": [

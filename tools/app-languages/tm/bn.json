@@ -43,12 +43,14 @@
   "android:notification_incoming_call_accept": "কল ধরুন",
   "android:restore_verb": "ফিরিয়ে আনুন",
   "android:title_activity_calling": "কল",
+  "android:voice_recording_lock": "লক করুন",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "একত্র করুন",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "অ্যাপ লক",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "ফিরিয়ে আনুন",
   "ios:Localizable:air_restore_verb": "ফিরিয়ে আনুন",
   "ios:Localizable:air_security_lock": "অ্যাপ লক",
-  "ios:Localizable:media_album_group_switch": "একত্র করুন"
+  "ios:Localizable:media_album_group_switch": "একত্র করুন",
+  "ios:Localizable:voice_recording_lock": "লক করুন"
  },
  "language": "bn",
  "same_as_english": [

@@ -39,11 +39,13 @@
  "keys": {
   "android:notification_incoming_call_accept": "چُکو",
   "android:restore_verb": "بحال کرو",
+  "android:voice_recording_lock": "لاک کرو",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "لاک کرو",
   "desktop:Air|Lock|Settings, Privacy: the row that opens the page of the app lock, and the title of that page": "ایپ لاک",
   "desktop:Air|Restore|restoring a backup: the main button that restores it": "بحال کرو",
   "ios:Localizable:air_restore_verb": "بحال کرو",
-  "ios:Localizable:media_album_group_switch": "اکٹھا کرو"
+  "ios:Localizable:media_album_group_switch": "اکٹھا کرو",
+  "ios:Localizable:voice_recording_lock": "لاک کرو"
  },
  "language": "pnb",
  "same_as_english": [

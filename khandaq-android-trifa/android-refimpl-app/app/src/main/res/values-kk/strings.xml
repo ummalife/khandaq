@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Дауыстық хабар жіберу</string>
     <string name="voice_recording_pause">Жазуды кідірту</string>
     <string name="voice_recording_resume">Жазуды жалғастыру</string>
+    <string name="voice_recording_lock">Бекіту</string>
     <string name="voice_recording_too_short">Тым қысқа. Ұзағырақ басып тұрыңыз немесе қолсыз жазу үшін жоғары сырғытыңыз.</string>
     <string name="message_list_open_friend_profile">Контакт профилін ашу</string>
     <string name="group_open_group_info">Топ туралы ақпаратты ашу</string>

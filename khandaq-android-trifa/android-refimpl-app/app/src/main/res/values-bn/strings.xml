@@ -394,6 +394,7 @@
     <string name="voice_recording_send">ভয়েস মেসেজ পাঠান</string>
     <string name="voice_recording_pause">রেকর্ডিং পজ করুন</string>
     <string name="voice_recording_resume">রেকর্ডিং চালিয়ে যান</string>
+    <string name="voice_recording_lock">লক করুন</string>
     <string name="voice_recording_too_short">অনেক ছোট। আরও বেশিক্ষণ চেপে ধরুন, অথবা হাত না রেখে রেকর্ড করতে উপরে স্লাইড করুন।</string>
     <string name="message_list_open_friend_profile">কন্টাক্টের প্রোফাইল খুলুন</string>
     <string name="group_open_group_info">গ্রুপের তথ্য খুলুন</string>

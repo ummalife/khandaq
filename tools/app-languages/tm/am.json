@@ -36,6 +36,7 @@
   "android:album_group": "በአንድ ላይ",
   "android:link_card_title": "አገናኝ",
   "android:restore_verb": "መልስ",
+  "android:voice_recording_lock": "ቆልፍ",
   "desktop:Air|Enter password|button after a wrong group password: opens joining by key on its password field": "የይለፍ ቃል አስገባ",
   "desktop:Air|Group|dialog before photos go: the switch that sends two or more photos and videos as one album; off, each goes as a file of its own": "በአንድ ላይ",
   "desktop:Air|Lock|Menu, tray and shortcut: lock the app now": "ቆልፍ",
@@ -46,7 +47,8 @@
   "ios:Localizable:air_restore_verb": "መልስ",
   "ios:Localizable:air_security_lock": "የመተግበሪያ መቆለፊያ",
   "ios:Localizable:media_album_group_switch": "በአንድ ላይ",
-  "ios:Localizable:open_settings": "«Settings» ክፈት"
+  "ios:Localizable:open_settings": "«Settings» ክፈት",
+  "ios:Localizable:voice_recording_lock": "ቆልፍ"
  },
  "language": "am",
  "same_as_english": [

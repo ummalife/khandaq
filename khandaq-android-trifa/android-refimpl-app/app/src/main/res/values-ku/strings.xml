@@ -394,6 +394,7 @@
     <string name="voice_recording_send">Peyama dengî bişînin</string>
     <string name="voice_recording_pause">Tomarkirinê rawestînin</string>
     <string name="voice_recording_resume">Tomarkirinê bidomînin</string>
+    <string name="voice_recording_lock">Kilît bike</string>
     <string name="voice_recording_too_short">Pir kurt e. Dirêjtir bigirin, an ji bo tomarkirina bê dest ber bi jor ve bikişînin.</string>
     <string name="message_list_open_friend_profile">Profîla têkiliyê vekin</string>
     <string name="group_open_group_info">Agahiyên komê vekin</string>

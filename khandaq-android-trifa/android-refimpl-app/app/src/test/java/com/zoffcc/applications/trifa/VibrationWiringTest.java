@@ -53,8 +53,11 @@ public class VibrationWiringTest
     public void settings_hold_vibration_between_the_sound_set_and_sounds_in_chat_and_the_channels_follow()
     {
         final String settings = flat(code("SettingsTabFragment.java"));
-        assertTrue(settings.contains("AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), "
-                                     + "chatSounds));"));
+        // KHANDAQ (redesign v2, C11): Sounds in chat after them, on its own card.
+        assertTrue(settings.contains("AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs))); "
+                                     + "AirScreenKit.addSection(sectionTop, null, "
+                                     + "getString(R.string.air_settings_chat_sounds_note), "
+                                     + "AirScreenKit.plateOf(context, chatSounds));"));
         final String row = flat(body(code("SettingsTabFragment.java"),
                                      "private AirSettingRow vibrationRow(final Context context, final SharedPreferences prefs)"));
         final int before = row.indexOf("KhandaqVibration.variants(KhandaqVibration.setting);");

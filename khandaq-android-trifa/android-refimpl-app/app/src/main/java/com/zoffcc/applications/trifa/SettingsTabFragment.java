@@ -761,15 +761,17 @@ public class SettingsTabFragment extends Fragment
         // KHANDAQ (sounds, 29.11): message_in and message_out in the chat on screen (docs/SOUNDS.md, rule 7), on by
         // default. KHANDAQ (sounds v2, 30.11): it stands in Sounds, under Sound set (rule 9), with its stored key.
         final AirSettingRow chatSounds = new AirSettingRow(context, getString(R.string.air_settings_chat_sounds), false);
-        chatSounds.detail(getString(R.string.air_settings_chat_sounds_note));
         chatSounds.withSwitch(ChatSoundPreference.on, (button, checked) -> ChatSoundPreference.set(prefs, checked));
         // KHANDAQ (sounds v2, 30.11): Sounds (docs/SOUNDS.md, rules 9 and 12): the set this device plays, the
         // vibration, then Sounds in chat.
         soundSetRow = navigationRow(context, R.string.air_sound_set,
                                     () -> startActivity(new Intent(context, AirSoundSetActivity.class)));
         soundSetRow.setValue(AirSoundSetActivity.summary(context));
+        // KHANDAQ (redesign v2, C11): the kit's cards: Sounds in chat on its own, its note under it as a footnote.
         AirScreenKit.addSection(sectionTop, null, null,
-                                AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs), chatSounds));
+                                AirScreenKit.plateOf(context, soundSetRow, vibrationRow(context, prefs)));
+        AirScreenKit.addSection(sectionTop, null, getString(R.string.air_settings_chat_sounds_note),
+                                AirScreenKit.plateOf(context, chatSounds));
     }
 
     private void addPrivacyRows(final Context context, final SharedPreferences prefs)

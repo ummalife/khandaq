@@ -699,6 +699,19 @@ class AirSettingsTests: XCTestCase {
         XCTAssertTrue(blocked.view.allSubviews.contains { $0 is AirHeroTile })
     }
 
+    /// KHANDAQ (redesign v2, C11): Hidden in groups has Blocked's pieces: with nobody hidden, the kit's empty state with
+    /// the eye over its words.
+    func testHiddenInGroupsHasTheKitsEmptyState() throws {
+        guard AirLocalStore.shared.hiddenMemberKeys.isEmpty else {
+            throw XCTSkip("this simulator's profile hides members")
+        }
+        let hidden = AirHiddenMembersController(submanagerObjects: nil)
+        hidden.loadViewIfNeeded()
+        let empty = try XCTUnwrap(hidden.view.allSubviews.first { $0.accessibilityIdentifier == "air.settings.hidden.empty" } as? UILabel)
+        XCTAssertEqual(empty.text, String(localized: "air_hidden_empty"))
+        XCTAssertTrue(hidden.view.allSubviews.contains { $0 is AirHeroTile })
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

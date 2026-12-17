@@ -1271,24 +1271,30 @@ final class AirHiddenMembersController: AirScrollController {
         }
     }
 
+    /// KHANDAQ (redesign v2, C11; Android 6840b9744): the members' rows of a group's dossier (.km-person) on one card,
+    /// a hairline between two: the tile of a row in the tone of the member's key, beside it the name, the group, the
+    /// start of the key and Show their messages; the note under the card; with nobody hidden, the kit's empty state.
     private func rebuild() {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let entries = AirHiddenMembersController.entries(keys: AirLocalStore.shared.hiddenMemberKeys, objects: submanagerObjects)
         guard !entries.isEmpty else {
-            let empty = AirKit.body(String(localized: "air_hidden_empty"))
-            empty.accessibilityIdentifier = "air.settings.hidden.empty"
-            addSection(nil, views: [empty])
+            let empty = AirHeroView(top: AirHeroTile(icon: "eye"), title: nil, message: String(localized: "air_hidden_empty"))
+            empty.messageLabel.accessibilityIdentifier = "air.settings.hidden.empty"
+            column.addArrangedSubview(empty)
             return
         }
-        let cards = entries.enumerated().map { index, entry in card(for: entry, index: index) }
-        addSection(nil, views: cards)
-        addSection(nil, views: [AirKit.note(String(localized: "air_hidden_section_note"))])
+        let rows = entries.enumerated().map { index, entry in row(for: entry, index: index) }
+        addSection(nil, rows: rows, note: String(localized: "air_hidden_section_note"))
     }
 
-    private func card(for entry: Entry, index: Int) -> UIView {
+    private func row(for entry: Entry, index: Int) -> UIView {
+        let tile = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                               cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
+        tile.configure(style: .person(initials: AirInitials.from(entry.name ?? entry.key), tone: AirTone.index(for: entry.key)),
+                       photo: nil)
         var parts: [UIView] = []
         if let name = entry.name {
-            let nameLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+            let nameLabel = AirKit.label(.body, weight: 600, color: KQColor.ink, lines: 0)
             nameLabel.text = name
             parts.append(nameLabel)
         }
@@ -1297,27 +1303,36 @@ final class AirHiddenMembersController: AirScrollController {
             groupLabel.text = group
             parts.append(groupLabel)
         }
-        let keyLabel = AirKit.label(.mono, color: KQColor.ink2, lines: 1)
+        let keyLabel = AirKit.label(.mono, color: KQColor.ink3, lines: 1)
         // The start of the key, in its groups of four, as the dossier shows a key.
         keyLabel.text = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
+        keyLabel.semanticContentAttribute = .forceLeftToRight
+        keyLabel.textAlignment = .natural
         keyLabel.accessibilityLabel = String(localized: "air_dossier_key_title")
         keyLabel.accessibilityValue = AirKeyFormat.groups(entry.key).prefix(4).joined(separator: " ")
         parts.append(keyLabel)
-        let show = AirButton(style: .normal, title: String(localized: "air_group_member_show"))
+        let show = AirQuietButton(title: String(localized: "air_group_member_show"))
         show.accessibilityIdentifier = "air.settings.hidden.show.\(index)"
         show.onTap { [weak self] in
             self?.show(entry.key)
         }
         parts.append(AirKit.leading(show))
-        let stack = AirKit.column(parts, spacing: KQSpace.x8)
-        let plate = UIView()
-        plate.backgroundColor = KQColor.surface
-        plate.layer.cornerRadius = KQRadius.card
-        plate.addSubview(stack)
-        stack.snp.makeConstraints {
-            $0.edges.equalToSuperview().inset(KQSpace.x16)
+        let texts = AirKit.column(parts, spacing: KQSpace.x2)
+        texts.setCustomSpacing(KQSpace.x4, after: keyLabel)
+        let line = UIStackView(arrangedSubviews: [tile, texts])
+        line.axis = .horizontal
+        line.alignment = .top
+        line.spacing = KQSpace.x12
+        tile.setContentHuggingPriority(.required, for: .horizontal)
+        tile.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let row = UIView()
+        row.accessibilityIdentifier = "air.settings.hidden.member"
+        row.addSubview(line)
+        line.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
-        return plate
+        return row
     }
 
     private func show(_ key: String) {

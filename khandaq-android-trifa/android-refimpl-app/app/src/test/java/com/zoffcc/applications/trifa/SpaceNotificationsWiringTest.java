@@ -66,7 +66,9 @@ public class SpaceNotificationsWiringTest
                 + "if(data!=null&&data.containsKey(\"khandaq_reg_nonce\")){"
                 + "com.zoffcc.applications.trifa.KhandaqPushCapability.onRegistrationNonce("
                 + "data.get(\"khandaq_reg_cid\"),data.get(\"khandaq_reg_nonce\"));return;}"
-                + "com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);return;}"));
+                + "if(data!=null&&com.zoffcc.applications.trifa.PushPreviewReceiver.onWake(this,data)){return;}"
+                + "com.zoffcc.applications.trifa.SpaceNotifications.wakeWithoutPreview(this,"
+                + "message.getNotification()==null);return;}"));
     }
 
     @Test

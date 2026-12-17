@@ -200,6 +200,31 @@ public final class SpaceNotifications
     }
 
     /**
+     * KHANDAQ (SEC-05, R2 A6; docs/WAKE.md 2.1 P9): a wake the second space's M did not open, while the second space
+     * runs, by the levels of both spaces (WakePlacing): the main space's generic notification (mainWake), the second
+     * space's as a wake without a preview goes (WakePush.secondWake), or nothing.
+     */
+    public static void wakeWithoutPreview(@NonNull final Context service, final boolean dataOnly)
+    {
+        final SharedPreferences main = Spaces.devicePreferences(service);
+        final int mainLevel = main.getBoolean(NotificationPreference.KEY_NOTIFY, true)
+                              ? NotificationPreference.level(main) : NotifyLevel.OFF;
+        final int secondLevel = MainActivity.PREF__notification ? MainActivity.PREF__notification_level
+                                                                : NotifyLevel.OFF;
+        switch (WakePlacing.place(mainLevel, secondLevel, null))
+        {
+            case GENERIC_MAIN:
+                mainWake(service);
+                break;
+            case GENERIC_SECOND:
+                WakePush.secondWake(service, dataOnly);
+                break;
+            default:
+                break;
+        }
+    }
+
+    /**
      * A wake of the main space while the second space runs (10, F2): by the main space's own switch and level, the
      * waiting notification without its text, as the main space's (not taken away when the second space closes); off
      * shows nothing. The running toxcore, the second space's, is not woken.

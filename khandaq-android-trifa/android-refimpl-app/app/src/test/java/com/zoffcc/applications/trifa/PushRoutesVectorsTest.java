@@ -322,6 +322,41 @@ public class PushRoutesVectorsTest
         return out;
     }
 
+    /** P9: place_wake of the reference, its levels by name, null for no second space and no space that opened. */
+    @Test
+    public void placing() throws Exception
+    {
+        int cases = 0;
+        for (final JsonElement element : vectors().getAsJsonArray("placing"))
+        {
+            final JsonObject vector = element.getAsJsonObject();
+            final Integer second = vector.get("second").isJsonNull() ? null : level(vector.get("second").getAsString());
+            final String opens = vector.get("opensUnder").isJsonNull() ? null : vector.get("opensUnder").getAsString();
+            final WakePlacing.Shows shows = WakePlacing.place(level(vector.get("main").getAsString()), second, opens);
+            assertEquals(vector.toString(), vector.get("shows").getAsString(),
+                         shows.name().toLowerCase(Locale.ROOT).replace('_', '-'));
+            cases++;
+        }
+        assertEquals(60, cases);
+    }
+
+    private static int level(final String name)
+    {
+        switch (name)
+        {
+            case "off":
+                return NotifyLevel.OFF;
+            case "no_text":
+                return NotifyLevel.NO_TEXT;
+            case "no_sender":
+                return NotifyLevel.NO_SENDER;
+            case "normal":
+                return NotifyLevel.NORMAL;
+            default:
+                throw new AssertionError("no level " + name);
+        }
+    }
+
     @Test
     public void route_keeping() throws Exception
     {

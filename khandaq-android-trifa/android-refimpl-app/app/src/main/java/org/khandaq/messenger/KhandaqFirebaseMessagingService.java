@@ -43,8 +43,7 @@ public class KhandaqFirebaseMessagingService extends FirebaseMessagingService {
         // security fix into a support ticket.
         final java.util.Map<String, String> data = message.getData();
         if (com.zoffcc.applications.trifa.SpaceNotifications.secondSpaceRuns()) {
-            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10, F2): a wake that comes now is shown by the main space's
-            // own level, the running toxcore (the second space's) not woken.
+            // KHANDAQ (task 18, A10; docs/DESIGN-spaces.md 10, F2): the running toxcore is the second space's.
             // KHANDAQ (SEC-05, R2 A6): a registration challenge goes to the second space's own request, if one waits
             // for it (its route id, its contacts' capabilities); one nobody waits for is dropped.
             if (data != null && data.containsKey("khandaq_reg_nonce")) {
@@ -52,7 +51,13 @@ public class KhandaqFirebaseMessagingService extends FirebaseMessagingService {
                         data.get("khandaq_reg_cid"), data.get("khandaq_reg_nonce"));
                 return;
             }
-            com.zoffcc.applications.trifa.SpaceNotifications.mainWake(this);
+            // KHANDAQ (SEC-05, R2 A6; docs/WAKE.md 2.1 P9): a preview the second space's M opens shows by its own
+            // level; any other wake is placed by the levels of both spaces.
+            if (data != null && com.zoffcc.applications.trifa.PushPreviewReceiver.onWake(this, data)) {
+                return;
+            }
+            com.zoffcc.applications.trifa.SpaceNotifications.wakeWithoutPreview(this,
+                    message.getNotification() == null);
             return;
         }
         if (data != null && data.containsKey("khandaq_reg_nonce")) {

@@ -5070,7 +5070,7 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
             int borderPixels = 0;
             QColor inkiest;
         };
-        const auto paintedOn = [&chosen, &border](const QColor& ground) {
+        const auto paintedOn = [&chosen, &border](const QColor& underneath) {
             const qreal scale = 2;
             const QRectF area = chosen.boundingRect();
             QImage image(qCeil(area.width() * scale), qCeil(area.height() * scale), QImage::Format_ARGB32);
@@ -5086,14 +5086,14 @@ void TestAirEntryLayout::aSystemRowStandsCompactInTheMiddleAndSetsItsNamesApart(
             for (int y = 0; y < image.height(); ++y) {
                 for (int x = 0; x < image.width(); ++x) {
                     const QRgb pixel = image.pixel(x, y);
-                    painted.groundPixels += pixel == ground.rgb() ? 1 : 0;
+                    painted.groundPixels += pixel == underneath.rgb() ? 1 : 0;
                     painted.borderPixels += pixel == border.rgb() ? 1 : 0;
                     if (qAlpha(pixel) != 255) {
                         continue;
                     }
-                    const int distance = std::abs(qRed(pixel) - ground.red())
-                                         + std::abs(qGreen(pixel) - ground.green())
-                                         + std::abs(qBlue(pixel) - ground.blue());
+                    const int distance = std::abs(qRed(pixel) - underneath.red())
+                                         + std::abs(qGreen(pixel) - underneath.green())
+                                         + std::abs(qBlue(pixel) - underneath.blue());
                     if (distance > farthest) {
                         farthest = distance;
                         painted.inkiest = QColor(pixel);

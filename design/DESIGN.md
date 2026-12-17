@@ -328,6 +328,15 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   sections stand in a column of `text-measure` in the middle; a phone keeps them edge to edge. A conversation
   takes the whole width, and its bubbles keep the widest-bubble rule below (0.8 of the column, at most
   `bubble-measure`).
+- **Contacts** (redesign v2, Android since 17.12.2026, the kit's `contacts`): under the bar (the title, New
+  contact) the search, Requests with their count and New contact on a plate, then the people by name on
+  theirs, a hairline between two rows: the persons of the chat list, with a conversation or without one,
+  no group and no Saved messages. A row has the chat list's tile with its online dot, the name, and the
+  reach in words under it (online in the live colour, how long ago, waiting for reply; nothing while our
+  own node is not online); a tap opens the conversation. The search reads the name as the chat list's
+  does, and while it has words the plate gives its place to what it finds; Back empties it first.
+  Requests open the chat list's Requests; nothing is read or stored for the page, it shows the chat
+  list's people.
 - **One list for people, groups and requests.** Sections by reachability: Requests, Online now,
   Offline, Just for you. A contact without a chat is listed too and opens a new chat. Ties within a
   section are broken by name, so rows do not jump while nothing changes. On Android (wave 1,

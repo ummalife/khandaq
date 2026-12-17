@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, C08): a person on the Contacts tab, the kit's .id-mini on the people's plate: the person's
+    tile of 48 with the online dot, the name, and under it the words of their reach (online in the live colour; how
+    long ago, waiting for reply; nothing while our own node is not online). One node for TalkBack, a button that opens
+    the conversation. The hairline between two rows is the list's (AirRowHairline).
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_contacts_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/air_bg_row"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_14"
+    android:paddingTop="@dimen/kq_space_8"
+    android:paddingEnd="@dimen/kq_space_14"
+    android:paddingBottom="@dimen/kq_space_8">
+
+    <com.zoffcc.applications.trifa.AirTileView
+        android:id="@+id/air_contacts_row_tile"
+        android:layout_width="@dimen/kq_size_tile_phone"
+        android:layout_height="@dimen/kq_size_tile_phone"
+        android:importantForAccessibility="no" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/kq_space_10"
+        android:layout_weight="1"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/air_contacts_row_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+            android:textColor="?attr/kqInk" />
+
+        <TextView
+            android:id="@+id/air_contacts_row_reach"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/kq_space_2"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Air.LabelRegular"
+            android:textColor="?attr/kqInk2" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    KHANDAQ (redesign v2, C08; the owner's decision of 16.12.2026): the page of the Contacts tab, the kit's `contacts`
+    (AirContactsPage). The kit's Android bar of 64 with the title and New contact; under it the search (the shared
+    AirQueryField), Requests and New contact on a plate, then the people on theirs, a hairline between two rows
+    (AirRowHairline). While the search has words the plate gives its place to what it finds.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/air_contacts_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/kqBg"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:id="@+id/air_contacts_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/kqSurface"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/kq_size_bar_android"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/kq_space_6"
+        android:paddingTop="@dimen/kq_space_4"
+        android:paddingEnd="@dimen/kq_space_6"
+        android:paddingBottom="@dimen/kq_space_4">
+
+        <TextView
+            android:id="@+id/air_contacts_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:paddingStart="@dimen/kq_space_12"
+            android:paddingEnd="@dimen/kq_space_6"
+            android:text="@string/tab_contacts"
+            android:textAlignment="viewStart"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BarTitle"
+            android:textColor="?attr/kqInk" />
+
+        <ImageButton
+            android:id="@+id/air_contacts_new"
+            style="@style/Widget.KQ.Air.IconButton"
+            android:contentDescription="@string/air_new_contact"
+            android:src="@drawable/kq_ic_user_round_plus" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/air_contacts_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/kq_space_16"
+        android:paddingTop="@dimen/kq_space_14"
+        android:paddingEnd="@dimen/kq_space_16">
+
+        <include
+            android:id="@+id/air_query"
+            layout="@layout/air_query_field" />
+
+        <FrameLayout
+            android:id="@+id/air_contacts_plate"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/kq_space_14" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingStart="@dimen/kq_space_16"
+        android:paddingTop="@dimen/kq_space_14"
+        android:paddingEnd="@dimen/kq_space_16"
+        android:paddingBottom="@dimen/kq_space_16">
+
+        <!-- The people's plate: as high as its rows, and it scrolls inside its corners when they are more. -->
+        <com.zoffcc.applications.trifa.AirListView
+            android:id="@+id/air_contacts_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/air_bg_plate"
+            android:scrollbarStyle="insideOverlay"
+            android:scrollbars="vertical"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/air_contacts_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingTop="@dimen/kq_space_32"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/air_contacts_empty_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_horizontal"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+                android:textColor="?attr/kqInk" />
+
+            <TextView
+                android:id="@+id/air_contacts_empty_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/kq_space_6"
+                android:gravity="center_horizontal"
+                android:textAlignment="center"
+                android:textAppearance="@style/TextAppearance.KQ.Body"
+                android:textColor="?attr/kqInk2" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

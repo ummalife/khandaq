@@ -45,6 +45,8 @@ final class AirSettingRow extends LinearLayout
     private SwitchCompat toggle;
     @Nullable
     private ImageView lead;
+    @Nullable
+    private TextView counter;
     private boolean dangerous;
 
     AirSettingRow(final Context context, final CharSequence titleText, final boolean opens)
@@ -164,6 +166,44 @@ final class AirSettingRow extends LinearLayout
             widest = Math.max(widest, view.getPaint().measureText(text.substring(start, end).trim()));
         }
         return widest;
+    }
+
+    /**
+     * KHANDAQ (redesign v2): the kit's counter before the chevron (Requests on the Contacts tab): the number in the
+     * app's digits, on-accent on the accent, as the unread count of a chat; none at 0. TalkBack reads it after the
+     * title.
+     */
+    void setCount(final int count)
+    {
+        if (count <= 0)
+        {
+            if (counter != null)
+            {
+                counter.setVisibility(GONE);
+            }
+            return;
+        }
+        if (counter == null)
+        {
+            final Resources res = getResources();
+            counter = AirScreenKit.text(getContext(), R.style.TextAppearance_KQ_Air_CountStrong, R.color.kq_on_accent);
+            counter.setBackgroundResource(R.drawable.air_bg_badge);
+            counter.setBackgroundTintList(ColorStateList.valueOf(AirUi.color(getContext(), R.color.kq_accent)));
+            counter.setGravity(Gravity.CENTER);
+            counter.setMaxLines(1);
+            counter.setFontFeatureSettings("tnum");
+            final int side = res.getDimensionPixelSize(R.dimen.kq_size_badge);
+            counter.setMinWidth(side);
+            counter.setMinHeight(side);
+            final int pad = res.getDimensionPixelSize(R.dimen.kq_space_6);
+            counter.setPaddingRelative(pad, 0, pad, 0);
+            final LayoutParams params = new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                                                         ViewGroup.LayoutParams.WRAP_CONTENT);
+            params.setMarginStart(res.getDimensionPixelSize(R.dimen.kq_space_8));
+            addView(counter, indexOfChild(chevron), params);
+        }
+        counter.setText(AirUi.countText(getContext(), count));
+        counter.setVisibility(VISIBLE);
     }
 
     /** The title in the danger colour, for a row whose action cannot be taken back. */

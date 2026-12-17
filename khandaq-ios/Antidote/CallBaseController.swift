@@ -81,6 +81,8 @@ class CallBaseController: UIViewController {
     fileprivate var headCentreConstraints: [Constraint] = []
     fileprivate var headAreaBottomConstraint: Constraint!
     fileprivate var personTile: AirTileView!
+    /// The name and the state: two lines in the middle, one at the start of the video card (C07).
+    fileprivate var titleLine: UIStackView!
     fileprivate var personTileSideConstraint: Constraint!
     fileprivate var infoIsTimer = false
     fileprivate var infoFontCategory = UIApplication.shared.preferredContentSizeCategory
@@ -205,8 +207,9 @@ class CallBaseController: UIViewController {
 }
 
 private extension CallBaseController {
-    /// KHANDAQ (redesign v2, C07): the head over video starts under the top bar.
-    static let headTopOffset = KQSize.callTop + KQSpace.x8
+    /// KHANDAQ (redesign v2, C07): the head over video stands at the top start of the video card, which
+    /// starts under the top bar: 16 down and (the card 10 in, the head 14 in it) 24 in.
+    static let headTopOffset = KQSize.callTop + KQSpace.x16
 
     /// R9, KHANDAQ (redesign v2, C07): the person's tile takes min(48 % of the width, 190), with large
     /// text min(36 %, 138).
@@ -251,22 +254,20 @@ private extension CallBaseController {
         callerLabel.adjustsFontForContentSizeCategory = true
         callerLabel.numberOfLines = 2
         callerLabel.accessibilityTraits = UIAccessibilityTraitHeader
-        head.addArrangedSubview(callerLabel)
 
         infoLabel = UILabel()
         infoLabel.textColor = KQColor.callInk2
         infoLabel.textAlignment = .center
         infoLabel.numberOfLines = 0
         applyInfoFont()
-        head.addArrangedSubview(infoLabel)
 
+        titleLine = UIStackView(arrangedSubviews: [callerLabel, infoLabel])
+        head.addArrangedSubview(titleLine)
         head.addArrangedSubview(linkChip)
 
-        // R9, KHANDAQ (redesign v2, C07): 24 between the tile and the name, 10 between the name and the
-        // state, 14 before the link, as the kit spaces them.
+        // R9, KHANDAQ (redesign v2, C07): 24 between the tile and the name, as the kit spaces them; the
+        // others follow the place of the head (applyHeadStyle).
         head.setCustomSpacing(KQSpace.x24, after: personTile)
-        head.setCustomSpacing(KQSpace.x10, after: callerLabel)
-        head.setCustomSpacing(KQSpace.x14, after: infoLabel)
     }
 
     func installConstraints() {
@@ -303,13 +304,17 @@ private extension CallBaseController {
         personTile.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         personTile.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        for part in [callerLabel!, infoLabel!, linkChip] as [UIView] {
+        for part in [titleLine!, callerLabel!, infoLabel!, linkChip] as [UIView] {
             part.snp.makeConstraints {
                 $0.width.lessThanOrEqualToSuperview()
             }
         }
         callerLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 999), for: .vertical)
         infoLabel.setContentCompressionResistancePriority(UILayoutPriority(rawValue: 999), for: .vertical)
+        // On one line the name gives way first, so the timer keeps its room beside it.
+        callerLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        infoLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        infoLabel.setContentHuggingPriority(.required, for: .horizontal)
     }
 
     func applyHeadPlacement() {
@@ -323,6 +328,30 @@ private extension CallBaseController {
             headCentreConstraints.forEach { $0.deactivate() }
             topContainerTopConstraint.activate()
         }
+        applyHeadStyle()
+    }
+
+    /// KHANDAQ (redesign v2, C07): in the middle the name and the state on two lines in the call's own
+    /// styles, centred, the link 14 under them; at the top start of the video card the name in the body
+    /// size at 600 and the state in the body size, call-ink, on one line 6 apart, the link 6 under them.
+    func applyHeadStyle() {
+        guard let head = topContainer as? UIStackView else {
+            return
+        }
+        let onCard = !centresHead
+        head.alignment = onCard ? .leading : .center
+        titleLine.axis = onCard ? .horizontal : .vertical
+        titleLine.alignment = onCard ? .firstBaseline : .center
+        titleLine.spacing = onCard ? KQSpace.x6 : KQSpace.x10
+        head.setCustomSpacing(onCard ? KQSpace.x6 : KQSpace.x14, after: titleLine)
+
+        callerLabel.font = onCard ? KQFont.font(.body, weight: 600) : KQFont.font(.callName)
+        callerLabel.numberOfLines = onCard ? 1 : 2
+        callerLabel.textAlignment = onCard ? .natural : .center
+        infoLabel.numberOfLines = onCard ? 1 : 0
+        infoLabel.textAlignment = onCard ? .natural : .center
+        infoLabel.textColor = onCard ? KQColor.callInk : KQColor.callInk2
+        applyInfoFont()
     }
 
     func applyPerson() {
@@ -341,9 +370,10 @@ private extension CallBaseController {
     }
 
     func applyInfoFont() {
-        // KHANDAQ (redesign v2, C07): a word and the timer in the call's state style, the timer in tabular
-        // figures.
-        infoLabel.font = infoIsTimer ? KQFont.tabular(KQFont.font(.callState)) : KQFont.font(.callState)
+        // KHANDAQ (redesign v2, C07): a word and the timer in the call's state style in the middle, in the
+        // body size on the video card, the timer in tabular figures.
+        let font = centresHead ? KQFont.font(.callState) : KQFont.font(.body)
+        infoLabel.font = infoIsTimer ? KQFont.tabular(font) : font
     }
 
     func applyLink() {

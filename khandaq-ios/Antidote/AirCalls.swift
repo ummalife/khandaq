@@ -185,6 +185,20 @@ enum AirCallStage {
         return isPortrait(shape) ? CGSize(width: short, height: long) : CGSize(width: long, height: short)
     }
 
+    /// R5, C07: your picture scaled down with its shape kept until it fits `room` (a small video card); never
+    /// scaled up (fitInside on Android).
+    static func fitInside(_ size: CGSize, room: CGSize) -> CGSize {
+        guard size.width > 0, size.height > 0, room.width > 0, room.height > 0 else {
+            return size
+        }
+        let factor = min(room.width / size.width, room.height / size.height)
+        guard factor < 1 else {
+            return size
+        }
+        // The small epsilon keeps a side that lands exactly on the limit from flooring a point short.
+        return CGSize(width: (size.width * factor + 1e-4).rounded(.down), height: (size.height * factor + 1e-4).rounded(.down))
+    }
+
     /// R5: where your picture may stand: the stage within its safe edges (the notch, the status bar,
     /// the home indicator), 16 in from them.
     static func ownArea(stage: CGRect, safeInsets: UIEdgeInsets) -> CGRect {
@@ -235,6 +249,27 @@ enum AirCallStage {
             nearest = corner
         }
         return nearest
+    }
+
+    /// C07: the video card stands this far in from the sides of the screen and this far above the row.
+    static let cardInset = KQSpace.x10
+    static let cardGapAboveRow = KQSpace.x20
+
+    /// C07 (the kit's .km-video, AirCallStage.videoCard on Android): with a picture on the stage the big picture is
+    /// a card, the room between the top bar and the row (the zone, inside the safe edges) `inset` in from its sides;
+    /// none with the person in the middle or where the zone leaves no room. The zone comes by its edges, so one
+    /// upside down (the row above the bar) is no room rather than a rect turned the right way.
+    static func videoCard(personInMiddle: Bool, zoneLeft: CGFloat, zoneTop: CGFloat, zoneRight: CGFloat, zoneBottom: CGFloat,
+                          inset: CGFloat) -> CGRect? {
+        guard !personInMiddle else {
+            return nil
+        }
+        let left = zoneLeft + inset
+        let right = zoneRight - inset
+        guard right > left, zoneBottom > zoneTop else {
+            return nil
+        }
+        return CGRect(x: left, y: zoneTop, width: right - left, height: zoneBottom - zoneTop)
     }
 
     /// R2, R6: which video takes the stage and which the box. Your picture stands in the box while it is
@@ -627,6 +662,26 @@ final class AirCallTopBar: UIView {
     /// The mark and the word.
     let brand = UIStackView()
 
+    /// A control of the screen at the end of the bar (the switch of the camera on a video call), its 44 pt target
+    /// 10 in from the end.
+    var endControl: UIView? {
+        didSet {
+            guard endControl !== oldValue else {
+                return
+            }
+            oldValue?.removeFromSuperview()
+            guard let control = endControl else {
+                return
+            }
+            addSubview(control)
+            control.snp.makeConstraints {
+                $0.centerY.equalToSuperview()
+                $0.trailing.equalToSuperview().offset(-KQSpace.x10)
+                $0.size.equalTo(KQSize.targetIos)
+            }
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
 
@@ -670,6 +725,40 @@ final class AirCallTopBar: UIView {
 
     /// The name of the app, the same in every language.
     static let word = "Khandaq"
+}
+
+/// KHANDAQ (redesign v2, C07): the ground under the head at the top of the video card, as wide as the card: call-ground
+/// at 92 % at its top, 81 % in its middle and gone at its bottom (the kit's video card; AirCallStageController on
+/// Android), with the card's top corners. It takes no touch.
+final class AirCallHeadGround: UIView {
+    /// The share of call-ground at the top, in the middle and at the bottom.
+    static let alphas: [CGFloat] = [0.92, 0.81, 0]
+
+    override class var layerClass: AnyClass {
+        return CAGradientLayer.self
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        layer.cornerRadius = KQRadius.callTile
+        layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        applyColors()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyColors()
+    }
+
+    private func applyColors() {
+        (layer as? CAGradientLayer)?.colors = AirCallHeadGround.alphas.map { airCGColor(KQColor.callGround.withAlphaComponent($0)) }
+    }
 }
 
 /// A control of a call: the circle and its word under it.
@@ -742,6 +831,17 @@ final class AirCallVideoSlot: UIView {
             }
             applyLook()
             setNeedsLayout()
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C07): the stage as the video card, with its corners and call-tile under a frame that
+    /// fits; the whole screen with black bars while the controls are hidden.
+    var isCard = false {
+        didSet {
+            guard isCard != oldValue else {
+                return
+            }
+            applyLook()
         }
     }
 
@@ -834,11 +934,12 @@ final class AirCallVideoSlot: UIView {
         applyLook()
     }
 
-    /// R4: the box has the card's corners, a hairline of white at 20 % and the lock-bottom ground until
-    /// the first frame. R1: the stage shows black bars around a frame that fits.
+    /// R4: the box has a hairline of white at 20 % and its ground until the first frame. R1: the stage
+    /// shows black bars around a frame that fits. KHANDAQ (redesign v2, C07): the box has the call-self
+    /// corners on call-tile, the card the call-tile corners on call-tile.
     private func applyLook() {
-        backgroundColor = isBox ? KQColor.lockBottom : KQColor.fixedBlack
-        layer.cornerRadius = isBox ? KQRadius.card : 0
+        backgroundColor = isBox || isCard ? KQColor.callTile : KQColor.fixedBlack
+        layer.cornerRadius = isBox ? KQRadius.callSelf : isCard ? KQRadius.callTile : 0
         layer.borderWidth = isBox ? KQStroke.hairline : 0
         layer.borderColor = airCGColor(KQColor.fixedWhite.withAlphaComponent(0.2))
     }

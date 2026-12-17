@@ -306,8 +306,11 @@ class CallStageScreenshotTest: SnapshotBaseTest {
     func testTheBoxFollowsTheRowWhenTheControlsHide() {
         let device = devices[2]
         let (controller, image) = render(device, scene: .remotePortrait, controlsShown: false)
-        // 16 in from the safe bottom instead of 16 above the row.
+        // 16 in from the safe bottom instead of 16 above the row; C07: the stage the whole screen, no card.
         XCTAssertEqual(currentBox(controller)?.frame, CGRect(x: 275, y: 621, width: 102, height: 181))
+        let stage = controller.view.firstSubview(withIdentifier: "air.call.video.remote")
+        XCTAssertEqual(stage?.frame, controller.view.bounds)
+        XCTAssertEqual(stage?.layer.cornerRadius, 0)
         // Nothing of the row or the head is left in sight.
         let row = rowFrame(controller)
         XCTAssertGreaterThanOrEqual(row.minY, device.size.height)
@@ -320,11 +323,13 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         let device = devices[2]
         let (controller, image) = render(device, scene: .remotePortrait, rightToLeft: true)
         let box = currentBox(controller)
-        XCTAssertEqual(box?.frame.minX ?? 0, 16, accuracy: 0.5)
-        XCTAssertEqual(box?.frame.size, CGSize(width: 102, height: 181))
-        // The switch of the camera in the top trailing corner: the left one.
+        // C07: 16 in from the start of the video card, itself 10 in from the screen.
+        XCTAssertEqual(box?.frame.minX ?? 0, 26, accuracy: 0.5)
+        XCTAssertEqual(box?.frame.size, CGSize(width: 97, height: 172))
+        // The switch of the camera at the end of the top bar: the left one.
         let switchCamera = controller.view.firstSubview(withIdentifier: "air.call.switch.camera")
-        XCTAssertEqual(switchCamera?.frame, CGRect(x: 6, y: 6, width: 32, height: 32))
+        XCTAssertTrue(switchCamera?.superview === controller.topBar)
+        XCTAssertEqual(switchCamera?.frame.minX ?? 0, 10, accuracy: 0.5)
         checkStage(controller, device: device, scene: .remotePortrait)
         save(image, name: "\(device.name)-right-to-left")
     }
@@ -332,35 +337,40 @@ class CallStageScreenshotTest: SnapshotBaseTest {
     func testALandscapeCameraGivesALandscapeBox() {
         let device = devices[4]
         let (controller, image) = render(device, scene: .remotePortrait, ownFrame: CGSize(width: 1280, height: 720))
-        XCTAssertEqual(currentBox(controller)?.frame.size, CGSize(width: 181, height: 102))
+        // C07: the short side of the card (180) is short; the box keeps its least short side.
+        XCTAssertEqual(currentBox(controller)?.frame.size, CGSize(width: 156, height: 88))
         checkStage(controller, device: device, scene: .remotePortrait, ownFrame: CGSize(width: 1280, height: 720))
         save(image, name: "\(device.name)-own-landscape")
     }
 
-    func testTheSwitchOfTheCameraIsInTheBoxWithItsFullTarget() {
+    /// C07: the switch of the camera at the end of the top bar, the glyph alone on its 44 pt target, while your
+    /// camera is on: its word to VoiceOver and on a long press.
+    func testTheSwitchOfTheCameraIsAtTheEndOfTheTopBar() {
         let device = devices[2]
         let (controller, _) = render(device, scene: .remotePortrait)
-        guard let box = currentBox(controller), let button = controller.view.firstSubview(withIdentifier: "air.call.switch.camera") else {
-            return XCTFail("no box or no switch of the camera")
+        guard let button = controller.view.firstSubview(withIdentifier: "air.call.switch.camera") else {
+            return XCTFail("no switch of the camera")
         }
-        XCTAssertTrue(button.superview === box)
-        XCTAssertEqual(button.frame, CGRect(x: box.bounds.width - 38, y: 6, width: 32, height: 32))
-        // The 44 pt target around the 32 pt circle, all of it inside the box.
-        XCTAssertTrue(button.point(inside: CGPoint(x: -5.5, y: -5.5), with: nil))
-        XCTAssertTrue(button.point(inside: CGPoint(x: 37.5, y: 37.5), with: nil))
-        XCTAssertFalse(button.point(inside: CGPoint(x: -6.5, y: 16), with: nil))
+        XCTAssertTrue(button.superview === controller.topBar)
+        XCTAssertFalse(button.isHidden)
+        XCTAssertEqual(button.frame.size, CGSize(width: 44, height: 44))
+        XCTAssertEqual(button.frame.maxX, controller.topBar.bounds.width - 10, accuracy: 0.5)
+        XCTAssertEqual(button.frame.midY, controller.topBar.bounds.midY, accuracy: 0.5)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "air_call_switch_camera"))
+        XCTAssertTrue(button.showsLargeContentViewer)
+        XCTAssertNil(button.backgroundColor)
 
-        // After a swap it stays in the corner of the box, now the other person's video.
+        // After a swap it stays where it is.
         controller.boxTapped()
         controller.view.layoutIfNeeded()
-        let swappedBox = currentBox(controller)
-        XCTAssertEqual(swappedBox?.accessibilityIdentifier, "air.call.video.remote")
-        XCTAssertTrue(button.superview === swappedBox)
+        XCTAssertEqual(currentBox(controller)?.accessibilityIdentifier, "air.call.video.remote")
+        XCTAssertTrue(button.superview === controller.topBar)
+        XCTAssertFalse(button.isHidden)
         controller.boxTapped()
         controller.view.layoutIfNeeded()
         XCTAssertEqual(currentBox(controller)?.accessibilityIdentifier, "air.call.video.own")
 
-        // Your camera turned off while swapped: theirs takes the stage back and no switch is left on it.
+        // Your camera turned off while swapped: theirs takes the card back and the switch goes.
         controller.boxTapped()
         controller.view.layoutIfNeeded()
         controller.outgoingVideo = false
@@ -368,7 +378,47 @@ class CallStageScreenshotTest: SnapshotBaseTest {
         controller.view.layoutIfNeeded()
         XCTAssertNil(currentBox(controller))
         XCTAssertTrue(button.isHidden)
-        XCTAssertEqual(controller.view.firstSubview(withIdentifier: "air.call.video.remote")?.frame, controller.view.bounds)
+        XCTAssertEqual(controller.view.firstSubview(withIdentifier: "air.call.video.remote")?.frame, controller.videoCard)
+    }
+
+    /// C07: the head at the top start of the video card over its gradient: the name and the state on one line in the
+    /// body size, the name giving way first, the link 6 under them.
+    func testTheHeadStandsAtTheTopStartOfTheVideoCard() {
+        let device = devices[2]
+        let (controller, _) = render(device, scene: .remotePortrait)
+        let view = controller.view!
+        guard let card = controller.videoCard else {
+            return XCTFail("no video card")
+        }
+        let name = controller.callerLabel.convert(controller.callerLabel.bounds, to: view)
+        let state = controller.infoLabel.convert(controller.infoLabel.bounds, to: view)
+        XCTAssertEqual(controller.topContainer.frame.minY, card.minY + 16, accuracy: 0.5)
+        XCTAssertEqual(name.minX, card.minX + 14, accuracy: 0.5)
+        XCTAssertEqual(state.minX, name.maxX + 6, accuracy: 0.5)
+        XCTAssertEqual(controller.callerLabel.font.pointSize, KQFont.font(.body, weight: 600).pointSize)
+        XCTAssertEqual(controller.callerLabel.numberOfLines, 1)
+        XCTAssertEqual(controller.infoLabel.font.pointSize, KQFont.font(.body).pointSize)
+        XCTAssertEqual(controller.infoLabel.textColor, KQColor.callInk)
+        XCTAssertFalse(controller.linkChip.isBare)
+        let link = controller.linkChip.convert(controller.linkChip.bounds, to: view)
+        XCTAssertEqual(link.minY, max(name.maxY, state.maxY) + 6, accuracy: 1)
+        XCTAssertEqual(link.minX, card.minX + 14, accuracy: 0.5)
+
+        let ground = view.subviews.first { $0 is AirCallHeadGround }
+        XCTAssertEqual(ground?.isHidden, false)
+        XCTAssertEqual(ground?.alpha, 1)
+        XCTAssertEqual(ground?.frame.minY ?? 0, card.minY, accuracy: 0.5)
+        XCTAssertEqual(ground?.frame.width ?? 0, card.width, accuracy: 0.5)
+        XCTAssertEqual(ground?.frame.maxY ?? 0, link.maxY + 40, accuracy: 1)
+
+        // A long name gives way to the timer, which stays whole on the card.
+        let (long, _) = render(device, scene: .remotePortrait, name: "Amina Karimova bint Abdurrahman al-Khwarizmi al-Andalusi")
+        guard let longCard = long.videoCard else {
+            return XCTFail("no video card for the long name")
+        }
+        let timer = long.infoLabel.convert(long.infoLabel.bounds, to: long.view)
+        XCTAssertLessThanOrEqual(timer.maxX, longCard.maxX - 14 + 0.5)
+        XCTAssertEqual(timer.width, long.infoLabel.intrinsicContentSize.width, accuracy: 0.5)
     }
 
     func testTheLightAndTheDarkThemeOfTheAppRenderTheSameCallScreen() {
@@ -389,8 +439,9 @@ class CallStageScreenshotTest: SnapshotBaseTest {
                         style: UIUserInterfaceStyle = .dark,
                         ownFrame: CGSize = CGSize(width: 720, height: 1280),
                         controlsShown: Bool = true,
-                        rightToLeft: Bool = false) -> (CallActiveController, UIImage) {
-        let controller = CallActiveController(theme: theme, callerName: "Amina Karimova")
+                        rightToLeft: Bool = false,
+                        name: String = "Amina Karimova") -> (CallActiveController, UIImage) {
+        let controller = CallActiveController(theme: theme, callerName: name)
         if device.isPad, #available(iOS 17.0, *) {
             controller.traitOverrides.userInterfaceIdiom = .pad
         }
@@ -529,9 +580,22 @@ class CallStageScreenshotTest: SnapshotBaseTest {
               let stage = videoSlots(controller).first(where: { !$0.isHidden && !$0.isBox }) else {
             return XCTFail("\(name): no stage or no box")
         }
-        XCTAssertEqual(stage.frame, view.bounds, name)
-        XCTAssertEqual(box.frame.size, AirCallStage.ownSize(frame: ownFrame, stage: view.bounds.size), name)
-        XCTAssertEqual(box.layer.cornerRadius, KQRadius.card, name)
+        // C07: the stage is the video card, 10 in from the safe sides, under the top bar, 20 above the row; the box
+        // takes its size from the card and stands 16 inside it.
+        guard let card = controller.videoCard else {
+            return XCTFail("\(name): no video card")
+        }
+        let safeArea = UIEdgeInsetsInsetRect(view.bounds, view.safeAreaInsets)
+        XCTAssertEqual(card.minX, safeArea.minX + 10, accuracy: 0.5, name)
+        XCTAssertEqual(card.maxX, safeArea.maxX - 10, accuracy: 0.5, name)
+        XCTAssertEqual(card.minY, controller.topBar.frame.maxY, accuracy: 0.5, name)
+        XCTAssertEqual(card.maxY, rowFrame(controller).minY - 20, accuracy: 0.5, name)
+        XCTAssertEqual(stage.frame, card, name)
+        XCTAssertEqual(stage.layer.cornerRadius, KQRadius.callTile, name)
+        let area = card.insetBy(dx: 16, dy: 16)
+        XCTAssertEqual(box.frame.size, AirCallStage.fitInside(AirCallStage.ownSize(frame: ownFrame, stage: card.size), room: area.size), name)
+        XCTAssertEqual(box.layer.cornerRadius, KQRadius.callSelf, name)
+        XCTAssertTrue(area.insetBy(dx: -0.5, dy: -0.5).contains(box.frame), "\(name): the box leaves the card")
 
         // Every video in the shape of its frame.
         for slot in [stage, box] {
@@ -673,10 +737,11 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
         guard let box = ownBox(controller) else {
             return XCTFail("no box")
         }
-        XCTAssertEqual(box.frame.size, CGSize(width: 102, height: 136), "the box is not upright 3:4")
-        // Bottom trailing, 16 in from the safe edge and 16 clear of the row.
-        XCTAssertEqual(box.frame.maxX, 377, accuracy: 0.5)
-        XCTAssertEqual(box.frame.maxY, rowFrame(controller).minY - 16, accuracy: 0.5)
+        XCTAssertEqual(box.frame.size, CGSize(width: 97, height: 129), "the box is not upright 3:4")
+        // C07: bottom trailing in the video card, 16 in from its edges; the card 10 in from the screen and 20
+        // above the row.
+        XCTAssertEqual(box.frame.maxX, 367, accuracy: 0.5)
+        XCTAssertEqual(box.frame.maxY, rowFrame(controller).minY - 36, accuracy: 0.5)
         assertUpright(image, box: box.frame)
         save(image, name: "self-view-upright")
         FBSnapshotVerifyView(controller.view, identifier: "upright")
@@ -708,7 +773,7 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
                                        (.ended, .zero, CGPoint(x: -900, y: -1800))])
         controller.view.layoutIfNeeded()
         let topLeft = box.frame
-        XCTAssertEqual(topLeft.origin.x, 16, accuracy: 0.5, "the throw did not take the box to the left")
+        XCTAssertEqual(topLeft.origin.x, 26, accuracy: 0.5, "the throw did not take the box to the left")
         XCTAssertLessThan(topLeft.midY, uprightPhone.height / 2, "the throw did not take the box to the top")
 
         // In the background objcTox turned the preview by the phone; the app comes back.
@@ -731,7 +796,8 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
         let (controller, image) = render(camera: camera, size: CGSize(width: 852, height: 393),
                                          insets: UIEdgeInsets(top: 0, left: 59, bottom: 21, right: 59))
         XCTAssertEqual(camera.shownRotationAngle, 0)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 136, height: 102))
+        // C07: the card's short side is short on a phone on its side; the box keeps its least short side.
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 117, height: 88))
         assertUpright(image, box: ownBox(controller)?.frame)
         save(image, name: "self-view-landscape")
     }
@@ -740,22 +806,31 @@ class CallSelfViewScreenTest: SnapshotBaseTest {
     func testTurningTheScreenTurnsThePreviewAndTheBox() {
         let camera = MadeUpCameraPreview(sensor: CGSize(width: 1280, height: 720), angle: 90)
         let (controller, _) = render(camera: camera, size: uprightPhone, insets: uprightInsets)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 97, height: 172))
         camera.heldAngle = 0
         windows.last?.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
         controller.view.frame = CGRect(x: 0, y: 0, width: 852, height: 393)
         controller.view.layoutIfNeeded()
         XCTAssertEqual(camera.shownRotationAngle, 0)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 181, height: 102))
+        // C07: on its side, from the video card, whose height the insets of the window decide.
+        let lying = ownBox(controller)?.frame.size ?? .zero
+        XCTAssertGreaterThan(lying.width, lying.height)
+        XCTAssertEqual(lying, boxSize(controller, frame: CGSize(width: 1280, height: 720)))
         // Upright again.
         camera.heldAngle = 90
         windows.last?.frame = CGRect(origin: .zero, size: uprightPhone)
         controller.view.frame = CGRect(origin: .zero, size: uprightPhone)
         controller.view.layoutIfNeeded()
         XCTAssertEqual(camera.shownRotationAngle, 90)
-        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 102, height: 181))
+        XCTAssertEqual(ownBox(controller)?.frame.size, CGSize(width: 97, height: 172))
         // Each turn asked once, only when the screen stood otherwise.
         XCTAssertEqual(camera.turnsAsked, [0, 90])
+    }
+
+    /// C07: the box your camera takes on the video card: its size from the card, inside it 16 in.
+    private func boxSize(_ controller: CallActiveController, frame: CGSize) -> CGSize {
+        let card = controller.videoCard ?? controller.view.bounds
+        return AirCallStage.fitInside(AirCallStage.ownSize(frame: frame, stage: card.size), room: card.insetBy(dx: 16, dy: 16).size)
     }
 
     // MARK: - Rendering

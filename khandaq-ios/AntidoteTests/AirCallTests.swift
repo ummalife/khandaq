@@ -495,8 +495,52 @@ class AirCallStageTests: XCTestCase {
         XCTAssertEqual(slot.scaleMode, .fill)
         XCTAssertEqual(feed.frame.width, 181, accuracy: 0.001)
         XCTAssertEqual(feed.frame.height, 321.7778, accuracy: 0.001)
-        XCTAssertEqual(slot.layer.cornerRadius, KQRadius.card)
+        // C07: the call-self corners on call-tile.
+        XCTAssertEqual(slot.layer.cornerRadius, KQRadius.callSelf)
+        XCTAssertEqual(slot.backgroundColor, KQColor.callTile)
         XCTAssertEqual(slot.layer.borderWidth, KQStroke.hairline)
+    }
+
+    /// C07: the video card is the room between the top bar and the row, 10 in from the sides; none with the person
+    /// in the middle or without room. The stage as the card has the call-tile corners on call-tile, the whole screen
+    /// none on black.
+    func testTheVideoCardTakesTheRoomBetweenTheTopBarAndTheRow() {
+        XCTAssertEqual(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 680,
+                                              inset: AirCallStage.cardInset),
+                       CGRect(x: 10, y: 113, width: 373, height: 567))
+        XCTAssertEqual(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 59, zoneTop: 54, zoneRight: 793, zoneBottom: 234,
+                                              inset: AirCallStage.cardInset),
+                       CGRect(x: 69, y: 54, width: 714, height: 180))
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: true, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 680, inset: 10))
+        // The row above the bar, or a zone narrower than the insets: no room, never a rect turned the right way.
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 393, zoneBottom: 100, inset: 10))
+        XCTAssertNil(AirCallStage.videoCard(personInMiddle: false, zoneLeft: 0, zoneTop: 113, zoneRight: 20, zoneBottom: 680, inset: 10))
+
+        // Your picture scaled down with its shape until it fits a small card, never up.
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: CGSize(width: 341, height: 148)),
+                       CGSize(width: 83, height: 148))
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: CGSize(width: 341, height: 535)),
+                       CGSize(width: 97, height: 172))
+        XCTAssertEqual(AirCallStage.fitInside(CGSize(width: 97, height: 172), room: .zero), CGSize(width: 97, height: 172))
+
+        let stage = AirCallVideoSlot()
+        XCTAssertEqual(stage.layer.cornerRadius, 0)
+        XCTAssertEqual(stage.backgroundColor, KQColor.fixedBlack)
+        stage.isCard = true
+        XCTAssertEqual(stage.layer.cornerRadius, KQRadius.callTile)
+        XCTAssertEqual(stage.backgroundColor, KQColor.callTile)
+        XCTAssertEqual(stage.layer.borderWidth, 0)
+        stage.isCard = false
+        XCTAssertEqual(stage.layer.cornerRadius, 0)
+        XCTAssertEqual(stage.backgroundColor, KQColor.fixedBlack)
+
+        // The gradient under the head: call-ground at 92 %, 81 % and gone, with the card's top corners.
+        let ground = AirCallHeadGround()
+        XCTAssertEqual(AirCallHeadGround.alphas, [0.92, 0.81, 0])
+        XCTAssertEqual((ground.layer as? CAGradientLayer)?.colors?.count, 3)
+        XCTAssertEqual(ground.layer.cornerRadius, KQRadius.callTile)
+        XCTAssertEqual(ground.layer.maskedCorners, [.layerMinXMinYCorner, .layerMaxXMinYCorner])
+        XCTAssertFalse(ground.isUserInteractionEnabled)
     }
 
     /// R9, C07: the person's tile takes min(48 % of the stage's width, 190), with large text min(36 %, 138), as on

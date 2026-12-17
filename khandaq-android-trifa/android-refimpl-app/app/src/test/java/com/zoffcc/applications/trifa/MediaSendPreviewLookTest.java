@@ -116,6 +116,20 @@ public class MediaSendPreviewLookTest
     }
 
     @Test
+    public void the_length_shows_where_it_fits_the_tile_and_the_glyph_alone_where_it_does_not()
+    {
+        // A 56 tile at 2.625 px a dp: 147 px. "0:38" at 12sp is about 60 px; the glyph 32, gap 5, sides 21, margins 10.
+        assertTrue(MediaSendPreviewHelper.lengthPlateFits(60f, 32, 5, 21, 10, 147));
+        // At 200 % text the words and the glyph double: no room, the glyph alone (TalkBack says the length).
+        assertFalse(MediaSendPreviewHelper.lengthPlateFits(120f, 64, 5, 21, 10, 147));
+        // An hour-long video at the normal size does not fit either.
+        assertFalse(MediaSendPreviewHelper.lengthPlateFits(100f, 32, 5, 21, 10, 147));
+        // Exactly the tile fits; a tile not measured takes no text.
+        assertTrue(MediaSendPreviewHelper.lengthPlateFits(79f, 32, 5, 21, 10, 147));
+        assertFalse(MediaSendPreviewHelper.lengthPlateFits(10f, 0, 0, 0, 0, 0));
+    }
+
+    @Test
     public void a_thumbnail_is_rounded_ringed_when_on_screen_and_a_video_says_its_length() throws Exception
     {
         final Document thumb = xml(RES + "layout/item_media_send_preview_thumb.xml");
@@ -132,7 +146,11 @@ public class MediaSendPreviewLookTest
 
         final String activity = read(JAVA + "MediaSendPreviewActivity.java");
         final String show = bare(body(activity, "private void showLength(final Holder holder, final Uri uri)"));
-        assertInOrder(show, "holder.length.setText((known==null)?null:MediaAlbum.videoLength(known));",
+        assertInOrder(show, "finalStringlabel=(known==null)?null:MediaAlbum.videoLength(known);",
+                      "finalbooleanshown=(label!=null)&&lengthFits(plate,label,gap,holder.itemView);",
+                      "plate.setText(shown?label:null);", "plate.setCompoundDrawablePadding(shown?gap:0);",
+                      "holder.itemView.setContentDescription(MediaAlbumPlates.spoken(context.getString("
+                      + "R.string.media_label_video),label)+\",\"+context.getString(R.string.album_move_item));",
                       "if((known!=null)||!reading.add(key)){return;}", "LENGTHS.execute(()->{",
                       "lengths.put(key,lengthOf(app,uri));", "activity.runOnUiThread(()->{",
                       "notifyItemChanged(at,PAYLOAD_LENGTH);");
@@ -141,6 +159,10 @@ public class MediaSendPreviewLookTest
         assertInOrder(payload, "if(payloads.contains(PAYLOAD_LENGTH)", "showLength((Holder)viewHolder,items.get(position));",
                       "return;}", "super.onBindViewHolder(viewHolder,position,payloads);");
         assertTrue(bare(activity).contains("itemView.setClipToOutline(true);"));
+        // A video's thumbnail says its length after the words of moving it are set, in the full bind too.
+        assertInOrder(bare(body(activity, "public void onBindViewHolder(@NonNull RecyclerView.ViewHolder viewHolder,")),
+                      "holder.itemView.setContentDescription(context.getString(R.string.album_move_item));",
+                      "if(isVideo){showLength(holder,uri);}");
         assertNotNull(MediaAlbum.videoLength(38_000L));
         assertEquals("0:38", MediaAlbum.videoLength(38_000L));
     }

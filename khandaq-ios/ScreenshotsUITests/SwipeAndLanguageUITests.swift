@@ -3664,10 +3664,24 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// The first launch without the pasteboard (`fill` pastes): digits for the name, which every keyboard
     /// has, and no password.
     private func signUpWithoutThePasteboard() {
+        // KHANDAQ (redesign v2, 17.12.2026): on a simulator with profiles, sign-in stands first: a profile of our own
+        // through Create; a profile of ours already open is used as it is.
         let name = app.textFields["air.first.name"]
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, !name.exists, !app.airCommand.exists {
+            if isOnSignIn {
+                guard createOwnProfileFromSignIn() else {
+                    return
+                }
+            }
+            sleep(1)
+        }
+        if app.airCommand.exists {
+            return
+        }
         XCTAssertTrue(name.waitForExistence(timeout: 30), "the first launch did not start:\n\(app.debugDescription)")
         name.tap()
-        name.typeText(Self.firstLaunchName)
+        name.typeText(Self.nextOwnProfileName)
         app.buttons["air.step.main"].tap()
         let skip = app.descendants(matching: .any)["air.first.password.skip"]
         XCTAssertTrue(skip.waitForExistence(timeout: 10), "no password page")
@@ -4285,6 +4299,16 @@ private extension SwipeAndLanguageUITests {
     }
 
     func openAir() {
+        // KHANDAQ (redesign v2, 17.12.2026): a launch may stand on sign-in or the first launch: a profile of our own
+        // then, never one listed there (signUpIfNeeded).
+        let deadline = Date().addingTimeInterval(20)
+        while Date() < deadline, !app.airCommand.exists {
+            if isOnSignIn || app.textFields["air.first.name"].exists {
+                signUpIfNeeded()
+                break
+            }
+            sleep(1)
+        }
         XCTAssertTrue(app.returnToAir(timeout: 30),
                       "could not get to the Air screen. Screen was:\n\(app.debugDescription)")
     }
@@ -4410,20 +4434,46 @@ private extension SwipeAndLanguageUITests {
         app.tapNeutralPoint()
     }
 
-    /// Walks onboarding to the main interface from wherever it happens to be: intro pages, the
-    /// account choice, the name form, or the password form (a previous run may have left it there).
+    /// KHANDAQ (redesign v2, 17.12.2026): the profile a run makes for itself. A run never enters a profile listed on
+    /// sign-in: the simulator is shared, and the profiles on it are other people's. The first is DsgIosBaseUi, each
+    /// further one (after a Log out in a walk) gets the next number, so a name is never taken twice.
+    private static var ownProfilesMade = 0
+    private static var nextOwnProfileName: String {
+        ownProfilesMade += 1
+        return ownProfilesMade == 1 ? "DsgIosBaseUi" : "DsgIosBaseUi\(ownProfilesMade)"
+    }
+
+    /// Whether sign-in, with the profiles of this device listed, is on screen.
+    var isOnSignIn: Bool {
+        return app.otherElements["air.signin.screen"].exists || app.buttons["air.signin.create"].exists
+            || app.secureTextFields["air.signin.password"].exists || app.textFields["air.signin.name"].exists
+    }
+
+    /// From sign-in to the first launch of a profile of our own: Create, never a listed profile. A sign-in without
+    /// Create fails the test instead of entering anything.
+    private func createOwnProfileFromSignIn() -> Bool {
+        let create = app.buttons["air.signin.create"]
+        guard create.waitForExistence(timeout: 5) else {
+            XCTFail("sign-in without Create: the run does not enter a profile that is not its own.\n"
+                    + app.debugDescription)
+            return false
+        }
+        create.tap()
+        return true
+    }
+
+    /// Walks onboarding to the main interface from wherever it happens to be: intro pages, sign-in, the name form, the
+    /// password form. KHANDAQ (redesign v2, 17.12.2026): sign-in makes a profile of our own
+    /// (createOwnProfileFromSignIn), the name is typed in Latin letters and the password page is skipped, so nothing
+    /// goes through the pasteboard.
     func signUpIfNeeded() {
         let air = app.airCommand
         if air.waitForExistence(timeout: 6) {
             return
         }
 
-        // Stage 4 (E19, E20): first launch is three pages and sign-in one, each with its main action on
-        // the bar above the keyboard. The app requires a letter AND a digit (PasswordPolicy), and
-        // XCUITest can only press keys the simulator's current keyboard has, so `fill` pastes, and the
-        // password is digits plus Cyrillic, which CharacterSet.letters accepts.
         let main = app.buttons["air.step.main"]
-        for _ in 0..<10 {
+        for _ in 0..<12 {
             if air.exists {
                 app.dismissSavePasswordOffer(timeout: 2)
                 app.leaveCommandLine()
@@ -4440,33 +4490,25 @@ private extension SwipeAndLanguageUITests {
                 }
                 continue
             }
-
-            // Sign-in with a password: a reinstall keeps the profile on disk, Log out on You comes here.
-            let signInPassword = app.secureTextFields["air.signin.password"]
-            if signInPassword.exists, signInPassword.isHittable {
-                fill(signInPassword, with: "пароль1234")
-                main.tap()
-                _ = air.waitForExistence(timeout: 45)
+            if isOnSignIn {
+                guard createOwnProfileFromSignIn() else {
+                    return
+                }
+                _ = app.textFields["air.first.name"].waitForExistence(timeout: 10)
                 continue
             }
-            // Sign-in of a profile without a password: the main button alone.
-            if app.textFields["air.signin.name"].exists {
-                main.tap()
-                _ = air.waitForExistence(timeout: 45)
-                continue
-            }
-            // First launch: the name, the password, the ID.
+            // First launch: the name, the password page skipped, the ID.
             let name = app.textFields["air.first.name"]
             if name.exists {
-                fill(name, with: Self.firstLaunchName)
+                name.tap()
+                name.typeText(Self.nextOwnProfileName)
                 main.tap()
-                _ = app.secureTextFields["air.first.password"].waitForExistence(timeout: 10)
+                _ = app.descendants(matching: .any)["air.first.password.skip"].waitForExistence(timeout: 10)
                 continue
             }
-            let password = app.secureTextFields["air.first.password"]
-            if password.exists {
-                fill(password, with: "пароль1234")
-                fill(app.secureTextFields["air.first.password.repeat"], with: "пароль1234")
+            let skip = app.descendants(matching: .any)["air.first.password.skip"]
+            if skip.exists {
+                skip.tap()
                 main.tap()
                 _ = app.buttons["air.first.share"].waitForExistence(timeout: 45)
                 continue

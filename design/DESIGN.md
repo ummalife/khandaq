@@ -429,7 +429,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   dashed outline.
 - **Command line.** Typing filters the list and, while it has focus, finds messages too. A whole Tox
   ID pasted into it opens New contact with the ID filled in; the start of one shows a New contact row
-  (below, New contact and requests).
+  (below, New contact and requests). On Android since the redesign v2 it is the kit's search field, the
+  shared AirQueryField (`field-fill` at `query-android` 25, the search glyph in `ink-2`, the X while it holds
+  words), ending in Scan QR while it holds none (AirQueryField.action); Paste ID, Cancel and the line of a
+  refusal stay; it takes no suggestions and the keyboard learns nothing from it.
 - **Select** is in the row menu, not in a header Edit button: the header stays the same on every
   visit. While selecting, the navigation bar shows the count and Delete.
 - **Sideways swipe on the list** moves between the pills: All, Online, In transit, Requests, Favorites.

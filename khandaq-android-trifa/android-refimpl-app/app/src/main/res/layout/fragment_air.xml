@@ -102,65 +102,15 @@
             android:paddingStart="@dimen/kq_space_16"
             android:paddingEnd="@dimen/kq_space_16">
 
-            <LinearLayout
+            <!-- KHANDAQ (redesign v2, C02): the kit's search field, the shared one (AirQueryField): the search glyph,
+                 the words, the X while there are words and the scan glyph while there are none (Scan QR, whose code
+                 goes on the line or opens its card); AirFragment puts Paste ID before the X. -->
+            <include
                 android:id="@+id/air_command_box"
+                layout="@layout/air_query_field"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:addStatesFromChildren="true"
-                android:background="@drawable/air_bg_field"
-                android:gravity="center_vertical"
-                android:minHeight="@dimen/kq_size_target_android"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/kq_space_10"
-                android:paddingEnd="@dimen/kq_space_2">
-
-                <ImageView
-                    android:layout_width="@dimen/kq_size_icon"
-                    android:layout_height="@dimen/kq_size_icon"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/kq_ic_search"
-                    android:tint="?attr/kqInk3" />
-
-                <EditText
-                    android:id="@+id/air_command"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:background="@null"
-                    android:hint="@string/air_command_placeholder"
-                    android:imeOptions="actionSearch|flagNoExtractUi"
-                    android:importantForAutofill="no"
-                    android:inputType="text|textNoSuggestions"
-                    android:maxLines="1"
-                    android:minHeight="@dimen/kq_size_target_android"
-                    android:paddingStart="@dimen/kq_space_8"
-                    android:paddingEnd="@dimen/kq_space_8"
-                    android:textAlignment="viewStart"
-                    android:textAppearance="@style/TextAppearance.KQ.Body"
-                    android:textColor="?attr/kqInk"
-                    android:textColorHint="?attr/kqInk3"
-                    android:textCursorDrawable="@null" />
-
-                <ImageButton
-                    android:id="@+id/air_command_clear"
-                    style="@style/Widget.KQ.Air.IconButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:contentDescription="@string/air_clear"
-                    android:src="@drawable/kq_ic_x"
-                    android:visibility="gone" />
-
-                <!-- KHANDAQ (redesign v2, C02, W1): the kit's scan glyph at the end of the field while it is empty:
-                     the QR scanner, whose code goes on the line or opens its card. -->
-                <ImageButton
-                    android:id="@+id/air_command_scan"
-                    style="@style/Widget.KQ.Air.IconButton"
-                    android:layout_width="@dimen/kq_size_target_android"
-                    android:layout_height="@dimen/kq_size_target_android"
-                    android:contentDescription="@string/air_nc_scan"
-                    android:src="@drawable/kq_ic_scan_qr_code" />
-            </LinearLayout>
+                android:layout_weight="1" />
 
             <TextView
                 android:id="@+id/air_cancel"

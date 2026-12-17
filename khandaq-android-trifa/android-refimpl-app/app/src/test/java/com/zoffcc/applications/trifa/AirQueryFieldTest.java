@@ -71,6 +71,44 @@ public class AirQueryFieldTest
     }
 
     @Test
+    public void a_glyph_of_the_screens_stands_while_there_are_no_words_and_the_x_takes_its_place()
+    {
+        // KHANDAQ (redesign v2, C02): the chat list's Scan QR at the end of the field.
+        final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
+        final LinearLayout pill = new LinearLayout(screen);
+        final EditText words = new EditText(screen);
+        words.setId(R.id.air_query_input);
+        pill.addView(words);
+        final ImageButton x = new ImageButton(screen);
+        x.setId(R.id.air_query_clear);
+        pill.addView(x);
+        final ImageButton glyph = new ImageButton(screen);
+        glyph.setId(R.id.air_query_action);
+        glyph.setVisibility(View.GONE);
+        pill.addView(glyph);
+        screen.setContentView(pill);
+
+        final AirQueryField field = AirQueryField.bind(pill);
+        // Without a glyph set, the field is as before: the X keeps its room, the glyph stays away.
+        assertEquals(View.INVISIBLE, field.clear.getVisibility());
+        assertEquals(View.GONE, glyph.getVisibility());
+        final int[] taps = {0};
+        field.action(android.R.drawable.ic_menu_camera, android.R.string.ok, () -> taps[0]++);
+        assertEquals(View.VISIBLE, glyph.getVisibility());
+        assertEquals(View.GONE, field.clear.getVisibility());
+        assertEquals(screen.getString(android.R.string.ok), glyph.getContentDescription().toString());
+        glyph.performClick();
+        assertEquals(1, taps[0]);
+
+        words.setText("72A");
+        assertEquals(View.GONE, glyph.getVisibility());
+        assertEquals(View.VISIBLE, field.clear.getVisibility());
+        field.clear.performClick();
+        assertEquals(View.VISIBLE, glyph.getVisibility());
+        assertEquals(View.GONE, field.clear.getVisibility());
+    }
+
+    @Test
     public void the_x_shows_with_words_and_empties_them()
     {
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();

@@ -3,7 +3,8 @@
      field-fill at the radius query-android, 48 high (it grows with the text), the search glyph in the second ink 12 in
      and 8 before the words, the words in the body size, the hint in the second ink, and at the end the X that clears
      the words, a 48 target shown while there are words. AirQueryField.bind wires the X; the search itself is the
-     screen's, on the words of air_query_input. -->
+     screen's, on the words of air_query_input. KHANDAQ (redesign v2, C02): a screen may end the field in a glyph of
+     its own while it holds no words (AirQueryField.action, the chat list's Scan QR); the X takes its place then. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/air_query"
@@ -56,4 +57,10 @@
         android:src="@drawable/kq_ic_x"
         android:visibility="invisible"
         app:tint="?attr/kqInk2" />
+
+    <ImageButton
+        android:id="@+id/air_query_action"
+        style="@style/Widget.KQ.Air.IconButton"
+        android:contentDescription="@null"
+        android:visibility="gone" />
 </LinearLayout>

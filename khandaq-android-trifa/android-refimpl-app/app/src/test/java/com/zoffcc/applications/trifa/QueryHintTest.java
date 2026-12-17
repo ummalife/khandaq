@@ -40,7 +40,8 @@ public class QueryHintTest
         input.setText("");
         assertEquals(Integer.MAX_VALUE, input.getMaxLines());
         assertFalse(input.isHorizontallyScrollable());
-        assertTrue(java("AirFragment.java").contains("AirQueryField.wholeHint(command);"));
+        // KHANDAQ (redesign v2, C02): the chat list's line is the shared field now, whose bind keeps the hint whole.
+        assertTrue(java("AirFragment.java").contains("final AirQueryField field = AirQueryField.bind(box);"));
         assertTrue(body(java("AirQueryField.java"), "static AirQueryField bind(").contains("wholeHint(field.input);"));
     }
 }

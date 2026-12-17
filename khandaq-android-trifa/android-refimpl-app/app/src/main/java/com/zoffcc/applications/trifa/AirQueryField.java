@@ -8,8 +8,11 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageButton;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.widget.TooltipCompat;
 
 import org.khandaq.messenger.R;
 
@@ -28,12 +31,19 @@ final class AirQueryField
     final View root;
     final EditText input;
     final ImageButton clear;
+    /** KHANDAQ (redesign v2, C02): the screen's glyph at the end while there are no words; null in a field without. */
+    @Nullable
+    final ImageButton action;
+    /** A glyph of the screen's is set ({@link #action(int, int, Runnable)}). */
+    private boolean acts = false;
 
-    private AirQueryField(final View root, final EditText input, final ImageButton clear)
+    private AirQueryField(final View root, final EditText input, final ImageButton clear,
+                          @Nullable final ImageButton action)
     {
         this.root = root;
         this.input = input;
         this.clear = clear;
+        this.action = action;
     }
 
     /** A new field, for a screen built in code, in the palette of {@code themed}; {@code hint} names it. */
@@ -48,7 +58,8 @@ final class AirQueryField
     static AirQueryField bind(@NonNull final View root)
     {
         final AirQueryField field = new AirQueryField(root, root.findViewById(R.id.air_query_input),
-                                                      root.findViewById(R.id.air_query_clear));
+                                                      root.findViewById(R.id.air_query_clear),
+                                                      root.findViewById(R.id.air_query_action));
         field.input.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -117,8 +128,36 @@ final class AirQueryField
         follow.run();
     }
 
+    /**
+     * KHANDAQ (redesign v2, C02): a glyph of the screen's at the end of the field while it holds no words, a target of
+     * 48 named {@code label} (the chat list's Scan QR, the kit's QR at the end of its search); the X takes its place
+     * while there are words. Without one the X keeps its room while there are none, as before.
+     */
+    AirQueryField action(@DrawableRes final int glyph, @StringRes final int label, final Runnable onTap)
+    {
+        if (action == null)
+        {
+            return this;
+        }
+        action.setImageResource(glyph);
+        final CharSequence words = action.getContext().getString(label);
+        action.setContentDescription(words);
+        TooltipCompat.setTooltipText(action, words);
+        action.setOnClickListener(v -> onTap.run());
+        acts = true;
+        showClear();
+        return this;
+    }
+
     private void showClear()
     {
-        clear.setVisibility(input.length() > 0 ? View.VISIBLE : View.INVISIBLE);
+        final boolean words = input.length() > 0;
+        if (acts && action != null)
+        {
+            clear.setVisibility(words ? View.VISIBLE : View.GONE);
+            action.setVisibility(words ? View.GONE : View.VISIBLE);
+            return;
+        }
+        clear.setVisibility(words ? View.VISIBLE : View.INVISIBLE);
     }
 }

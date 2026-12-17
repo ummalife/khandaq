@@ -99,18 +99,28 @@ public class AirTopBarTest
     @Test
     public void the_search_field_ends_in_the_scan_glyph()
     {
+        // KHANDAQ (redesign v2, C02): the shared field (AirQueryField) with its glyph of the screen's at the end.
         final String layout = read("src/main/res/layout/fragment_air.xml");
-        final int clear = layout.indexOf("android:id=\"@+id/air_command_clear\"");
-        final int scan = layout.indexOf("android:id=\"@+id/air_command_scan\"");
-        assertTrue(clear > 0 && scan > clear);
-        final String button = layout.substring(scan, layout.indexOf("/>", scan));
-        assertTrue(button.contains("android:contentDescription=\"@string/air_nc_scan\""));
-        assertTrue(button.contains("android:src=\"@drawable/kq_ic_scan_qr_code\""));
-        assertTrue(button.contains("android:layout_width=\"@dimen/kq_size_target_android\""));
+        final int box = layout.indexOf("android:id=\"@+id/air_command_box\"");
+        assertTrue(box > 0);
+        assertTrue(layout.substring(box, layout.indexOf("/>", box)).contains("layout=\"@layout/air_query_field\""));
+        final String field = read("src/main/res/layout/air_query_field.xml");
+        final int clear = field.indexOf("android:id=\"@+id/air_query_clear\"");
+        final int action = field.indexOf("android:id=\"@+id/air_query_action\"");
+        assertTrue(clear > 0 && action > clear);
+        final String button = field.substring(action, field.indexOf("/>", action));
+        assertTrue(button.contains("style=\"@style/Widget.KQ.Air.IconButton\""));
+        assertTrue(button.contains("android:visibility=\"gone\""));
         final String air = bare(read(JAVA + "AirFragment.java"));
-        assertTrue(air.contains("commandScan.setOnClickListener(v->scanner.launch(newIntent(requireContext(),"
-                                + "QrScanActivity.class)));"));
-        assertTrue(air.contains("commandScan.setVisibility(raw.isEmpty()?View.VISIBLE:View.GONE);"));
+        assertTrue(air.contains("field.action(R.drawable.kq_ic_scan_qr_code,R.string.air_nc_scan,"
+                                + "()->scanner.launch(newIntent(requireContext(),QrScanActivity.class)));"));
+        assertTrue(air.contains("finalAirQueryFieldfield=AirQueryField.bind(box);command=field.input;"));
+        // The line takes IDs and commands: no suggestions, no full-screen field of the keyboard, nothing learnt.
+        assertTrue(air.contains("words.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);"));
+        assertTrue(air.contains("words.setImeOptions(EditorInfo.IME_ACTION_SEARCH|EditorInfo.IME_FLAG_NO_EXTRACT_UI"
+                                + "|EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);"));
+        assertTrue(air.contains("words.setHint(R.string.air_command_placeholder);"));
+        assertFalse(air.contains("commandScan.setVisibility("));
         assertTrue(air.contains("finalStringline=AirNewContactModel.pastedCommand(text,"
                                 + "ShareActivity::parseKhandaqGroupId);"));
         assertTrue(air.contains("LinkRouter.open(activity,text);"));

@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -217,11 +218,24 @@ public class AirFragment extends Fragment
         topRow = root.findViewById(R.id.air_top_row);
         you = root.findViewById(R.id.air_you);
         youTile = root.findViewById(R.id.air_you_tile);
-        command = root.findViewById(R.id.air_command);
+        // KHANDAQ (redesign v2, C02): the kit's search field, the shared one (AirQueryField), with its X and the scan
+        // glyph while it is empty. The line takes IDs and commands as before: no suggestions, the keyboard's own
+        // full-screen field off, nothing it learns.
+        final View box = root.findViewById(R.id.air_command_box);
+        final EditText words = box.findViewById(R.id.air_query_input);
+        words.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        words.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI
+                            | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        words.setHint(R.string.air_command_placeholder);
+        final AirQueryField field = AirQueryField.bind(box);
+        command = field.input;
         // At the largest font the hint does not fit on its line: it ends in an ellipsis, not after a word.
         AirUi.fitHint(command, R.string.air_command_placeholder);
-        commandClear = root.findViewById(R.id.air_command_clear);
-        commandScan = root.findViewById(R.id.air_command_scan);
+        commandClear = field.clear;
+        // KHANDAQ (redesign v2, C02, W1): the kit's scan glyph opens the QR scanner (scanned).
+        field.action(R.drawable.kq_ic_scan_qr_code, R.string.air_nc_scan,
+                     () -> scanner.launch(new Intent(requireContext(), QrScanActivity.class)));
+        commandScan = field.action;
         cancel = root.findViewById(R.id.air_cancel);
         list = root.findViewById(R.id.air_list);
         choiceBar = root.findViewById(R.id.air_choice_bar);
@@ -643,8 +657,8 @@ public class AirFragment extends Fragment
 
     private void setUpCommandLine()
     {
-        // KHANDAQ (W3, main 17.12.2026): the hint whole on two lines with the largest text, never cut in a word.
-        AirQueryField.wholeHint(command);
+        // KHANDAQ (W3, main 17.12.2026): the hint whole on two lines with the largest text, never cut in a word
+        // (AirQueryField.bind keeps it so).
         command.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -683,9 +697,7 @@ public class AirFragment extends Fragment
                 hideCommandRefusal();
             }
         });
-        commandClear.setOnClickListener(v -> command.setText(""));
-        // KHANDAQ (redesign v2, C02, W1): the kit's scan glyph opens the QR scanner (scanned).
-        commandScan.setOnClickListener(v -> scanner.launch(new Intent(requireContext(), QrScanActivity.class)));
+        // The X empties the line and keeps the focus there; the scan glyph is set with the field (findViews).
         cancel.setOnClickListener(v -> cancelSearch());
         setUpPaste();
     }
@@ -872,11 +884,7 @@ public class AirFragment extends Fragment
 
     private void onCommandChanged(final String raw)
     {
-        commandClear.setVisibility(raw.isEmpty() ? View.GONE : View.VISIBLE);
-        if (commandScan != null)
-        {
-            commandScan.setVisibility(raw.isEmpty() ? View.VISIBLE : View.GONE);
-        }
+        // The X and the scan glyph follow the words in the field itself (AirQueryField.action).
         hideCommandRefusal();
         updatePasteButton();
         // KHANDAQ (redesign, E3): a group link ("khandaq:group:" and the key, the QR of a group dossier) is a

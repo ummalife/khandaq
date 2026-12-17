@@ -341,6 +341,37 @@ final class ContactIdTests: XCTestCase {
         XCTAssertNil(AirKeyLine.unknown.link)
     }
 
+    /// KHANDAQ (redesign v2, C08 requestSent, main's decision 17.12): a request sent turns the screen into the kit's hero:
+    /// the amber clock (said to VoiceOver as before), the title and words, the card of the whole ID it went to, Done
+    /// filled at the foot under the page; once they accept, their tile with the dot of someone online.
+    func testARequestSentShowsTheClockTheIdAndDoneAtTheFoot() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        XCTAssertTrue(screen.canSend)
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        screen.controller.view.layoutIfNeeded()
+
+        let title = try XCTUnwrap(screen.element("air.newContact.sentTitle") as? UILabel)
+        XCTAssertEqual(title.text, String(localized: "air_nc_sent_title"))
+        XCTAssertNotNil(screen.element("air.newContact.clock") as? AirHeroTile)
+        XCTAssertNil(screen.element("air.newContact.tile"))
+        let top = try XCTUnwrap(screen.element("air.newContact.path"))
+        XCTAssertEqual(top.accessibilityLabel, String(localized: "air_nc_path_label_format", String(localized: "air_nc_them")))
+        let card = try XCTUnwrap(screen.element("air.newContact.sentId") as? AirIdCard)
+        XCTAssertEqual(card.keyLabel.text?.components(separatedBy: .whitespacesAndNewlines).joined(), vectorAddress)
+        let done = try XCTUnwrap(screen.element("air.newContact.done") as? AirButton)
+        let view: UIView = screen.controller.view
+        XCTAssertGreaterThan(done.convert(done.bounds, to: view).minY, card.convert(card.bounds, to: view).maxY)
+        XCTAssertEqual(done.bounds.height, AirButton.height, accuracy: 0.5)
+        XCTAssertNil(screen.element("air.newContact.send"))
+        done.sendActions(for: .touchUpInside)
+        XCTAssertEqual(screen.recorder.finished, 1)
+
+        let accepted = AirNewContactController.acceptedTile(initials: "AM", toneKey: aminaKey)
+        XCTAssertTrue(accepted.subviews.contains { $0 is AirTileView })
+        XCTAssertTrue(accepted.subviews.contains { $0 is AirOnlineDot })
+    }
+
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.
@@ -1063,6 +1094,11 @@ private struct NewContactScreen {
         (find("air.newContact.verdictLink") as? UIControl)?.sendActions(for: .touchUpInside)
     }
 
+    /// The view with `identifier` on the screen, or nil.
+    func element(_ identifier: String) -> UIView? {
+        return find(identifier)
+    }
+
     private func find(_ identifier: String, in root: UIView? = nil) -> UIView? {
         let root = root ?? controller.view!
         if root.accessibilityIdentifier == identifier {
@@ -1090,7 +1126,10 @@ private final class NewContactRecorder: AirNewContactControllerDelegate {
     func newContactOpenRequests(_ controller: AirNewContactController) {
     }
 
+    private(set) var finished = 0
+
     func newContactDidFinish(_ controller: AirNewContactController) {
+        finished += 1
     }
 }
 

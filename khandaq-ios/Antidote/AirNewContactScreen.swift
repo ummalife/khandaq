@@ -10,6 +10,9 @@ import UIKit
 // the verdict in words before anything is sent, Scan QR, the message that goes with the request, and
 // your own ID with Copy at the bottom. After sending, the screen turns into "Request on its way" with
 // the path picture; the person is in the list as "waiting for reply" from then on.
+// KHANDAQ (redesign v2, C08 requestSent, main's decision 17.12): the kit's hero instead of the path picture: the amber
+// clock while the request waits, their tile with the dot of someone online once they accept; the card of the ID the
+// request went to; Done filled at the foot.
 
 protocol AirNewContactControllerDelegate: class {
     /// Opens the camera; `found` gets the text of the first QR code that holds an ID.
@@ -335,9 +338,11 @@ final class AirNewContactController: AirScrollController {
     private var keyLine: AirKeyLine?
     private var formHeight: CGFloat = 0
     private var sentKey: String?
-    private var sentPath: AirPathView?
+    /// The top of "Request on its way": the clock while it waits, their tile once they accept.
+    private var sentTop: UIView?
     private var sentTitle: UILabel?
     private var sentText: UILabel?
+    private let doneBar = UIView()
     private var friendToken: RLMNotificationToken?
     private var friendResults: Results<OCTFriend>?
 
@@ -383,12 +388,6 @@ final class AirNewContactController: AirScrollController {
         if sentKey == nil, prefilled == nil, idField.text.isEmpty {
             idField.textView.becomeFirstResponder()
         }
-        sentPath?.setRunning(true)
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-        super.viewWillDisappear(animated)
-        sentPath?.setRunning(false)
     }
 
     // MARK: Form
@@ -832,42 +831,69 @@ final class AirNewContactController: AirScrollController {
         if case .blocked = verdict {
             blocks.unblock(publicKey: key)
         }
-        showSent(key: key)
+        showSent(key: key, address: address)
     }
 
     // MARK: Request on its way
 
-    private func showSent(key: String) {
+    private func showSent(key: String, address: String) {
         sentKey = key
         sendBar.removeFromSuperview()
         sendBarBackground.removeFromSuperview()
-        scroll.snp.remakeConstraints {
+        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
+
+        // The amber clock in the transit pair: the request waits, nothing more is claimed about it.
+        let top = UIView()
+        let clock = AirHeroTile(icon: "clock-3", tint: KQColor.transit)
+        clock.backgroundColor = KQColor.transitSoft
+        clock.accessibilityIdentifier = "air.newContact.clock"
+        top.addSubview(clock)
+        clock.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
-        column.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let path = AirPathView()
-        path.configure(state: .none, initials: "?", name: String(localized: "air_nc_them"))
-        path.accessibilityIdentifier = "air.newContact.path"
-        path.isAccessibilityElement = true
-        path.accessibilityLabel = String(localized: "air_nc_path_label_format", String(localized: "air_nc_them"))
-        sentPath = path
-        let title = AirKit.label(.heading, color: KQColor.ink, lines: 0)
-        title.text = String(localized: "air_nc_sent_title")
-        title.accessibilityTraits = UIAccessibilityTraitHeader
-        title.accessibilityIdentifier = "air.newContact.sentTitle"
-        sentTitle = title
-        let text = AirKit.body(String(localized: "air_nc_sent_text"))
-        sentText = text
+        top.accessibilityIdentifier = "air.newContact.path"
+        top.isAccessibilityElement = true
+        top.accessibilityLabel = String(localized: "air_nc_path_label_format", String(localized: "air_nc_them"))
+        sentTop = top
+        let hero = AirHeroView(top: top, title: String(localized: "air_nc_sent_title"),
+                               message: String(localized: "air_nc_sent_text"))
+        hero.titleLabel.accessibilityIdentifier = "air.newContact.sentTitle"
+        sentTitle = hero.titleLabel
+        sentText = hero.messageLabel
+        // The whole ID the request went to.
+        let card = AirIdCard(title: String(localized: "air_nc_id_label"), key: address)
+        card.accessibilityIdentifier = "air.newContact.sentId"
+        let section = addSection(nil, views: [hero, card])
+        section.setCustomSpacing(KQSpace.x14, after: hero)
+
+        // Done, filled, at the foot of the screen (.screen-foot).
         let done = AirButton(style: .ink, title: String(localized: "air_nc_done"))
         done.accessibilityIdentifier = "air.newContact.done"
         done.addTarget(self, action: #selector(doneTapped), for: .touchUpInside)
-        addSection(nil, views: [path, title, text, done])
+        doneBar.backgroundColor = KQColor.surface
+        doneBar.addSubview(done)
+        view.addSubview(doneBar)
+        done.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x10)
+            $0.leading.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.trailing.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+            $0.bottom.equalTo(view.safeAreaLayoutGuide).offset(-KQSpace.x10)
+            $0.height.equalTo(AirButton.height).priority(UILayoutPriority(749))
+            $0.height.greaterThanOrEqualTo(AirButton.height)
+        }
+        doneBar.snp.makeConstraints {
+            $0.leading.trailing.bottom.equalToSuperview()
+        }
+        scroll.snp.remakeConstraints {
+            $0.top.leading.trailing.equalToSuperview()
+            $0.bottom.equalTo(doneBar.snp.top)
+        }
+
         column.alpha = 0
         UIView.animate(withDuration: KQMotion.duration(KQMotion.reveal)) {
             self.column.alpha = 1
         }
-        path.setRunning(view.window != nil)
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, title)
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, hero.titleLabel)
         watchFriend(key: key)
     }
 
@@ -891,9 +917,17 @@ final class AirNewContactController: AirScrollController {
         friendToken?.invalidate()
         friendToken = nil
         let name = friend.cleanName.isEmpty ? String(localized: "air_nc_them") : friend.cleanName
-        sentPath?.setRunning(false)
-        sentPath?.configure(state: friend.connectionStatus == .TCP ? .relay : .direct, initials: AirInitials.from(name), name: name)
-        sentPath?.accessibilityLabel = String(localized: "air_nc_path_live_format", NameDisplay.isolate(name))
+        // Their tile with the dot of someone online in place of the clock. How the link goes (direct or through a
+        // relay) is said in their profile, as the chat's header has it, not here.
+        if let top = sentTop {
+            top.subviews.forEach { $0.removeFromSuperview() }
+            let tile = AirNewContactController.acceptedTile(initials: AirInitials.from(name), toneKey: friend.publicKey)
+            top.addSubview(tile)
+            tile.snp.makeConstraints {
+                $0.edges.equalToSuperview()
+            }
+            top.accessibilityLabel = String(localized: "air_nc_path_live_format", NameDisplay.isolate(name))
+        }
         sentTitle?.text = String(localized: "air_nc_accepted_title")
         sentText?.text = String(localized: "air_nc_accepted_text_format", NameDisplay.isolate(name))
         if let title = sentTitle {
@@ -903,6 +937,28 @@ final class AirNewContactController: AirScrollController {
 
     @objc private func doneTapped() {
         delegate?.newContactDidFinish(self)
+    }
+
+    /// The person's tile once they accept: their initials in their tone, the size of the hero's disc, the dot of
+    /// someone online on its corner.
+    static func acceptedTile(initials: String, toneKey: String) -> UIView {
+        let holder = UIView()
+        let tile = AirTileView(side: KQSize.heroDisc, initialsFont: KQFont.font(.display), cornerRadius: KQRadius.heroDisc)
+        tile.configure(style: .person(initials: initials, tone: AirTone.index(for: toneKey)), photo: nil)
+        tile.accessibilityIdentifier = "air.newContact.tile"
+        let ring = AirOnlineDot.side
+        let dot = AirOnlineDot()
+        dot.accessibilityIdentifier = "air.newContact.online"
+        holder.addSubview(tile)
+        holder.addSubview(dot)
+        tile.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        dot.snp.makeConstraints {
+            $0.size.equalTo(ring)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
+        }
+        return holder
     }
 }
 
@@ -1049,5 +1105,30 @@ final class AirCommandIdRow: UIControl {
             case .theyAsked, .blocked, .ok:
                 return String(localized: "air_cmd_id_ok")
         }
+    }
+}
+
+/// KHANDAQ (redesign v2, C08 requestSent): the dot of someone online on the corner of a tile, ringed in the ground so it
+/// stands off the tile in both themes.
+final class AirOnlineDot: UIView {
+    static let side: CGFloat = KQSize.presenceDot + 2 * KQStroke.focus
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isUserInteractionEnabled = false
+        isAccessibilityElement = false
+        backgroundColor = KQColor.liveDot
+        layer.cornerRadius = AirOnlineDot.side / 2
+        layer.borderWidth = KQStroke.focus
+        layer.borderColor = airCGColor(KQColor.bg)
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        layer.borderColor = airCGColor(KQColor.bg)
     }
 }

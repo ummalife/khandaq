@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,6 +17,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
@@ -27,7 +29,9 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -212,7 +216,10 @@ public final class AirNewContactActivity extends AirScreenActivity
     private void buildForm()
     {
         final Resources res = getResources();
-        final TextView idLabel = AirScreenKit.heading(this, getString(R.string.air_nc_id_label));
+        // Redesign v2 (the kit's newContact): the field's name in the heading face, Paste or Clear at its end.
+        final TextView idLabel = AirScreenKit.text(this, R.style.TextAppearance_KQ_Heading, R.color.kq_ink);
+        idLabel.setText(R.string.air_nc_id_label);
+        ViewCompat.setAccessibilityHeading(idLabel, true);
         // Visible-password text keeps the keyboard from suggesting words in an ID.
         idField = field(R.style.TextAppearance_KQ_MonoEntry,
                         InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
@@ -251,35 +258,40 @@ public final class AirNewContactActivity extends AirScreenActivity
             }
         });
 
-        paste = quietButton(getString(R.string.air_nc_paste), R.color.kq_ink);
+        paste = quietButton(getString(R.string.air_nc_paste), R.color.kq_accent);
         paste.setOnClickListener(v -> pasteId());
-        clear = quietButton(getString(R.string.air_nc_clear), R.color.kq_ink);
+        clear = quietButton(getString(R.string.air_nc_clear), R.color.kq_accent);
         clear.setOnClickListener(v -> {
             setId("", false);
             idField.requestFocus();
         });
-        final LinearLayout fieldActions = new LinearLayout(this);
-        fieldActions.setOrientation(LinearLayout.HORIZONTAL);
-        fieldActions.setGravity(Gravity.END);
-        fieldActions.addView(paste);
-        fieldActions.addView(clear);
+        final LinearLayout idHead = new LinearLayout(this);
+        idHead.setOrientation(LinearLayout.HORIZONTAL);
+        idHead.setGravity(Gravity.CENTER_VERTICAL);
+        idHead.addView(idLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        idHead.addView(paste);
+        idHead.addView(clear);
 
         ruler = new AirIdRulerView(this);
-        verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Caption, R.color.kq_ink_2);
-        verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_ink);
+        // The verdict with its glyph in its colour: the check for an ID that will do, the alert for one that will not.
+        verdictText = AirScreenKit.text(this, R.style.TextAppearance_KQ_Air_LabelRegular, R.color.kq_ink_2);
+        verdictText.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_8));
+        verdictLink = quietButton(getString(R.string.air_nc_open_chat), R.color.kq_accent);
         verdictLink.setOnClickListener(v -> followVerdict());
         verdictLinkLine = AirScreenKit.leading(verdictLink);
 
-        final View scan = AirScreenKit.iconButton(this, getString(R.string.air_nc_scan), R.drawable.kq_ic_scan);
+        // Both ways to read a code side by side, each with its glyph on the surface (the kit's id-act).
+        final View scan = AirScreenKit.softButton(this, getString(R.string.air_nc_scan), R.drawable.kq_ic_scan, false);
         scan.setOnClickListener(v -> scanQr());
-        final View photo = AirScreenKit.button(this, getString(R.string.air_nc_scan_photo), false);
+        final View photo = AirScreenKit.softButton(this, getString(R.string.air_nc_scan_photo), R.drawable.kq_ic_image,
+                                                   false);
         photo.setOnClickListener(v -> photoPicker.launch("image/*"));
         final View scanRow = AirScreenKit.buttonRow(this, scan, photo);
         scanNote = AirScreenKit.note(this, "");
         scanNote.setVisibility(View.GONE);
 
-        AirScreenKit.addSection(column, null, null, idLabel, idField, fieldActions, ruler, verdictText,
-                                verdictLinkLine, scanRow, scanNote);
+        AirScreenKit.addSection(column, null, null, idHead, idField, ruler, verdictText, verdictLinkLine, scanRow,
+                                scanNote);
 
         messageField = field(R.style.TextAppearance_KQ_Body,
                              InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE
@@ -287,8 +299,9 @@ public final class AirNewContactActivity extends AirScreenActivity
                              getString(R.string.air_nc_greeting), res.getDimensionPixelSize(R.dimen.kq_size_field));
         messageField.setMaxLines(6);
         messageField.setId(R.id.air_nc_message_field);
-        final TextView messageLabel = AirScreenKit.heading(this, getString(R.string.air_nc_message_label));
-        messageLabel.setLabelFor(messageField.getId());
+        final TextView messageLabel = AirScreenKit.fieldLabel(this, getString(R.string.air_nc_message_label),
+                                                              messageField);
+        ViewCompat.setAccessibilityHeading(messageLabel, true);
         messageField.addTextChangedListener(new TextWatcher()
         {
             @Override
@@ -375,9 +388,11 @@ public final class AirNewContactActivity extends AirScreenActivity
         field.setTextColor(AirUi.color(this, R.color.kq_ink));
         field.setHintTextColor(AirUi.color(this, R.color.kq_ink_3));
         field.setHint(hint);
-        field.setBackgroundResource(R.drawable.air_bg_input);
+        // Redesign v2: the kit's field of a page, on the surface in the form radius, the accent edge with the focus.
+        field.setBackgroundResource(R.drawable.air_bg_page_field);
+        final int side = getResources().getDimensionPixelSize(R.dimen.kq_space_14);
         final int pad = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
-        field.setPaddingRelative(pad, pad, pad, pad);
+        field.setPaddingRelative(side, pad, side, pad);
         field.setMinHeight(minHeight);
         field.setGravity(Gravity.TOP | Gravity.START);
         return field;
@@ -663,6 +678,7 @@ public final class AirNewContactActivity extends AirScreenActivity
         }
         verdictText.setText(AirUi.localDigits(this, words));
         verdictText.setTextColor(AirUi.color(this, color));
+        showVerdictGlyph(verdictGlyph(verdict.kind), color);
         verdictLinkLine.setVisibility(link == 0 ? View.GONE : View.VISIBLE);
         if (link != 0)
         {
@@ -714,6 +730,43 @@ public final class AirNewContactActivity extends AirScreenActivity
         {
             verdictText.announceForAccessibility(words);
         }
+    }
+
+    /**
+     * Redesign v2 (the kit's id-note): the glyph before the verdict: the check for an ID that will do, the alert for
+     * one that cannot be sent; none for the others, which say what the ID is or what to do instead.
+     */
+    static int verdictGlyph(final AirNewContactModel.Verdict.Kind kind)
+    {
+        switch (kind)
+        {
+            case OK:
+                return R.drawable.kq_ic_circle_check;
+            case BAD_CHECK:
+            case BAD_KEY:
+            case OWN:
+            case OWN_KEY:
+                return R.drawable.kq_ic_circle_alert;
+            default:
+                return 0;
+        }
+    }
+
+    private void showVerdictGlyph(final int glyph, final int color)
+    {
+        Drawable icon = null;
+        if (glyph != 0)
+        {
+            final Drawable loaded = AppCompatResources.getDrawable(this, glyph);
+            if (loaded != null)
+            {
+                icon = DrawableCompat.wrap(loaded.mutate());
+                DrawableCompat.setTint(icon, AirUi.color(this, color));
+                final int size = getResources().getDimensionPixelSize(R.dimen.air_nc_verdict_glyph);
+                icon.setBounds(0, 0, size, size);
+            }
+        }
+        verdictText.setCompoundDrawablesRelative(icon, null, null, null);
     }
 
     /** The verdicts TalkBack announces when one turns into another: not every character typed. */

@@ -990,7 +990,11 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   its faces for Arabic script, in the direction of the interface and at its start edge; only the ID
   typed or pasted in is mono and runs left to right. A key field (Join a group) does the same. In
   mono, which has no Arabic, a Sindhi, Urdu or Arabic hint fell back letter by letter into
-  monospaced cells, its letters not joined (the 0.2.104 smoke, 09.12.2026).
+  monospaced cells, its letters not joined (the 0.2.104 smoke, 09.12.2026). On Android since the
+  redesign v2 (the kit's newContact) Paste or Clear stands at the end of the field's name, which takes
+  the heading face; the fields are the kit's fields of a page (surface, the form radius, the accent edge
+  with the focus), the verdict has the check or the alert before it in its colour, and Scan QR and QR
+  from a photo stand side by side, each with its glyph.
 - **The ruler** under the field has the three parts of an ID, key 64, antispam 8 and check 4, in the
   proportions 64 : 16 : 12, each with its count; they stand left to right in every language, like the
   ID itself, and one under the other at the accessibility text sizes. The proportions give way to a

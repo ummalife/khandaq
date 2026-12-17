@@ -714,10 +714,11 @@ final class GroupMemberActions
     /**
      * toxcore's change of role, stored here too. Null when toxcore took it; otherwise the code of the
      * failure for Details (AirErrorCode), the one iOS gives: a group or a member this device cannot find
-     * reads as toxcore's GROUP_NOT_FOUND or PEER_NOT_FOUND, which toxcore itself would say.
+     * reads as toxcore's GROUP_NOT_FOUND or PEER_NOT_FOUND, which toxcore itself would say. Package-private for the
+     * QA hook of roles (QaGroupBroadcastReceiver, debug builds only).
      */
     @Nullable
-    private static String setRole(final String group_id, final String peer_pubkey, final int role)
+    static String setRole(final String group_id, final String peer_pubkey, final int role)
     {
         try
         {

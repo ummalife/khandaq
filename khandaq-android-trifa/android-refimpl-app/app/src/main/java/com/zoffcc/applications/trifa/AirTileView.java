@@ -28,16 +28,14 @@ import org.khandaq.messenger.R;
 
 /**
  * KHANDAQ (redesign): the square tile at the start of a row. A person shows initials or a photo, a
- * group has a second tile peeking out behind it, a contact who has not answered yet is a dashed
- * outline, saved messages carry a bookmark, and our own tile is filled with the accent.
+ * group its initials or its photo on a single tile (redesign v2, X3 of the shots of W1: the kit's group tile has no
+ * second tile behind it), a contact who has not answered yet is a dashed outline, saved messages carry a bookmark,
+ * and our own tile is filled with the accent.
  *
  * <p>KHANDAQ (redesign v2, the kit's faces, 16.12.2026): a rounded square whose corners are 34 % of its side
  * (tokens.json ratio.avatar-corner), the initials at 36.5 % of it in their tone on a soft ground of the same tone,
  * no border but the dashed one of a contact not answered yet and the line of a tile that stands for no member; the
  * online dot of a person on its bottom end corner (docs/DESIGN-online-badge.md section 3, {@link #setPresence}).
- *
- * <p>The group's back tile is drawn outside the view's bounds, towards the top and the trailing
- * edge, so the parent must not clip its children.
  */
 final class AirTileView extends FrameLayout
 {
@@ -76,7 +74,6 @@ final class AirTileView extends FrameLayout
     /** A caller sized the initials for a big tile (setLargeInitials); otherwise they follow the side. */
     private boolean initialsSet;
     private final float hairline;
-    private final float backOffset;
     private final DashPathEffect dash;
     private final float presenceDot;
     private final float presenceRing;
@@ -107,7 +104,6 @@ final class AirTileView extends FrameLayout
         presenceDot = res.getDimension(R.dimen.kq_size_presence_dot);
         presenceRing = res.getDimension(R.dimen.kq_stroke_focus);
         presenceGround = AirUi.color(context, R.color.kq_surface);
-        backOffset = res.getDimension(R.dimen.air_back_tile_offset);
         dash = new DashPathEffect(new float[]{res.getDimension(R.dimen.air_dash_on),
                                               res.getDimension(R.dimen.air_dash_off)}, 0f);
         fill.setStyle(Paint.Style.FILL);
@@ -358,19 +354,6 @@ final class AirTileView extends FrameLayout
         final Context context = getContext();
         final float inset = hairline / 2f;
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
-
-        if (kind == Kind.GROUP)
-        {
-            final boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-            canvas.save();
-            canvas.translate(rtl ? -backOffset : backOffset, -backOffset);
-            fill.setColor(AirUi.color(context, R.color.kq_surface));
-            canvas.drawRoundRect(rect, radius, radius, fill);
-            stroke.setPathEffect(null);
-            stroke.setColor(AirUi.color(context, R.color.kq_line_strong));
-            canvas.drawRoundRect(rect, radius, radius, stroke);
-            canvas.restore();
-        }
 
         if (pending())
         {

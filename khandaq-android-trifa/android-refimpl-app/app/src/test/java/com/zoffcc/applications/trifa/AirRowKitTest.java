@@ -142,6 +142,18 @@ public class AirRowKitTest
         assertEquals(0.365f, AirTileView.INITIALS_PART, 0f);
     }
 
+    /** KHANDAQ (redesign v2, X3 of the shots of W1): a group's tile is single, as the kit's, no tile behind it. */
+    @Test
+    public void a_group_tile_is_single()
+    {
+        final String tile = BubbleTokens.read("src/main/java/com/zoffcc/applications/trifa/AirTileView.java");
+        final String draw = tile.substring(tile.indexOf("protected void onDraw(final Canvas canvas)"),
+                                           tile.indexOf("protected void dispatchDraw("));
+        assertFalse(draw.contains("Kind.GROUP"));
+        assertFalse(draw.contains("canvas.translate("));
+        assertFalse(tile.contains("air_back_tile_offset"));
+    }
+
     // ---- the row ----
 
     @Test

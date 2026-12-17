@@ -161,7 +161,7 @@ public class MediaAlbumWiringTest
         // Read right to left, the grid is mirrored; it is as wide as its bubble has it (#102).
         assertInOrder(java("MediaAlbumUi.java"),
                       "place(width,getLayoutDirection()==View.LAYOUT_DIRECTION_RTL);",
-                      "MediaAlbum.drawnFor(count,shapes,width,mirrored);");
+                      "MediaAlbum.drawnFor(count,shapes,width,mirrored,gap[0],gap[1]);");
         // QA 01.12: a video's cell shows its length over itself, at its start, inside it; its picture, cropped to
         // the cell, draws no badge (which lost its start or all of it). Since the bubbles (#102) a video on its own
         // shows its length the same way, and no picture has corners of its own: the bubble cuts it.
@@ -472,7 +472,7 @@ public class MediaAlbumWiringTest
                       "if(shapes[i]<=0){returnnull;}");
         assertInOrder(ui, "privatevoidplace(finalintwidth,finalbooleanmirrored)", "finalint[]shapes=cellShapes();",
                       "||!java.util.Arrays.equals(shapes,drawnShapes)",
-                      "drawn=(count==0)?null:MediaAlbum.drawnFor(count,shapes,width,mirrored);");
+                      "drawn=(count==0)?null:MediaAlbum.drawnFor(count,shapes,width,mirrored,gap[0],gap[1]);");
         assertInOrder(ui, "privatevoidtakeShape(finalStringkey,finalintq)", "shape=q;",
                       "((AlbumGridView)getParent()).shapesChanged();");
         assertInOrder(ui, "voidshapesChanged(){", "requestLayout();");

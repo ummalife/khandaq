@@ -1335,7 +1335,9 @@ final class MediaAlbumUi
                 || !java.util.Arrays.equals(shapes, drawnShapes))
             {
                 // KHANDAQ (task 14, part 2): by the shapes of the pictures once all of them are here.
-                drawn = (count == 0) ? null : MediaAlbum.drawnFor(count, shapes, width, mirrored);
+                // KHANDAQ (redesign v2, DESIGN-media-albums.md 4.1): the phones' gap, the kit's media gap.
+                final int[] gap = MediaAlbum.phoneGap(getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));
+                drawn = (count == 0) ? null : MediaAlbum.drawnFor(count, shapes, width, mirrored, gap[0], gap[1]);
                 drawnCount = count;
                 drawnWidth = width;
                 drawnMirrored = mirrored;

@@ -162,11 +162,15 @@ class EnterPinController: UIViewController {
         forgotButton.setTitle(EnterPinController.forgotTitle(format: format), for: .normal)
         forgotButton.titleLabel?.font = KQFont.font(.label)
         forgotButton.titleLabel?.adjustsFontForContentSizeCategory = true
-        forgotButton.tintColor = isLock ? KQColor.fixedWhite : KQColor.ink
+        // KHANDAQ (redesign v2): the kit's link in a sheet (the action colour); white on the lock ground.
+        forgotButton.tintColor = isLock ? KQColor.fixedWhite : KQColor.accent
+        forgotButton.snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        }
         forgotButton.accessibilityIdentifier = "air.pin.forgot"
         forgotButton.isHidden = onForgot == nil
         forgotButton.addTarget(self, action: #selector(forgotTapped), for: .touchUpInside)
-        let column = AirKit.column([logoView, pinInputView, forgotButton], spacing: KQSpace.x32)
+        let column = AirKit.column([logoView, pinInputView, forgotButton], spacing: KQSpace.x24)
         column.alignment = .center
         let content = UIView()
         content.addSubview(column)

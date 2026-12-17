@@ -2528,6 +2528,7 @@ constexpr int switchAndroidInset = 5;
 constexpr int switchAndroidKnob = 20;
 constexpr int switchAndroidWidth = 49;
 constexpr int switchHeight = 24;
+constexpr int switchIosWidth = 41;
 constexpr int switchKnob = 18;
 constexpr int switchWidth = 40;
 constexpr int tabsAndroid = 68;

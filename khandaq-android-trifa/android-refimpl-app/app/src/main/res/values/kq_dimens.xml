@@ -89,6 +89,7 @@
     <dimen name="kq_size_switch_width">40dp</dimen>
     <dimen name="kq_size_switch_height">24dp</dimen>
     <dimen name="kq_size_switch_knob">18dp</dimen>
+    <dimen name="kq_size_switch_ios_width">41dp</dimen>
     <dimen name="kq_size_switch_android_width">49dp</dimen>
     <dimen name="kq_size_switch_android_height">29dp</dimen>
     <dimen name="kq_size_switch_android_knob">20dp</dimen>

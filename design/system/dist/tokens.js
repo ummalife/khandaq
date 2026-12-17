@@ -1039,6 +1039,7 @@ window.KQ_TOKENS = {
     "switch-width": 40,
     "switch-height": 24,
     "switch-knob": 18,
+    "switch-ios-width": 41,
     "switch-android-width": 49,
     "switch-android-height": 29,
     "switch-android-knob": 20,

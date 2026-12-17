@@ -1,10 +1,7 @@
 package com.zoffcc.applications.trifa;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
-import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 
 import androidx.annotation.Nullable;
 
@@ -17,16 +14,12 @@ import androidx.annotation.Nullable;
  * with the same two, the chat's key and its kind. The conversation takes a result only for its own chat: a log a
  * filter cut down shows the whole chat again, and the log that loads on the return brings the message up as a search
  * does, or says the message is not on this device. Back from the gallery without a result leaves the conversation as
- * it was.
- * <p>
- * Until the gallery is in the app, {@link #open} finds nothing and the conversation keeps its old Files (the filter of
- * files only): a way that goes once the gallery is merged.
+ * it was. The dossier's Attachments has this one way; the filter of files only is the overflow's alone.
  */
 final class ChatGalleryReturn
 {
     /** The request of the gallery; the group dossier's is 0x4B51. */
     static final int REQUEST_CODE = 0x4B47;
-    static final String GALLERY = "com.zoffcc.applications.trifa.ChatMediaGalleryActivity";
     static final String EXTRA_MESSAGE_ID = "kq_chat_gallery_message_id";
     static final String EXTRA_CHAT_KEY = "kq_chat_gallery_chat_key";
     static final String EXTRA_GROUP = "kq_chat_gallery_group";
@@ -50,30 +43,16 @@ final class ChatGalleryReturn
     {
     }
 
-    /**
-     * Opens the gallery of the chat {@code chatKey} for a result: true when it opened; false when there is no chat or
-     * the app has no gallery yet, and the caller keeps its old Files.
-     */
-    static boolean open(final Activity activity, @Nullable final String chatKey, final boolean group)
+    /** Opens the gallery of the chat {@code chatKey} (a group when {@code group}) for a result; nothing without one. */
+    static void open(final Activity activity, @Nullable final String chatKey, final boolean group)
     {
         if ((chatKey == null) || chatKey.isEmpty())
         {
-            return false;
+            return;
         }
-        final ComponentName gallery = new ComponentName(activity, GALLERY);
-        try
-        {
-            // Declared in the manifest: the gallery is in the app.
-            activity.getPackageManager().getActivityInfo(gallery, 0);
-            activity.startActivityForResult(new Intent().setComponent(gallery)
-                                                        .putExtra(EXTRA_CHAT_KEY, chatKey)
-                                                        .putExtra(EXTRA_GROUP, group), REQUEST_CODE);
-            return true;
-        }
-        catch (PackageManager.NameNotFoundException | ActivityNotFoundException e)
-        {
-            return false;
-        }
+        activity.startActivityForResult(new Intent(activity, ChatMediaGalleryActivity.class)
+                                                .putExtra(EXTRA_CHAT_KEY, chatKey)
+                                                .putExtra(EXTRA_GROUP, group), REQUEST_CODE);
     }
 
     /**

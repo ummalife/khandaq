@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.app.Activity;
 import android.app.Application;
 import android.content.Intent;
-import android.content.pm.ActivityInfo;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -24,7 +23,8 @@ import static org.robolectric.Shadows.shadowOf;
 /**
  * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7 and section 10): the conversation takes the gallery's result
  * only for its own chat and kind, brings the message up when its log holds it and says it is not on this device when
- * it does not; until the gallery is in the app the dossier's Files keeps the old filter.
+ * it does not; the dossier's Attachments opens the gallery, the one way there (the old filter of files only is gone
+ * from it).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34, application = Application.class)
@@ -128,35 +128,33 @@ public class ChatGalleryReturnTest
     }
 
     @Test
-    public void without_a_gallery_in_the_app_it_opens_nothing_and_the_old_files_stay()
+    public void without_a_chat_it_opens_nothing_and_attachments_has_one_way()
     {
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
-        assertFalse("opened", ChatGalleryReturn.open(screen, AMINA, false));
-        assertFalse(ChatGalleryReturn.open(screen, null, false));
+        ChatGalleryReturn.open(screen, null, false);
+        ChatGalleryReturn.open(screen, "", true);
         assertNull(shadowOf(screen).getNextStartedActivity());
 
         final String panel = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AirChatPanel.java"),
                                                                  "public void onDossierFiles()"));
-        assertTrue(panel, panel.contains("if(!ChatGalleryReturn.open(activity,activity.get_friend_pubkey(),false))"
-                                  + "{activity.show_all_attachments();}"));
+        assertTrue(panel, panel.contains("ChatGalleryReturn.open(activity,activity.get_friend_pubkey(),false);"));
+        assertFalse(panel, panel.contains("show_all_attachments"));
+        assertFalse(ChatPinsTest.read(JAVA + "MessageListActivity.java").contains("show_all_attachments"));
         final String group = ChatPinsTest.bare(ChatPinsTest.read(JAVA + "GroupMessageListActivity.java"));
-        assertTrue("group", group.contains("if(!ChatGalleryReturn.open(this,group_id,true)){apply_group_message_filter("
-                                  + "MessageListFragment.ATTACH_FILES);}"));
+        final String files = group.substring(group.indexOf("AirGroupDossierActivity.ACTION_FILES.equals(action)"));
+        assertTrue("group", files.startsWith("AirGroupDossierActivity.ACTION_FILES.equals(action)){"
+                                             + "ChatGalleryReturn.open(this,group_id,true);}"));
+        assertFalse(ChatPinsTest.read(JAVA + "ChatGalleryReturn.java").contains("getActivityInfo"));
     }
 
     @Test
-    public void with_the_gallery_in_the_app_it_opens_it_for_a_result_with_the_chat()
+    public void it_opens_the_gallery_for_a_result_with_the_chat()
     {
         final Activity screen = Robolectric.buildActivity(Activity.class).setup().get();
-        final ActivityInfo gallery = new ActivityInfo();
-        gallery.packageName = screen.getPackageName();
-        gallery.name = ChatGalleryReturn.GALLERY;
-        shadowOf(screen.getPackageManager()).addOrUpdateActivity(gallery);
-
-        assertTrue(ChatGalleryReturn.open(screen, GROUP, true));
+        ChatGalleryReturn.open(screen, GROUP, true);
         final ShadowActivity.IntentForResult opened = shadowOf(screen).getNextStartedActivityForResult();
         assertEquals(ChatGalleryReturn.REQUEST_CODE, opened.requestCode);
-        assertEquals(ChatGalleryReturn.GALLERY, opened.intent.getComponent().getClassName());
+        assertEquals(ChatMediaGalleryActivity.class.getName(), opened.intent.getComponent().getClassName());
         assertEquals(GROUP, opened.intent.getStringExtra(ChatGalleryReturn.EXTRA_CHAT_KEY));
         assertTrue(opened.intent.getBooleanExtra(ChatGalleryReturn.EXTRA_GROUP, false));
     }

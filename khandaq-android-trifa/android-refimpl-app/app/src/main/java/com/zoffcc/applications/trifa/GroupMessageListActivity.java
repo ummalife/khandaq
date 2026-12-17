@@ -2383,12 +2383,8 @@ public class GroupMessageListActivity extends KqActivity
         }
         else if (AirGroupDossierActivity.ACTION_FILES.equals(action))
         {
-            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the group's gallery; the files filter until it is in
-            // the app. onActivityResult comes before onResume, which reloads the history with the filter set here.
-            if (!ChatGalleryReturn.open(this, group_id, true))
-            {
-                apply_group_message_filter(MessageListFragment.ATTACH_FILES);
-            }
+            // KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 10): the group's gallery, opened for a result.
+            ChatGalleryReturn.open(this, group_id, true);
         }
     }
 

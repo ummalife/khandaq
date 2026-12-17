@@ -44,7 +44,6 @@ public class ChatMediaGalleryActivityTest
         assertEquals(ChatGalleryReturn.EXTRA_MESSAGE_ID, ChatMediaGalleryActivity.EXTRA_MESSAGE_ID);
         assertEquals(ChatGalleryReturn.EXTRA_CHAT_KEY, ChatMediaGalleryActivity.EXTRA_CHAT_KEY);
         assertEquals(ChatGalleryReturn.EXTRA_GROUP, ChatMediaGalleryActivity.EXTRA_GROUP);
-        assertEquals(ChatGalleryReturn.GALLERY, ChatMediaGalleryActivity.class.getName());
     }
 
     @Test

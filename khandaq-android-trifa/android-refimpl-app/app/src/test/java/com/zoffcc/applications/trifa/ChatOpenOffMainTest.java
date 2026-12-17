@@ -242,7 +242,7 @@ public class ChatOpenOffMainTest
             }
         }
         // A reload of the chat in front clears the flags with the log, on the load's worker (read_front, read_log).
-        final String[][] reloads = {{"MessageListActivity.java", "5"}, {"HelperGeneric.java", "1"},
+        final String[][] reloads = {{"MessageListActivity.java", "4"}, {"HelperGeneric.java", "1"},
                                     {"MessageListHolder_paging.java", "2"}};
         for (final String[] reload : reloads)
         {

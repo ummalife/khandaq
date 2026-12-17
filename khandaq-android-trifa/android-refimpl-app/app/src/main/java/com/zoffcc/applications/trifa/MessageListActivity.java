@@ -3987,28 +3987,6 @@ public class MessageListActivity extends KqActivity
     }
 
     /**
-     * KHANDAQ (redesign, stage 2): the dossier's "Files": every attachment of the chat, as the overflow's
-     * filters show them; "All messages" in the overflow brings the whole log back.
-     */
-    void show_all_attachments()
-    {
-        try
-        {
-            messageSearchView.setQuery("", false);
-            messageSearchView.setIconified(true);
-            show_only_files = true;
-            MessageListFragment.attachment_filter_kind = MessageListFragment.ATTACH_ALL;
-            search_messages_text = null;
-            // KHANDAQ (ANR, 16.12.2026): the log and its "new" flags on the load's worker (read_front).
-            MainActivity.message_list_fragment.update_all_messages_async(false, false, true);
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-    }
-
-    /**
      * KHANDAQ (MED-29, docs/CHAT-GALLERY.md section 6 item 7): the gallery of this chat went to one of its messages. A
      * log the files filter cut down shows the whole chat again; the log onResume loads brings the message up (or says
      * it is not on this device). A result of another chat, or none, leaves the conversation as it was.

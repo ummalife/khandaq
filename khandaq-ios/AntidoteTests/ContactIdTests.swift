@@ -401,6 +401,24 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(wrongGlyph.tintColor, KQColor.danger)
     }
 
+    /// KHANDAQ (redesign v2, C08 scanQR): the scanner is the kit's page: Scan QR in the bar with Cancel, the camera's
+    /// dark plate with rounded corners, square in the column, and the four corner marks standing still inside it.
+    func testTheScannerIsTheKitsDarkPlateWithCornerMarks() throws {
+        let scanner = QRScannerController(theme: ThemeAppearance.resolvedTheme())
+        // Loaded and laid out only: on the screen it would ask for the camera.
+        scanner.loadViewIfNeeded()
+        scanner.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        scanner.view.layoutIfNeeded()
+        XCTAssertEqual(scanner.title, String(localized: "air_nc_scan"))
+        XCTAssertNotNil(scanner.navigationItem.leftBarButtonItem)
+        XCTAssertEqual(scanner.plate.layer.cornerRadius, KQRadius.sheetPhone)
+        XCTAssertEqual(scanner.plate.bounds.width, 390 - 2 * KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(scanner.plate.bounds.height, scanner.plate.bounds.width, accuracy: 0.5)
+        let frame = try XCTUnwrap(scanner.plate.subviews.first { $0 is QRScannerAimView })
+        XCTAssertEqual(frame.frame, scanner.plate.bounds.insetBy(dx: KQSpace.x32, dy: KQSpace.x32))
+        XCTAssertFalse(QRScannerAimView.marks(in: frame.bounds).isEmpty)
+    }
+
     func testNewContactSaysWhoseKeyItIsAndAnOfferMadeThereWaitsForTheMember() throws {
         let world = try newContactWorld()
         // KHANDAQ (names, docs/NAMES.md §6.2): the names in the lines are isolated.

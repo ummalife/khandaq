@@ -2,9 +2,14 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-import UIKit
 import AVFoundation
+import SnapKit
+import UIKit
 
+/// The camera that reads a QR code. KHANDAQ (redesign v2, C08 scanQR): the camera inside the kit's dark plate with its
+/// corners rounded, four light corner marks as its frame, Scan QR in the bar with Cancel, the iOS way out of a modal.
+/// Without the camera the plate gives way to the kit's empty state: the camera's glyph, why, and Settings. What it
+/// reads and hands back stays as it was.
 class QRScannerController: UIViewController {
     var didScanStringsBlock: (([String]) -> Void)?
     var cancelBlock: (() -> Void)?
@@ -16,6 +21,8 @@ class QRScannerController: UIViewController {
 
     fileprivate var aimView: QRScannerAimView!
     fileprivate var deniedContainerView: UIView?
+    /// The dark plate the camera is shown in.
+    let plate = UIView()
 
     var pauseScanning: Bool = false {
         didSet {
@@ -24,10 +31,6 @@ class QRScannerController: UIViewController {
             }
 
             pauseScanning ? captureSession.stopRunning() : captureSession.startRunning()
-
-            if !pauseScanning {
-                aimView.frame = CGRect.zero
-            }
         }
     }
 
@@ -36,6 +39,7 @@ class QRScannerController: UIViewController {
 
         super.init(nibName: nil, bundle: nil)
 
+        title = String(localized: "air_nc_scan")
         createBarButtonItems()
 
         NotificationCenter.default.addObserver(
@@ -60,7 +64,7 @@ class QRScannerController: UIViewController {
     }
 
     override func loadView() {
-        loadViewWithBackgroundColor(theme.colorForType(.NormalBackground))
+        loadViewWithBackgroundColor(KQColor.bg)
 
         createViewsAndLayers()
     }
@@ -80,7 +84,7 @@ class QRScannerController: UIViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
-        previewLayer?.frame = view.bounds
+        previewLayer?.frame = plate.bounds
     }
 }
 
@@ -124,8 +128,6 @@ extension QRScannerController: AVCaptureMetadataOutputObjectsDelegate {
         guard !readableObjects.isEmpty else {
             return
         }
-
-        aimView.frame = readableObjects[0].bounds
 
         let strings = readableObjects.map {
             $0.stringValue!
@@ -187,14 +189,9 @@ private extension QRScannerController {
 
         let layer = AVCaptureVideoPreviewLayer(session: session)
         layer.videoGravity = AVLayerVideoGravity.resizeAspectFill
-        view.layer.insertSublayer(layer, at: 0)
+        plate.layer.insertSublayer(layer, at: 0)
         previewLayer = layer
-        previewLayer?.frame = view.bounds
-
-        if let deniedContainerView = deniedContainerView {
-            view.bringSubview(toFront: deniedContainerView)
-            view.bringSubview(toFront: aimView)
-        }
+        previewLayer?.frame = plate.bounds
     }
 
     func captureSessionInput() -> AVCaptureDeviceInput? {
@@ -222,51 +219,37 @@ private extension QRScannerController {
         previewLayer = nil
         captureSession = nil
 
-        aimView.isHidden = true
+        plate.isHidden = true
 
         if deniedContainerView == nil {
-            let container = UIView()
-            container.translatesAutoresizingMaskIntoConstraints = false
-
-            let label = UILabel()
-            label.translatesAutoresizingMaskIntoConstraints = false
-            label.text = String(localized: "camera_access_denied_message")
-            label.textAlignment = .center
-            label.numberOfLines = 0
-            label.textColor = theme.colorForType(.NormalText)
-
-            let button = UIButton(type: .system)
-            button.translatesAutoresizingMaskIntoConstraints = false
-            button.setTitle(String(localized: "open_settings"), for: .normal)
+            // The kit's empty state: the camera's glyph, why there is no camera, and the way to allow it.
+            let hero = AirHeroView(top: AirHeroTile(icon: "camera-off"), title: nil,
+                                   message: String(localized: "camera_access_denied_message"))
+            let button = AirButton(style: .normal, title: String(localized: "open_settings"), icon: "settings")
+            button.accessibilityIdentifier = "air.scanner.settings"
             button.addTarget(self, action: #selector(QRScannerController.openSettingsButtonPressed), for: .touchUpInside)
-
-            container.addSubview(label)
-            container.addSubview(button)
+            let container = AirKit.column([hero, button], spacing: KQSpace.x14)
+            container.accessibilityIdentifier = "air.scanner.denied"
             view.addSubview(container)
-
-            NSLayoutConstraint.activate([
-                container.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-                container.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-                container.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 24),
-                container.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24),
-                label.topAnchor.constraint(equalTo: container.topAnchor),
-                label.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-                label.trailingAnchor.constraint(equalTo: container.trailingAnchor),
-                button.topAnchor.constraint(equalTo: label.bottomAnchor, constant: 16),
-                button.centerXAnchor.constraint(equalTo: container.centerXAnchor),
-                button.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-            ])
-
+            container.snp.makeConstraints {
+                $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x14)
+                $0.centerX.equalToSuperview()
+                $0.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+                $0.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+                $0.width.equalTo(KQSize.textMeasure).priority(.medium)
+            }
+            button.snp.makeConstraints {
+                $0.height.greaterThanOrEqualTo(AirButton.height)
+            }
             deniedContainerView = container
         }
 
         deniedContainerView?.isHidden = false
-        view.bringSubview(toFront: deniedContainerView!)
     }
 
     func hideCameraDeniedUI() {
         deniedContainerView?.isHidden = true
-        aimView.isHidden = false
+        plate.isHidden = false
     }
 
     func createBarButtonItems() {
@@ -274,8 +257,26 @@ private extension QRScannerController {
     }
 
     func createViewsAndLayers() {
+        plate.backgroundColor = KQColor.lockTop
+        plate.layer.cornerRadius = KQRadius.sheetPhone
+        plate.layer.cornerCurve = .continuous
+        plate.clipsToBounds = true
+        plate.accessibilityIdentifier = "air.scanner.plate"
+        view.addSubview(plate)
+        plate.snp.makeConstraints {
+            $0.top.equalTo(view.safeAreaLayoutGuide).offset(KQSpace.x14)
+            $0.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(KQSpace.x16)
+            $0.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+            $0.width.equalTo(KQSize.qrMax).priority(.medium)
+            $0.height.equalTo(plate.snp.width)
+            $0.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).offset(-KQSpace.x16)
+        }
+        // The frame of the code stands still in the middle of the plate.
         aimView = QRScannerAimView(theme: theme)
-        view.addSubview(aimView)
-        view.bringSubview(toFront: aimView)
+        plate.addSubview(aimView)
+        aimView.snp.makeConstraints {
+            $0.edges.equalToSuperview().inset(KQSpace.x32)
+        }
     }
 }

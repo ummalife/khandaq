@@ -279,6 +279,11 @@ final class AirTileView: UIView {
         apply()
     }
 
+    /// Whether `rect`, the tile's bounds inside half its border, holds a shape: neither null nor infinite nor empty.
+    static func hasRoom(_ rect: CGRect) -> Bool {
+        return !rect.isNull && !rect.isInfinite && rect.width > 0 && rect.height > 0
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let inset = KQStroke.hairline / 2
@@ -290,6 +295,15 @@ final class AirTileView: UIView {
             if initialsLabel.font.pointSize != size {
                 initialsLabel.font = initialsLabel.font.withSize(size)
             }
+        }
+        // A tile with no room yet (a row that shows no tile, a tile before its first layout) has no shape: the inset of
+        // an empty rectangle is CGRect.null, whose infinite origin gave CoreGraphics NaN three times a tile, 74 000
+        // lines of a full XCTest log (17.12.2026).
+        guard AirTileView.hasRoom(rect) else {
+            fill.path = nil
+            border.path = nil
+            backTile.path = nil
+            return
         }
         let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
         fill.path = path

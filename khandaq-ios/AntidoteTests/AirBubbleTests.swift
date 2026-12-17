@@ -1303,6 +1303,7 @@ final class MediaBoxTests: XCTestCase {
         }
     }
 }
+
 /// KHANDAQ (17.12.2026): a jump of the log to a row far off (Show in chat, a search hit) goes by the estimated heights
 /// of the rows it has not laid out; where it lands short, the row is put in sight again, now measured
 /// (ResumePlaceChatTests, a group taken back to its fifth message of sixty with a search open).
@@ -1345,5 +1346,35 @@ final class AirLogJumpTests: XCTestCase {
         AirLogJump.settle(table, on: IndexPath(row: 500, section: 0))
         XCTAssertEqual(table.contentOffset, offset)
         window.isHidden = true
+
+/// KHANDAQ (17.12.2026): a tile laid out with no room has no shape. The inset of its empty bounds was CGRect.null, and
+/// a rounded rectangle on it gave CoreGraphics NaN three times a tile: 74 000 lines of a full XCTest log, most of them
+/// from the rows of the log, where a row without its author's tile still lays the tile out at no size.
+final class AirTileShapeTests: XCTestCase {
+    func testATileWithNoRoomHasNoShapeAndOneWithRoomAFiniteOne() throws {
+        let half = KQStroke.hairline / 2
+        XCTAssertFalse(AirTileView.hasRoom(CGRect.zero.insetBy(dx: half, dy: half)), "the inset of no room is null")
+        XCTAssertFalse(AirTileView.hasRoom(.null))
+        XCTAssertFalse(AirTileView.hasRoom(.infinite))
+        XCTAssertFalse(AirTileView.hasRoom(CGRect(x: 0, y: 0, width: 0, height: 10)))
+        XCTAssertTrue(AirTileView.hasRoom(CGRect(x: half, y: half, width: 32 - 2 * half, height: 32 - 2 * half)))
+
+        let tile = AirTileView(side: KQSize.tileSender)
+        tile.configure(style: .person(initials: "A", tone: 2), photo: nil)
+        let shapes = (tile.layer.sublayers ?? []).compactMap { $0 as? CAShapeLayer }
+        XCTAssertEqual(shapes.count, 3, "the tile behind, the fill and the border")
+        for size in [CGSize.zero, CGSize(width: 0.4, height: 0.4), CGSize(width: 32, height: 0)] {
+            tile.frame = CGRect(origin: .zero, size: size)
+            tile.setNeedsLayout()
+            tile.layoutIfNeeded()
+            XCTAssertTrue(shapes.allSatisfy { $0.path == nil }, "a shape with no room at \(size)")
+        }
+        tile.frame = CGRect(x: 0, y: 0, width: 32, height: 32)
+        tile.setNeedsLayout()
+        tile.layoutIfNeeded()
+        for shape in shapes {
+            let box = try XCTUnwrap(shape.path, "no shape with room").boundingBoxOfPath
+            XCTAssertTrue(box.minX.isFinite && box.minY.isFinite && box.width > 0 && box.height > 0, "\(box)")
+        }
     }
 }

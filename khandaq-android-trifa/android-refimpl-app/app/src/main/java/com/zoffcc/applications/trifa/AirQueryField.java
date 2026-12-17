@@ -1,0 +1,82 @@
+package com.zoffcc.applications.trifa;
+
+import android.content.Context;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.EditText;
+import android.widget.ImageButton;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+
+import org.khandaq.messenger.R;
+
+/**
+ * KHANDAQ (redesign v2, shared): the kit's search field (.query, air_query_field.xml) for every screen that searches
+ * a list: the search glyph, the words and the X that clears them, on field-fill at the radius query-android. It only
+ * draws the field and clears it: what the words find stays the screen's, which listens to {@link #input} as before.
+ * <p>
+ * The X shows while there are words and keeps its room while there are none, so the words do not move under the
+ * finger; a tap on it empties the words (the screen's own listener then shows the whole list) and gives the focus
+ * back to them. TalkBack reads the hint as the field's name and the X as "Clear".
+ */
+final class AirQueryField
+{
+    /** The pill; its layout params are the screen's. */
+    final View root;
+    final EditText input;
+    final ImageButton clear;
+
+    private AirQueryField(final View root, final EditText input, final ImageButton clear)
+    {
+        this.root = root;
+        this.input = input;
+        this.clear = clear;
+    }
+
+    /** A new field, for a screen built in code, in the palette of {@code themed}; {@code hint} names it. */
+    static AirQueryField inflate(final Context themed, @StringRes final int hint)
+    {
+        final AirQueryField field = bind(LayoutInflater.from(themed).inflate(R.layout.air_query_field, null, false));
+        field.input.setHint(hint);
+        return field;
+    }
+
+    /** The field of a layout that includes air_query_field.xml ({@code root} its air_query): wires its X. */
+    static AirQueryField bind(@NonNull final View root)
+    {
+        final AirQueryField field = new AirQueryField(root, root.findViewById(R.id.air_query_input),
+                                                      root.findViewById(R.id.air_query_clear));
+        field.input.addTextChangedListener(new TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final Editable s)
+            {
+                field.showClear();
+            }
+        });
+        field.clear.setOnClickListener(v -> {
+            field.input.setText("");
+            field.input.requestFocus();
+        });
+        field.showClear();
+        return field;
+    }
+
+    private void showClear()
+    {
+        clear.setVisibility(input.length() > 0 ? View.VISIBLE : View.INVISIBLE);
+    }
+}

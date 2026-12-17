@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, shared): the kit's search field (.query), for every screen that searches a list: on
+     field-fill at the radius query-android, 48 high (it grows with the text), the search glyph in the second ink 12 in
+     and 8 before the words, the words in the body size, the hint in the second ink, and at the end the X that clears
+     the words, a 48 target shown while there are words. AirQueryField.bind wires the X; the search itself is the
+     screen's, on the words of air_query_input. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/air_query"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/air_bg_query"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/kq_size_target_android"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/kq_space_12">
+
+    <ImageView
+        android:id="@+id/air_query_glyph"
+        android:layout_width="@dimen/kq_size_icon"
+        android:layout_height="@dimen/kq_size_icon"
+        android:layout_marginEnd="@dimen/kq_space_8"
+        android:contentDescription="@null"
+        android:importantForAccessibility="no"
+        android:src="@drawable/kq_ic_search"
+        app:tint="?attr/kqInk2" />
+
+    <EditText
+        android:id="@+id/air_query_input"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:background="@null"
+        android:imeOptions="actionSearch|flagNoPersonalizedLearning"
+        android:importantForAutofill="no"
+        android:inputType="text|textFilter"
+        android:maxLines="1"
+        android:minHeight="@dimen/kq_size_target_android"
+        android:paddingStart="0dp"
+        android:paddingTop="@dimen/kq_space_8"
+        android:paddingEnd="0dp"
+        android:paddingBottom="@dimen/kq_space_8"
+        android:textAlignment="viewStart"
+        android:textAppearance="@style/TextAppearance.KQ.Body"
+        android:textColor="?attr/kqInk"
+        android:textColorHint="?attr/kqInk2" />
+
+    <ImageButton
+        android:id="@+id/air_query_clear"
+        android:layout_width="@dimen/kq_size_target_android"
+        android:layout_height="@dimen/kq_size_target_android"
+        android:background="@drawable/air_bg_icon_button"
+        android:contentDescription="@string/air_clear"
+        android:padding="@dimen/kq_space_16"
+        android:scaleType="fitCenter"
+        android:src="@drawable/kq_ic_x"
+        android:visibility="invisible"
+        app:tint="?attr/kqInk2" />
+</LinearLayout>

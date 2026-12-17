@@ -3929,16 +3929,17 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(all.isSelected, "the pill for everything is not the chosen one at rest")
         auditShot("air-all")
 
-        // The sideways swipe walks the pills from All: forward on a chat's row to Online, the next pill, back on the
-        // first row there.
+        // On iOS a chat's row has its actions toward its start: a swipe forward on it opens them and keeps the
+        // filter, and a swipe back on it closes them (tester 22.11, ChatListSwipeNavigation.swipeBelongsToRow). The
+        // walk between the pills by the swipe, off the rows and back across them, is checkSwipeBetweenFilters'.
         let aminaRow = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@",
                                                       people.amina)).element(boundBy: 0)
         if let found = scrollToRow(aminaRow) {
             swipeSideways(on: found, forward: true, rightToLeft: rightToLeft)
-            assertSelectedFilter(.online, after: "a swipe forward on a chat's row")
-            auditShot("swiped-to-online")
-            swipeSideways(on: app.tables["air.list"].cells.element(boundBy: 0), forward: false, rightToLeft: rightToLeft)
-            assertSelectedFilter(.all, after: "a swipe back on the first row of Online")
+            assertSelectedFilter(.all, after: "a swipe forward on a chat's row, which opens the row's actions")
+            auditShot("row-actions-open")
+            swipeSideways(on: found, forward: false, rightToLeft: rightToLeft)
+            assertSelectedFilter(.all, after: "a swipe back that closes the row's actions")
         }
         else {
             XCTFail("no row for \(people.amina)")

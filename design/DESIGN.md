@@ -439,8 +439,11 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
 - **Select** is in the row menu, not in a header Edit button: the header stays the same on every
   visit. While selecting, the navigation bar shows the count and Delete.
 - **Sideways swipe on the list** moves between the pills: All, Online, In transit, Requests, Favorites.
-  The active pill pressed again returns to All. A swipe on a row also opens the row's actions, which
-  the change of filter closes again, so Delete is in the row menu as well (iOS, 0.2.65).
+  The active pill pressed again returns to All. On iOS a row has its actions toward its start: a swipe
+  forward that starts on such a row opens them and keeps the filter, and a swipe made while a row shows
+  its actions closes them (tester 22.11.2026); every other swipe walks the pills, back across the rows
+  too. Delete is in the row menu as well (iOS, 0.2.65). Android rows have no swipe actions: there a
+  sideways swipe anywhere on the list walks the pills.
 - **Leaving a conversation** (iOS, 0.2.65): besides the system swipe from the edge, a flick toward
   the end edge from anywhere on the messages goes back, as in Telegram; the other way answers a
   message. Where the system goes back on a swipe from anywhere itself (iOS 26 and later, in its

@@ -55,7 +55,9 @@ public class MediaPlateGlyphsTest
         final String bubble = source("ChatFileBubbleHelper");
         assertTrue(bubble.contains("playOverlay.setImageDrawable(ChatMediaHelper." + play + ");"));
         final String helper = source("ChatMediaHelper");
-        assertTrue(helper.contains("final android.graphics.drawable.Drawable playOverlay = " + play + ";"));
+        // KHANDAQ (W2): centred, never stretched over the preview (MediaPlayPlateTest).
+        assertTrue(helper.contains("final android.graphics.drawable.Drawable playOverlay =\n"
+                                   + "                centred(" + play + ");"));
         assertFalse("no mark of the old icon font", helper.contains("IconicsDrawable"));
         assertFalse(helper.contains("gmd_play_circle_filled"));
     }

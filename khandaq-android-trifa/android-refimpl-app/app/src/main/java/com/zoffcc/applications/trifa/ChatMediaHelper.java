@@ -782,7 +782,10 @@ public final class ChatMediaHelper
             onLength.onLength(-1);
         }
 
-        final android.graphics.drawable.Drawable playOverlay = glyphOnMediaPlate(context, R.drawable.kq_ic_play_filled);
+        // KHANDAQ (W2): where a video has no frame to show, the play plate its own 36 in the middle of the preview,
+        // never stretched over it by the preview's crop (centred).
+        final android.graphics.drawable.Drawable playOverlay =
+                centred(glyphOnMediaPlate(context, R.drawable.kq_ic_play_filled));
 
         new Thread()
         {
@@ -880,12 +883,9 @@ public final class ChatMediaHelper
                         }
                         else
                         {
-                            GlideApp.
-                                    with(context).
-                                    load(playOverlay).
-                                    diskCacheStrategy(DiskCacheStrategy.NONE).
-                                    apply(glideOptions).
-                                    into(previewImage);
+                            // Not through Glide, whose crop would stretch it: the plate as it is, in the middle.
+                            GlideApp.with(context).clear(previewImage);
+                            previewImage.setImageDrawable(playOverlay);
                         }
                     }
                 });
@@ -946,6 +946,44 @@ public final class ChatMediaHelper
      * as a control (kq_size_control) and the glyph as an icon (kq_size_icon), as the play mark of an album's video
      * stands on its plate: the play mark over a video's frame in a bubble, Cancel and Retry of a transfer.
      */
+    /**
+     * KHANDAQ (W2): {@code mark} at its own size in the middle of whatever box it is given: it has no size of its own,
+     * so an ImageView lays it over its whole box whatever its scale type (a crop does not stretch it) and it draws
+     * centred there.
+     */
+    static Drawable centred(final Drawable mark)
+    {
+        return new android.graphics.drawable.DrawableWrapper(mark)
+        {
+            @Override
+            public int getIntrinsicWidth()
+            {
+                return -1;
+            }
+
+            @Override
+            public int getIntrinsicHeight()
+            {
+                return -1;
+            }
+
+            @Override
+            protected void onBoundsChange(final android.graphics.Rect bounds)
+            {
+                final Drawable inner = getDrawable();
+                if (inner == null)
+                {
+                    return;
+                }
+                final int w = Math.max(0, inner.getIntrinsicWidth());
+                final int h = Math.max(0, inner.getIntrinsicHeight());
+                final int left = bounds.centerX() - w / 2;
+                final int top = bounds.centerY() - h / 2;
+                inner.setBounds(left, top, left + w, top + h);
+            }
+        };
+    }
+
     static Drawable glyphOnMediaPlate(final Context context, final int glyph)
     {
         final Resources res = context.getResources();

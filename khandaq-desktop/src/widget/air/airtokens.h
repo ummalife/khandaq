@@ -2427,6 +2427,7 @@ constexpr int control = 7;
 constexpr int field = 8;
 constexpr int fieldAndroid = 18;
 constexpr int fieldIos = 16;
+constexpr int fileGlyph = 12;
 constexpr int heroDisc = 27;
 constexpr int queryAndroid = 25;
 constexpr int queryIos = 13;
@@ -2434,6 +2435,7 @@ constexpr int round = 999;
 constexpr int sheet = 14;
 constexpr int sheetPhone = 24;
 constexpr int small = 4;
+constexpr int stripThumb = 11;
 constexpr int tail = 4;
 constexpr int tick = 2;
 constexpr int tray = 16;
@@ -2449,6 +2451,8 @@ constexpr int bubbleMeasure = 520;
 constexpr int bubbleMin = 120;
 constexpr int callButton = 60;
 constexpr int callButtonIncoming = 64;
+constexpr int callDetail = 310;
+constexpr int callPortrait = 190;
 constexpr int callTop = 54;
 constexpr int chip = 32;
 constexpr int composeMax = 132;
@@ -2459,9 +2463,12 @@ constexpr int dot = 8;
 constexpr int emojiDesk = 40;
 constexpr int emojiPhone = 48;
 constexpr int field = 40;
+constexpr int fileGlyphHeight = 44;
+constexpr int fileGlyphWidth = 40;
 constexpr int gripHeight = 5;
 constexpr int gripWidth = 36;
 constexpr int heroDisc = 88;
+constexpr int heroTile = 54;
 constexpr int hourCell = 12;
 constexpr int hourCellTall = 28;
 constexpr int hours = 168;
@@ -2477,16 +2484,22 @@ constexpr int menuRow = 54;
 constexpr int pageButton = 50;
 constexpr int pageField = 52;
 constexpr int pinCell = 52;
+constexpr int pinDot = 14;
+constexpr int pinKey = 54;
 constexpr int presenceDot = 12;
 constexpr int qrCompact = 160;
 constexpr int qrMax = 400;
 constexpr int qrModuleMin = 2;
+constexpr int qrPage = 268;
 constexpr int rowDesk = 56;
 constexpr int rowDeskCompact = 44;
 constexpr int rowPhone = 77;
 constexpr int rowPhoneCompact = 56;
 constexpr int settingsRow = 48;
+constexpr int signinPortrait = 88;
 constexpr int skeletonLine = 12;
+constexpr int stateBadge = 72;
+constexpr int stripThumb = 57;
 constexpr int switchHeight = 24;
 constexpr int switchKnob = 18;
 constexpr int switchWidth = 40;
@@ -2504,6 +2517,7 @@ constexpr int tilePhone = 48;
 constexpr int tileRow = 44;
 constexpr int timeColumn = 44;
 constexpr int timeColumnPhone = 38;
+constexpr int youAction = 76;
 } // namespace Size
 
 namespace Stroke {
@@ -2511,6 +2525,7 @@ constexpr double focus = 2;
 constexpr double hairline = 1;
 constexpr double icon = 1.8;
 constexpr double mark = 1.4;
+constexpr double rule = 3;
 constexpr double strong = 1.5;
 } // namespace Stroke
 
@@ -2639,6 +2654,12 @@ enum class TypeUse : int
     SettingsTitle,
     SettingsExplanation,
     InAppBand,
+    DayMark,
+    PersonName,
+    PersonRole,
+    FileName,
+    Counter,
+    ReactionCount,
 };
 
 struct UseStyle
@@ -2669,6 +2690,12 @@ constexpr UseStyle typeUses[] = {
     {TextRole::Body, QFont::Normal, false}, // settings-title
     {TextRole::Label, QFont::Normal, false}, // settings-explanation
     {TextRole::Label, QFont::Medium, false}, // in-app-band
+    {TextRole::Caption, QFont::Medium, false}, // day-mark
+    {TextRole::Body, QFont::Medium, false}, // person-name
+    {TextRole::Caption, QFont::Medium, false}, // person-role
+    {TextRole::Label, QFont::DemiBold, true}, // file-name
+    {TextRole::Caption, QFont::DemiBold, false}, // counter
+    {TextRole::Caption, QFont::DemiBold, true}, // reaction-count
 };
 
 constexpr const char textFamily[] = "IBM Plex Sans";

@@ -957,14 +957,17 @@ window.KQ_TOKENS = {
     "query-android": 25,
     "tray": 16,
     "hero-disc": 27,
-    "call-self": 14
+    "call-self": 14,
+    "strip-thumb": 11,
+    "file-glyph": 12
   },
   "stroke": {
     "hairline": 1,
     "strong": 1.5,
     "focus": 2,
     "icon": 1.8,
-    "mark": 1.4
+    "mark": 1.4,
+    "rule": 3
   },
   "elevation": {
     "lift": [
@@ -1056,7 +1059,19 @@ window.KQ_TOKENS = {
     "icon-bar": 22,
     "page-button": 50,
     "page-field": 52,
-    "settings-row": 48
+    "settings-row": 48,
+    "hero-tile": 54,
+    "state-badge": 72,
+    "strip-thumb": 57,
+    "file-glyph-width": 40,
+    "file-glyph-height": 44,
+    "pin-dot": 14,
+    "pin-key": 54,
+    "call-portrait": 190,
+    "call-detail": 310,
+    "qr-page": 268,
+    "you-action": 76,
+    "signin-portrait": 88
   },
   "font": {
     "family": {
@@ -1318,6 +1333,16 @@ window.KQ_TOKENS = {
           17.55
         ],
         "android-style": "Quote.Name"
+      },
+      "section-label": {
+        "use": "the label over a section of a list",
+        "family": "text",
+        "weight": 500,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Section.Label"
       }
     },
     "ios-role": {
@@ -1440,6 +1465,16 @@ window.KQ_TOKENS = {
           17.55
         ],
         "ios-style": "footnote"
+      },
+      "section-label": {
+        "use": "the label over a section of a list",
+        "family": "text",
+        "weight": 500,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
       }
     }
   },

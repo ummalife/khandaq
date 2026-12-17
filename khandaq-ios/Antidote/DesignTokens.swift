@@ -2175,12 +2175,16 @@ enum KQSpacing {
     static let related: CGFloat = 4
     static let between: CGFloat = 10
     static let section: CGFloat = 16
+    static let card: CGFloat = 15
+    static let mediaGap: CGFloat = 3
 }
 
 /// Shares of a side or a column (tokens.json ratio): a tile's corner, a bubble's widest.
 enum KQRatio {
     static let avatarCorner: CGFloat = 0.34
     static let bubbleWidth: CGFloat = 0.94
+    static let callPortrait: CGFloat = 0.48
+    static let callPortraitCorner: CGFloat = 0.28
 }
 
 enum KQRadius {
@@ -2207,6 +2211,8 @@ enum KQRadius {
     static let tray: CGFloat = 16
     static let heroDisc: CGFloat = 27
     static let callSelf: CGFloat = 14
+    static let stripThumb: CGFloat = 11
+    static let fileGlyph: CGFloat = 12
 }
 
 enum KQStroke {
@@ -2215,6 +2221,7 @@ enum KQStroke {
     static let focus: CGFloat = 2
     static let icon: CGFloat = 1.8
     static let mark: CGFloat = 1.4
+    static let rule: CGFloat = 3
 }
 
 enum KQSize {
@@ -2282,6 +2289,18 @@ enum KQSize {
     static let pageButton: CGFloat = 50
     static let pageField: CGFloat = 52
     static let settingsRow: CGFloat = 48
+    static let heroTile: CGFloat = 54
+    static let stateBadge: CGFloat = 72
+    static let stripThumb: CGFloat = 57
+    static let fileGlyphWidth: CGFloat = 40
+    static let fileGlyphHeight: CGFloat = 44
+    static let pinDot: CGFloat = 14
+    static let pinKey: CGFloat = 54
+    static let callPortrait: CGFloat = 190
+    static let callDetail: CGFloat = 310
+    static let qrPage: CGFloat = 268
+    static let youAction: CGFloat = 76
+    static let signinPortrait: CGFloat = 88
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.
@@ -2337,6 +2356,7 @@ enum KQFontRole: CaseIterable {
     case quoteText
     case authorName
     case quoteName
+    case sectionLabel
 }
 
 enum KQFont {
@@ -2369,6 +2389,7 @@ enum KQFont {
             case .quoteText: return Spec(family: "text", weight: 400, size: 14, lineHeight: 18.9, style: .subheadline)
             case .authorName: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
             case .quoteName: return Spec(family: "text", weight: 500, size: 13, lineHeight: 17.55, style: .footnote)
+            case .sectionLabel: return Spec(family: "text", weight: 500, size: 14, lineHeight: 18.9, style: .subheadline)
         }
     }
 
@@ -2654,6 +2675,12 @@ enum KQTypeUse: CaseIterable {
     case settingsTitle
     case settingsExplanation
     case inAppBand
+    case dayMark
+    case personName
+    case personRole
+    case fileName
+    case counter
+    case reactionCount
 
     var role: KQFontRole {
         switch self {
@@ -2676,6 +2703,12 @@ enum KQTypeUse: CaseIterable {
         case .settingsTitle: return .body
         case .settingsExplanation: return .label
         case .inAppBand: return .label
+        case .dayMark: return .time
+        case .personName: return .body
+        case .personRole: return .caption
+        case .fileName: return .label
+        case .counter: return .time
+        case .reactionCount: return .caption
         }
     }
 
@@ -2700,6 +2733,12 @@ enum KQTypeUse: CaseIterable {
         case .settingsTitle: return 400
         case .settingsExplanation: return 400
         case .inAppBand: return 500
+        case .dayMark: return 500
+        case .personName: return 500
+        case .personRole: return 500
+        case .fileName: return 600
+        case .counter: return 600
+        case .reactionCount: return 600
         }
     }
 
@@ -2725,6 +2764,12 @@ enum KQTypeUse: CaseIterable {
         case .settingsTitle: return false
         case .settingsExplanation: return false
         case .inAppBand: return false
+        case .dayMark: return false
+        case .personName: return false
+        case .personRole: return false
+        case .fileName: return true
+        case .counter: return false
+        case .reactionCount: return true
         }
     }
 }

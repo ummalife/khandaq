@@ -3901,6 +3901,7 @@ Only on Android (`font.android-role`):
 | `quote-text` | text | 400 | 14/18.9 | the words quoted on the reply plate over the composer |
 | `author-name` | text | 600 | 14/18.9 | the author's name over a message in a bubble |
 | `quote-name` | text | 500 | 13/17.55 | the name over a quote inside a bubble |
+| `section-label` | text | 500 | 14/18.9 | the label over a section of a list |
 
 Only on iOS (`font.ios-role`):
 
@@ -3918,6 +3919,7 @@ Only on iOS (`font.ios-role`):
 | `quote-text` | text | 400 | 14/18.9 | subheadline | the words quoted on the reply plate over the composer |
 | `author-name` | text | 600 | 14/18.9 | subheadline | the author's name over a message in a bubble |
 | `quote-name` | text | 500 | 13/17.55 | footnote | the name over a quote inside a bubble |
+| `section-label` | text | 500 | 14/18.9 | subheadline | the label over a section of a list |
 
 ### Font files
 
@@ -4013,6 +4015,12 @@ Separation (OKLab distance; `colour` leaves lightness out):
 | `settings-title` | `body` 400 | interface |
 | `settings-explanation` | `label` 400 | interface |
 | `in-app-band` | `label` 500 | interface |
+| `day-mark` | `caption` 500 (phone: `time` 500) | interface |
+| `person-name` | `body` 500 | interface |
+| `person-role` | `caption` 500 | interface |
+| `file-name` | `label` 600 | message |
+| `counter` | `caption` 600 (phone: `time` 600) | interface |
+| `reaction-count` | `caption` 600 | message |
 
 ### Type scale
 
@@ -4052,6 +4060,8 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20
 | `related` | 4 |
 | `between` | 10 |
 | `section` | 16 |
+| `card` | 15 |
+| `media-gap` | 3 |
 
 | Radius | px |
 | --- | --- |
@@ -4078,11 +4088,15 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20
 | `tray` | 16 |
 | `hero-disc` | 27 |
 | `call-self` | 14 |
+| `strip-thumb` | 11 |
+| `file-glyph` | 12 |
 
 | Ratio | share |
 | --- | --- |
 | `avatar-corner` | 0.34 |
 | `bubble-width` | 0.94 |
+| `call-portrait` | 0.48 |
+| `call-portrait-corner` | 0.28 |
 
 | Stroke | px |
 | --- | --- |
@@ -4091,6 +4105,7 @@ Spacing scale, px (`--kq-space-N`, `KQSpace.xN`): 2, 4, 6, 8, 10, 12, 14, 16, 20
 | `focus` | 2 |
 | `icon` | 1.8 |
 | `mark` | 1.4 |
+| `rule` | 3 |
 
 ### Elevation
 
@@ -4171,6 +4186,18 @@ Overlays only, drawn in `shadow`; resting elements have no shadow.
 | `page-button` | 50 |
 | `page-field` | 52 |
 | `settings-row` | 48 |
+| `hero-tile` | 54 |
+| `state-badge` | 72 |
+| `strip-thumb` | 57 |
+| `file-glyph-width` | 40 |
+| `file-glyph-height` | 44 |
+| `pin-dot` | 14 |
+| `pin-key` | 54 |
+| `call-portrait` | 190 |
+| `call-detail` | 310 |
+| `qr-page` | 268 |
+| `you-action` | 76 |
+| `signin-portrait` | 88 |
 
 | Breakpoint | max-width px |
 | --- | --- |

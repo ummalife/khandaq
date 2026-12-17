@@ -26,6 +26,8 @@
     <dimen name="kq_spacing_related">4dp</dimen>
     <dimen name="kq_spacing_between">10dp</dimen>
     <dimen name="kq_spacing_section">16dp</dimen>
+    <dimen name="kq_spacing_card">15dp</dimen>
+    <dimen name="kq_spacing_media_gap">3dp</dimen>
     <dimen name="kq_radius_tick">2dp</dimen>
     <dimen name="kq_radius_small">4dp</dimen>
     <dimen name="kq_radius_control">7dp</dimen>
@@ -49,11 +51,14 @@
     <dimen name="kq_radius_tray">16dp</dimen>
     <dimen name="kq_radius_hero_disc">27dp</dimen>
     <dimen name="kq_radius_call_self">14dp</dimen>
+    <dimen name="kq_radius_strip_thumb">11dp</dimen>
+    <dimen name="kq_radius_file_glyph">12dp</dimen>
     <dimen name="kq_stroke_hairline">1dp</dimen>
     <dimen name="kq_stroke_strong">1.5dp</dimen>
     <dimen name="kq_stroke_focus">2dp</dimen>
     <dimen name="kq_stroke_icon">1.8dp</dimen>
     <dimen name="kq_stroke_mark">1.4dp</dimen>
+    <dimen name="kq_stroke_rule">3dp</dimen>
     <dimen name="kq_size_target_ios">44dp</dimen>
     <dimen name="kq_size_target_android">48dp</dimen>
     <dimen name="kq_size_row_phone">77dp</dimen>
@@ -118,8 +123,22 @@
     <dimen name="kq_size_page_button">50dp</dimen>
     <dimen name="kq_size_page_field">52dp</dimen>
     <dimen name="kq_size_settings_row">48dp</dimen>
+    <dimen name="kq_size_hero_tile">54dp</dimen>
+    <dimen name="kq_size_state_badge">72dp</dimen>
+    <dimen name="kq_size_strip_thumb">57dp</dimen>
+    <dimen name="kq_size_file_glyph_width">40dp</dimen>
+    <dimen name="kq_size_file_glyph_height">44dp</dimen>
+    <dimen name="kq_size_pin_dot">14dp</dimen>
+    <dimen name="kq_size_pin_key">54dp</dimen>
+    <dimen name="kq_size_call_portrait">190dp</dimen>
+    <dimen name="kq_size_call_detail">310dp</dimen>
+    <dimen name="kq_size_qr_page">268dp</dimen>
+    <dimen name="kq_size_you_action">76dp</dimen>
+    <dimen name="kq_size_signin_portrait">88dp</dimen>
     <item name="kq_ratio_avatar_corner" format="float" type="dimen">0.34</item>
     <item name="kq_ratio_bubble_width" format="float" type="dimen">0.94</item>
+    <item name="kq_ratio_call_portrait" format="float" type="dimen">0.48</item>
+    <item name="kq_ratio_call_portrait_corner" format="float" type="dimen">0.28</item>
     <dimen name="kq_text_display">22sp</dimen>
     <dimen name="kq_line_display">26.4sp</dimen>
     <dimen name="kq_text_heading">16sp</dimen>
@@ -154,6 +173,8 @@
     <dimen name="kq_line_author_name">18.9sp</dimen>
     <dimen name="kq_text_quote_name">13sp</dimen>
     <dimen name="kq_line_quote_name">17.55sp</dimen>
+    <dimen name="kq_text_section_label">14sp</dimen>
+    <dimen name="kq_line_section_label">18.9sp</dimen>
     <integer name="kq_dur_tap">120</integer>
     <integer name="kq_dur_state">200</integer>
     <integer name="kq_dur_layout">280</integer>

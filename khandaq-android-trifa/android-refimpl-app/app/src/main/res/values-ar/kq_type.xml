@@ -103,4 +103,10 @@
         <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
         <item name="lineHeight">@dimen/kq_line_quote_name</item>
     </style>
+    <style name="TextAppearance.KQ.Section.Label" parent="">
+        <item name="android:textSize">@dimen/kq_text_section_label</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="lineHeight">@dimen/kq_line_section_label</item>
+    </style>
 </resources>

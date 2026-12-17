@@ -103,7 +103,8 @@ final class AirLockSettingsController: AirScrollController {
         timeoutRow = AirSettingRow(title: String(localized: "air_security_lock_timeout"))
         timeoutRow.accessibilityIdentifier = "air.security.lock"
         timeoutRow.addTarget(self, action: #selector(timeoutTapped), for: .touchUpInside)
-        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"))
+        // KHANDAQ (redesign v2, C11 `security`): Set PIN with the kit's keypad glyph, as the mockup's Sign-in card.
+        changePinRow = AirSettingRow(title: String(localized: "air_lock_change_pin"), icon: "grid-3x3")
         changePinRow.accessibilityIdentifier = "air.security.change_pin"
         changePinRow.addTarget(self, action: #selector(changePinTapped), for: .touchUpInside)
         formatRow = AirSettingRow(title: String(localized: "air_lock_format_row"))

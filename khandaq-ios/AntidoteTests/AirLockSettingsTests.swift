@@ -206,6 +206,8 @@ final class AirLockSettingsTests: XCTestCase {
         XCTAssertEqual(screen.timeoutRow.valueLabel.text, String(localized: "air_security_lock_15m"))
         // Changing the PIN comes with the vault, off in this build.
         XCTAssertEqual(screen.changePinRow.isHidden, !LockSession.vaultOn)
+        // KHANDAQ (redesign v2, C11 `security`): Set PIN with the kit's keypad glyph.
+        XCTAssertNotNil(screen.changePinRow.iconView)
     }
 
     // MARK: Lock by hand

@@ -40,7 +40,8 @@ final class ProfileDetailsController: AirScrollController {
         view.accessibilityIdentifier = "air.security.screen"
 
         // The password of the profile, or a password for a profile that opens with this iPhone's key.
-        passwordRow = AirSettingRow(title: "")
+        // KHANDAQ (redesign v2, C11 `security`): the mockup's Password card, its row with the key.
+        passwordRow = AirSettingRow(title: "", icon: "key-round")
         passwordRow.accessibilityIdentifier = "air.security.password"
         passwordRow.addTarget(self, action: #selector(passwordTapped), for: .touchUpInside)
         let passwordSection = addSection(String(localized: "air_security_password_section"), rows: [passwordRow])

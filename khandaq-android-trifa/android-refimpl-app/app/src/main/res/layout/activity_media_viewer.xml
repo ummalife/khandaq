@@ -20,11 +20,17 @@
             android:layout_height="match_parent"
             android:visibility="gone"/>
 
+        <!-- KHANDAQ (redesign v2, C05 video): the kit's play bar (kq_video_controller), shown and hidden at once, without
+             Media3's slide, as nothing else on the media moves. -->
         <androidx.media3.ui.PlayerView
             android:id="@+id/media_player_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:visibility="gone"
+            app:animation_enabled="false"
+            app:controller_layout_id="@layout/kq_video_controller"
+            app:pause_icon="@drawable/kq_ic_pause"
+            app:play_icon="@drawable/kq_ic_play_filled"
             app:show_buffering="always"
             app:use_controller="true"/>
 

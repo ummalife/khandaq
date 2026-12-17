@@ -84,11 +84,20 @@ public class AirBubbleQuoteTest
                                        + " block.setPaddingRelative(h, v, h, v);")));
         assertTrue(style.contains(bare(
                 "TextViewCompat.setTextAppearance(name, R.style.TextAppearance_KQ_Air_LabelStrong);")));
-        assertTrue(style.contains(bare("name.setTextColor(quotedColor(context, reply, fill, inGroup));")));
+        assertTrue(style.contains(bare("final int ink = quotedColor(context, reply, fill, inGroup);"
+                                       + " name.setTextColor(ink); quoteGlyph(name, ink);")));
+        // Redesign v2 (the kit's .km-quote): the reply glyph before the name, in its colour, 16 and 4 before it.
+        final String glyph = bare(ChatPinsTest.body(code("AirTranscript.java"), "static void quoteGlyph("));
+        assertTrue(glyph.contains(bare("AppCompatResources.getDrawable(context, R.drawable.kq_ic_reply);")));
+        assertTrue(glyph.contains(bare("DrawableCompat.setTint(glyph, ink);")));
+        assertTrue(glyph.contains(bare("res.getDimensionPixelSize(R.dimen.kq_size_icon_small);")));
+        assertTrue(glyph.contains(bare("TextViewCompat.setCompoundDrawablesRelative(name, glyph, null, null, null);")));
+        assertTrue(glyph.contains(bare("name.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_4));")));
         assertTrue(style.contains(bare("TextViewCompat.setTextAppearance(quoted, R.style.TextAppearance_KQ_Caption);")));
         assertTrue(style.contains(bare("quoted.setTextColor(AirUi.color(context, fill.ink));")));
         final String plate = BubbleTokens.read("src/main/res/drawable/air_bg_quote.xml");
-        assertTrue(plate.contains("<corners android:radius=\"@dimen/kq_radius_small\" />"));
+        assertTrue(plate.contains("<corners android:radius=\"@dimen/kq_radius_field\" />"));
+        assertEquals(8f, BubbleTokens.dimension("kq_radius_field"), 0f);
         final String block = BubbleTokens.read("src/main/res/layout/chat_message_reply_quote.xml");
         assertTrue(block.substring(block.indexOf("chat_reply_quote_text")).contains("android:maxLines=\"2\""));
     }

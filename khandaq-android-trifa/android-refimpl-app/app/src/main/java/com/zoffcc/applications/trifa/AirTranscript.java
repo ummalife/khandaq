@@ -1768,7 +1768,9 @@ final class AirTranscript
             name.setTypeface(KqType.face(context, KqType.SEMIBOLD), Typeface.NORMAL);
             // KHANDAQ (task 16, stage 4): quote-name and quote-text are uses of the message size.
             useSize(name, R.dimen.kq_text_label, R.dimen.kq_line_label);
-            name.setTextColor(quotedColor(context, reply, fill, inGroup));
+            final int ink = quotedColor(context, reply, fill, inGroup);
+            name.setTextColor(ink);
+            quoteGlyph(name, ink);
         }
         final TextView quoted = group.findViewById(R.id.chat_reply_quote_text);
         if (quoted != null)
@@ -1778,6 +1780,35 @@ final class AirTranscript
             useSize(quoted, R.dimen.kq_text_caption, R.dimen.kq_line_caption);
             quoted.setTextColor(AirUi.color(context, fill.ink));
         }
+    }
+
+    /**
+     * KHANDAQ (redesign v2, C03/C06, the kit's .km-quote): the reply glyph before the name of a quote, small (16) and
+     * 4 before it, in the name's colour. Made again only when that colour changes, so a bind of the same row draws
+     * nothing new.
+     */
+    static void quoteGlyph(final TextView name, @ColorInt final int ink)
+    {
+        final Object kept = name.getTag(R.id.chat_reply_quote_name);
+        if ((kept instanceof Integer) && ((Integer) kept == ink)
+                && (TextViewCompat.getCompoundDrawablesRelative(name)[0] != null))
+        {
+            return;
+        }
+        final Context context = name.getContext();
+        final Drawable reply = AppCompatResources.getDrawable(context, R.drawable.kq_ic_reply);
+        if (reply == null)
+        {
+            return;
+        }
+        final Drawable glyph = DrawableCompat.wrap(reply.mutate());
+        DrawableCompat.setTint(glyph, ink);
+        final Resources res = context.getResources();
+        final int size = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
+        glyph.setBounds(0, 0, size, size);
+        TextViewCompat.setCompoundDrawablesRelative(name, glyph, null, null, null);
+        name.setCompoundDrawablePadding(res.getDimensionPixelSize(R.dimen.kq_space_4));
+        name.setTag(R.id.chat_reply_quote_name, ink);
     }
 
     /**

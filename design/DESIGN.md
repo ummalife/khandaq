@@ -589,7 +589,9 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 
 - **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
   `small`, padding 4 and 8, the name (`label`, 600) in the tone of the quoted person ("You" in `tone-5`; meta
-  when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. A
+  when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. On
+  Android since the redesign v2 (the kit's `.km-quote`) its radius is `field` 8 and the reply glyph, small (16),
+  stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
   The caption is the one the client shows under the picture. A quote of the picture or of its caption leads

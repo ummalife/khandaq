@@ -188,7 +188,10 @@ Rules on top of the generated palette below:
   its side. A bubble is at most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
   the page 16, a conversation 12, a row 10 by 14, a bubble 9 by 12, 4 between the messages of one run
   and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
-  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40.
+  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. On a page of the
+  kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
+  (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
+  below the touch target of either.
 - **Radius shows the level of an element:** control 7, field 8, card 10, sheet 14, `bubble` 16 (a message
   and the plates of days and service lines, 6 inside a run), `round` for counters, badges and switches.
 

@@ -2278,6 +2278,9 @@ enum KQSize {
     static let menuRow: CGFloat = 54
     static let heroDisc: CGFloat = 88
     static let iconBar: CGFloat = 22
+    static let pageButton: CGFloat = 50
+    static let pageField: CGFloat = 52
+    static let settingsRow: CGFloat = 48
 }
 
 /// Shadows for overlays only, drawn in KQColor.shadow; resting elements have none.

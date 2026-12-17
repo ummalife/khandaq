@@ -1052,7 +1052,10 @@ window.KQ_TOKENS = {
     "icon-composer": 22,
     "menu-row": 54,
     "hero-disc": 88,
-    "icon-bar": 22
+    "icon-bar": 22,
+    "page-button": 50,
+    "page-field": 52,
+    "settings-row": 48
   },
   "font": {
     "family": {

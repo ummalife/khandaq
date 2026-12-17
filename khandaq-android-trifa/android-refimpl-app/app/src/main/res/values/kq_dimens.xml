@@ -114,6 +114,9 @@
     <dimen name="kq_size_menu_row">54dp</dimen>
     <dimen name="kq_size_hero_disc">88dp</dimen>
     <dimen name="kq_size_icon_bar">22dp</dimen>
+    <dimen name="kq_size_page_button">50dp</dimen>
+    <dimen name="kq_size_page_field">52dp</dimen>
+    <dimen name="kq_size_settings_row">48dp</dimen>
     <item name="kq_ratio_avatar_corner" format="float" type="dimen">0.34</item>
     <item name="kq_ratio_bubble_width" format="float" type="dimen">0.94</item>
     <dimen name="kq_text_display">22sp</dimen>

@@ -8,7 +8,7 @@ import AVFoundation
 
 /// KHANDAQ (redesign v2, C07; W6, as on Android): the live video of a group, the kit's group call on the whole screen
 /// (AirGroupCallController shows it over the chat) in its frame `single`: one sender shown at a time (the kit's grid
-/// of several pictures is kit-only, P4). On call-ground: the kit's top bar (Minimise, the mark and the word), the
+/// of several pictures is kit-only, P4). On call-ground: the kit's top bar (Minimise, the mark and the word, Flip), the
 /// group's name and the time since the video started, the sender's tile over yours, call-tile with the call-tile
 /// corners, each its words at its bottom start over a shade of call-ground; the quality of your video on your tile;
 /// under them the call's controls, 60 pt circles with their words: Microphone (the group's live audio), Speaker (the
@@ -25,12 +25,15 @@ final class GroupNgcVideoOverlayView: UIView {
     var onStopVideo: (() -> Void)?
     /// Minimise (the kit's chevron down): the chat again, the video going on.
     var onMinimize: (() -> Void)?
+    /// Flip (at the end of the top bar, as the kit has it): our camera to the other side.
+    var onFlip: (() -> Void)?
 
     /// The gap between the two tiles.
     static let tileGap = KQSpace.x6
 
     let topBar = AirCallTopBar()
     private let minimizeButton = UIButton(type: .custom)
+    private let flipButton = UIButton(type: .custom)
     private let groupNameLabel = UILabel()
     private let timerLabel = UILabel()
     private let theirTile = UIView()
@@ -90,6 +93,14 @@ final class GroupNgcVideoOverlayView: UIView {
         minimizeButton.addTarget(self, action: #selector(minimizeTapped), for: .touchUpInside)
         AirLargeContent.show(on: minimizeButton, title: String(localized: "air_call_minimize"), image: minimizeGlyph)
         topBar.startControl = minimizeButton
+        let flipGlyph = AirIcon.image("switch-camera", side: KQSize.iconBar)
+        flipButton.setImage(flipGlyph, for: .normal)
+        flipButton.tintColor = KQColor.callInk
+        flipButton.accessibilityIdentifier = "air.group.video.flip"
+        flipButton.accessibilityLabel = String(localized: "air_call_switch_camera")
+        flipButton.addTarget(self, action: #selector(flipTapped), for: .touchUpInside)
+        AirLargeContent.show(on: flipButton, title: String(localized: "air_call_switch_camera"), image: flipGlyph)
+        topBar.endControl = flipButton
         addSubview(topBar)
 
         groupNameLabel.font = KQFont.font(.heading)
@@ -273,6 +284,10 @@ final class GroupNgcVideoOverlayView: UIView {
 
     @objc private func minimizeTapped() {
         onMinimize?()
+    }
+
+    @objc private func flipTapped() {
+        onFlip?()
     }
 
     /// VoiceOver's escape (two fingers in a Z) is Minimise, as Back is on Android.

@@ -3633,6 +3633,18 @@ static const NSTimeInterval kOCTGroupPeerRefreshWindow = 0.25;
     }
 }
 
+- (void)switchGroupLiveVideoCamera
+{
+    if (self.liveVideo) {
+        [self.liveVideo switchCamera];
+    }
+}
+
+- (BOOL)isGroupLiveVideoFrontCamera
+{
+    return self.liveVideo == nil || self.liveVideo.isUsingFrontCamera;
+}
+
 - (BOOL)isGroupLiveVideoHighQuality
 {
     return self.liveVideo != nil && self.liveVideo.isHighQualityEnabled;

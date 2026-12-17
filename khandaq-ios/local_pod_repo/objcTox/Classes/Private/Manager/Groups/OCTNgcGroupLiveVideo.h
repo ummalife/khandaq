@@ -4,6 +4,7 @@
 
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
+#import <AVFoundation/AVFoundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -34,6 +35,22 @@ typedef void (^OCTNgcGroupLiveVideoActivityBlock)(uint32_t groupNumber);
 - (void)setHighQualityEnabled:(BOOL)enabled;
 
 - (BOOL)isHighQualityEnabled;
+
+/**
+ * KHANDAQ (W6, 17.12.2026, parity with Android): Flip of the group call. Our camera turns to the other side, front or
+ * back, on the capture queue (the session is configured there, never on main); the front camera's picture is
+ * mirrored, the back camera's not. Nothing while no capture runs, or where the device has no camera on that side.
+ */
+- (void)switchCamera;
+
+/// Whether our picture comes from the front camera (the one a capture starts with).
+- (BOOL)isUsingFrontCamera;
+
+/// The side Flip turns to from `position`: the back from the front, the front from any other.
++ (AVCaptureDevicePosition)positionAfterPosition:(AVCaptureDevicePosition)position NS_SWIFT_NAME(position(after:));
+
+/// Whether the picture of a camera on `position` is mirrored: the front camera's, as a mirror shows us.
++ (BOOL)mirrorsPictureAtPosition:(AVCaptureDevicePosition)position NS_SWIFT_NAME(mirrorsPicture(at:));
 
 - (void)setIncomingVideoActivityBlock:(nullable OCTNgcGroupLiveVideoActivityBlock)block;
 

@@ -538,6 +538,10 @@ class ChatGroupController: PortraitChatController {
         ngcVideoOverlay.onSpeaker = { [weak self] in
             self?.toggleGroupCallSpeaker()
         }
+        // KHANDAQ (W6, parity with Android): Flip, our camera to the other side (the engine turns it on its queue).
+        ngcVideoOverlay.onFlip = { [weak self] in
+            self?.submanagerGroups.switchGroupLiveVideoCamera()
+        }
         ngcVideoOverlay.onStopVideo = { [weak self] in
             guard let self = self, self.submanagerGroups.isGroupLiveVideoActive() else {
                 return

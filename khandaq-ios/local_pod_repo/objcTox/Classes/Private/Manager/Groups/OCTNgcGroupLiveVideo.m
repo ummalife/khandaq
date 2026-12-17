@@ -53,6 +53,8 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
 @property (nonatomic, assign) CFTimeInterval lastRemoteFrameTimestamp;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *lastIncomingPacketTimestampByGroup;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, NSNumber *> *incomingPeerLastSeen;
+/// The side of the camera our picture comes from; written on the capture queue (Flip), read on any.
+@property (atomic, assign) AVCaptureDevicePosition cameraPosition;
 @end
 
 @implementation OCTNgcGroupLiveVideo
@@ -738,8 +740,11 @@ static const CFTimeInterval kOCTNgcRemoteFrameTimeoutSec = 5.0;
         connection.videoOrientation = AVCaptureVideoOrientationPortrait;
     }
 
+    self.cameraPosition = device.position;
+
     if (connection.isVideoMirroringSupported) {
-        connection.videoMirrored = YES;
+        connection.automaticallyAdjustsVideoMirroring = NO;
+        connection.videoMirrored = [OCTNgcGroupLiveVideo mirrorsPictureAtPosition:device.position];
     }
 
     self.captureSession = session;
@@ -771,6 +776,88 @@ didOutputSampleBuffer:(CMSampleBufferRef)sampleBuffer
     [self storeI420FromPixelBuffer:scaled];
     [self.frameLock unlock];
     CVPixelBufferRelease(scaled);
+}
+
++ (AVCaptureDevicePosition)positionAfterPosition:(AVCaptureDevicePosition)position
+{
+    return (position == AVCaptureDevicePositionFront) ? AVCaptureDevicePositionBack : AVCaptureDevicePositionFront;
+}
+
++ (BOOL)mirrorsPictureAtPosition:(AVCaptureDevicePosition)position
+{
+    return position != AVCaptureDevicePositionBack;
+}
+
+- (BOOL)isUsingFrontCamera
+{
+    return self.cameraPosition != AVCaptureDevicePositionBack;
+}
+
+- (void)switchCamera
+{
+    dispatch_async(self.videoQueue, ^{
+        AVCaptureSession *session = self.captureSession;
+
+        if (! self.captureActive || ! session) {
+            return;
+        }
+
+        const AVCaptureDevicePosition next = [OCTNgcGroupLiveVideo positionAfterPosition:self.cameraPosition];
+        AVCaptureDevice *device = nil;
+
+        if (@available(iOS 10.0, *)) {
+            device = [AVCaptureDevice defaultDeviceWithDeviceType:AVCaptureDeviceTypeBuiltInWideAngleCamera
+                                                        mediaType:AVMediaTypeVideo
+                                                         position:next];
+        }
+
+        if (! device) {
+            OCTLogWarn(@"NGC live video: no camera on the other side");
+            return;
+        }
+
+        NSError *inputError = nil;
+        AVCaptureDeviceInput *input = [AVCaptureDeviceInput deviceInputWithDevice:device error:&inputError];
+
+        if (! input) {
+            OCTLogWarn(@"NGC live video: the other camera did not open: %@", inputError);
+            return;
+        }
+
+        [session beginConfiguration];
+        AVCaptureDeviceInput *current = nil;
+
+        for (AVCaptureInput *existing in session.inputs) {
+            if ([existing isKindOfClass:[AVCaptureDeviceInput class]]) {
+                current = (AVCaptureDeviceInput *)existing;
+                break;
+            }
+        }
+
+        if (current) {
+            [session removeInput:current];
+        }
+
+        if ([session canAddInput:input]) {
+            [session addInput:input];
+            self.cameraPosition = next;
+        } else if (current && [session canAddInput:current]) {
+            [session addInput:current];
+        }
+
+        AVCaptureConnection *connection = [self.videoOutput connectionWithMediaType:AVMediaTypeVideo];
+
+        if (connection.isVideoOrientationSupported) {
+            connection.videoOrientation = AVCaptureVideoOrientationPortrait;
+        }
+
+        if (connection.isVideoMirroringSupported) {
+            connection.automaticallyAdjustsVideoMirroring = NO;
+            connection.videoMirrored = [OCTNgcGroupLiveVideo mirrorsPictureAtPosition:self.cameraPosition];
+        }
+
+        [session commitConfiguration];
+    });
 }
 
 - (void)stopLiveCapture

@@ -1455,6 +1455,39 @@ class GroupVideoPanelTests: XCTestCase {
         XCTAssertTrue(AirGroupCallSound.options(onSpeaker: false).contains(.allowBluetoothHFP))
     }
 
+    /// W6 (parity with Android): Flip at the end of the top bar, as the kit has it, turns our camera to the other side;
+    /// the engine turns it on its capture queue: the back from the front, the front from any other, the front camera's
+    /// picture mirrored and the back camera's not.
+    func testFlipTurnsOurCameraToTheOtherSide() {
+        let panel = GroupNgcVideoOverlayView(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        var flips = 0
+        panel.onFlip = { flips += 1 }
+        panel.layoutIfNeeded()
+        guard let flip = button(in: panel, "air.group.video.flip") else {
+            return XCTFail("no Flip")
+        }
+        XCTAssertTrue(flip.superview === panel.topBar)
+        XCTAssertEqual(flip.frame.maxX, panel.topBar.bounds.width - 10, accuracy: 0.5)
+        XCTAssertEqual(flip.frame.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(flip.accessibilityLabel, String(localized: "air_call_switch_camera"))
+        flip.sendActions(for: .touchUpInside)
+        XCTAssertEqual(flips, 1)
+
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .front), .back)
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .back), .front)
+        XCTAssertEqual(OCTNgcGroupLiveVideo.position(after: .unspecified), .front)
+        XCTAssertTrue(OCTNgcGroupLiveVideo.mirrorsPicture(at: .front))
+        XCTAssertFalse(OCTNgcGroupLiveVideo.mirrorsPicture(at: .back))
+        // No capture runs: our picture is the front camera's, and Flip changes nothing.
+        let engine = OCTNgcGroupLiveVideo(sendPacketBlock: { _, _, _, _ in true })
+        XCTAssertTrue(engine.isUsingFrontCamera())
+        engine.switchCamera()
+        XCTAssertTrue(engine.isUsingFrontCamera())
+        let mock = OCTSubmanagerGroupsMock()
+        mock.switchGroupLiveVideoCamera()
+        XCTAssertFalse(mock.isGroupLiveVideoFrontCamera())
+    }
+
     /// W6: the call is its own screen over the chat, the chat as it is under it, VoiceOver kept to the call.
     func testTheGroupCallIsAScreenOverTheChat() {
         let panel = GroupNgcVideoOverlayView()

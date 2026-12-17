@@ -3801,6 +3801,8 @@ Only on Android (`font.android-role`):
 | `call-name` | text | 600 | 28/32.48 | the name of the other side on a call screen |
 | `call-state` | text | 400 | 18/24.3 | the state of a call under the name |
 | `tray-title` | text | 600 | 14/18.9 | the header of the On its way tray over the composer |
+| `quote-title` | text | 600 | 14/18.9 | the author on the reply plate over the composer |
+| `quote-text` | text | 400 | 14/18.9 | the words quoted on the reply plate over the composer |
 
 Only on iOS (`font.ios-role`):
 
@@ -3814,6 +3816,8 @@ Only on iOS (`font.ios-role`):
 | `call-name` | text | 600 | 28/32.48 | title1 | the name of the other side on a call screen |
 | `call-state` | text | 400 | 18/24.3 | title3 | the state of a call under the name |
 | `tray-title` | text | 600 | 14/18.9 | subheadline | the header of the On its way tray over the composer |
+| `quote-title` | text | 600 | 14/18.9 | subheadline | the author on the reply plate over the composer |
+| `quote-text` | text | 400 | 14/18.9 | subheadline | the words quoted on the reply plate over the composer |
 
 ### Font files
 

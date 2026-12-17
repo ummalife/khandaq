@@ -79,4 +79,16 @@
         <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
         <item name="lineHeight">@dimen/kq_line_tray_title</item>
     </style>
+    <style name="TextAppearance.KQ.Quote.Title" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_title</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_semibold</item>
+        <item name="lineHeight">@dimen/kq_line_quote_title</item>
+    </style>
+    <style name="TextAppearance.KQ.Quote.Text" parent="">
+        <item name="android:textSize">@dimen/kq_text_quote_text</item>
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_regular</item>
+        <item name="lineHeight">@dimen/kq_line_quote_text</item>
+    </style>
 </resources>

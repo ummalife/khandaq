@@ -2329,6 +2329,8 @@ enum KQFontRole: CaseIterable {
     case callName
     case callState
     case trayTitle
+    case quoteTitle
+    case quoteText
 }
 
 enum KQFont {
@@ -2357,6 +2359,8 @@ enum KQFont {
             case .callName: return Spec(family: "text", weight: 600, size: 28, lineHeight: 32.48, style: .title1)
             case .callState: return Spec(family: "text", weight: 400, size: 18, lineHeight: 24.3, style: .title3)
             case .trayTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteTitle: return Spec(family: "text", weight: 600, size: 14, lineHeight: 18.9, style: .subheadline)
+            case .quoteText: return Spec(family: "text", weight: 400, size: 14, lineHeight: 18.9, style: .subheadline)
         }
     }
 

@@ -1274,6 +1274,26 @@ window.KQ_TOKENS = {
           18.9
         ],
         "android-style": "Tray.Title"
+      },
+      "quote-title": {
+        "use": "the author on the reply plate over the composer",
+        "family": "text",
+        "weight": 600,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Quote.Title"
+      },
+      "quote-text": {
+        "use": "the words quoted on the reply plate over the composer",
+        "family": "text",
+        "weight": 400,
+        "android": [
+          14,
+          18.9
+        ],
+        "android-style": "Quote.Text"
       }
     },
     "ios-role": {
@@ -1351,6 +1371,26 @@ window.KQ_TOKENS = {
         "use": "the header of the On its way tray over the composer",
         "family": "text",
         "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-title": {
+        "use": "the author on the reply plate over the composer",
+        "family": "text",
+        "weight": 600,
+        "ios": [
+          14,
+          18.9
+        ],
+        "ios-style": "subheadline"
+      },
+      "quote-text": {
+        "use": "the words quoted on the reply plate over the composer",
+        "family": "text",
+        "weight": 400,
         "ios": [
           14,
           18.9

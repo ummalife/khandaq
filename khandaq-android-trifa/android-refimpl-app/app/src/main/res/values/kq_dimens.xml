@@ -142,6 +142,10 @@
     <dimen name="kq_line_call_state">24.3sp</dimen>
     <dimen name="kq_text_tray_title">14sp</dimen>
     <dimen name="kq_line_tray_title">18.9sp</dimen>
+    <dimen name="kq_text_quote_title">14sp</dimen>
+    <dimen name="kq_line_quote_title">18.9sp</dimen>
+    <dimen name="kq_text_quote_text">14sp</dimen>
+    <dimen name="kq_line_quote_text">18.9sp</dimen>
     <integer name="kq_dur_tap">120</integer>
     <integer name="kq_dur_state">200</integer>
     <integer name="kq_dur_layout">280</integer>

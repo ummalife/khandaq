@@ -36,8 +36,8 @@
         android:paddingBottom="@dimen/kq_space_10">
 
         <FrameLayout
-            android:layout_width="@dimen/kq_space_40"
-            android:layout_height="@dimen/kq_space_40"
+            android:layout_width="@dimen/kq_size_file_glyph_width"
+            android:layout_height="@dimen/kq_size_file_glyph_height"
             android:importantForAccessibility="noHideDescendants">
 
             <ImageView
@@ -52,8 +52,9 @@
 
             <ImageView
                 android:id="@+id/chat_gallery_circle"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_width="@dimen/kq_size_file_glyph_width"
+                android:layout_height="@dimen/kq_size_file_glyph_width"
+                android:layout_gravity="center"
                 android:scaleType="centerCrop"
                 android:visibility="gone" />
 

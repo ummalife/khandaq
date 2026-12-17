@@ -2,6 +2,6 @@
 <!-- KHANDAQ (redesign v2, C05 files): the tinted plate the glyph of a file's kind stands on in its bubble, the same on
      both sides of the conversation; the glyph is in the accent. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <corners android:radius="@dimen/kq_radius_card" />
+    <corners android:radius="@dimen/kq_radius_file_glyph" />
     <solid android:color="?attr/kqSelected" />
 </shape>

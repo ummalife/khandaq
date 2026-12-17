@@ -283,7 +283,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
         list.setAdapter(adapter);
         // A read again changes what it must and nothing moves (reduced motion; a progress stands still).
         list.setItemAnimator(null);
-        gaps = new Gaps(getResources().getDimensionPixelSize(R.dimen.air_gallery_gap));
+        gaps = new Gaps(getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap));
         rules = new AirRowHairline(this);
         list.addItemDecoration(gaps);
         keepTextMeasure(findViewById(R.id.air_screen_root), list);
@@ -412,7 +412,7 @@ public final class ChatMediaGalleryActivity extends AirScreenActivity
             view.setTextAppearance(current ? R.style.TextAppearance_KQ_Air_LabelStrong
                                            : R.style.TextAppearance_KQ_Air_LabelMedium);
             view.setTextColor(AirUi.color(this, current ? R.color.kq_accent : R.color.kq_ink_2));
-            view.setBackground(current ? line(R.color.kq_accent, R.dimen.air_gallery_tab_mark) : null);
+            view.setBackground(current ? line(R.color.kq_accent, R.dimen.kq_stroke_rule) : null);
             view.setSelected(current);
         }
     }

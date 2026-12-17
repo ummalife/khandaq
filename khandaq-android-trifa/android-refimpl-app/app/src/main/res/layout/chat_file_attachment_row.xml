@@ -28,8 +28,8 @@
 
         <ImageView
             android:id="@+id/ft_file_icon"
-            android:layout_width="@dimen/kq_space_40"
-            android:layout_height="@dimen/kq_space_40"
+            android:layout_width="@dimen/kq_size_file_glyph_width"
+            android:layout_height="@dimen/kq_size_file_glyph_height"
             android:background="@drawable/air_file_glyph_plate"
             android:importantForAccessibility="no"
             android:padding="@dimen/kq_space_8"

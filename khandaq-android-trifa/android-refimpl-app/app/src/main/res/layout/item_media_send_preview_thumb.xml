@@ -4,8 +4,8 @@
      as an album's cell shows it (narrow plate: the play glyph, gap 2, sides 4). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="56dp"
-    android:layout_height="56dp"
+    android:layout_width="@dimen/kq_size_strip_thumb"
+    android:layout_height="@dimen/kq_size_strip_thumb"
     android:layout_marginEnd="@dimen/kq_space_6"
     android:background="@drawable/air_bg_media_thumb">
 

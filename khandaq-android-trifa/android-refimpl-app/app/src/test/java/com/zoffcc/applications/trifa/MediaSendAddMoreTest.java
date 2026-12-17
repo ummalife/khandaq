@@ -83,9 +83,9 @@ public class MediaSendAddMoreTest
         assertEquals("true", root.getAttribute("android:clickable"));
         assertEquals("true", root.getAttribute("android:focusable"));
         // Redesign v2 (C05 preview): a round 48 target, in the middle of the strip's row: its margins make it as
-        // high as a thumbnail (56).
+        // high as a thumbnail, to the dp (the kit's strip-thumb is 57, the target with its margins 56).
         final Element thumb = xml(RES + "layout/item_media_send_preview_thumb.xml").getDocumentElement();
-        assertEquals("56dp", thumb.getAttribute("android:layout_height"));
+        assertEquals("@dimen/kq_size_strip_thumb", thumb.getAttribute("android:layout_height"));
         assertEquals("@dimen/kq_size_target_android", root.getAttribute("android:layout_width"));
         assertEquals("@dimen/kq_size_target_android", root.getAttribute("android:layout_height"));
         assertEquals("@dimen/kq_space_4", root.getAttribute("android:layout_marginTop"));

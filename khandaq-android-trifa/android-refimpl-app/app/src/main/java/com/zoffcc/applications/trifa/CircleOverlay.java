@@ -3,7 +3,6 @@ package com.zoffcc.applications.trifa;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.Drawable;
@@ -22,7 +21,6 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
-import androidx.core.widget.ImageViewCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -212,12 +210,11 @@ final class CircleOverlay extends FrameLayout
     private ImageButton button(final Context context, final int glyph, final int words,
                                final View.OnClickListener work)
     {
-        final ImageButton b = new ImageButton(context);
+        // KHANDAQ (redesign v2, C04): the kit's icon button (Widget.KQ.Air.IconButton): its glyph in the button's ink,
+        // which dims while it waits, on the veil a press draws; it had no ground and a fixed ink.
+        final ImageButton b = new ImageButton(context, null, 0, R.style.Widget_KQ_Air_IconButton);
         final Drawable icon = ContextCompat.getDrawable(context, glyph);
         b.setImageDrawable(icon == null ? null : icon.mutate());
-        ImageViewCompat.setImageTintList(b, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink)));
-        b.setBackground(null);
-        b.setScaleType(android.widget.ImageView.ScaleType.CENTER);
         b.setContentDescription(context.getString(words));
         b.setOnClickListener(work);
         return b;

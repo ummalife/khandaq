@@ -45,8 +45,9 @@
          drops 8 below it, and it is at least as wide as Telegram's. -->
     <dimen name="air_message_menu_elevation">@dimen/kq_space_8</dimen>
     <dimen name="air_message_menu_width">220dp</dimen>
-    <!-- KHANDAQ (26.11.2026): a row of the members "@" offers over the composer of a group, a 48dp target. -->
-    <dimen name="group_mention_row_height">52dp</dimen>
+    <!-- KHANDAQ (26.11.2026): a row of the members "@" offers over the composer of a group, a 48dp target.
+         KHANDAQ (redesign v2, C04): the kit's member row, a tile of 44 with 10 over and under it. -->
+    <dimen name="group_mention_row_height">64dp</dimen>
     <!-- KHANDAQ (redesign v2): the glyph of the tile over the title of a page (a lock, a clock, a refresh), the tile
          at kq_size_hero_tile, as the kit's pages draw them. -->
     <dimen name="air_hero_glyph">24dp</dimen>

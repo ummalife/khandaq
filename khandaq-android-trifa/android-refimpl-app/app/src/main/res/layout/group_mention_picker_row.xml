@@ -1,22 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- KHANDAQ (26.11.2026): one member "@" offers: the member's tile, the name, and the @handle the choice puts
-     in the text. -->
+     in the text. KHANDAQ (redesign v2, C04): the kit's member row (.km-person): the row's 10 by 14, a tile of 44
+     (tile-row), the name at 500, the handle in ink-2, the row's press; hairlines between the rows. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:background="@drawable/air_bg_row"
     android:gravity="center_vertical"
     android:minHeight="@dimen/group_mention_row_height"
     android:orientation="horizontal"
-    android:paddingStart="@dimen/kq_space_12"
-    android:paddingTop="@dimen/kq_space_6"
-    android:paddingEnd="@dimen/kq_space_12"
-    android:paddingBottom="@dimen/kq_space_6">
+    android:paddingStart="@dimen/kq_spacing_row_inline"
+    android:paddingTop="@dimen/kq_spacing_row_block"
+    android:paddingEnd="@dimen/kq_spacing_row_inline"
+    android:paddingBottom="@dimen/kq_spacing_row_block">
 
     <com.zoffcc.applications.trifa.AirTileView
         android:id="@+id/group_mention_tile"
-        android:layout_width="@dimen/kq_size_tile_desk"
-        android:layout_height="@dimen/kq_size_tile_desk"
+        android:layout_width="@dimen/kq_size_tile_row"
+        android:layout_height="@dimen/kq_size_tile_row"
         android:importantForAccessibility="no" />
 
     <LinearLayout
@@ -33,7 +34,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textAlignment="viewStart"
-            android:textAppearance="@style/TextAppearance.KQ.Air.BodyStrong"
+            android:textAppearance="@style/TextAppearance.KQ.Air.BodyMedium"
             android:textColor="?attr/kqInk" />
 
         <TextView
@@ -44,7 +45,7 @@
             android:maxLines="1"
             android:textAlignment="viewStart"
             android:textAppearance="@style/TextAppearance.KQ.Caption"
-            android:textColor="?attr/kqInk3" />
+            android:textColor="?attr/kqInk2" />
 
     </LinearLayout>
 

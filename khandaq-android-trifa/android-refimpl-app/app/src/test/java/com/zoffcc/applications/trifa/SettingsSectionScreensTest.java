@@ -355,6 +355,8 @@ public class SettingsSectionScreensTest
         assertTrue(place.contains("fragments.findFragmentById(R.id.settings_tab_section_prefs);"));
         assertTrue(place.contains("fragments.beginTransaction().remove(shown).commitAllowingStateLoss();"));
         // A new language starts the app with Settings asked for; only the language row asks for it.
-        assertTrue(tab().contains("AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);"));
+        assertTrue(java("AirLanguageActivity.java").contains(
+                "AppLocaleHelper.applyLocaleAndRestart(this, AppLocaleHelper.CHOICE_CODES[which], true);"));
+        assertFalse(tab().contains("applyLocaleAndRestart("));
     }
 }

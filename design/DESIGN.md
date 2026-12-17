@@ -1372,7 +1372,9 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   code-xml for Debugging), a picture only: the title says what it opens.
 - **Language** is a row of the list itself, right after Appearance, with the language in use as its
   value, and stands in no section (04.12.2026, as Telegram has it): Match system first, then each
-  language named in itself. A new language rebuilds the interface and comes back to the list.
+  language named in itself. A new language rebuilds the interface and comes back to the list. On Android
+  (redesign v2, C11) the row opens the kit's page of its own in place of the dialog: a search field (by a
+  language's own name or its code), then the check rows, each name in its own direction at the start.
 - **Appearance:** the mode as a segment, Match system, Light and Dark, in this order and under these
   names on every client (Android said "As in system" until 04.12.2026; the segment was named Theme until the
   themes came, "Themes on the clients"), the system by default; then, in this order on every client

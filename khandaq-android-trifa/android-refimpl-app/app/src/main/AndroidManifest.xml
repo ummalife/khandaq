@@ -271,6 +271,12 @@
             android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
             android:exported="false"
             android:theme="@style/AppTheme" />
+        <!-- KHANDAQ (redesign v2, C11): Settings > Language, the kit's page of the languages. -->
+        <activity
+            android:name="com.zoffcc.applications.trifa.AirLanguageActivity"
+            android:configChanges="screenSize|locale|touchscreen|navigation|orientation|keyboard|keyboardHidden"
+            android:exported="false"
+            android:theme="@style/AppTheme" />
         <!-- KHANDAQ (parity GRP-09): Settings > Privacy > Hidden in groups, docs/DESIGN-group-mentions-hidden.md 3.2. -->
         <activity
             android:name="com.zoffcc.applications.trifa.AirHiddenMembersActivity"

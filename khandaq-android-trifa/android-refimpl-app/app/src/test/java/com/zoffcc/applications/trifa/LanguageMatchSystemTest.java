@@ -52,8 +52,14 @@ public class LanguageMatchSystemTest
         final String settings = java("SettingsTabFragment.java");
         final String row = body(settings, "private AirSettingRow languageRow(final Context context)");
         assertTrue(row.contains("final String[] choices = languageChoices(); row.setValue(choices[currentLanguageChoice()]);"));
-        assertTrue(row.contains(".setSingleChoiceItems(choices, current, (d, which) ->"));
-        assertTrue(row.contains("AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);"));
+        // KHANDAQ (redesign v2, C11): the row opens the kit's page of the languages, which applies the choice.
+        assertTrue(row.contains("if (Callstate.state != 0) { return; } "
+                                + "startActivity(new Intent(context, AirLanguageActivity.class));"));
+        final String page = java("AirLanguageActivity.java");
+        assertTrue(page.contains("final String[] names = AppLocaleHelper.choiceNames("
+                                 + "getString(R.string.air_settings_language_system));"));
+        assertTrue(page.contains("if (Callstate.state != 0 || which == current) { return; }"));
+        assertTrue(page.contains("AppLocaleHelper.applyLocaleAndRestart(this, AppLocaleHelper.CHOICE_CODES[which], true);"));
         assertTrue(body(settings, "private String[] languageChoices()").contains(
                 "return AppLocaleHelper.choiceNames(getString(R.string.air_settings_language_system));"));
         // Following the phone is what applyLocaleAndRestart already does for this code.

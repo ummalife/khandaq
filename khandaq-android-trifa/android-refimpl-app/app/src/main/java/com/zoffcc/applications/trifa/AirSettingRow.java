@@ -290,6 +290,18 @@ final class AirSettingRow extends LinearLayout
         return this;
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11): a title that keeps the direction of its own words and stands at the start of the row
+     * whatever its script, as the names of the languages, each written in itself: an Arabic name in an English list
+     * stays at the start.
+     */
+    AirSettingRow titleInItsOwnDirection()
+    {
+        title.setTextDirection(TEXT_DIRECTION_FIRST_STRONG);
+        title.setTextAlignment(TEXT_ALIGNMENT_VIEW_START);
+        return this;
+    }
+
     /** The answer of its choice, or not: the check, and the title strong in the action colour (asChoice). */
     void setChosen(final boolean chosen)
     {

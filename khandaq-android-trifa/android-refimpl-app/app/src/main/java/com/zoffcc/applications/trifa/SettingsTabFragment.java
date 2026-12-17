@@ -1461,33 +1461,15 @@ public class SettingsTabFragment extends Fragment
         final String[] choices = languageChoices();
         row.setValue(choices[currentLanguageChoice()]);
 
+        // KHANDAQ (redesign v2, C11): the kit's page of its own with the languages as check rows (AirLanguageActivity),
+        // in place of the dialog; nothing opens during a call, as the dialog did not.
         row.setOnClickListener(v ->
         {
             if (Callstate.state != 0)
             {
                 return; // never restart the UI mid-call
             }
-            final int current = currentLanguageChoice();
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.settings_language_title)
-                    .setSingleChoiceItems(choices, current, (d, which) ->
-                    {
-                        d.dismiss();
-                        if (which == current)
-                        {
-                            return;
-                        }
-                        final androidx.appcompat.app.AppCompatActivity a =
-                                (androidx.appcompat.app.AppCompatActivity) getActivity();
-                        if (a != null)
-                        {
-                            // The app comes back on the list of Settings, already in the new language.
-                            AppLocaleHelper.applyLocaleAndRestart(a, AppLocaleHelper.CHOICE_CODES[which], true);
-                        }
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
+            startActivity(new Intent(context, AirLanguageActivity.class));
         });
         return row;
     }

@@ -882,8 +882,9 @@ final class PushRoutes
             change.accept(kept);
             if (kept.held() && !kept.route.equals(givenRoute))
             {
-                // A route id read from the database or kept: given before the calls, which may wait.
+                // A route id read from the database or kept: given with its address before the calls, which may wait.
                 givenRoute = kept.route;
+                heldRoute = kept.route;
                 run(STATE, () -> giving().route());
             }
             final List<Call> calls = kept.second ? Collections.<Call>emptyList()

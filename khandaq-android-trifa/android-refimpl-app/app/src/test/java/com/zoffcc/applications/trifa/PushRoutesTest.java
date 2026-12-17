@@ -75,7 +75,10 @@ public class PushRoutesTest
         TRIFAGlobals.global_notification_token = TOKEN;
         HelperGeneric.set_g_opts(PushRoutes.KEY_CAPABILITY, CAPABILITY);
         PushRoutes.packets = (friendNumber, packet) -> sent.add(friendNumber + ":" + hex(packet));
-        PushRoutes.sink = (friend, what) -> given.add(friend + ":" + what);
+        // A route address is given only with the address itself.
+        PushRoutes.sink = (friend, what) -> given.add(
+                friend + ":" + what + (((what == PushRoutes.Give.ROUTE) && (PushRoutes.routeAddress() == null))
+                                       ? ":no address" : ""));
         PushRoutes.clock = now::get;
         PushRoutes.relay = new PushRoutes.Keeper.Relay()
         {

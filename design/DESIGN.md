@@ -103,6 +103,8 @@ Rules on top of the generated palette below:
   (the kit's `.km-portrait`), and the words of a call that waits stop at `call-detail` 310. The labels under
   the round buttons stand 8 under them (the kit's 9). The header of the On its way tray is `tray-title` on
   Android and iOS (14 at 600, the kit's `.tray b`), and the icons of the composer are `icon-composer` 22.
+  The round Play of a voice note in its bubble is `voice-play` 48 on both phones (the kit's
+  `.mm-voice .mm-mic`, the hit of the screen: 48 on Android, 44 on iOS, where the bubble takes 48 too).
   The reply plate over the composer (the kit's `.quote`) names its author in `quote-title` (14 at 600) and
   the words in `quote-text` (14), on Android and iOS. Inside a bubble the author's name over a message is
   the role `author-name` (14 at 600, the kit's `.km-author`) and the name over a quote `quote-name` (13 at

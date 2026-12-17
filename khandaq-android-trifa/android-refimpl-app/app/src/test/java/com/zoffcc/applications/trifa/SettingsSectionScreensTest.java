@@ -210,7 +210,7 @@ public class SettingsSectionScreensTest
                                     + "AirScreenKit.plateOf(context, blockedRow));"));
         assertTrue(caseOf("CHATS").contains("AirScreenKit.addSection(sectionBottom, null, null, "
                                             + "AirScreenKit.plateOf(context, livingBeingEmojiRow(context, prefs)));"));
-        assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadRow(context, prefs)"));
+        assertTrue(caseOf("DATA_AND_STORAGE").contains("attachmentDownloadChoices(context, prefs)"));
         assertTrue(caseOf("PROFILE_TRANSFER").contains("addTransferRows(context);"));
         assertTrue(caseOf("NETWORK").contains("addNetworkRows(context);"));
         assertTrue(caseOf("HELP").contains("addHelpRows(context);"));

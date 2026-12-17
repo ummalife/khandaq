@@ -259,8 +259,14 @@ public class SettingsContractWordsTest
     public void download_attachments_keeps_every_stored_mode()
     {
         final String tab = java("SettingsTabFragment.java");
-        final String row = body(tab, "private AirSettingRow attachmentDownloadRow(");
-        assertTrue(row.contains("row.detail(getString(R.string.air_settings_attachments_note));"));
+        final String row = body(tab, "private View attachmentDownloadChoices(");
+        // KHANDAQ (redesign v2, C11): the choices inline under their heading, the line under them.
+        assertTrue(tab.contains("AirScreenKit.addSection(sectionTop, getString(R.string.settings_attachment_download), "
+                                + "getString(R.string.air_settings_attachments_note), "
+                                + "attachmentDownloadChoices(context, prefs));"));
+        assertTrue(row.contains("rows[i] = new AirSettingRow(context, getString(modeLabels[i]), false).asChoice();"));
+        assertTrue(row.contains("if (Callstate.state != 0) { return; }"));
+        assertTrue(row.contains("MainActivity.PREF__attachment_download_mode = which;"));
         assertTrue(row.contains("final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, "
                                 + "R.string.settings_dl_always};"));
         assertTrue(row.contains("prefs.getInt(\"attachment_download_mode\", 2)"));

@@ -476,8 +476,10 @@ public class SettingsTabFragment extends Fragment
                                                              coloredNamesRow(context, prefs)));
                 break;
             case DATA_AND_STORAGE:
-                AirScreenKit.addSection(sectionTop, null, null,
-                                        AirScreenKit.plateOf(context, attachmentDownloadRow(context, prefs)));
+                // KHANDAQ (redesign v2, C11): under its heading, its line under the choices as the kit's footnote.
+                AirScreenKit.addSection(sectionTop, getString(R.string.settings_attachment_download),
+                                        getString(R.string.air_settings_attachments_note),
+                                        attachmentDownloadChoices(context, prefs));
                 break;
             case PROFILE_TRANSFER:
                 addTransferRows(context);
@@ -1596,36 +1598,35 @@ public class SettingsTabFragment extends Fragment
         return row;
     }
 
-    private AirSettingRow attachmentDownloadRow(final Context context, final SharedPreferences prefs)
+    /**
+     * Download attachments (parity X-2; docs/LARGE-FILES.md section 2). KHANDAQ (redesign v2, C11): inline, the kit's
+     * check rows Never, Wi-Fi only and Always over the same stored values (0, 1, 2, Always by default); a tap writes
+     * what the list of the dialog wrote, and does nothing during a call, as the dialog did not open then.
+     */
+    private View attachmentDownloadChoices(final Context context, final SharedPreferences prefs)
     {
-        final AirSettingRow row = new AirSettingRow(context, getString(R.string.settings_attachment_download), true);
-        // KHANDAQ (parity X-2; docs/LARGE-FILES.md section 2): what becomes of a file that does not come by itself.
-        row.detail(getString(R.string.air_settings_attachments_note));
         final int[] modeLabels = {R.string.settings_dl_never, R.string.settings_dl_wifi, R.string.settings_dl_always};
-        row.setValue(getString(modeLabels[clampDownloadMode(prefs.getInt("attachment_download_mode", 2))]));
-        row.setOnClickListener(v ->
+        final int current = clampDownloadMode(prefs.getInt("attachment_download_mode", 2));
+        final AirSettingRow[] rows = new AirSettingRow[modeLabels.length];
+        for (int i = 0; i < modeLabels.length; i++)
         {
-            if (Callstate.state != 0)
-            {
-                return;
-            }
-            final int current = clampDownloadMode(prefs.getInt("attachment_download_mode", 2));
-            final CharSequence[] items = {getString(R.string.settings_dl_never), getString(R.string.settings_dl_wifi),
-                                          getString(R.string.settings_dl_always)};
-            final AlertDialog dialog = new ScreenshotGuard.DialogBuilder(requireContext())
-                    .setTitle(R.string.settings_attachment_download)
-                    .setSingleChoiceItems(items, current, (d, which) ->
-                    {
-                        prefs.edit().putInt("attachment_download_mode", which).apply();
-                        MainActivity.PREF__attachment_download_mode = which;
-                        row.setValue(getString(modeLabels[which]));
-                        d.dismiss();
-                    })
-                    .setNegativeButton(R.string.cancel, null)
-                    .create();
-            AirUi.showDialog(requireContext(), dialog, false);
-        });
-        return row;
+            rows[i] = new AirSettingRow(context, getString(modeLabels[i]), false).asChoice();
+            rows[i].setChosen(i == current);
+            final int which = i;
+            rows[i].setOnClickListener(v -> {
+                if (Callstate.state != 0)
+                {
+                    return;
+                }
+                prefs.edit().putInt("attachment_download_mode", which).apply();
+                MainActivity.PREF__attachment_download_mode = which;
+                for (int j = 0; j < rows.length; j++)
+                {
+                    rows[j].setChosen(j == which);
+                }
+            });
+        }
+        return AirScreenKit.plateOf(context, rows);
     }
 
     /**

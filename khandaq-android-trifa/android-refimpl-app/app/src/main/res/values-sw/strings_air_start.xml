@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ID yako iko tayari</string>
     <string name="air_first_id_body">Tuma ID yako kwa watu unaotaka kuwaandikia, au waonyeshe msimbo wa QR.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Bandika kiungo ulichotumiwa: kitafunguka mara utakapoingia.</string>
     <string name="air_first_share">Shiriki</string>
     <string name="air_first_add_person">Ongeza mtu wa kwanza</string>
     <string name="air_field_show_password">Onyesha nenosiri</string>

@@ -29,6 +29,7 @@
     <string name="air_first_id_title">Je ID is klaar</string>
     <string name="air_first_id_body">Stuur je ID naar de mensen naar wie je wilt schrijven, of laat ze de QR-code zien.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Plak de link die je hebt gekregen: hij opent zodra je binnen bent.</string>
     <string name="air_first_share">Delen</string>
     <string name="air_first_add_person">Eerste persoon toevoegen</string>
     <string name="air_field_show_password">Wachtwoord tonen</string>

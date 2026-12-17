@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ID-ja juaj është gati</string>
     <string name="air_first_id_body">Dërgoni ID-në tuaj te njerëzit të cilëve doni t’u shkruani, ose lërini të skanojnë kodin QR.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Ngjitni lidhjen që ju dërguan: ajo hapet sapo të hyni.</string>
     <string name="air_first_share">Ndaj</string>
     <string name="air_first_add_person">Shto personin e parë</string>
     <string name="air_field_show_password">Shfaq fjalëkalimin</string>

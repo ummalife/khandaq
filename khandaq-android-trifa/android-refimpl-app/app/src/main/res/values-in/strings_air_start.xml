@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ID Anda sudah siap</string>
     <string name="air_first_id_body">Kirim ID Anda ke orang yang ingin Anda ajak berkirim pesan, atau tunjukkan kode QR kepada mereka.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Tempelkan tautan yang dikirim kepada Anda: tautan akan terbuka begitu Anda masuk.</string>
     <string name="air_first_share">Bagikan</string>
     <string name="air_first_add_person">Tambahkan orang pertama</string>
     <string name="air_field_show_password">Tampilkan kata sandi</string>

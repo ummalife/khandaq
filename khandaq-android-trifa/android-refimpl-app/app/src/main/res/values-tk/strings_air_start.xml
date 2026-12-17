@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ID-ňiz taýýar</string>
     <string name="air_first_id_body">ID-ňizi ýazmak isleýän adamlaryňyza iberiň ýa-da olara QR kody görkeziň.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Size iberilen salgyny goýuň: siz giren badyňyza ol açylar.</string>
     <string name="air_first_share">Paýlaş</string>
     <string name="air_first_add_person">Ilkinji adamy goş</string>
     <string name="air_field_show_password">Paroly görkez</string>

@@ -29,6 +29,7 @@
     <string name="air_first_id_title">Ihre ID ist bereit</string>
     <string name="air_first_id_body">Senden Sie Ihre ID an die Menschen, denen Sie schreiben möchten, oder zeigen Sie ihnen den QR-Code.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">Fügen Sie den Link ein, den Sie erhalten haben: Er öffnet sich, sobald Sie angemeldet sind.</string>
     <string name="air_first_share">Teilen</string>
     <string name="air_first_add_person">Erste Person hinzufügen</string>
     <string name="air_field_show_password">Passwort anzeigen</string>

@@ -1,5 +1,7 @@
 package com.zoffcc.applications.trifa;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -104,6 +106,8 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
     private AirTileView photoTile;
     private TextView photoNote;
     private AirSettingRow moveButton;
+    /** "Have an invitation link?" under Move a profile (the kit's start). */
+    private TextView inviteLink;
     private TextView moveNote;
 
     /** KHANDAQ (redesign v2): the link that turns the page to making the profile with no password, and back. */
@@ -352,7 +356,44 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         page.addView(AirScreenKit.cardOf(this, moveButton), AirScreenKit.matchWidth());
         moveNote = AirStepKit.fieldNote(this, null);
         page.addView(moveNote, spaced(R.dimen.kq_space_2));
+        // KHANDAQ (links, task 11; W3): "Have an invitation link?" under Move a profile, as the kit's start, the words
+        // the invitation page names (docs/LINKS.md §9.2). The link waits as pending until the profile is made
+        // (AirIdReadyActivity.keepInvitation); nothing is read before the tap.
+        inviteLink = AirScreenKit.linkButton(this, getString(R.string.link_paste_question), R.drawable.kq_ic_link);
+        inviteLink.setContentDescription(getString(R.string.link_paste_button));
+        inviteLink.setOnClickListener(v -> pasteInvitation());
+        final LinearLayout.LayoutParams inviteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        inviteParams.gravity = Gravity.CENTER_HORIZONTAL;
+        inviteParams.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
+        page.addView(inviteLink, inviteParams);
         return page;
+    }
+
+    /**
+     * "Have an invitation link?": the first link in the clipboard, read in the tap's handler only, waits as pending
+     * and opens once the profile is made; said under the link, as is what is wrong with the text.
+     */
+    private void pasteInvitation()
+    {
+        CharSequence text = null;
+        try
+        {
+            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            final ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0)
+            {
+                text = clip.getItemAt(0).coerceToText(this);
+            }
+        }
+        catch (RuntimeException e)
+        {
+            Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
+        }
+        final KhandaqLink.Result found = AirIdReadyActivity.keepInvitation(this, text,
+                                                                           System.currentTimeMillis() / 1000L);
+        AirUi.sayUnder(inviteLink, found.ok ? getString(R.string.air_first_invite_note)
+                                            : getString(LinkCardActivity.errorText(found.message())), !found.ok);
     }
 
     /** KHANDAQ (docs/NAMES.md §3.3): the name as it is kept, normalized; "" while it is empty or breaks a rule. */

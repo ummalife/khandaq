@@ -29,6 +29,7 @@
     <string name="air_first_id_title">আপনার ID তৈরি</string>
     <string name="air_first_id_body">যাঁদের লিখতে চান, তাঁদের আপনার ID পাঠান, অথবা QR কোড দেখান।</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">আপনাকে পাঠানো লিংকটি পেস্ট করুন: আপনি ঢুকলেই এটি খুলবে।</string>
     <string name="air_first_share">শেয়ার করুন</string>
     <string name="air_first_add_person">প্রথম কন্টাক্ট যোগ করুন</string>
     <string name="air_field_show_password">পাসওয়ার্ড দেখান</string>

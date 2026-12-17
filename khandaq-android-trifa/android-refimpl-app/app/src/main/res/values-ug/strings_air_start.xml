@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ID ڭىز تەييار</string>
     <string name="air_first_id_body">ID ڭىزنى سىز يازماقچى بولغان كىشىلەرگە يوللاڭ ياكى ئۇلارغا QR كودنى كۆرسىتىڭ.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">سىزگە يوللانغان ئۇلانمىنى چاپلاڭ: سىز كىرىشىڭىز بىلەنلا ئۇ ئېچىلىدۇ.</string>
     <string name="air_first_share">ئورتاقلىشىش</string>
     <string name="air_first_add_person">تۇنجى كىشىنى قوشۇش</string>
     <string name="air_field_show_password">پارولنى كۆرسىتىش</string>

@@ -56,7 +56,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     private TextView waiting;
     private View share;
     private View copy;
-    private TextView paste;
     @Nullable
     private String shownId;
     private boolean destroyed;
@@ -232,12 +231,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
         copy.setEnabled(false);
         column.addView(AirScreenKit.buttonRow(this, share, copy), spaced(R.dimen.kq_space_12));
 
-        // KHANDAQ (links, task 11): an invitation link the page or a message gave; nothing is read before the tap.
-        column.addView(AirScreenKit.pageBody(this, getString(R.string.link_paste_question)),
-                       spaced(R.dimen.kq_space_24));
-        paste = AirScreenKit.linkButton(this, getString(R.string.link_paste_button), R.drawable.kq_ic_link);
-        paste.setOnClickListener(v -> pasteInvitation());
-        column.addView(paste, spaced(R.dimen.kq_space_4));
 
         new AirStepKit.MainBar(this, getString(R.string.air_first_add_person), R.drawable.kq_ic_user_round_plus,
                                this::addFirstPerson);
@@ -424,31 +417,6 @@ public class AirIdReadyActivity extends AirScreenActivity implements AirBand.NoB
     }
 
     /** The tap on Paste: the clipboard is read now, and only now. */
-    private void pasteInvitation()
-    {
-        CharSequence text = null;
-        try
-        {
-            final ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            final ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
-            if (clip != null && clip.getItemCount() > 0)
-            {
-                text = clip.getItemAt(0).coerceToText(this);
-            }
-        }
-        catch (RuntimeException e)
-        {
-            Log.i(TAG, "paste:EE:" + e.getClass().getSimpleName());
-        }
-        final KhandaqLink.Result found = keepInvitation(this, text, System.currentTimeMillis() / 1000L);
-        if (found.ok)
-        {
-            finish();
-            return;
-        }
-        AirUi.sayUnder(paste, getString(LinkCardActivity.errorText(found.message())), true);
-    }
-
     private void addFirstPerson()
     {
         AirFragment.focusCommandOnResume = true;

@@ -91,6 +91,14 @@ public class AirFirstLaunchPagesTest
         assertTrue(page.contains("moveButton.icon(R.drawable.kq_ic_arrow_left_right);"));
         assertTrue(page.contains("moveButton.setOnClickListener(v -> pickFile());"));
         assertTrue("the name field is the kit's", page.contains("nameField.pageLook(R.drawable.kq_ic_pencil);"));
+        // W3: under the form, as the kit's start: Move a profile, then "Have an invitation link?" (the kit's Sign in
+        // is kit-only: the first page opens only when this device holds no profile to sign in to).
+        final int invite = page.indexOf("inviteLink = AirScreenKit.linkButton(this, "
+                                        + "getString(R.string.link_paste_question), R.drawable.kq_ic_link);");
+        assertTrue(invite > row);
+        assertTrue(page.contains("inviteLink.setContentDescription(getString(R.string.link_paste_button));"));
+        assertTrue(page.indexOf("page.addView(inviteLink, inviteParams);") > invite);
+        assertFalse(page.contains("air_signin_go"));
         // W1: the first page opens with no focus and no keyboard, its links in view; a tap on the field types.
         final int show = first.indexOf("private void showPage(final int target, final boolean animate)");
         final String showPage = first.substring(show, first.indexOf("\n    }\n", show));
@@ -138,9 +146,9 @@ public class AirFirstLaunchPagesTest
         final int body = page.indexOf("getString(R.string.air_first_id_body)");
         final int id = page.indexOf("column.addView(idHolder, spaced(");
         final int actions = page.indexOf("column.addView(AirScreenKit.buttonRow(this, share, copy), spaced(");
-        final int paste = page.indexOf("column.addView(paste, spaced(");
-        assertTrue("the code, whose it is, what to do, the ID, Share and Copy ID, then the invitation",
-                   code > 0 && name > code && body > name && id > body && actions > id && paste > actions);
+        assertTrue("the code, whose it is, what to do, the ID, then Share and Copy ID",
+                   code > 0 && name > code && body > name && id > body && actions > id);
+        assertFalse("the invitation is the first page's (W3)", page.contains("R.string.link_paste_question"));
         assertTrue(page.contains("AirStepKit.idCard(this, getString(R.string.air_id_card_title), id, groups)"));
         // W1: the name under the code, asked again until Tox holds it; the code takes it then.
         final String poll = page.substring(page.indexOf("private final Runnable namePoll"),

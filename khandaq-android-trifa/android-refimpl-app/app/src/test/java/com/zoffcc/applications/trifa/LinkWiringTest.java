@@ -148,15 +148,22 @@ public class LinkWiringTest
         assertFalse(card.contains("Linkify"));
     }
 
-    /** §9.2: the clipboard is read in the tap's handler, and nowhere else on the ID page. */
+    /**
+     * §9.2: the clipboard is read in the tap's handler, and nowhere else on the first page, which offers "Have an
+     * invitation link?" since W3 (the kit's start); the ID page no longer does.
+     */
     @Test
     public void the_first_launch_page_reads_the_clipboard_only_on_the_tap()
     {
-        final String page = code("AirIdReadyActivity.java");
+        final String page = code("AirFirstLaunchActivity.java");
         assertEquals(1, count(page, "getPrimaryClip()"));
         final String paste = body(page, "private void pasteInvitation()");
         assertTrue(paste.contains("getPrimaryClip()"));
-        assertTrue(bare(page).contains(bare("paste.setOnClickListener(v -> pasteInvitation());")));
+        assertTrue(bare(paste).contains(bare("AirIdReadyActivity.keepInvitation(this, text,")));
+        assertTrue(bare(page).contains(bare("inviteLink.setOnClickListener(v -> pasteInvitation());")));
+        final String idPage = code("AirIdReadyActivity.java");
+        assertEquals(0, count(idPage, "getPrimaryClip()"));
+        assertFalse(idPage.contains("pasteInvitation"));
     }
 
     @Test

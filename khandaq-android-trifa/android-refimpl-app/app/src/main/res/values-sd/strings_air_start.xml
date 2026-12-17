@@ -29,6 +29,7 @@
     <string name="air_first_id_title">اوهان جي ID تيار آهي</string>
     <string name="air_first_id_body">پنهنجي ID انهن ماڻهن ڏانهن موڪليو جن کي لکڻ چاهيو ٿا، يا کين QR ڪوڊ ڏيکاريو.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">جيڪا لنڪ اوهان کي موڪلي وئي، اها پيسٽ ڪريو: اندر اچڻ سان ئي کلي ويندي.</string>
     <string name="air_first_share">ونڊيو</string>
     <string name="air_first_add_person">پهريون ماڻهو شامل ڪريو</string>
     <string name="air_field_show_password">پاسورڊ ڏيکاريو</string>

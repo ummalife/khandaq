@@ -29,6 +29,7 @@
     <string name="air_first_id_title">ستاسو ID چمتو دی</string>
     <string name="air_first_id_body">خپل ID هغو خلکو ته ولېږئ چې غواړئ ورته ولیکئ، یا هغوی ته QR کوډ وښیئ.</string>
     <string name="air_id_card_title">ID</string>
+    <string name="air_first_invite_note">هغه لینک پېسټ کړئ چې درته لېږل شوی: کله چې ننوځئ، سمدستي پرانیستل کېږي.</string>
     <string name="air_first_share">شریکول</string>
     <string name="air_first_add_person">لومړی کس زیات کړئ</string>
     <string name="air_field_show_password">پاسورډ ښودل</string>

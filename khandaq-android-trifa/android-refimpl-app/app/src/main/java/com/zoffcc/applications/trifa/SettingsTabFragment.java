@@ -29,8 +29,6 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.text.BidiFormatter;
-import androidx.core.text.TextDirectionHeuristicsCompat;
 import androidx.fragment.app.Fragment;
 
 import java.util.ArrayList;
@@ -1793,12 +1791,17 @@ public class SettingsTabFragment extends Fragment
      * was without them; the address stands under it. The report and the logs hand over to another app and carry the
      * chevron, copying stays here and has none.
      */
+    /**
+     * KHANDAQ (redesign v2, C11 Help; DIFFS.md W1): the kit's two cards of glyph rows, questions and a report, then
+     * what support reads; each row by its title alone, as the kit's (the address is in the mail, and in what is copied
+     * without a mail app; the logs and the diagnostics are seen where they go).
+     */
     private void addHelpRows(final Context context)
     {
-        final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq);
+        final AirSettingRow faq = navigationRow(context, R.string.settings_faq, this::openFaq)
+                .icon(R.drawable.kq_ic_circle_help);
         final AirSettingRow report = new AirSettingRow(context, getString(R.string.air_settings_report_problem), true)
-                .detail(BidiFormatter.getInstance().unicodeWrap(KhandaqSupport.SUPPORT_EMAIL,
-                                                                TextDirectionHeuristicsCompat.LTR));
+                .icon(R.drawable.kq_ic_message_square);
         report.setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (activity != null)
@@ -1807,7 +1810,7 @@ public class SettingsTabFragment extends Fragment
             }
         });
         final AirSettingRow crash = new AirSettingRow(context, getString(R.string.Aboutpage_2), true)
-                .detail(getString(R.string.about_crash_report_subtitle));
+                .icon(R.drawable.kq_ic_notebook_text);
         crash.setOnClickListener(v -> {
             final Activity activity = getActivity();
             if (activity != null)
@@ -1816,9 +1819,10 @@ public class SettingsTabFragment extends Fragment
             }
         });
         final AirSettingRow diagnostics = new AirSettingRow(context, getString(R.string.about_copy_diagnostics), false)
-                .detail(getString(R.string.about_copy_diagnostics_subtitle));
+                .icon(R.drawable.kq_ic_copy);
         diagnostics.setOnClickListener(v -> SupportActions.copyDiagnostics(v.getContext()));
-        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, report, crash, diagnostics));
+        AirScreenKit.addSection(sectionTop, null, null, AirScreenKit.plateOf(context, faq, report),
+                                AirScreenKit.plateOf(context, crash, diagnostics));
     }
 
     private void openFaq()

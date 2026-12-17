@@ -736,7 +736,17 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
             }
             rows[i] = sliderRow(settings[i], shown);
         }
-        return AirScreenKit.plateOf(this, rows);
+        // KHANDAQ (redesign v2, C11): one card per setting, as the kit draws its sliders, 8 apart.
+        final LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.VERTICAL);
+        for (final View row : rows)
+        {
+            final LinearLayout.LayoutParams params = AirScreenKit.matchWidth();
+            params.topMargin = cards.getChildCount() == 0 ? 0
+                                                          : getResources().getDimensionPixelSize(R.dimen.kq_space_8);
+            cards.addView(AirScreenKit.plateOf(this, row), params);
+        }
+        return cards;
     }
 
     /** "To change the blur, choose the photo again", in the place of the Blur slider. */
@@ -928,7 +938,9 @@ public final class AirWallpaperActivity extends AirScreenActivity implements KqP
         bar.setBackgroundColor(AirUi.color(this, R.color.kq_raised));
         final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
         cancel.setOnClickListener(v -> changed(this::cancelChoice));
-        final TextView apply = AirScreenKit.button(this, getString(R.string.air_theme_apply), true);
+        // KHANDAQ (redesign v2, C11): Apply as the kit's main button, in the accent with its check.
+        final AirGlyphButton apply = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply),
+                                                               R.drawable.kq_ic_check);
         apply.setOnClickListener(v -> apply());
         bar.addView(AirScreenKit.buttonRow(this, cancel, apply), AirScreenKit.matchWidth());
     }

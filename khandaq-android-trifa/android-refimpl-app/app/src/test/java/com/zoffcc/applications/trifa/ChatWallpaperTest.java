@@ -910,4 +910,16 @@ public class ChatWallpaperTest
         }
         assertTrue(missing.toString(), missing.isEmpty());
     }
+
+    /** KHANDAQ (redesign v2, C11): one card per slider, as the kit draws them; Apply in the accent with its check. */
+    @Test
+    public void each_slider_has_its_card_and_apply_is_the_kits_main_button()
+    {
+        final String screen = ChatPinsTest.bare(BubbleTokens.read(JAVA + "AirWallpaperActivity.java"));
+        assertTrue(screen.contains("cards.addView(AirScreenKit.plateOf(this,row),params);"));
+        assertTrue(screen.contains("finalAirGlyphButtonapply=AirScreenKit.accentButton(this,"
+                                   + "getString(R.string.air_theme_apply),R.drawable.kq_ic_check);"));
+        assertTrue(screen.contains("apply.setOnClickListener(v->apply());"));
+        assertTrue("Cancel stays", screen.contains("cancel.setOnClickListener(v->changed(this::cancelChoice));"));
+    }
 }

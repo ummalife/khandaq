@@ -69,8 +69,11 @@ final class AirProfileCard
                                               AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
                                               context.getString(R.string.air_you_hint), null);
         card.owner.setOnClickListener(v -> actions.openProfile());
-        // The line under the name opens the state of our node in words (E4); TalkBack has it as an action.
-        card.root.findViewById(R.id.air_profile_net_row).setOnClickListener(v -> actions.openNetwork());
+        // KHANDAQ (redesign v2, C11, W1): a tap anywhere on the card but its QR code opens My profile, as the kit's;
+        // the state of our node opens the Network screen as an action of TalkBack, and from the Network row.
+        card.root.setOnClickListener(v -> actions.openProfile());
+        // TalkBack has the card's name and QR code, not the card again around them.
+        card.root.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ViewCompat.addAccessibilityAction(card.owner, context.getString(R.string.air_settings_network),
                                           (view, arguments) -> {
                                               actions.openNetwork();
@@ -124,7 +127,7 @@ final class AirProfileCard
         if (nameChanged || networkChanged)
         {
             owner.setContentDescription(context.getString(R.string.air_you) + ", " + shownName + ", "
-                                        + AirUi.networkText(context, network));
+                                        + stateWords(context, network));
         }
         if (boundQr == null || boundQr != qrReady)
         {
@@ -134,9 +137,22 @@ final class AirProfileCard
         }
     }
 
+    /**
+     * KHANDAQ (redesign v2, C11, W1): the state of our node as the kit's card says it: Online, whether direct or
+     * through a relay (the Network screen tells which); every other state in the words of the line of Chats.
+     */
+    static String stateWords(final Context context, final AirModel.NetworkState network)
+    {
+        if (network == AirModel.NetworkState.DIRECT || network == AirModel.NetworkState.RELAY)
+        {
+            return context.getString(R.string.air_you_presence_online);
+        }
+        return AirUi.networkText(context, network);
+    }
+
     private void bindNetwork(final Context context, final AirModel.NetworkState network, final boolean animated)
     {
-        final String words = AirUi.networkText(context, network);
+        final String words = stateWords(context, network);
         final int dotColor;
         final int textColor;
         switch (network)

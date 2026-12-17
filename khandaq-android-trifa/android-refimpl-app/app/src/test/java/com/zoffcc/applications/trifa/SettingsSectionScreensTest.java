@@ -128,8 +128,10 @@ public class SettingsSectionScreensTest
         // A plate per group, a gap between them.
         final String view = body(tab(), "public void onViewCreated(View view, @Nullable Bundle savedInstanceState)");
         assertTrue(view.contains("final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);"));
-        assertTrue(view.contains("AirScreenKit.plateOf(context, rows.toArray(new View[0])));"
+        assertTrue(view.contains("AirScreenKit.addSection(column, null, null, flatRows(context, rows));"
                                  + " ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;"));
+        // KHANDAQ (W1): flat on the page, as the kit's, no card under the rows.
+        assertFalse(body(tab(), "private static View flatRows(").contains("plate"));
     }
 
     /** KHANDAQ (redesign v2, C11): the rows of Appearance that open a page carry the kit's glyphs. */

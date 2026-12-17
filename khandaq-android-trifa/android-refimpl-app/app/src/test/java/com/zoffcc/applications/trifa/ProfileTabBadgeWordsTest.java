@@ -90,8 +90,13 @@ public class ProfileTabBadgeWordsTest
         // The profile card of Settings (the "you" block of Air before the redesign v2) says the same words, for the
         // same state, in its line and in what TalkBack hears of it; your photo on top of Chats says them too.
         final String card = bare(code("AirProfileCard.java"));
-        assertTrue(card.contains("finalStringwords=AirUi.networkText(context,network);"));
-        assertTrue(card.contains("+AirUi.networkText(context,network));"));
+        // KHANDAQ (redesign v2, W1): the card says Online as the kit's, whether direct or through a relay; every
+        // other state in the words of the line of Chats.
+        assertTrue(card.contains("finalStringwords=stateWords(context,network);"));
+        assertTrue(card.contains("+stateWords(context,network));"));
+        assertTrue(card.contains("if(network==AirModel.NetworkState.DIRECT||network==AirModel.NetworkState.RELAY)"
+                                 + "{returncontext.getString(R.string.air_you_presence_online);}"
+                                 + "returnAirUi.networkText(context,network);"));
         assertTrue(bare(code("AirFragment.java")).contains("+AirUi.networkText(context,network));"));
         final String from = "AirModel.NetworkState.from(TRIFAGlobals.global_self_connection_status,"
                             + "TRIFAGlobals.HAVE_INTERNET_CONNECTIVITY,NetworkConnectivityMonitor.defaultNetworkLost(),"

@@ -329,8 +329,9 @@ public class SettingsTabFragment extends Fragment
         showProfileCard(false);
         AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, profileCard.view()));
 
-        // KHANDAQ (redesign v2, C11): the kit's groups, a plate each, set apart by a gap smaller than between
-        // sections of a screen, so that the list reads as one; every row with its glyph.
+        // KHANDAQ (redesign v2, C11): the kit's groups, set apart by a gap smaller than between sections of a screen,
+        // so that the list reads as one; every row with its glyph. Since the shots of W1 the rows lie flat on the
+        // page, as the kit's, with no card under them (a row is still sunken while pressed).
         final int groupGap = getResources().getDimensionPixelSize(R.dimen.kq_space_12);
         for (final List<SettingsSection> group : SettingsSection.groups(BuildConfig.DEBUG))
         {
@@ -345,8 +346,7 @@ public class SettingsTabFragment extends Fragment
                     rows.add(languageRow(context));
                 }
             }
-            final View plate = AirScreenKit.addSection(column, null, null,
-                                                       AirScreenKit.plateOf(context, rows.toArray(new View[0])));
+            final View plate = AirScreenKit.addSection(column, null, null, flatRows(context, rows));
             ((ViewGroup.MarginLayoutParams) plate.getLayoutParams()).topMargin = groupGap;
         }
         showAppearanceValue();
@@ -377,6 +377,18 @@ public class SettingsTabFragment extends Fragment
         {
             outState.putString(STATE_SECTION, shownSection.name());
         }
+    }
+
+    /** The rows of a group of the list, flat on the page as the kit's, with no card under them. */
+    private static View flatRows(final Context context, final List<View> rows)
+    {
+        final LinearLayout group = new LinearLayout(context);
+        group.setOrientation(LinearLayout.VERTICAL);
+        for (final View row : rows)
+        {
+            group.addView(row, AirScreenKit.matchWidth());
+        }
+        return group;
     }
 
     /** A row of the list of Settings: it opens its section, About its own screen. */

@@ -39,8 +39,12 @@ public class AirYouBlockTest
     public void the_line_still_opens_the_network_screen() throws Exception
     {
         final String card = read("java/com/zoffcc/applications/trifa/AirProfileCard.java");
-        assertTrue(card.contains(
-                "card.root.findViewById(R.id.air_profile_net_row).setOnClickListener(v -> actions.openNetwork());"));
+        // KHANDAQ (redesign v2, W1): a tap anywhere on the card opens My profile, as the kit's; the Network screen
+        // stays an action of TalkBack on the card, and the Network row of Settings.
+        assertTrue(card.contains("card.root.setOnClickListener(v -> actions.openProfile());"));
+        assertFalse(card.contains("R.id.air_profile_net_row).setOnClickListener("));
+        assertFalse(read("res/layout/air_profile_card.xml").contains("android:clickable=\"true\"\n"
+                                                                     + "                android:gravity"));
         assertTrue(card.contains(
                 "ViewCompat.addAccessibilityAction(card.owner, context.getString(R.string.air_settings_network),"));
         final String settings = read("java/com/zoffcc/applications/trifa/SettingsTabFragment.java");

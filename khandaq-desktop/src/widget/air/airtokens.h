@@ -64,6 +64,7 @@ enum class Color : int
     MarkSeen,
     MediaControl,
     MediaDanger,
+    MediaInk2,
     MediaSeen,
     MediaShade,
     MediaTransit,
@@ -90,7 +91,7 @@ enum class Color : int
     TransitTray,
 };
 
-constexpr int colorCount = 73;
+constexpr int colorCount = 74;
 
 // The names of the colours in tokens.json, in the order of Color.
 constexpr const char* colorNames[colorCount] = {
@@ -143,6 +144,7 @@ constexpr const char* colorNames[colorCount] = {
     "mark-seen",
     "media-control",
     "media-danger",
+    "media-ink-2",
     "media-seen",
     "media-shade",
     "media-transit",
@@ -219,6 +221,7 @@ constexpr QRgb lightColors[colorCount] = {
     0xff006c69, // mark-seen
     0x33ffffff, // media-control
     0xffff8b7e, // media-danger
+    0xffc9d6db, // media-ink-2
     0xff10b98f, // media-seen
     0xeb0f1218, // media-shade
     0xfff0aa40, // media-transit
@@ -295,6 +298,7 @@ constexpr QRgb darkColors[colorCount] = {
     0xff79ece0, // mark-seen
     0x33ffffff, // media-control
     0xffff8b7e, // media-danger
+    0xffc9d6db, // media-ink-2
     0xff10b98f, // media-seen
     0xeb05070a, // media-shade
     0xfff0aa40, // media-transit
@@ -459,6 +463,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff006c69, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -534,6 +539,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff79ece0, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -609,6 +615,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff79ece0, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -686,6 +693,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff40704a, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -761,6 +769,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff88b98f, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -836,6 +845,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff88b98f, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -913,6 +923,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff00755d, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -988,6 +999,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff3ec4a2, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1063,6 +1075,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff3ec4a2, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1140,6 +1153,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff18699a, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -1215,6 +1229,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff65b0f9, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1290,6 +1305,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff65b0f9, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1367,6 +1383,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff9a3e64, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -1442,6 +1459,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe58bad, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1517,6 +1535,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xffe58bad, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1594,6 +1613,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff1f6998, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb0f1218, // media-shade
             0xfff0aa40, // media-transit
@@ -1669,6 +1689,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff6bb3e4, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1744,6 +1765,7 @@ constexpr QRgb palettes[themeCount][sideCount][colorCount] = {
             0xff6bb3e4, // mark-seen
             0x33ffffff, // media-control
             0xffff8b7e, // media-danger
+            0xffc9d6db, // media-ink-2
             0xff10b98f, // media-seen
             0xeb05070a, // media-shade
             0xfff0aa40, // media-transit
@@ -1910,7 +1932,7 @@ struct Rule
     Color grounds[ruleGroundMax];
     double min;
 };
-constexpr int ruleCount = 61;
+constexpr int ruleCount = 62;
 constexpr Rule rules[ruleCount] = {
     {Color::Ink, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 7},
     {Color::Ink2, 6, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken, Color::FieldFill, Color::Selected}, 4.5},
@@ -1963,6 +1985,7 @@ constexpr Rule rules[ruleCount] = {
     {Color::MediaSeen, 1, {Color::MediaShade}, 4.5},
     {Color::MediaTransit, 1, {Color::MediaShade}, 4.5},
     {Color::MediaDanger, 1, {Color::MediaShade}, 4.5},
+    {Color::MediaInk2, 2, {Color::MediaShade, Color::FixedBlack}, 4.5},
     {Color::SwitchOn, 4, {Color::Bg, Color::Surface, Color::Raised, Color::Sunken}, 3},
     {Color::FixedWhite, 6, {Color::LiveFill, Color::DangerFill, Color::MediaShade, Color::LockTop, Color::LockBottom, Color::SwitchOn}, 4.5},
     {Color::FixedWhite, 3, {Color::CallGround, Color::CallControl, Color::CallTile}, 4.5},

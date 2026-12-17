@@ -357,6 +357,11 @@ window.KQ_TOKENS = {
       "dark": "#ff8b7e",
       "use": "mark of a message not sent over a picture, on media-shade"
     },
+    "media-ink-2": {
+      "light": "#c9d6db",
+      "dark": "#c9d6db",
+      "use": "the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white"
+    },
     "shadow": {
       "light": "#0f121847",
       "dark": "#00000099",
@@ -835,6 +840,14 @@ window.KQ_TOKENS = {
       "fg": "media-danger",
       "on": [
         "media-shade"
+      ],
+      "min": 4.5
+    },
+    {
+      "fg": "media-ink-2",
+      "on": [
+        "media-shade",
+        "fixed-black"
       ],
       "min": 4.5
     },

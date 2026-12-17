@@ -72,6 +72,7 @@
     <attr name="kqMediaSeen" format="color" />
     <attr name="kqMediaTransit" format="color" />
     <attr name="kqMediaDanger" format="color" />
+    <attr name="kqMediaInk2" format="color" />
     <attr name="kqShadow" format="color" />
     <attr name="kqChatGround" format="color" />
     <attr name="kqPaletteNight" format="boolean" />

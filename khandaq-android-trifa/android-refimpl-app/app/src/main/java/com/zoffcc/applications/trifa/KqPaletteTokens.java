@@ -87,6 +87,7 @@ final class KqPaletteTokens
             "media-seen",
             "media-transit",
             "media-danger",
+            "media-ink-2",
             "shadow",
             "chat-ground",
     };
@@ -163,6 +164,7 @@ final class KqPaletteTokens
             R.color.kq_media_seen,
             R.color.kq_media_transit,
             R.color.kq_media_danger,
+            R.color.kq_media_ink_2,
             R.color.kq_shadow,
             R.color.kq_chat_ground,
     };
@@ -239,6 +241,7 @@ final class KqPaletteTokens
             R.attr.kqMediaSeen,
             R.attr.kqMediaTransit,
             R.attr.kqMediaDanger,
+            R.attr.kqMediaInk2,
             R.attr.kqShadow,
             R.attr.kqChatGround,
     };

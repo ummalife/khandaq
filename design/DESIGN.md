@@ -3848,7 +3848,7 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `tone-5` | `#0e6b78` | `#6dccd8` | author name in groups, initials on a tile | 4.76:1 on `bubble-other-selected` / 5.73:1 on `bubble-other-selected` |
 | `tone-6` | `#9b3b2b` | `#ef9a86` | author name in groups, initials on a tile | 5.29:1 on `bubble-other-selected` / 4.89:1 on `bubble-other-selected` |
 | `fixed-white` | `#ffffff` | `#ffffff` | text and icons on media and call screens | 4.98:1 on `live-fill` / 4.86:1 on `switch-on` |
-| `fixed-black` | `#000000` | `#000000` | video background | not used for text |
+| `fixed-black` | `#000000` | `#000000` | video background | ground for text |
 | `live-fill` | `#11804b` | `#15784a` | filled green button with a white icon (answer a call) | ground for text |
 | `danger-fill` | `#bf3329` | `#b8352b` | filled red button with a white icon (decline a call) | ground for text |
 | `media-control` | `#ffffff33` | `#ffffff33` | translucent control over media and calls | not used for text |
@@ -3886,6 +3886,7 @@ Lowest contrast is the worst pair from the contrast rules in each theme; `build.
 | `media-seen` | `#10b98f` | `#10b98f` | two checks of a seen message over a picture, on media-shade | 6.12:1 on `media-shade` / 6.93:1 on `media-shade` |
 | `media-transit` | `#f0aa40` | `#f0aa40` | clock of a waiting message over a picture, on media-shade | 7.71:1 on `media-shade` / 8.72:1 on `media-shade` |
 | `media-danger` | `#ff8b7e` | `#ff8b7e` | mark of a message not sent over a picture, on media-shade | 6.77:1 on `media-shade` / 7.66:1 on `media-shade` |
+| `media-ink-2` | `#c9d6db` | `#c9d6db` | the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white | 10.34:1 on `media-shade` / 11.70:1 on `media-shade` |
 | `shadow` | `#0f121847` | `#00000099` | shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements | not used for text |
 
 ### Type roles

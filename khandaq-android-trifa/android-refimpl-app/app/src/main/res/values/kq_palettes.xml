@@ -73,6 +73,7 @@
         <item name="kqMediaSeen">@color/kq_media_seen</item>
         <item name="kqMediaTransit">@color/kq_media_transit</item>
         <item name="kqMediaDanger">@color/kq_media_danger</item>
+        <item name="kqMediaInk2">@color/kq_media_ink_2</item>
         <item name="kqShadow">@color/kq_shadow</item>
         <item name="kqChatGround">@color/kq_chat_ground</item>
     </style>
@@ -149,6 +150,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#EDF3F1</item>
     </style>
@@ -225,6 +227,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#151D26</item>
     </style>
@@ -301,6 +304,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -377,6 +381,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#F7F1E6</item>
     </style>
@@ -453,6 +458,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#221B12</item>
     </style>
@@ -529,6 +535,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -605,6 +612,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#ECF4F0</item>
     </style>
@@ -681,6 +689,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#0F201A</item>
     </style>
@@ -757,6 +766,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -833,6 +843,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#ECF2F8</item>
     </style>
@@ -909,6 +920,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#111D2D</item>
     </style>
@@ -985,6 +997,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -1061,6 +1074,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#F6EFF3</item>
     </style>
@@ -1137,6 +1151,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#23191D</item>
     </style>
@@ -1213,6 +1228,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -1289,6 +1305,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#470F1218</item>
         <item name="kqChatGround">#E6E8EC</item>
     </style>
@@ -1365,6 +1382,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>
@@ -1441,6 +1459,7 @@
         <item name="kqMediaSeen">#10B98F</item>
         <item name="kqMediaTransit">#F0AA40</item>
         <item name="kqMediaDanger">#FF8B7E</item>
+        <item name="kqMediaInk2">#C9D6DB</item>
         <item name="kqShadow">#99000000</item>
         <item name="kqChatGround">#000000</item>
     </style>

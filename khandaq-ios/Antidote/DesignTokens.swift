@@ -150,6 +150,8 @@ enum KQColor {
     static let mediaTransit = dynamic(.mediaTransit)
     /// mark of a message not sent over a picture, on media-shade
     static let mediaDanger = dynamic(.mediaDanger)
+    /// the second line of a viewer's header (the date and time, the page of a PDF) over a picture or its black, under the name in fixed-white
+    static let mediaInk2 = dynamic(.mediaInk2)
     /// shadow under overlays only (toast, dialog, sheet, a row being moved), never under resting elements
     static let shadow = dynamic(.shadow)
     /// ground of a conversation under any background
@@ -228,6 +230,7 @@ enum KQColor {
         ("media-seen", mediaSeen),
         ("media-transit", mediaTransit),
         ("media-danger", mediaDanger),
+        ("media-ink-2", mediaInk2),
         ("shadow", shadow),
         ("chat-ground", chatGround),
     ]
@@ -322,6 +325,7 @@ enum KQColorRole: Int, CaseIterable {
     case mediaSeen
     case mediaTransit
     case mediaDanger
+    case mediaInk2
     case shadow
     case chatGround
 
@@ -330,7 +334,7 @@ enum KQColorRole: Int, CaseIterable {
         return KQColorRole.tokens[rawValue]
     }
 
-    private static let tokens = ["bg", "surface", "raised", "sunken", "field-fill", "selected", "ink", "ink-2", "ink-3", "on-ink", "accent", "on-accent", "switch-on", "line", "line-strong", "live", "live-soft", "live-dot", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "call-ground", "call-control", "call-control-on", "call-tile", "call-speaking", "call-ink", "call-ink-2", "call-mark", "call-link", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "shadow", "chat-ground"]
+    private static let tokens = ["bg", "surface", "raised", "sunken", "field-fill", "selected", "ink", "ink-2", "ink-3", "on-ink", "accent", "on-accent", "switch-on", "line", "line-strong", "live", "live-soft", "live-dot", "transit", "transit-soft", "danger", "danger-soft", "private", "private-soft", "focus", "scrim", "tone-1", "tone-2", "tone-3", "tone-4", "tone-5", "tone-6", "fixed-white", "fixed-black", "live-fill", "danger-fill", "media-control", "media-shade", "lock-top", "lock-bottom", "call-ground", "call-control", "call-control-on", "call-tile", "call-speaking", "call-ink", "call-ink-2", "call-mark", "call-link", "ink-hover", "ink-pressed", "ink-badge", "live-cell", "transit-tray", "bubble-own", "bubble-own-ink", "bubble-own-meta", "bubble-own-link", "bubble-own-plate", "bubble-own-selected", "bubble-other", "bubble-other-ink", "bubble-other-meta", "bubble-other-link", "bubble-other-plate", "bubble-other-selected", "service-plate", "mark-seen", "media-seen", "media-transit", "media-danger", "media-ink-2", "shadow", "chat-ground"]
 }
 
 /// KHANDAQ (task 16, stage 2b): the colours the screens are drawn in, a theme's light side and its dark side,
@@ -564,6 +568,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xEDF3F1FF, // chat-ground
     ]
@@ -641,6 +646,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x151D26FF, // chat-ground
     ]
@@ -718,6 +724,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -795,6 +802,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xF7F1E6FF, // chat-ground
     ]
@@ -872,6 +880,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x221B12FF, // chat-ground
     ]
@@ -949,6 +958,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1026,6 +1036,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xECF4F0FF, // chat-ground
     ]
@@ -1103,6 +1114,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x0F201AFF, // chat-ground
     ]
@@ -1180,6 +1192,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1257,6 +1270,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xECF2F8FF, // chat-ground
     ]
@@ -1334,6 +1348,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x111D2DFF, // chat-ground
     ]
@@ -1411,6 +1426,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1488,6 +1504,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xF6EFF3FF, // chat-ground
     ]
@@ -1565,6 +1582,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x23191DFF, // chat-ground
     ]
@@ -1642,6 +1660,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1719,6 +1738,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x0F121847, // shadow
         0xE6E8ECFF, // chat-ground
     ]
@@ -1796,6 +1816,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1873,6 +1894,7 @@ struct KQPalette: Equatable {
         0x10B98FFF, // media-seen
         0xF0AA40FF, // media-transit
         0xFF8B7EFF, // media-danger
+        0xC9D6DBFF, // media-ink-2
         0x00000099, // shadow
         0x000000FF, // chat-ground
     ]
@@ -1969,6 +1991,7 @@ enum KQDeriveTokens {
         (.mediaSeen, [.mediaShade], 4.5),
         (.mediaTransit, [.mediaShade], 4.5),
         (.mediaDanger, [.mediaShade], 4.5),
+        (.mediaInk2, [.mediaShade, .fixedBlack], 4.5),
         (.switchOn, [.bg, .surface, .raised, .sunken], 3.0),
         (.fixedWhite, [.liveFill, .dangerFill, .mediaShade, .lockTop, .lockBottom, .switchOn], 4.5),
         (.fixedWhite, [.callGround, .callControl, .callTile], 4.5),

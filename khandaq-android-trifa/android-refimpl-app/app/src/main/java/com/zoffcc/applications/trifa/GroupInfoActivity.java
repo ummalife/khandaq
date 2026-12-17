@@ -1371,18 +1371,7 @@ public class GroupInfoActivity extends AirScreenActivity
         {
             return;
         }
-        final androidx.appcompat.app.AlertDialog dialog = new ScreenshotGuard.DialogBuilder(this)
-                .setTitle(title)
-                .setSingleChoiceItems(choices, current, (d, which) -> {
-                    d.dismiss();
-                    if (which != current)
-                    {
-                        chosen.accept(which);
-                    }
-                })
-                .setNegativeButton(R.string.cancel, null)
-                .create();
-        AirUi.showDialog(this, dialog, false);
+        AirOptionChoice.show(this, title, choices, current, chosen);
     }
 
     /** The line under an option row that says what its value means; none when there is nothing to say. */

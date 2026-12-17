@@ -83,9 +83,13 @@ public class GroupSettingsOptionRowsTest
         assertTrue(history.contains("which->setHistory(which==0)"));
 
         final String choose = method(s, "privatevoidchooseOne(");
-        assertTrue(choose.contains("newScreenshotGuard.DialogBuilder(this)"));
-        assertTrue(choose.contains(".setSingleChoiceItems(choices,current,"));
-        assertTrue(choose.contains("if(which!=current){chosen.accept(which);}"));
-        assertTrue(choose.contains("AirUi.showDialog(this,dialog,false);"));
+        assertTrue(choose.contains("if(busy||destroyed){return;}"));
+        assertTrue(choose.contains("AirOptionChoice.show(this,title,choices,current,chosen);"));
+        final String offer = bare(new String(Files.readAllBytes(Paths.get(JAVA + "AirOptionChoice.java")),
+                                             StandardCharsets.UTF_8));
+        assertTrue(offer.contains("newScreenshotGuard.DialogBuilder(context)"));
+        assertTrue(offer.contains(".setSingleChoiceItems(choices,current,"));
+        assertTrue(offer.contains("if(which!=current){chosen.accept(which);}"));
+        assertTrue(offer.contains("AirUi.showDialog(context,dialog,false);"));
     }
 }

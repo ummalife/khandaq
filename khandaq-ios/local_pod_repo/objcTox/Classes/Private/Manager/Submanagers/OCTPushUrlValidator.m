@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 #import "OCTPushUrlValidator.h"
+#import "OCTProfileDefaults.h"
 #import <Security/Security.h>
 
 /**
@@ -30,6 +31,12 @@ static NSString *khandaqCapabilityValue(NSString *account)
 {
     if (account.length == 0) {
         return nil;
+    }
+    // KHANDAQ (SEC-05, R2 I4): the second space keeps its contacts' capabilities in its own sealed store, never in the
+    // Keychain the main space reads (a contact's key is in the name of each).
+    if (OCTProfileDefaults.spaceStore != nil) {
+        id value = [OCTProfileDefaults objectForKey:account];
+        return ([value isKindOfClass:[NSString class]] && [value length] > 0) ? value : nil;
     }
     NSDictionary *query = @{
         (__bridge id)kSecClass : (__bridge id)kSecClassGenericPassword,

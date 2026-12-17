@@ -347,6 +347,7 @@ final class PushRoutesTests: XCTestCase {
     private var now = PushRoutesTests.t0
     private var token: String? = "token-one-0123456789"
     private var second = false
+    private var secondOff = false
     private var given: [String] = []
     private var lines: [String] = []
     private var defaults = MemoryDefaults()
@@ -378,6 +379,7 @@ final class PushRoutesTests: XCTestCase {
         routes.currentToken = { [unowned self] in self.token }
         routes.isSecond = { [unowned self] in self.second }
         routes.isOff = { previewClass.ownPushOff }
+        routes.secondLevelOff = { [unowned self] in self.secondOff }
         routes.logLine = { [unowned self] in self.lines.append($0) }
     }
 
@@ -389,6 +391,7 @@ final class PushRoutesTests: XCTestCase {
         defaultsClass.spaceStore = nil
         previewClass.ownPushRegistered = wasRegistered
         previewClass.ownPushOff = wasOff
+        previewClass.secondPushRegistered = false
         routes = nil
         super.tearDown()
     }
@@ -602,9 +605,16 @@ final class PushRoutesTests: XCTestCase {
         XCTAssertNil(kept[KhandaqPushRoutes.routeAccount])
     }
 
-    func testTheSecondSpaceAsksTheRelayNothingAndGivesNothing() {
+    /// The second space as it opens (Spaces): registered while neither its level nor the main space's is Off (I4).
+    private func openTheSecondSpace(levelOff: Bool) {
         second = true
+        secondOff = levelOff
         previewClass.ownPushRegistered = false
+        previewClass.secondPushRegistered = !levelOff && !previewClass.ownPushOff
+    }
+
+    func testTheSecondSpaceAtOffAsksTheRelayNothingAndGivesNothing() {
+        openTheSecondSpace(levelOff: true)
         friendWakingRoutesOnline()
         routes.started(route: .direct())
         settle()
@@ -612,6 +622,77 @@ final class PushRoutesTests: XCTestCase {
         XCTAssertEqual(given, [])
         XCTAssertEqual(routesClass.choice(for: PushRoutesTests.friend), .none)
         XCTAssertEqual(kept, [:])
+    }
+
+    func testTheSecondSpaceGivesItsRouteAddressOnlyAndNeverTheToken() {
+        openTheSecondSpace(levelOff: false)
+        friendWakingRoutesOnline()
+        relay.answers = [200]
+        routes.started(route: .direct())
+        settle()
+        XCTAssertEqual(relay.calls, ["new"])
+        XCTAssertEqual(given, ["route"])
+        XCTAssertEqual(kept[KhandaqPushRoutes.routeAccount], routeOne)
+
+        // A friend that says nothing, once its 10 s passed, and the same after a failed request: no token address ever.
+        let other = String(repeating: "CD", count: 32)
+        routesClass.friendOnline(other)
+        now += routesClass.abilityWaitMs
+        routesClass.endWaits()
+        settle()
+        XCTAssertEqual(routesClass.choice(for: other), .none)
+        relay.answers = [503]
+        routes.tokenChanged()
+        token = "token-two-0123456789"
+        routes.tokenChanged()
+        settle()
+        XCTAssertEqual(routesClass.choice(for: PushRoutesTests.friend), .none)
+        XCTAssertEqual(given, ["route"])
+    }
+
+    func testTheSecondSpaceAtOffRevokesItsRouteIdAndOutOfOffAsksAnew() {
+        openTheSecondSpace(levelOff: false)
+        friendWakingRoutesOnline()
+        relay.answers = [200, 200, 200]
+        routes.started(route: .direct())
+        settle()
+        XCTAssertEqual(relay.calls, ["new"])
+
+        secondOff = true
+        routes.secondLevelChanged(.off)
+        settle()
+        XCTAssertFalse(previewClass.secondPushRegistered)
+        XCTAssertEqual(relay.calls, ["new", "revoke"])
+        XCTAssertEqual(routesClass.choice(for: PushRoutesTests.friend), .none)
+
+        secondOff = false
+        routes.secondLevelChanged(.noText)
+        settle()
+        XCTAssertTrue(previewClass.secondPushRegistered)
+        XCTAssertEqual(relay.calls, ["new", "revoke", "new"])
+        XCTAssertEqual(given, ["route", "route"])
+    }
+
+    /// ownWakeToken: the second space has the device's token while it registers push, and none at the main space's Off.
+    func testTheSecondSpaceHasTheTokenOnlyWhileItRegistersPush() {
+        previewClass.ownPushRegistered = false
+        previewClass.secondPushRegistered = false
+        XCTAssertNil(previewClass.ownWakeToken("token-one-0123456789"))
+        previewClass.secondPushRegistered = true
+        XCTAssertEqual(previewClass.ownWakeToken("token-one-0123456789"), "token-one-0123456789")
+        previewClass.ownPushOff = true
+        XCTAssertNil(previewClass.ownWakeToken("token-one-0123456789"))
+    }
+
+    func testTheMainSpaceAtOffClosesTheSecondSpace() {
+        previewClass.ownPushOff = true
+        openTheSecondSpace(levelOff: false)
+        friendWakingRoutesOnline()
+        routes.started(route: .direct())
+        settle()
+        XCTAssertFalse(previewClass.secondPushRegistered)
+        XCTAssertEqual(relay.calls, [])
+        XCTAssertEqual(routesClass.choice(for: PushRoutesTests.friend), .none)
     }
 
     func testAFriendWithout190Of04GetsTheTokenAddressAfterItsTenSeconds() {
@@ -684,8 +765,33 @@ final class PushRoutesWiringTests: XCTestCase {
 
     func testWhatIsKeptStaysOnThisDeviceAndOutOfTheLogs() throws {
         let routes = try source("khandaq-ios/Antidote/KhandaqPushRoutes.swift")
-        XCTAssertTrue(routes.contains("static let keychain = Store(read: { KhandaqPush.keychainRead($0) },"))
-        XCTAssertFalse(routes.contains("UserDefaults"))
+        XCTAssertTrue(routes.contains("static let secrets = Store(read: { KhandaqPush.secretRead($0) },"))
+        XCTAssertFalse(routes.contains("UserDefaults.standard"))
+        // KHANDAQ (I4): the second space's secrets are in its sealed store, the main space's in the Keychain.
+        let pushSource = try source("khandaq-ios/Antidote/KhandaqPush.swift")
+        let secretRead = try XCTUnwrap(pushSource.range(of: "static func secretRead("))
+        let secretBody = pushSource[secretRead.lowerBound...].prefix(400)
+        XCTAssertTrue(secretBody.contains("if OCTProfileDefaults.spaceStore != nil {"))
+        XCTAssertTrue(secretBody.contains("OCTProfileDefaults.object(forKey: account)"))
+        XCTAssertTrue(pushSource.contains("guard secretWrite(capabilityKey(forFriend: publicKey), cap),"))
+        let validator = try source(objcTox + "Private/Manager/Submanagers/OCTPushUrlValidator.m")
+        XCTAssertTrue(validator.contains("if (OCTProfileDefaults.spaceStore != nil) {"))
+        // The app says whether the second space registers push as it opens, closes and its level changes.
+        let spaces = try source("khandaq-ios/Antidote/Spaces.swift")
+        let opened = "OCTPushPreview.secondPushRegistered = UserDefaultsManager().notificationLevel != .off"
+        XCTAssertTrue(spaces.contains(opened))
+        let closed = "OCTPushPreview.ownPushRegistered = true\n        OCTPushPreview.secondPushRegistered = false"
+        XCTAssertTrue(spaces.contains(closed))
+        let defaults = try source("khandaq-ios/Antidote/UserDefaultsManager.swift")
+        XCTAssertTrue(defaults.contains("KhandaqPushRoutes.shared.secondLevelChanged(newValue)"))
+        // Nothing of the second space for the push extension (the lead, 17.12.2026): no item with its suffix.
+        let app = try FileManager.default.contentsOfDirectory(atPath: repository.appendingPathComponent(
+            "khandaq-ios/Antidote").path).filter { $0.hasSuffix(".swift") }
+        for file in app {
+            let text = try source("khandaq-ios/Antidote/" + file)
+            XCTAssertFalse(text.contains("PushSpaceKeys.suffix"), file)
+            XCTAssertFalse(text.contains("\"master.2\""), file)
+        }
         XCTAssertEqual(routes.components(separatedBy: "logLine(").count - 1, 1)
         XCTAssertEqual(routes.components(separatedBy: "log(").count - 1, 1, "the default of logLine only")
         let push = try source("khandaq-ios/Antidote/KhandaqPush.swift")

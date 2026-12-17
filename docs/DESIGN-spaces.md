@@ -734,9 +734,13 @@ second space's profile.
 - Every change on the relay's server is made under `flock /run/lock/khandaq-deploy.lock` and through the lead.
 - At level off nothing is registered, and any route id of the space is revoked at the relay.
 - iOS: the notification extension cannot hide a push it received (that needs Apple's filtering entitlement), which is
-  one more reason a space at off registers nothing. It finds the space by trying each space's `M` (the tag of the
-  preview tells which); a wake without a preview shows the generic text by WAKE.md P9, never more than either space's
-  level allows and nothing when both are at Off. Until the route ids of R2 the main
+  one more reason a space at off registers nothing. I10 planned that it find the space by trying each space's `M` (the
+  tag of the preview tells which), from the second space's items in the Keychain group it shares with the app. **Taken
+  back by the lead on 17 December 2026 (I4):** those items would tell anyone who copies the device's data that a second
+  space exists, and its secret weighs more than its previews; the app writes none, the extension knows nothing of a
+  second space, and a wake of the second space shows as the main space's generic one, as on Android (WAKE.md P9). A
+  wake without a preview shows the generic text by WAKE.md P9, never more than the main space's level allows and nothing
+  at its Off. Until the route ids of R2 the main
   space's address carries the token, which no revocation at the relay can take back, so at off the phone gives no
   address and deletes its push token (SEC-05, both phones since 16 December 2026): the address contacts hold then
   wakes nothing, and leaving off takes a new token, given to the contacts online as a new token always is. Android

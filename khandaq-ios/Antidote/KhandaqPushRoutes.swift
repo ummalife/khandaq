@@ -15,7 +15,8 @@ import Foundation
  What it keeps (the route capability, the route id, when it was made, the hash of the token it names and a revoke still
  due) is in the Keychain, this device only, as the capabilities of KhandaqPush are: no backup carries it, and a route
  id is used only for the token it was made for. Neither the route capability nor the route id is ever logged. The second
- space asks the relay for nothing until it registers push (I4).
+ space (I4) keeps its own in its sealed store (KhandaqPush.secret*), never in the Keychain, and registers push while
+ neither its level nor the main space's is Off (OCTPushPreview.secondPushRegistered).
  */
 final class KhandaqPushRoutes {
     static let shared = KhandaqPushRoutes()
@@ -32,9 +33,10 @@ final class KhandaqPushRoutes {
         var write: (String, String) -> Void
         var delete: (String) -> Void
 
-        static let keychain = Store(read: { KhandaqPush.keychainRead($0) },
-                                    write: { _ = KhandaqPush.keychainWrite($0, $1) },
-                                    delete: { KhandaqPush.keychainDelete($0) })
+        /// The Keychain in the main space, the second space's sealed store in it.
+        static let secrets = Store(read: { KhandaqPush.secretRead($0) },
+                                   write: { _ = KhandaqPush.secretWrite($0, $1) },
+                                   delete: { KhandaqPush.secretDelete($0) })
     }
 
     /// Only this queue touches the keeper; its calls may wait 30 s for a challenge.
@@ -50,12 +52,14 @@ final class KhandaqPushRoutes {
     private var relayRoute = KhandaqRelayRoute.held()
 
     var relay: OCTRouteRelay
-    var store = Store.keychain
+    var store = Store.secrets
     var clock: () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }
     /// The token our URLs may carry now: nil in the second space and at Off.
     var currentToken: () -> String? = { OCTPushPreview.ownWakeToken(Messaging.messaging().fcmToken) }
     var isSecond: () -> Bool = { !OCTPushPreview.ownPushRegistered }
     var isOff: () -> Bool = { OCTPushPreview.ownPushOff }
+    /// The second space's own level is Off (the main space's level is isOff).
+    var secondLevelOff: () -> Bool = { UserDefaultsManager().notificationLevel == .off }
     /// The kind and status of each call, and nothing else.
     var logLine: (String) -> Void = { log($0) }
 
@@ -75,7 +79,7 @@ final class KhandaqPushRoutes {
             }
             self.relayRoute = route
             let token = self.currentToken()
-            if !kept.second && kept.token != (token != nil) {
+            if kept.token != (token != nil) {
                 self.keeperTokenHash = KhandaqPushRoutes.tokenHash(token)
                 kept.tokenChanged(token != nil)
             }
@@ -133,6 +137,20 @@ final class KhandaqPushRoutes {
         }
     }
 
+    /// The second space's own level was set (UserDefaultsManager.notificationLevel, in the second space): at Off no
+    /// address goes and its route id is revoked; out of Off it registers push again, with a new route id (I4).
+    func secondLevelChanged(_ level: NotifyLevel) {
+        let registers = level != .off && !OCTPushPreview.ownPushOff
+        OCTPushPreview.secondPushRegistered = registers
+        if registers {
+            levelOn()
+            tokenChanged()
+        }
+        else {
+            levelOff()
+        }
+    }
+
     /// For tests: `block` once the keeper's queue has run what was queued before.
     func afterQueued(_ block: @escaping () -> Void) {
         queue.async(execute: block)
@@ -146,8 +164,10 @@ final class KhandaqPushRoutes {
         }
         let second = isSecond()
         let kept = OCTRouteKeeper(second: second)
-        kept.off = !second && isOff()
-        let token = second ? nil : currentToken()
+        // KHANDAQ (R2 I4): the second space's own level, and the main space's, which closes it too (P6).
+        kept.off = second ? secondLevelOff() : isOff()
+        kept.mainOff = second && isOff()
+        let token = currentToken()
         kept.token = token != nil
         if let token = token, let route = store.read(KhandaqPushRoutes.routeAccount),
            KhandaqPush.routeId(in: KhandaqPush.routeURLPrefix + route) == route,
@@ -155,7 +175,7 @@ final class KhandaqPushRoutes {
             kept.route = route
             kept.routeAt = Int64(store.read(KhandaqPushRoutes.routeAtAccount) ?? "") ?? -1
         }
-        let capability = second ? nil : store.read(KhandaqPushRoutes.capabilityAccount)
+        let capability = store.read(KhandaqPushRoutes.capabilityAccount)
         kept.capability = capability?.isEmpty == false
         kept.revokeDue = kept.capability && store.read(KhandaqPushRoutes.revokeAccount) == "1"
         keeper = kept
@@ -175,24 +195,21 @@ final class KhandaqPushRoutes {
             }
             let kept = self.keeperNow()
             let generation = self.keeperGeneration
-            let token = kept.second ? nil : self.currentToken()
+            let token = self.currentToken()
             change(kept)
             if kept.held(), let route = kept.route, route != self.givenRoute {
                 // A route id read from the Keychain or kept: told before the calls, which may wait.
                 self.givenRoute = route
                 OCTPushRoutes.routeHeld(route, inGeneration: generation)
             }
-            let calls = kept.second ? [] : kept.check(self.clock(), relay: self.relay)
-            if !kept.second {
-                self.save(kept, token: token)
-            }
+            let calls = kept.check(self.clock(), relay: self.relay)
+            self.save(kept, token: token)
             for call in calls {
                 // The kind of the call and its status only: never the route id nor the route capability.
                 self.logLine("Push route: relay \(call.kind): \(call.status)")
             }
             let told = calls.compactMap { OCTPushRoutes.told($0) }.last
-            let sameToken = kept.second
-                || KhandaqPushRoutes.tokenHash(token) == KhandaqPushRoutes.tokenHash(self.currentToken())
+            let sameToken = KhandaqPushRoutes.tokenHash(token) == KhandaqPushRoutes.tokenHash(self.currentToken())
             if kept.held(), let route = kept.route {
                 if sameToken && route != self.givenRoute {
                     self.givenRoute = route

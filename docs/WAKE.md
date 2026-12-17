@@ -172,7 +172,9 @@ longer wake us.
   levels and places a wake by the whole table. The process of the main space knows nothing of a second space and places
   as if there were none: a wake of the second space while that space is closed looks like the main space's generic one
   (as a wake without a preview goes today), and shows nothing while the main space is at Off. No mark of the second
-  space is kept where the main space could read it.
+  space is kept where the main space could read it: on iOS the push extension, a process of its own, knows nothing of
+  a second space either, so it places every wake as the main space's (I4; the decision of I10 to give it the second
+  space's `M` was taken back on 17 December 2026, as below in section 9).
 - P7. What an older client does:
   - A contact whose build does not send 190/04 (the builds of R1 included) keeps the main space's token address and
     wakes us as before; it gets no address of the second space, as before R2.
@@ -458,8 +460,19 @@ on a queue of its own and by the way of the profile's core (`KhandaqPushRoutes`)
 it is refreshed after 30 days and revoked at Off (`KhandaqPushManager.levelChanged`). Each friend's `wakesRoute` is
 kept in the profile's defaults (`OCTProfileDefaults`); the route capability, the route id and when it was made, and a
 hash of the token it names, in the Keychain, this device only, which no backup carries; neither the route capability
-nor the route id is logged (`PushRoutesTests`). The second space gives no address and asks the relay for nothing until
-it registers push, and P9 waits for it too.
+nor the route id is logged (`PushRoutesTests`).
+
+R2 in the second space (I4, 17 December 2026): while neither its level nor the main space's is Off
+(`OCTPushPreview.secondPushRegistered`, set as it opens and as its level changes), the second space registers push by
+route ids only. `ownWakeToken` gives it the device's token for its route id and its contacts' capabilities; packet 181
+carries its route address to a friend that wakes one and nothing to any other (P4). Its route capability, route id and
+its contacts' capabilities are in its own sealed store (`OCTProfileDefaults`, `KhandaqPush.secretRead`), never in the
+Keychain: the main space reads the Keychain, and a contact's key is in the name of each capability. Its level set to Off
+revokes its route id and leaving Off asks again (`KhandaqPushRoutes.secondLevelChanged`); the main space at Off closes
+it too (P6). The push extension is given nothing of the second space (P9): the lead's decision of 17 December 2026 takes
+back I10's items ".2" (its `M`, the senders it allows, its level) in the Keychain group shared with the extension, which
+would tell anyone who copies the device's data that a second space exists. Their reading in the extension stays, and
+finds nothing; so a wake of the second space looks like the main space's generic one, as on Android.
 
 ## 10. Android
 

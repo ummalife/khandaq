@@ -1346,6 +1346,8 @@ final class AirLogJumpTests: XCTestCase {
         AirLogJump.settle(table, on: IndexPath(row: 500, section: 0))
         XCTAssertEqual(table.contentOffset, offset)
         window.isHidden = true
+    }
+}
 
 /// KHANDAQ (17.12.2026): a tile laid out with no room has no shape. The inset of its empty bounds was CGRect.null, and
 /// a rounded rectangle on it gave CoreGraphics NaN three times a tile: 74 000 lines of a full XCTest log, most of them

@@ -104,6 +104,8 @@ final class BackupWalkUITests: XCTestCase {
         // Export profile: the backup first, the .tox file under it (W1 to W4).
         // KHANDAQ (redesign v2, the tabs): Settings is a tab; the gear of the Air screen is hidden while its command
         // line holds the focus, as it does when a profile first opens.
+        // The keyboard of the command line stands over the bar of the tabs: the command line is left first.
+        app.leaveCommandLine()
         let settingsTab = app.tabBars.buttons["air.tab.settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "no tab Settings")
         settingsTab.tap()

@@ -190,8 +190,8 @@ Rules on top of the generated palette below:
   and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
   `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. The tile of a row
   in the kit's lists is `tile-row` 44: a member of a group (`.km-person`), the group's own row at the top
-  of its settings, a contact to invite (`.km-check`) and the plate of a group in common over a chat of
-  two (`.km-banner`). On a page of the
+  of its settings, a contact to invite (`.km-check`) and the in-app band of a message from another chat
+  (`.km-banner`). On a page of the
   kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
   (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
   below the touch target of either.
@@ -1413,7 +1413,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   escape puts it away; it leaves by itself after 4.5 seconds.
 - **Its look (redesign v2, C12, Android):** the kit's banner: the raised surface with the phone's card
   radius (16) and a hairline round it, which holds on the dark grounds where the shadow does not show,
-  and a visible close on the end (the x icon in a 48 target, "Put away") that does what the swipe up does.
+  and a visible close on the end (the x icon in a 48 target, "Put away") that does what the swipe up does;
+  the chat's tile is `tile-row` 44.
 - **A request is a kind of its own:** the dashed tile, "Incoming contact request" and its message; the
   tap opens the request.
 - **An invitation to a group** names who invites, then the group ("Invites you to the group Saturday

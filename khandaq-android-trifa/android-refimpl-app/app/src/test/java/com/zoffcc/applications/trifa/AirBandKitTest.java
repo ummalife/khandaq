@@ -58,6 +58,15 @@ public class AirBandKitTest
         assertTrue(view.contains("listener.onBandHeld(true);"));
     }
 
+    @Test
+    public void the_tile_is_the_tile_of_a_row()
+    {
+        final String view = bare(read(JAVA + "AirBandView.java"));
+        assertTrue(view.contains("finalintside=res.getDimensionPixelSize(R.dimen.kq_size_tile_row);"
+                                 + "addView(tile,newLayoutParams(side,side));"));
+        assertFalse(view.contains("kq_size_tile_phone"));
+    }
+
     private static int count(final String text, final String part)
     {
         int n = 0;

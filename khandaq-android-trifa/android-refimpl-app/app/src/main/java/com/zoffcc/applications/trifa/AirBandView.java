@@ -94,7 +94,8 @@ final class AirBandView extends LinearLayout
         {
             tile.showCommunityLogo(); // KHANDAQ (0.2.60)
         }
-        final int side = res.getDimensionPixelSize(R.dimen.kq_size_tile_phone);
+        // KHANDAQ (redesign v2, C12): the tile of a row, 44, as the kit's banner draws it.
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_tile_row);
         addView(tile, new LayoutParams(side, side));
 
         final LinearLayout words = new LinearLayout(context);

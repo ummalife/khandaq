@@ -514,7 +514,57 @@ final class ChatChoiceTests: XCTestCase {
         XCTAssertEqual(source.filter, .transit, "the swipe stayed on the empty Online")
     }
 
+    /// KHANDAQ (redesign v2, C02; 18.12.2026): the iPhone's list in the kit's look (the band of no network above the
+    /// header, the banner of your own name, the command line, the filter tabs with their counts) settles its layout
+    /// as it comes into its stack and window and as the band and the banner come and go, left to right and right to
+    /// left: two more layout passes after each change break no constraint, and no change breaks more than the first
+    /// did. UIKit breaks constraints inside a bar's buttons on the first pass after a change of the bar (as for the
+    /// contact profile, ThemeChromeTest); a list whose layout never settled would break them on every pass.
+    func testTheIphonesListSettlesItsLayoutInEitherDirection() throws {
+        try BrokenConstraintsLog.assertItSeesAConstraintBrokenOnPurpose()
+        let start = Date()
+        for code in ["en", "ar"] {
+            AppLanguage.set(code)
+            let (_, list, _, _) = try iPhoneWithChats()
+            let band = try XCTUnwrap(views(AirNetworkBandView.self, in: list.view).first, "\(code): no band")
+            let banner = try XCTUnwrap(views(OwnNameBannerView.self, in: list.view).first, "\(code): no banner")
+            var changes: [Int] = []
+            for shown in [true, false, true, false] {
+                let before = try BrokenConstraintsLog.count(since: start)
+                band.show(shown ? .offline : .hidden, animated: false)
+                banner.isHidden = !shown
+                layOut(list)
+                let settled = try BrokenConstraintsLog.count(since: start)
+                changes.append(settled - before)
+                let mark = Date()
+                layOut(list)
+                layOut(list)
+                let words = try BrokenConstraintsLog.messages(since: mark).prefix(3).joined(separator: "\n\n")
+                XCTAssertEqual(try BrokenConstraintsLog.count(since: start) - settled, 0,
+                               "\(code), shown \(shown): the layout does not settle: \(words.prefix(4000))")
+            }
+            XCTAssertLessThanOrEqual(changes.max() ?? 0, (changes.first ?? 0) + 2,
+                                     "\(code): the constraints broken by each change grow: \(changes)")
+            window?.isHidden = true
+            window = nil
+        }
+    }
+
+    /// One layout pass of the list's stack and its bar.
+    private func layOut(_ list: UIViewController) {
+        let root = list.navigationController?.view ?? list.view!
+        root.setNeedsLayout()
+        root.layoutIfNeeded()
+        list.navigationController?.navigationBar.setNeedsLayout()
+        list.navigationController?.navigationBar.layoutIfNeeded()
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+    }
+
     // MARK: - Helpers
+
+    private func views<T: UIView>(_ type: T.Type, in view: UIView) -> [T] {
+        return [view as? T].compactMap { $0 } + view.subviews.flatMap { views(type, in: $0) }
+    }
 
     private func pillButtons(in view: UIView) -> [AirPillButton] {
         return [view as? AirPillButton].compactMap { $0 } + view.subviews.flatMap { pillButtons(in: $0) }

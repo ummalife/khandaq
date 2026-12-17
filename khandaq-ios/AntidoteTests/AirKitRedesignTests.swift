@@ -73,7 +73,8 @@ final class AirKitRedesignTests: XCTestCase {
     func testAPressedButtonFadesAndAnOffOneSinks() {
         let button = AirButton(style: .ink, title: "Next")
         button.isHighlighted = true
-        XCTAssertEqual(button.alpha, AirButton.pressedAlpha)
+        // UIKit keeps a view's alpha as a Float.
+        XCTAssertEqual(button.alpha, AirButton.pressedAlpha, accuracy: 0.0001)
         button.isHighlighted = false
         XCTAssertEqual(button.alpha, 1)
         button.isEnabled = false
@@ -168,6 +169,36 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertTrue(chevron.flipsForRightToLeftLayoutDirection)
         XCTAssertTrue(try XCTUnwrap(AirIcon.image("chevron-right", side: 22)).flipsForRightToLeftLayoutDirection)
         XCTAssertFalse(try XCTUnwrap(AirIcon.image("bell", side: 22)).flipsForRightToLeftLayoutDirection)
+    }
+
+    /// In a view turned right to left by the in-app language (semanticContentAttribute, as AppLanguage turns them),
+    /// the chevron is drawn mirrored, the catalog's and the one drawn at a side of its own.
+    func testADirectionalGlyphIsDrawnMirroredInAViewTurnedRightToLeft() throws {
+        let images = [try XCTUnwrap(AirIcon.image("chevron-right")),
+                      try XCTUnwrap(AirIcon.image("chevron-right", side: 22))]
+        for image in images {
+            let leftToRight = drawn(image, direction: .forceLeftToRight)
+            let rightToLeft = drawn(image, direction: .forceRightToLeft)
+            XCTAssertNotNil(leftToRight)
+            XCTAssertNotEqual(leftToRight, rightToLeft)
+        }
+    }
+
+    private func drawn(_ image: UIImage, direction: UISemanticContentAttribute) -> Data? {
+        let view = UIImageView(image: image)
+        view.semanticContentAttribute = direction
+        view.tintColor = .black
+        view.contentMode = .scaleAspectFit
+        let window = placed(view, on: .white, width: 22)
+        view.frame = CGRect(x: 0, y: 0, width: 22, height: 22)
+        view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        let data = UIGraphicsImageRenderer(bounds: view.bounds, format: format).pngData { _ in
+            _ = view.drawHierarchy(in: view.bounds, afterScreenUpdates: true)
+        }
+        withExtendedLifetime(window) {}
+        return data
     }
 
     func testTheIdCardShowsTheKeyInGroupsOfFourLeftToRight() {

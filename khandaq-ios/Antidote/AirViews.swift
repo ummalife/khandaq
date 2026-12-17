@@ -36,8 +36,22 @@ enum AirIcon {
         return keepingDirection(of: icon, drawn)
     }
 
+    /// The catalog marks a directional glyph on its right-to-left look only: `UIImage(named:)` resolves the glyph for
+    /// the traits of the moment (the phone's language), while the app turns its views by the in-app language
+    /// (`semanticContentAttribute`, AppLanguage). So the glyph is asked for its right-to-left look, and a directional
+    /// one is marked to mirror whatever the traits it was loaded with.
+    private static func isDirectional(_ icon: UIImage) -> Bool {
+        if icon.flipsForRightToLeftLayoutDirection {
+            return true
+        }
+        guard let rightToLeft = icon.imageAsset?.image(with: UITraitCollection(layoutDirection: .rightToLeft)) else {
+            return false
+        }
+        return rightToLeft.flipsForRightToLeftLayoutDirection || rightToLeft.imageOrientation == .upMirrored
+    }
+
     private static func keepingDirection(of icon: UIImage, _ image: UIImage) -> UIImage {
-        guard icon.flipsForRightToLeftLayoutDirection, !image.flipsForRightToLeftLayoutDirection else {
+        guard isDirectional(icon), !image.flipsForRightToLeftLayoutDirection else {
             return image
         }
         return image.imageFlippedForRightToLeftLayoutDirection()

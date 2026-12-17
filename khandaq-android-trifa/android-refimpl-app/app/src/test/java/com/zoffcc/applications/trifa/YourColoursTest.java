@@ -547,6 +547,9 @@ public class YourColoursTest
         assertTrue("the chosen chip is said selected", screen.contains("target.setSelected(ringed);"));
         assertTrue(screen.contains("bar.setVisibility(model.changed() ? View.VISIBLE : View.GONE);"));
         assertTrue(screen.contains("applyButton.setEnabled(!waiting);"));
+        // KHANDAQ (redesign v2, C11): the kit's main button, in the accent with its check.
+        assertTrue(screen.contains("applyButton = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply), "
+                                   + "R.drawable.kq_ic_check);"));
         assertTrue("Fix the warning first stands before Apply, at the end of the bar",
                    screen.contains("waits.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);"));
         assertTrue("its description for a screen reader", screen.contains(

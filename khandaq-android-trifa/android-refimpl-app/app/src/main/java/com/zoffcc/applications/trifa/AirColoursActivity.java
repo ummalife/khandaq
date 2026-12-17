@@ -326,7 +326,9 @@ public final class AirColoursActivity extends AirScreenActivity
         waits.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final TextView cancel = AirScreenKit.button(this, getString(R.string.cancel), false);
         cancel.setOnClickListener(v -> changed(model::cancel));
-        applyButton = AirScreenKit.button(this, getString(R.string.air_theme_apply), true);
+        // KHANDAQ (redesign v2, C11): Apply as the kit's main button, in the accent with its check; it still waits
+        // while a colour cannot be read, its words quiet then (AirGlyphButton).
+        applyButton = AirScreenKit.accentButton(this, getString(R.string.air_theme_apply), R.drawable.kq_ic_check);
         applyButton.setOnClickListener(v -> {
             if (model.apply())
             {

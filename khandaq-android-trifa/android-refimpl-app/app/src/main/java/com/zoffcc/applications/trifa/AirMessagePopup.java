@@ -489,7 +489,7 @@ final class AirMessagePopup
             column.addView(reactions, reactionParams != null ? reactionParams : new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
-        // A tap on the card's padding or its line keeps the menu; its rows take their own.
+        // A tap on the card's lines keeps the menu; its rows take their own.
         card.setClickable(true);
         column.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                                                            ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -849,7 +849,8 @@ final class AirMessagePopup
         card.setOrientation(LinearLayout.VERTICAL);
         final GradientDrawable ground = new GradientDrawable();
         ground.setColor(AirUi.color(activity, R.color.kq_raised));
-        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));
+        // KHANDAQ (redesign v2, C03 menu): the kit's box of the menu on Android, radius 24.
+        ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet_phone));
         card.setBackground(ground);
         card.setOutlineProvider(ViewOutlineProvider.BACKGROUND);
         card.setClipToOutline(true);
@@ -861,11 +862,16 @@ final class AirMessagePopup
             card.setOutlineAmbientShadowColor(AirUi.color(activity, R.color.kq_shadow));
         }
         card.setMinimumWidth(res.getDimensionPixelSize(R.dimen.air_message_menu_width));
-        final int padding = res.getDimensionPixelSize(R.dimen.kq_space_4);
-        card.setPadding(0, padding, 0, padding);
 
+        // KHANDAQ (redesign v2, C03 menu): the kit's rows fill the box, a hairline between each two.
+        boolean first = true;
         for (final AirMessageMenu.Item item : AirMessageMenu.items(held.facts))
         {
+            if (!first)
+            {
+                card.addView(hairline(), hairlineParams());
+            }
+            first = false;
             card.addView(itemRow(item), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                                                                       ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -874,13 +880,7 @@ final class AirMessagePopup
         final boolean ends = held.autoDeleteEnd > now;
         if (!footer.isEmpty() || ends)
         {
-            final View line = new View(activity);
-            line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
-            final LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, res.getDimensionPixelSize(R.dimen.kq_stroke_hairline));
-            lineParams.topMargin = padding;
-            lineParams.bottomMargin = padding;
-            card.addView(line, lineParams);
+            card.addView(hairline(), hairlineParams());
         }
         if (!footer.isEmpty())
         {
@@ -897,6 +897,25 @@ final class AirMessagePopup
         return card;
     }
 
+    /** A hairline in the line colour between two rows of the card, as the kit's rows. */
+    private View hairline()
+    {
+        final View line = new View(activity);
+        line.setBackgroundColor(AirUi.color(activity, R.color.kq_line));
+        line.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return line;
+    }
+
+    private LinearLayout.LayoutParams hairlineParams()
+    {
+        return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, activity.getResources()
+                .getDimensionPixelSize(R.dimen.kq_stroke_hairline));
+    }
+
+    /**
+     * An item: KHANDAQ (redesign v2, C03 menu) the kit's row, 14 in from the sides and 10 over and under, its icon in the
+     * action colour 12 before the words; Delete all in the danger colour.
+     */
     private View itemRow(final AirMessageMenu.Item item)
     {
         final Resources res = activity.getResources();
@@ -905,8 +924,8 @@ final class AirMessagePopup
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.air_bg_row);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
-        final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_10);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
+        final int vertical = res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);
         row.setPaddingRelative(side, vertical, side, vertical);
         row.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
         row.setClickable(true);
@@ -914,12 +933,12 @@ final class AirMessagePopup
 
         final ImageView icon = new ImageView(activity);
         icon.setImageResource(iconOf(item));
-        final int tint = danger ? R.color.kq_danger : R.color.kq_ink_2;
+        final int tint = danger ? R.color.kq_danger : R.color.kq_accent;
         icon.setImageTintList(ColorStateList.valueOf(AirUi.color(activity, tint)));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         final int iconSize = res.getDimensionPixelSize(R.dimen.kq_size_icon);
         final LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconParams.setMarginEnd(side);
+        iconParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));
         row.addView(icon, iconParams);
 
         final TextView label = AirScreenKit.text(activity, R.style.TextAppearance_KQ_Body,
@@ -938,7 +957,7 @@ final class AirMessagePopup
         final LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
 
@@ -964,7 +983,7 @@ final class AirMessagePopup
         final LinearLayout row = new LinearLayout(activity);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        final int side = res.getDimensionPixelSize(R.dimen.kq_space_16);
+        final int side = res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_8);
         row.setPaddingRelative(side, vertical, side, vertical);
         final ImageView clock = new ImageView(activity);

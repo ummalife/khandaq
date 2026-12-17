@@ -907,6 +907,10 @@ what differs from iOS, or is particular to Android, is listed here.
   system's own haptic. Message Info
   stays for a debug build with trace logging; the selection of a group offers no Export, each file
   has its own on its row.
+  On Android since the redesign v2 (C03 menu, 17.12.2026) the card is the kit's box: radius `sheet-phone` 24,
+  its rows filling it with a hairline between each two, 14 in from the sides and 10 over and under, the icon in
+  `accent` 12 before the words (Delete all in `danger`); the line of delivery and of auto-delete stand 14 in too.
+  It still opens beside the message, and the items and their order are docs/MESSAGE-MENU.md's.
 - **Pinned messages** (wave 1; several in a chat since inbox #110, 04.12.2026). On this device only, as before:
   nobody else learns of a pin.
   - Pin adds the message to the pins of its chat, after the others. The menu of a pinned message offers Unpin in

@@ -243,7 +243,20 @@ public class AirMessageMenuWiringTest
     public void the_menu_looks_and_moves_as_the_design_says()
     {
         final String popup = bare(read(JAVA + "AirMessagePopup.java"));
-        assertTrue(popup.contains("ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet));"));
+        assertTrue(popup.contains("ground.setCornerRadius(res.getDimension(R.dimen.kq_radius_sheet_phone));"));
+        // KHANDAQ (redesign v2, C03 menu): the kit's rows, 14 by 10, the icon in the action colour 12 before the
+        // words, a hairline between each two and none round the box.
+        final String card = bare(body(read(JAVA + "AirMessagePopup.java"), "private LinearLayout card()"));
+        assertFalse(card.contains("card.setPadding("));
+        assertTrue(card.contains("if(!first){card.addView(hairline(),hairlineParams());}first=false;"
+                                 + "card.addView(itemRow(item),"));
+        final String row = bare(body(read(JAVA + "AirMessagePopup.java"), "private View itemRow("));
+        assertTrue(row.contains("finalintside=res.getDimensionPixelSize(R.dimen.kq_spacing_row_inline);"));
+        assertTrue(row.contains("finalintvertical=res.getDimensionPixelSize(R.dimen.kq_spacing_row_block);"));
+        assertTrue(row.contains("finalinttint=danger?R.color.kq_danger:R.color.kq_accent;"));
+        assertTrue(row.contains("iconParams.setMarginEnd(res.getDimensionPixelSize(R.dimen.kq_spacing_row_gap));"));
+        assertTrue(bare(body(read(JAVA + "AirMessagePopup.java"), "private View hairline()"))
+                           .contains("line.setBackgroundColor(AirUi.color(activity,R.color.kq_line));"));
         assertTrue(popup.contains("card.setElevation(res.getDimension(R.dimen.air_message_menu_elevation));"));
         assertTrue(popup.contains("finalbooleandanger=item==AirMessageMenu.Item.DELETE;"));
         assertTrue(popup.contains("danger?R.color.kq_danger:R.color.kq_ink"));

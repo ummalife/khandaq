@@ -188,7 +188,10 @@ Rules on top of the generated palette below:
   its side. A bubble is at most `bubble-width` (0.94) of the column. The insets are named in `spacing`:
   the page 16, a conversation 12, a row 10 by 14, a bubble 9 by 12, 4 between the messages of one run
   and 10 between runs, 16 between sections. A row of the chat list is at least `row-phone` 77 with a
-  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. On a page of the
+  `tile-phone` of 48 and a `presence-dot` of 12; a header's photo is `tile-header` 40. The tile of a row
+  in the kit's lists is `tile-row` 44: a member of a group (`.km-person`), the group's own row at the top
+  of its settings, a contact to invite (`.km-check`) and the plate of a group in common over a chat of
+  two (`.km-banner`). On a page of the
   kit's screens a button is at least `page-button` 50 (the kit's `.id-act`), a field `page-field` 52
   (`.id-field`) and a row of settings `settings-row` 48 (`.id-row`), on Android and iOS alike: none is
   below the touch target of either.

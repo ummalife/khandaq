@@ -182,17 +182,10 @@ final class AirQrFullScreen
         return show(activity, link, titleText, said, name, caption, level, null);
     }
 
-    /** Shows the code of {@code link} over {@code activity}; nothing when the activity is going. */
-    @Nullable
-    static Dialog show(final Activity activity, final String link, @Nullable final String name)
-    {
-        return show(activity, link, R.string.air_you_qr_title, R.string.air_you_qr, name, R.string.air_you_qr_scan,
-                    AirQrView.LEVEL);
-    }
-
     /**
-     * My profile's code: as {@link #show(Activity, String, String)}, then the whole ID {@code toxId} on its card, Copy
-     * ID and Copy link, and Share profile at the foot, each doing what My profile's own tile does.
+     * Our own code over {@code activity} (My profile, Settings' profile card, New contact; nothing when the activity
+     * is going): the code, then the whole ID {@code toxId} on its card, Copy ID and Copy link, and Share profile at the
+     * foot, each doing what My profile's own tile does.
      */
     @Nullable
     static Dialog showOwn(final Activity activity, final String link, @Nullable final String name, final String toxId)

@@ -316,13 +316,13 @@ public class SettingsTabFragment extends Fragment
             @Override
             public void showQr()
             {
-                // The code full screen, as My profile shows it (task 20, D2).
+                // The code full screen, as My profile shows it (task 20, D2): with our ID, the copies and Share (W1).
                 final Activity activity = getActivity();
                 final String id = ProfileContentFragment.myIdNow();
                 if (activity != null && id != null)
                 {
                     final String own = TRIFAGlobals.global_my_name;
-                    AirQrFullScreen.show(activity, OwnLink.of(id, own), own);
+                    AirQrFullScreen.showOwn(activity, OwnLink.of(id, own), own, id);
                 }
             }
         });

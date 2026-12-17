@@ -74,7 +74,7 @@ public class AirTopBarTest
         final int sections = settings.indexOf("for (final List<SettingsSection> group : SettingsSection.groups(");
         assertTrue(card > 0 && sections > card);
         assertTrue(settings.contains("((MainActivity) activity).open_profile_activity();"));
-        assertTrue(settings.contains("AirQrFullScreen.show(activity, OwnLink.of(id, own), own);"));
+        assertTrue(settings.contains("AirQrFullScreen.showOwn(activity, OwnLink.of(id, own), own, id);"));
         // From memory only: the name and photo the list holds, the node as the Network screen reads it.
         final String show = bare(ChatPinsTest.body(settings, "private void showProfileCard(final boolean animated)"));
         assertTrue(show.contains("finalAirRepository.Datadata=AirRepository.snapshot();"));

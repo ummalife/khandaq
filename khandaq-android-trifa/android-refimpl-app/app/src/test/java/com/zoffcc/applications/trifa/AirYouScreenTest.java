@@ -235,19 +235,18 @@ public class AirYouScreenTest
         assertEquals(1, show.split("AirStepKit.idCard\\(", -1).length - 1);
         assertEquals(2, show.split("copy\\(root,", -1).length - 1);
         assertEquals(2, own.split("copy\\(root,", -1).length - 1);
-        // My profile opens our own code; Settings and an appearance open the code alone.
+        // My profile and Settings' profile card open our own code (W1); an appearance opens the code alone.
         assertTrue(body(page, "static Dialog showOwn(final Activity activity, final String link,")
                            .contains("AirQrView.LEVEL, toxId);"));
-        assertTrue(body(page, "static Dialog show(final Activity activity, final String link, "
-                              + "@Nullable final String name)")
-                           .contains("R.string.air_you_qr_scan, AirQrView.LEVEL);"));
+        assertFalse(page.contains("static Dialog show(final Activity activity, final String link, "
+                                  + "@Nullable final String name)"));
         assertTrue(body(page, "private static Dialog show(final Activity activity, final String link, "
                               + "@StringRes final int titleText, @StringRes final int said, @Nullable final String "
                               + "name, @StringRes final int caption, final ErrorCorrectionLevel level)")
                            .contains("return show(activity, link, titleText, said, name, caption, level, null);"));
         final String settings = bare(code("SettingsTabFragment.java"));
-        assertTrue(settings.contains("AirQrFullScreen.show(activity, OwnLink.of(id, own), own);"));
-        assertFalse(settings.contains("AirQrFullScreen.showOwn("));
+        assertTrue(settings.contains("AirQrFullScreen.showOwn(activity, OwnLink.of(id, own), own, id);"));
+        assertFalse(settings.contains("AirQrFullScreen.show(activity,"));
         assertTrue(show.contains("ViewCompat.setOnApplyWindowInsetsListener(root,"));
         assertTrue(show.contains("ScreenshotGuard.mark(dialog);"));
         // The same words to another app as My profile's Share profile.
@@ -257,10 +256,9 @@ public class AirYouScreenTest
         final String fragment = bare(code("ProfileContentFragment.java"));
         assertTrue(body(fragment, "public void shareProfile()")
                            .contains("send.putExtra(Intent.EXTRA_TEXT, OwnLink.shareText(requireContext(), link));"));
-        // Settings and the appearance's export keep the code without our actions.
-        assertTrue(page.contains("static Dialog show(final Activity activity, final String link, "
-                                 + "@Nullable final String name) { return show(activity, link, "
-                                 + "R.string.air_you_qr_title,"));
+        // The appearance's export keeps the code without our actions (Settings opens our own page since W1).
+        assertTrue(body(page, "static Dialog showAppearance(final Activity activity, final String link)")
+                           .contains("ErrorCorrectionLevel.M);"));
         assertFalse(page.contains("air_you_qr_close), false)"));
     }
 

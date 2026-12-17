@@ -209,10 +209,10 @@ of a 390 pt phone is 342 pt: 5.6 pt a module at worst.
 
 Android since the redesign v2 (17.12.2026, the kit's "My QR code"): the dialog draws the kit's bar on the surface,
 the arrow that closes it (TalkBack: Close, the words of the button it replaces) and the title; under it on `bg` the
-code, the name in `display` and "Scan to add me". Opened from My profile (`AirQrFullScreen.showOwn`) it adds the
-whole ID on its card in groups of four, Copy ID and Copy link side by side, and Share profile filled in `accent` at
-the foot, with the same clipboard words and the same link to another app as My profile's tiles. Opened from the
-profile card of Settings, and for an appearance's code, the code stays alone.
+code, the name in `display` and "Scan to add me". Our own code (`AirQrFullScreen.showOwn`: My profile, the profile
+card of Settings since W1, New contact's bar) adds the whole ID on its card in groups of four, Copy ID and Copy link
+side by side, and Share profile filled in `accent` at the foot, with the same clipboard words and the same link to
+another app as My profile's tiles. For an appearance's code, the code stays alone.
 
 ### 4.4 The decode test
 

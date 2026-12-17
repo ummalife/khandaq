@@ -312,14 +312,20 @@ public class FriendSelectRowsTest
         final String base = "src/main/java/com/zoffcc/applications/trifa/";
         final String list = new String(Files.readAllBytes(Paths.get(base + "FriendSelectSingleActivity.java")),
                                        StandardCharsets.UTF_8);
-        assertTrue(list.contains("friends_list.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string)"
-                                 + ".as_read(f));"));
-        final int adapterSet = list.indexOf("this.setListAdapter(adapter);");
-        assertTrue(adapterSet > 0 && list.indexOf("read_relays();", adapterSet) > adapterSet);
-        final String relays = list.substring(list.indexOf("private void read_relays()"),
-                                             list.indexOf("private void show_relays("));
-        assertTrue(relays.contains("GROUP_MEMBERS_READER.execute(() -> {"));
-        assertTrue(relays.contains("runOnUiThread(() -> show_relays(relays));"));
+        // The list is read on the list's reader (read_rows), shown hidden until then, and shown by show_rows.
+        final String open = list.substring(list.indexOf("protected void onCreate("),
+                                           list.indexOf("protected void onResume()"));
+        assertFalse(open.contains("orma."));
+        final int adapterSet = open.indexOf("this.setListAdapter(adapter);");
+        final int hidden = open.indexOf("lv.setVisibility(View.INVISIBLE);");
+        final int reader = open.indexOf("GROUP_MEMBERS_READER.execute(() -> {");
+        assertTrue(adapterSet > 0 && hidden > adapterSet && reader > hidden);
+        assertTrue(open.indexOf("read = read_rows(offline, ngc_groups, favorites, in_group);", reader) > reader);
+        assertTrue(open.indexOf("runOnUiThread(() -> show_rows(rows, nothing_to_choose));", reader) > reader);
+        final String rows = list.substring(list.indexOf("static List<FriendSelectSingle> read_rows("),
+                                           list.indexOf("private void show_rows("));
+        assertTrue(rows.contains("rows.add(new FriendSelectSingle(row_name(f), f.tox_public_key_string).as_read(f));"));
+        assertTrue(rows.contains("FriendSelectSingleAdapter.read_relays(keys);"));
 
         final String adapter = new String(Files.readAllBytes(Paths.get(base + "FriendSelectSingleAdapter.java")),
                                           StandardCharsets.UTF_8);
@@ -332,7 +338,83 @@ public class FriendSelectRowsTest
         assertTrue(bind.contains("if (holder == null)"));
     }
 
+    @Test
+    public void the_list_is_read_off_the_main_thread_with_what_its_rows_show() throws Exception
+    {
+        db.insertIntoFriendList(friend(CONTACT, 2, null));
+        db.insertIntoFriendList(friend(MEMBER, 1, null));
+        db.insertIntoFriendList(friend(PUSHED, 0, "https://push.example/abc"));
+        db.insertIntoFriendList(friend(RELAY, 1, null));
+        db.relays.put(CONTACT, RELAY);
+        MainActivity.cache_pubkey_fnum.put(RELAY, RELAY_NUMBER);
+        MainActivity.cache_fnum_pubkey.put(RELAY_NUMBER, RELAY);
+        final com.zoffcc.applications.sorm.GroupPeerDB inGroup = new com.zoffcc.applications.sorm.GroupPeerDB();
+        inGroup.group_identifier = "ab".repeat(32);
+        inGroup.tox_group_peer_pubkey = MEMBER;
+        db.insertIntoGroupPeerDB(inGroup);
+        final com.zoffcc.applications.sorm.GroupDB group = new com.zoffcc.applications.sorm.GroupDB();
+        group.group_identifier = "cd".repeat(32);
+        group.name = "Walk group";
+        db.insertIntoGroupDB(group);
+
+        // Inviting to the group: everyone but its member, offline too, no groups.
+        final List<FriendSelectSingle> invite = readOffMain(1, 0, null, "ab".repeat(32));
+        final List<String> keys = new ArrayList<>();
+        for (final FriendSelectSingle row : invite)
+        {
+            keys.add(row.pubkey);
+        }
+        assertEquals(new java.util.HashSet<>(Arrays.asList(CONTACT, PUSHED, RELAY)), new java.util.HashSet<>(keys));
+        final FriendSelectSingle contact = invite.get(keys.indexOf(CONTACT));
+        assertEquals(2, contact.connection_real);
+        assertNotNull("its relay read with the list", contact.relay);
+        assertEquals(RELAY, contact.relay.key);
+        assertEquals(Integer.valueOf(1), contact.relay.connection_real);
+        assertEquals("https://push.example/abc", invite.get(keys.indexOf(PUSHED)).push_url);
+        assertNull(invite.get(keys.indexOf(PUSHED)).relay);
+
+        // Sharing: the saved chat first, the online contacts, then the groups.
+        final List<FriendSelectSingle> share = readOffMain(0, 1, "Saved", null);
+        assertEquals(FriendSelectSingle.TYPE_FAVORITES, share.get(0).getType());
+        assertEquals("Saved", share.get(0).getName());
+        assertEquals(2, share.get(share.size() - 1).getType());
+        assertEquals("cd".repeat(32), share.get(share.size() - 1).pubkey);
+        for (final FriendSelectSingle row : share)
+        {
+            assertFalse("an offline contact offered", PUSHED.equals(row.pubkey));
+        }
+
+        // Nothing to choose: an empty list, which says so and closes (show_rows).
+        TrifaToxService.orma = new AskedOrma();
+        assertTrue(readOffMain(0, 0, null, null).isEmpty());
+        TrifaToxService.orma = db;
+        assertEquals("the contacts' tables asked on the main thread", Collections.emptyList(), db.onMain);
+    }
+
     // ---- helpers ----
+
+    /** FriendSelectSingleActivity.read_rows on a thread of its own, as on the list's reader. */
+    private static List<FriendSelectSingle> readOffMain(final int offline, final int groups, final String favorites,
+                                                        final String inGroup) throws Exception
+    {
+        final AtomicReference<List<FriendSelectSingle>> read = new AtomicReference<>();
+        final AtomicReference<Throwable> failed = new AtomicReference<>();
+        final Thread reader = new Thread(() -> {
+            try
+            {
+                read.set(FriendSelectSingleActivity.read_rows(offline, groups, favorites, inGroup));
+            }
+            catch (Throwable e)
+            {
+                failed.set(e);
+            }
+        }, "test-pick-rows");
+        reader.start();
+        reader.join(20_000L);
+        assertNull(failed.get());
+        assertNotNull(read.get());
+        return read.get();
+    }
 
     /**
      * A row's tile is as large as the chat list's (tg_chat_avatar_size), which the sources' tokens do not hold; its

@@ -759,10 +759,12 @@ if re.search(r"main_get_friend\(|get_relay_for_friend\(|get_pushurl_for_friend\(
     failures.append("FriendSelectSingleAdapter.java: a row of the list to choose from asks the database on the main "
                     "thread at its bind again, or is made anew each time - re-aim check 18")
 pick = java_code("FriendSelectSingleActivity.java")
-if ".as_read(f));" not in pick or "read_relays();" not in body(pick, r"protected void onCreate\(") \
-        or "GROUP_MEMBERS_READER.execute(" not in body(pick, r"private void read_relays\("):
-    failures.append("FriendSelectSingleActivity.java: the rows no longer take what the list read, or the contacts' "
-                    "relays are not read once on the list's reader - re-aim check 18")
+pick_open = body(pick, r"protected void onCreate\(")
+pick_rows = body(pick, r"static List<FriendSelectSingle> read_rows\(")
+if "orma." in pick_open or not re.search(r"GROUP_MEMBERS_READER\.execute\(\(\) -> \{[^}]*read_rows\(", pick_open) \
+        or ".as_read(f));" not in pick_rows or "FriendSelectSingleAdapter.read_relays(keys)" not in pick_rows:
+    failures.append("FriendSelectSingleActivity.java: the list is read on the main thread again, or its rows no longer "
+                    "take what it read with their relays, on the list's reader (read_rows) - re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")

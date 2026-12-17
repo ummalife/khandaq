@@ -1336,6 +1336,16 @@ under on the disk (`name (1).file.m4a`, `name.file (1).m4a`, `name.file 2.m4a`).
   online" while he is offline. While it moves, a 6 pt bar and "1.2 MB left", with Pause and Resume; a
   stopped transfer says which way it went ("The download stopped" with Download again, "Not sent"
   with Send again); a finished one of ours takes the delivered mark.
+  The redesign v2 draws it as the kit's file row (C05 files; iOS first): the glyph of its kind (a
+  document, an archive, a sheet or any other file, by the type its name ends in) on a plate
+  `file-glyph-width` 40 by `file-glyph-height` 44 with the radius `file-glyph` 12, in the bubble's plate
+  and link colours; the name at 15/600, cut in its middle; under it the type in Latin capitals and the
+  size, two words with a gap and no glyph between them. A file not here yet takes the width of its
+  bubble, or of the picture it is under: the bar in the bubble's link colour on its plate, under it
+  what is left or what went wrong (red, after the alert glyph) with Pause or Resume and Cancel as
+  square glyph buttons of 44 at the end edge, 8 apart; under the rest, Accept and Show filled in the
+  action colour, Decline, Cancel, Download again and Send again tinted on the bubble's plate, 44 high
+  with the corners of an iOS button. VoiceOver hears the same entry and the same actions as before.
 - **A file of Khandaq Community that is here already** (it comes whole, and the client holds it
   until asked) says Show, not Accept, which told of a file still to come (#106, 0.2.99). Nothing of
   it is decoded or shown before that tap, in the log or in a notification; a screen reader hears

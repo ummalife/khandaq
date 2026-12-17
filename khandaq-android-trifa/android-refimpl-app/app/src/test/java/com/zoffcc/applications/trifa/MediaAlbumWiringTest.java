@@ -165,8 +165,9 @@ public class MediaAlbumWiringTest
         // the cell, draws no badge (which lost its start or all of it). Since the bubbles (#102) a video on its own
         // shows its length the same way, and no picture has corners of its own: the bubble cuts it.
         final String ui = java("MediaAlbumUi.java");
-        assertTrue(ui.contains("ChatMediaHelper.bindVideoPreview(context,cell.path,cell.id,cell.exportPath,picture,"
-                               + "durationMs->{showLength(key,durationMs);"));
+        // KHANDAQ (ANR, 17.12.2026): where it was saved to the phone read on the preview's thread (exportPathLater).
+        assertTrue(ui.contains("ChatMediaHelper.bindVideoPreviewSavedLater(context,cell.path,cell.id,"
+                               + "cell.exportPathLater(),picture,durationMs->{showLength(key,durationMs);"));
         assertTrue(ui.contains("newLayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT,"
                                + "Gravity.TOP|Gravity.START);"));
         assertTrue(ui.contains("finalStringlabel=MediaAlbum.videoLength(durationMs);"));

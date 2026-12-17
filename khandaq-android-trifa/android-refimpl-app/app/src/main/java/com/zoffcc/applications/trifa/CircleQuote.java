@@ -59,13 +59,17 @@ final class CircleQuote
         }
     }
 
-    /** Whether the file of a circle row is here, whole: ours always, theirs once complete. */
+    /**
+     * Whether the file of a circle row is here, whole: ours always, theirs once complete. KHANDAQ (ANR, 17.12.2026): by
+     * its facts on the main thread (FileRowFacts.complete), as its own row draws it: every bind of a quote of a circle
+     * asked FileDB and the store there.
+     */
     private static boolean here(final Context context, final Object row)
     {
         if (row instanceof Message)
         {
             final Message m = (Message) row;
-            return (m.direction == 1) || HelperFiletransfer.is_message_file_complete(m);
+            return (m.direction == 1) || FileRowFacts.complete(m);
         }
         final GroupMessage g = (GroupMessage) row;
         return (g.direction == 1) || (ChatTransferProgressHelper.snapshotFromGroupMessage(context, g, false).phase

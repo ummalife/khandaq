@@ -415,8 +415,9 @@ final class AirFileEntry
         {
             return AirConversationModel.EntryStatus.NONE;
         }
-        return directStatus(directState(m, true, HelperFiletransfer.is_message_file_complete(m)), online)
-                .seenIf(HelperMessageSeen.coveredBySeen(m));
+        // KHANDAQ (ANR, 17.12.2026): whether the file is whole here decides nothing for ours (directState), and was
+        // read of FileDB and the store on the main thread at every long press of the file.
+        return directStatus(directState(m, true, false), online).seenIf(HelperMessageSeen.coveredBySeen(m));
     }
 
     /**

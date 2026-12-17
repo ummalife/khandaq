@@ -491,8 +491,10 @@ public class GroupFileSendWiringTest
         // A row drawn whole (a change of state, a reaction) clears its preview first (hideMediaPreview) and puts the
         // video's picture back from the cache of composed pictures. From Glide's memory it is there in the same frame;
         // with the memory skipped it was decoded again on another thread, a few frames later: a blink.
+        // KHANDAQ (ANR, 17.12.2026): drawn by bindVideoPreviewSavedLater, which the other forms call.
         final String video = body(code("ChatMediaHelper.java"),
-                                  "static void bindVideoPreview(final Context context, final String vfsPath,");
+                                  "static void bindVideoPreviewSavedLater(final Context context, "
+                                  + "final String vfsPath,");
         assertTrue(video.contains("video_thumb_cache.get(cacheKey)"));
         // a video on its own shows its frame with the play button; an album's cell the frame alone, cached apart, its
         // play glyph and its length views over it (#102, task 14: DESIGN-media-albums.md 1.2)

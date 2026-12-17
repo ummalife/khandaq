@@ -67,7 +67,7 @@ class ChangePasswordController: AirStepController {
         AirNewPassword.prepare(repeatField)
 
         // KHANDAQ (redesign v2, C01): the kit's step page: the lock over the title, each field under its label.
-        setHeroTop(AirHeroTile(icon: "lock"))
+        setHeroTop(AirHeroTile.small(icon: "lock"))
         let repeatGroup = AirLabelledField(label: String(localized: "air_first_repeat_placeholder"), field: repeatField)
         var parts: [UIView] = [AirLabelledField(label: String(localized: "air_password_new_placeholder"), field: newField),
                                repeatGroup, note]

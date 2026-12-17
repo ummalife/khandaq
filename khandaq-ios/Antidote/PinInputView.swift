@@ -124,7 +124,7 @@ class PinInputView: UIView {
             column = AirKit.column([words, field, biometricButton], spacing: KQSpace.x24)
             field.snp.makeConstraints {
                 $0.width.equalToSuperview()
-                $0.height.greaterThanOrEqualTo(KQSize.pinCell)
+                $0.height.greaterThanOrEqualTo(KQSize.pageField)
             }
             biometricButton.snp.makeConstraints {
                 $0.size.equalTo(KQSpace.x64)
@@ -312,7 +312,7 @@ class PinInputView: UIView {
 /// A cell of the PIN (.kq-pin). KHANDAQ (redesign v2, .id-dots i): a dot of 14 with a ring of 2, filled once its digit is
 /// entered: the action colour in a sheet, white on the lock.
 final class AirPinCell: UIView {
-    static let side: CGFloat = KQSpace.x14
+    static let side: CGFloat = KQSize.pinDot
     static let ring: CGFloat = KQSpace.x2
 
     var isFilled = false {
@@ -370,7 +370,7 @@ final class AirPinCell: UIView {
 /// KHANDAQ (redesign v2, .key): a pill of 100 x 54 (narrower when the screen is), at least the 44 of a target; paper in
 /// a sheet, the translucent control on the lock; the digit in the display size at medium weight.
 final class AirPinKey: UIControl {
-    static let keySize = CGSize(width: KQSpace.x64 + KQSpace.x32 + KQSpace.x4, height: AirButton.height + KQSpace.x4)
+    static let keySize = CGSize(width: KQSpace.x64 + KQSpace.x32 + KQSpace.x4, height: KQSize.pinKey)
     static let glyphSide: CGFloat = KQSize.icon + KQSpace.x4
 
     let digit: Int

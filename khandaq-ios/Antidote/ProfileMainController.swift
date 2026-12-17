@@ -1783,6 +1783,10 @@ final class AirYouTile: UIControl {
         circle.snp.makeConstraints {
             $0.size.equalTo(KQSize.icon)
         }
+        // The kit's action is you-action high; taller only for longer words.
+        snp.makeConstraints {
+            $0.height.greaterThanOrEqualTo(KQSize.youAction)
+        }
         glyph.snp.makeConstraints {
             $0.center.equalToSuperview()
             $0.size.equalTo(KQSize.icon)
@@ -2157,11 +2161,11 @@ final class AirYouDisclosure: UIControl {
             view.setContentCompressionResistancePriority(.required, for: .horizontal)
         }
         row.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos + KQSpace.x8)
+            $0.height.greaterThanOrEqualTo(AirSettingRow.minHeight)
         }
     }
 

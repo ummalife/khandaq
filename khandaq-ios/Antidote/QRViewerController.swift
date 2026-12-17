@@ -35,17 +35,14 @@ final class AirMainScreenBrightness: AirScreenBrightness {
 ///
 /// KHANDAQ (redesign v2, C10 qr): the kit's page of a code: the code on its white card at the top, the heading under it
 /// as the title and the line under that. Your own code (`own`) also carries what My profile does with it: the ID card
-/// in groups of four, Copy ID and Copy link side by side with their toasts, and Share profile at the bottom.
+/// in groups of four, Copy ID and Copy link side by side with their toasts, and Share profile at the bottom; the code
+/// there is at most qr-page.
 class QRViewerController: UIViewController {
     /// Your own code's ID and link, for the actions of My profile under it.
     struct Own {
         let address: String
         let link: String
     }
-
-    /// The share of your code's side in the kit's column (a frame of 268 in a column of 400): room for the ID and the
-    /// actions under it on a phone; a whole-module side all the same.
-    static let ownCodeShare: CGFloat = 0.67
 
     weak var delegate: QRViewerControllerDelegate?
     /// The pasteboard; the tests give their own.
@@ -132,7 +129,9 @@ class QRViewerController: UIViewController {
         super.viewDidLayoutSubviews()
         var room = view.bounds.width - view.safeAreaInsets.left - view.safeAreaInsets.right - 2 * KQSpace.x24
         if own != nil {
-            room *= QRViewerController.ownCodeShare
+            // The kit's code on its own page (qr-page): room for the ID and the actions under it on a phone; a
+            // whole-module side all the same.
+            room = min(room, KQSize.qrPage)
         }
         let side = AirQRView.fullSide(modules: codeView.moduleCount, room: room, max: KQSize.qrMax,
                                       least: KQSize.qrCompact, scale: view.contentScaleFactor)

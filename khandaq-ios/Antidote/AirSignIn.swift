@@ -76,8 +76,8 @@ final class AirSignInController: AirStepController, UIContextMenuInteractionDele
     private let nameField = UITextField()
     /// KHANDAQ (redesign v2, C01 `password`): the profile's initials on its tile over the name: no photo can be read
     /// before the profile opens.
-    private let tile = AirTileView(side: KQSize.avatarLarge, initialsFont: KQFont.font(.display),
-                                   cornerRadius: KQSize.avatarLarge * KQRatio.avatarCorner)
+    private let tile = AirTileView(side: KQSize.signinPortrait, initialsFont: KQFont.font(.display),
+                                   cornerRadius: KQSize.signinPortrait * KQRatio.avatarCorner)
     private let passwordField = AirLineField(placeholder: String(localized: "air_first_password_placeholder"), secret: true)
     private let note = AirFieldNote(hint: nil)
     private let forgotButton = AirQuietButton(title: String(localized: "air_signin_forgot"))

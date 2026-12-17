@@ -363,7 +363,7 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         let scale = viewer.view.contentScaleFactor
         let span = CGFloat(viewer.codeView.moduleCount + 2 * AirQRView.quietModules)
         XCTAssertEqual((viewer.codeView.side * scale).truncatingRemainder(dividingBy: span), 0, accuracy: 0.001)
-        XCTAssertLessThanOrEqual(viewer.codeView.side, (390 - 2 * KQSpace.x24) * QRViewerController.ownCodeShare)
+        XCTAssertLessThanOrEqual(viewer.codeView.side, KQSize.qrPage)
         XCTAssertGreaterThan(viewer.codeView.side, KQSize.qrCompact)
 
         let words = viewer.view.labels().compactMap { $0.text }

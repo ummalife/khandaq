@@ -13,6 +13,24 @@ import UIKit
 
 // MARK: - The page
 
+extension AirHeroTile {
+    /// KHANDAQ (redesign v2): the kit's small tile over the title of a page that asks for a secret (.id-lock): heroTile
+    /// with the corners of a face, the glyph a little larger than a row's. The disc of 88 stays for the pages and
+    /// questions that show one (.id-disc).
+    static func small(icon: String) -> AirHeroTile {
+        let tile = AirHeroTile(icon: icon)
+        tile.snp.remakeConstraints {
+            $0.size.equalTo(KQSize.heroTile)
+        }
+        tile.layer.cornerRadius = KQSize.heroTile * KQRatio.avatarCorner
+        tile.iconView.snp.remakeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.icon + KQSpace.x4)
+        }
+        return tile
+    }
+}
+
 extension AirKit {
     /// KHANDAQ (redesign v2, C01): a link or a button of the kit in the middle of a column at its own width, with
     /// a target 44 high (.id-link): Forgot the password, Choose another file.
@@ -1019,7 +1037,7 @@ final class AirPasswordChoiceController: AirStepController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.first.password.screen"
-        setHeroTop(AirHeroTile(icon: "lock"))
+        setHeroTop(AirHeroTile.small(icon: "lock"))
 
         passwordField.field.accessibilityIdentifier = "air.first.password"
         repeatField.field.accessibilityIdentifier = "air.first.password.repeat"

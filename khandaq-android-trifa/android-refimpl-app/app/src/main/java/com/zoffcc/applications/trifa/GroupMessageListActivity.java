@@ -1428,19 +1428,23 @@ public class GroupMessageListActivity extends KqActivity
 
                         if (sending_video_to_group)
                         {
+                            // KHANDAQ (redesign v2, C07; W6): the name of a member's key, never of "-1" (no one
+                            // shown yet, or a key toxcore could not give), which read "Member #-1"; with no key
+                            // known there is no name yet. The members with a key count; Next with two.
+                            final String shown_key = AirGroupVideoPanel.shownSenderKey(
+                                    ngc_video_showing_video_from_peer_pubkey, lookup_ngc_incoming_video_peer_list);
                             String peer_name_txt = "";
-                            if (!lookup_ngc_incoming_video_peer_list.isEmpty())
+                            if (shown_key != null)
                             {
-                                peer_name_txt = tox_group_peer_get_name__wrapper(group_id,
-                                                                                 ngc_video_showing_video_from_peer_pubkey);
+                                peer_name_txt = tox_group_peer_get_name__wrapper(group_id, shown_key);
                                 if ((peer_name_txt == null) || (peer_name_txt.equals("")) ||
                                     (peer_name_txt.equals("-1")))
                                 {
                                     peer_name_txt = getString(R.string.group_peer_unknown);
                                 }
                             }
-                            // KHANDAQ (redesign v2, C07): the name of the one shown under their tile, Next with two.
-                            show_ngc_senders(lookup_ngc_incoming_video_peer_list.size(), peer_name_txt);
+                            show_ngc_senders(AirGroupVideoPanel.knownSenders(lookup_ngc_incoming_video_peer_list),
+                                             peer_name_txt);
                         }
 
                         try

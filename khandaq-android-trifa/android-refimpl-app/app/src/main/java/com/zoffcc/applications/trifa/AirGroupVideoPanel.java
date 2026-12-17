@@ -14,6 +14,8 @@ import androidx.core.view.ViewCompat;
 
 import org.khandaq.messenger.R;
 
+import java.util.Map;
+
 /**
  * KHANDAQ (redesign v2, C07): the look of a group's live video in the panel over its chat
  * (activity_group_message_list.xml, ngc_video_view_container), the kit's group call in its frame {@code single}: one
@@ -97,6 +99,58 @@ final class AirGroupVideoPanel
     static boolean nextShown(final int senders)
     {
         return senders >= 2;
+    }
+
+    /**
+     * The key of the member whose video the sender's tile shows, for their name: the one the panel shows, else (while
+     * it shows nobody yet, "-1", or a key toxcore could not give, "-1" too) the one who sent last; null while no sender
+     * has a key. The name was looked up for "-1" itself, and the tile read "Member #-1" (W6, 17.12.2026).
+     */
+    @Nullable
+    static String shownSenderKey(@Nullable final String showing, @Nullable final Map<String, Long> senders)
+    {
+        if (isMemberKey(showing))
+        {
+            return showing;
+        }
+        String last = null;
+        long lastAt = Long.MIN_VALUE;
+        if (senders != null)
+        {
+            for (final Map.Entry<String, Long> sender : senders.entrySet())
+            {
+                final Long at = sender.getValue();
+                if (isMemberKey(sender.getKey()) && (at != null) && (at > lastAt))
+                {
+                    last = sender.getKey();
+                    lastAt = at;
+                }
+            }
+        }
+        return last;
+    }
+
+    /** How many members send video whose key is known: "-1" is no member. */
+    static int knownSenders(@Nullable final Map<String, Long> senders)
+    {
+        int known = 0;
+        if (senders != null)
+        {
+            for (final String key : senders.keySet())
+            {
+                if (isMemberKey(key))
+                {
+                    known++;
+                }
+            }
+        }
+        return known;
+    }
+
+    /** A member's public key: 64 hex digits. */
+    static boolean isMemberKey(@Nullable final String key)
+    {
+        return (key != null) && (key.length() == ToxVars.TOX_PUBLIC_KEY_SIZE * 2) && key.matches("[0-9A-Fa-f]+");
     }
 
     /** The name under the sender's tile: the one shown while anyone sends, none while nobody does. */

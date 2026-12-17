@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -56,6 +57,44 @@ public class AirGroupVideoPanelTest
         assertEquals("", AirGroupVideoPanel.senderName(1, null));
         assertEquals("Amina", AirGroupVideoPanel.senderName(1, " Amina "));
         assertEquals("Yusuf", AirGroupVideoPanel.senderName(3, "Yusuf"));
+    }
+
+    /**
+     * W6 (17.12.2026): on A the sender's tile read "Member #-1". The name was looked up for the key the panel shows,
+     * which is "-1" while it shows nobody yet, and toxcore gives "-1" for a key it cannot read. Now a name comes only
+     * from a member's key: the one shown, else the one who sent last; "-1" neither names nor counts.
+     */
+    @Test
+    public void the_sender_is_named_by_a_member_key_never_by_minus_one() throws IOException
+    {
+        final String b = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
+        final String c = "FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210FEDCBA9876543210";
+        final java.util.Map<String, Long> senders = new java.util.HashMap<>();
+        assertNull(AirGroupVideoPanel.shownSenderKey("-1", senders));
+        assertNull(AirGroupVideoPanel.shownSenderKey(null, null));
+        senders.put("-1", 300L);
+        assertNull(AirGroupVideoPanel.shownSenderKey("-1", senders));
+        assertEquals(0, AirGroupVideoPanel.knownSenders(senders));
+        senders.put(b, 100L);
+        assertEquals(b, AirGroupVideoPanel.shownSenderKey("-1", senders));
+        senders.put(c, 200L);
+        assertEquals("the one who sent last", c, AirGroupVideoPanel.shownSenderKey("-1", senders));
+        assertEquals("the one shown", b, AirGroupVideoPanel.shownSenderKey(b, senders));
+        assertEquals(2, AirGroupVideoPanel.knownSenders(senders));
+        assertFalse(AirGroupVideoPanel.isMemberKey("-1"));
+        assertFalse(AirGroupVideoPanel.isMemberKey(b.substring(1)));
+        assertFalse(AirGroupVideoPanel.isMemberKey(b.substring(1) + "G"));
+        assertTrue(AirGroupVideoPanel.isMemberKey(b.toLowerCase(java.util.Locale.ROOT)));
+
+        final String activity = read(JAVA + "GroupMessageListActivity.java");
+        assertTrue(activity.contains("final String shown_key = AirGroupVideoPanel.shownSenderKey(\n"
+                                     + "                                    ngc_video_showing_video_from_peer_pubkey, "
+                                     + "lookup_ngc_incoming_video_peer_list);"));
+        assertTrue(activity.contains("peer_name_txt = tox_group_peer_get_name__wrapper(group_id, shown_key);"));
+        assertFalse(activity.contains("tox_group_peer_get_name__wrapper(group_id,\n"
+                                      + "                                                                 "
+                                      + "ngc_video_showing_video_from_peer_pubkey)"));
+        assertTrue(activity.contains("show_ngc_senders(AirGroupVideoPanel.knownSenders(lookup_ngc_incoming_video_peer_list),"));
     }
 
     @Test
@@ -143,7 +182,9 @@ public class AirGroupVideoPanelTest
         // The sender's name instead of "streams:N".
         assertFalse(activity.contains("\"streams:0\""));
         assertFalse(activity.contains("\"streams:\" +"));
-        assertTrue(activity.contains("show_ngc_senders(lookup_ngc_incoming_video_peer_list.size(), peer_name_txt);"));
+        // The members with a key count (W6: "-1" is no member).
+        assertTrue(activity.contains("show_ngc_senders(AirGroupVideoPanel.knownSenders(lookup_ngc_incoming_video_peer_list),\n"
+                                     + "                                             peer_name_txt);"));
         assertFalse(read(JAVA + "HelperGroup.java").contains("ngc_set_video_info_text"));
         final String look = read(JAVA + "AirGroupVideoPanel.java");
         assertTrue(look.contains(

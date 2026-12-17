@@ -1339,14 +1339,7 @@ def _fcm_v1_post(token: str, payload: dict) -> tuple[bool, str]:
         if resp.status_code not in (200, 201):
             # surface FCM's errorCode (e.g. THIRD_PARTY_AUTH_ERROR = broken/missing APNs key in
             # the Firebase project) — the generic 401 text alone points at the WRONG credential.
-            err_code = ""
-            try:
-                for d in resp.json().get("error", {}).get("details", []):
-                    if "errorCode" in d:
-                        err_code = d["errorCode"]
-                        break
-            except Exception:
-                pass
+            err_code = _fcm_error_code(resp)
             return False, f"FCM v1 HTTP {resp.status_code} [{err_code}]: {resp.text[:200]}"
         # KHANDAQ (audit 2026-08-21): log the token's HASH, never a prefix of the token itself.
         # An FCM registration token is a targeting secret — whoever holds it can push to that device
@@ -1407,6 +1400,17 @@ def _send_wake(token: str, sender_pubkey: str = "", ttl: int = 0) -> tuple[bool,
     return _send_fcm_legacy(token, sender_pubkey)
 
 
+def _fcm_error_code(resp) -> str:
+    """FCM's errorCode of a send it refused (INVALID_ARGUMENT, UNREGISTERED, THIRD_PARTY_AUTH_ERROR...), or ""."""
+    try:
+        for d in resp.json().get("error", {}).get("details", []):
+            if "errorCode" in d:
+                return d["errorCode"]
+    except Exception:
+        pass
+    return ""
+
+
 def _send_fcm_data(token: str, data: dict) -> tuple[bool, str]:
     """Deliver a DATA-ONLY message. No notification block, so nothing is shown to the user.
 
@@ -1442,7 +1446,9 @@ def _send_fcm_data(token: str, data: dict) -> tuple[bool, str]:
     except requests.RequestException as exc:
         return False, f"FCM v1 request failed: {exc}"
     if resp.status_code not in (200, 201):
-        return False, f"FCM v1 HTTP {resp.status_code}"
+        # FCM's code tells a device token it will not take (a simulator's sandbox one, for instance) from a broken
+        # project; the body is left out, as it may name the token.
+        return False, f"FCM v1 HTTP {resp.status_code} [{_fcm_error_code(resp)}]"
     return True, "ok"
 
 

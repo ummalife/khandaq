@@ -520,6 +520,9 @@ public class GroupPhotosTest
                                   "../" + GROUP.substring(3), GROUP.substring(0, 60) + "/../",
                                   "\u0663" + GROUP.substring(1), GROUP.substring(0, 63) + "g"};
         // What each would reach were it taken: a row under its name, and its JPEG where its folder would be.
+        // The root is made first: POSIX resolves "groupphoto/../x" only when groupphoto exists (Windows folds the
+        // ".." by its text), so without it the JPEG of "../x" could not be written on a Mac or Linux.
+        assertTrue(new File(root).mkdirs() || new File(root).isDirectory());
         for (final String id : refused)
         {
             final String lower = id.toLowerCase(Locale.ROOT);

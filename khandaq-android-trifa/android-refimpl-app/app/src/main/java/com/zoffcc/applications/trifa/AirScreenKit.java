@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,6 +19,7 @@ import androidx.annotation.ColorRes;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
@@ -331,6 +333,30 @@ final class AirScreenKit
         badge.addView(image, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
         badge.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         return badge;
+    }
+
+    /**
+     * The scrim while pressed and the focus ring under a keyboard of a photo that is a button, drawn on the photo in
+     * its own corners (the kit's avatar-corner of the side), so neither shows past them; the photo takes the pressed
+     * and focused state of its button.
+     */
+    static void veilPhoto(final AirTileView photo, final int side)
+    {
+        final Resources res = photo.getResources();
+        final float radius = side * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner);
+        final GradientDrawable pressed = new GradientDrawable();
+        pressed.setColor(AirUi.color(photo.getContext(), R.color.kq_scrim));
+        pressed.setCornerRadius(radius);
+        final GradientDrawable focused = new GradientDrawable();
+        focused.setStroke(res.getDimensionPixelSize(R.dimen.kq_stroke_focus),
+                          AirUi.color(photo.getContext(), R.color.kq_focus));
+        focused.setCornerRadius(radius);
+        final StateListDrawable veil = new StateListDrawable();
+        veil.setExitFadeDuration(res.getInteger(R.integer.kq_dur_tap));
+        veil.addState(new int[]{android.R.attr.state_pressed}, pressed);
+        veil.addState(new int[]{android.R.attr.state_focused}, focused);
+        photo.setForeground(veil);
+        photo.setDuplicateParentStateEnabled(true);
     }
 
     /** The hero tile in a line of its own, centred, at its size. */

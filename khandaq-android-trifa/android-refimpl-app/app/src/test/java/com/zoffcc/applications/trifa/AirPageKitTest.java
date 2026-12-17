@@ -56,6 +56,25 @@ public class AirPageKitTest
     }
 
     @Test
+    public void a_photo_button_is_veiled_in_the_photo_s_own_corners()
+    {
+        final String kit = BubbleTokens.read(JAVA + "AirScreenKit.java");
+        final int start = kit.indexOf("static void veilPhoto(final AirTileView photo, final int side)");
+        final String veil = kit.substring(start, kit.indexOf("\n    }\n", start));
+        assertTrue("the corners of the tile", veil.contains(
+                "final float radius = side * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner);"));
+        assertTrue(veil.contains("pressed.setColor(AirUi.color(photo.getContext(), R.color.kq_scrim));"));
+        assertTrue(veil.contains("AirUi.color(photo.getContext(), R.color.kq_focus));"));
+        assertTrue(veil.contains("veil.addState(new int[]{android.R.attr.state_pressed}, pressed);"));
+        assertTrue(veil.contains("veil.addState(new int[]{android.R.attr.state_focused}, focused);"));
+        assertTrue("the button's state reaches the photo",
+                   veil.contains("photo.setDuplicateParentStateEnabled(true);"));
+        final String first = BubbleTokens.read(JAVA + "AirFirstLaunchActivity.java");
+        assertTrue(first.contains("AirScreenKit.veilPhoto(photoTile, photoSide);"));
+        assertFalse("no square veil over the round photo", first.contains("photoButton.setForeground("));
+    }
+
+    @Test
     public void every_page_button_keeps_a_48dp_target_and_grows_rather_than_cuts()
     {
         final String dimens = BubbleTokens.read(RES + "values/air_dimens.xml");

@@ -262,7 +262,7 @@ public class AirFirstLaunchActivity extends AirScreenActivity implements AirBand
         final int action = getResources().getDimensionPixelSize(R.dimen.air_photo_action);
         photoButton.addView(AirScreenKit.photoAction(this, R.drawable.kq_ic_camera),
                             new FrameLayout.LayoutParams(action, action, Gravity.BOTTOM | Gravity.END));
-        photoButton.setForeground(getDrawable(R.drawable.air_fg_press_veil));
+        AirScreenKit.veilPhoto(photoTile, photoSide);
         photoButton.setClickable(true);
         photoButton.setFocusable(true);
         AirUi.markAsButton(photoButton);

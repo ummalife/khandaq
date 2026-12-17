@@ -1,0 +1,210 @@
+# The gallery of a chat: its photos and videos, files and voice messages
+
+Version 1, 17.12.2026 (redesign v2: the owner's decision of 16.12.2026 to build it, main's answers of 17.12.2026).
+Before it, the dossier's Attachments opened no screen of its own: Android cut the conversation's log down to its files
+(the filter of the overflow: `show_all_attachments` for a person, `ACTION_FILES` of a group's dossier), iOS opened a
+list of three folders (Files, Audio, Voice: `ChatAttachmentsController`), and the desktop lists a chat's files in its
+dossier (MSG-14). The gallery is one screen with three tabs, the same on both phones (PARITY MED-29).
+
+| File | What it is |
+|---|---|
+| `tools/chat-gallery/build_chat_gallery_vectors.py` | the reference of sections 2 to 6 and its cases |
+| `tools/chat-gallery/chat_gallery_vectors.json` | the vectors every client's tests read; `--check` keeps them as made |
+
+## 1. What it covers
+
+The gallery of one chat: a person's, Saved Messages, a group's (Khandaq Community too). It opens from the row
+Attachments of the dossier, a person's and a group's; the group's row said Files and says Attachments now, the word of
+the person's dossier and of the gallery's title. The title is Attachments, with the chat's name under it. The filters of
+the conversation's overflow (All messages, Files only, Audio, Voice messages) stay as they are.
+
+Not in version 1: links (no tab of them: it would read every text of the chat), a search inside the gallery, a choice of
+several items and what goes with it (Forward, Save, Delete), a viewer that pages through all the media of the chat, the
+desktop.
+
+## 2. What it shows
+
+1. **Only what this device holds for this chat**, in the space that is open: the file messages the chat's log shows,
+   after every rule that takes a message out of the log. Nothing is asked of the network: opening the gallery or a tab
+   starts no transfer and accepts nothing.
+2. **Not shown**, because the log does not show it:
+   - a deleted message (its row is gone);
+   - a message past the end of its auto-delete (docs/AUTO-DELETE.md section 7, item 4), an end at this very moment
+     included; one whose end comes while the gallery is open goes at that moment, and a viewer or a player of it
+     closes (item 6);
+   - the files of a member hidden in the group, until Show (GRP-09);
+   - a file of ours that stands in the In transit tray, not in the log.
+
+   Vectors: `shown`.
+3. A text, a caption, a call, a service line: never. An album's caption stays with the album in the viewer.
+4. **When it reads**: on a worker, once as the gallery opens and again when a file message of the chat comes, changes
+   its state or goes, when a member of the group is hidden or shown, and at the next end of an auto-delete among what
+   it shows (`nextEndMs` of the vectors). Drawing an item reads nothing from the store: each item carries what it
+   shows. A read again keeps the tab and the place on the screen.
+5. A chat that goes while its gallery is open (deleted, its contact removed, the group deleted) closes the gallery.
+
+## 3. The tabs
+
+Three tabs, in this order from the start of the screen (from the right in a language written right to left): **Photos
+and videos**, **Files**, **Voice messages**. The gallery opens on Photos and videos. A tab with nothing in it says
+Nothing here yet. While the first read runs the tabs show nothing, nor anything that moves (the read is of this device
+alone); a read that fails says The attachments could not be read., with Retry.
+
+An item's tab is the kind its entry in the log is drawn as, tested in this order:
+
+1. **Voice messages**: a circle (a video message by its tag, its name and its size, docs/VIDEO-MESSAGES.md section 3),
+   then a voice note (the one rule of its name: `.file.m4a`, or the name Android keeps one under when its own is
+   taken; MED-05, MED-06).
+2. **Photos and videos**: a photo or a video the log draws as a picture: before its bytes, by the letters of its name
+   (docs/LARGE-FILES.md section 11.1); once they are here, as the client's log reads it, so a picture its system cannot
+   draw (an AVIF, a HEIC or a WebP where the client does not decode it) is a file there and stands in Files. Each item
+   of an album is an item of its own.
+3. **Files**: everything else: documents, archives, audio files that are not voice notes, a file without a name
+   (MED-27).
+
+Vectors: `tab`: the names, sizes and ids every client reads alike. A client's own reading once the bytes are here (an
+AVIF it cannot decode) is its log's and has no case.
+
+## 4. The order and the days
+
+1. **Newest first**: the reverse of the order the log stands its entries in.
+2. **A day** is the local day, on the device's clock, of the time the entry shows in the log
+   (docs/MESSAGE-TIME-AND-EDITS.md; a group's file by the time it was sent, GRP-24). Each day is headed by the mark the
+   log puts over it: Today, Yesterday, the date without the year in this year, with the year before it.
+3. The days go newest first, each day once; under a day its items stand in the reverse of the log's order, whatever
+   their times: an item the log stands later though it is dated a day before stands under its own day.
+4. **An album** stands together, its items in the album's order (index 0 first), where its earliest row stands in the
+   log (DESIGN-media-albums.md section 2.6), under the day of that row. Its items that are not here stand in their
+   places with their state (section 5); one that never came or was deleted is not there.
+5. Files and Voice messages have the same days, as rows.
+
+Vectors: `order`, on clocks whole hours, half hours and fourteen hours from UTC, around midnight.
+
+## 5. An item
+
+**Photos and videos.** A grid of square tiles, three to a row, 3 apart, each day's block rounded 14 at its corners; the
+picture fills its tile, cut to its middle. A video says its length in a plate at the bottom end corner of its tile,
+with the play glyph; where the length does not fit at a large size of text, the glyph alone, the length then said by
+the screen reader. A picture a new member got as a preview shows as any picture and says so to the screen reader
+(docs/DESIGN-history-new-members.md rule 31).
+
+**Files.** A row: the glyph of its kind, as the head of its entry; its name as its entry shows it (docs/NAMES.md section
+8: File for a file without a name); under it its kind, its size and its date. An audio file plays from its row as a
+voice note does.
+
+**Voice messages.** A row: Play for a voice note, the round picture of a circle; Voice message or Video message; its
+length once it is known; its date; in a group, the member who sent it, named as the log names them.
+
+**Not here.** An item whose bytes are not on this device shows nothing of the file: in Photos and videos the plate of a
+picture before its bytes (docs/LARGE-FILES.md section 11.1) with one mark in its middle, in the other tabs the mark in
+place of the glyph or of Play. No poster, no thumbnail. The marks, by state:
+
+| State | When | Mark |
+|---|---|---|
+| here | ours once its copy for sending is made, whatever its sending does; theirs once its bytes are all here | none |
+| preparing | ours while its copy for sending is made | the progress of the copy |
+| waiting | theirs offered: it waits for Accept, for its download by itself or for its sender | Download |
+| coming | theirs under way, or waiting for its connection to go on with its progress kept | the progress of the file |
+| stopped | theirs stopped, failed or declined here: its entry offers Download again | Download again |
+| unshown | a file of Khandaq Community whose bytes a client holds before its Show (MED-11) | the eye of Show |
+
+A progress stands still under reduced motion and says its share to the screen reader. The screen reader says an item's
+kind, its state as its entry says it, its length and its date. Vectors: `state`.
+
+## 6. A tap, and Show in chat
+
+1. **A photo or a video that is here** opens in the app's viewer, as a tap on its entry does. An item of an album pages
+   through the album's items that are here, in its order, with "2 of 5" (DESIGN-media-albums.md section 1.3), and no
+   further, on both phones: iOS's viewer opened from the log pages on past the album, from the gallery it does not. A
+   photo or a video alone does not page. Back closes the viewer onto the gallery as it was.
+2. **A file that is here** opens as a tap on its entry opens it: a PDF in the app's reader (MED-09), anything else as
+   the client opens a file of the chat. An audio file plays in its row (item 3).
+3. **A voice note that is here** plays in its row with the conversation's player: one player in the app, so one that
+   plays anywhere stops, at the voice notes' speed (MED-05). At its end nothing starts after it: one after another
+   (MED-24) is the conversation's. A client whose player of the conversation cannot play it in the gallery without a
+   second player goes to its message instead (item 7) and says so in section 10 (`pending`: `tap.play`).
+4. **A circle** goes to its message in the chat, where it plays in its round tile.
+5. **An item that is not here**, in any tab, goes to its message in the chat, where its entry has Accept, Download
+   again or Show.
+6. **Show in chat**: a long press on any item, the screen reader's actions of an item and the context menu of a
+   keyboard offer one choice, Show in chat. Nothing else in version 1.
+7. **To its message**: the gallery closes and the conversation brings the message up to the middle of the log, glowing,
+   as it brings up the message of a quote or a match of its search (the row that shows it: an album's grid, a caption's
+   photo). A log a filter of the overflow cut down shows the whole chat first. A message the log no longer holds (it
+   went meanwhile) says This message is not on this device, as a quote does.
+
+Vectors: `state` (`tap`: `view`, `open`, `play` or `message`).
+
+## 7. Protection
+
+1. **Screenshots and the recent apps**: the gallery, its viewers and its menu are kept out of screenshots, screen
+   recordings and the picture of the recent apps exactly when the chat is (docs/DESIGN-spaces.md section 9.7, SEC-02):
+   with Block screenshots on, and from the recent apps while the lock is on.
+2. **The lock**: when the space locks (by hand, after its interval; the second space by ending), the gallery and every
+   viewer it opened close. After the PIN the person is back in the conversation, never in the gallery or a viewer.
+3. **The spaces**: the gallery of a chat of the second space reads only that space's store and shows only its chats'
+   files; the main space's gallery never shows a file of the second space, nor the reverse. A file of the second space
+   opened in another app is a temporary copy, removed when the space closes (docs/DESIGN-spaces.md section 9.9), as from
+   the log. A thumbnail is made as the log makes one: no copy of a file the log would not make.
+4. Nothing of the gallery goes by itself into the system's search, a widget, a shortcut or a share (section 9.8).
+
+## 8. The words
+
+| Where | English | Android | iOS |
+|---|---|---|---|
+| the title | Attachments | `air_dossier_files` | its own |
+| a tab | Photos and videos | new | new |
+| a tab | Files | `air_dossier_files_title` | its own |
+| a tab | Voice messages | `chat_filter_voice_only` | its own |
+| an empty tab | Nothing here yet | a new key, the text of iOS's `attachments_empty` | `attachments_empty` |
+| a read that failed | The attachments could not be read. | new | new |
+| its button | Retry | a new key, a text of the translation memory | its own |
+| the menu | Show in chat | new | new |
+| a row | Voice message, Video message | `voice_message_label`, `circle_kind` | its own |
+| a message gone | This message is not on this device | `chat_reply_target_missing` | its own |
+
+Three texts are new (Photos and videos, The attachments could not be read., Show in chat), in every language each
+client offers (docs/APP-LANGUAGES.md); the others are the clients' words already, and the two new keys of Android take
+texts the translation memory holds in every language.
+
+## 9. The vectors
+
+`chat_gallery_vectors.json` (`version` 1, `tabs` in their order):
+
+- `tab`: a file (`file` its name, `size` in bytes, `fileId` 64 hex digits: a circle's tag or another id); expects its
+  `tab` (`media`, `files`, `voice`) and its `kind` (`photo`, `video`, `file`, `voice`, `circle`).
+- `shown`: rows (`id`; `endMs`, the end of its auto-delete or null; `hiddenMember`; `tray`) at `nowMs`; expects the ids
+  `shown`, in the order given, and `nextEndMs`, the earliest end still to come among them, or null.
+- `order`: the items of one tab in the log's order, the oldest first (`id`; `timeMs`, the time its entry shows; `album`,
+  null or its `key` and `index`), on a clock `zone` minutes east of UTC at `nowMs`; expects `sections`, each with its
+  `day` (YYYY-MM-DD), its `mark` (`today`, `yesterday`, `sameYear`, `otherYear`) and its `items`.
+- `state`: an item (`kind`; `ours`; `transfer`: `done`, `offered`, `moving`, `waitsConnection`, `stopped`, `declined`
+  or `preparing`; `unshown`); expects its `state`, its `mark` (null for one that is here) and its `tap`.
+
+`pending`, by client, names the parts (`tab`, `shown`, `order`, `state`, and `tap.play`: the tap of the cases whose tap
+is `play`) a client does not do yet: its tests leave them out, and nothing else; a client takes its name out in the
+commit that brings them. Version 1: the desktop, which has no gallery yet.
+
+## 10. The clients
+
+| Client | The gallery |
+|---|---|
+| Android | `ChatMediaGalleryActivity` (new, on `AirScreenActivity`), opened by the conversation for a result: `MessageListActivity` from the person's dossier (`AirChatPanel.onDossierFiles`, which called `show_all_attachments`), `GroupMessageListActivity` on the group dossier's `ACTION_FILES` (which called `apply_group_message_filter`). It reads with the queries of the files filter and their rules (`MessageListFragment`: `AirTranscript.withoutTrayRows`, `AutoDeleteFriend.shown`; `GroupMessageListFragment`: `GroupHiddenMembers.shown`, `AutoDeleteGroup.shown`), on a worker; the kinds as `AirFileEntry` draws them (`HelperFiletransfer.isVoiceMessage`, `VideoMessages.kindOf`, `CircleRows.group`, the type of the name, `AirFileEntry.beforeBytes`). A voice note plays with `ChatVoicePlaybackManager`, the one player of the app. The viewers: `ChatMediaHelper`, `MediaAlbumViewer`, `PdfViewerActivity`. Screenshots: `ScreenshotGuard` marks every screen from one place, so the gallery and its viewers are covered; its menu is the system's small menu, which shows only the app's words (SEC-02). The lock: the gallery and the viewers it opened finish at their start once the lock's gate is up or was up since they opened (`AppLockHelper.isGateUp`, read only); the second space's lock ends its process. Tests: the vectors (`ChatGalleryVectorsTest`), the rows built off the main thread. |
+| Android, the conversation (dsg-chat) | The result of item 7 of section 6: `RESULT_OK` and an `Intent` with `ChatMediaGalleryActivity.EXTRA_MESSAGE_ID` (long: `Message.id` or `GroupMessage.id`), `EXTRA_CHAT_KEY` (String: `Message.tox_friendpubkey` of a person or Saved Messages, `GroupMessage.group_identifier` of a group) and `EXTRA_GROUP` (boolean). The conversation takes it only for its own chat (the key and the kind its own); a log cut down by a filter (`show_only_files`, a group's filter) goes back to All messages; once the log that loads on the return is there (`onActivityResult` comes before `onResume`), it brings the message up as a search does (`bring_up_search_match`: `shown_position_of_id`, `ReplyTargetJump.show`), and says `ReplyTargetJump.notInChat` when the log does not hold it. Back from the gallery without a result leaves the conversation as it was. |
+| iOS (dsg-ios-media) | In place of `ChatAttachmentsController`, from the dossier's Attachments of a person and of a group; the viewer `MediaGalleryViewController` paging within the album only when it opens from the gallery; the kinds by `VoiceMessageHelper.isVoiceMessage`, the circle's tag and the name's type as the log draws them; what is shown by `AutoDeleteSweeper.shown` and `AirHiddenMembers.shown` in the chat's order (`chatOrderSortDescriptors`), dated by `shownDate()` (GRP-24). To its message: the chat brings it up as its search does. The lock: the gallery and its viewer are dismissed as the space locks. Screenshots: no API keeps a window out of a screenshot (SEC-02 n/a); the cover of the recent apps covers it as any screen. Whether a voice note plays in its row (`tap.play`) is said here with the first commit. |
+| Desktop | Not in version 1: its dossier lists the chat's files (MSG-14) until its stage of the redesign. |
+
+## 11. Choices made here that main's answers do not settle
+
+1. A circle goes to its message (section 6, item 4): it plays only in its round tile in the log, which the gallery does
+   not have, and a second player of circles is what main's answer to question 6 rules out.
+2. An audio file plays in its row in Files, as its entry plays it in the log, with the same one player.
+3. Every empty tab says Nothing here yet: no line of its own for each tab, so no new text to translate.
+4. Under a day, the items stand in the reverse of the log's order, never sorted again by their times: the gallery
+   never disagrees with the log about which came first.
+5. The gallery opens on Photos and videos every time.
+6. The conversation opens the gallery (both dossiers already hand their Files row back to it), so Back and Show in
+   chat land in the conversation, as the files filter left the person there before.
+7. An item that is not here shows no poster, not even the blurred one the log shows (MED-21): the gallery shows nothing
+   of a file before its bytes.
+8. The group dossier's row says Attachments, as the person's does.

@@ -235,6 +235,9 @@ docs/**
 # tools/groups/build_group_photo_vectors.py (the reference and the vectors); it travels with the code, like the other
 # contracts.
 !docs/GROUP-PHOTO.md
+# KHANDAQ (redesign v2, MED-29, 17.12.2026): the gallery of a chat, the same on both phones, with tools/chat-gallery/
+# (the reference and the vectors); it travels with the code, like the other contracts.
+!docs/CHAT-GALLERY.md
 !docs/release-evidence/
 !docs/release-evidence/*.json
 

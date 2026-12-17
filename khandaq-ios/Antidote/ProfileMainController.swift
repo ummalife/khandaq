@@ -446,16 +446,10 @@ private extension ProfileMainController {
     /// The QR card and More: your code full screen, the screen at full brightness while it is shown (D2, F7).
     /// KHANDAQ (redesign v2, C10 qr): with the ID, Copy ID, Copy link and Share profile under the code.
     @objc func showQrFullScreen() {
-        guard idReady, let link = ownLink, let address = submanagerUser?.userAddress, presentedViewController == nil else {
+        guard presentedViewController == nil,
+              let viewer = QRViewerController.ownCode(theme: theme, user: submanagerUser, brightness: screenBrightness) else {
             return
         }
-        let name = NameDisplay.own(submanagerUser?.userName() ?? "")
-        let viewer = QRViewerController(theme: theme,
-                                        text: link,
-                                        heading: name.isEmpty ? nil : name,
-                                        subtitle: String(localized: "air_you_qr_scan"),
-                                        own: QRViewerController.Own(address: address, link: link),
-                                        brightness: screenBrightness)
         viewer.delegate = self
         viewer.copyText = copyText
         let navigation = KhandaqNavigationController(rootViewController: viewer)
@@ -634,6 +628,26 @@ extension ProfileMainController {
         user.nospam = AirYouId.newAntispam(replacing: user.nospam)
         refresh()
         AirToast.show(String(localized: "air_you_reset_link_done"), in: view)
+    }
+}
+
+extension QRViewerController {
+    /// KHANDAQ (redesign v2, C10 qr): your own QR page, as My profile and the profile card of Settings open it: your
+    /// link's code with your name over it, your ID, Copy ID, Copy link and Share profile under it; nil while your ID
+    /// is not there yet (before Tox is up).
+    static func ownCode(theme: Theme, user: OCTSubmanagerUser?, brightness: AirScreenBrightness) -> QRViewerController? {
+        guard let user = user, AirYouId.parts(of: user.userAddress) != nil else {
+            return nil
+        }
+        // names: raw (KhandaqLink cleans it)
+        let link = KhandaqLink.ownLink(address: user.userAddress, name: user.userName())
+        let name = NameDisplay.own(user.userName() ?? "")
+        return QRViewerController(theme: theme,
+                                  text: link,
+                                  heading: name.isEmpty ? nil : name,
+                                  subtitle: String(localized: "air_you_qr_scan"),
+                                  own: QRViewerController.Own(address: user.userAddress, link: link),
+                                  brightness: brightness)
     }
 }
 

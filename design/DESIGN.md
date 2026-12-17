@@ -350,7 +350,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
-| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS client; on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026, iOS next |
+| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS client; on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026; on the card of Settings on iOS too since 17.12.2026 (its Chats keeps the "you" block until it takes the kit's top bar) |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
 
 ### Air on the phone
@@ -1394,7 +1394,8 @@ The page about yourself, titled You until task 20. The contract is
 the test that decodes the code the page draws. The owner's words: "You open it and half the page is a QR code."
 
 - **"My profile" opens from the "you" block** of the Air screen (on Android since the redesign v2 from your photo
-  in the top bar of Chats and from the profile card of Settings). On iOS your tile flies to the head of the page and
+  in the top bar of Chats and from the profile card of Settings; on iOS from the profile card of Settings too, on the
+  Settings tab's own stack, so that Back comes back to Settings). On iOS your tile flies to the head of the page and
   grows into your photo as it fades (transform and opacity only; with reduced motion the page fades in). Going back
   is the usual edge swipe.
 - **Who you are first:** your photo at `avatar-large` with the dot of your node, the name in `display`, and a pill
@@ -1448,9 +1449,10 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
   screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the
   contract's row 9 of Appearance (PARITY-settings.md) is on every client.
-- **Groups and glyphs (redesign v2, C11, Android):** under the profile card the list stands in the kit's
-  groups, a plate each, 12 apart: Appearance and Language | Notifications, Sounds | Privacy, Chats, Data
-  and storage, Calls | Profile transfer, Network, Startup | Help, About; Debugging alone after them. Each
+- **Groups and glyphs (redesign v2, C11):** under the profile card the list stands in the kit's
+  groups, flat on the page with no card under their rows since the shots of W1 (a row is shaded while pressed),
+  12 apart: Appearance and Language | Notifications, Sounds | Privacy, Chats, Data
+  and storage, Calls | Profile transfer, Network, Startup (Android) | Help, About; Debugging alone after them. Each
   row has the kit's glyph at the leading side in the accent (palette, languages, bell, volume-2,
   lock-keyhole, message-circle, hard-drive, phone, arrow-left-right, network, power, circle-help, info;
   code-xml for Debugging), a picture only: the title says what it opens.

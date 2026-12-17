@@ -78,6 +78,59 @@ class AirSettingsTests: XCTestCase {
         XCTAssertTrue(groups.count == 5 || (groups.count == 6 && groups.last == ["settings.debug"]), "\(groups)")
     }
 
+    /// KHANDAQ (redesign v2, C11 `settings`; Android 81cd6619a, e05271d85): the Settings tab opens with your profile
+    /// card, then the groups lie flat on the page, no card and no rule under their rows, 12 apart. The card opens My
+    /// profile anywhere but on its QR code, which rests until your ID is there; VoiceOver hears "You", your name and
+    /// the state of your node (Online for a relay too), with the Network screen as an action.
+    func testTheSettingsTabOpensWithYourCardAndTheGroupsFlatOnThePage() throws {
+        let user = OCTSubmanagerUserMock()
+        try user.setUserName("Amina")
+        let settings = SettingsMainController(theme: ThemeAppearance.resolvedTheme(), submanagerObjects: nil,
+                                              submanagerUser: user)
+        settings.networkState = { .relay }
+        let spy = SettingsSectionsSpy()
+        settings.delegate = spy
+        settings.loadViewIfNeeded()
+        settings.beginAppearanceTransition(true, animated: false)
+        settings.endAppearanceTransition()
+
+        let card = settings.profileCard
+        XCTAssertTrue(settings.column.arrangedSubviews.first?.subviews.contains(card) ?? false, "the card is not first")
+        XCTAssertEqual(card.nameLabel.text, "Amina")
+        XCTAssertEqual(card.stateLabel.text, String(localized: "air_you_presence_online"))
+        XCTAssertEqual(card.owner.accessibilityLabel,
+                       [AirSelfView.spokenYou("Amina"), String(localized: "air_you_presence_online")].joined(separator: ", "))
+        XCTAssertEqual(card.owner.accessibilityHint, String(localized: "air_you_hint"))
+        XCTAssertEqual(card.owner.accessibilityCustomActions?.map { $0.name }, [String(localized: "air_settings_network")])
+        XCTAssertEqual(card.accessibilityElements?.count, 2, "the words inside the card are heard again")
+        XCTAssertFalse(card.qrButton.isEnabled, "the QR code before the ID is there")
+        XCTAssertEqual(card.qrButton.accessibilityLabel, String(localized: "air_you_show_qr"))
+
+        card.owner.sendActions(for: .touchUpInside)
+        if let action = card.owner.accessibilityCustomActions?.first {
+            _ = (action.target as? NSObject)?.perform(action.selector)
+        }
+        XCTAssertEqual(spy.shown, ["profile", "network-state"])
+
+        card.setNetwork(.offline, animated: false)
+        XCTAssertEqual(card.stateLabel.text, String(localized: "air_net_offline"))
+        XCTAssertEqual(card.stateLabel.textColor, KQColor.danger)
+
+        user.userAddress = OCTManagerMock.demoOwnAddress
+        settings.refreshProfileCard()
+        XCTAssertTrue(card.qrButton.isEnabled, "the QR code with the ID there")
+
+        let groups = settings.column.arrangedSubviews.filter { $0.accessibilityIdentifier == SettingsMainController.groupIdentifier }
+        XCTAssertGreaterThanOrEqual(groups.count, 5)
+        for group in groups {
+            XCTAssertNil(group.backgroundColor, "a group stands on a card")
+            XCTAssertFalse(group.allSubviews.contains { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier },
+                           "a rule between the rows of a flat group")
+            XCTAssertEqual(settings.column.customSpacing(after: settings.column.arrangedSubviews[
+                (settings.column.arrangedSubviews.firstIndex(of: group) ?? 1) - 1]), KQSpace.x12)
+        }
+    }
+
     /// KHANDAQ (task 19C, SET-06): each section holds its own rows, as on Android and the desktop: Sounds out of
     /// Notifications, Group system messages in Chats, Download attachments in Data and storage, the call audio in Calls,
     /// the questions and answers in Help; Network keeps the network.
@@ -1383,6 +1436,8 @@ private final class SettingsSectionsSpy: SettingsMainControllerDelegate {
     func settingsMainControllerShowAdvancedSettings(_ controller: SettingsMainController) { shown.append("network") }
     func settingsMainControllerShowHelp(_ controller: SettingsMainController) { shown.append("help") }
     func settingsMainControllerShowAboutScreen(_ controller: SettingsMainController) { shown.append("about") }
+    func settingsMainControllerShowProfile(_ controller: SettingsMainController) { shown.append("profile") }
+    func settingsMainControllerShowNetworkState(_ controller: SettingsMainController) { shown.append("network-state") }
     // Not under DEBUG here: the app is built with it and the tests are not; a build without the row ignores it.
     func settingsMainControllerShowDebug(_ controller: SettingsMainController) { shown.append("debug") }
 }

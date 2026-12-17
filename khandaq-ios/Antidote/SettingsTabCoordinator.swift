@@ -33,6 +33,13 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
     fileprivate var backupPlace: AirBackupPlaceDelegate?
     /// KHANDAQ (task 18, I4): the sheets behind Settings > Privacy > Lock, while it is open.
     fileprivate var lockFlow: AirLockSettingsFlow?
+    /// KHANDAQ (redesign v2, C11 `settings`): My profile as the profile card opens it, on this tab's stack, so that Back
+    /// comes back to Settings; the session answers what it asks (Log out, Delete, a new name or photo).
+    fileprivate lazy var profileCoordinator: ProfileTabCoordinator = {
+        let coordinator = ProfileTabCoordinator(theme: theme, toxManager: toxManager, navigationController: navigationController)
+        coordinator.delegate = sessionCoordinator
+        return coordinator
+    }()
 
     /// `navigationController`: on the phone the stack of the tab Settings, its main screen at the root.
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, toxManager: OCTManager, navigationController: UINavigationController? = nil) {
@@ -83,7 +90,8 @@ class SettingsTabCoordinator: ActiveSessionNavigationCoordinator {
 
 private extension SettingsTabCoordinator {
     func makeMainController() -> SettingsMainController {
-        let controller = SettingsMainController(theme: theme, submanagerObjects: submanagerObjects)
+        let controller = SettingsMainController(theme: theme, submanagerObjects: submanagerObjects,
+                                                submanagerUser: toxManager.user)
         controller.delegate = self
         return controller
     }
@@ -125,6 +133,14 @@ private extension SettingsTabCoordinator {
 }
 
 extension SettingsTabCoordinator: SettingsMainControllerDelegate {
+    func settingsMainControllerShowProfile(_ controller: SettingsMainController) {
+        profileCoordinator.pushProfile(animated: true)
+    }
+
+    func settingsMainControllerShowNetworkState(_ controller: SettingsMainController) {
+        navigationController.pushViewController(AirNetworkController(theme: theme), animated: true)
+    }
+
     func settingsMainControllerShowAppearance(_ controller: SettingsMainController) {
         navigationController.pushViewController(AirAppearanceController(), animated: true)
     }

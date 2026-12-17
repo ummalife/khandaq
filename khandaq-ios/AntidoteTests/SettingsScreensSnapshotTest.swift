@@ -96,7 +96,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
     }
 
     func testSettings() {
-        let controller = SettingsMainController(theme: theme, submanagerObjects: nil)
+        // KHANDAQ (redesign v2, C11 `settings`): the profile card of a profile named Amina, our node online, the ID not
+        // there yet (the QR code at rest).
+        let user = OCTSubmanagerUserMock()
+        try? user.setUserName("Amina")
+        let controller = SettingsMainController(theme: theme, submanagerObjects: nil, submanagerUser: user)
+        controller.networkState = { .direct }
         host(controller, size: CGSize(width: 390, height: 900), style: .light)
         verifyView(controller.view)
     }

@@ -9,6 +9,7 @@ import android.util.Log;
 import android.view.View;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.google.zxing.WriterException;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
@@ -16,6 +17,8 @@ import com.google.zxing.qrcode.encoder.ByteMatrix;
 import com.google.zxing.qrcode.encoder.Encoder;
 
 import org.khandaq.messenger.R;
+
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * KHANDAQ (task 20, docs/DESIGN-my-profile.md section 4): a QR code drawn by the view itself, dark modules on a white
@@ -32,6 +35,10 @@ final class AirQrView extends View
     /** The white zone round the code, in modules, as the QR specification asks. */
     static final int QUIET_MODULES = 4;
     static final ErrorCorrectionLevel LEVEL = ErrorCorrectionLevel.L;
+    private static final AtomicBoolean WARMED = new AtomicBoolean(false);
+    /** What warmUp runs on its thread: a code made once, which readies zxing; a test sets its own. */
+    @VisibleForTesting
+    static volatile Runnable warm = () -> encode("KQ", LEVEL);
 
     private final Paint paint = new Paint();
     private final RectF card = new RectF();
@@ -105,6 +112,33 @@ final class AirQrView extends View
     int moduleCount()
     {
         return modules == null ? 0 : modules.getWidth();
+    }
+
+    /**
+     * KHANDAQ (ANR, 17.12.2026): zxing readied off the main thread at the start (MainApplication.onCreate). The first
+     * code it made took 316 ms on the main thread there, in the class of StringUtils, which looks up the ICU charsets
+     * (the emulator walk 10, the first look of one's own code). Once a process, on a thread of its own; a code made on
+     * the main thread meanwhile waits for it at most.
+     */
+    static void warmUp()
+    {
+        if (WARMED.getAndSet(true))
+        {
+            return;
+        }
+        final Thread readying = new Thread(() -> {
+            try
+            {
+                warm.run();
+            }
+            catch (Throwable e)
+            {
+                Log.i(TAG, "warmUp:EE:" + e.getMessage());
+            }
+        }, "kq-qr-warm");
+        readying.setDaemon(true);
+        readying.setPriority(Thread.MIN_PRIORITY);
+        readying.start();
     }
 
     /** The symbol of {@code payload} at {@link #LEVEL}, or null when it does not fit a QR code. */

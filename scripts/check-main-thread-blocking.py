@@ -776,6 +776,15 @@ if not (0 <= sweep_start.find("sweeper.execute(") < sweep_start.find(".warmPerso
         < sweep_start.find("store.prune();")):
     failures.append("AutoDeleteFriend.java: the timers of the chats with people are no longer read at the start, on "
                     "the sweeper, before a chat asks for its own on the main thread - re-aim check 18")
+# 17.12.2026 (the walk 10): the first QR code made zxing ready on the main thread (316 ms in StringUtils' class); it is
+# readied on a thread of its own at the app's start.
+qr_warm = body(java_code("AirQrView.java"), r"static void warmUp\(\)")
+app_start = body(java_code("MainApplication.java"), r"public void onCreate\(\)")
+if "AirQrView.warmUp();" not in app_start or "new Thread(() -> {" not in qr_warm or "warm.run();" not in qr_warm \
+        or qr_warm.find("new Thread(") > qr_warm.find("warm.run();") or "readying.start();" not in qr_warm:
+    failures.append("AirQrView.java: zxing is no longer readied on a thread of its own at the start "
+                    "(MainApplication.onCreate -> AirQrView.warmUp): the first code readies it on the main thread "
+                    "- re-aim check 18")
 
 if failures:
     print("FAIL — the main thread can wait on something that may never happen:\n")
@@ -790,4 +799,5 @@ print(f"ok — {len(seen)} bare joins accounted for, {spins} engine waits bounde
       f"with no lock of sqldb, a chat's flags on its load's worker, "
       f"an edit's Save on its own thread, "
       f"a group's members on its load's worker, a person's file row from facts read off the main thread, "
-      f"the rows of the list to choose from as it read them, the first circle's and the first file's reads off it")
+      f"the rows of the list to choose from as it read them, the first circle's and the first file's reads off it, "
+      f"zxing readied off it")

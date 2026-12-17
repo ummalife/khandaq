@@ -14,7 +14,8 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-    <!-- The day over the first message of it: 8 over its plate, and 8 under it are the message's own. -->
+    <!-- The day over the first message of it (redesign v2: the kit's plain words, no plate): 12 over its words,
+         2 under them and the 10 over the message's run, as the kit's 7 between and 5 around a day. -->
     <LinearLayout
         android:id="@+id/message_text_date"
         android:layout_width="match_parent"
@@ -31,13 +32,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
-            android:background="@drawable/air_bg_service_plate"
             android:gravity="center"
-            android:paddingStart="@dimen/kq_space_10"
             android:paddingTop="@dimen/kq_space_4"
-            android:paddingEnd="@dimen/kq_space_10"
-            android:paddingBottom="@dimen/kq_space_4"
-            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
+            android:paddingBottom="@dimen/kq_space_2"
+            android:textAppearance="@style/TextAppearance.KQ.Air.TimeMedium"
             android:textColor="?attr/kqInk2" />
     </LinearLayout>
 

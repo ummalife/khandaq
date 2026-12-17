@@ -1120,7 +1120,7 @@ public class MessageListFragment extends Fragment
      * KHANDAQ (redesign, stage 2): the jump-to-latest button. Raised and quiet while nothing new is below,
      * ink once new messages came in under the view.
      */
-    private void tint_jump_button(final boolean new_messages)
+    void tint_jump_button(final boolean new_messages)
     {
         final FloatingActionButton button = unread_messages_notice_button;
         if (button == null)

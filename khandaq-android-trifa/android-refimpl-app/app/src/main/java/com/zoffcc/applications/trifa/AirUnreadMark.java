@@ -31,8 +31,8 @@ import static com.zoffcc.applications.trifa.TrifaToxService.orma;
 /**
  * KHANDAQ (testers' ideas, 0.2.67): a chat opened with unread messages opens at the first of them, under
  * "Unread messages", and no longer at its end. iOS draws the same mark (ChatMovableDateCell, the transcript's
- * unread mark). The words stand in ink on a plate in the middle of the log, as a day does (01.12.2026, #102), over that
- * message. The message stands in the middle of the log when it fits, as iOS scrolls to it, and the jump button takes
+ * unread mark). The words stand in the middle of the log, as a day does (01.12.2026, #102), over that message;
+ * since the redesign v2 as the kit draws a day, 12 medium in ink-2 with no plate. The message stands in the middle of the log when it fits, as iOS scrolls to it, and the jump button takes
  * the person on to the latest as before.
  * The mark stays where it is until the chat is left: messages that come in while it is open do not move it,
  * and a screen made again (a new theme or text size) keeps it. A chat that was left and is back has it over the
@@ -78,7 +78,7 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
     private boolean loaded = false;
 
     private TextView label = null;
-    /** The widest the plate may be, as it was last laid out for. */
+    /** The widest the words may be, as they were last laid out for. */
     private int labelWidest = -1;
     private int labelDirection = -1;
 
@@ -471,7 +471,7 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         final TextView mark = label(parent);
         if (mark != null)
         {
-            // The space over the plate; the one under it is the row's own.
+            // The space over the words; the one under them is the row's own.
             outRect.top = parent.getResources().getDimensionPixelSize(R.dimen.kq_space_8) + mark.getMeasuredHeight();
         }
     }
@@ -511,7 +511,7 @@ final class AirUnreadMark extends RecyclerView.ItemDecoration
         }
     }
 
-    /** The words on their plate, at most as wide as the widest bubble of the log. */
+    /** The words, at most as wide as the widest bubble of the log. */
     private TextView label(final RecyclerView parent)
     {
         if (label == null)

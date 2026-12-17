@@ -5077,8 +5077,8 @@ public class MessageListActivity extends KqActivity
         {
             do_fade_anim_on_fab(MainActivity.message_list_fragment.unread_messages_notice_button, false,
                                 this.getClass().getName());
-            MainActivity.message_list_fragment.unread_messages_notice_button.setSupportBackgroundTintList(
-                    (ContextCompat.getColorStateList(context_s, R.color.message_list_scroll_to_bottom_fab_bg_normal)));
+            // KHANDAQ (redesign v2): back to its quiet look in the palette in force, not the old literal grey.
+            MainActivity.message_list_fragment.tint_jump_button(false);
         }
         catch (Exception ignored)
         {

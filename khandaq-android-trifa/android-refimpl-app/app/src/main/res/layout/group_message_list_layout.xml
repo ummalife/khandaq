@@ -72,7 +72,7 @@
             android:paddingEnd="@dimen/kq_space_10"
             android:paddingBottom="@dimen/kq_space_4"
             android:text=""
-            android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
+            android:textAppearance="@style/TextAppearance.KQ.Air.TimeMedium"
             android:textColor="?attr/kqInk2"
             android:visibility="invisible" />
     </LinearLayout>

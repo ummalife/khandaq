@@ -622,6 +622,11 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - Until now the day and the unread mark stood at the margin without a plate, and a service line was centred
   without one (`ink-3` on iOS, `ink-2` on Android and the desktop).
 - Service lines one after another stand 2 apart, each on its own plate.
+- **Android since the redesign v2** (C03 chat, 17.12.2026): the day over a message and the unread mark are
+  the kit's plain words, no plate: 12 medium (`time` at 500) in `ink-2`, 12 over them and 12 under them (the
+  kit's 7 between and 5 around a day); the unread mark keeps its own words. The day that floats over a
+  scrolled log keeps its plate, since bubbles pass under it, in the same 12 medium. A service line is not in
+  the kit and keeps its plate. iOS and the desktop keep the rules above until their stage.
 
 #### The menu, the choice, the light on a message
 

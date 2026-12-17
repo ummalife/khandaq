@@ -41,4 +41,9 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
         <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
     </style>
+    <!-- KHANDAQ (redesign v2): the kit's day and unread mark in a conversation, 12 medium (the time role, its 500). -->
+    <style name="TextAppearance.KQ.Air.TimeMedium" parent="TextAppearance.KQ.Time">
+        <item name="android:fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+        <item name="fontFamily">@font/ibm_plex_sans_arabic_medium</item>
+    </style>
 </resources>

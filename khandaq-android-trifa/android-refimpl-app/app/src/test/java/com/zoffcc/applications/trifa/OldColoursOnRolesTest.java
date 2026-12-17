@@ -151,9 +151,13 @@ public class OldColoursOnRolesTest
         assertTrue(reply.contains("bar.setBackgroundColor(AirUi.color(themed, R.color.kq_sunken));"));
         assertTrue(reply.contains("headerView.setTextColor(AirUi.color(themed, R.color.kq_ink));"));
         assertTrue(reply.contains("previewView.setTextColor(AirUi.color(themed, R.color.kq_ink_2));"));
-        final String jump = method("MessageListFragment.java", "private void tint_jump_button(");
+        final String jump = method("MessageListFragment.java", "void tint_jump_button(");
         assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_ink : R.color.kq_raised)"));
         assertTrue(jump.contains("AirUi.color(c, new_messages ? R.color.kq_on_ink : R.color.kq_ink_2)"));
+        // KHANDAQ (redesign v2): the jump to the end gives the button its quiet look back, not the old literal grey.
+        final String toBottom = method("MessageListActivity.java", "public void scroll_to_bottom(");
+        assertTrue(toBottom.contains("MainActivity.message_list_fragment.tint_jump_button(false);"));
+        assertFalse(read(JAVA + "MessageListActivity.java").contains("message_list_scroll_to_bottom_fab_bg"));
         final String voice = read(JAVA + "ChatVoiceRecordingUiHelper.java");
         assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_ink_3)"));
         assertTrue(voice.contains("AirUi.color(dot.getContext(), R.color.kq_danger)"));

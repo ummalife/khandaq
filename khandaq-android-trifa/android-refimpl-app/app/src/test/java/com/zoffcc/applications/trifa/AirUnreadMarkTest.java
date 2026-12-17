@@ -444,19 +444,19 @@ public class AirUnreadMarkTest
     }
 
     @Test
-    public void the_mark_reads_as_the_day_mark_does_in_ink()
+    public void the_mark_reads_as_the_day_does()
     {
         final String layout = read(RES + "layout/air_unread_mark.xml");
         assertTrue(layout.contains("android:text=\"@string/air_unread_mark\""));
-        // KHANDAQ (01.12.2026, #102): the type and the plate of a day, in the middle, in ink; a day's is ink-2.
-        assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionMedium\""));
-        assertTrue(layout.contains("android:textColor=\"?attr/kqInk\""));
-        assertTrue(layout.contains("android:background=\"@drawable/air_bg_service_plate\""));
+        // KHANDAQ (redesign v2, C03 chat): the kit's words of a day, 12 medium in ink-2 with no plate, in the middle.
+        assertTrue(layout.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.TimeMedium\""));
+        assertTrue(layout.contains("android:textColor=\"?attr/kqInk2\""));
+        assertFalse(layout.contains("android:background="));
         assertTrue(layout.contains("android:gravity=\"center\""));
         final String entry = read(RES + "layout/air_entry_text.xml");
         assertTrue(entry.contains("android:id=\"@+id/message_text_date\""));
-        assertTrue(entry.contains("android:background=\"@drawable/air_bg_service_plate\""));
-        assertTrue(entry.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.CaptionMedium\""));
+        assertFalse(entry.contains("@drawable/air_bg_service_plate"));
+        assertTrue(entry.contains("android:textAppearance=\"@style/TextAppearance.KQ.Air.TimeMedium\""));
         // As wide as its words, at most as the widest bubble of the log, 8 under what stands over it.
         final String mark = read(JAVA + "AirUnreadMark.java").replaceAll("\\s+", "");
         assertTrue(mark.contains("finalintwidest=AirBubbleRow.widestIn(parent.getResources(),width);"));

@@ -22,7 +22,10 @@ final class ChatDateSeparatorHelper
     {
     }
 
-    /** KHANDAQ (01.12.2026, #102): the plate of the words of the conversation itself, in the second ink. */
+    /**
+     * KHANDAQ (01.12.2026, #102): the plate of the words of the conversation itself, in the second ink. Since the
+     * redesign v2 only the day that floats over the log as it scrolls stands on it, as bubbles pass under it.
+     */
     static void applyTheme(final TextView label)
     {
         if (label == null)
@@ -31,6 +34,17 @@ final class ChatDateSeparatorHelper
         }
         label.setTextColor(AirUi.color(label.getContext(), R.color.kq_ink_2));
         label.setBackgroundResource(R.drawable.air_bg_service_plate);
+    }
+
+    /** KHANDAQ (redesign v2, C03 chat): the day over the first message of it, the kit's words in the second ink. */
+    static void applyDayTheme(final TextView label)
+    {
+        if (label == null)
+        {
+            return;
+        }
+        label.setTextColor(AirUi.color(label.getContext(), R.color.kq_ink_2));
+        label.setBackground(null);
     }
 
     static void bindInlineDateHeader(final View itemView, final int position, final DateHeaderSource source)
@@ -56,7 +70,7 @@ final class ChatDateSeparatorHelper
         if (source.shouldShowDateHeader(position))
         {
             dateLabel.setText(source.getDateHeaderText(position));
-            applyTheme(dateLabel);
+            applyDayTheme(dateLabel);
             dateRow.setVisibility(View.VISIBLE);
         }
     }

@@ -1651,7 +1651,9 @@ final class EmojiKeyboardView: UIView {
         super.init(frame: CGRect(x: 0, y: 0, width: UIScreen.main.bounds.width, height: 260))
 
         autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        backgroundColor = theme.colorForType(.ChatInputBackground)
+        // KHANDAQ (redesign v2, C04, the kit's emoji panel, mockup emoji): the panel on bg, its bar on sunken, ABC and
+        // backspace in ink-2, each a target of 44. The kit's tabs wait for the owner (recents and categories).
+        backgroundColor = KQColor.bg
 
         collectionView.backgroundColor = .clear
         collectionView.alwaysBounceVertical = true
@@ -1660,12 +1662,14 @@ final class EmojiKeyboardView: UIView {
         collectionView.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseId)
         addSubview(collectionView)
 
-        bottomBar.backgroundColor = theme.colorForType(.NormalBackground)
+        bottomBar.backgroundColor = KQColor.sunken
+        bottomBar.accessibilityIdentifier = "air.emoji.bar"
         addSubview(bottomBar)
 
         abcButton.setTitle("ABC", for: .normal)
         abcButton.titleLabel?.font = KQFont.unscaled(.body, weight: 600)
-        abcButton.tintColor = theme.colorForType(.LinkText)
+        abcButton.tintColor = KQColor.ink2
+        abcButton.accessibilityIdentifier = "air.emoji.abc"
         abcButton.addTarget(self, action: #selector(abcTapped), for: .touchUpInside)
         bottomBar.addSubview(abcButton)
 
@@ -1674,7 +1678,8 @@ final class EmojiKeyboardView: UIView {
         } else {
             backspaceButton.setTitle("⌫", for: .normal)
         }
-        backspaceButton.tintColor = theme.colorForType(.LinkText)
+        backspaceButton.tintColor = KQColor.ink2
+        backspaceButton.accessibilityIdentifier = "air.emoji.backspace"
         backspaceButton.addTarget(self, action: #selector(backspaceTapped), for: .touchUpInside)
         bottomBar.addSubview(backspaceButton)
         abcButton.isHidden = forReaction
@@ -1692,12 +1697,15 @@ final class EmojiKeyboardView: UIView {
             $0.bottom.equalTo(bottomBar.snp.top)
         }
         abcButton.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(16)
+            $0.leading.equalToSuperview().offset(KQSpace.x8)
             $0.centerY.equalToSuperview()
+            $0.width.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.equalTo(KQSize.targetIos)
         }
         backspaceButton.snp.makeConstraints {
-            $0.trailing.equalToSuperview().offset(-16)
+            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
             $0.centerY.equalToSuperview()
+            $0.width.height.equalTo(KQSize.targetIos)
         }
     }
 

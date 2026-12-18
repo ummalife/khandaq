@@ -313,6 +313,26 @@ final class ComposerPartsKitTests: XCTestCase {
         XCTAssertFalse(emoji.isHidden, "the emoji button did not come back after the recording")
     }
 
+    /// KHANDAQ (redesign v2, C04, mockup emoji): the panel on bg, its bar on sunken, ABC and backspace in ink-2, each a
+    /// target of 44; a reaction's list keeps no bar.
+    func testTheEmojiPanelTakesTheKitsColours() throws {
+        let panel = EmojiKeyboardView(theme: try defaultTheme())
+        panel.frame = CGRect(x: 0, y: 0, width: 390, height: 260)
+        panel.layoutIfNeeded()
+        XCTAssertTrue(same(panel.backgroundColor, KQColor.bg), "the panel is not on bg")
+        let bar = try XCTUnwrap(find("air.emoji.bar", in: panel), "no bar")
+        XCTAssertTrue(same(bar.backgroundColor, KQColor.sunken), "the bar is not on sunken")
+        for identifier in ["air.emoji.abc", "air.emoji.backspace"] {
+            let button = try XCTUnwrap(find(identifier, in: panel) as? UIButton, identifier)
+            XCTAssertTrue(same(button.tintColor, KQColor.ink2), identifier)
+            XCTAssertGreaterThanOrEqual(button.bounds.width, KQSize.targetIos - 0.5, identifier)
+            XCTAssertEqual(button.bounds.height, KQSize.targetIos, accuracy: 0.5, identifier)
+        }
+
+        let reaction = EmojiKeyboardView(theme: try defaultTheme(), forReaction: true)
+        XCTAssertTrue(try XCTUnwrap(find("air.emoji.bar", in: reaction), "no bar").isHidden, "a reaction's list has a bar")
+    }
+
     /// The composer as tall as it asks at the foot of its screen: the 64 points of composer() are less than the row,
     /// the hint and their insets, and Auto Layout then breaks one constraint or another (the field's height, once).
     private func fitToItsHeight(_ input: ChatInputView) {

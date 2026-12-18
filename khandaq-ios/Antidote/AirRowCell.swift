@@ -458,8 +458,10 @@ final class AirRequestCell: UITableViewCell {
     private let timeLabel = UILabel()
     private let messageLabel = UILabel()
     private let keyLabel = UILabel()
-    private let acceptButton = AirButton(style: .ink, title: String(localized: "contact_request_accept"))
-    private let declineButton = AirButton(style: .normal, title: String(localized: "contact_request_decline"))
+    /// KHANDAQ (redesign v2, C08, the kit's .id-act of requests): Accept (Join for an invitation) with the check on the
+    /// action's fill, Decline with the cross in the action colour on its soft plate.
+    private let acceptButton = AirButton(style: .ink, title: String(localized: "contact_request_accept"), icon: "check")
+    private let declineButton = AirButton(style: .normal, title: String(localized: "contact_request_decline"), icon: "x")
     private let passwordButton = AirQuietButton(title: String(localized: "air_invite_join_password"))
     /// The button at its own width under Join and Decline; hidden on any card but an invitation.
     private lazy var passwordLine = AirKit.leading(passwordButton)
@@ -512,6 +514,9 @@ final class AirRequestCell: UITableViewCell {
 
         acceptButton.accessibilityIdentifier = "air.request.accept"
         declineButton.accessibilityIdentifier = "air.request.decline"
+        // Side by side on the narrowest phone a long answer keeps its words before its glyph.
+        acceptButton.yieldsIconToWords = true
+        declineButton.yieldsIconToWords = true
         acceptButton.addTarget(self, action: #selector(acceptPressed), for: .touchUpInside)
         declineButton.addTarget(self, action: #selector(declinePressed), for: .touchUpInside)
         passwordButton.accessibilityIdentifier = "air.invite.joinWithPassword"

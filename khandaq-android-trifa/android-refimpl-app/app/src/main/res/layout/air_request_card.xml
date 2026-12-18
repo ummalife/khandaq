@@ -97,7 +97,7 @@
             android:layout_marginTop="@dimen/kq_space_12"
             android:orientation="horizontal">
 
-            <TextView
+            <com.zoffcc.applications.trifa.AirGlyphButton
                 android:id="@+id/air_request_decline"
                 style="@style/Widget.KQ.Air.Button"
                 android:layout_width="0dp"
@@ -108,7 +108,7 @@
                 android:minHeight="@dimen/kq_size_page_button"
                 android:text="@string/friend_request_decline" />
 
-            <TextView
+            <com.zoffcc.applications.trifa.AirGlyphButton
                 android:id="@+id/air_request_accept"
                 style="@style/Widget.KQ.Air.Button.Accent"
                 android:layout_width="0dp"

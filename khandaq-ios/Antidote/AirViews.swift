@@ -539,15 +539,16 @@ final class AirReachView: UIView {
     }
 }
 
-/// "N in transit": the amber flag of a row whose messages wait for the other side to come online.
+/// The flag of a row whose messages wait for the other side to come online. KHANDAQ (redesign v2, C02; on Android
+/// air_row_transit): the kit's clock and the count in the colour of waiting, on the row's own ground; VoiceOver hears
+/// "N in transit" in the row's words.
 final class AirTransitFlag: UIView {
-    private let icon = UIImageView(image: AirIcon.image("clock"))
+    private let icon = UIImageView(image: AirIcon.image("clock-3"))
     private let label = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
-        backgroundColor = KQColor.transitSoft
 
         icon.tintColor = KQColor.transit
         icon.contentMode = .scaleAspectFit
@@ -561,9 +562,7 @@ final class AirTransitFlag: UIView {
         stack.spacing = KQSpace.x4
         addSubview(stack)
         stack.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x2)
-            $0.leading.equalToSuperview().offset(KQSpace.x6)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
+            $0.edges.equalToSuperview()
         }
         icon.snp.makeConstraints {
             $0.size.equalTo(KQSize.iconSmall)
@@ -577,22 +576,21 @@ final class AirTransitFlag: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.cornerRadius = bounds.height / 2
-    }
-
     func configure(count: Int) {
-        label.text = String(localized: "air_transit_format", count)
+        label.text = AirCountBadge.countText(count)
         isHidden = count <= 0
     }
 }
 
-/// A count on a round plate: the black unread badge of a row, or the count inside a pill. KHANDAQ (redesign v2): the
-/// number in the kit's counter (KQTypeUse.counter), with tabular figures.
+/// A count on a round plate: the unread count of a row (on the accent, the kit's counter) or of a jump button (ink),
+/// or the count inside a pill. KHANDAQ (redesign v2): the number in the kit's counter (KQTypeUse.counter), with tabular
+/// figures.
 final class AirCountBadge: UIView {
     enum Tone {
         case unread
+        /// KHANDAQ (redesign v2, C02; on Android air_row_unread): the kit's counter of a row of the chat list,
+        /// on-accent on the accent.
+        case counter
         case pill
         case pillSelected
         case pillTransit
@@ -627,15 +625,18 @@ final class AirCountBadge: UIView {
 
     /// KHANDAQ (redesign v2, C02): the count of a filter is the kit's (.filters small): on field-fill at the corners of
     /// a control, in the caption at 500, in the second ink, in the action colour on the chosen filter, the transit one
-    /// in its own colours; the unread badge of a row stays round, ink, in the counter.
+    /// in its own colours; the unread counts of a row and of a jump button stay round, in the counter.
     func apply(_ tone: Tone) {
-        let inFilter = tone != .unread
+        let inFilter = tone != .unread && tone != .counter
         layer.cornerRadius = inFilter ? KQRadius.control : KQSize.badge / 2
         label.font = KQFont.tabular(inFilter ? KQFont.font(.caption, weight: 500) : KQTypeScale.font(.counter))
         switch tone {
             case .unread:
                 backgroundColor = KQColor.ink
                 label.textColor = KQColor.onInk
+            case .counter:
+                backgroundColor = KQColor.accent
+                label.textColor = KQColor.onAccent
             case .pill:
                 backgroundColor = KQColor.fieldFill
                 label.textColor = KQColor.ink2

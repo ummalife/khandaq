@@ -467,6 +467,10 @@ struct AirEntry: Equatable {
     /// (muted_until, docs/SOUNDS.md rule 11): the row shows the bell off after its preview. Not a flag: it changes none
     /// of them. Saved Messages, a contact without a chat and a request are never muted.
     var isMuted = false
+    /// KHANDAQ (redesign v2, C02; on Android Entry.previewAuthor): who wrote a group's last message, when it is a
+    /// member's message and not ours: the row puts the name, strong, before a middle dot and the preview. Empty
+    /// otherwise.
+    var previewAuthor = ""
 
     /// KHANDAQ (0.2.60): Khandaq Community, the one group pinned, whose tile is the logo of the app.
     var isCommunity: Bool {

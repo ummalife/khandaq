@@ -131,6 +131,102 @@ final class AirRowDensityTests: CellSnapshotTest {
         FBSnapshotVerifyView(ground, identifier: "compact-largest")
     }
 
+    /// KHANDAQ (redesign v2, C02; mockup list-light, list-dark): the kit's rows of the chat list, light and dark. A
+    /// person online with the dot on the tile, pinned under two unread (the count in the pin's place), the time in the
+    /// action colour; two in transit; a group's member before its message, a mention and five unread; a request still
+    /// waiting; Saved Messages; a person through a relay; a muted chat whose last message was seen.
+    /// Not a throwing test: its name names the reference images.
+    func testTheRowsOfTheChatListInTheKitsLook() {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        ThemeAppearance.chooseDensity(.regular, announce: false)
+        verifyRows(AirRowDensityTests.rows(english: true), style: .light, identifier: "light")
+        verifyRows(AirRowDensityTests.rows(english: true), style: .dark, identifier: "dark")
+    }
+
+    /// The same rows in an Arabic session: from the right, in the Arabic words and digits of the app. The words and the
+    /// digits only, not AppLanguage.set: that turns every view of the process through UIView.appearance, which outlives
+    /// the test, and a later test's window crashed in the layout engine on it (18.12.2026).
+    func testTheRowsOfTheChatListInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        defer {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        }
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        ThemeAppearance.chooseDensity(.regular, announce: false)
+        verifyRows(AirRowDensityTests.rows(english: false), style: .light, identifier: "arabic", rightToLeft: true)
+    }
+
+    private static func rows(english: Bool) -> [AirEntry] {
+        func row(_ id: String, _ kind: AirEntry.Kind, _ title: (String, String), _ reach: AirReach, _ preview: (String, String),
+                 style: AirEntry.PreviewStyle = .message, delivery: AirDelivery? = nil, time: (String, String),
+                 transit: Int = 0, unread: Int = 0, tone: Int) -> AirEntry {
+            return AirEntry(id: id, kind: kind, title: english ? title.0 : title.1, reach: reach,
+                            preview: english ? preview.0 : preview.1, previewStyle: style, lastDelivery: delivery,
+                            timeText: english ? time.0 : time.1, activity: 1, transitCount: transit, unreadCount: unread,
+                            isFavorite: false, avatarData: nil, tone: tone)
+        }
+        var yusuf = row("p1", .direct, ("Yusuf Karimov", "يوسف كريموف"), .direct,
+                        ("And the burner, if yours is in repair", "والموقد إن كان موقدك في التصليح"),
+                        time: ("12:41", "١٢:٤١"), unread: 2, tone: 0)
+        yusuf.pinOrder = 1
+        let amina = row("p2", .direct, ("Amina Safina", "أمينة صافينا"), .away(secondsAgo: 1200),
+                        ("And remind me how much water to take", "وذكّرني كم ماء نأخذ"), delivery: .transit,
+                        time: ("12:31", "١٢:٣١"), transit: 2, tone: 1)
+        var hike = row("g1", .group, ("Elbrus hike", "رحلة إلبروس"), .group(online: 4),
+                       ("Take me with you!", "خذوني معكم!"), time: ("12:22", "١٢:٢٢"), unread: 5, tone: 2)
+        hike.previewAuthor = english ? "Zayd" : "زيد"
+        hike.mentionCount = 1
+        let said = row("p3", .direct, ("Said Nuriev", "سعيد نورييف"), .pending,
+                       (String(localized: "air_hint_request_sent"), String(localized: "air_hint_request_sent")), style: .hint,
+                       time: ("11:02", "١١:٠٢"), tone: 3)
+        let saved = row("s", .saved, (String(localized: "saved_messages_title"), String(localized: "saved_messages_title")),
+                        .local, ("For Saturday: water 3 l, torch, power bank", "للسبت: ماء ٣ لتر، مصباح، بطارية"),
+                        time: ("8:30", "٨:٣٠"), tone: 0)
+        let omar = row("p4", .direct, ("Omar Khasanov", "عمر حسانوف"), .relay, ("Voice message, 0:42", "رسالة صوتية، ٠:٤٢"),
+                       time: ("Yesterday", "أمس"), tone: 4)
+        var khadija = row("p5", .direct, ("Khadija Yunusova", "خديجة يونسوفا"), .away(secondsAgo: 86400 * 3),
+                          ("Thanks, it arrived", "شكرًا، وصلت"), delivery: .seen, time: ("Mon", "الإثنين"), tone: 5)
+        khadija.isMuted = true
+        return [yusuf, amina, hike, said, saved, omar, khadija]
+    }
+
+    /// The rows one under the other on the ground of the list, in a window the width of a phone, so the theme reaches
+    /// every view as it does in the app.
+    private func verifyRows(_ entries: [AirEntry], style: UIUserInterfaceStyle, identifier: String, rightToLeft: Bool = false,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        let width: CGFloat = 390
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 900))
+        window.overrideUserInterfaceStyle = style
+        let ground = UIView()
+        ground.backgroundColor = KQColor.surface
+        window.addSubview(ground)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        var y: CGFloat = 0
+        for entry in entries {
+            let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+            ground.addSubview(cell)
+            cell.configure(with: entry, photo: nil)
+            if rightToLeft {
+                cell.forceRightToLeft()
+            }
+            layoutAsTheLogDoes(cell, width: width)
+            cell.frame.origin.y = y
+            y += cell.frame.height
+        }
+        ground.frame = CGRect(x: 0, y: 0, width: width, height: y)
+        ground.layoutIfNeeded()
+        FBSnapshotVerifyView(ground, identifier: identifier, file: file, line: line)
+    }
+
     /// Every label shown stands inside the row and is as tall as its words.
     private func assertNothingClipped(in cell: UITableViewCell, file: StaticString = #filePath, line: UInt = #line) {
         var labels: [UILabel] = []

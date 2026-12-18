@@ -5,16 +5,22 @@
 import SnapKit
 import UIKit
 
-/// A row of the Air list: tile, name with the reachability mark, then time, our delivery state, the
-/// last message and the flags ("N in transit", unread). 68 points high on a phone, 56 in the compact list
-/// (task 16, the profile's `density`), growing with its two lines at the system's text size; at the
-/// accessibility text sizes each of them takes a line of its own.
+/// A row of the Air list. KHANDAQ (redesign v2, C02; on Android air_row.xml, 85d3570df): the kit's chat row. The tile
+/// (34 % corners) with the dot of a person online on its bottom end corner, ringed in the row's ground; the name and,
+/// at the end of its line, the time (in the action colour while the chat has unread messages); under them our delivery
+/// mark, the last message (a group's member strong before a middle dot; in ink while unread) and the bell off of a
+/// muted chat, then the flags at the end. The words of the reach left the row with the dot
+/// (docs/DESIGN-online-badge.md, decision O1): VoiceOver still hears them, and the sections Online now and Offline keep
+/// theirs. 77 points high on a phone, 56 in the compact list (task 16, the profile's `density`), growing with its two
+/// lines at the system's text size; at the accessibility text sizes each part of a line takes a line of its own.
 final class AirRowCell: UITableViewCell {
     static let reuseIdentifier = "AirRowCell"
 
-    private let tile = AirTileView(side: KQSize.tilePhone)
+    private let tile = AirTileView(side: KQSize.tilePhone, initialsFont: KQFont.font(.body, weight: 600),
+                                   cornerRadius: KQSize.tilePhone * KQRatio.avatarCorner)
+    /// The dot of a person online (direct or through a relay), ringed in the row's surface.
+    private let onlineDot = AirOnlineDot(ring: KQColor.surface)
     private let nameLabel = UILabel()
-    private let reachView = AirReachView()
     private let timeLabel = UILabel()
     private let deliveryIcon = UIImageView()
     private let previewLabel = UILabel()
@@ -29,12 +35,15 @@ final class AirRowCell: UITableViewCell {
     private let mutedIcon = UIImageView(image: AirIcon.image("bell-off"))
     private let top = UIStackView()
     private let last = UIStackView()
+    private let topSpacer = UIView()
     private let spacer = UIView()
     private let bottom = UIStackView()
     private var minimumHeight: NSLayoutConstraint?
     private var mainTop: Constraint?
     private var mainBottom: Constraint?
     private var density = ChatListDensity.regular
+    /// The entry shown, so the last message is drawn again in the fonts of a new text size: its words are attributed.
+    private var entry: AirEntry?
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -54,11 +63,12 @@ final class AirRowCell: UITableViewCell {
         nameLabel.adjustsFontForContentSizeCategory = true
         nameLabel.textColor = KQColor.ink
         nameLabel.lineBreakMode = .byTruncatingTail
+        nameLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         nameLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
         timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         timeLabel.adjustsFontForContentSizeCategory = true
-        timeLabel.textColor = KQColor.ink3
+        timeLabel.textColor = KQColor.ink2
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -73,10 +83,10 @@ final class AirRowCell: UITableViewCell {
         previewLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         previewLabel.setContentCompressionResistancePriority(.defaultLow - 1, for: .horizontal)
 
+        topSpacer.setContentHuggingPriority(.defaultLow - 2, for: .horizontal)
         spacer.setContentHuggingPriority(.defaultLow - 2, for: .horizontal)
 
-        top.addArrangedSubview(nameLabel)
-        top.addArrangedSubview(reachView)
+        [nameLabel, topSpacer, timeLabel].forEach { top.addArrangedSubview($0) }
 
         pinIcon.tintColor = KQColor.ink2
         pinIcon.contentMode = .scaleAspectFit
@@ -112,21 +122,29 @@ final class AirRowCell: UITableViewCell {
         last.spacing = KQSpace.x4
         last.setCustomSpacing(KQSpace.x6, after: previewLabel)
 
-        [timeLabel, last, spacer, flags].forEach { bottom.addArrangedSubview($0) }
+        [last, spacer, flags].forEach { bottom.addArrangedSubview($0) }
         bottom.axis = .horizontal
+        unreadBadge.apply(.counter)
         arrangeForTextSize()
 
         let main = UIStackView(arrangedSubviews: [top, bottom])
         main.axis = .vertical
+        // The row's token holds its two lines with 2 between them (KQTypeScaleTokens.rowPhone, compact 56).
         main.spacing = KQSpace.x2
 
         contentView.addSubview(tile)
+        contentView.addSubview(onlineDot)
         contentView.addSubview(main)
 
         tile.snp.makeConstraints {
             $0.leading.equalToSuperview().offset(KQSpace.x16)
             $0.centerY.equalToSuperview()
             $0.size.equalTo(KQSize.tilePhone)
+        }
+        // On the tile's bottom end corner, its ring a little past the tile's edges, as on the Contacts page.
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(AirOnlineDot.side)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         main.snp.makeConstraints {
             $0.leading.equalTo(tile.snp.trailing).offset(KQSpace.x12)
@@ -154,6 +172,9 @@ final class AirRowCell: UITableViewCell {
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             arrangeForTextSize()
             show(density: density)
+            if let entry = entry {
+                showPreview(of: entry)
+            }
         }
     }
 
@@ -176,18 +197,17 @@ final class AirRowCell: UITableViewCell {
         mainBottom?.update(offset: -margin)
     }
 
-    /// Name and reach on one line, then time, last message and flags on the next; one above the other
-    /// at the accessibility text sizes, where beside each other they left a few letters of the name and
-    /// of the last message. The name wraps at its words there, the message keeps two lines (it is an
-    /// excerpt either way).
+    /// The name and the time on one line, then the last message and the flags on the next; at the accessibility text
+    /// sizes each part under the one before, where beside each other they left a few letters of the name and of the
+    /// last message. The name wraps at its words there, the message keeps two lines (it is an excerpt either way).
     private func arrangeForTextSize() {
         let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         top.axis = stacked ? .vertical : .horizontal
         top.alignment = stacked ? .leading : .center
-        top.spacing = stacked ? KQSpace.x2 : KQSpace.x8
+        top.spacing = stacked ? KQSpace.x2 : KQSpace.x6
+        topSpacer.isHidden = stacked
         nameLabel.numberOfLines = stacked ? 0 : 1
         nameLabel.lineBreakMode = stacked ? .byWordWrapping : .byTruncatingTail
-        reachView.wraps = stacked
         bottom.axis = stacked ? .vertical : .horizontal
         bottom.alignment = stacked ? .leading : .center
         bottom.spacing = stacked ? KQSpace.x2 : KQSpace.x8
@@ -198,18 +218,20 @@ final class AirRowCell: UITableViewCell {
 
     func configure(with entry: AirEntry, photo: UIImage?) {
         tile.configure(style: AirRowCell.tileStyle(for: entry), photo: photo)
+        onlineDot.isHidden = !AirRowCell.showsOnlineDot(entry)
 
         nameLabel.text = entry.title
 
-        let reach = AirRowCell.reachText(entry.reach)
-        reachView.configure(text: reach, isLive: entry.reach.isLive)
-
+        // The kit's "fresh" row: the time in the action colour and the last message in ink while there is unread.
+        let fresh = entry.unreadCount > 0
         timeLabel.text = entry.timeText
         timeLabel.isHidden = entry.timeText.isEmpty
+        timeLabel.textColor = fresh ? KQColor.accent : KQColor.ink2
 
         switch entry.lastDelivery {
             case .transit?:
-                deliveryIcon.image = AirIcon.image("clock")
+                // The kit's "on its way", as in the conversation and the flag of the row.
+                deliveryIcon.image = AirIcon.image("clock-3")
                 deliveryIcon.tintColor = KQColor.transit
                 deliveryIcon.isHidden = false
             case .sent?:
@@ -229,11 +251,10 @@ final class AirRowCell: UITableViewCell {
                 deliveryIcon.isHidden = true
         }
 
-        previewLabel.text = entry.preview
-        previewLabel.textColor = entry.previewStyle == .hint ? KQColor.ink3 : KQColor.ink2
+        self.entry = entry
+        showPreview(of: entry)
 
         transitFlag.configure(count: entry.transitCount)
-        unreadBadge.apply(.unread)
         unreadBadge.setCount(entry.unreadCount, animated: false)
         let shown = Set(AirRowCell.flags(of: entry))
         reactionDisc.emoji = entry.reactionEmoji
@@ -242,8 +263,50 @@ final class AirRowCell: UITableViewCell {
         pinIcon.isHidden = !shown.contains(.pin)
         mutedIcon.isHidden = !entry.isMuted
 
-        accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: reach)
+        accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: AirRowCell.reachText(entry.reach))
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
+    }
+
+    private func showPreview(of entry: AirEntry) {
+        let font = KQFont.font(.label, weight: 400)
+        previewLabel.attributedText = AirRowCell.previewText(for: entry, font: font, color: AirRowCell.previewColor(for: entry))
+        previewLabel.isHidden = entry.preview.isEmpty
+    }
+
+    /// KHANDAQ (PRS-01, docs/DESIGN-online-badge.md O1): the dot on the tile of a person online, directly or through a
+    /// relay, as far as our own node knows (AirReach.known: nothing while it is not online). Never a group, Saved
+    /// Messages or a request still waiting.
+    static func showsOnlineDot(_ entry: AirEntry) -> Bool {
+        switch entry.kind {
+            case .direct, .contact:
+                return entry.reach.isLive
+            case .group, .saved:
+                return false
+        }
+    }
+
+    /// The colour of the last message: a quiet hint (a request waiting, an empty Saved Messages) in the third ink, the
+    /// message of a chat with unread messages in ink, any other in the second.
+    static func previewColor(for entry: AirEntry) -> UIColor {
+        if entry.previewStyle == .hint {
+            return KQColor.ink3
+        }
+        return entry.unreadCount > 0 ? KQColor.ink : KQColor.ink2
+    }
+
+    /// The last message as the row draws it: in a group, the member who wrote it at 600 in ink, isolated in its own
+    /// direction, then the dot between them (ForwardHeaders.dot, as a hit of the search) and the message (on Android
+    /// AirRowPreview.line).
+    static func previewText(for entry: AirEntry, font: UIFont, color: UIColor) -> NSAttributedString {
+        let text = NSMutableAttributedString()
+        if !entry.previewAuthor.isEmpty {
+            let strong = KQFont.font(.label, weight: 600)
+            text.append(NSAttributedString(string: NameDisplay.isolate(entry.previewAuthor),
+                                           attributes: [.font: strong, .foregroundColor: KQColor.ink]))
+            text.append(NSAttributedString(string: ForwardHeaders.dot, attributes: [.font: font, .foregroundColor: color]))
+        }
+        text.append(NSAttributedString(string: entry.preview, attributes: [.font: font, .foregroundColor: color]))
+        return text
     }
 
     /// KHANDAQ (task 19 B): the flags the row shows, in their order (ChatBadgeRows.flags).
@@ -345,6 +408,10 @@ final class AirRowCell: UITableViewCell {
                 parts.append(String(localized: "air_delivery_seen"))
             case nil:
                 break
+        }
+        // KHANDAQ (redesign v2, C02): a group's member who wrote it, before the message, as the row draws them.
+        if !entry.previewAuthor.isEmpty && !entry.preview.isEmpty {
+            parts.append(NameDisplay.spokenName(entry.previewAuthor))
         }
         if !entry.preview.isEmpty {
             parts.append(entry.preview)

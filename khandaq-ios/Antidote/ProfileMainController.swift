@@ -2001,6 +2001,14 @@ final class AirYouQrCard: UIControl {
     let code = AirQRView()
     let titleLabel = AirKit.label(.heading, color: KQColor.ink, lines: 0)
     let hintLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    /// KHANDAQ (redesign v2, C10 qr; as Android): the kit's "Make bigger" under the words, in the action colour after
+    /// the maximize glyph, while there is a code to make bigger. What a tap on the card does; for the eye only,
+    /// VoiceOver hears the card's own hint.
+    let biggerLabel = AirKit.label(.label, color: KQColor.accent, lines: 0)
+    let biggerLine = UIView()
+    private let biggerGlyph = UIImageView(image: AirIcon.image("maximize-2", side: KQSize.iconSmall))
+    private var biggerAtStart: Constraint?
+    private var biggerInMiddle: Constraint?
     private let words = UIStackView()
     private let stack = UIStackView()
     /// Upright beside who you are the card is as wide as its code and its padding; who you are takes the rest.
@@ -2038,6 +2046,28 @@ final class AirYouQrCard: UIControl {
         words.spacing = KQSpace.x4
         words.addArrangedSubview(titleLabel)
         words.addArrangedSubview(hintLabel)
+        biggerLabel.text = String(localized: "air_you_qr_bigger")
+        biggerLabel.accessibilityIdentifier = "air.you.qrCard.bigger"
+        biggerGlyph.tintColor = KQColor.accent
+        biggerGlyph.contentMode = .scaleAspectFit
+        let bigger = UIStackView(arrangedSubviews: [biggerGlyph, biggerLabel])
+        bigger.axis = .horizontal
+        bigger.alignment = .center
+        bigger.spacing = KQSpace.x6
+        biggerLine.addSubview(bigger)
+        biggerGlyph.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+        bigger.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.trailing.lessThanOrEqualToSuperview()
+            biggerAtStart = $0.leading.equalToSuperview().constraint
+            biggerInMiddle = $0.centerX.equalToSuperview().constraint
+        }
+        biggerInMiddle?.deactivate()
+        words.addArrangedSubview(biggerLine)
+        words.setCustomSpacing(KQSpace.x6, after: hintLabel)
         stack.spacing = KQSpace.x16
         stack.alignment = .center
         stack.isUserInteractionEnabled = false
@@ -2056,6 +2086,7 @@ final class AirYouQrCard: UIControl {
     func configure(link: String?) {
         code.text = link ?? ""
         isEnabled = link != nil
+        biggerLine.isHidden = link == nil
         hintLabel.text = String(localized: link == nil ? "air_you_loading_id" : "air_you_qr_scan")
         accessibilityHint = link == nil ? hintLabel.text : String(localized: "air_you_qr_opens")
         accessibilityTraits = link == nil ? UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled : UIAccessibilityTraitButton
@@ -2089,13 +2120,19 @@ final class AirYouQrCard: UIControl {
         guard room >= KQSpace.x64 else {
             return false
         }
-        let texts: [(String, UIFont)] = [(titleLabel.text ?? "", titleLabel.font), (hintLabel.text ?? "", hintLabel.font)]
+        var texts: [(String, UIFont, CGFloat)] = [(titleLabel.text ?? "", titleLabel.font, room),
+                                                  (hintLabel.text ?? "", hintLabel.font, room)]
         var height = KQSpace.x4
-        for (text, font) in texts {
-            guard AirYouTiles.labelFits(text, font: font, width: room, lines: Int.max) else {
+        if !biggerLine.isHidden {
+            // Make bigger after its glyph, 6 under the hint.
+            texts.append((biggerLabel.text ?? "", biggerLabel.font, room - KQSize.iconSmall - KQSpace.x6))
+            height += KQSpace.x6
+        }
+        for (text, font, width) in texts {
+            guard width > 0, AirYouTiles.labelFits(text, font: font, width: width, lines: Int.max) else {
                 return false
             }
-            height += ceil((text as NSString).boundingRect(with: CGSize(width: room, height: .greatestFiniteMagnitude),
+            height += ceil((text as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude),
                                                            options: [.usesLineFragmentOrigin, .usesFontLeading],
                                                            attributes: [.font: font], context: nil).height)
         }
@@ -2114,6 +2151,15 @@ final class AirYouQrCard: UIControl {
         let alignment: NSTextAlignment = beside ? .natural : .center
         titleLabel.textAlignment = alignment
         hintLabel.textAlignment = alignment
+        biggerLabel.textAlignment = alignment
+        if beside {
+            biggerInMiddle?.deactivate()
+            biggerAtStart?.activate()
+        }
+        else {
+            biggerAtStart?.deactivate()
+            biggerInMiddle?.activate()
+        }
         uprightWidth?.isActive = false
         uprightWidth = nil
         if shape == .upright {

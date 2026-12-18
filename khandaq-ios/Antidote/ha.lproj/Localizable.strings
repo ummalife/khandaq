@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "Yana buɗe QR code a cikakken allo";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "Ƙara girma";
+
 "air_you_more" = "Ƙari";
 
 "air_you_edit_name" = "Gyara suna";

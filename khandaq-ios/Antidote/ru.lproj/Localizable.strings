@@ -1289,6 +1289,9 @@
 "air_you_page_title" = "Мой профиль";
 "air_you_qr_scan" = "Отсканируйте, чтобы добавить меня";
 "air_you_qr_opens" = "Открывает код во весь экран";
+
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "Увеличить";
 "air_you_more" = "Ещё";
 "air_you_edit_name" = "Изменить имя";
 "air_you_edit_status" = "Изменить статус";

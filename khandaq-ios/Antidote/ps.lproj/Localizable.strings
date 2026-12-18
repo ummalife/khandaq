@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "کوډ په بشپړ سکرین پرانیزي";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "لویول";
+
 "air_you_more" = "نور";
 
 "air_you_edit_name" = "نوم سمول";

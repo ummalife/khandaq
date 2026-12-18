@@ -322,13 +322,15 @@ final class AirThemeCardRow: UIView {
 /// (the old "alert_cancel" is "إلغاء الامر" in Arabic, where the desktop and Android say "إلغاء").
 final class AirThemePreviewBar: UIView {
     let cancelButton = AirButton(style: .normal, title: String(localized: "settings_preview_cancel"))
-    let applyButton = AirButton(style: .ink, title: String(localized: "settings_theme_apply"))
+    let applyButton: AirButton
     /// Why Apply waits, over it; hidden unless it does (showNote).
     let note = AirKit.label(.label, weight: 400, color: KQColor.ink2, lines: 0)
     /// The line of the note, a line of the bar only while it shows.
     private let noteLine = UIView()
 
-    init() {
+    /// `applyIcon`: the glyph before Apply's words; Your colours has the kit's check (C11, as Android 0352b7409).
+    init(applyIcon: String? = nil) {
+        applyButton = AirButton(style: .ink, title: String(localized: "settings_theme_apply"), icon: applyIcon)
         super.init(frame: .zero)
         accessibilityIdentifier = "settings.theme-preview-bar"
         backgroundColor = KQColor.raised

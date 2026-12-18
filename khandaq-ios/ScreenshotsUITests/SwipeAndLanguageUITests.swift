@@ -2761,7 +2761,16 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(app.buttons["air.confirm.verb"].waitForExistence(timeout: 5), "Log out does not ask")
         auditShot("y-logout-ask")
         confirmCard()
-        XCTAssertTrue(app.secureTextFields.element(boundBy: 0).waitForExistence(timeout: 20), "Log out did not open the login form")
+        // KHANDAQ (17.12.2026): the walk's own profile is made without a password (sign-in, Create): after Log out it
+        // stands on sign-in, opening again without one; a profile with a password waits for it in the form.
+        let signedOut = NSPredicate { [weak self] _, _ in
+            guard let self = self else {
+                return false
+            }
+            return self.isOnSignIn || self.app.secureTextFields.element(boundBy: 0).exists
+        }
+        let reached = XCTNSPredicateExpectation(predicate: signedOut, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 20), .completed, "Log out did not open the login form")
         XCTAssertFalse(app.airCommand.exists, "Log out went straight back in")
         auditShot("y-logged-out")
         signUpIfNeeded()

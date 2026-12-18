@@ -6,14 +6,14 @@ import UIKit
 import SnapKit
 
 private struct Constants {
-    // KHANDAQ design (Figma): 16pt grid, taller filled field.
-    static let Offset = 16.0
-    static let FieldHeight = 48.0
     // KHANDAQ (#93): roomy multi-line editor (e.g. Status).
     static let MultilineFieldHeight = 160.0
 }
 
-class TextEditController: UIViewController {
+/// KHANDAQ (redesign v2, C08 rename): a page of one field, drawn as the kit's field pages are (AirGroupFieldController):
+/// the field on paper with the iOS corners under the title of the bar, what a name breaks under it, Done in the bar.
+/// What it checks and hands over stays as it was.
+class TextEditController: AirScrollController {
     fileprivate let theme: Theme
 
     fileprivate let defaultValue: String?
@@ -21,13 +21,13 @@ class TextEditController: UIViewController {
     fileprivate let changeTextHandler: (String) -> Void
     fileprivate let userFinishedEditing: () -> Void
 
-    fileprivate var captionLabel: UILabel!
+    fileprivate var lineField: AirLineField?
     fileprivate var textField: UITextField!
     fileprivate var textView: UITextView!
     /// KHANDAQ (names, docs/NAMES.md §3.3): an alias is an own name: checked as it is typed, what is wrong said under
     /// the field, Done off while it breaks a rule. Empty is allowed: it gives the contact their own name back.
     fileprivate let validatesName: Bool
-    fileprivate var noteLabel: UILabel?
+    fileprivate var noteLabel: AirFieldNote?
     fileprivate let nameCheck = OwnNameCheck()
 
     /**
@@ -52,25 +52,18 @@ class TextEditController: UIViewController {
         super.init(nibName: nil, bundle: nil)
 
         self.title = title
-        edgesForExtendedLayout = UIRectEdge()
     }
 
     required convenience init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func loadView() {
-        loadViewWithBackgroundColor(theme.colorForType(.NormalBackground))
-
-        createTextField()
-        installConstraints()
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
+        view.accessibilityIdentifier = "text.edit.screen"
+        createTextField()
 
-        // KHANDAQ design (Figma): grey circle back + explicit "Готово".
-        installKhandaqCircleBackButton(theme: theme)
+        // The bar's back chevron and an explicit Done.
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             title: String(localized: "change_password_done"),
             style: .done, target: self, action: #selector(TextEditController.donePressed))
@@ -113,7 +106,8 @@ class TextEditController: UIViewController {
         let allowed = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || verdict.isValid
         navigationItem.rightBarButtonItem?.isEnabled = allowed
         if allowed {
-            noteLabel?.text = nil
+            noteLabel?.showHint(nil)
+            lineField?.hasError = false
         }
     }
 
@@ -138,94 +132,73 @@ class TextEditController: UIViewController {
     }
 }
 
-extension TextEditController: UITextFieldDelegate {
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        if handOver(textField.text ?? "") {
-            userFinishedEditing()
-        }
-
-        return false
-    }
-}
-
 private extension TextEditController {
     func createTextField() {
-        // KHANDAQ design (Figma): grey caption above the field (the screen title).
-        captionLabel = UILabel()
-        captionLabel.text = title
-        captionLabel.font = KQFont.font(.label, weight: 400)
-        captionLabel.textColor = theme.colorForType(.ChatListCellMessage)
-        view.addSubview(captionLabel)
-
         if multiline {
             // KHANDAQ (#93): multi-line editor. Return inserts a newline; "Готово" finishes.
             textView = UITextView()
             textView.text = defaultValue
             textView.font = KQFont.font(.body)
-            textView.backgroundColor = theme.colorForType(.ChatInputBackground)
-            textView.textColor = theme.colorForType(.NormalText)
-            textView.tintColor = theme.colorForType(.LinkText)
-            textView.layer.cornerRadius = 12.0
+            textView.adjustsFontForContentSizeCategory = true
+            textView.backgroundColor = KQColor.surface
+            textView.textColor = KQColor.ink
+            textView.tintColor = KQColor.accent
+            textView.layer.cornerRadius = KQRadius.fieldIos
+            textView.layer.cornerCurve = .continuous
             textView.layer.masksToBounds = true
-            textView.textContainerInset = UIEdgeInsets(top: 12.0, left: 8.0, bottom: 12.0, right: 8.0)
+            textView.textContainerInset = UIEdgeInsets(top: KQSpace.x12, left: KQSpace.x10, bottom: KQSpace.x12,
+                                                       right: KQSpace.x10)
             textView.returnKeyType = .default
-            view.addSubview(textView)
+            textView.accessibilityLabel = title
+            textView.snp.makeConstraints {
+                $0.height.equalTo(Constants.MultilineFieldHeight)
+            }
+            addSection(nil, views: [textView])
             return
         }
 
-        textField = UITextField()
-        textField.text = defaultValue
-        textField.delegate = self
+        // KHANDAQ (redesign v2): the kit's field, its title as the placeholder and the bar's title, as the field pages
+        // of a group have it.
+        let line = AirLineField(placeholder: title ?? "", secret: false)
+        line.text = defaultValue ?? ""
+        textField = line.field
+        textField.accessibilityIdentifier = "text.edit.field"
+        textField.accessibilityLabel = title
+        // The field's own delegate stays (the kit's focus colour, the byte limit); Return finishes through onReturn.
+        line.onReturn = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            if self.handOver(self.currentText) {
+                self.userFinishedEditing()
+            }
+        }
         textField.returnKeyType = .done
-        // KHANDAQ design (Figma Forms): filled neutral-grey rounded field, no border.
-        textField.borderStyle = .none
-        textField.backgroundColor = theme.colorForType(.ChatInputBackground)
-        textField.textColor = theme.colorForType(.NormalText)
-        textField.layer.cornerRadius = 12.0
-        textField.layer.masksToBounds = true
-        textField.placeholder = title
-        textField.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 12, height: 1))
-        textField.leftViewMode = .always
         textField.clearButtonMode = .whileEditing
-        view.addSubview(textField)
+        lineField = line
+        var views: [UIView] = [line]
 
         if validatesName {
-            let note = UILabel()
-            note.font = KQFont.font(.label, weight: 400)
-            note.textColor = theme.colorForType(.ChatListCellMessage)
-            note.numberOfLines = 0
+            let note = AirFieldNote(hint: nil)
             note.accessibilityIdentifier = "text.edit.name.note"
-            view.addSubview(note)
+            views.append(note)
             noteLabel = note
             nameCheck.onWords = { [weak self] words in
                 guard let self = self else {
                     return
                 }
                 let empty = self.currentText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                self.noteLabel?.text = empty ? nil : words
+                if let words = words, !empty {
+                    self.lineField?.hasError = true
+                    self.noteLabel?.showRefusal(words)
+                }
+                else {
+                    self.lineField?.hasError = false
+                    self.noteLabel?.showHint(nil)
+                }
             }
             textField.addTarget(self, action: #selector(TextEditController.nameChanged), for: .editingChanged)
         }
-    }
-
-    func installConstraints() {
-        captionLabel.snp.makeConstraints {
-            $0.top.equalTo(view).offset(Constants.Offset)
-            $0.leading.equalTo(view).offset(Constants.Offset)
-            $0.trailing.equalTo(view).offset(-Constants.Offset)
-        }
-
-        activeEditor.snp.makeConstraints {
-            $0.top.equalTo(captionLabel.snp.bottom).offset(8.0)
-            $0.leading.equalTo(view).offset(Constants.Offset)
-            $0.trailing.equalTo(view).offset(-Constants.Offset)
-            $0.height.equalTo(multiline ? Constants.MultilineFieldHeight : Constants.FieldHeight)
-        }
-
-        noteLabel?.snp.makeConstraints {
-            $0.top.equalTo(activeEditor.snp.bottom).offset(8.0)
-            $0.leading.equalTo(view).offset(Constants.Offset)
-            $0.trailing.equalTo(view).offset(-Constants.Offset)
-        }
+        addSection(nil, views: views)
     }
 }

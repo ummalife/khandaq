@@ -34,9 +34,10 @@ final class AirAppearanceController: AirScrollController {
         title: String(localized: "settings_black"), isOn: ThemeAppearance.black, identifier: "settings.black") { on in
             ThemeAppearance.chooseBlack(on)
         }
-    // KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs, as the mockup.
-    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"), icon: "swatch-book")
-    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"), icon: "wallpaper")
+    // KHANDAQ (redesign v2, C11 `appearance`): the rows that open a page or a file have the kit's glyphs, as the mockup:
+    // Your colours the palette, Chat wallpaper the image (as Android).
+    let yourColoursRow = AirSettingRow(title: String(localized: "settings_your_colours"), icon: "palette")
+    let wallpaperRow = AirSettingRow(title: String(localized: "settings_chat_wallpaper"), icon: "image")
     /// KHANDAQ (task 16, stage 5): Export appearance and Import appearance, above Restore default appearance.
     let exportRow = AirSettingRow(title: String(localized: "settings_appearance_export"), icon: "upload")
     let importRow = AirSettingRow(title: String(localized: "settings_appearance_import"), icon: "download")
@@ -89,6 +90,12 @@ final class AirAppearanceController: AirScrollController {
         restoreRow.accessibilityIdentifier = "settings.restore-appearance"
         restoreRow.addTarget(self, action: #selector(restoreChosen), for: .touchUpInside)
         addSection(nil, rows: [restoreRow])
+        // KHANDAQ (redesign v2, C11 `appearance`; Android d70cd6e33): the kit's reset glyph at the end of the bar, the
+        // same question as the Restore row, which stays (PARITY-settings.md, Appearance row 9).
+        navigationItem.rightBarButtonItem = AirBarItem.make(icon: "rotate-ccw",
+                                                            label: String(localized: "settings_restore_appearance"),
+                                                            identifier: "settings.restore-appearance.bar",
+                                                            target: self, action: #selector(restoreChosen))
 
         view.addSubview(previewBar)
         previewBar.snp.makeConstraints {
@@ -588,7 +595,10 @@ final class AirSoundsController: AirScrollController {
                                               identifier: "settings.chat-sounds") { [weak self] on in
             self?.userDefaults.chatSoundsEnabled = on
         }
-        addSection(nil, rows: [soundSetRow, chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
+        // KHANDAQ (redesign v2, C11 `sounds`; as Android): the set on its card, Sounds in chat on its own with its line as
+        // the footnote, in the order of the contract.
+        addSection(nil, rows: [soundSetRow])
+        addSection(nil, rows: [chatSounds], note: String(localized: "air_settings_chat_sounds_note"))
     }
 
     override func viewWillAppear(_ animated: Bool) {

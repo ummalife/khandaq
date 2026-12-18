@@ -104,7 +104,14 @@ final class OwnNameTests: XCTestCase {
         let editor = TextEditController(theme: ThemeAppearance.resolvedTheme(), title: "Nickname", defaultValue: "Bilal", validatesName: true,
                                         changeTextHandler: { given.append($0) }, userFinishedEditing: {})
         editor.loadViewIfNeeded()
-        let field = try XCTUnwrap(editor.view.subviews.compactMap { $0 as? UITextField }.first)
+        // KHANDAQ (redesign v2, C08 rename): the kit's field page, the field inside the page's column.
+        func all(_ view: UIView) -> [UIView] {
+            return view.subviews.flatMap { [$0] + all($0) }
+        }
+        let field = try XCTUnwrap(all(editor.view).compactMap { $0 as? UITextField }.first)
+        XCTAssertEqual(field.accessibilityIdentifier, "text.edit.field")
+        XCTAssertTrue(field.superview is AirLineField, "the field is not the kit's")
+        XCTAssertTrue(field.delegate is AirLineField, "the kit's field lost its delegate")
 
         field.text = "<b>Bilal</b>"
         field.sendActions(for: .editingChanged)

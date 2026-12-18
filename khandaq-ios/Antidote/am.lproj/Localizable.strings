@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "ኮዱን በሙሉ ማያ ገጽ ይከፍታል";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "አስፋ";
+
 "air_you_more" = "ተጨማሪ";
 
 "air_you_edit_name" = "ስም አስተካክል";

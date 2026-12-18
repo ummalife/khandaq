@@ -2284,6 +2284,9 @@
 
 "air_you_qr_opens" = "コードを全画面で表示します";
 
+/* My profile: the QR card's link to the code full screen, after the maximize glyph, as on Android */
+"air_you_qr_bigger" = "大きくする";
+
 "air_you_more" = "その他";
 
 "air_you_edit_name" = "名前を編集";

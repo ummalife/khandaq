@@ -2246,6 +2246,20 @@ final class AirHeaderView: UIView {
         }
     }
 
+    /// KHANDAQ (main, 18.12.2026): whether a sideways swipe that began at `point` (in the header) belongs to the
+    /// strip of pills: it began on the strip and the strip can still scroll the way the finger moves (left brings what
+    /// is past its right end into sight). Only then does the strip scroll itself; a swipe off the strip, or a flick
+    /// past its edge, walks the filters (ChatListController).
+    func stripScrollsItself(from point: CGPoint, fingerMovingLeft: Bool) -> Bool {
+        let strip = pillsScroll.convert(pillsScroll.bounds, to: self)
+        guard strip.contains(point) else {
+            return false
+        }
+        let end = max(0, pillsScroll.contentSize.width - pillsScroll.bounds.width)
+        let offset = pillsScroll.contentOffset.x
+        return fingerMovingLeft ? offset < end - 0.5 : offset > 0.5
+    }
+
     func setFilter(_ filter: AirFilter) {
         for (key, pill) in pills {
             pill.isSelected = key == filter

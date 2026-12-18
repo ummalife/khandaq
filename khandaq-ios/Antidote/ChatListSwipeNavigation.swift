@@ -42,7 +42,9 @@ enum ChatListSwipeNavigation {
      Swiping a row to delete it or add it to Favourites also switched to the next filter. A row's actions
      come out from its trailing edge, so a swipe toward the leading edge that starts on a row with actions
      opens them, and a swipe made while a row shows its actions closes them: neither switches the filter.
-     Every other swipe still does (back across the rows, both ways on the pills and on empty space).
+     Every other swipe on the list still does (back across the rows, both ways on empty space). The header walks
+     the filters too (main, 18.12.2026), off its strip of pills or by a flick past the strip's edge: while the strip
+     can scroll the way the finger moves, it scrolls itself (AirHeaderView.stripScrollsItself).
      */
     static func swipeBelongsToRow(swipingLeft: Bool,
                                   isRightToLeft: Bool,

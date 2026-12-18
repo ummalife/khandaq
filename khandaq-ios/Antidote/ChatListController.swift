@@ -98,6 +98,10 @@ class ChatListController: UIViewController {
     /// KHANDAQ (tester 8250): what was under the finger when the filter swipe began.
     fileprivate var filterPanStartedOnRowWithActions = false
     fileprivate var filterPanFoundRowActionsOpen = false
+    /// KHANDAQ (18.12.2026): whether the strip of pills could still scroll itself toward each side when a swipe on the
+    /// header began there (AirHeaderView.stripScrollsItself): a finger moving left, a finger moving right.
+    fileprivate var headerPanStripTakes = (left: false, right: false)
+    fileprivate weak var headerFilterPan: UIPanGestureRecognizer?
 
     init(theme: Theme,
          submanagerChats: OCTSubmanagerChats,
@@ -867,6 +871,55 @@ extension ChatListController: UIGestureRecognizerDelegate {
         pan.cancelsTouchesInView = false
         pan.maximumNumberOfTouches = 1
         tableView.addGestureRecognizer(pan)
+
+        // KHANDAQ (main, 18.12.2026): the header and its pills walk the filters too. A row's swipe actions keep a
+        // swipe forward on the row (tester 8250), and a list of such rows left no way forward but the pills' taps.
+        let headerPan = UIPanGestureRecognizer(target: self, action: #selector(handleHeaderFilterPan(_:)))
+        // Once it is a sideways swipe it takes the touch from the header's controls, as a scroll view does from its
+        // content: else a swipe that began on the line of the network (a control under your name) opened its screen
+        // as well (UI window hdrswipe, 18.12.2026). It begins only on a move more sideways than up or down, so a tap
+        // on the header's buttons is not lost to a finger that moved a little.
+        headerPan.delegate = self
+        headerPan.cancelsTouchesInView = true
+        headerPan.maximumNumberOfTouches = 1
+        header.addGestureRecognizer(headerPan)
+        headerFilterPan = headerPan
+    }
+
+    /// A sideways flick: far or fast enough, and clearly more sideways than up or down; whether it went left, nil for
+    /// any other move.
+    fileprivate func sidewaysFlick(_ recognizer: UIPanGestureRecognizer) -> Bool? {
+        let translation = recognizer.translation(in: view)
+        let velocity = recognizer.velocity(in: view)
+        let horizontalEnough = abs(translation.x) >= 60.0 || abs(velocity.x) >= 400.0
+        guard horizontalEnough, abs(translation.x) > abs(translation.y) * 1.5 else {
+            return nil
+        }
+        return translation.x < 0
+    }
+
+    /// A swipe on the header: off the strip of pills it walks the filters; on the strip, the strip scrolls itself while
+    /// it can, and a flick past its edge walks the filters.
+    @objc fileprivate func handleHeaderFilterPan(_ recognizer: UIPanGestureRecognizer) {
+        if recognizer.state == .began {
+            // The pan begins after the finger has moved a little: step back to where the touch started.
+            let moved = recognizer.translation(in: header)
+            let location = recognizer.location(in: header)
+            let start = CGPoint(x: location.x - moved.x, y: location.y - moved.y)
+            headerPanStripTakes = (left: header.stripScrollsItself(from: start, fingerMovingLeft: true),
+                                   right: header.stripScrollsItself(from: start, fingerMovingLeft: false))
+            return
+        }
+        guard recognizer.state == .ended, !isEditing, !isSearching, let swipingLeft = sidewaysFlick(recognizer),
+              !(swipingLeft ? headerPanStripTakes.left : headerPanStripTakes.right) else {
+            return
+        }
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        guard let filter = ChatListSwipeNavigation.nextFilter(from: dataSource.filter, swipingLeft: swipingLeft,
+                                                              isRightToLeft: isRightToLeft) else {
+            return
+        }
+        applyFilter(filter)
     }
 
     @objc fileprivate func handleFilterPan(_ recognizer: UIPanGestureRecognizer) {
@@ -879,27 +932,20 @@ extension ChatListController: UIGestureRecognizerDelegate {
             filterPanFoundRowActionsOpen = dataSource.rowActionsAreOpen
             return
         }
-        guard recognizer.state == .ended, !isEditing, !isSearching else {
-            return
-        }
-
-        let translation = recognizer.translation(in: view)
-        let velocity = recognizer.velocity(in: view)
-        let horizontalEnough = abs(translation.x) >= 60.0 || abs(velocity.x) >= 400.0
-        guard horizontalEnough, abs(translation.x) > abs(translation.y) * 1.5 else {
+        guard recognizer.state == .ended, !isEditing, !isSearching, let swipingLeft = sidewaysFlick(recognizer) else {
             return
         }
 
         let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
         // KHANDAQ (tester 8250): a swipe that opens or closes a row's actions stays with the row.
-        guard !ChatListSwipeNavigation.swipeBelongsToRow(swipingLeft: translation.x < 0,
+        guard !ChatListSwipeNavigation.swipeBelongsToRow(swipingLeft: swipingLeft,
                                                          isRightToLeft: isRightToLeft,
                                                          startedOnRowWithActions: filterPanStartedOnRowWithActions,
                                                          rowActionsOpen: filterPanFoundRowActionsOpen) else {
             return
         }
         guard let filter = ChatListSwipeNavigation.nextFilter(from: dataSource.filter,
-                                                              swipingLeft: translation.x < 0,
+                                                              swipingLeft: swipingLeft,
                                                               isRightToLeft: isRightToLeft) else {
             return
         }
@@ -914,11 +960,18 @@ extension ChatListController: UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard gestureRecognizer is UIPanGestureRecognizer else {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else {
             return true
         }
         // Not while choosing chats and not while searching.
-        return !isEditing && !isSearching
+        guard !isEditing && !isSearching else {
+            return false
+        }
+        guard pan === headerFilterPan else {
+            return true
+        }
+        let velocity = pan.velocity(in: header)
+        return abs(velocity.x) > abs(velocity.y)
     }
 }
 

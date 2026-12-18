@@ -3929,16 +3929,17 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(all.isSelected, "the pill for everything is not the chosen one at rest")
         auditShot("air-all")
 
-        // The sideways swipe walks the pills from All: forward on a chat's row to Online, the next pill, back on the
-        // first row there.
+        // On iOS a chat's row has its actions toward its start: a swipe forward on it opens them and keeps the
+        // filter, and a swipe back on it closes them (tester 22.11, ChatListSwipeNavigation.swipeBelongsToRow). The
+        // walk between the pills by the swipe, off the rows and back across them, is checkSwipeBetweenFilters'.
         let aminaRow = app.cells.matching(NSPredicate(format: "identifier == 'air.row.direct' AND label CONTAINS %@",
                                                       people.amina)).element(boundBy: 0)
         if let found = scrollToRow(aminaRow) {
             swipeSideways(on: found, forward: true, rightToLeft: rightToLeft)
-            assertSelectedFilter(.online, after: "a swipe forward on a chat's row")
-            auditShot("swiped-to-online")
-            swipeSideways(on: app.tables["air.list"].cells.element(boundBy: 0), forward: false, rightToLeft: rightToLeft)
-            assertSelectedFilter(.all, after: "a swipe back on the first row of Online")
+            assertSelectedFilter(.all, after: "a swipe forward on a chat's row, which opens the row's actions")
+            auditShot("row-actions-open")
+            swipeSideways(on: found, forward: false, rightToLeft: rightToLeft)
+            assertSelectedFilter(.all, after: "a swipe back that closes the row's actions")
         }
         else {
             XCTFail("no row for \(people.amina)")
@@ -3979,8 +3980,19 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let delete = app.buttons[appString("alert_delete", lang)].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "the menu of a chat's row offers no Delete")
         auditShot("row-menu-delete")
-        // Away from the menu, above it or else below it (not on the status bar, which keeps the tap): the menu
-        // closes and nothing is deleted.
+        // Away from the menu: beside it at the height of Delete, on its wider side (mirrored right to left). Since the
+        // tabs the preview stands at the top of the screen and the menu reaches nearly to its bottom, so a tap above it
+        // or below it landed on the preview or by Delete. Else above it or below it, as before (not on the status bar,
+        // which keeps the tap). The menu closes and nothing is deleted.
+        if delete.exists {
+            let screen = app.windows.element(boundBy: 0).frame
+            let item = delete.frame
+            let before = item.minX - screen.minX
+            let after = screen.maxX - item.maxX
+            let x = after >= before ? item.maxX + after / 2 : screen.minX + before / 2
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: item.midY)).tap()
+            _ = delete.waitForNonExistence(timeout: 2)
+        }
         for spot in [CGVector(dx: 0.5, dy: 0.1), CGVector(dx: 0.5, dy: 0.97)] where delete.exists {
             app.coordinate(withNormalizedOffset: spot).tap()
             _ = delete.waitForNonExistence(timeout: 2)
@@ -4201,29 +4213,33 @@ final class SwipeAndLanguageUITests: XCTestCase {
         openAir()
         selectFilter(.all)
 
-        let list: XCUIElement = app.windows.element(boundBy: 0)
+        // The swipe walks on the header, off the strip of pills (main, 18.12.2026): on the list a swipe forward that
+        // starts on a row with actions opens them and keeps the filter (tester 8250), and Online is full of them.
+        // Your name and tile (air.you): a drag across them starts no editing, as one on the command field could.
+        let header: XCUIElement = app.buttons["air.you"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "no name in the header")
 
         assertSelectedFilter(.all, after: "opening the Air screen")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.online, after: "one swipe left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.transit, after: "two swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.requests, after: "three swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.favorites, after: "four swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.favorites, after: "a fifth swipe left (right edge)")
 
-        swipeHorizontally(on: list, left: false)
+        swipeHorizontally(on: header, left: false)
         assertSelectedFilter(.requests, after: "one swipe right")
 
-        swipeHorizontally(on: list, left: false)
+        swipeHorizontally(on: header, left: false)
         assertSelectedFilter(.transit, after: "two swipes right")
 
         // The right edge is covered above (a fifth swipe left stays on Favorites). The left edge is
@@ -4545,13 +4561,17 @@ private extension SwipeAndLanguageUITests {
         option.tap()
 
         // Switching the language rebuilds the session, which comes back on Settings above the Air screen; wait for
-        // either.
+        // either. Since the tabs (redesign v2) Settings is the root of its own tab, with no way back: its screen
+        // counts too, once the sheet of languages is gone (UI window hdrswipe, 18.12.2026); openAir then takes the
+        // tab Chats.
+        _ = option.waitForNonExistence(timeout: 10)
         let back = app.navigationBars.buttons["BackButton"]
+        let settingsRoot = app.otherElements["settings.root"]
         let deadline = Date().addingTimeInterval(60)
-        while !back.exists, !app.airCommand.exists, Date() < deadline {
+        while !back.exists, !app.airCommand.exists, !settingsRoot.exists, Date() < deadline {
             _ = back.waitForExistence(timeout: 1)
         }
-        XCTAssertTrue(back.exists || app.airCommand.exists,
+        XCTAssertTrue(back.exists || app.airCommand.exists || settingsRoot.exists,
                       "the interface did not come back after switching to \(name)")
     }
 

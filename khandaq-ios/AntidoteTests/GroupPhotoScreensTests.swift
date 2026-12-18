@@ -2,14 +2,18 @@
 // License, v. 2.0. If a copy of the MPL was not distributed with this
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+import ImageIO
 import XCTest
 @testable import Antidote
 
 /**
- KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 3, 11, 34 and 39): the tiles of a group's photo, as Android's
- (AirGroupPhoto). A group's tile takes its photo, cut to the tile's own path, and Khandaq Community keeps its logo;
- a chat's picture is decoded once for its hash, and a JPEG that does not decode leaves the initials; the list, the
- preview of a long press and the header of the chat show the photo, and the header follows a removal.
+ KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 1 to 4, 6, 11 and 34 to 38; redesign v2, C06): the screens of a group's
+ photo, as Android's (AirGroupPhoto, AirGroupDossierActivity, GroupInfoActivity). A group's tile takes its photo and
+ Khandaq Community keeps its logo; a chat's picture is decoded once for its hash, and a JPEG that does not decode leaves
+ the initials; the dossier offers the rows of the photo to whom objcTox lets change it, off with why while the group is
+ not connected, none to a member or in a group left; a square set or a removal shows on the head at once, a refusal is
+ said under the rows, and the head opens the photo whole; a picked picture is read upright and not decoded whole; the
+ list, the preview of a long press and the header of the chat show the photo.
  */
 final class GroupPhotoScreensTests: XCTestCase {
     private var windows: [UIWindow] = []
@@ -28,6 +32,7 @@ final class GroupPhotoScreensTests: XCTestCase {
             try? FileManager.default.removeItem(at: directory)
         }
         directories = []
+        AirGroupPhoto.forgetViewerFile()
         super.tearDown()
     }
 
@@ -91,6 +96,228 @@ final class GroupPhotoScreensTests: XCTestCase {
         hold(jpeg, in: community, realm: communityRealm)
         XCTAssertNil(AirGroupPhoto.image(of: community))
         XCTAssertNil(AirGroupPhoto.image(of: nil))
+    }
+
+    // MARK: - The rows and their words (rules 1 to 4)
+
+    func testTheRowsFollowObjcToxsAnswerAndOurRole() {
+        XCTAssertEqual(AirGroupPhoto.rows(check: .done, selfRole: .founder, left: false), .on)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .done, selfRole: .moderator, left: false), .on)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notConnected, selfRole: .founder, left: false), .off)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notConnected, selfRole: .moderator, left: false), .off)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notConnected, selfRole: .user, left: false), .none)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notConnected, selfRole: .observer, left: false), .none)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notAllowed, selfRole: .user, left: false), .none)
+        // Khandaq Community, or a chat whose id is no group's: not allowed whatever the role.
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notAllowed, selfRole: .founder, left: false), .none)
+        // Rule 4: a group we left offers nothing.
+        XCTAssertEqual(AirGroupPhoto.rows(check: .done, selfRole: .founder, left: true), .none)
+        XCTAssertEqual(AirGroupPhoto.rows(check: .notConnected, selfRole: .moderator, left: true), .none)
+    }
+
+    func testTheWordsOfAChangeThatDidNotGo() throws {
+        XCTAssertNil(AirGroupPhoto.failure(.done, selfRole: .founder))
+        XCTAssertEqual(AirGroupPhoto.failure(.tooSmall, selfRole: .founder),
+                       String(localized: "air_group_photo_too_small"))
+        XCTAssertEqual(AirGroupPhoto.failure(.unusable, selfRole: .moderator), String(localized: "air_group_photo_unusable"))
+        XCTAssertEqual(AirGroupPhoto.failure(.notConnected, selfRole: .founder), String(localized: "air_group_photo_offline"))
+        XCTAssertEqual(AirGroupPhoto.failure(.notAllowed, selfRole: .user), String(localized: "air_group_you_user"))
+        XCTAssertEqual(AirGroupPhoto.failure(.notAllowed, selfRole: .observer), String(localized: "air_group_you_observer"))
+        XCTAssertEqual(AirGroupPhoto.failure(.notAllowed, selfRole: .founder), String(localized: "error_failed_photo"))
+        XCTAssertEqual(AirGroupPhoto.failure(.failed, selfRole: .founder), String(localized: "error_failed_photo"))
+
+        // The contract's words (rules 6 and 7), as Android writes them.
+        let english = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        XCTAssertEqual(english.localizedString(forKey: "air_group_photo_too_small", value: nil, table: nil),
+                       "This picture is too small.")
+        XCTAssertEqual(english.localizedString(forKey: "air_group_photo_unusable", value: nil, table: nil),
+                       "This picture could not be used.")
+        XCTAssertEqual(english.localizedString(forKey: "air_group_photo", value: nil, table: nil), "Group photo")
+    }
+
+    // MARK: - The picture picked (rule 6)
+
+    func testAPickedPictureIsReadUprightAndNotDecodedWhole() throws {
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 800, height: 600), 800)
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 2048, height: 2048), 2048)
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 8064, height: 6048), 2048, "48 megapixels decoded whole")
+        // A narrow picture keeps 64 on its shorter side: it is not "too small" for being read smaller.
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 20_000, height: 100), 12_800)
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 100_000, height: 64), 100_000)
+        XCTAssertEqual(AirGroupPhotoPicker.readSide(width: 0, height: 0), 0)
+
+        // A photo stored on its side with its turn in EXIF (orientation 6) is read upright.
+        let turned = try write(GroupPhotoScreensTests.picture(width: 300, height: 200), orientation: 6, name: "turned.jpg")
+        let upright = try XCTUnwrap(AirGroupPhotoPicker.upright(turned))
+        XCTAssertEqual(upright.imageOrientation, .up)
+        XCTAssertEqual(upright.size.width * upright.scale, 200)
+        XCTAssertEqual(upright.size.height * upright.scale, 300)
+
+        let large = try write(GroupPhotoScreensTests.picture(width: 4000, height: 1000), orientation: 1, name: "large.jpg")
+        let read = try XCTUnwrap(AirGroupPhotoPicker.upright(large))
+        XCTAssertEqual(read.size.width * read.scale, 2048)
+        XCTAssertEqual(read.size.height * read.scale, 512)
+
+        let words = try directory().appendingPathComponent("words.jpg")
+        try Data("not a picture".utf8).write(to: words)
+        XCTAssertNil(AirGroupPhotoPicker.upright(words), "a file that is no picture")
+    }
+
+    // MARK: - The dossier (rules 1 to 4, 35 and 38)
+
+    func testTheDossierOfAFounderSetsChangesAndRemovesThePhoto() throws {
+        let (chat, groups, realm) = try group(role: .founder)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertFalse(screen.headTile.opens)
+        XCTAssertFalse(screen.headTile.isAccessibilityElement, "the name under the initials says the group")
+        XCTAssertEqual(GroupPhotoScreensTests.initials(in: screen.headTile.tile), AirInitials.from("Book club"))
+        XCTAssertEqual(try row(screen, "air.group.dossier.photo.choose").titleLabel.text,
+                       String(localized: "air_first_photo_add"))
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.remove"), "nothing to remove")
+        XCTAssertTrue(hidden(try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo.note"))))
+
+        screen.setPhoto(GroupPhotoScreensTests.picture())
+        spin()
+        XCTAssertFalse(screen.photoBusy)
+        XCTAssertNotNil(chat.groupPhotoData, "the square was not kept")
+        let picture = try XCTUnwrap(AirGroupPhoto.image(of: chat))
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile) === picture, "the head shows no photo")
+        XCTAssertTrue(screen.headTile.opens)
+        XCTAssertTrue(screen.headTile.isAccessibilityElement)
+        XCTAssertEqual(screen.headTile.accessibilityLabel, String(localized: "air_group_photo"))
+        XCTAssertEqual(try row(screen, "air.group.dossier.photo.choose").titleLabel.text,
+                       String(localized: "air_you_change_photo"))
+        let remove = try row(screen, "air.group.dossier.photo.remove")
+        XCTAssertEqual(remove.titleLabel.text, String(localized: "air_first_photo_remove"))
+        XCTAssertEqual(remove.titleLabel.textColor, KQColor.danger)
+
+        // Rule 35: a tap on the photo opens it whole, named by the group.
+        screen.headTile.sendActions(for: .touchUpInside)
+        XCTAssertTrue(screen.presentedViewController is MediaGalleryViewController, "the photo did not open")
+        let file = AirGroupPhoto.viewerFolder.appendingPathComponent("group-photo.jpg")
+        XCTAssertEqual(try Data(contentsOf: file), chat.groupPhotoData)
+        screen.dismiss(animated: false, completion: nil)
+        spin()
+
+        remove.sendActions(for: .touchUpInside)
+        spin()
+        XCTAssertNil(chat.groupPhotoData)
+        XCTAssertNotEqual(chat.groupPhotoSetAt, 0, "a removal is a state of its own")
+        XCTAssertFalse(screen.headTile.opens)
+        XCTAssertNil(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile))
+        XCTAssertEqual(try row(screen, "air.group.dossier.photo.choose").titleLabel.text,
+                       String(localized: "air_first_photo_add"))
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.remove"))
+    }
+
+    /// A photo another founder or moderator set reaches the head through the chat, with the rows to change it.
+    func testTheHeadFollowsAPhotoThatCameFromTheGroup() throws {
+        let (chat, groups, realm) = try group(role: .moderator)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.remove"))
+
+        hold(try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture()), in: chat, realm: realm)
+        spin()
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile) === AirGroupPhoto.image(of: chat))
+        XCTAssertNotNil(view(in: screen.view, "air.group.dossier.photo.remove"))
+
+        // A new state taken before its JPEG came: the initials until it does (rule 14).
+        hold(nil, in: chat, realm: realm)
+        spin()
+        XCTAssertNil(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile))
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.remove"))
+    }
+
+    func testAMemberSeesThePhotoAndNoRows() throws {
+        let (chat, groups, realm) = try group(role: .user)
+        hold(try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture()), in: chat, realm: realm)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertTrue(screen.headTile.opens, "everyone may open the photo")
+        XCTAssertTrue(hidden(try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo"))))
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.choose"))
+
+        groups.selfRoles[41] = .observer
+        screen.viewWillAppear(false)
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.choose"))
+    }
+
+    /// Rule 2: the rows of a founder stand off while the group is not connected, and the line under them says why; they
+    /// come on once it connects.
+    func testTheRowsOfAFounderAreOffWhileTheGroupIsNotConnected() throws {
+        let (chat, groups, realm) = try group(role: .founder)
+        groups.connectingGroups.insert(41)
+        let screen = try dossier(chat, groups, realm)
+        let choose = try row(screen, "air.group.dossier.photo.choose")
+        XCTAssertFalse(choose.isEnabled)
+        XCTAssertFalse(choose.isUserInteractionEnabled)
+        XCTAssertEqual(choose.alpha, AirGroupPhoto.offAlpha, accuracy: 0.001)
+        XCTAssertNotEqual(choose.accessibilityTraits & UIAccessibilityTraitNotEnabled, 0)
+        let note = try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo.note") as? UILabel)
+        XCTAssertFalse(hidden(note))
+        XCTAssertEqual(note.text, String(localized: "air_group_photo_offline"))
+
+        groups.connectingGroups.remove(41)
+        NotificationCenter.default.post(name: .octGroupConnectionStatusChange, object: nil,
+                                        userInfo: [kOCTGroupConnectionStatusChangeChatUniqueIdentifierKey: chat.uniqueIdentifier])
+        spin()
+        let on = try row(screen, "air.group.dossier.photo.choose")
+        XCTAssertTrue(on.isEnabled)
+        XCTAssertTrue(on.isUserInteractionEnabled)
+        XCTAssertEqual(on.alpha, 1, accuracy: 0.001)
+        XCTAssertTrue(hidden(try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo.note"))))
+    }
+
+    /// Rule 6: a square under 64 px is refused, in red under the rows, and nothing is kept.
+    func testAPictureTooSmallIsSaidUnderTheRows() throws {
+        let (chat, groups, realm) = try group(role: .founder)
+        let screen = try dossier(chat, groups, realm)
+        screen.setPhoto(GroupPhotoScreensTests.picture(width: 40, height: 40))
+        spin()
+        XCTAssertFalse(screen.photoBusy)
+        XCTAssertNil(chat.groupPhotoData)
+        let note = try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo.note") as? UILabel)
+        XCTAssertFalse(hidden(note))
+        XCTAssertEqual(note.text, String(localized: "air_group_photo_too_small"))
+        XCTAssertEqual(note.textColor, KQColor.danger)
+    }
+
+    /// Rule 1: a founder made a member while the rows stood: objcTox refuses, the rows go, and a toast says what our role
+    /// does now, as nothing is left to say it under.
+    func testARoleLostOnTheWayIsSaidAndKeepsNothing() throws {
+        let (chat, groups, realm) = try group(role: .founder)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertNotNil(view(in: screen.view, "air.group.dossier.photo.choose"))
+        groups.selfRoles[41] = .user
+        screen.setPhoto(GroupPhotoScreensTests.picture())
+        spin()
+        XCTAssertNil(chat.groupPhotoData)
+        XCTAssertTrue(hidden(try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo"))))
+        let host = try XCTUnwrap(screen.navigationController?.view)
+        XCTAssertTrue(views(in: host).contains { ($0 as? UILabel)?.text == String(localized: "air_group_you_user") },
+                      "nothing said why")
+    }
+
+    /// Rule 4: a group we left keeps the photo it had, with no rows of it.
+    func testAGroupLeftKeepsItsPhotoWithoutRows() throws {
+        let (chat, groups, realm) = try group(role: .founder)
+        hold(try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture()), in: chat, realm: realm)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertNotNil(view(in: screen.view, "air.group.dossier.photo.choose"))
+
+        try groups.leaveGroupKeepingHistory(in: chat)
+        screen.viewWillAppear(false)
+        XCTAssertNotNil(view(in: screen.view, "air.group.dossier.delete"), "the dossier of a group left")
+        XCTAssertTrue(screen.headTile.opens)
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.choose"))
+    }
+
+    /// Rule 3: Khandaq Community keeps its logo at the head, and offers no rows.
+    func testKhandaqCommunityKeepsItsLogoAndOffersNoRows() throws {
+        let (chat, groups, realm) = try group(role: .founder, chatIdHex: KhandaqCommunity.chatIdHex)
+        let screen = try dossier(chat, groups, realm)
+        XCTAssertFalse(screen.headTile.opens)
+        XCTAssertNotNil(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile), "no logo")
+        XCTAssertNil(view(in: screen.view, "air.group.dossier.photo.choose"))
     }
 
     // MARK: - The list, the preview and the header (rule 34)
@@ -216,6 +443,21 @@ final class GroupPhotoScreensTests: XCTestCase {
         XCTAssertNoThrow(try realm.commitWriteTransaction())
     }
 
+    private func dossier(_ chat: OCTChat, _ groups: OCTSubmanagerGroupsMock, _ realm: RLMRealm) throws -> AirGroupDossierController {
+        let objects = OCTSubmanagerObjectsMock(realm: realm)
+        let chats = OCTSubmanagerChatsMock(realm: realm)
+        let files = OCTSubmanagerFilesMock()
+        let friends = OCTSubmanagerFriendsMock()
+        kept.append(contentsOf: [objects, chats, files, friends] as [AnyObject])
+        let screen = AirGroupDossierController(theme: try theme(), chat: chat, submanagerGroups: groups,
+                                               submanagerObjects: objects, submanagerChats: chats, submanagerFiles: files,
+                                               submanagerFriends: friends)
+        host(UINavigationController(rootViewController: screen))
+        screen.viewWillAppear(false)
+        screen.view.layoutIfNeeded()
+        return screen
+    }
+
     private func theme() throws -> Theme {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
         return try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
@@ -236,13 +478,43 @@ final class GroupPhotoScreensTests: XCTestCase {
         return directory
     }
 
+    /// A JPEG of `image` with an EXIF orientation, as a camera writes a photo taken on its side.
+    private func write(_ image: UIImage, orientation: Int, name: String) throws -> URL {
+        let url = try directory().appendingPathComponent(name)
+        let destination = try XCTUnwrap(CGImageDestinationCreateWithURL(url as CFURL, "public.jpeg" as CFString, 1, nil))
+        let picture = try XCTUnwrap(image.cgImage)
+        CGImageDestinationAddImage(destination, picture, [kCGImagePropertyOrientation: orientation] as CFDictionary)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+        return url
+    }
+
     /// Realm tells the watches on the next turns of the main loop.
     private func spin() {
         RunLoop.current.run(until: Date().addingTimeInterval(0.3))
     }
 
+    private func row(_ screen: UIViewController, _ identifier: String) throws -> AirSettingRow {
+        return try XCTUnwrap(view(in: screen.view, identifier) as? AirSettingRow, "no \(identifier)")
+    }
+
+    private func view(in root: UIView, _ identifier: String) -> UIView? {
+        return views(in: root).first { $0.accessibilityIdentifier == identifier }
+    }
+
     private func views(in root: UIView) -> [UIView] {
         return [root] + root.subviews.flatMap { views(in: $0) }
+    }
+
+    /// Whether the view or a view it stands in is hidden.
+    private func hidden(_ view: UIView) -> Bool {
+        var current: UIView? = view
+        while let one = current {
+            if one.isHidden {
+                return true
+            }
+            current = one.superview
+        }
+        return false
     }
 }
 

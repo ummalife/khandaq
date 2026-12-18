@@ -221,6 +221,14 @@ final class AirTileView: UIView {
         photoView.contentMode = .scaleAspectFill
         photoView.layer.cornerRadius = cornerRadius
         photoView.clipsToBounds = true
+        // KHANDAQ (TestFlight 143044): a photo never sizes its tile. Pinned to the tile's edges, the image view asked
+        // for the photo's own size with the priorities of any view's content, as strong as the tile's own side
+        // (intrinsicContentSize), and where nothing else held the tile, a person's row of the Contacts page, a photo
+        // taller than the tile stretched it down the screen. The side is the tile's, or what its place gives it.
+        for axis in [UILayoutConstraintAxis.horizontal, .vertical] {
+            photoView.setContentHuggingPriority(.fittingSizeLevel, for: axis)
+            photoView.setContentCompressionResistancePriority(.fittingSizeLevel, for: axis)
+        }
         addSubview(photoView)
 
         initialsLabel.font = initialsFont

@@ -161,7 +161,7 @@ final class AirTabsSnapshotTest: SnapshotBaseTest {
         tabs.view.frame = window.bounds
         tabs.view.setNeedsLayout()
         tabs.view.layoutIfNeeded()
-        tabs.tabBar.layoutIfNeeded()
-        return tabs.tabBar
+        tabs.bar.layoutIfNeeded()
+        return tabs.bar
     }
 }

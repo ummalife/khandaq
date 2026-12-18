@@ -127,9 +127,10 @@ extension XCUIApplication {
         return textFields["air.command"]
     }
 
-    /// KHANDAQ (redesign v2, C02): Settings, a tab of its own since it left the top bar of Chats (air.settings).
+    /// KHANDAQ (redesign v2, C02): Settings, a tab of its own since it left the top bar of Chats (air.settings). A button
+    /// of the app's own bar since 18.12.2026 (AirTabBar: iOS 27 draws the system's as glass), not of a system tab bar.
     var settingsTab: XCUIElement {
-        return tabBars.buttons["air.tab.settings"]
+        return buttons["air.tab.settings"]
     }
 
     /// A filter pill on the Air screen: "requests", "transit" or "favorites". With none selected the
@@ -262,7 +263,7 @@ extension XCUIApplication {
 
             // KHANDAQ (redesign v2, the tabs): the Air screen is the root of the tab Chats; another tab in front (the
             // gear of the Air screen brings Settings) goes back to it by the tab, its root having no way back.
-            let chatsTab = tabBars.buttons["air.tab.chats"]
+            let chatsTab = buttons["air.tab.chats"]
             if chatsTab.exists, chatsTab.isHittable, !chatsTab.isSelected {
                 chatsTab.tap()
                 _ = airCommand.waitForExistence(timeout: 1)

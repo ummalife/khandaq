@@ -58,17 +58,118 @@ final class AirTabsTests: XCTestCase {
         XCTAssertEqual(tabs.chosenTab, .settings, "the chosen tab stays chosen when a page comes")
     }
 
-    func testTheBarTakesTheKitsLook() {
+    /// KHANDAQ (iOS 27, 18.12.2026): the kit's own bar, flat on every iOS, the system's hidden (iOS 27 draws it as
+    /// floating glass): the surface with a hairline over it, a glyph over a name, the chosen tab in the action colour
+    /// with no capsule, the others in ink-2; a tab bar of buttons for VoiceOver, shown large at the largest sizes.
+    func testTheBarIsTheKitsOwnFlatBar() {
         let tabs = AirTabsController(theme: theme, pages: pages(AirTab.allCases))
+        tabs.loadViewIfNeeded()
         let light = UITraitCollection(userInterfaceStyle: .light)
-        let appearance = tabs.tabBar.standardAppearance
-        XCTAssertEqual(appearance.backgroundColor?.resolvedColor(with: light),
-                       theme.colorForType(.NormalBackground).resolvedColor(with: light))
-        XCTAssertEqual(appearance.shadowColor?.resolvedColor(with: light), KQColor.line.resolvedColor(with: light))
-        let layout = appearance.stackedLayoutAppearance
-        XCTAssertEqual(layout.normal.iconColor?.resolvedColor(with: light), KQColor.ink2.resolvedColor(with: light))
-        XCTAssertEqual(layout.selected.iconColor?.resolvedColor(with: light), KQColor.accent.resolvedColor(with: light))
-        XCTAssertEqual(tabs.tabBar.scrollEdgeAppearance, appearance)
+        XCTAssertTrue(tabs.tabBar.isHidden, "the system's bar shows")
+        XCTAssertTrue(tabs.bar.isDescendant(of: tabs.view))
+        XCTAssertEqual(tabs.bar.backgroundColor?.resolvedColor(with: light), KQColor.surface.resolvedColor(with: light))
+        XCTAssertEqual(tabs.bar.accessibilityTraits & UIAccessibilityTraitTabBar, UIAccessibilityTraitTabBar)
+        XCTAssertEqual(tabs.bar.buttons.count, AirTab.allCases.count)
+        for tab in AirTab.allCases {
+            let button = tabs.bar.buttons[tab]!
+            let chosen = tab == tabs.chosenTab
+            XCTAssertEqual(button.accessibilityIdentifier, tab.accessibilityIdentifier)
+            XCTAssertEqual(button.accessibilityLabel, tab.title)
+            XCTAssertEqual(button.name.text, tab.title)
+            XCTAssertEqual(button.isSelected, chosen)
+            XCTAssertEqual(button.accessibilityTraits & UIAccessibilityTraitSelected != 0, chosen, "\(tab)")
+            XCTAssertEqual(button.glyph.tintColor.resolvedColor(with: light),
+                           (chosen ? KQColor.accent : KQColor.ink2).resolvedColor(with: light), "\(tab)")
+            XCTAssertTrue(button.showsLargeContentViewer, "\(tab) is not shown large")
+            XCTAssertEqual(button.largeContentTitle, tab.title)
+        }
+    }
+
+    /// The bar's tabs as the system's: another tab comes to the front and is told; the chosen one at its root is told
+    /// again (the list goes back to its top), above its root it takes the stack back there. The bar stands under the
+    /// root of the chosen tab only, which keeps the bar's room in its safe area.
+    func testTheBarFollowsTheTapsAndTheStacks() {
+        let tabs = AirTabsController(theme: theme, pages: pages([.chats, .settings]))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        // In the app's scene, where a transition runs.
+        window.windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window.rootViewController = tabs
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        tabs.view.layoutIfNeeded()
+        var chosen: [AirTab] = []
+        var again: [AirTab] = []
+        tabs.onSelect = { chosen.append($0) }
+        tabs.onReselect = { again.append($0) }
+        let chats = tabs.navigation(for: .chats)!
+        XCTAssertEqual(chats.viewControllers.first?.additionalSafeAreaInsets.bottom, AirTabBar.height)
+
+        tabs.bar.buttons[.chats]!.sendActions(for: .touchUpInside)
+        XCTAssertEqual(again, [.chats], "a tap on the chosen tab at its root")
+        tabs.bar.buttons[.settings]!.sendActions(for: .touchUpInside)
+        XCTAssertEqual(chosen, [.settings])
+        XCTAssertEqual(tabs.chosenTab, .settings)
+        XCTAssertTrue(tabs.bar.buttons[.settings]!.isSelected)
+        XCTAssertFalse(tabs.bar.buttons[.chats]!.isSelected)
+
+        let settings = tabs.navigation(for: .settings)!
+        let above = UIViewController()
+        settings.pushViewController(above, animated: false)
+        XCTAssertEqual(tabs.bar.alpha, 0, "the bar stays over a pushed screen")
+        XCTAssertTrue(tabs.bar.accessibilityElementsHidden)
+        XCTAssertFalse(tabs.bar.isUserInteractionEnabled)
+        XCTAssertEqual(above.additionalSafeAreaInsets.bottom, 0)
+        tabs.bar.buttons[.settings]!.sendActions(for: .touchUpInside)
+        // The pop is animated, as the system's bar does it; the bar comes back alongside it in the app (the UI walks see
+        // it), and a test window runs no transition: the stack, once at its root, gives the bar back.
+        let deadline = Date().addingTimeInterval(2)
+        while settings.viewControllers.count > 1 && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(settings.viewControllers.count, 1, "the chosen tab above its root did not go back to it")
+        tabs.stackChanged(settings)
+        XCTAssertEqual(tabs.bar.alpha, 1)
+        XCTAssertFalse(tabs.bar.accessibilityElementsHidden)
+        XCTAssertTrue(tabs.tabBar.isHidden, "the system's bar came back with the root")
+    }
+
+    /// KHANDAQ (iOS 27, 18.12.2026): every stack of the app has the kit's bar, whose buttons stand on the bar without
+    /// the glass plate iOS 26 and later give each (hidesSharedBackground).
+    func testTheButtonsOfTheBarStandWithoutTheGlassPlate() {
+        let root = UIViewController()
+        let add = UIBarButtonItem(image: AirIcon.image("user-plus"), style: .plain, target: nil, action: nil)
+        root.navigationItem.rightBarButtonItem = add
+        let navigation = KhandaqNavigationController(rootViewController: root)
+        XCTAssertTrue(navigation.navigationBar is KhandaqNavigationBar)
+        XCTAssertTrue(KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil).navigationBar is KhandaqNavigationBar)
+        XCTAssertTrue(PortraitNavigationController(rootViewController: UIViewController()).navigationBar is KhandaqNavigationBar)
+        XCTAssertEqual(navigation.viewControllers, [root])
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        navigation.view.layoutIfNeeded()
+        navigation.navigationBar.layoutIfNeeded()
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(add.hidesSharedBackground, "the button stands on a glass plate")
+        }
+    }
+
+    /// The still dot of a new version on Settings, said by VoiceOver as the tab's value.
+    func testTheMarkOfANewVersionIsTheDotOnSettings() {
+        let tabs = AirTabsController(theme: theme, pages: pages(AirTab.allCases))
+        tabs.loadViewIfNeeded()
+        tabs.markSettings(true, words: "Update available")
+        XCTAssertFalse(tabs.bar.buttons[.settings]!.dot.isHidden)
+        XCTAssertEqual(tabs.bar.buttons[.settings]!.accessibilityValue, "Update available")
+        XCTAssertTrue(tabs.bar.buttons[.chats]!.dot.isHidden)
+        tabs.markSettings(false, words: nil)
+        XCTAssertTrue(tabs.bar.buttons[.settings]!.dot.isHidden)
+        XCTAssertNil(tabs.bar.buttons[.settings]!.accessibilityValue)
     }
 
     func testAScreenPushedAboveARootHidesTheBar() {

@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon of the design kit v2 (Pine), from brand/icon by scripts/build-brand-icons.sh: the background layer
+     keeps its mountains, and the one-colour layer gives Android 13 its themed icon. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher4_background"/>
+    <background android:drawable="@mipmap/ic_launcher4_background"/>
     <foreground android:drawable="@mipmap/ic_launcher4_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher4_monochrome"/>
 </adaptive-icon>

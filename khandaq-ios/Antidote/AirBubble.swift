@@ -176,17 +176,53 @@ struct AirBubbleCorners: Hashable {
 
 /// KHANDAQ (17.12.2026): a jump of the log to one of its rows (Show in chat, a search hit, a message to go to).
 enum AirLogJump {
-    /// Puts the row at `indexPath` in the middle of `tableView` again when the animated scroll left it out of sight:
-    /// the scroll went by the estimated heights of the rows it had not laid out, which are measured now. A row the
-    /// log no longer has, or one in sight, is left as it is.
-    static func settle(_ tableView: UITableView, on indexPath: IndexPath) {
-        guard indexPath.section < tableView.numberOfSections,
-              indexPath.row < tableView.numberOfRows(inSection: indexPath.section),
-              !(tableView.indexPathsForVisibleRows ?? []).contains(indexPath) else {
+    /// How many times a jump puts its row in place at most: each time the rows it passed are measured and the next
+    /// place is nearer; a group's rows, a name and a tile over the words, are far taller than the estimate.
+    static let passes = 3
+
+    /// Brings the row at `indexPath` to the middle of `tableView`. A row within a screen of what is shown is scrolled
+    /// to, animated; one farther off is put there at once, and again while it is out of sight: a scroll goes by the
+    /// estimated heights of the rows it has not laid out, and far off it lands short (release 1.4.42, a group taken
+    /// back to its fifth message of sixty). A row the log no longer has is left.
+    static func bring(_ tableView: UITableView, to indexPath: IndexPath, animated: Bool) {
+        guard holds(tableView, indexPath) else {
             return
         }
-        tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
-        tableView.layoutIfNeeded()
+        let shown = tableView.indexPathsForVisibleRows ?? []
+        let near = shown.contains { abs($0.row - indexPath.row) <= max(shown.count, 1) }
+        if animated && near {
+            tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+            return
+        }
+        place(tableView, on: indexPath)
+    }
+
+    /// Puts the row at `indexPath` in the middle of `tableView` again when it is out of sight after a jump: the rows
+    /// the jump passed are measured now. A row the log no longer has, or one in sight, is left as it is.
+    static func settle(_ tableView: UITableView, on indexPath: IndexPath) {
+        guard holds(tableView, indexPath), !inSight(tableView, indexPath) else {
+            return
+        }
+        place(tableView, on: indexPath)
+    }
+
+    private static func place(_ tableView: UITableView, on indexPath: IndexPath) {
+        for _ in 0..<passes {
+            tableView.scrollToRow(at: indexPath, at: .middle, animated: false)
+            tableView.layoutIfNeeded()
+            if inSight(tableView, indexPath) {
+                return
+            }
+        }
+    }
+
+    private static func holds(_ tableView: UITableView, _ indexPath: IndexPath) -> Bool {
+        return indexPath.section < tableView.numberOfSections
+            && indexPath.row < tableView.numberOfRows(inSection: indexPath.section)
+    }
+
+    private static func inSight(_ tableView: UITableView, _ indexPath: IndexPath) -> Bool {
+        return (tableView.indexPathsForVisibleRows ?? []).contains(indexPath)
     }
 }
 

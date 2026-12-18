@@ -1322,6 +1322,31 @@ final class AirLogJumpTests: XCTestCase {
         }
     }
 
+    /// A row far off is put in sight at once, by passes that measure the rows passed: rows four times taller than
+    /// their estimate, as a group's with names and tiles.
+    func testAJumpFarOffStandsOnItsRowAtOnce() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        let table = UITableView(frame: window.bounds)
+        let rows = Rows()
+        table.dataSource = rows
+        table.delegate = rows
+        table.estimatedRowHeight = 20
+        window.addSubview(table)
+        window.isHidden = false
+        table.reloadData()
+        table.layoutIfNeeded()
+
+        for row in [95, 55, 5, 99] {
+            let far = IndexPath(row: row, section: 0)
+            AirLogJump.bring(table, to: far, animated: true)
+            XCTAssertTrue((table.indexPathsForVisibleRows ?? []).contains(far), "row \(row) is not in sight at once")
+        }
+        AirLogJump.bring(table, to: IndexPath(row: 500, section: 0), animated: true)
+        XCTAssertTrue((table.indexPathsForVisibleRows ?? []).contains(IndexPath(row: 99, section: 0)),
+                      "a row the log does not have moved it")
+        window.isHidden = true
+    }
+
     func testAJumpThatLandedShortIsPutOnItsRow() {
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
         let table = UITableView(frame: window.bounds)

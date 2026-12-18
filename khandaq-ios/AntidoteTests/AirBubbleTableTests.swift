@@ -150,8 +150,9 @@ final class AirBubbleTableTests: CellSnapshotTest {
                 continue
             }
             shown.insert(row)
+            // KHANDAQ (redesign v2, C03): chips in the meta stand inside the bubble.
             let reactions = bubble.reactionsView
-            let bottom = reactions.isHidden ? bubble.frame.maxY : reactions.frame.maxY
+            let bottom = reactions.isHidden || !bubble.reactionsStandUnder ? bubble.frame.maxY : reactions.frame.maxY
             let insets = AirBubbleMetrics.rowInsets(bubble.runPlace)
             XCTAssertEqual(cell.contentView.bounds.height, bottom + insets.bottom, accuracy: 1,
                            "\(what): row \(row), \(cell.bounds.width) wide, its content \(cell.contentView.bounds.width)", file: file, line: line)

@@ -376,6 +376,9 @@ struct AirBubbleParts: Equatable {
     var meta: CGSize?
     /// From the top of the meta to its baseline, for the line of a body it ends (AirBubbleBodySize.metaLine).
     var metaBaseline: CGFloat?
+    /// KHANDAQ (redesign v2, C03): the meta's chips take more than one line (AirEntryMeta.spansLines): it never
+    /// shares a line with the words of a body, and takes a line of its own under it.
+    var metaWraps = false
 }
 
 /// Where the parts of a bubble stand in it, and its size.
@@ -419,12 +422,14 @@ struct AirBubbleLayout: Equatable {
             if let meta = free {
                 let room = widest - 2 * paddingX
                 // On the line the body names when the widest bubble has the room for it, the bubble growing for it.
-                if let onLine = (parts.body?.metaLine).map({ $0.end + AirBubbleMetrics.metaGap + ceil(meta.width) }),
+                if !parts.metaWraps,
+                   let onLine = (parts.body?.metaLine).map({ $0.end + AirBubbleMetrics.metaGap + ceil(meta.width) }),
                    onLine <= room {
                     words = max(words, onLine)
                 }
                 else {
-                    let beside = (parts.body?.lastLine).map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
+                    let lastLine = parts.metaWraps ? nil : parts.body?.lastLine
+                    let beside = lastLine.map { $0 + AirBubbleMetrics.metaGap + ceil(meta.width) }
                     words = max(words, beside.map { $0 <= room ? $0 : ceil(meta.width) } ?? ceil(meta.width))
                 }
             }
@@ -497,14 +502,14 @@ struct AirBubbleLayout: Equatable {
             }
             else {
                 let x = rightToLeft ? paddingX : max(paddingX, width - paddingX - metaWidth)
-                if let body = body, let line = parts.body?.metaLine,
+                if !parts.metaWraps, let body = body, let line = parts.body?.metaLine,
                    line.end + AirBubbleMetrics.metaGap + metaWidth <= inner {
                     // At the end of the line the body names, its baseline on the line's, never above the body.
                     let top = max(body.minY, body.minY + line.baseline - (parts.metaBaseline ?? size.height))
                     meta = CGRect(x: x, y: top, width: metaWidth, height: size.height)
                     y = max(body.maxY, top + size.height)
                 }
-                else if let body = body, let lastLine = parts.body?.lastLine,
+                else if !parts.metaWraps, let body = body, let lastLine = parts.body?.lastLine,
                         lastLine + AirBubbleMetrics.metaGap + metaWidth <= inner {
                     // Level with the bottom of the body; a body shorter than the meta is the one that moves.
                     let lower = max(0, size.height - body.height)

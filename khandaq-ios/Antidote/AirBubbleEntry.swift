@@ -140,10 +140,15 @@ final class AirBubbleEntry {
                                rightToLeft: rightToLeft,
                                tablet: UIDevice.current.userInterfaceIdiom == .pad,
                                category: category)
+        // KHANDAQ (redesign v2, C03): the bubble first, which puts the chips in its meta or leaves them under it
+        // (BubbleView.reactionsStandUnder); chips in the meta are measured with it.
+        let bubbleSize = bubble.layout(widest: row.widest).size
         let reactions = bubble.reactionsView
-        let chips = reactions.isHidden ? nil : reactions.sizeThatFits(CGSize(width: row.widest, height: CGFloat.greatestFiniteMagnitude))
+        let under = !reactions.isHidden && bubble.reactionsStandUnder
+        let room = CGSize(width: row.widest, height: CGFloat.greatestFiniteMagnitude)
+        let chips = under ? reactions.sizeThatFits(room) : nil
         let made = AirEntryLayout(row: row,
-                                  bubble: bubble.layout(widest: row.widest).size,
+                                  bubble: bubbleSize,
                                   reactions: chips,
                                   place: model.runPlace,
                                   marks: cell.marksHeight(logWidth: logWidth),

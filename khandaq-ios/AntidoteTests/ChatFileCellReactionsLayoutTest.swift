@@ -33,14 +33,17 @@ class ChatFileCellReactionsLayoutTest: CellSnapshotTest {
         assertChipsAreVisible(in: withChips)
     }
 
-    /// The same cell with a caption: the caption line sits between the media and the chips.
-    func testOutgoingFileCellWithCaptionGrowsForReactions() {
+    /// The same cell with a caption: KHANDAQ (redesign v2, C03) the chips stand in the bubble, before the time on the
+    /// caption's last line or on the line under it, and the bubble takes them.
+    func testOutgoingFileCellWithCaptionHoldsItsReactions() {
         let plain = makeOutgoingCell(reactions: nil, caption: "hello")
         let withChips = makeOutgoingCell(reactions: "😮", caption: "hello")
 
-        XCTAssertGreaterThan(withChips.frame.height, plain.frame.height,
-                             "a reacted captioned media bubble must reserve a line for its chips")
+        XCTAssertGreaterThanOrEqual(withChips.frame.height, plain.frame.height)
+        XCTAssertTrue(withChips.reactionsView.superview === withChips.entry.meta, "the caption does not hold the chips")
         assertChipsAreVisible(in: withChips)
+        let chips = withChips.reactionsView.convert(withChips.reactionsView.bounds, to: withChips.contentView)
+        XCTAssertTrue(withChips.bubbleView.frame.contains(chips), "the chips stand out of the bubble")
     }
 }
 

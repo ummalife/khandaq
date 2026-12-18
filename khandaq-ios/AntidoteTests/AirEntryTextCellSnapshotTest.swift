@@ -196,8 +196,9 @@ class AirEntryTextCellSnapshotTest: CellSnapshotTest {
         }
     }
 
-    /// The reactions stand under the bubble, on its author's side.
-    func testTheReactionsStandUnderTheBubble() {
+    /// KHANDAQ (redesign v2, C03): the reactions stand inside the bubble, the first piece of its meta, before the time
+    /// and our mark (AirReactionsInBubbleTests).
+    func testTheReactionsStandInTheBubbleBeforeTheTime() {
         let chips = [AirReactionChip(emoji: "❤️", count: 2, own: true), AirReactionChip(emoji: "👍", count: 1, own: false)]
         let theirs = entry("The tickets are booked.", time: "9:52")
         theirs.reactionChips = chips
@@ -577,7 +578,8 @@ class AirEntryMetaTests: CellSnapshotTest {
         }
     }
 
-    func testTheTimeOfAFileStandsOverItsReactions() throws {
+    /// KHANDAQ (redesign v2, C03): the reactions of a file stand in its meta, beside its lowest line where they fit.
+    func testTheTimeOfAFileStandsBesideItsLowestLineWithItsReactions() throws {
         let model = fileEntry(ChatIncomingFileCellModel(), state: .done)
         model.reactionChips = [AirReactionChip(emoji: "👍", count: 1, own: false)]
         let cell = ChatIncomingFileCell()
@@ -585,8 +587,9 @@ class AirEntryMetaTests: CellSnapshotTest {
         layoutAsTheLogDoes(cell)
         let meta = frame(of: cell.entry.meta, in: cell)
         XCTAssertFalse(cell.reactionsView.isHidden)
+        XCTAssertTrue(cell.reactionsView.superview === cell.entry.meta)
         XCTAssertEqual(meta.maxY, frame(of: cell.fileRow, in: cell).maxY, accuracy: 0.5)
-        XCTAssertLessThanOrEqual(meta.maxY, frame(of: cell.reactionsView, in: cell).minY + 0.5)
+        XCTAssertLessThanOrEqual(meta.maxY, frame(of: cell.bubbleView, in: cell).maxY - AirBubbleMetrics.paddingY + 0.5)
     }
 }
 
@@ -760,16 +763,17 @@ class AirAuthorTileTests: CellSnapshotTest {
         XCTAssertLessThanOrEqual(tile.maxY, last.bounds.maxY)
     }
 
-    /// The reactions of a bubble stand under it: the tile stays level with the bubble.
-    func testTheTileStandsLevelWithTheBubbleOverItsReactions() throws {
+    /// KHANDAQ (redesign v2, C03): the reactions of a bubble stand in it, and the tile stays level with its bottom.
+    func testTheTileStandsLevelWithTheBubbleThatHoldsItsReactions() throws {
         let model = entry(showsTile: true)
         model.reactionChips = [AirReactionChip(emoji: "👍", count: 1, own: false)]
         let cell = textCell(model)
         let bubble = frame(of: try XCTUnwrap(cell.bubbleView), in: cell)
         XCTAssertEqual(frame(of: cell.authorTile, in: cell).maxY, bubble.maxY, accuracy: 0.5)
         let chips = frame(of: cell.bubbleView.reactionsView, in: cell)
-        XCTAssertEqual(chips.minY, bubble.maxY + AirBubbleMetrics.reactionsGap, accuracy: 0.5)
-        XCTAssertEqual(chips.minX, bubble.minX, accuracy: 0.5)
+        XCTAssertTrue(bubble.contains(chips), "the chips stand out of the bubble")
+        let below = AirBubbleMetrics.rowInsets(cell.bubbleView.runPlace).bottom
+        XCTAssertEqual(cell.contentView.bounds.height, bubble.maxY + below, accuracy: 1)
     }
 
     /// Your own entries in a group and the entries of a conversation with one person have no tile and no column for

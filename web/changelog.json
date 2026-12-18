@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T23:00:30Z",
+  "generated_at": "2026-12-18T18:46:06Z",
   "repo": "ummalife/khandaq",
   "github_url": "https://github.com/ummalife/khandaq",
   "severities": [
@@ -25,6 +25,40 @@
     }
   ],
   "releases": [
+    {
+      "version": "0.2.113",
+      "date": "2026-12-18",
+      "title": "A new app icon; fixes after a review of the new design on Android",
+      "summary": "Android and the desktop get 0.2.113. Khandaq has a new icon on every platform, Android opens on a launch screen with the icon's tile, and the new design on Android gets the fixes of a visual review. The iPhone app is not part of this release.",
+      "commits": [],
+      "changes": [
+        {
+          "severity": "medium",
+          "title": "A new app icon",
+          "description": "Khandaq has a new icon, Pine, on every platform. On Android it is an adaptive icon with a themed (one colour) version for Android 13 and later, and the notification icon is the same mark; an incoming call no longer puts the full colour icon in the status bar. The computer takes the new icon too (#1843, #1845).",
+          "platforms": [
+            "android",
+            "desktop"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: a launch screen with the icon's tile",
+          "description": "Khandaq opens on a launch screen with the icon's tile, which fades into the first screen, and the PIN screen and the first screens show the same tile instead of the old mark (#1844, #1847).",
+          "platforms": [
+            "android"
+          ]
+        },
+        {
+          "severity": "low",
+          "title": "Android: fixes after a review of the new design",
+          "description": "A group's photo shows in the chat list; with large text the rows, counters and the search hint grow with it; My profile is compact, with the pencils beside the name and the status; the Settings root, Contacts and the empty Calls page follow the design; the battery question is a card; request cards have the new glyphs on Decline and Accept (#232, #1835, #1848).",
+          "platforms": [
+            "android"
+          ]
+        }
+      ]
+    },
     {
       "version": "0.2.112",
       "date": "2026-12-18",

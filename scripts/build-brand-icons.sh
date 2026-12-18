@@ -183,12 +183,11 @@ build_desktop() {
 
 build_web() {
   echo "==> Site"
-  # The site shows the icon people get on their phone (the pages link these names): the favicons, the
-  # apple-touch-icon, the header's tile (app-icon, drawn at 32 px, rounded by style.css), and pwa-192 and pwa-512,
-  # the picture of a shared link and of the site's schema.
+  # The site's icons are the icon people get on their phone (the pages link these names): the favicons, the
+  # apple-touch-icon, and pwa-192 and pwa-512, the picture of a shared link and of the site's schema. The header
+  # draws the kit's one-colour mark inline, the site's logo, not the icon.
   local spec
-  for spec in favicon-16:16 favicon-32:32 favicon-48:48 app-icon-64:64 app-icon-96:96 apple-touch-icon:180 \
-              pwa-192:192 pwa-512:512; do
+  for spec in favicon-16:16 favicon-32:32 favicon-48:48 apple-touch-icon:180 pwa-192:192 pwa-512:512; do
     pine_square "${spec#*:}" "$WEB_ASSETS/${spec%%:*}.png"
   done
 }

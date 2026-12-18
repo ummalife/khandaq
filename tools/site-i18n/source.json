@@ -18,12 +18,11 @@
   {
    "key": "Khandaq",
    "where": [
-    "404.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
     "404.html: html > body > header.site-head > div.wrap > a.brand > span",
-    "changelog.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
     "changelog.html: html > body > header.site-head > div.wrap > a.brand > span",
-    "downloads/index.html: html > body > header.site-head > div.wrap > a.brand > img @alt",
-    "downloads/index.html: html > body > header.site-head > div.wrap > a.brand > span"
+    "downloads/index.html: html > body > header.site-head > div.wrap > a.brand > span",
+    "index.html: html > body > header.site-head > div.wrap > a.brand > span",
+    "privacy.html: html > body > header.site-head > div.wrap > a.brand > span"
    ]
   },
   {

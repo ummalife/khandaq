@@ -372,10 +372,15 @@ pre code {
   text-decoration: none;
 }
 
-.brand img {
-  width: var(--kq-size-tile-desk);
-  height: var(--kq-size-tile-desk);
-  border-radius: var(--kq-radius-control);
+/* The site's logo is the kit's one-colour mark (Handoff/Website/Artwork/Mark.svg) in the accent beside the word, as the
+   kit's header draws it; the app's icon stays the favicon's and the phone's (redesign v2, brand, 18.12.2026). */
+.brand .mark {
+  flex: none;
+  width: var(--kq-size-tile-compact);
+  height: auto;
+  aspect-ratio: 40 / 46;
+  fill: currentColor;
+  color: var(--kq-accent);
 }
 
 .nav {

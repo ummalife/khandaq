@@ -25,6 +25,11 @@
         <item name="android:fontFamily">@font/ibm_plex_sans_semibold</item>
         <item name="fontFamily">@font/ibm_plex_sans_semibold</item>
     </style>
+    <!-- KHANDAQ (redesign v2, C10; tester #232): your name on My profile, the kit's .id-edit.strong: 20 at 600. -->
+    <style name="TextAppearance.KQ.Air.YouName" parent="TextAppearance.KQ.Display">
+        <item name="android:textSize">@dimen/air_you_name_text</item>
+        <item name="lineHeight">@dimen/air_you_name_line</item>
+    </style>
     <!-- KHANDAQ (redesign v2): the title in the kit's Android bar, display size at the medium weight. -->
     <style name="TextAppearance.KQ.Air.BarTitle" parent="TextAppearance.KQ.Display">
         <item name="android:fontFamily">@font/ibm_plex_sans_medium</item>

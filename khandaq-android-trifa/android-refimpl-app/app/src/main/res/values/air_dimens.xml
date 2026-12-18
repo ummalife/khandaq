@@ -3,6 +3,12 @@
     <!-- Where a row's text starts: 16 to the tile, the tile (kq_size_tile_phone, 48dp since the redesign v2), 12 after
          it. -->
     <dimen name="air_text_start">76dp</dimen>
+    <!-- KHANDAQ (redesign v2, C10; tester #232, 18.12.2026): your name on My profile, the kit's .id-edit.strong (20 at
+         600), and the height of the pencil after it and after your status line, and of the state between them: the
+         three stand as one tight group, as the kit's .id-center. -->
+    <dimen name="air_you_name_text">20sp</dimen>
+    <dimen name="air_you_name_line">24sp</dimen>
+    <dimen name="air_you_edit_target">32dp</dimen>
     <!-- The bottom tabs of the main screen, as the kit's Android bar draws them (redesign v2, AirTabBar): the icon, the
          pill behind it (the icon with 19 on each side and 5 above and below), the room above and under an item and
          between its pill and its label. The bar's height is kq_size_tabs_android. -->

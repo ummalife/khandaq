@@ -509,7 +509,7 @@ or what a message can do.
   as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
 - **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
   600 (on the phones `author-name`, 14 at 600) in the author's tone, with the role of the founder and the
-  moderators (on Android since W1 the name alone, as the kit's; TalkBack still hears the role), at most two
+  moderators (on Android since W1 and on iOS since 18.12.2026 the name alone, as the kit's; TalkBack and VoiceOver still hear the role), at most two
   lines, whole at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
   (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
   there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.

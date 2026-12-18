@@ -59,7 +59,7 @@ final class AirBubbleEntry {
         self.model = model
         self.fill = fill
         bubble.show(side: model.side, runPlace: model.runPlace, fill: fill)
-        bubble.showAuthor(model.authorText, color: model.authorColor, opens: model.onAuthorTap)
+        bubble.showAuthor(model.authorText, spoken: model.spokenAuthor, color: model.authorColor, opens: model.onAuthorTap)
         bubble.reactionsView.endAligned = model.side == .own
         authorTile.show(AirEntryMetrics.authorTileColumn(model.authorTile) > 0 ? model.authorTile : nil)
         contentChanged()

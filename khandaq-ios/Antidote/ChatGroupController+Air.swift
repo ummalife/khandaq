@@ -364,6 +364,8 @@ extension ChatGroupController {
     func configureGroupEntry(_ entry: ChatMovableDateCellModel, message: OCTMessageAbstract, row: Int) {
         entry.inGroup = true
         let label: String
+        // What the bubble shows over the run where it shows less than `label` (a member's name without the role).
+        var shownName: String?
         // The name over another member's entry that it names, which opens that member (openAuthor).
         var opensAuthor: String?
         // KHANDAQ (tester 21.11, 8255): the tile of another member's entry, and whether it stands for an author
@@ -397,6 +399,9 @@ extension ChatGroupController {
                                                      name: AirGroupTranscript.authorName(of: message),
                                                      among: groupMembers)
             label = AirGroupTranscript.authorLabel(name: name, role: role)
+            // KHANDAQ (redesign v2, C06, the kit's `.km-author`; Android since W1, 65f6c8cea, DECISIONS-W1): the bubble
+            // shows the name alone; VoiceOver still hears the role (spokenAuthor, the name's button).
+            shownName = name
             // KHANDAQ (X-6, docs/TEXT-FORMATTING.md section 7): in their tone, or the ink with Colored names off.
             entry.authorColor = AirBubbleFill.other.nameColor(tone: AirTone.color(at: AirTone.index(for: groupToneKey(for: message, name: name))),
                                                               inGroup: true)
@@ -424,7 +429,7 @@ extension ChatGroupController {
         let place = runPlace(forDisplayIndex: row)
         entry.runPlace = place
         let namesAuthor = !place.joinsAbove && !message.isOutgoing()
-        entry.authorText = namesAuthor ? label : nil
+        entry.authorText = namesAuthor ? (shownName ?? label) : nil
         if namesAuthor, let name = opensAuthor {
             entry.onAuthorTap = { [weak self] source in
                 self?.openAuthor(of: message, name: name, from: source)

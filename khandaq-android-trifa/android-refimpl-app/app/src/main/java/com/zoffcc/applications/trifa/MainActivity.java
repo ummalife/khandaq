@@ -767,6 +767,8 @@ public class MainActivity extends KqActivity
 
         HelperGeneric.logI(TAG, "M:STARTUP:setContentView start");
         setContentView(R.layout.activity_main);
+        // Before the snapshot of a theme's switch, which is laid over the window after it.
+        coverWholeWindow(this);
         ThemeTransitionHelper.scheduleCrossfadeAfterCreate(this);
         HelperGeneric.logI(TAG, "M:STARTUP:setContentView end");
 
@@ -10902,6 +10904,23 @@ public class MainActivity extends KqActivity
         {
             startCover.post(() -> hideStartCover(startCover));
         }
+    }
+
+    /**
+     * KHANDAQ (19.12.2026): the start's waiting picture over the whole window, its tile in the middle of the window where
+     * the launch screens and the sign-in's launch cover have it (splash_bg). In the layout it stood inside the root's
+     * insets (fitsSystemWindows), under the status bar: its tile came 12dp lower than theirs, and jumped as it came.
+     */
+    static void coverWholeWindow(@NonNull final Activity activity)
+    {
+        final View cover = activity.findViewById(R.id.main_start_cover);
+        if ((cover == null) || !(cover.getParent() instanceof ViewGroup))
+        {
+            return;
+        }
+        ((ViewGroup) cover.getParent()).removeView(cover);
+        ((ViewGroup) activity.getWindow().getDecorView()).addView(cover, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     /**

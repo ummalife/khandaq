@@ -183,6 +183,10 @@ final class AirTileView: UIView {
     private let initialsLabel = UILabel()
     private let iconView = UIImageView()
     private let photoView = UIImageView()
+    /// KHANDAQ (GRP-25): a group's photo is cut to the path its ground and its line are drawn on, so the three are one
+    /// shape at every size. A layer's corner radius is not that path: past about a third of the side UIBezierPath draws
+    /// an oval, where the radius still cuts a rounded square.
+    private let photoMask = CAShapeLayer()
     private var style: Style = .person(initials: "", tone: 0)
 
     /// KHANDAQ (redesign v2, C07): for a tile whose side follows its place (the person on a call without video), its
@@ -267,11 +271,12 @@ final class AirTileView: UIView {
 
     func configure(style: Style, photo: UIImage?) {
         self.style = style
-        // A photo the person chose stays theirs to show; groups, requests and saved messages have none.
+        // A photo the person chose stays theirs to show, and a group's the one its founder or a moderator set (KHANDAQ
+        // GRP-25, docs/GROUP-PHOTO.md rule 34); requests and saved messages have none.
         switch style {
-            case .person, .me:
+            case .person, .me, .group:
                 photoView.image = photo
-            case .group, .pending, .pendingGroup, .saved, .unconfirmed:
+            case .pending, .pendingGroup, .saved, .unconfirmed:
                 photoView.image = nil
             case .community:
                 photoView.image = UIImage(named: "kq-community")
@@ -303,11 +308,15 @@ final class AirTileView: UIView {
             fill.path = nil
             border.path = nil
             backTile.path = nil
+            photoMask.path = nil
             return
         }
         let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
         fill.path = path
         border.path = path
+        // The photo fills the tile (its edges are the tile's): the mask stands on the photo as the path on the tile.
+        photoMask.frame = bounds
+        photoMask.path = path
 
         // The second tile peeks out behind a group, towards the trailing edge and up.
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
@@ -367,6 +376,12 @@ final class AirTileView: UIView {
         photoView.isHidden = !showsPhoto
         // Cut to the corners only while it shows a photo: a tile without one, in every row of a log, clips nothing.
         photoView.clipsToBounds = showsPhoto
+        if case .group = style, showsPhoto {
+            photoView.layer.mask = photoMask
+        }
+        else {
+            photoView.layer.mask = nil
+        }
         initialsLabel.text = showsPhoto ? nil : initials
         initialsLabel.textColor = textColor
         iconView.image = icon.flatMap { AirIcon.image($0) }

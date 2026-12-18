@@ -57,6 +57,19 @@ final class AirGroupDossierController: AirScrollController {
     private var shownSynced: Bool?
     private var shownLeft: Bool?
     private var privacyToken: RLMNotificationToken?
+    /// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 1 to 4, 34 and 35; redesign v2, C06): the group's tile at the head, its
+    /// photo or its initials; under the head the rows of the photo for its founder and moderators (AirGroupPhoto.rows),
+    /// with the line of what did not go under them. The watch on the chat's photo follows a change made here or by
+    /// another founder or moderator.
+    let headTile = AirGroupHeadTile()
+    private let photoSection = AirKit.column([], spacing: KQSpace.x8)
+    private let photoNote = AirKit.note("")
+    /// The rows of the photo as last built, and whether the group had a picture then.
+    private var shownPhoto: (rows: AirGroupPhoto.Rows, has: Bool)?
+    /// A change of the photo on its way to objcTox: further taps on its rows wait for it, as on Android.
+    private(set) var photoBusy = false
+    private var photoPicker: AirGroupPhotoPicker?
+    private let photoWatch = AirGroupPhotoWatch()
     /// Who writes as the line of your role, the heading of the members and the note under it were last drawn for.
     private var shownVoice: OCTToxGroupVoiceState?
     private weak var roleLabel: UILabel?
@@ -101,6 +114,7 @@ final class AirGroupDossierController: AirScrollController {
     deinit {
         observers.forEach { NotificationCenter.default.removeObserver($0) }
         privacyToken?.invalidate()
+        AirGroupPhoto.forgetViewerFile()
     }
 
     override func viewDidLoad() {
@@ -146,6 +160,10 @@ final class AirGroupDossierController: AirScrollController {
         wallpaperRow.accessibilityIdentifier = "air.group.dossier.wallpaper"
         wallpaperRow.addTarget(self, action: #selector(wallpaperTapped), for: .touchUpInside)
 
+        headTile.addTarget(self, action: #selector(headTileTapped), for: .touchUpInside)
+        photoSection.accessibilityIdentifier = "air.group.dossier.photo"
+        photoNote.accessibilityIdentifier = "air.group.dossier.photo.note"
+
         let center = NotificationCenter.default
         let chatId = chat.uniqueIdentifier
         // KHANDAQ (mute for a time, 30.11.2026): muted or unmuted here or in the list, or a mute ran out.
@@ -184,6 +202,7 @@ final class AirGroupDossierController: AirScrollController {
         }
         build()
         observePrivacy()
+        observePhoto()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -259,7 +278,13 @@ final class AirGroupDossierController: AirScrollController {
         counts.font = KQFont.tabular(KQFont.font(.label, weight: 400))
         counts.accessibilityIdentifier = "air.group.dossier.counts"
         head.append(counts)
-        column.addArrangedSubview(AirKit.column(head, spacing: KQSpace.x4))
+        column.addArrangedSubview(headColumn(head))
+
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 1 to 3 and 35; redesign v2, C06): the group's photo first, for its
+        // founder and moderators only, as Android's group settings have it under the group's card.
+        column.addArrangedSubview(photoSection)
+        shownPhoto = nil
+        updatePhoto()
 
         // KHANDAQ (task 32, docs/COMMUNITY-HINT.md section 2): Khandaq Community says what it is, why the person is in
         // it and what they can do, under its name, while we are in it (a group left is built by buildLeft); there whether
@@ -416,7 +441,10 @@ final class AirGroupDossierController: AirScrollController {
         leftLine.text = String(localized: "air_group_left_bar")
         leftLine.accessibilityIdentifier = "air.group.dossier.left"
         head.append(leftLine)
-        column.addArrangedSubview(AirKit.column(head, spacing: KQSpace.x4))
+        // KHANDAQ (GRP-25, rule 4): the photo it had stays, with no rows of it.
+        column.addArrangedSubview(headColumn(head))
+        shownPhoto = nil
+        updatePhoto()
 
         let membersSection = addSection(String(localized: "air_group_members"), views: [membersNote, membersHolder])
         membersHeading = membersSection.arrangedSubviews.first as? UILabel
@@ -455,6 +483,180 @@ final class AirGroupDossierController: AirScrollController {
     }
 
     private weak var countsLabel: UILabel?
+
+    // MARK: Photo
+
+    /// The head: the group's tile on the leading side, 12 over the name, then the name and the lines under it.
+    private func headColumn(_ head: [UIView]) -> UIStackView {
+        headTile.removeFromSuperview()
+        let tile = AirKit.leading(headTile)
+        let stack = AirKit.column([tile] + head, spacing: KQSpace.x4)
+        stack.setCustomSpacing(KQSpace.x12, after: tile)
+        return stack
+    }
+
+    /// The tile at the head and the rows of the photo as the chat and objcTox have them now: the rows made again only
+    /// when what they offer changed (on or off, a picture or none), the tile told each time (it keeps a picture that
+    /// stayed the same).
+    func updatePhoto() {
+        guard isViewLoaded, !chat.isInvalidated else {
+            return
+        }
+        let picture = AirGroupPhoto.image(of: chat)
+        let style = ChatListContent.tileStyle(for: chat, title: groupName)
+        headTile.show(style: style, photo: picture)
+        let rows = AirGroupPhoto.rows(check: submanagerGroups.groupPhotoEditCheck(in: chat), selfRole: selfRole,
+                                      left: shownLeft == true)
+        let has = picture != nil
+        if let shown = shownPhoto, shown.rows == rows, shown.has == has {
+            return
+        }
+        shownPhoto = (rows, has)
+        buildPhotoRows(rows, has: has)
+    }
+
+    /// Set a photo when the group has none, else Change photo and Remove the photo (rule 35), with the line under them:
+    /// why they are off (rule 2), or what did not go.
+    private func buildPhotoRows(_ rows: AirGroupPhoto.Rows, has: Bool) {
+        photoSection.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        photoSection.isHidden = rows == .none
+        guard rows != .none else {
+            return
+        }
+        let on = rows == .on
+        let choose = AirSettingRow(title: String(localized: has ? "air_you_change_photo" : "air_first_photo_add"),
+                                   opens: false, icon: has ? "image" : "image-plus")
+        choose.accessibilityIdentifier = "air.group.dossier.photo.choose"
+        choose.addTarget(self, action: #selector(photoChooseTapped), for: .touchUpInside)
+        var photoRows: [UIView] = [choose]
+        if has {
+            let remove = AirSettingRow(title: String(localized: "air_first_photo_remove"), opens: false, danger: true,
+                                       icon: "image-minus")
+            remove.accessibilityIdentifier = "air.group.dossier.photo.remove"
+            remove.addTarget(self, action: #selector(photoRemoveTapped), for: .touchUpInside)
+            photoRows.append(remove)
+        }
+        if !on {
+            for case let row as AirSettingRow in photoRows {
+                row.isEnabled = false
+                row.isUserInteractionEnabled = false
+                row.alpha = AirGroupPhoto.offAlpha
+                row.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitNotEnabled
+            }
+        }
+        let list = AirKit.column(photoRows, spacing: 0)
+        list.backgroundColor = KQColor.surface
+        AirKit.addRowHairlines(photoRows)
+        let plate = AirKit.card()
+        plate.addSubview(list)
+        list.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        photoSection.addArrangedSubview(plate)
+        photoNote.textColor = KQColor.ink2
+        photoNote.text = on ? nil : String(localized: "air_group_photo_offline")
+        photoNote.isHidden = on
+        photoSection.addArrangedSubview(photoNote)
+    }
+
+    /// What did not go, in red under the rows, and said at once to VoiceOver (E21).
+    private func sayPhoto(_ words: String) {
+        photoNote.textColor = KQColor.danger
+        photoNote.text = words
+        photoNote.isHidden = false
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, words)
+    }
+
+    /// The line under the rows goes back to what the rows say on their own: nothing while they are on.
+    private func endPhotoLine() {
+        guard shownPhoto?.rows == .on else {
+            return
+        }
+        photoNote.text = nil
+        photoNote.isHidden = true
+    }
+
+    /// The photo is the chat's, written by objcTox when it is taken, changed here or removed: the head and the rows
+    /// follow it.
+    private func observePhoto() {
+        photoWatch.watch(chat) { [weak self] in
+            self?.updatePhoto()
+        }
+    }
+
+    @objc private func headTileTapped() {
+        guard !chat.isInvalidated, headTile.opens else {
+            return
+        }
+        AirGroupPhoto.open(chat, title: groupName, from: self)
+    }
+
+    /// The picker, then the crop, then objcTox: Done shows the new photo (through the watch); anything else is said
+    /// under the rows.
+    @objc private func photoChooseTapped() {
+        guard !photoBusy, !chat.isInvalidated else {
+            return
+        }
+        endPhotoLine()
+        let picker = AirGroupPhotoPicker()
+        photoPicker = picker
+        photoBusy = true
+        picker.start(from: self) { [weak self] outcome in
+            guard let self = self else {
+                return
+            }
+            self.photoPicker = nil
+            switch outcome {
+                case .cancelled:
+                    self.photoBusy = false
+                case .unusable:
+                    self.photoBusy = false
+                    self.sayPhoto(String(localized: "air_group_photo_unusable"))
+                case .square(let square):
+                    self.setPhoto(square)
+            }
+        }
+    }
+
+    /// The square goes to objcTox, which makes its JPEG off the main thread and answers on it.
+    func setPhoto(_ square: UIImage) {
+        guard !chat.isInvalidated else {
+            photoBusy = false
+            return
+        }
+        photoBusy = true
+        submanagerGroups.setGroupPhoto(square, in: chat) { [weak self] result in
+            self?.photoChanged(result)
+        }
+    }
+
+    @objc private func photoRemoveTapped() {
+        guard !photoBusy, !chat.isInvalidated else {
+            return
+        }
+        endPhotoLine()
+        photoChanged(submanagerGroups.removeGroupPhoto(in: chat))
+    }
+
+    private func photoChanged(_ result: OCTGroupPhotoResult) {
+        photoBusy = false
+        guard isViewLoaded, !chat.isInvalidated else {
+            return
+        }
+        // The rows may offer something else now (a picture or none, the group gone off, another role): they follow
+        // first, then the line says what did not go.
+        updatePhoto()
+        guard let words = AirGroupPhoto.failure(result, selfRole: selfRole) else {
+            return
+        }
+        // Rows that went (our role is no founder's or moderator's any more) leave no line to say it on: a toast says it.
+        if photoSection.isHidden || photoSection.superview == nil {
+            toast(words)
+        }
+        else {
+            sayPhoto(words)
+        }
+    }
 
     /// KHANDAQ (inbox #105): the members and the numbers by the rule of every client, as the list was last read.
     private var memberCounts: AirGroupMemberCounts?
@@ -525,6 +727,8 @@ final class AirGroupDossierController: AirScrollController {
         if let label = roleLabel, label.text != roleLine {
             label.text = roleLine
         }
+        // KHANDAQ (GRP-25, rules 1 and 2): our role and the group's connection decide the rows of the photo.
+        updatePhoto()
         let left = shownLeft == true
         // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left: the members this device saw last.
         let heading = left ? String(localized: "air_group_members")

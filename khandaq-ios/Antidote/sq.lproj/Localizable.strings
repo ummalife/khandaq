@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Jeni vëzhgues. E lexoni grupin, por nuk mund të shkruani; një moderator mund t’ju japë të drejtën për të shkruar.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Fotoja e grupit";
+
+"air_group_photo_too_small" = "Kjo figurë është shumë e vogël.";
+
+"air_group_photo_unusable" = "Kjo figurë nuk mund të përdorej.";
+
+"air_group_photo_offline" = "Grupi nuk është i lidhur. Mund ta ndryshoni foton kur të lidhet.";
+
 "air_group_members_count" = "%d anëtarë";
 
 "air_group_header_format" = "%1$@, %2$d në linjë";

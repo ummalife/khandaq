@@ -1136,6 +1136,8 @@ private extension NotificationCoordinator {
             tile = KhandaqCommunity.isCommunity(chat)
                 ? .community
                 : .group(initials: AirInitials.from(groupName), tone: AirTone.index(for: message.chatUniqueIdentifier))
+            // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 36): the group's photo where the band names the group.
+            icon = AirGroupPhoto.image(of: chat)
         }
         else if let friend = chat?.friends.lastObject() as? OCTFriend {
             title = friend.displayName
@@ -1265,10 +1267,13 @@ private extension NotificationCoordinator {
             let sender = groupPeerName.isEmpty ? groupName : groupPeerName
             title = String(localized: "group_private_message_notification_title_format", NameDisplay.isolate(sender))
             tile = groupTile
+            icon = AirGroupPhoto.image(of: chat)
         }
         else if isGroup {
             title = groupName
             tile = groupTile
+            // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 36): the group's photo where the band names the group.
+            icon = AirGroupPhoto.image(of: chat)
         }
         else if let friend = submanagerObjects.object(withUniqueIdentifier: message.senderUniqueIdentifier, for: .friend) as? OCTFriend {
             title = friend.displayName

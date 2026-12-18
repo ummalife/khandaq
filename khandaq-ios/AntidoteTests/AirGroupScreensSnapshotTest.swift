@@ -266,6 +266,9 @@ final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
                                                                 encryptionKey: nil))
         kept.append(realmManager)
         let chat = try GroupTestBed.appClass("OCTChat", as: OCTChat.Type.self).init()
+        // KHANDAQ (GRP-25): the head shows the group's tile, its initials in the tone of the chat (AirTone by its key):
+        // a key of its own keeps that tone on every run.
+        chat.uniqueIdentifier = "air-group-screens-snapshot"
         chat.isGroup = true
         chat.groupNumber = 41
         chat.groupName = "Book club"

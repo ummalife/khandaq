@@ -693,7 +693,9 @@ private extension AirListDataSource {
                         transitCount: transitCount,
                         unreadCount: ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects),
                         isFavorite: isFavorite,
-                        avatarData: nil,
+                        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo over its initials; Khandaq
+                        // Community keeps its logo.
+                        avatarData: KhandaqCommunity.isCommunity(chat) ? nil : chat.groupPhotoData,
                         tone: AirTone.index(for: chat.uniqueIdentifier),
                         isPinned: KhandaqCommunity.isCommunity(chat),
                         isMuted: ChatNotifications.isMuted(chat),
@@ -948,8 +950,12 @@ private extension AirListDataSource {
             return (.person(initials: AirInitials.from(title), tone: AirTone.index(for: chatId)), nil)
         }
         let style = ChatListContent.tileStyle(for: chat, title: title)
-        if chat.isSavedMessages || chat.isGroup {
+        if chat.isSavedMessages {
             return (style, nil)
+        }
+        if chat.isGroup {
+            // KHANDAQ (GRP-25, rule 34): a found message of a group stands under the group's photo.
+            return (style, AirGroupPhoto.image(of: chat))
         }
         let friend = chat.friends.lastObject() as? OCTFriend
         return (style, photo(for: chat.uniqueIdentifier, data: friend?.avatarData))

@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Сіз бақылаушысыз. Топты оқисыз, бірақ жаза алмайсыз; модератор сізге жазу құқығын бере алады.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Топ фотосы";
+
+"air_group_photo_too_small" = "Бұл сурет тым кішкентай.";
+
+"air_group_photo_unusable" = "Бұл суретті пайдалану мүмкін болмады.";
+
+"air_group_photo_offline" = "Топ қосылмаған. Қосылғанда оның фотосын өзгерте аласыз.";
+
 "air_group_members_count" = "%d қатысушы";
 
 "air_group_header_format" = "%1$@, %2$d желіде";

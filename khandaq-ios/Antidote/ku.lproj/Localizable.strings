@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Hûn temaşevan in. Hûn komê dixwînin lê nikarin binivîsin; serperiştek dikare mafê nivîsandinê bide we.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Wêneyê komê";
+
+"air_group_photo_too_small" = "Ev wêne pir biçûk e.";
+
+"air_group_photo_unusable" = "Ev wêne nehat bikaranîn.";
+
+"air_group_photo_offline" = "Kom ne girêdayî ye. Dema ku girêdayî bibe, hûn dikarin wêneyê wê biguherin.";
+
 "air_group_members_count" = "%d endam";
 
 "air_group_header_format" = "%1$@, %2$d serhêl";

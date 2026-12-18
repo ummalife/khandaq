@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Vi ste posmatrač. Čitate grupu, ali ne možete pisati; moderator vam može dati pravo pisanja.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Fotografija grupe";
+
+"air_group_photo_too_small" = "Ova slika je premala.";
+
+"air_group_photo_unusable" = "Ova slika se nije mogla koristiti.";
+
+"air_group_photo_offline" = "Grupa nije povezana. Fotografiju možete promijeniti kada se poveže.";
+
 "air_group_members_count" = "%d članova";
 
 "air_group_header_format" = "%1$@, %2$d na mreži";

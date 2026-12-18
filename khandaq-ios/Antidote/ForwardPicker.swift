@@ -520,7 +520,8 @@ extension MessageForwarder {
                                                                 pinIndex: pinIndex, latestMs: latest,
                                                                 refusal: groupRefusal(chat, groups: manager.groups),
                                                                 gone: .none),
-                                      tile: (style, nil), octChat: chat, friend: nil))
+                                      // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo.
+                                      tile: (style, AirGroupPhoto.image(of: chat)), octChat: chat, friend: nil))
                 continue
             }
             let friend = chat.friends.lastObject() as? OCTFriend

@@ -304,6 +304,8 @@ enum ChatListContent {
         }
         else if chat.isGroup {
             title = groupTitle(for: chat)
+            // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the preview of a long press stands under the group's photo.
+            photo = AirGroupPhoto.image(of: chat)
         }
         else {
             let friend = chat.friends.lastObject() as? OCTFriend

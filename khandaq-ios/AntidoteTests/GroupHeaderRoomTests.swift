@@ -150,11 +150,15 @@ final class GroupHeaderRoomTests: XCTestCase {
                              "no line under the name")
     }
 
-    /// The width the line takes on one line, at its font.
+    /// The width the line of `line` takes on one line, at its font, not rounded up: the label takes the width of its
+    /// text to the pixel, and with the kit's two buttons the Russian line on 320 had a label of 103.33 points for a text
+    /// of a little more than 103, whole, which rounded up to 104 read as cut.
     private func needed(_ line: UILabel) -> CGFloat {
-        return needed(line.attributedText?.string ?? line.text ?? "", font: line.font)
+        let text = (line.attributedText?.string ?? line.text ?? "") as NSString
+        return text.size(withAttributes: [NSAttributedStringKey.font: line.font as Any]).width
     }
 
+    /// The room `text` needs at `font`, rounded up to a point as AirPresenceFit reckons it.
     private func needed(_ text: String, font: UIFont) -> CGFloat {
         return ceil((text as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
     }

@@ -372,6 +372,28 @@ final class ContactIdTests: XCTestCase {
         XCTAssertTrue(accepted.subviews.contains { $0 is AirOnlineDot })
     }
 
+    /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1, as Android d70cd6e33): your QR code is the glyph at the end
+    /// of the bar and opens your own QR page; your ID with Copy stays in the form; a request sent leaves the bar the way
+    /// back only.
+    func testYourQRCodeIsTheGlyphOfTheBarUntilARequestIsSent() throws {
+        let world = try newContactWorld()
+        let screen = newContact(world, key: vectorAddress)
+        let item = try XCTUnwrap(screen.controller.navigationItem.rightBarButtonItem, "no glyph of your QR code in the bar")
+        XCTAssertEqual(item.accessibilityIdentifier, "air.newContact.ownQr")
+        XCTAssertEqual(item.accessibilityLabel, String(localized: "air_you_show_qr"))
+        XCTAssertNotNil(item.image)
+        XCTAssertNotNil(screen.element("air.newContact.ownId"), "your ID left the form")
+        XCTAssertNotNil(screen.element("air.newContact.copyOwn"), "Copy left your ID")
+        let action = try XCTUnwrap(item.action)
+        UIApplication.shared.sendAction(action, to: item.target, from: item, for: nil)
+        XCTAssertEqual(screen.recorder.ownQRShown, 1)
+
+        (screen.element("air.newContact.send") as? UIControl)?.sendActions(for: .touchUpInside)
+        screen.controller.view.layoutIfNeeded()
+        XCTAssertNotNil(screen.element("air.newContact.sentTitle"))
+        XCTAssertNil(screen.controller.navigationItem.rightBarButtonItem, "the glyph stays over a request sent")
+    }
+
     /// KHANDAQ (redesign v2, C08 newContact): the kit's form: Clear at the end of the ID's heading, the bars of the
     /// ruler in the action colour, the verdict of an ID in order after its tick in the action colour, a wrong check after
     /// a warning in red, Send request with its glyph on the foot, your ID in the kit's ID card with Copy in its heading.
@@ -1233,6 +1255,12 @@ private final class NewContactRecorder: AirNewContactControllerDelegate {
 
     func newContactDidFinish(_ controller: AirNewContactController) {
         finished += 1
+    }
+
+    private(set) var ownQRShown = 0
+
+    func newContactShowOwnQR(_ controller: AirNewContactController) {
+        ownQRShown += 1
     }
 }
 

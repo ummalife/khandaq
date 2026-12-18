@@ -251,6 +251,8 @@ final class AirRepository
     {
         uiContext = context;
         listener = next;
+        // KHANDAQ (GRP-25): a group's photo that came or went here builds the list again (its rows and the band).
+        GroupPhotos.addListener(GROUP_PHOTO_CHANGED);
         final Data current = latest;
         if (current.loaded)
         {
@@ -258,6 +260,9 @@ final class AirRepository
         }
         requestRefreshNow();
     }
+
+    /** A group's photo changed here: the list's rows of groups read it again. */
+    private static final GroupPhotos.Listener GROUP_PHOTO_CHANGED = groupId -> requestRefresh();
 
     static void stop(final Listener previous)
     {
@@ -664,7 +669,8 @@ final class AirRepository
                 continue;
             }
             final AirModel.Entry entry = groupEntry(context, group,
-                                                    count(groupTransit, group.group_identifier.toLowerCase(Locale.ROOT)));
+                                                    count(groupTransit, group.group_identifier.toLowerCase(Locale.ROOT)),
+                                                    photos);
             entries.add(entry);
             sources.put(entry.id, new Source(null, group, null));
             try
@@ -1459,6 +1465,17 @@ final class AirRepository
     /** The row of a group in the list. KHANDAQ (inbox #81): the conversation's too, to name groups in its order. */
     static AirModel.Entry groupEntry(final Context context, final GroupDB group, final int transitCount)
     {
+        return groupEntry(context, group, transitCount, null);
+    }
+
+    /**
+     * KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34; W QA 18.12.2026): the row of a group with its photo in place of its
+     * initials, put into {@code photos} by the key that changes with the picture (GroupPhotos.photoKey), as a friend's
+     * photo is; null {@code photos} for a row without it. Khandaq Community keeps its logo (AirAdapter.bindTile).
+     */
+    static AirModel.Entry groupEntry(final Context context, final GroupDB group, final int transitCount,
+                                     @Nullable final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+    {
         final String groupId = group.group_identifier;
         final long groupNumber = HelperGroup.tox_group_by_groupid__wrapper(groupId);
         String title = HelperGroup.get_effective_group_title(groupNumber, groupId);
@@ -1517,9 +1534,36 @@ final class AirRepository
                                   activity > 0L ? ChatListUiHelper.format_chat_list_time(context, shownMs(last)) : "",
                                   activity, transitCount, ChatListUiHelper.cached_group_unread_count(groupId),
                                   ChatFavoritesHelper.isFavorite(context, ChatFavoritesHelper.groupKey(groupId)),
-                                  null, AirModel.Tone.index(groupId),
+                                  groupPhotoKey(groupId, photos), AirModel.Tone.index(groupId),
                                   KhandaqCommunity.pinned(groupId, group.group_we_left))
                 .withPreview(parts.author, parts.media);
+    }
+
+    /** The key of the group's photo, the photo put into {@code photos}; null without a photo or without the map. */
+    @Nullable
+    private static String groupPhotoKey(final String groupId,
+                                        @Nullable final Map<String, ChatBubbleUiHelper.AvatarMeta> photos)
+    {
+        if (photos == null)
+        {
+            return null;
+        }
+        final ChatBubbleUiHelper.AvatarMeta photo;
+        try
+        {
+            photo = GroupPhotos.photo(groupId);
+        }
+        catch (Throwable e)
+        {
+            // The store may be gone with its profile while a build runs: the initials then.
+            return null;
+        }
+        final String key = GroupPhotos.photoKey(groupId, photo);
+        if (key != null)
+        {
+            photos.put(key, photo);
+        }
+        return key;
     }
 
     private static AirModel.Entry conferenceEntry(final Context context, final ConferenceDB conference)

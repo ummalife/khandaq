@@ -301,10 +301,13 @@ final class ChatPrivateTitleView: UIControl {
     private(set) var nameTraits = UIAccessibilityTraitButton
 
     /// The room a classic bar of `barWidth` leaves the name beside `buttons` buttons at its end: the estimate fitName
-    /// starts from. The stack's back item takes a slot before the title unless the title draws the way back itself.
+    /// starts from. The stack's back item takes a slot before the title; a title that draws the way back itself starts
+    /// at the bar's margin (16 on iOS 26.5 and 27). The estimate stays under the room the bar really leaves, which
+    /// fitName then grows to where the first button stands less the bar's gap: a title that asked for more was laid out
+    /// narrower than it asked (5 points on 320, iOS 26.5, 19.12.2026), its label cut at the end of the live part.
     func estimatedRoom(barWidth: CGFloat, buttons: Int) -> CGFloat {
         let slot = KQSize.targetIos + KQSpace.x8
-        let back = showsBack ? 0 : slot
+        let back = showsBack ? KQSpace.x16 : slot
         let chrome = KQSize.tileHeader + KQSpace.x8 + (showsBack ? ChatPrivateTitleView.backWidth : KQSpace.x4) + KQSpace.x4
         return barWidth - back - CGFloat(buttons) * slot - chrome - KQSpace.x16
     }
@@ -425,11 +428,13 @@ final class ChatPrivateTitleView: UIControl {
         // the buttons really stands, and are narrowed below only where the bar has no room for that.
         bar.layoutIfNeeded()
         if let spare = AirTitleRoom.spare(self, trailing: trailing, navigationItem: navigationItem, bar: bar), spare >= 1 {
-            // The bar's own gap before its buttons is kept, unless the live part of the line alone needs that room too
-            // (the narrowest phone): then the line runs to the first button itself.
-            let grown = max(spare - AirTitleRoom.barGap, min(spare, liveWidth() - widest))
-            if grown >= 1 {
-                widest = floor(widest + grown)
+            // The bar's own gap before its buttons is kept, on every phone: a title that came nearer was laid out narrower
+            // than it asked (KHANDAQ 19.12.2026: with the way back in the title, by 5 points on 320, where the line had
+            // been allowed to run to the first button itself for its live part), and its label lost the end of the live
+            // part. Where the estimate already came nearer, the room shrinks by that much.
+            let grown = spare - AirTitleRoom.barGap
+            if abs(grown) >= 1 {
+                widest = max(AirTitleRoom.shortestName, floor(widest + grown))
                 setNameRoom(widest, compact: false)
             }
         }
@@ -463,15 +468,6 @@ final class ChatPrivateTitleView: UIControl {
             }
         }
         fitted = (key, width, compact)
-    }
-
-    /// The width the live part of the line under the name takes alone, 0 without one.
-    private func liveWidth() -> CGFloat {
-        guard let live = presenceLivePart, !live.isEmpty, presence.hasSuffix(live) else {
-            return 0
-        }
-        let font = presenceLabel.font ?? ChatPrivateTitleView.presenceFont()
-        return ceil((live as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
     }
 
     private func setNameRoom(_ width: CGFloat, compact: Bool) {

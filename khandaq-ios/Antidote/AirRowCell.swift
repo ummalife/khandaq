@@ -646,7 +646,8 @@ final class AirRequestCell: UITableViewCell {
 
 /// A message that matched the command line: the conversation, the time, and the line with the match
 /// set in ink. KHANDAQ (redesign v2, C02; on Android 6415e2188): the kit's hit (.cr-info mark): in a group its author
-/// isolated before the words ("Yusuf · …"), the match strong in ink on the tint, the time in the second ink.
+/// isolated before the words, a dot between them (ForwardHeaders.dot), the match strong in ink on the tint, the time
+/// in the second ink.
 final class AirMessageCell: UITableViewCell {
     static let reuseIdentifier = "AirMessageCell"
 
@@ -726,10 +727,10 @@ final class AirMessageCell: UITableViewCell {
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    /// The line of a hit: the author isolated and " · " in a group, then the words, the match strong in ink on the
-    /// tint (the kit's mark); the author is never marked.
+    /// The line of a hit: the author isolated and the dot (ForwardHeaders.dot) in a group, then the words, the match
+    /// strong in ink on the tint (the kit's mark); the author is never marked.
     static func highlighted(_ snippet: String, query: String, author: String = "") -> NSAttributedString {
-        let prefix = author.isEmpty ? "" : NameDisplay.isolate(author) + " · "
+        let prefix = author.isEmpty ? "" : NameDisplay.isolate(author) + ForwardHeaders.dot
         let result = NSMutableAttributedString(string: prefix + snippet, attributes: [
             NSAttributedStringKey.font: KQFont.font(.label, weight: 400),
             NSAttributedStringKey.foregroundColor: KQColor.ink2,

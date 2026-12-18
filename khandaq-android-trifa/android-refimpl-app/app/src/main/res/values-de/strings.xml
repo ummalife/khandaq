@@ -423,7 +423,6 @@
     <string name="chat_search_older">Früheres Ergebnis</string>
     <string name="chat_search_newer">Späteres Ergebnis</string>
     <string name="pin_set_title">PIN festlegen</string>
-    <string name="pin_delete">Löschen</string>
     <string name="chat_list_no_messages">Keine Nachrichten</string>
     <string name="chat_list_preview_you">Sie: %1$s</string>
     <string name="chat_list_preview_sender">%1$s: %2$s</string>

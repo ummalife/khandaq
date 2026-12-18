@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>لهذا وجهان. كلمة المرور المنسية لا يستطيع أحد إعادة تعيينها. والانتقال إلى هاتف جديد يعني تصدير الملف الشخصي إلى ملف واستيراده هناك: ينتقل المعرّف وجهات الاتصال، ويبقى سجل المحادثات. ويعمل الملف الشخصي على جهاز واحد في كل مرة.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-ar-400.webp 400w, /assets/shots/themes-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="المحادثة مع أمينة على Android بسمة «رمل» وخلفية الكثبان.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-ar-400.webp 400w, /assets/shots/lock-ar-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="شاشة القفل على Android: رمز PIN ولوحة أرقامه ومساعدة عند نسيان الرمز.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>قفل خاص به وست سمات.</b> رمز PIN أو كلمة مرور يفتح Khandaq، ويبقى الملف الشخصي بسجله على الجهاز.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-ar-400.webp 400w, /assets/shots/profile-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="ملفك الشخصي على Android بالسمة الداكنة: الاسم والحالة ورمز QR الذي يمسحه الآخرون لإضافتك."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">الشاشات من التطبيقات على Android وiPad والحاسوب؛ والأشخاص وكلامهم من نسج الخيال.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">ماذا في التطبيق</h2>
           <p class="lead">المزايا نفسها متوفرة على Android و iPhone و iPad والحواسيب، ما لم يُذكر خلاف ذلك في سطر بعينه.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>المحادثة</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>المجموعات</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>الملفات</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>المكالمات</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>السمات</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="الشاشة السابقة"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="الشاشة التالية"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-ar-400.webp 400w, /assets/shots/chat-light-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="محادثة على Android: تنتظر الرسائل في درج «في الطريق» وتُرسَل وحدها عندما يتصل الطرف الآخر."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-ar-400.webp 400w, /assets/shots/chat-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="محادثة على Android: تنتظر الرسائل في درج «في الطريق» وتُرسَل وحدها عندما يتصل الطرف الآخر."></picture></div>
+            <figcaption><b>المحادثة.</b> لا يوجد اتصال الآن؟ تنتظر الرسائل في درج «في الطريق»، ويمكنك تعديل كل منها أو إلغاؤها قبل أن تُرسَل.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-ar-400.webp 400w, /assets/shots/group-light-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="مجموعة على Android: رسائلها، وإشارة إليك، وعدد الأعضاء المتصلين."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-ar-400.webp 400w, /assets/shots/group-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="مجموعة على Android: رسائلها، وإشارة إليك، وعدد الأعضاء المتصلين."></picture></div>
+            <figcaption><b>المجموعات.</b> اعرف من من الأعضاء متصل، وثبّت ما يهمّ، واذكر الأشخاص بـ @.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-ar-400.webp 400w, /assets/shots/files-light-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="مجموعة على Android: فيديو في الطريق، مع ما تبقّى لتنزيله وزر لإيقافه."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-ar-400.webp 400w, /assets/shots/files-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="مجموعة على Android: فيديو في الطريق، مع ما تبقّى لتنزيله وزر لإيقافه."></picture></div>
+            <figcaption><b>الملفات.</b> يمكن أن يصل حجم الملف المرسل إلى شخص إلى 2 غيغابايت. ترى حجمه قبل أن يصل، ويمكنك إيقافه وهو في الطريق.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-ar-400.webp 400w, /assets/shots/calls-light-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="تبويب «المكالمات» على Android: مكالمات واردة وصادرة وفائتة على مدى عدة أيام."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-ar-400.webp 400w, /assets/shots/calls-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="تبويب «المكالمات» على Android: مكالمات واردة وصادرة وفائتة على مدى عدة أيام."></picture></div>
+            <figcaption><b>المكالمات.</b> مكالمات صوتية ومرئية من المحادثة، وسجلّها في تبويب «المكالمات».</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-ar-400.webp 400w, /assets/shots/themes-light-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="المظهر على Android: الوضع، والسمات الست، وألوانك، وخلفية المحادثة، وحجم الرسائل."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-ar-400.webp 400w, /assets/shots/themes-dark-ar-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="المظهر على Android: الوضع، والسمات الست، وألوانك، وخلفية المحادثة، وحجم الرسائل."></picture></div>
+            <figcaption><b>السمات.</b> ست سمات، لكل منها وضع فاتح وآخر داكن، وألوانك وخلفياتك الخاصة، مع معاينة قبل التطبيق.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">الشاشات من تطبيق Android؛ والأشخاص وكلامهم من نسج الخيال.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Hili lina pande mbili. Nenosiri lililosahaulika haliwezi kuwekwa upya na mtu yeyote. Na kuhamia simu mpya kunamaanisha kuhamisha wasifu kama faili na kuuleta kwenye simu hiyo: ID na waasiliani huhamia pamoja nao, historia ya gumzo hubaki nyuma. Wasifu mmoja hufanya kazi kwenye kifaa kimoja kwa wakati mmoja.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-sw-400.webp 400w, /assets/shots/themes-sw-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Gumzo na Amina kwenye Android katika mandhari ya Mchanga yenye mandhari ya nyuma ya matuta.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-sw-400.webp 400w, /assets/shots/lock-sw-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Skrini ya kufuli kwenye Android: PIN, vitufe vyake na msaada kwa PIN iliyosahaulika.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Kufuli yake yenyewe na mandhari sita.</b> PIN au nenosiri hufungua Khandaq, na wasifu pamoja na historia yake hubaki kwenye kifaa.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Wasifu wako kwenye Android katika mandhari ya giza: jina, hali na msimbo wa QR ambao wengine huchanganua ili kukuongeza."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Skrini hizi zinatoka kwenye programu za Android, iPad na kompyuta; watu na maneno yao ni ya kubuni.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Kilichomo kwenye programu</h2>
           <p class="lead">Android, iPhone na iPad, pamoja na kompyuta, zina vipengele sawa, isipokuwa pale mstari unaposema vinginevyo.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Gumzo</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Vikundi</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Faili</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Simu</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Mandhari</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Skrini iliyotangulia"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Skrini inayofuata"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Gumzo kwenye Android: ujumbe unasubiri kwenye trei ya Njiani na kuondoka wenyewe mara mtu mwingine anapokuwa mtandaoni."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Gumzo kwenye Android: ujumbe unasubiri kwenye trei ya Njiani na kuondoka wenyewe mara mtu mwingine anapokuwa mtandaoni."></picture></div>
+            <figcaption><b>Gumzo.</b> Hakuna muunganisho sasa? Ujumbe husubiri kwenye trei ya Njiani, na unaweza kuhariri au kughairi kila mmoja hadi utakapoondoka.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kikundi kwenye Android: jumbe zake, kutajwa kwako na idadi ya wanachama walio mtandaoni."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kikundi kwenye Android: jumbe zake, kutajwa kwako na idadi ya wanachama walio mtandaoni."></picture></div>
+            <figcaption><b>Vikundi.</b> Ona wanachama gani wako mtandaoni, bandika muhimu na uwataje watu kwa @.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kikundi kwenye Android: video iliyo njiani, kiasi kilichobaki kupakua na kitufe cha kuisimamisha."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kikundi kwenye Android: video iliyo njiani, kiasi kilichobaki kupakua na kitufe cha kuisimamisha."></picture></div>
+            <figcaption><b>Faili.</b> Faili kwa mtu mmoja inaweza kuwa hadi GB 2. Unaona ukubwa wake kabla haijafika na unaweza kuisimamisha njiani.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kichupo cha Simu kwenye Android: simu zinazoingia, zinazotoka na zilizokosa za siku kadhaa."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Kichupo cha Simu kwenye Android: simu zinazoingia, zinazotoka na zilizokosa za siku kadhaa."></picture></div>
+            <figcaption><b>Simu.</b> Simu za sauti na video kutoka kwenye gumzo, na historia yake kwenye kichupo cha Simu.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Mwonekano kwenye Android: hali, mandhari sita, rangi zako, picha ya usuli wa gumzo na ukubwa wa ujumbe."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Mwonekano kwenye Android: hali, mandhari sita, rangi zako, picha ya usuli wa gumzo na ukubwa wa ujumbe."></picture></div>
+            <figcaption><b>Mandhari.</b> Mandhari sita, kila moja likiwa na upande mweupe na upande mweusi, rangi na picha zako za usuli, yote kwa onyesho la awali.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Skrini hizi ni za programu ya Android; watu na maneno yao ni ya kubuni.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

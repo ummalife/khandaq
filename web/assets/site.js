@@ -471,6 +471,74 @@
     observer.observe(screen);
   }
 
+  /* ---- the gallery of the Features band: one story at a time -------------------------------------- */
+
+  function initGallery() {
+    var gallery = document.querySelector('[data-gallery]');
+    if (!gallery) {
+      return;
+    }
+    var tabs = gallery.querySelectorAll('[data-story]');
+    var panels = gallery.querySelectorAll('[data-story-panel]');
+    var keys = gallery.querySelector('[data-story-keys]');
+    var current = 0;
+
+    function show(index, focus) {
+      current = (index + panels.length) % panels.length;
+      each(panels, function (panel, i) {
+        panel.classList.toggle('is-current', i === current);
+      });
+      each(tabs, function (tab, i) {
+        tab.setAttribute('aria-pressed', i === current ? 'true' : 'false');
+      });
+      if (focus) {
+        tabs[current].focus();
+      }
+    }
+
+    each(tabs, function (tab, i) {
+      tab.addEventListener('click', function () {
+        show(i, false);
+      });
+    });
+    each(keys.querySelectorAll('[data-step]'), function (button) {
+      button.addEventListener('click', function () {
+        show(current + Number(button.getAttribute('data-step')), false);
+      });
+    });
+    /* The arrow keys step through the stories while a button of the gallery has the focus; on a page read
+       right to left the arrows follow the reading. */
+    gallery.addEventListener('keydown', function (event) {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+        return;
+      }
+      var forward = (event.key === 'ArrowRight') !== (root.dir === 'rtl');
+      show(current + (forward ? 1 : -1), event.target && event.target.hasAttribute('data-story'));
+      event.preventDefault();
+    });
+    /* A swipe across the screen goes to the next or the previous story. */
+    var startX = null;
+    var stories = gallery.querySelector('[data-stories]');
+    stories.addEventListener('touchstart', function (event) {
+      startX = event.touches.length === 1 ? event.touches[0].clientX : null;
+    }, { passive: true });
+    stories.addEventListener('touchend', function (event) {
+      if (startX === null || !event.changedTouches.length) {
+        return;
+      }
+      var dx = event.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(dx) > 48) {
+        var forward = (dx < 0) !== (root.dir === 'rtl');
+        show(current + (forward ? 1 : -1), false);
+      }
+    }, { passive: true });
+    gallery.querySelector('[data-story-tabs]').hidden = false;
+    keys.hidden = false;
+    gallery.classList.add('is-live');
+    show(0, false);
+  }
+
   /* ---- the ruler under the example ID ------------------------------------------------------------- */
 
   function initRuler() {
@@ -974,6 +1042,7 @@
   initLanguages();
   initActions(initDownloads());
   initAir();
+  initGallery();
   initRuler();
   initRecent();
   initChangelog();

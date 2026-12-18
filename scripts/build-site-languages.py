@@ -79,7 +79,9 @@ LINK_PAGE = "link.html"
 # The JPEG of an <img> stays English: only a browser without WebP falls back to it.
 SHOTS = WEB / "assets" / "shots"
 SHOT_IN_SRCSET = re.compile(r"/assets/shots/([a-z0-9-]+?)-en-(\d+)\.webp")
-SHOTS_IN_EVERY_LANGUAGE = ("desk-light", "desk-dark", "contact", "profile", "lock", "themes", "group")
+# Redesign v2 (19.12.2026): the phone scenes of the new design (tools/site-shots/build_assets.py); a scene joins this
+# list once every language of the site is captured, until then a language without it shows the English one.
+SHOTS_IN_EVERY_LANGUAGE: tuple[str, ...] = ()
 MISSING_SHOTS: list[str] = []
 
 

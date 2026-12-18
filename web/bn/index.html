@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>এর দুটি দিক আছে। পাসওয়ার্ড ভুলে গেলে কেউ সেটি রিসেট করতে পারবে না। আর নতুন ফোনে যেতে হলে প্রোফাইলটি ফাইল হিসেবে এক্সপোর্ট করে সেখানে ইমপোর্ট করতে হয়: ID আর কন্টাক্ট সঙ্গে যায়, চ্যাটের ইতিহাস থেকে যায়। একটি প্রোফাইল একসময়ে একটি ডিভাইসেই চলে।</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-bn-400.webp 400w, /assets/shots/themes-bn-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android-এ আমিনা-এর সঙ্গে চ্যাট, বালি থিমে বালিয়াড়ির ওয়ালপেপারসহ।">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-bn-400.webp 400w, /assets/shots/lock-bn-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android-এ লক স্ক্রিন: PIN, তার কিপ্যাড আর ভুলে যাওয়া PIN-এর জন্য সাহায্য।">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>নিজস্ব লক আর ছয়টি থিম।</b> PIN বা পাসওয়ার্ড Khandaq খোলে, আর প্রোফাইল ও তার ইতিহাস ডিভাইসেই থাকে।</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ গাঢ় থিমে আপনার প্রোফাইল: নাম, অবস্থা আর সেই QR কোড যা স্ক্যান করে অন্যরা আপনাকে যোগ করে।"></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">স্ক্রিনগুলো Android, iPad ও কম্পিউটারের অ্যাপ থেকে নেওয়া; এর মানুষ আর তাদের কথা কাল্পনিক।</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">অ্যাপে কী কী আছে</h2>
           <p class="lead">Android, iPhone ও iPad, এবং কম্পিউটারে একই সুবিধা আছে, যদি না কোনো লাইনে অন্য কিছু বলা থাকে।</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>চ্যাট</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>গ্রুপ</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>ফাইল</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>কল</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>থিম</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="আগের স্ক্রিন"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="পরের স্ক্রিন"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি চ্যাট: মেসেজ «পথে» ট্রেতে অপেক্ষা করে আর অন্যজন অনলাইনে এলেই নিজে থেকে চলে যায়।"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি চ্যাট: মেসেজ «পথে» ট্রেতে অপেক্ষা করে আর অন্যজন অনলাইনে এলেই নিজে থেকে চলে যায়।"></picture></div>
+            <figcaption><b>চ্যাট।</b> এখন সংযোগ নেই? মেসেজ «পথে» ট্রেতে অপেক্ষা করে, আর চলে যাওয়ার আগে প্রতিটি মেসেজ সম্পাদনা বা বাতিল করতে পারেন।</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি গ্রুপ: এর মেসেজ, আপনার উল্লেখ আর কতজন সদস্য অনলাইনে আছেন।"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি গ্রুপ: এর মেসেজ, আপনার উল্লেখ আর কতজন সদস্য অনলাইনে আছেন।"></picture></div>
+            <figcaption><b>গ্রুপ।</b> কোন সদস্যরা অনলাইনে আছেন দেখুন, জরুরি মেসেজ পিন করুন আর @ দিয়ে মানুষকে উল্লেখ করুন।</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি গ্রুপ: পথে থাকা একটি ভিডিও, কতটা ডাউনলোড বাকি আর থামানোর বোতাম।"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ একটি গ্রুপ: পথে থাকা একটি ভিডিও, কতটা ডাউনলোড বাকি আর থামানোর বোতাম।"></picture></div>
+            <figcaption><b>ফাইল।</b> একজন মানুষকে পাঠানো ফাইল ২ GB পর্যন্ত হতে পারে। আসার আগেই তার আকার দেখেন, আর মাঝপথে থামাতে পারেন।</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ কল ট্যাব: কয়েক দিনের আসা, যাওয়া আর মিস হওয়া কল।"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ কল ট্যাব: কয়েক দিনের আসা, যাওয়া আর মিস হওয়া কল।"></picture></div>
+            <figcaption><b>কল।</b> চ্যাট থেকে অডিও ও ভিডিও কল, আর সেগুলোর ইতিহাস কল ট্যাবে।</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ চেহারা: মোড, ছয়টি থিম, আপনার রং, চ্যাটের ওয়ালপেপার আর মেসেজের আকার।"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android-এ চেহারা: মোড, ছয়টি থিম, আপনার রং, চ্যাটের ওয়ালপেপার আর মেসেজের আকার।"></picture></div>
+            <figcaption><b>থিম।</b> ছয়টি থিম, প্রতিটির লাইট ও ডার্ক রূপ, আপনার নিজের রং আর ওয়ালপেপার, সবই প্রিভিউ দেখে সেট করা যায়।</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">স্ক্রিনগুলো Android অ্যাপের; এতে থাকা মানুষ আর তাদের কথা কাল্পনিক।</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

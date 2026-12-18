@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>ایہدے دو پاسے نیں۔ بھلیا ہویا پاس ورڈ کوئی وی ری سیٹ نہیں کر سکدا۔ تے نویں فون اُتے جاݨ دا مطلب اے پروفائل نوں فائل دی شکل وچ ایکسپورٹ کرنا تے اوتھے امپورٹ کرنا: ID تے رابطے نال آ جاندے نیں، چیٹ ہسٹری پچھے رہ جاندی اے۔ اک پروفائل اک ویلے اک ای ڈیوائس اُتے چلدا اے۔</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-pnb-400.webp 400w, /assets/shots/themes-pnb-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android تے امینہ نال گل بات، ریت تھیم تے ٹیلیاں والے وال پیپر وچ۔">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-pnb-400.webp 400w, /assets/shots/lock-pnb-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android تے لاک سکرین: PIN، اوہدا کی پیڈ تے بھلے ہوئے PIN لئی مدد۔">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>اپنا لاک تے چھ تھیماں۔</b> Khandaq نوں PIN یا پاس ورڈ کھولدا اے، تے پروفائل اپنی تاریخ سمیت ڈیوائس تے ای رہندی اے۔</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android تے ہنیری تھیم وچ تہاڈی پروفائل: ناں، حالت تے اوہ QR کوڈ جیہنوں سکین کر کے دوجے تہانوں شامل کردے نیں۔"></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">ایہہ سکریناں Android، iPad تے کمپیوٹر دیاں ایپس توں نیں؛ ایہناں دے لوک تے اوہناں دیاں گلاں فرضی نیں۔</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">ایپ وچ کی کجھ اے</h2>
           <p class="lead">Android، iPhone تے iPad، تے کمپیوٹراں اُتے فیچر اکو جیہے نیں، جدوں تک کسے لائن وچ کجھ ہور نہ دسیا ہووے۔</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>چیٹ</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>گروپ</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>فائلاں</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>کالاں</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>تھیماں</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="پچھلی سکرین"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="اگلی سکرین"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک چیٹ: سنیہے «رستے وچ» ٹرے وچ اڈیکدے نیں تے دوجے بندے دے آن لائن ہوندیاں ای آپے ٹر جاندے نیں۔"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک چیٹ: سنیہے «رستے وچ» ٹرے وچ اڈیکدے نیں تے دوجے بندے دے آن لائن ہوندیاں ای آپے ٹر جاندے نیں۔"></picture></div>
+            <figcaption><b>چیٹ۔</b> ہݨے رابطہ نہیں؟ سنیہے «رستے وچ» ٹرے وچ اڈیکدے نیں، تے جدوں تک کوئی سنیہا ٹر نہ جاوے تسیں اوہنوں بدل یا منسوخ کر سکدے او۔</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک گروپ: اوہدے سنیہے، تہاڈا ذکر تے کنے ممبر آن لائن نیں۔"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک گروپ: اوہدے سنیہے، تہاڈا ذکر تے کنے ممبر آن لائن نیں۔"></picture></div>
+            <figcaption><b>گروپ۔</b> ویکھو کیہڑے ممبر آن لائن نیں، ضروری گل پن کرو تے @ نال لوکاں دا ذکر کرو۔</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک گروپ: رستے وچ اک ویڈیو، باقی ڈاؤن لوڈ تے اوہنوں روکن دا بٹن۔"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے اک گروپ: رستے وچ اک ویڈیو، باقی ڈاؤن لوڈ تے اوہنوں روکن دا بٹن۔"></picture></div>
+            <figcaption><b>فائلاں۔</b> کسے اک بندے نوں گھلی فائل 2 GB تک دی ہو سکدی اے۔ آوݨ توں پہلاں تسیں اوہدا سائز ویکھدے او تے اوہنوں رستے وچ روک سکدے او۔</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے کالاں والی ٹیب: کئی دناں دیاں آؤݨ والیاں، جاوݨ والیاں تے رہ گئیاں کالاں۔"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے کالاں والی ٹیب: کئی دناں دیاں آؤݨ والیاں، جاوݨ والیاں تے رہ گئیاں کالاں۔"></picture></div>
+            <figcaption><b>کالاں۔</b> چیٹ توں آواز تے ویڈیو کالاں، تے اوہناں دی تاریخ کالاں والی ٹیب وچ۔</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے روپ: موڈ، چھ تھیماں، تہاڈے رنگ، چیٹ دا وال پیپر تے سنیہیاں دا سائز۔"></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android اتے روپ: موڈ، چھ تھیماں، تہاڈے رنگ، چیٹ دا وال پیپر تے سنیہیاں دا سائز۔"></picture></div>
+            <figcaption><b>تھیماں۔</b> چھ تھیماں، ہر اک دا ہلکا تے گوڑھا روپ، تہاڈے اپݨے رنگ تے وال پیپر، سب کجھ پیش نظارے نال۔</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">ایہہ سکریناں Android ایپ دیاں نیں؛ ایہناں وچ لوک تے اوہناں دیاں گلاں فرضی نیں۔</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

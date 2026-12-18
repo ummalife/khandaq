@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>بۇنىڭ ئىككى تەرىپى بار. ئۇنتۇلغان پارولنى ھېچكىم ئەسلىگە قايتۇرالمايدۇ. يېڭى تېلېفونغا كۆچۈش ئۈچۈن ئارخىپنى ھۆججەت قىلىپ چىقىرىپ، ئۇ يەردە ئەكىرىش كېرەك: ID ۋە ئالاقىداشلار بىللە كېلىدۇ، سۆھبەت خاتىرىسى كونا ئۈسكۈنىدە قالىدۇ. بىر ئارخىپ بىر ۋاقىتتا پەقەت بىر ئۈسكۈنىدە ئىشلەيدۇ.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-ug-400.webp 400w, /assets/shots/themes-ug-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android دىكى ئامىنە بىلەن پاراڭ، قۇم ئۇسلۇبىدا قۇم دۆڭلىرى تام قەغىزى بىلەن.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-ug-400.webp 400w, /assets/shots/lock-ug-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android دىكى قۇلۇپ ئېكرانى: PIN، ئۇنىڭ كۇنۇپكا تاختىسى ۋە ئۇنتۇلغان PIN ئۈچۈن ياردەم.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>ئۆز قۇلۇپى ۋە ئالتە ئۇسلۇب.</b> Khandaq نى PIN ياكى ئىم ئاچىدۇ، ئارخىپ ۋە ئۇنىڭ تارىخى ئۈسكۈنىدە قالىدۇ.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى قاراڭغۇ ئۇسلۇبتىكى ئارخىپىڭىز: ئىسىم، ھالەت ۋە باشقىلار سىزنى قوشۇش ئۈچۈن سىكانىرلايدىغان QR كود."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">ئېكرانلار Android، iPad ۋە كومپيۇتېردىكى ئەپلەردىن ئېلىندى؛ ئۇلاردىكى كىشىلەر ۋە سۆزلىرى ئويدۇرما.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">ئەپتە نېمىلەر بار</h2>
           <p class="lead">بىرەر قۇردا باشقىچە دېيىلمىگەن بولسا، Android، iPhone ۋە iPad، شۇنداقلا كومپيۇتېرلاردىكى ئىقتىدارلار ئوخشاش.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>سۆھبەت</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>گۇرۇپپىلار</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>ھۆججەتلەر</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>چاقىرىقلار</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>تېمىلار</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="ئالدىنقى ئېكران"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="كېيىنكى ئېكران"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى سۆھبەت: ئۇچۇرلار «يولدا» تەخسىسىدە ساقلايدۇ ۋە قارشى تەرەپ توردا بولغان ھامان ئۆزلۈكىدىن كېتىدۇ."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى سۆھبەت: ئۇچۇرلار «يولدا» تەخسىسىدە ساقلايدۇ ۋە قارشى تەرەپ توردا بولغان ھامان ئۆزلۈكىدىن كېتىدۇ."></picture></div>
+            <figcaption><b>سۆھبەت.</b> ھازىر ئالاقە يوقمۇ؟ ئۇچۇرلار «يولدا» تەخسىسىدە ساقلايدۇ، ھەر بىرىنى كەتمىگۈچە تەھرىرلىيەلەيسىز ياكى بىكار قىلالايسىز.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى گۇرۇپپا: ئۇنىڭ ئۇچۇرلىرى، سىزنى تىلغا ئېلىش ۋە قانچە ئەزانىڭ توردا ئىكەنلىكى."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى گۇرۇپپا: ئۇنىڭ ئۇچۇرلىرى، سىزنى تىلغا ئېلىش ۋە قانچە ئەزانىڭ توردا ئىكەنلىكى."></picture></div>
+            <figcaption><b>گۇرۇپپىلار.</b> قايسى ئەزالارنىڭ توردا ئىكەنلىكىنى كۆرۈڭ، مۇھىم ئۇچۇرنى مىقلاڭ ۋە كىشىلەرنى @ ئارقىلىق تىلغا ئېلىڭ.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى گۇرۇپپا: يولدىكى سىن، چۈشۈرۈلۈشى قالغان قىسمى ۋە ئۇنى توختىتىش كۇنۇپكىسى."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى گۇرۇپپا: يولدىكى سىن، چۈشۈرۈلۈشى قالغان قىسمى ۋە ئۇنى توختىتىش كۇنۇپكىسى."></picture></div>
+            <figcaption><b>ھۆججەتلەر.</b> بىر كىشىگە يوللانغان ھۆججەت 2 GB قىچە بولالايدۇ. ئۇنىڭ چوڭلۇقىنى كېلىشتىن بۇرۇن كۆرىسىز ۋە يولدا توختىتالايسىز.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى «چاقىرىقلار» بەتكۈچى: بىر قانچە كۈنلۈك كىرگەن، چىققان ۋە قوبۇل قىلىنمىغان چاقىرىقلار."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى «چاقىرىقلار» بەتكۈچى: بىر قانچە كۈنلۈك كىرگەن، چىققان ۋە قوبۇل قىلىنمىغان چاقىرىقلار."></picture></div>
+            <figcaption><b>چاقىرىقلار.</b> سۆھبەتتىن ئاۋازلىق ۋە سىنلىق چاقىرىق، ئۇلارنىڭ تارىخى «چاقىرىقلار» بەتكۈچىدە.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى كۆرۈنۈش: ھالەت، ئالتە تېما، رەڭلىرىڭىز، سۆھبەت تام قەغىزى ۋە ئۇچۇر چوڭلۇقى."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android دىكى كۆرۈنۈش: ھالەت، ئالتە تېما، رەڭلىرىڭىز، سۆھبەت تام قەغىزى ۋە ئۇچۇر چوڭلۇقى."></picture></div>
+            <figcaption><b>تېمىلار.</b> ھەر بىرىنىڭ يورۇق ۋە قاراڭغۇ تەرىپى بار ئالتە تېما، ئۆز رەڭلىرىڭىز ۋە تام قەغەزلىرىڭىز، ھەممىسى ئالدىن كۆرۈش بىلەن.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">ئېكرانلار Android ئەپىدىن ئېلىندى؛ ئۇلاردىكى كىشىلەر ۋە ئۇلارنىڭ سۆزلىرى توقۇلما.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

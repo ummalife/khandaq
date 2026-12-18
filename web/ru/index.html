@@ -73,8 +73,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -357,26 +357,11 @@
                 <p>У&nbsp;этого две стороны. Забытый пароль не&nbsp;может сбросить никто. А&nbsp;чтобы перейти на&nbsp;новый телефон, профиль экспортируют в&nbsp;файл и&nbsp;импортируют там: переедут ID и&nbsp;контакты, история чатов останется. Профиль работает на&nbsp;одном устройстве за&nbsp;раз.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-ru-400.webp 400w, /assets/shots/themes-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Чат с&nbsp;Аминой на&nbsp;Android в&nbsp;теме «Песок» с&nbsp;обоями «Дюны».">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-ru-400.webp 400w, /assets/shots/lock-ru-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Экран блокировки на&nbsp;Android: PIN, его клавиатура и&nbsp;помощь, если PIN забыт.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Своя блокировка и&nbsp;шесть тем.</b> Khandaq открывается PIN-кодом или паролем, а&nbsp;профиль с&nbsp;историей остаётся на&nbsp;устройстве.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-ru-400.webp 400w, /assets/shots/profile-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Ваш профиль на&nbsp;Android в&nbsp;тёмной теме: имя, статус и&nbsp;QR-код, по&nbsp;которому вас добавляют другие."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Экраны сняты в&nbsp;приложениях на&nbsp;Android, iPad и&nbsp;компьютере; люди и&nbsp;их слова выдуманы.</p>
       </div>
     </section>
 
@@ -385,6 +370,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Что есть в&nbsp;приложении</h2>
           <p class="lead">Android, iPhone и&nbsp;iPad и&nbsp;компьютеры умеют одно и&nbsp;то&nbsp;же, если ниже не&nbsp;сказано иначе.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Чат</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Группы</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Файлы</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Звонки</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Темы</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Предыдущий экран"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Следующий экран"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-ru-400.webp 400w, /assets/shots/chat-light-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Чат на&nbsp;Android: сообщения ждут в&nbsp;лотке «В&nbsp;пути» и&nbsp;уйдут сами, когда собеседник появится в&nbsp;сети."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-ru-400.webp 400w, /assets/shots/chat-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Чат на&nbsp;Android: сообщения ждут в&nbsp;лотке «В&nbsp;пути» и&nbsp;уйдут сами, когда собеседник появится в&nbsp;сети."></picture></div>
+            <figcaption><b>Чат.</b> Связи сейчас нет? Сообщения ждут в&nbsp;лотке «В&nbsp;пути», и&nbsp;каждое можно изменить или отменить, пока оно не&nbsp;ушло.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-ru-400.webp 400w, /assets/shots/group-light-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Группа на&nbsp;Android: её сообщения, упоминание вас и&nbsp;сколько участников в&nbsp;сети."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-ru-400.webp 400w, /assets/shots/group-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Группа на&nbsp;Android: её сообщения, упоминание вас и&nbsp;сколько участников в&nbsp;сети."></picture></div>
+            <figcaption><b>Группы.</b> Видно, кто из&nbsp;участников в&nbsp;сети; важное можно закрепить, а&nbsp;людей упомянуть через @.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-ru-400.webp 400w, /assets/shots/files-light-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Группа на&nbsp;Android: видео в&nbsp;пути, сколько осталось загрузить, и&nbsp;кнопка, чтобы его остановить."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-ru-400.webp 400w, /assets/shots/files-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Группа на&nbsp;Android: видео в&nbsp;пути, сколько осталось загрузить, и&nbsp;кнопка, чтобы его остановить."></picture></div>
+            <figcaption><b>Файлы.</b> Файл собеседнику до&nbsp;2&nbsp;ГБ. Его размер виден до&nbsp;загрузки, а&nbsp;передачу можно остановить в&nbsp;пути.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-ru-400.webp 400w, /assets/shots/calls-light-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Вкладка «Звонки» на&nbsp;Android: входящие, исходящие и&nbsp;пропущенные звонки за&nbsp;несколько дней."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-ru-400.webp 400w, /assets/shots/calls-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Вкладка «Звонки» на&nbsp;Android: входящие, исходящие и&nbsp;пропущенные звонки за&nbsp;несколько дней."></picture></div>
+            <figcaption><b>Звонки.</b> Голосовые и&nbsp;видеозвонки прямо из&nbsp;чата, а&nbsp;их история на&nbsp;вкладке «Звонки».</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-ru-400.webp 400w, /assets/shots/themes-light-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Оформление на&nbsp;Android: режим, шесть тем, ваши цвета, фон чата и&nbsp;размер сообщений."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-ru-400.webp 400w, /assets/shots/themes-dark-ru-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Оформление на&nbsp;Android: режим, шесть тем, ваши цвета, фон чата и&nbsp;размер сообщений."></picture></div>
+            <figcaption><b>Темы.</b> Шесть тем, у&nbsp;каждой светлая и&nbsp;тёмная сторона, свои цвета и&nbsp;фоны, всё с&nbsp;предпросмотром.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Экраны сняты в&nbsp;приложении на&nbsp;Android; люди и&nbsp;их слова выдуманы.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

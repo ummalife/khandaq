@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Esto tiene dos caras. Nadie puede restablecer una contraseña olvidada. Y cambiar de teléfono implica exportar el perfil como archivo e importarlo en el nuevo: el ID y los contactos se vienen contigo, el historial de chats se queda atrás. Un perfil funciona en un solo dispositivo a la vez.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-es-400.webp 400w, /assets/shots/themes-es-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="El chat con Amina en Android con el tema Arena y el fondo de dunas.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-es-400.webp 400w, /assets/shots/lock-es-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="La pantalla de bloqueo en Android: el PIN, su teclado y ayuda si olvidas el PIN.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Un bloqueo propio y seis temas.</b> Un PIN o una contraseña abre Khandaq, y el perfil con su historial se queda en el dispositivo.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Tu perfil en Android, con el tema oscuro: el nombre, el estado y el código QR que otros escanean para añadirte."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Las pantallas son de las apps en Android, iPad y ordenador; las personas y sus palabras son inventadas.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Qué hay en la app</h2>
           <p class="lead">En Android, en iPhone y iPad, y en el escritorio, la app tiene las mismas funciones, salvo que una línea diga lo contrario.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Chat</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Grupos</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Archivos</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Llamadas</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Temas</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Pantalla anterior"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Pantalla siguiente"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un chat en Android: los mensajes esperan en la bandeja En tránsito y salen solos en cuanto la otra persona está en línea."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un chat en Android: los mensajes esperan en la bandeja En tránsito y salen solos en cuanto la otra persona está en línea."></picture></div>
+            <figcaption><b>Chat.</b> ¿Sin conexión ahora? Los mensajes esperan en la bandeja En tránsito, y puedes editar o cancelar cada uno hasta que salga.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un grupo en Android: sus mensajes, una mención a ti y cuántos miembros están en línea."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un grupo en Android: sus mensajes, una mención a ti y cuántos miembros están en línea."></picture></div>
+            <figcaption><b>Grupos.</b> Mira qué miembros están en línea, fija lo importante y menciona a la gente con @.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un grupo en Android: un vídeo en camino, lo que falta por descargar y un botón para detenerlo."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Un grupo en Android: un vídeo en camino, lo que falta por descargar y un botón para detenerlo."></picture></div>
+            <figcaption><b>Archivos.</b> Un archivo enviado a una persona puede ocupar hasta 2 GB. Ves su tamaño antes de que llegue y puedes detenerlo por el camino.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="La pestaña Llamadas en Android: llamadas entrantes, salientes y perdidas de varios días."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="La pestaña Llamadas en Android: llamadas entrantes, salientes y perdidas de varios días."></picture></div>
+            <figcaption><b>Llamadas.</b> Llamadas de voz y vídeo desde un chat, y su historial en la pestaña Llamadas.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Apariencia en Android: el modo, los seis temas, tus colores, el fondo del chat y el tamaño de los mensajes."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Apariencia en Android: el modo, los seis temas, tus colores, el fondo del chat y el tamaño de los mensajes."></picture></div>
+            <figcaption><b>Temas.</b> Seis temas, cada uno con una variante clara y otra oscura, tus propios colores y fondos, todo con vista previa.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Las pantallas son de la app de Android; las personas y sus palabras son inventadas.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

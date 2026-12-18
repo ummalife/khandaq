@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Bunun iki yönü var. Unutulan bir parolayı hiç kimse sıfırlayamaz. Yeni bir telefona geçmek de profili bir dosya olarak dışa aktarıp orada içe aktarmak demektir: ID ve kişiler taşınır, sohbet geçmişi geride kalır. Bir profil aynı anda tek bir cihazda çalışır.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-tr-400.webp 400w, /assets/shots/themes-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de Amine ile sohbet, kum temasında ve kumul duvar kağıdıyla.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-tr-400.webp 400w, /assets/shots/lock-tr-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Android'de kilit ekranı: PIN, tuş takımı ve unutulan PIN için yardım.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Kendine ait bir kilit ve altı tema.</b> Khandaq'ı bir PIN ya da parola açar; profil ve geçmişi cihazda kalır.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-tr-400.webp 400w, /assets/shots/profile-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android'de koyu temada profiliniz: ad, durum ve başkalarının sizi eklemek için taradığı QR kodu."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Ekranlar Android, iPad ve bilgisayardaki uygulamalardan; içlerindeki kişiler ve sözleri hayalidir.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Uygulamada neler var</h2>
           <p class="lead">Bir satırda aksi yazmadıkça Android’de, iPhone ve iPad’de ve bilgisayarlarda aynı özellikler bulunur.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Sohbet</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Gruplar</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Dosyalar</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Aramalar</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Temalar</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Önceki ekran"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Sonraki ekran"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-tr-400.webp 400w, /assets/shots/chat-light-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir sohbet: mesajlar Yolda tepsisinde bekler ve karşı taraf çevrim içi olunca kendiliğinden gider."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-tr-400.webp 400w, /assets/shots/chat-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir sohbet: mesajlar Yolda tepsisinde bekler ve karşı taraf çevrim içi olunca kendiliğinden gider."></picture></div>
+            <figcaption><b>Sohbet.</b> Şu an bağlantı yok mu? Mesajlar Yolda tepsisinde bekler; her birini gidene kadar düzenleyebilir ya da iptal edebilirsiniz.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-tr-400.webp 400w, /assets/shots/group-light-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir grup: mesajları, sizden bir bahsetme ve üyelerden kaçının çevrim içi olduğu."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-tr-400.webp 400w, /assets/shots/group-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir grup: mesajları, sizden bir bahsetme ve üyelerden kaçının çevrim içi olduğu."></picture></div>
+            <figcaption><b>Gruplar.</b> Hangi üyelerin çevrim içi olduğunu görün, önemli olanı sabitleyin ve kişilerden @ ile bahsedin.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-tr-400.webp 400w, /assets/shots/files-light-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir grup: yolda bir video, inmesi kalan miktar ve onu durdurma düğmesi."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-tr-400.webp 400w, /assets/shots/files-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de bir grup: yolda bir video, inmesi kalan miktar ve onu durdurma düğmesi."></picture></div>
+            <figcaption><b>Dosyalar.</b> Bir kişiye gönderilen dosya 2 GB’a kadar olabilir. Boyutunu gelmeden önce görürsünüz ve yolda durdurabilirsiniz.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-tr-400.webp 400w, /assets/shots/calls-light-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de Aramalar sekmesi: birkaç güne yayılan gelen, giden ve cevapsız aramalar."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-tr-400.webp 400w, /assets/shots/calls-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de Aramalar sekmesi: birkaç güne yayılan gelen, giden ve cevapsız aramalar."></picture></div>
+            <figcaption><b>Aramalar.</b> Sohbetten sesli ve görüntülü arama, geçmişleri de Aramalar sekmesinde.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-tr-400.webp 400w, /assets/shots/themes-light-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de Görünüm: mod, altı tema, kendi renkleriniz, sohbet duvar kağıdı ve mesaj boyutu."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-tr-400.webp 400w, /assets/shots/themes-dark-tr-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Android’de Görünüm: mod, altı tema, kendi renkleriniz, sohbet duvar kağıdı ve mesaj boyutu."></picture></div>
+            <figcaption><b>Temalar.</b> Her birinin açık ve koyu hâli olan altı tema, kendi renkleriniz ve duvar kağıtlarınız; hepsi önizlemeyle ayarlanır.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Ekranlar Android uygulamasından; kişiler ve sözleri hayalidir.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

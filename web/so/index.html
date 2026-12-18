@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Taasi laba dhinac ayay leedahay. Eray sir ah oo la illaaway qofna dib uma dejin karo. Haddii aad u guurto taleefan cusub, waa inaad profile-ka u dhoofisaa fayl ahaan oo halkaas ku soo gelisaa: ID-ga iyo xiriirradu way la socdaan, taariikhda wada-sheekaysiguna way ka hartaa. Profile wuxuu hal mar ku shaqeeyaa hal qalab oo keliya.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-so-400.webp 400w, /assets/shots/themes-so-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Wadahadalka Aamina ee Android-ka oo qaabka Ciid ah iyo sawirka gadaashiisa ee bacaadka.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-so-400.webp 400w, /assets/shots/lock-so-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Shaashadda qufulka Android-ka: PIN-ka, furayaashiisa iyo caawimo loogu talagalay PIN la ilaaway.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Quful u gaar ah iyo lix qaabeed.</b> PIN ama erey sir ah ayaa furaya Khandaq, profile-ka iyo taariikhdiisuna qalabka ayay ku hadhaan.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Profile-kaaga Android-ka oo qaabka mugdiga ah: magaca, xaaladda iyo koodhka QR ee dadka kale iska baaraan si ay kuugu daraan."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Shaashadaha waxay ka yimaadeen app-yada Android, iPad iyo kombiyuutarka; dadka iyo hadalladooda waa la sameeyey.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Waxa ku jira app-ka</h2>
           <p class="lead">Android, iPhone iyo iPad, iyo kombiyuutarradu isku astaamo ayay leeyihiin, marka laga reebo meesha sadar si kale ku sheego.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Sheeko</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Kooxaha</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Faylasha</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Wicitaannada</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Muuqaallada</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Shaashaddii hore"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Shaashadda xigta"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sheeko ku jirta Android: fariimuhu waxay ku sugaan saxanka Jidka ku jira, waxayna iskood u baxaan marka qofka kale khadka soo galo."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sheeko ku jirta Android: fariimuhu waxay ku sugaan saxanka Jidka ku jira, waxayna iskood u baxaan marka qofka kale khadka soo galo."></picture></div>
+            <figcaption><b>Sheeko.</b> Xiriir ma jiro hadda? Fariimuhu waxay ku sugaan saxanka Jidka ku jira, mid kastana waad wax ka beddeli kartaa ama baajin kartaa inta uusan bixin.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Koox ku jirta Android: fariimaheeda, adiga oo la xusay iyo inta xubnood ee khadka ku jira."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Koox ku jirta Android: fariimaheeda, adiga oo la xusay iyo inta xubnood ee khadka ku jira."></picture></div>
+            <figcaption><b>Kooxaha.</b> Arag xubnaha khadka ku jira, ku dhaji waxa muhiimka ah, oo dadka ku xus @.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Koox ku jirta Android: muuqaal jidka ku jira, inta ka harsan soo dejinta iyo badhan lagu joojiyo."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Koox ku jirta Android: muuqaal jidka ku jira, inta ka harsan soo dejinta iyo badhan lagu joojiyo."></picture></div>
+            <figcaption><b>Faylasha.</b> Fayl loo diro qof wuxuu gaari karaa ilaa 2 GB. Cabbirkiisa waad aragtaa intuusan iman, waadna joojin kartaa isagoo jidka ku jira.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Tabka Wicitaannada ee Android: wicitaanno soo galay, baxay iyo kuwo laga dhaafay muddo maalmo ah."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Tabka Wicitaannada ee Android: wicitaanno soo galay, baxay iyo kuwo laga dhaafay muddo maalmo ah."></picture></div>
+            <figcaption><b>Wicitaannada.</b> Wicitaanno cod iyo muuqaal ah oo ka bilaabma sheekada, taariikhdoodana waxay ku jirtaa tabka Wicitaannada.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Qaabka muuqaalka ee Android: habka, lixda muuqaal, midabbadaada, sawirka gadaasha sheekada iyo cabbirka fariimaha."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Qaabka muuqaalka ee Android: habka, lixda muuqaal, midabbadaada, sawirka gadaasha sheekada iyo cabbirka fariimaha."></picture></div>
+            <figcaption><b>Muuqaallada.</b> Lix muuqaal, mid kastaa leeyahay qaab iftiin iyo qaab mugdi ah, midabbadaada iyo sawirrada gadaashaada, dhammaan iyadoo hore loo eegayo.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Shaashadahan waxay ka yimaadeen app-ka Android; dadka iyo hadalkooduba waa male-awaal.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

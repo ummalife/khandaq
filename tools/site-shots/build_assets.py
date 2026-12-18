@@ -1,20 +1,18 @@
 #!/usr/bin/env python3
-"""The screens of khandaq.org's home page (site shots, 09.12.2026): web/assets/shots from the raw captures.
+"""The screens of khandaq.org's home page (site shots; redesign v2, 19.12.2026): web/assets/shots from raw captures.
 
-Raw captures are real screens of the apps with the made-up demo world of tools/site-shots/world (never drawn UI):
-the desktop from a test build (KHANDAQ_SCREENSHOT_HOOK) with profiles seeded by desk_seed.py, Android from a debug
-build of the release code with AirDemoWorld in each language, the iPad from the iOS UI test of the store captures.
+Raw captures are real screens of the Android app in the new design (a debug build of the release code) with the
+made-up demo world of tools/site-shots/world (AirDemoWorld), never drawn UI and never the design kit's frames.
+The computer's app is not in the new design yet, so the site shows phones only.
 
-    <raw>/desk/<code>/conv-light.png, transit-dark.png            2480 x 1560 (window 1240 x 780 at scale 2), written 1240 and 2160 wide
-    <raw>/android/<code>/contact.png, profile.png, lock.png, themes.png, group.png, chats.png   1080 x 2400
-    <raw>/ipad/<code>/ipad.png                                    en, ru, ar: the App Store frames of 07.12.2026
-                                                                  (the iPad speaks these and zh; zh shows the English one)
+    <raw>/android/<code>/<story>-<look>.png     1080 x 2340, story: chat group files calls themes, look: light dark
+    <raw>/android/<code>/profile-dark.png       My profile in the dark theme
 
-Written: <scene>-<code>-<width>.webp in two widths for every language that has the scene, and one JPEG per scene,
-<scene>-en-<width>.jpg, the fallback of every language (a browser without WebP sees the English screen). The
-"languages" scene is one picture for every page: the chat list on Android in LANGUAGES_SHOWN, side by side.
+Written: <story>-<look>-<code>-<width>.webp in two widths for every language captured, and one JPEG per scene,
+<story>-<look>-en-<width>.jpg, the fallback of every language (a browser without WebP sees the English screen).
+A page in a language with no capture shows the English one (scripts/build-site-languages.py).
 
-    python3 -I tools/site-shots/build_assets.py --raw <dir>     # write the files (needs cwebp and magick)
+    python3 -I tools/site-shots/build_assets.py --raw <dir>     # write the files (needs magick, and cwebp if present)
     python3 -I tools/site-shots/build_assets.py --check         # every file the page names is there; the weight
 """
 from __future__ import annotations
@@ -33,23 +31,18 @@ ROOT = HERE.parents[1]
 SHOTS = ROOT / "web" / "assets" / "shots"
 LANGUAGES = [lang["code"] for lang in
              json.loads((ROOT / "tools" / "site-i18n" / "languages.json").read_text(encoding="utf-8"))["languages"]]
-IPAD_LANGUAGES = ("en", "ru", "ar")
-# The chat list in these, left to right on a page read left to right: six scripts.
-LANGUAGES_SHOWN = ("en", "ar", "zh", "hi", "ru", "am")
+# The languages captured so far; the others show the English screens until their emulator window comes.
+CAPTURED = ("en", "ru", "ar", "tr", "id", "ms")
+STORIES = ("chat", "group", "files", "calls", "themes")
+LOOKS = ("light", "dark")
 # Everything in web/assets/shots this builder owns; nothing else may be there but khatam.svg.
 SCENES = {
     # scene: (raw folder, raw file, widths of the WebP, width of the JPEG, languages)
-    "desk-light": ("desk", "conv-light.png", (1240, 2160), 1240, LANGUAGES),
-    "desk-dark": ("desk", "transit-dark.png", (1240, 2160), 1240, LANGUAGES),
-    "contact": ("android", "contact.png", (400, 800), 400, LANGUAGES),
-    "profile": ("android", "profile.png", (400, 800), 400, LANGUAGES),
-    "lock": ("android", "lock.png", (400, 800), 400, LANGUAGES),
-    "themes": ("android", "themes.png", (400, 800), 400, LANGUAGES),
-    "group": ("android", "group.png", (400, 800), 400, LANGUAGES),
-    "ipad": ("ipad", "ipad.png", (800, 1600), 800, IPAD_LANGUAGES),
+    f"{story}-{look}": ("android", f"{story}-{look}.png", (400, 800), 400, CAPTURED)
+    for story in STORIES for look in LOOKS
 }
-LANGUAGES_WIDTHS = (900, 1800)
-LANGUAGES_JPEG = 900
+# My profile, dark, the exhibit of "Your profile lives on your device".
+SCENES["profile-dark"] = ("android", "profile-dark.png", (400, 800), 400, CAPTURED)
 WEBP_QUALITY = "78"
 JPEG_QUALITY = "76"
 BUDGET = 20 * 1024 * 1024
@@ -61,8 +54,6 @@ def expected() -> set[str]:
     for scene, (_, _, widths, jpeg, codes) in SCENES.items():
         names |= {f"{scene}-{code}-{width}.webp" for code in codes for width in widths}
         names.add(f"{scene}-en-{jpeg}.jpg")
-    names |= {f"languages-{width}.webp" for width in LANGUAGES_WIDTHS}
-    names.add(f"languages-{LANGUAGES_JPEG}.jpg")
     return names
 
 
@@ -73,28 +64,17 @@ def run(*command: str) -> None:
 def webp(source: Path, width: int, out: Path, scratch: Path) -> None:
     step = scratch / f"{out.stem}.png"
     run("magick", str(source), "-strip", "-resize", f"{width}x", str(step))
-    run("cwebp", "-quiet", "-q", WEBP_QUALITY, "-m", "6", "-sharp_yuv", "-metadata", "none", str(step), "-o", str(out))
+    if shutil.which("cwebp"):
+        run("cwebp", "-quiet", "-q", WEBP_QUALITY, "-m", "6", "-sharp_yuv", "-metadata", "none", str(step), "-o", str(out))
+    else:
+        # The same settings through ImageMagick's own libwebp (Windows has no cwebp by default).
+        run("magick", str(step), "-quality", WEBP_QUALITY, "-define", "webp:method=6", "-define", "webp:use-sharp-yuv=true",
+            str(out))
 
 
 def jpeg(source: Path, width: int, out: Path, background: str = "white") -> None:
     run("magick", str(source), "-strip", "-background", background, "-flatten", "-resize", f"{width}x",
         "-quality", JPEG_QUALITY, "-sampling-factor", "4:2:0", "-interlace", "JPEG", str(out))
-
-
-def languages_picture(raw: Path, scratch: Path) -> Path:
-    """The chat lists side by side with rounded corners on a transparent ground (WebP keeps the alpha)."""
-    tiles = []
-    for code in LANGUAGES_SHOWN:
-        tile = scratch / f"lang-{code}.png"
-        source = raw / "android" / code / "chats.png"
-        # The top two thirds of the screen: the header, the filters and the first rows.
-        run("magick", str(source), "-gravity", "north", "-crop", "100%x66%+0+0", "+repage", "-resize", "540x",
-            "(", "+clone", "-alpha", "transparent", "-fill", "white",
-            "-draw", "roundrectangle 0,0 %[fx:w-1],%[fx:h-1] 36,36", ")", "-compose", "DstIn", "-composite", str(tile))
-        tiles.append(str(tile))
-    out = scratch / "languages.png"
-    run("magick", "-background", "none", *tiles, "-splice", "36x0", "+append", "-chop", "36x0", str(out))
-    return out
 
 
 def build(raw: Path) -> None:
@@ -113,10 +93,6 @@ def build(raw: Path) -> None:
                 for width in widths:
                     webp(source, width, SHOTS / f"{scene}-{code}-{width}.webp", scratch)
             jpeg(raw / where / "en" / file, jpeg_width, SHOTS / f"{scene}-en-{jpeg_width}.jpg")
-        picture = languages_picture(raw, scratch)
-        for width in LANGUAGES_WIDTHS:
-            webp(picture, width, SHOTS / f"languages-{width}.webp", scratch)
-        jpeg(picture, LANGUAGES_JPEG, SHOTS / f"languages-{LANGUAGES_JPEG}.jpg")
 
 
 def check() -> int:
@@ -146,9 +122,8 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     if args.raw:
-        for tool in ("cwebp", "magick"):
-            if not shutil.which(tool):
-                raise SystemExit(f"{tool} is needed to write the screens")
+        if not shutil.which("magick"):
+            raise SystemExit("magick is needed to write the screens")
         build(args.raw)
     return check()
 

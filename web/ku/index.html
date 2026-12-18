@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Du aliyên vê hene. Şîfreyeke jibîrkirî ji aliyê tu kesî ve nayê vegerandin. Û derbasbûna telefoneke nû tê wê wateyê ku hûn profîlê wek pelekî derxin û li wir têxin: ID û têkilî bi we re tên, dîroka sohbetê li paş dimîne. Profîlek di yek carê de tenê li ser yek amûrê dixebite.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-ku-400.webp 400w, /assets/shots/themes-ku-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Sohbeta bi Emîne re li ser Android bi rûyê Qûm û paşxaneya girên qûmê.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-ku-400.webp 400w, /assets/shots/lock-ku-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Ekrana kilîtê li ser Android: PIN, klavyeya wê û alîkarî ji bo PIN-a jibîrkirî.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Kilîtek ya xwe û şeş rû.</b> PIN an şîfreyek Khandaq vedike, û profîl bi dîroka xwe re li ser cîhazê dimîne.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Profîla te li ser Android bi rûyê tarî: nav, rewş û koda QR ya ku kesên din dişopînin da ku te zêde bikin."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Ekran ji sepanên li ser Android, iPad û komputerê ne; mirov û gotinên wan çêkirî ne.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Di sepanê de çi heye</h2>
           <p class="lead">Li ser Android, iPhone û iPad, û komputeran heman taybetmendî hene, heke rêzek tiştekî din nebêje.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Sohbet</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Kom</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Pel</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Bang</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Tema</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Ekrana berê"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Ekrana din"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sohbetek li ser Android: peyam di tepsiya Di rê de li bendê ne û gava kesê din serhêl bibe, bi serê xwe diçin."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Sohbetek li ser Android: peyam di tepsiya Di rê de li bendê ne û gava kesê din serhêl bibe, bi serê xwe diçin."></picture></div>
+            <figcaption><b>Sohbet.</b> Niha girêdan tune ye? Peyam di tepsiya Di rê de li bendê dimînin, û hûn dikarin her yekê heta biçe biguherînin an betal bikin.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Komek li ser Android: peyamên wê, binavkirina we û çend endam serhêl in."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Komek li ser Android: peyamên wê, binavkirina we û çend endam serhêl in."></picture></div>
+            <figcaption><b>Kom.</b> Bibînin kîjan endam serhêl in, tiştê girîng bi derzî bikin û mirovan bi @ bi nav bikin.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Komek li ser Android: vîdyoyek di rê de, ya ku ji bo daxistinê maye û bişkokek ji bo rawestandinê."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Komek li ser Android: vîdyoyek di rê de, ya ku ji bo daxistinê maye û bişkokek ji bo rawestandinê."></picture></div>
+            <figcaption><b>Pel.</b> Pelek ji kesekî re dikare heta 2 GB be. Berî ku bigihîje hûn mezinahiya wî dibînin û dikarin di rê de rawestînin.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Tabloya Bang li ser Android: bangên hatî, çûyî û bersivnedayî yên çend rojan."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Tabloya Bang li ser Android: bangên hatî, çûyî û bersivnedayî yên çend rojan."></picture></div>
+            <figcaption><b>Bang.</b> Bangên dengî û vîdyoyî ji sohbetê, û dîroka wan di tabloya Bang de.</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Xuyang li ser Android: mod, şeş tema, rengên we, paşxaneya sohbetê û mezinahiya peyaman."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Xuyang li ser Android: mod, şeş tema, rengên we, paşxaneya sohbetê û mezinahiya peyaman."></picture></div>
+            <figcaption><b>Tema.</b> Şeş tema, her yek bi aliyekî ronî û yekî tarî, rengên we û wêneyên paşxaneyê yên we, hemû bi pêşdîtinê.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Ekran ji sepana Android in; mirov û gotinên wan xeyalî ne.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

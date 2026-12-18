@@ -372,18 +372,6 @@
    ]
   },
   {
-   "key": "<t1>A lock of its own, and six themes.</t1> A PIN or a password opens Khandaq, and the profile with its history stays on the device.",
-   "where": [
-    "index.html: section#how > div.wrap > div.chapters > details.chapter > div.chapter-body > div.exhibit > figure.scene > figcaption"
-   ]
-  },
-  {
-   "key": "The screens are from the apps on Android, iPad and a computer; the people and their words are made up.",
-   "where": [
-    "index.html: section#how > div.wrap > p.shots-note"
-   ]
-  },
-  {
    "key": "What is in the app",
    "where": [
     "index.html: h2#app-title"
@@ -394,6 +382,74 @@
    "key": "Android, iPhone and iPad, and computers have the same features, unless a line says otherwise.",
    "where": [
     "index.html: section#app > div.wrap > div.band-head > p.lead"
+   ]
+  },
+  {
+   "key": "Chat",
+   "where": [
+    "index.html: section#app > div.wrap > div.gallery > div.story-tabs > button > span"
+   ]
+  },
+  {
+   "key": "Groups",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt",
+    "index.html: section#app > div.wrap > div.gallery > div.story-tabs > button > span"
+   ]
+  },
+  {
+   "key": "Files",
+   "where": [
+    "index.html: section#app > div.wrap > div.gallery > div.story-tabs > button > span"
+   ]
+  },
+  {
+   "key": "Calls",
+   "where": [
+    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt",
+    "index.html: section#app > div.wrap > div.gallery > div.story-tabs > button > span"
+   ]
+  },
+  {
+   "key": "Themes",
+   "where": [
+    "index.html: section#app > div.wrap > div.gallery > div.story-tabs > button > span"
+   ]
+  },
+  {
+   "key": "<t1>Chat.</t1> No link right now? Messages wait in the In transit tray, and you can edit or cancel each one until it goes.",
+   "where": [
+    "index.html: figure#story-chat > figcaption"
+   ]
+  },
+  {
+   "key": "<t1>Groups.</t1> See which members are online, pin what matters and mention people with @.",
+   "where": [
+    "index.html: figure#story-group > figcaption"
+   ]
+  },
+  {
+   "key": "<t1>Files.</t1> A file to a person can be up to 2 GB. You see its size before it comes and can stop it on the way.",
+   "where": [
+    "index.html: figure#story-files > figcaption"
+   ]
+  },
+  {
+   "key": "<t1>Calls.</t1> Voice and video calls from a chat, and their history on the Calls tab.",
+   "where": [
+    "index.html: figure#story-calls > figcaption"
+   ]
+  },
+  {
+   "key": "<t1>Themes.</t1> Six themes, each with a light and a dark side, your own colours and wallpapers, set over a preview.",
+   "where": [
+    "index.html: figure#story-themes > figcaption"
+   ]
+  },
+  {
+   "key": "The screens are from the Android app; the people and their words are made up.",
+   "where": [
+    "index.html: section#app > div.wrap > div.gallery > p.shots-note"
    ]
   },
   {
@@ -525,21 +581,9 @@
    ]
   },
   {
-   "key": "Groups",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
-   ]
-  },
-  {
    "key": "Type @ to mention a member, write to one member privately right in the group, and add a member you meet there to your contacts. The founder can let new members read the earlier messages, up to 500 of the last 7 days.",
    "where": [
     "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dd"
-   ]
-  },
-  {
-   "key": "Calls",
-   "where": [
-    "index.html: section#app > div.wrap > div.faq-cols > dl.facts > div > dt"
    ]
   },
   {
@@ -1447,15 +1491,56 @@
    ]
   },
   {
-   "key": "The chat with Amina on Android in the Sand theme with the dunes wallpaper.",
+   "key": "Your profile on Android, in the dark theme: the name, the status and the QR code that others scan to add you.",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > details.chapter > div.chapter-body > div.exhibit > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
+    "index.html: section#how > div.wrap > div.chapters > details.chapter > div.chapter-body > div.exhibit > picture.exhibit-phone > img @alt"
    ]
   },
   {
-   "key": "The lock screen on Android: the PIN, its keypad, and help for a forgotten PIN.",
+   "key": "Previous screen",
    "where": [
-    "index.html: section#how > div.wrap > div.chapters > details.chapter > div.chapter-body > div.exhibit > figure.scene > div.scene-ground > div.scene-set > picture.device > img @alt"
+    "index.html: section#app > div.wrap > div.gallery > div.story-keys > button.head-icon @aria-label"
+   ]
+  },
+  {
+   "key": "Next screen",
+   "where": [
+    "index.html: section#app > div.wrap > div.gallery > div.story-keys > button.head-icon @aria-label"
+   ]
+  },
+  {
+   "key": "A chat on Android: messages wait in the In transit tray and go on their own once the other person is online.",
+   "where": [
+    "index.html: figure#story-chat > div.story-screen > picture.story-dark > img @alt",
+    "index.html: figure#story-chat > div.story-screen > picture.story-light > img @alt"
+   ]
+  },
+  {
+   "key": "A group on Android: its messages, a mention of you and how many of its members are online.",
+   "where": [
+    "index.html: figure#story-group > div.story-screen > picture.story-dark > img @alt",
+    "index.html: figure#story-group > div.story-screen > picture.story-light > img @alt"
+   ]
+  },
+  {
+   "key": "A group on Android: a video on its way, with what is left to download and a button to stop it.",
+   "where": [
+    "index.html: figure#story-files > div.story-screen > picture.story-dark > img @alt",
+    "index.html: figure#story-files > div.story-screen > picture.story-light > img @alt"
+   ]
+  },
+  {
+   "key": "The Calls tab on Android: incoming, outgoing and missed calls over several days.",
+   "where": [
+    "index.html: figure#story-calls > div.story-screen > picture.story-dark > img @alt",
+    "index.html: figure#story-calls > div.story-screen > picture.story-light > img @alt"
+   ]
+  },
+  {
+   "key": "Appearance on Android: the mode, the six themes, your colours, the chat wallpaper and the message size.",
+   "where": [
+    "index.html: figure#story-themes > div.story-screen > picture.story-dark > img @alt",
+    "index.html: figure#story-themes > div.story-screen > picture.story-light > img @alt"
    ]
   },
   {

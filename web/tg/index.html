@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
-  <script src="/assets/site.js?v=df11d67190" defer></script>
+  <link rel="stylesheet" href="/style.css?v=7d0af2c254">
+  <script src="/assets/site.js?v=74364ca8be" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -358,26 +358,11 @@
                 <p>Ин ду ҷониб дорад. Пароли фаромӯшшударо ҳеҷ кас барқарор карда наметавонад. Ва гузаштан ба телефони нав маънои онро дорад, ки профилро ҳамчун файл содир мекунед ва дар он ҷо ворид мекунед: ID ва мухотабон бо шумо мегузаранд, таърихи чат дар ҷояш мемонад. Профил дар як вақт танҳо дар як дастгоҳ кор мекунад.</p>
               </div>
               <div class="exhibit">
-                <figure class="scene is-phones">
-                  <div class="scene-ground is-night">
-                    <div class="scene-set">
-                      <picture class="device is-phone is-back">
-                        <source type="image/webp" srcset="/assets/shots/themes-tg-400.webp 400w, /assets/shots/themes-tg-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Сӯҳбат бо Амина дар Android, дар мавзӯи Рег бо заминаи теппаҳо.">
-                      </picture>
-                      <picture class="device is-phone is-front">
-                        <source type="image/webp" srcset="/assets/shots/lock-tg-400.webp 400w, /assets/shots/lock-tg-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Экрани қулф дар Android: PIN, тугмаҳо ва кӯмак барои PIN-и фаромӯшшуда.">
-                      </picture>
-                    </div>
-                  </div>
-                  <figcaption><b>Қулфи худ ва шаш мавзӯъ.</b> Khandaq-ро PIN ё парол мекушояд, профил ва таърихи он дар дастгоҳ мемонанд.</figcaption>
-                </figure>
+                <picture class="exhibit-phone"><source type="image/webp" srcset="/assets/shots/profile-dark-en-400.webp 400w, /assets/shots/profile-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 300px"><img src="/assets/shots/profile-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Профили шумо дар Android бо мавзӯи торик: ном, ҳолат ва рамзи QR, ки дигарон барои илова кардани шумо скан мекунанд."></picture>
               </div>
             </div>
           </details>
         </div>
-        <p class="shots-note">Экранҳо аз барномаҳо дар Android, iPad ва компютер мебошанд; одамон ва суханони онҳо сохтагӣ ҳастанд.</p>
       </div>
     </section>
 
@@ -386,6 +371,42 @@
         <div class="band-head">
           <h2 class="title" id="app-title">Дар барнома чӣ ҳаст</h2>
           <p class="lead">Дар Android, iPhone ва iPad ва компютерҳо имкониятҳо якхелаанд, агар дар сатри алоҳида тарзи дигар гуфта нашуда бошад.</p>
+        </div>
+        <div class="gallery" data-gallery>
+          <div class="story-tabs" data-story-tabs hidden>
+            <button type="button" data-story="chat" aria-pressed="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-message-circle"/></svg><span>Чат</span></button>
+            <button type="button" data-story="group" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-users-round"/></svg><span>Гурӯҳҳо</span></button>
+            <button type="button" data-story="files" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-files"/></svg><span>Файлҳо</span></button>
+            <button type="button" data-story="calls" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-video"/></svg><span>Зангҳо</span></button>
+            <button type="button" data-story="themes" aria-pressed="false"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-palette"/></svg><span>Мавзӯъҳо</span></button>
+          </div>
+          <div class="story-keys" data-story-keys hidden>
+            <button class="head-icon" type="button" data-step="-1" aria-label="Экрани қаблӣ"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-left"/></svg></button>
+            <button class="head-icon" type="button" data-step="1" aria-label="Экрани навбатӣ"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-right"/></svg></button>
+          </div>
+          <div class="stories" data-stories>
+          <figure class="story" id="story-chat" data-story-panel="chat">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/chat-light-en-400.webp 400w, /assets/shots/chat-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Чат дар Android: паёмҳо дар рӯйхати «Дар роҳ» интизор мешаванд ва вақте ҳамсӯҳбат онлайн шавад, худашон мераванд."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/chat-dark-en-400.webp 400w, /assets/shots/chat-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/chat-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Чат дар Android: паёмҳо дар рӯйхати «Дар роҳ» интизор мешаванд ва вақте ҳамсӯҳбат онлайн шавад, худашон мераванд."></picture></div>
+            <figcaption><b>Чат.</b> Ҳоло пайваст нест? Паёмҳо дар рӯйхати «Дар роҳ» интизор мешаванд ва ҳар якашро то рафтан метавонед таҳрир ё бекор кунед.</figcaption>
+          </figure>
+          <figure class="story" id="story-group" data-story-panel="group">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/group-light-en-400.webp 400w, /assets/shots/group-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Гурӯҳ дар Android: паёмҳояш, ёдоварӣ аз шумо ва чанд аъзо онлайн будан."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/group-dark-en-400.webp 400w, /assets/shots/group-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/group-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Гурӯҳ дар Android: паёмҳояш, ёдоварӣ аз шумо ва чанд аъзо онлайн будан."></picture></div>
+            <figcaption><b>Гурӯҳҳо.</b> Бинед, ки кадом аъзоён онлайн ҳастанд, муҳимро васл кунед ва одамонро бо @ ёдовар шавед.</figcaption>
+          </figure>
+          <figure class="story" id="story-files" data-story-panel="files">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/files-light-en-400.webp 400w, /assets/shots/files-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Гурӯҳ дар Android: видео дар роҳ, қисми боқимондаи боргирӣ ва тугмае барои боздоштанаш."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/files-dark-en-400.webp 400w, /assets/shots/files-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/files-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Гурӯҳ дар Android: видео дар роҳ, қисми боқимондаи боргирӣ ва тугмае барои боздоштанаш."></picture></div>
+            <figcaption><b>Файлҳо.</b> Файле, ки ба як шахс фиристода мешавад, метавонад то 2 ГБ бошад. Андозаашро пеш аз омадан мебинед ва метавонед онро дар роҳ боздоред.</figcaption>
+          </figure>
+          <figure class="story" id="story-calls" data-story-panel="calls">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/calls-light-en-400.webp 400w, /assets/shots/calls-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Ҷадвалаи «Зангҳо» дар Android: зангҳои воридотӣ, содиротӣ ва нагирифта дар чанд рӯз."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/calls-dark-en-400.webp 400w, /assets/shots/calls-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/calls-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Ҷадвалаи «Зангҳо» дар Android: зангҳои воридотӣ, содиротӣ ва нагирифта дар чанд рӯз."></picture></div>
+            <figcaption><b>Зангҳо.</b> Зангҳои овозӣ ва видеоӣ аз чат, ва таърихи онҳо дар ҷадвалаи «Зангҳо».</figcaption>
+          </figure>
+          <figure class="story" id="story-themes" data-story-panel="themes">
+            <div class="story-screen"><picture class="story-light"><source type="image/webp" srcset="/assets/shots/themes-light-en-400.webp 400w, /assets/shots/themes-light-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-light-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Намуди зоҳирӣ дар Android: реҷа, шаш мавзӯъ, рангҳои шумо, заминаи чат ва андозаи паёмҳо."></picture><picture class="story-dark"><source type="image/webp" srcset="/assets/shots/themes-dark-en-400.webp 400w, /assets/shots/themes-dark-en-800.webp 800w" sizes="(max-width: 580px) 64vw, 312px"><img src="/assets/shots/themes-dark-en-400.jpg" width="400" height="867" loading="lazy" decoding="async" alt="Намуди зоҳирӣ дар Android: реҷа, шаш мавзӯъ, рангҳои шумо, заминаи чат ва андозаи паёмҳо."></picture></div>
+            <figcaption><b>Мавзӯъҳо.</b> Шаш мавзӯъ, ҳар яке бо намуди равшан ва торик, рангҳо ва тасвирҳои заминаи худатон, ҳама бо пешнамоиш.</figcaption>
+          </figure>
+          </div>
+          <p class="shots-note">Экранҳо аз барномаи Android гирифта шудаанд; одамон ва суханони онҳо тахайюлӣ мебошанд.</p>
         </div>
         <div class="faq-cols">
           <dl class="facts">

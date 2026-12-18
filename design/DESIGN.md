@@ -894,7 +894,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   same text through the same path as the field; a tap also offers Edit and Cancel. objcTox keeps no
   row for them, so each client keeps them itself, per chat with their text and time, until Retry
   sends them or the person cancels them: they come back after a restart, and removing or blocking
-  the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block).
+  the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block). Since the
+  redesign v2 (iOS 18.12.2026, the kit's refused bubble of the delivery mockup) each stands on the failure
+  fill (`danger-soft`) in the shape of a bubble of ours, 12 from the sides, its words in `ink`, its time in
+  `ink-2`, the red mark and Retry in `danger` under the words.
 - **Composer:** since the redesign v2 (iOS 18.12.2026, as the kit's `.compose` and Android's above it)
   the paperclip outside the field at the start, the write field on `field-fill` at `composer` 20 with no
   frame and no ring while it has the focus and the emoji button inside at its end (the smile, the keyboard

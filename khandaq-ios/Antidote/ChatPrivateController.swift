@@ -435,11 +435,10 @@ class ChatPrivateController: PortraitChatController {
 
     // KHANDAQ design (Figma): encryption-info card pinned to the top of an empty chat.
     // KHANDAQ (redesign stage 2): a quiet sunken note under the header, in the tokens of the system.
+    // KHANDAQ (redesign v2, C03, client only): the kit's base card (AirKit.card: the paper at the corners of a card of
+    // the phone, 16) on the log's ground, the nearest component.
     private func createEncryptionBanner() {
-        let card = UIView()
-        card.backgroundColor = KQColor.sunken
-        card.layer.cornerRadius = KQRadius.card
-        card.layer.masksToBounds = true
+        let card = AirKit.card()
         card.isAccessibilityElement = true
 
         let badgeLabel = UILabel()

@@ -507,6 +507,29 @@ class AirLargeTextLayoutTests: XCTestCase {
         window.isHidden = true
     }
 
+    /// KHANDAQ (redesign v2, C03 delivery; mockup delivery-light): each refused message stands on the kit's refused
+    /// bubble, the failure fill in the shape of a bubble of ours, its tail corner at its author's end (mirrored right to
+    /// left), its words in ink, its time in the second ink, the red mark and Retry in danger under the words.
+    func testARefusedMessageStandsOnTheRefusedBubble() throws {
+        let items = [AirQueueItem(id: "f1", text: "I will pick you up", time: "12:04", status: .failed)]
+        let list = AirFailedListView()
+        list.frame = CGRect(x: 0, y: 0, width: 390, height: 200)
+        list.configure(items: items)
+        list.layoutIfNeeded()
+        let bubble = try XCTUnwrap(list.descendant(withIdentifier: "air.chat.failed.bubble"), "no refused bubble")
+        let fill = try XCTUnwrap(bubble.descendants(AirBubbleFillView.self).first, "no fill under it")
+        XCTAssertEqual(fill.color, KQColor.dangerSoft)
+        XCTAssertEqual(fill.corners, AirFailedListView.refusedCorners(rightToLeft: false))
+        XCTAssertEqual(AirFailedListView.refusedCorners(rightToLeft: false).bottomRight, KQRadius.tail)
+        XCTAssertEqual(AirFailedListView.refusedCorners(rightToLeft: true).bottomLeft, KQRadius.tail)
+        let row = try XCTUnwrap(bubble.descendants(AirEntryRowView.self).first)
+        XCTAssertEqual(row.textLabel.textColor, KQColor.ink)
+        XCTAssertEqual(row.timeLabel.textColor, KQColor.ink2)
+        XCTAssertEqual(row.mark.status, .failed)
+        let retry = try XCTUnwrap(bubble.descendant(withIdentifier: "air.chat.failed.retry"))
+        XCTAssertEqual(retry.accessibilityLabel, String(localized: "air_failed_retry"))
+    }
+
     func testTheTrayFoldsAwayWithTheKeyboardAndComesBackWithItsMessages() {
         let items = (1...2).map { AirQueueItem(id: "q\($0)", text: "Буду у тебя в 19:\($0)0", time: "11:1\($0)", status: .transit) }
         let tray = AirTrayView()

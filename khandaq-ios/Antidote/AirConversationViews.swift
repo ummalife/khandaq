@@ -937,7 +937,9 @@ enum AirTrayAction {
 
 /// Messages the network refused, at the foot of the log: each with its red mark and "Not sent. Retry"
 /// under the text. They take their own height; where the screen gives them less (at the accessibility
-/// text sizes the log keeps half the room, ChatPrivateController), they scroll.
+/// text sizes the log keeps half the room, ChatPrivateController), they scroll. KHANDAQ (redesign v2, C03 delivery;
+/// mockup delivery-light): each on the kit's refused bubble, the failure fill (danger-soft) in the shape of a bubble
+/// of ours, the tail corner at its author's end, 12 from the sides as the log's bubbles.
 final class AirFailedListView: UIView {
     var onRetry: ((String) -> Void)?
     var onItemTap: ((String, UIView) -> Void)?
@@ -960,14 +962,24 @@ final class AirFailedListView: UIView {
             $0.edges.equalToSuperview()
             $0.width.equalToSuperview()
         }
+        stack.spacing = AirBubbleMetrics.gapInRun
         scroll.snp.makeConstraints {
             $0.top.equalToSuperview()
             $0.bottom.equalToSuperview().offset(-KQSpace.x6)
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.equalToSuperview().offset(KQSpacing.chat)
+            $0.trailing.equalToSuperview().offset(-KQSpacing.chat)
             $0.height.equalTo(stack).priority(.low)
         }
         isHidden = true
+    }
+
+    /// The corners of a refused bubble: round, the bottom one at its author's end the tail's, as the last bubble of a
+    /// run of ours (AirBubbleCorners.of).
+    static func refusedCorners(rightToLeft: Bool) -> AirBubbleCorners {
+        let round = KQRadius.bubble
+        let tail = KQRadius.tail
+        return rightToLeft ? AirBubbleCorners(topLeft: round, topRight: round, bottomLeft: tail, bottomRight: round)
+                           : AirBubbleCorners(topLeft: round, topRight: round, bottomLeft: round, bottomRight: tail)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -998,14 +1010,38 @@ final class AirFailedListView: UIView {
             rowIds[ObjectIdentifier(retry)] = item.id
             let retryRow = UIView()
             retryRow.addSubview(retry)
+            // The words on the failure fill: ink, the second ink and danger have their contrast on it (tokens.json).
+            row.timeLabel.textColor = KQColor.ink2
+
+            // The refused bubble under the entry and its Retry.
+            let bubble = UIView()
+            bubble.accessibilityIdentifier = "air.chat.failed.bubble"
+            let fill = AirBubbleFillView()
+            fill.show(KQColor.dangerSoft, corners: AirFailedListView.refusedCorners(
+                rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft))
+            bubble.addSubview(fill)
+            bubble.addSubview(row)
+            bubble.addSubview(retryRow)
+            fill.snp.makeConstraints {
+                $0.edges.equalToSuperview()
+            }
+            row.snp.makeConstraints {
+                $0.top.equalToSuperview().offset(AirBubbleMetrics.paddingY)
+                $0.leading.equalToSuperview().offset(AirBubbleMetrics.paddingX)
+                $0.trailing.equalToSuperview().offset(-AirBubbleMetrics.paddingX)
+            }
+            retryRow.snp.makeConstraints {
+                $0.top.equalTo(row.snp.bottom)
+                $0.leading.trailing.equalTo(row)
+                $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+            }
+            // Retry under the words, the quiet button's own inset before them.
             retry.snp.makeConstraints {
                 $0.top.bottom.equalToSuperview()
-                $0.leading.equalToSuperview().offset(max(0, AirEntryMetrics.textStart() - KQSpace.x16 - KQSpace.x4))
+                $0.leading.equalTo(row.textLabel).offset(-KQSpace.x4)
                 $0.trailing.lessThanOrEqualToSuperview()
             }
-
-            stack.addArrangedSubview(row)
-            stack.addArrangedSubview(retryRow)
+            stack.addArrangedSubview(bubble)
         }
         isHidden = items.isEmpty
     }

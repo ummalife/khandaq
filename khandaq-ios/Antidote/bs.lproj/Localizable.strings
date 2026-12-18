@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Ponovo na mreži";
 
 "air_filter_all" = "Sve";
+"air_filter_online" = "Na mreži";
 
 "air_filter_requests" = "Zahtjevi";
 

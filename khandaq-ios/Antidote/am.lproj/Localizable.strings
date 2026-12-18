@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "እንደገና መስመር ላይ";
 
 "air_filter_all" = "ሁሉም";
+"air_filter_online" = "መስመር ላይ";
 
 "air_filter_requests" = "ጥያቄዎች";
 

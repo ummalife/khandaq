@@ -755,6 +755,7 @@
 "air_net_band_connecting" = "连接中";
 "air_net_band_back" = "已恢复联网";
 "air_filter_all" = "全部";
+"air_filter_online" = "在线";
 "air_filter_requests" = "请求";
 "air_filter_transit" = "传送中";
 "air_section_live" = "当前在线";

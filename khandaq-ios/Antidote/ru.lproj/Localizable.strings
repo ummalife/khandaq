@@ -771,6 +771,7 @@
 "air_net_band_connecting" = "Подключаемся";
 "air_net_band_back" = "Снова в сети";
 "air_filter_all" = "Все";
+"air_filter_online" = "В сети";
 "air_filter_requests" = "Запросы";
 "air_filter_transit" = "В пути";
 "air_section_live" = "В сети сейчас";

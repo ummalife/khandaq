@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Sërish në linjë";
 
 "air_filter_all" = "Të gjitha";
+"air_filter_online" = "Në linjë";
 
 "air_filter_requests" = "Kërkesat";
 

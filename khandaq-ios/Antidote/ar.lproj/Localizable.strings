@@ -755,6 +755,7 @@
 "air_net_band_connecting" = "جارٍ الاتصال";
 "air_net_band_back" = "عاد الاتصال";
 "air_filter_all" = "الكل";
+"air_filter_online" = "متصل";
 "air_filter_requests" = "الطلبات";
 "air_filter_transit" = "في الطريق";
 "air_section_live" = "متصلون الآن";

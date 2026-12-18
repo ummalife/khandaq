@@ -770,6 +770,7 @@
 "air_net_band_connecting" = "Connecting";
 "air_net_band_back" = "Back online";
 "air_filter_all" = "All";
+"air_filter_online" = "Online";
 "air_filter_requests" = "Requests";
 "air_filter_transit" = "In transit";
 "air_section_live" = "Online now";

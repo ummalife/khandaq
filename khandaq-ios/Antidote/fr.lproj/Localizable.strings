@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "De nouveau en ligne";
 
 "air_filter_all" = "Tout";
+"air_filter_online" = "En ligne";
 
 "air_filter_requests" = "Demandes";
 

@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Знову в мережі";
 
 "air_filter_all" = "Усі";
+"air_filter_online" = "У мережі";
 
 "air_filter_requests" = "Запити";
 

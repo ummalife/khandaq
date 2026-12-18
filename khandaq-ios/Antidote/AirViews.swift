@@ -2243,9 +2243,10 @@ final class AirHeaderView: UIView {
             case .favorites:
                 return String(localized: "chat_filter_favorites")
             case .online:
-                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 5): "Online", the word the app has
-                // in every language; no count on it (section 1).
-                return String(localized: "status_online")
+                // KHANDAQ (16.12.2026, docs/DESIGN-chatlist-online-filter.md section 5): "Online"; no count on it
+                // (section 1). The filter's own words, Android's air_filter_online in every language (the kit's in
+                // Russian, where a person's status has other words), 18.12.2026.
+                return String(localized: "air_filter_online")
         }
     }
 

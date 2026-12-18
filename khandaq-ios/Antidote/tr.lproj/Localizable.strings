@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Yeniden çevrimiçi";
 
 "air_filter_all" = "Tümü";
+"air_filter_online" = "Çevrimiçi";
 
 "air_filter_requests" = "İstekler";
 

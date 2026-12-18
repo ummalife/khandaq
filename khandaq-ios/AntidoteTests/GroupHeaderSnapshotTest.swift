@@ -66,35 +66,16 @@ final class GroupHeaderSnapshotTest: SnapshotBaseTest {
 
     // MARK: - Helpers
 
-    /// The group opened over the list; then four members come, three of them online, as toxcore lists them.
+    /// The group opened over the list; then four members come, three of them online (HeaderScreens.openGroupWithMembersOnline).
     private func verifyHeader(identifier: String, style: UIUserInterfaceStyle, file: StaticString = #filePath, line: UInt = #line) {
-        let groups = OCTSubmanagerGroupsMock()
-        groups.onlinePeers[12] = [3, 4, 5]
         let screen: ChatGroupController
         do {
-            screen = try screens.openGroup(groups: groups, over: "Chats", style: style)
-            let realm = try XCTUnwrap(groups.realm, file: file, line: line)
-            let peerClass = try GroupTestBed.appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self)
-            realm.beginWriteTransaction()
-            // Invite-only: the header says the members, then who is online.
-            screen.chat.groupPrivacyState = Int32(OCTToxGroupPrivacyState.private.rawValue)
-            for (peerId, name) in [(3, "Amina"), (4, "Omar"), (5, "Yusuf"), (6, "Zaid")] {
-                let peer = peerClass.init()
-                peer.chatUniqueIdentifier = "header-bar-group-12"
-                peer.peerId = Int32(peerId)
-                peer.peerName = name
-                peer.peerPublicKeyHex = String(repeating: String(format: "%02X", peerId), count: 32)
-                realm.add(peer)
-            }
-            try realm.commitWriteTransaction()
+            screen = try screens.openGroupWithMembersOnline(style: style)
         }
         catch {
             XCTFail("the screen did not open: \(error)", file: file, line: line)
             return
         }
-        NotificationCenter.default.post(name: .octGroupPeersUpdated, object: nil)
-        AppLanguage.applyDirection(to: screens.window)
-        spin(0.6)
         guard let bar = screen.navigationController?.navigationBar else {
             XCTFail("the screen has no navigation bar", file: file, line: line)
             return
@@ -102,9 +83,5 @@ final class GroupHeaderSnapshotTest: SnapshotBaseTest {
         let title = screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first
         XCTAssertNotNil(title?.presenceLivePart, "nothing of \(title?.presence ?? "") is live", file: file, line: line)
         FBSnapshotVerifyView(bar, identifier: identifier, file: file, line: line)
-    }
-
-    private func spin(_ seconds: TimeInterval) {
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
     }
 }

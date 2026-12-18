@@ -228,6 +228,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
                           showsHead: showsHead)
 
         voiceMessageView.isHidden = !playsInline
+        // An audio file: the line of its name over its player (MED-06).
+        fileBody.rowFirst = showsHead && playsInline
         configureVoiceMessagePresentation(fileModel: fileModel, theme: theme)
 
         entry.show(fileModel, fill: AirBubbleFill.of(side: fileModel.side, isPrivate: false, mentionsYou: false))
@@ -743,12 +745,12 @@ extension ChatGenericFileCell {
             if entry.authorLabel.opensMember {
                 elements.append(entry.authorLabel)
             }
-            if !voiceMessageView.isHidden {
-                elements.append(voiceMessageView)
+            // In the order they stand: an audio file's row over its player (AirFileBodyView.rowFirst).
+            var parts: [UIView] = [voiceMessageView, fileRow]
+            if fileBody.rowFirst {
+                parts.reverse()
             }
-            if !fileRow.isHidden {
-                elements.append(fileRow)
-            }
+            elements.append(contentsOf: parts.filter { !$0.isHidden } as [Any])
             return elements
         }
         set {}

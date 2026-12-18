@@ -1048,10 +1048,20 @@ extension AirFileRowView: AirBubbleBody {
 }
 
 /// What a file entry holds between the paddings of its bubble, one under the other: the player of a voice note or of an
-/// audio file, and the row of a file or of a transfer.
+/// audio file, and the row of a file or of a transfer. KHANDAQ (redesign v2, C05; Android's AirFileEntry.placeHead,
+/// MED-06): an audio file that is no voice note has its row, the line of its name, over its player, its name before its
+/// sound, as VoiceOver says them; under a voice note the row says its transfer.
 final class AirFileBodyView: UIView, AirBubbleBody {
     let player: ChatVoiceMessageView
     let row: AirFileRowView
+    /// The row stands over the player: an audio file with its name.
+    var rowFirst = false {
+        didSet {
+            if rowFirst != oldValue {
+                setNeedsLayout()
+            }
+        }
+    }
 
     init(player: ChatVoiceMessageView, row: AirFileRowView) {
         self.player = player
@@ -1071,7 +1081,8 @@ final class AirFileBodyView: UIView, AirBubbleBody {
     }
 
     private var bodies: [(UIView & AirBubbleBody)] {
-        return ([player, row] as [(UIView & AirBubbleBody)]).filter { !$0.isHidden }
+        let order: [(UIView & AirBubbleBody)] = rowFirst ? [row, player] : [player, row]
+        return order.filter { !$0.isHidden }
     }
 
     func bodySize(width: CGFloat, meta: CGSize) -> AirBubbleBodySize {

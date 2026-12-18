@@ -848,6 +848,29 @@ class AirSettingsTests: XCTestCase {
         XCTAssertTrue(row.progress.isAnimating)
     }
 
+    /// Your photo's chevron points to the end of its row: right, left to right; left, right to left. The glyph is
+    /// directional, so its image view mirrors it right to left by itself; the row, shown again as the screen does
+    /// whenever its choice changes, turns it no further (it did, and the chevron pointed right in Arabic). The
+    /// pictures are SettingsScreensSnapshotTest's Arabic wallpaper screens.
+    func testYourPhotosChevronIsMirroredOnceRightToLeft() throws {
+        for rightToLeft in [false, true] {
+            let side = rightToLeft ? "right to left" : "left to right"
+            let row = AirWallpaperPhotoRow()
+            laidOut(row, width: 390)
+            // Turned after it was laid out, as the snapshot tests do, then shown again as the screen does.
+            ([row] + row.allSubviews).forEach {
+                $0.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            }
+            row.show(hasPhoto: false, chosen: false, working: false)
+            let chevron = try XCTUnwrap(row.allSubviews.compactMap { $0 as? UIImageView }
+                .first { $0.image?.flipsForRightToLeftLayoutDirection == true }, "\(side): no directional glyph")
+            XCTAssertFalse(chevron.isHidden, side)
+            XCTAssertEqual(chevron.effectiveUserInterfaceLayoutDirection == .rightToLeft, rightToLeft,
+                           "\(side): the image view does not mirror its glyph")
+            XCTAssertTrue(chevron.transform.isIdentity, "\(side): the row turns its chevron besides its image view")
+        }
+    }
+
     func testThePrivacyWordsAreInEveryLanguage() {
         assertTranslated(["air_privacy_read_receipts", "air_privacy_read_receipts_detail", "air_privacy_typing"])
     }

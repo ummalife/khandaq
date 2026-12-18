@@ -554,6 +554,8 @@ final class AirWallpaperPreview: UIView {
 /// stands at its end while the picture is being decoded, blurred or written.
 final class AirWallpaperPhotoRow: UIControl {
     private let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 0)
+    /// Points to the end of the row in either direction: the glyph is directional (AirIcon), so its image view
+    /// mirrors it right to left by itself, and the row turns it no further.
     private let chevron = UIImageView(image: AirIcon.image("chevron-right"))
     private let check = UIImageView(image: AirIcon.image("check"))
     let progress = UIActivityIndicatorView(activityIndicatorStyle: .medium)
@@ -621,18 +623,6 @@ final class AirWallpaperPhotoRow: UIControl {
             progress.stopAnimating()
         }
         accessibilityTraits = isChosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
-        applyDirection()
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        applyDirection()
-    }
-
-    /// The chevron points to the trailing side in either direction.
-    private func applyDirection() {
-        let rightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        chevron.transform = rightToLeft ? CGAffineTransform(scaleX: -1, y: 1) : .identity
     }
 
     override var isHighlighted: Bool {

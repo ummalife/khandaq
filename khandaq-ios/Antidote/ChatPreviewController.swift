@@ -437,8 +437,8 @@ private final class BubbleCell: UITableViewCell {
     /// conversation (docs/MEDIA-BOX.md section 4, BubbleView.pictureCorners).
     private let mediaCorners = AirBubbleCoverView()
     private let mediaGlyph = UIImageView()
-    private let durationBadge = UIView()
-    private let durationLabel = UILabel()
+    /// KHANDAQ (redesign v2, C05): a video's length with the play glyph before it, as in the conversation.
+    private let durationBadge = AirMediaLengthView()
     private let label = UILabel()
     private let tileView = AirTileView(side: KQSize.tileSender)
     private let noticePlate = AirServicePlateView()
@@ -466,10 +466,6 @@ private final class BubbleCell: UITableViewCell {
         mediaView.contentMode = .scaleAspectFill
         mediaView.clipsToBounds = true
         mediaGlyph.contentMode = .center
-        durationBadge.backgroundColor = KQColor.mediaShade
-        durationLabel.font = KQFont.tabular(KQFont.font(.caption))
-        durationLabel.textColor = KQColor.fixedWhite
-        durationBadge.addSubview(durationLabel)
 
         [fillView, mediaView, mediaCorners, mediaCover, mediaGlyph, durationBadge, authorLabel, forwardedLabel, quoteView, label].forEach { bubble.addSubview($0) }
         [tileView, bubble, noticePlate].forEach { contentView.addSubview($0) }
@@ -618,20 +614,17 @@ private final class BubbleCell: UITableViewCell {
 
     /// The length of a video on its plate, in the top start corner of its picture.
     private func placeDuration(in picture: CGRect, rightToLeft: Bool) {
-        let words = durationLabel.intrinsicContentSize
-        let size = CGSize(width: ceil(words.width) + 2 * KQSpace.x6, height: ceil(words.height) + 2 * KQSpace.x2)
+        let size = durationBadge.sizeThatFits(.zero)
         durationBadge.frame = CGRect(x: rightToLeft ? picture.maxX - KQSpace.x6 - size.width : picture.minX + KQSpace.x6,
                                      y: picture.minY + KQSpace.x6,
                                      width: size.width,
                                      height: size.height)
-        durationBadge.layer.cornerRadius = min(KQRadius.round, size.height / 2)
-        durationLabel.frame = durationBadge.bounds.insetBy(dx: KQSpace.x6, dy: KQSpace.x2)
     }
 
     private func configureMedia(_ media: ChatPreviewEntry.Media?) {
         mediaView.image = nil
         mediaGlyph.image = nil
-        durationLabel.text = nil
+        durationBadge.text = nil
         durationBadge.isHidden = true
 
         guard let media = media else {
@@ -716,7 +709,7 @@ private final class BubbleCell: UITableViewCell {
     private func showVideoFrame(_ preview: ChatFileMediaLoader.Preview) {
         mediaView.image = preview.image
         showVideoGlyph(onFrame: true)
-        durationLabel.text = preview.durationText
+        durationBadge.text = preview.durationText
         durationBadge.isHidden = (preview.durationText ?? "").isEmpty
         setNeedsLayout()
     }

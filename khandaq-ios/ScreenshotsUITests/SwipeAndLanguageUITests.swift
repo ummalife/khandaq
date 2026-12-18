@@ -3779,8 +3779,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
     }
 
-    /// The first launch without the pasteboard (`fill` pastes): digits for the name, which every keyboard
-    /// has, and no password.
+    /// The first launch with the fewest keys: digits for the name, which every keyboard has, and no password.
     private func signUpWithoutThePasteboard() {
         // KHANDAQ (redesign v2, 17.12.2026): on a simulator with profiles, sign-in stands first: a profile of our own
         // through Create; a profile of ours already open is used as it is.
@@ -4382,6 +4381,19 @@ final class SwipeAndLanguageUITests: XCTestCase {
         both("you")
         app.returnToAir()
     }
+
+    /// KHANDAQ (18.12.2026): fill types Latin, Cyrillic and Arabic into the command line, one character at a time,
+    /// with no pasteboard and no system Paste; the field holds what was typed.
+    func testFillTypesLatinCyrillicAndArabicWithoutThePasteboard() {
+        openAir()
+        let command = app.airCommand
+        XCTAssertTrue(command.waitForExistence(timeout: 10), "no command line")
+        for text in ["Mar", "Марк", "مريم"] {
+            fill(command, with: text)
+            XCTAssertEqual(command.value as? String, text, "fill typed something else than \(text)")
+        }
+        fill(command, with: "")
+    }
 }
 
 // MARK: - Helpers
@@ -4651,30 +4663,17 @@ private extension SwipeAndLanguageUITests {
                       "could not get past first launch or sign-in. Screen was:\n\(app.debugDescription)")
     }
 
-    /// Types into a field without depending on the keyboard layout.
-    ///
-    /// Two lessons: secure fields drop characters when a whole string is typed at once, and XCUITest
-    /// can only press keys the CURRENT keyboard has; the simulator's layout has been Russian and
-    /// Arabic at different points today, and latin/cyrillic letters were silently skipped, leaving a
-    /// digits-only password that the app rightly rejected. Pasting is layout-independent.
+    /// Types into a field, one character at a time: secure fields drop characters when a whole string is typed at
+    /// once. KHANDAQ (18.12.2026): no longer through the pasteboard and the system's Paste. The simulator can share its
+    /// general pasteboard with the Mac it runs on, whose pasteboard no run may touch; XCUITest types Cyrillic and
+    /// Arabic as well. A text no keyboard of the run can type goes to the app as a launch argument of a DEBUG fixture,
+    /// not through the pasteboard.
     func fill(_ field: XCUIElement, with text: String) {
         guard field.exists else {
             return
         }
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30))
-
-        UIPasteboard.general.string = text
-        field.press(forDuration: 1.3)
-        for title in ["Paste", "Вставить", "لصق"] {
-            let item = app.menuItems[title]
-            if item.waitForExistence(timeout: 2) {
-                item.tap()
-                return
-            }
-        }
-
-        // No paste menu (some fields refuse it): fall back to typing character by character.
         for character in text {
             field.typeText(String(character))
         }

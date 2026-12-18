@@ -570,6 +570,7 @@
 		KQGPHOTR0000000000000001 /* GroupPhotoRuntimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPHOTR0000000000000002 /* GroupPhotoRuntimeTests.swift */; };
 		KQGPHOTS0000000000000001 /* GroupPhotoStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPHOTS0000000000000002 /* GroupPhotoStoreTests.swift */; };
 		KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */; };
+		KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGC00000000000000000002 /* GroupConversationLookTests.swift */; };
 		KQRC00000000000000000001 /* RequestCardGlyphsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */; };
 		KQRC00000000000000000003 /* RequestCardSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */; };
 		KQGH00000000000000000001 /* GroupHeaderLivePartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */; };
@@ -1468,6 +1469,7 @@
 		KQGPHOTR0000000000000002 /* GroupPhotoRuntimeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoRuntimeTests.swift; sourceTree = "<group>"; };
 		KQGPHOTS0000000000000002 /* GroupPhotoStoreTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoStoreTests.swift; sourceTree = "<group>"; };
 		KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoScreensTests.swift; sourceTree = "<group>"; };
+		KQGC00000000000000000002 /* GroupConversationLookTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupConversationLookTests.swift; sourceTree = "<group>"; };
 		KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RequestCardGlyphsTests.swift; sourceTree = "<group>"; };
 		KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RequestCardSnapshotTest.swift; sourceTree = "<group>"; };
 		KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHeaderLivePartTests.swift; sourceTree = "<group>"; };
@@ -1921,6 +1923,7 @@
 				KQGPHOTR0000000000000002 /* GroupPhotoRuntimeTests.swift */,
 				KQGPHOTS0000000000000002 /* GroupPhotoStoreTests.swift */,
 				KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */,
+				KQGC00000000000000000002 /* GroupConversationLookTests.swift */,
 				KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */,
 				KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */,
 				KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */,
@@ -3901,6 +3904,7 @@
 				KQGPHOTR0000000000000001 /* GroupPhotoRuntimeTests.swift in Sources */,
 				KQGPHOTS0000000000000001 /* GroupPhotoStoreTests.swift in Sources */,
 				KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */,
+				KQGC00000000000000000001 /* GroupConversationLookTests.swift in Sources */,
 				KQRC00000000000000000001 /* RequestCardGlyphsTests.swift in Sources */,
 				KQRC00000000000000000003 /* RequestCardSnapshotTest.swift in Sources */,
 				KQGH00000000000000000001 /* GroupHeaderLivePartTests.swift in Sources */,

@@ -509,7 +509,7 @@ or what a message can do.
   as today. At the accessibility text sizes there is no column, as today. Ours have neither tile nor column.
 - **The author's name** in a group is the first line inside the first bubble of a run: `label` at weight
   600 (on the phones `author-name`, 14 at 600) in the author's tone, with the role of the founder and the
-  moderators (on Android since W1 the name alone, as the kit's; TalkBack still hears the role), at most two
+  moderators (on Android since W1 and on iOS since 18.12.2026 the name alone, as the kit's; TalkBack and VoiceOver still hear the role), at most two
   lines, whole at the accessibility sizes; it opens the member, as today. The name is cleaned and isolated
   (`docs/NAMES.md`, 5.3 and 6.2); a group name, a topic or a file name is display-safe text (section 8
   there). "Author not confirmed" takes its place in the bubble's meta colour and begins a run of its own.
@@ -528,7 +528,7 @@ or what a message can do.
 - **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
   line; 4 from a bubble to its reactions where they stand under it.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
-  after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
+  after the name (4 on Android since W1 and on iOS since 18.12.2026, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
 - **Android and iOS since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side
   inside a run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and
   of a bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps
@@ -658,7 +658,7 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
 - **The quote** stands after the name, the note and the forwarded line: a plate of the bubble with radius
   `small`, padding 4 and 8, the name (`label`, 600; on the phones `quote-name`, 13 at 500) in the tone of
   the quoted person ("You" in `tone-5`; meta when nobody is known), the words in the bubble's ink, caption, two lines at most, the picture as today. On
-  Android since the redesign v2 (the kit's `.km-quote`) its radius is `field` 8 and the reply glyph, small (16),
+  Android and iOS since the redesign v2 (the kit's `.km-quote`; iOS since 18.12.2026) its radius is `field` 8 and the reply glyph, small (16),
   stands 4 before the name in the name's colour. A
   tap brings the quoted message and lights it. A reply to a photo or a video with a caption quotes the
   caption, as one to an album does, and names the picture; to one without, it quotes what it is ("Photo").
@@ -1114,7 +1114,7 @@ what differs from iOS, or is particular to Android, is listed here.
     Its title is "Pinned Message" when the chat has one pin and "Pinned Message N of M" when it has several, the
     numbers in the digits of the app's language (CNT-10); the words under it are the start of that message, as
     before; of a photo, a video or an album with a caption, the start of its caption, as the bubble shows it
-    (14.12.2026, inbox #153: the plate named the file of the photo). On Android since the redesign v2 the plate is
+    (14.12.2026, inbox #153: the plate named the file of the photo). On Android since the redesign v2 and on iOS since 18.12.2026 the plate is
     the kit's pinned line, 48 high and 12 in: the pin glyph and the title (at 500) in `accent`, the words after the
     title on the same line in `ink-2`, the cross kept at its end; at the large text sizes the words stand under the
     title, as the kit's line wraps.

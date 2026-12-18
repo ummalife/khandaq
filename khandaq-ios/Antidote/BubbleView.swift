@@ -378,12 +378,14 @@ class BubbleView: UIView {
 
     // MARK: Parts
 
-    /// The author in the bubble, or none. `opens` is the member's sheet.
-    func showAuthor(_ author: String?, color: UIColor, opens: ((UIView) -> Void)?) {
+    /// The author in the bubble, or none. `opens` is the member's sheet. `spoken` is what VoiceOver says of the name's
+    /// button where it says more than the name shows (KHANDAQ, redesign v2, C06: the role of a founder or a moderator,
+    /// heard and not shown, as on Android since W1); nil says the name.
+    func showAuthor(_ author: String?, spoken: String? = nil, color: UIColor, opens: ((UIView) -> Void)?) {
         if let author = author, !author.isEmpty {
             AirEntryMetrics.show(author: author, color: color, in: authorLabel)
             authorLabel.isHidden = false
-            authorLabel.opens(opens, name: author)
+            authorLabel.opens(opens, name: spoken.flatMap { $0.isEmpty ? nil : $0 } ?? author)
         }
         else {
             authorLabel.text = nil

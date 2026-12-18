@@ -256,12 +256,16 @@ final class AirStatusMarkView: UIView {
 
 // MARK: - Pinned strip
 
-/// The pinned message as a quiet strip under the header: a pin, one line of text, a close button.
+/// The pinned message under the header. KHANDAQ (redesign v2, C03/C06, the kit's pinned line `.km-pin`; Android
+/// air_pinned_message_bar since 81d464f9e): the pin glyph and the title (at 500) in the action colour, the start of the
+/// message after the title on the same line in the second ink, the cross kept at its end; 12 in, at least a touch target
+/// high, a hairline under it. At the accessibility text sizes the words stand under the title, as the kit's line wraps.
 final class AirPinnedStripView: UIControl {
-    let textLabel = airLabel(.label, weight: 400, color: KQColor.ink)
+    let textLabel = airLabel(.caption, weight: 400, color: KQColor.ink2)
     let closeButton = AirIconButton(icon: "x", label: String(localized: "air_pin_remove"))
-    private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)
+    private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.accent)
     private let icon = UIImageView(image: AirIcon.image("pin"))
+    private let words = UIStackView()
     private let rule = UIView()
 
     override init(frame: CGRect) {
@@ -270,28 +274,34 @@ final class AirPinnedStripView: UIControl {
         isAccessibilityElement = false
         accessibilityIdentifier = "air.chat.pinned"
 
-        icon.tintColor = KQColor.ink3
+        icon.tintColor = KQColor.accent
         icon.contentMode = .scaleAspectFit
         titleLabel.text = String(localized: "chat_pinned_banner_title")
+        titleLabel.lineBreakMode = .byTruncatingTail
         textLabel.lineBreakMode = .byTruncatingTail
+        // On one line the title keeps its words and the message gives way.
+        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.defaultHigh + 1, for: .horizontal)
+        textLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         rule.backgroundColor = KQColor.line
 
-        let texts = UIStackView(arrangedSubviews: [titleLabel, textLabel])
-        texts.axis = .vertical
-        texts.spacing = 0
-        texts.isUserInteractionEnabled = false
+        words.addArrangedSubview(titleLabel)
+        words.addArrangedSubview(textLabel)
+        words.isUserInteractionEnabled = false
+        arrangeForTextSize()
         addSubview(icon)
-        addSubview(texts)
+        addSubview(words)
         addSubview(closeButton)
         addSubview(rule)
 
         icon.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.centerY.equalTo(texts)
+            $0.leading.equalToSuperview().offset(KQSpace.x12)
+            // Level with the title, on one line and over the words alike.
+            $0.centerY.equalTo(titleLabel)
             $0.size.equalTo(KQSize.iconSmall)
         }
-        texts.snp.makeConstraints {
-            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x10)
+        words.snp.makeConstraints {
+            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x6)
             $0.top.equalToSuperview().offset(KQSpace.x6)
             $0.bottom.equalToSuperview().offset(-KQSpace.x6)
             $0.trailing.lessThanOrEqualTo(closeButton.snp.leading).offset(-KQSpace.x4)
@@ -311,6 +321,23 @@ final class AirPinnedStripView: UIControl {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            arrangeForTextSize()
+        }
+    }
+
+    /// The title and the words on one line, 6 apart (one size, so one baseline); one under the other at the accessibility
+    /// text sizes, where a line of both would leave the message no room.
+    private func arrangeForTextSize() {
+        let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+        words.axis = stacked ? .vertical : .horizontal
+        words.alignment = stacked ? .leading : .center
+        words.spacing = stacked ? KQSpace.x2 : KQSpace.x6
+        textLabel.numberOfLines = stacked ? 2 : 1
     }
 
     override var isHighlighted: Bool {

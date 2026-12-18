@@ -849,75 +849,26 @@ class AirSettingsTests: XCTestCase {
     }
 
     /// Your photo's chevron points to the end of its row: right, left to right; left, right to left. The glyph is
-    /// directional, so its image view mirrors it once; the row, shown again as the screen does whenever its choice
-    /// changes, turns it no further (it did, and the chevron pointed right in Arabic).
-    func testYourPhotosChevronPointsToTheEndOfItsRowInEitherDirection() throws {
+    /// directional, so its image view mirrors it right to left by itself; the row, shown again as the screen does
+    /// whenever its choice changes, turns it no further (it did, and the chevron pointed right in Arabic). The
+    /// pictures are SettingsScreensSnapshotTest's Arabic wallpaper screens.
+    func testYourPhotosChevronIsMirroredOnceRightToLeft() throws {
         for rightToLeft in [false, true] {
             let side = rightToLeft ? "right to left" : "left to right"
             let row = AirWallpaperPhotoRow()
+            laidOut(row, width: 390)
+            // Turned after it was laid out, as the snapshot tests do, then shown again as the screen does.
             ([row] + row.allSubviews).forEach {
                 $0.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
             }
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 200))
-            let host = UIViewController()
-            host.view.backgroundColor = .white
-            window.rootViewController = host
-            window.isHidden = false
-            host.view.addSubview(row)
-            row.frame = CGRect(x: 0, y: 0, width: 390, height: 120)
-            row.layoutIfNeeded()
             row.show(hasPhoto: false, chosen: false, working: false)
-            row.layoutIfNeeded()
-
             let chevron = try XCTUnwrap(row.allSubviews.compactMap { $0 as? UIImageView }
-                .first { $0.image?.flipsForRightToLeftLayoutDirection == true }, "\(side): no chevron")
+                .first { $0.image?.flipsForRightToLeftLayoutDirection == true }, "\(side): no directional glyph")
             XCTAssertFalse(chevron.isHidden, side)
-            XCTAssertTrue(chevron.transform.isIdentity, "\(side): the row turns its chevron")
-            let frame = chevron.convert(chevron.bounds, to: host.view)
-            XCTAssertEqual(frame.midX > row.bounds.midX, !rightToLeft, "\(side): the chevron is not at the end")
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 3
-            let picture = UIGraphicsImageRenderer(bounds: host.view.bounds, format: format).image { _ in
-                _ = host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
-            }
-            XCTAssertEqual(try pointsRight(picture, in: frame), !rightToLeft,
-                           "\(side): the chevron points away from the end of its row")
-            window.isHidden = true
+            XCTAssertEqual(chevron.effectiveUserInterfaceLayoutDirection == .rightToLeft, rightToLeft,
+                           "\(side): the image view does not mirror its glyph")
+            XCTAssertTrue(chevron.transform.isIdentity, "\(side): the row turns its chevron besides its image view")
         }
-    }
-
-    /// Whether the ink inside `rect` of `picture` points right, as a chevron's does: the rows at its middle reach
-    /// further right than those at its top and bottom.
-    private func pointsRight(_ picture: UIImage, in rect: CGRect) throws -> Bool {
-        let scale = picture.scale
-        let area = CGRect(x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale,
-                          height: rect.height * scale).integral
-        let crop = try XCTUnwrap(picture.cgImage?.cropping(to: area))
-        let width = crop.width
-        let height = crop.height
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
-        bytes.withUnsafeMutableBytes { buffer in
-            let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                                    bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
-                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            context?.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
-        }
-        var middle: [Int] = []
-        var ends: [Int] = []
-        for y in 0..<height {
-            let away = abs(Double(y) - Double(height - 1) / 2) / Double(height)
-            for x in 0..<width where bytes[(y * width + x) * 4 + 1] < 200 {
-                if away < 0.1 {
-                    middle.append(x)
-                } else if away > 0.15 {
-                    ends.append(x)
-                }
-            }
-        }
-        XCTAssertFalse(middle.isEmpty, "no ink at the middle of the chevron")
-        XCTAssertFalse(ends.isEmpty, "no ink at the ends of the chevron")
-        let mean = { (values: [Int]) in Double(values.reduce(0, +)) / Double(max(values.count, 1)) }
-        return mean(middle) > mean(ends)
     }
 
     func testThePrivacyWordsAreInEveryLanguage() {

@@ -500,6 +500,8 @@ class AirEntryMetaTests: CellSnapshotTest {
                        AirEntryMetaTests.rowWidth - 12 - KQSize.tileSender - KQSpace.x8, accuracy: 0.5)
     }
 
+    /// KHANDAQ (redesign v2, C05, #1826): the time of a file ends the line of its type and size, on that line's baseline
+    /// (AirBubbleBodySize.metaLine); it stood level with the bottom of the file.
     func testAFileHasItsTimeBesideItsLowestLine() throws {
         let cell = ChatOutgoingFileCell()
         let model = fileEntry(ChatOutgoingFileCellModel(), state: .done)
@@ -512,9 +514,11 @@ class AirEntryMetaTests: CellSnapshotTest {
                        "ours stands at the end")
         XCTAssertEqual(row.minX, bubble.minX + 12, accuracy: 0.5)
         XCTAssertEqual(meta.maxX, bubble.maxX - 12, accuracy: 0.5)
-        XCTAssertEqual(meta.maxY, row.maxY, accuracy: 0.5, "the time stands level with the bottom of the file")
         // The size as the app writes it (AirByteSize): what it says is not this test's matter.
         let size = try XCTUnwrap(labels(in: cell.fileRow).first { $0.text == model.fileSize && model.fileSize?.isEmpty == false })
+        XCTAssertEqual(meta.minY + cell.entry.meta.firstBaselineOffset, AirEntryMetaTests.baseline(of: size, in: cell), accuracy: 1,
+                       "the time stands on the line of the type and size")
+        XCTAssertLessThanOrEqual(meta.maxY, row.maxY + 0.5)
         XCTAssertLessThanOrEqual(frame(of: size, in: cell).maxX, meta.minX - AirBubbleMetrics.metaGap + 0.5, "the size runs under the time")
         XCTAssertEqual(cell.entry.timeLabel.text, "9:41")
         XCTAssertEqual(cell.entry.meta.ground, .bubble(.own))
@@ -531,7 +535,9 @@ class AirEntryMetaTests: CellSnapshotTest {
         XCTAssertEqual(meta.maxX, frame(of: cell.bubbleView, in: cell).maxX - 12, accuracy: 0.5)
     }
 
-    /// The time of a picture with nothing under it is on a plate over it; with a caption it ends the caption.
+    /// The time of a picture with nothing under it is on a plate over it; with a caption it ends the caption. KHANDAQ
+    /// (redesign v2, docs/MEDIA-BOX.md section 4): the photo stands 4 in from its bubble's edges and the caption 10 in;
+    /// the photo filled its bubble and the caption stood 12 in.
     func testTheTimeOfAPictureIsOverItUnlessACaptionHoldsIt() throws {
         let cell = ChatOutgoingFileCell()
         let model = fileEntry(ChatOutgoingFileCellModel(), state: .done, name: "gate.jpg", bytes: 3_140, uti: "public.jpeg")
@@ -540,11 +546,12 @@ class AirEntryMetaTests: CellSnapshotTest {
         cell.setupWithTheme(theme, model: model)
         layoutAsTheLogDoes(cell)
         let bubble = frame(of: cell.bubbleView, in: cell)
-        XCTAssertEqual(frame(of: cell.loadingView, in: cell), bubble, "a photo fills its bubble")
+        let photo = frame(of: cell.loadingView, in: cell)
+        XCTAssertEqual(photo, bubble.insetBy(dx: 4, dy: 4), "a photo stands 4 in from its bubble's edges")
         var meta = frame(of: cell.entry.meta, in: cell)
         XCTAssertEqual(cell.entry.meta.ground, .picture)
-        XCTAssertEqual(meta.maxX, bubble.maxX - 6, accuracy: 0.5)
-        XCTAssertEqual(meta.maxY, bubble.maxY - 6, accuracy: 0.5)
+        XCTAssertEqual(meta.maxX, photo.maxX - 6, accuracy: 0.5)
+        XCTAssertEqual(meta.maxY, photo.maxY - 6, accuracy: 0.5)
 
         model.caption = "The gate"
         cell.setupWithTheme(theme, model: model)
@@ -552,7 +559,7 @@ class AirEntryMetaTests: CellSnapshotTest {
         XCTAssertEqual(cell.entry.meta.ground, .bubble(.own))
         meta = frame(of: cell.entry.meta, in: cell)
         XCTAssertGreaterThanOrEqual(meta.minY, frame(of: cell.loadingView, in: cell).maxY)
-        XCTAssertEqual(meta.maxX, frame(of: cell.bubbleView, in: cell).maxX - 12, accuracy: 0.5)
+        XCTAssertEqual(meta.maxX, frame(of: cell.bubbleView, in: cell).maxX - 10, accuracy: 0.5)
 
         model.caption = nil
         cell.setupWithTheme(theme, model: model)
@@ -588,12 +595,22 @@ class AirEntryMetaTests: CellSnapshotTest {
         let meta = frame(of: cell.entry.meta, in: cell)
         XCTAssertFalse(cell.reactionsView.isHidden)
         XCTAssertTrue(cell.reactionsView.superview === cell.entry.meta)
-        XCTAssertEqual(meta.maxY, frame(of: cell.fileRow, in: cell).maxY, accuracy: 0.5)
+        // KHANDAQ (#1826): on the line of the type and size, as the time of a file alone; it stood level with the row's
+        // bottom.
+        let size = try XCTUnwrap(labels(in: cell.fileRow).first { $0.text == model.fileSize && model.fileSize?.isEmpty == false })
+        XCTAssertEqual(meta.minY + cell.entry.meta.firstBaselineOffset, AirEntryMetaTests.baseline(of: size, in: cell), accuracy: 1)
         XCTAssertLessThanOrEqual(meta.maxY, frame(of: cell.bubbleView, in: cell).maxY - AirBubbleMetrics.paddingY + 0.5)
     }
 }
 
 private extension AirEntryMetaTests {
+    /// The baseline of a one-line label as it stands in `view`: its words in the middle of its height.
+    static func baseline(of label: UILabel, in view: UIView) -> CGFloat {
+        let shown = label.convert(label.bounds, to: view)
+        let words = ceil(label.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)).height)
+        return shown.minY + (shown.height - words) / 2 + label.font.ascender
+    }
+
     func entry(_ text: String, time: String, status: AirEntryStatus = .none) -> AirEntryTextCellModel {
         let model = AirEntryTextCellModel()
         model.message = text
@@ -855,9 +872,10 @@ class AirAuthorTileTests: CellSnapshotTest {
                                     "the map stands after the tile")
         XCTAssertTrue(cell.bounds.contains(mapFrame), "the map stays inside its row: \(mapFrame) in \(cell.bounds)")
         let bubbleFrame = frame(of: bubble, in: cell)
-        XCTAssertEqual(mapFrame.minX, bubbleFrame.minX, accuracy: 0.5, "the map fills its bubble from edge to edge")
-        XCTAssertEqual(mapFrame.maxX, bubbleFrame.maxX, accuracy: 0.5)
-        XCTAssertEqual(mapFrame.minY, bubbleFrame.minY, accuracy: 0.5)
+        // KHANDAQ (redesign v2, docs/MEDIA-BOX.md section 4): 4 in from its bubble's edges; it filled it from edge to edge.
+        XCTAssertEqual(mapFrame.minX, bubbleFrame.minX + 4, accuracy: 0.5, "the map stands 4 in from its bubble's edges")
+        XCTAssertEqual(mapFrame.maxX, bubbleFrame.maxX - 4, accuracy: 0.5)
+        XCTAssertEqual(mapFrame.minY, bubbleFrame.minY + 4, accuracy: 0.5)
     }
 }
 

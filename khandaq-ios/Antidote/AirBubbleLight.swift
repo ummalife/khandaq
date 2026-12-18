@@ -24,6 +24,26 @@ final class AirBubbleLight {
 
     private unowned let bubble: BubbleView
     private(set) var view: AirBubbleFillView?
+    /// KHANDAQ (redesign v2, docs/MEDIA-BOX.md section 4): the corners of a picture in a lit bubble, in the light's colour
+    /// over those the bubble paints in its fill's (BubbleView.pictureCorners), in step with the light.
+    private(set) var pictureCorners: AirBubbleCoverView?
+
+    /// The light and the corners of its picture, which go on and off together.
+    private var shown: [UIView] {
+        return [view, pictureCorners].compactMap { $0 }
+    }
+
+    private func setAlpha(_ alpha: CGFloat) {
+        shown.forEach { $0.alpha = alpha }
+    }
+
+    private func setHidden(_ hidden: Bool) {
+        shown.forEach { $0.isHidden = hidden }
+    }
+
+    private func stopAnimations() {
+        shown.forEach { $0.layer.removeAllAnimations() }
+    }
     private var isChosen = false
     private var menuIsOpen = false
     /// The light of a message brought up, under way; each has a number of its own, so the end of one does not end the next.
@@ -68,28 +88,28 @@ final class AirBubbleLight {
         glowCount += 1
         let number = glowCount
         glow = number
-        let view = ready()
-        view.layer.removeAllAnimations()
-        view.isHidden = false
+        _ = ready()
+        stopAnimations()
+        setHidden(false)
         guard !UIAccessibilityIsReduceMotionEnabled(), UIView.areAnimationsEnabled else {
-            view.alpha = 1
+            setAlpha(1)
             DispatchQueue.main.asyncAfter(deadline: .now() + AirBubbleLight.duration) { [weak self] in
                 self?.endGlow(number)
             }
             return
         }
-        view.alpha = 0
+        setAlpha(0)
         UIView.animateKeyframes(withDuration: AirBubbleLight.duration, delay: 0,
                                 options: [.calculationModeLinear, .allowUserInteraction],
                                 animations: {
             UIView.addKeyframe(withRelativeStartTime: 0, relativeDuration: 1.0 / 3.0) {
-                view.alpha = 1
+                self.setAlpha(1)
             }
             UIView.addKeyframe(withRelativeStartTime: 1.0 / 3.0, relativeDuration: 1.0 / 3.0) {
-                view.alpha = 1
+                self.setAlpha(1)
             }
             UIView.addKeyframe(withRelativeStartTime: 2.0 / 3.0, relativeDuration: 1.0 / 3.0) {
-                view.alpha = 0
+                self.setAlpha(0)
             }
         }, completion: { [weak self] _ in
             self?.endGlow(number)
@@ -99,7 +119,7 @@ final class AirBubbleLight {
     /// Ends the light of a message brought up at once.
     func endGlow() {
         if let number = glow {
-            view?.layer.removeAllAnimations()
+            stopAnimations()
             endGlow(number)
         }
     }
@@ -109,20 +129,20 @@ final class AirBubbleLight {
         isChosen = false
         menuIsOpen = false
         glow = nil
-        view?.layer.removeAllAnimations()
-        view?.alpha = 0
-        view?.isHidden = true
+        stopAnimations()
+        setAlpha(0)
+        setHidden(true)
     }
 
     /// Runs `draw` with the light on or off, whatever it is now, for a picture of the bubble.
     func drawn<Result>(lit: Bool, _ draw: () -> Result) -> Result {
         let view = ready()
         let was = (alpha: view.alpha, hidden: view.isHidden)
-        view.alpha = lit ? 1 : 0
-        view.isHidden = !lit
+        setAlpha(lit ? 1 : 0)
+        setHidden(!lit)
         defer {
-            view.alpha = was.alpha
-            view.isHidden = was.hidden
+            setAlpha(was.alpha)
+            setHidden(was.hidden)
         }
         return draw()
     }
@@ -142,11 +162,30 @@ final class AirBubbleLight {
             case .emoji:
                 view.show(bubble.fill.selectedGround, corners: AirBubbleCorners(all: min(KQRadius.bubble, bubble.bounds.height / 2)))
         }
-        // Over the picture and under the corners that cut it, or right over the fill.
-        let under: UIView = shape == .picture ? bubble.pictureView ?? bubble.fillView : bubble.fillView
+        // Over the picture and the corners the bubble paints on it, under the bubble's own corners; or right over the fill.
+        let cover = bubble.pictureCorners.flatMap { $0.isHidden ? nil : $0 }
+        let under: UIView = shape == .picture ? cover ?? bubble.pictureView ?? bubble.fillView : bubble.fillView
         let views = bubble.subviews
         if let below = views.index(of: under), below + 1 >= views.count || views[below + 1] !== view {
             bubble.insertSubview(view, aboveSubview: under)
+        }
+        // A picture under the lit fill: its corners in the light's colour over those in the fill's.
+        guard shape == .fill, let painted = cover, bubble.pictureView != nil else {
+            pictureCorners?.removeFromSuperview()
+            pictureCorners = nil
+            return
+        }
+        let corners = pictureCorners ?? AirBubbleCoverView()
+        if pictureCorners == nil {
+            corners.alpha = view.alpha
+            corners.isHidden = view.isHidden
+            pictureCorners = corners
+        }
+        corners.frame = painted.frame
+        corners.show(bubble.fill.selectedGround, corners: painted.corners)
+        let now = bubble.subviews
+        if let below = now.index(of: painted), below + 1 >= now.count || now[below + 1] !== corners {
+            bubble.insertSubview(corners, aboveSubview: painted)
         }
     }
 
@@ -173,19 +212,19 @@ final class AirBubbleLight {
         guard on || view != nil else {
             return
         }
-        let view = ready()
+        _ = ready()
         glow = nil
-        view.isHidden = false
+        setHidden(false)
         guard animated, UIView.areAnimationsEnabled, bubble.window != nil else {
-            view.layer.removeAllAnimations()
-            view.alpha = on ? 1 : 0
-            view.isHidden = !on
+            stopAnimations()
+            setAlpha(on ? 1 : 0)
+            setHidden(!on)
             return
         }
         UIView.animate(withDuration: KQMotion.duration(KQMotion.tap), delay: 0,
                        options: [.curveEaseOut, .beginFromCurrentState, .allowUserInteraction],
                        animations: {
-            view.alpha = on ? 1 : 0
+            self.setAlpha(on ? 1 : 0)
         }, completion: { [weak self] _ in
             self?.hideIfOff()
         })
@@ -197,14 +236,14 @@ final class AirBubbleLight {
         }
         glow = nil
         if !stays {
-            view?.alpha = 0
+            setAlpha(0)
         }
         hideIfOff()
     }
 
     private func hideIfOff() {
         if !isOn {
-            view?.isHidden = true
+            setHidden(true)
         }
     }
 }
@@ -270,7 +309,8 @@ final class AirLiftedBubbleView: UIView {
 }
 
 extension BubbleView {
-    /// A picture of `shown` of the bubble, cut by its path and without the corners that stand for the log.
+    /// A picture of `shown` of the bubble, cut by its path and without the corners that stand for the log. A picture in it
+    /// keeps the corners painted in its fill (MEDIA-BOX.md section 4): they are of the bubble.
     func liftedImage(of shown: CGRect, lit: Bool) -> UIImage {
         return light.drawn(lit: lit) {
             withoutPictureCover {

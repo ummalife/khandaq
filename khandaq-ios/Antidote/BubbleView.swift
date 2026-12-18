@@ -211,6 +211,7 @@ class BubbleView: UIView {
             if standsBare != oldValue {
                 fillView.isHidden = isLargeEmoji || standsBare
                 pictureCover?.isHidden = pictureView == nil || standsBare
+                pictureCorners?.isHidden = pictureView == nil || standsBare
                 setNeedsText()
                 invalidateBubbleLayout()
             }
@@ -233,6 +234,9 @@ class BubbleView: UIView {
         replyQuoteView.show(on: fill)
         bodyView?.show(on: fill)
         pictureGround?.backgroundColor = fill.plate
+        if let painted = pictureCorners {
+            painted.show(fill.ground, corners: painted.corners)
+        }
         mapImageView?.backgroundColor = fill.plate
         mapImageView?.tintColor = fill.meta
         textView.tintColor = fill.link
@@ -444,14 +448,19 @@ class BubbleView: UIView {
 
     // MARK: Attachments
 
-    /// What fills the bubble from edge to edge, the map of a place, a photo, a video or an album, and how large it is
-    /// where the bubble has the room; nil for none.
+    /// The picture of the bubble, the map of a place, a photo, a video or an album, and how large it is where the bubble
+    /// has the room; nil for none. KHANDAQ (redesign v2, docs/MEDIA-BOX.md version 2 section 4): it stands 4 in from
+    /// the bubble's edges with corners of 12 (AirBubbleLayout); it filled the bubble from edge to edge.
     private(set) var pictureView: UIView?
     private var pictureSize = CGSize.zero
-    /// The strip a picture narrower than the bubble stands on, and the corners of the bubble over the picture. Made on
-    /// first use.
+    /// The strip a picture narrower than its room stands on, and the corners of the bubble over the picture. Made on
+    /// first use. The square corners of a picture 4 in stand a little past the round of the bubble's corners of 16, so
+    /// the bubble's corners still cover them (in the log's ground, or cut over a wallpaper that is not flat).
     private var pictureGround: UIView?
     private var pictureCover: AirBubbleCoverView?
+    /// KHANDAQ (redesign v2, MEDIA-BOX.md section 4): the corners of the picture (or of its strip), rounded 12, painted
+    /// in the bubble's fill around them, under the bubble's own corners. Made with the picture.
+    private(set) var pictureCorners: AirBubbleCoverView?
     /// What stands between the paddings over the text or instead of it: a file, a voice note, a call; nil for none.
     private(set) var bodyView: (UIView & AirBubbleBody)?
 
@@ -472,8 +481,19 @@ class BubbleView: UIView {
                 insertSubview(cover, aboveSubview: picture)
                 pictureCover = cover
             }
+            if pictureCorners == nil, let cover = pictureCover {
+                let corners = AirBubbleCoverView()
+                insertSubview(corners, belowSubview: cover)
+                pictureCorners = corners
+            }
+            // Over a picture that came again (a row set up anew) and under the bubble's corners.
+            if let corners = pictureCorners, let index = subviews.index(of: picture),
+               let at = subviews.index(of: corners), at < index {
+                insertSubview(corners, aboveSubview: picture)
+            }
         }
         pictureCover?.isHidden = picture == nil || standsBare
+        pictureCorners?.isHidden = picture == nil || standsBare
         if hadPicture != (picture != nil) {
             setNeedsText()
         }
@@ -539,7 +559,7 @@ class BubbleView: UIView {
 
     /// The widest the meta may be in a bubble at most `widest` wide: the room between its paddings, over its picture.
     private func metaWidest(_ widest: CGFloat) -> CGFloat {
-        let picture = pictureView == nil ? nil : MediaBox.within(pictureSize, room: widest).width
+        let picture = pictureView == nil ? nil : MediaBox.within(pictureSize, room: AirBubbleLayout.pictureRoom(widest)).width
         return AirBubbleLayout.inner(widest: widest, picture: picture)
     }
 
@@ -967,7 +987,7 @@ class BubbleView: UIView {
         if pictureView != nil {
             // KHANDAQ (docs/MEDIA-BOX.md section 2, rule 4): a bubble narrower than its picture takes it down in
             // proportion.
-            parts.picture = MediaBox.within(pictureSize, room: widest)
+            parts.picture = MediaBox.within(pictureSize, room: AirBubbleLayout.pictureRoom(widest))
         }
         if metaStandsFree {
             parts.meta = trailingMeta == nil ? nil : trailingMetaSize
@@ -975,7 +995,9 @@ class BubbleView: UIView {
             parts.metaWraps = trailingMeta?.spansLines ?? false
         }
         let inner = AirBubbleLayout.inner(widest: widest, picture: parts.picture?.width)
-        let room = CGSize(width: inner, height: CGFloat.greatestFiniteMagnitude)
+        // What stands over a picture keeps the bubble's padding; what stands under it, 10 in (MEDIA-BOX.md section 4).
+        let over = AirBubbleLayout.innerOver(widest: widest, picture: parts.picture?.width)
+        let room = CGSize(width: over, height: CGFloat.greatestFiniteMagnitude)
         if !authorLabel.isHidden {
             parts.name = authorLabel.sizeThatFits(room)
         }
@@ -1043,10 +1065,14 @@ class BubbleView: UIView {
             pictureCover?.frame = bounds
         }
         placePictureGround(layout.pictureGround)
-        if let picture = pictureView, layout.picture != nil, !standsBare {
+        if let picture = pictureView, let shown = layout.pictureGround ?? layout.picture, !standsBare {
+            // The corners of the picture, or of its strip, painted in the fill around them (MEDIA-BOX.md section 4).
+            pictureCorners?.frame = shown
+            pictureCorners?.show(fill.ground, corners: BubbleView.pictureRound(shown.size))
             // The corners over a picture in the ground of the log (`chat-ground`, task 16; the ground its wallpaper
             // moved, stage 3; the chat's own wallpaper, part 2) where that ground is flat, else cut (part 3).
-            pictureCover?.showCorners(of: self, corners, cut: [picture] + [pictureGround].compactMap { $0 })
+            pictureCover?.showCorners(of: self, corners,
+                                      cut: [picture] + [pictureGround, pictureCorners].compactMap { $0 })
         }
         if let body = bodyView, let rect = layout.body {
             body.frame = rect
@@ -1080,13 +1106,23 @@ class BubbleView: UIView {
         ground.frame = rect
     }
 
-    /// What the light looks like on the bubble as it is now: a bubble that is all picture has no fill to see.
+    /// What the light looks like on the bubble as it is now: a bubble that is all picture (nothing over it or under it,
+    /// its time over it) takes the scrim over all of it.
     var lightShape: AirBubbleLightShape {
         if isLargeEmoji {
             return .emoji
         }
         let layout = self.layout(widest: widest)
-        return layout.picture?.height == layout.size.height ? .picture : .fill
+        guard let picture = layout.picture else {
+            return .fill
+        }
+        let inset = AirBubbleMetrics.pictureInset
+        return picture.minY == inset && picture.maxY + inset == layout.size.height ? .picture : .fill
+    }
+
+    /// The corners of a picture `size` large in its bubble: 12, at most half its sides.
+    static func pictureRound(_ size: CGSize) -> AirBubbleCorners {
+        return AirBubbleCorners(all: max(0, min(AirBubbleMetrics.pictureRadius, size.width / 2, size.height / 2)))
     }
 
     /// KHANDAQ (task 16, stage 3, part 3): a bubble laid out before its row joined the log (a row measured first) takes

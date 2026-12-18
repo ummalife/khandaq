@@ -251,6 +251,15 @@ enum AirBubbleMetrics {
     /// From the bottom and the end edge of a picture to the plate of its meta, and from its top and start edge to the
     /// length of a video.
     static let mediaInset: CGFloat = KQSpace.x6
+    /// KHANDAQ (redesign v2, docs/MEDIA-BOX.md version 2 section 4, as Android's AirBubbleLayout.PICTURE_INSET_DP): how far
+    /// a picture or a map stands in from the sides of its bubble, from its top where nothing stands over it and from its
+    /// bottom where nothing stands under it; the bubble's fill shows around it. It filled the bubble from edge to edge.
+    static let pictureInset: CGFloat = KQSpace.x4
+    /// The corners of a picture in its bubble: the bubble's less the inset, so its round follows the bubble's.
+    static let pictureRadius: CGFloat = KQRadius.bubble - pictureInset
+    /// From the sides of a bubble with a picture to what stands under it, a caption or a file's transfer: 6 in from the
+    /// picture's edges (MEDIA-BOX.md section 4). What stands over it keeps the padding.
+    static let sideUnderPicture: CGFloat = KQSpace.x10
     /// Between two service lines one after another (redesign v2: `spacing.related`, it was 2).
     static let gapBetweenLines: CGFloat = KQSpacing.related
     /// The share of the column a bubble takes at most (redesign v2: `ratio.bubble-width`, it was 0.8).
@@ -367,7 +376,7 @@ struct AirBubbleParts: Equatable {
     var note: CGSize?
     var forwarded: CGSize?
     var quote: CGSize?
-    /// A map, a photo, a video or an album, edge to edge.
+    /// A map, a photo, a video or an album, 4 in from the bubble's edges (AirBubbleMetrics.pictureInset).
     var picture: CGSize?
     /// A file, a voice note or a call; under a picture its transfer.
     var body: AirBubbleBodySize?
@@ -389,17 +398,37 @@ struct AirBubbleLayout: Equatable {
     var forwarded: CGRect?
     var quote: CGRect?
     var picture: CGRect?
-    /// The strip of a picture narrower than its bubble, from edge to edge.
+    /// The strip of a picture narrower than its room, from inset to inset.
     var pictureGround: CGRect?
     var body: CGRect?
     var text: CGRect?
     /// The meta that does not end a text: the plate under a large emoji or over a picture, the words beside a body.
     var meta: CGRect?
 
-    /// How wide the parts inside a bubble at most `widest` wide may be, over a picture `picture` wide.
+    /// How wide the parts inside a bubble at most `widest` wide may be, under a picture `picture` wide (its caption, its
+    /// transfer; MEDIA-BOX.md section 4: the box less 12).
     static func inner(widest: CGFloat, picture: CGFloat?) -> CGFloat {
-        let bubble = picture.map { min(max($0, KQSize.bubbleMin), widest) } ?? widest
+        guard let picture = picture else {
+            return max(0, widest - 2 * AirBubbleMetrics.paddingX)
+        }
+        return max(0, bubbleWidth(widest: widest, picture: picture) - 2 * AirBubbleMetrics.sideUnderPicture)
+    }
+
+    /// How wide what stands over a picture `picture` wide may be (a name, a forwarded line, a quote): between the
+    /// bubble's paddings.
+    static func innerOver(widest: CGFloat, picture: CGFloat?) -> CGFloat {
+        let bubble = picture.map { bubbleWidth(widest: widest, picture: $0) } ?? widest
         return max(0, bubble - 2 * AirBubbleMetrics.paddingX)
+    }
+
+    /// The room a picture has in a bubble at most `widest` wide: between its insets.
+    static func pictureRoom(_ widest: CGFloat) -> CGFloat {
+        return max(0, widest - 2 * AirBubbleMetrics.pictureInset)
+    }
+
+    /// The bubble of a picture `picture` wide: the picture and its inset at each side, at least the narrowest bubble.
+    static func bubbleWidth(widest: CGFloat, picture: CGFloat) -> CGFloat {
+        return min(max(picture + 2 * AirBubbleMetrics.pictureInset, KQSize.bubbleMin), widest)
     }
 
     /// The parts from the top: the name, the note, the forwarded line, the quote, the picture, the body, the text with its
@@ -409,6 +438,9 @@ struct AirBubbleLayout: Equatable {
         let paddingX = AirBubbleMetrics.paddingX
         let paddingY = AirBubbleMetrics.paddingY
         let mediaInset = AirBubbleMetrics.mediaInset
+        let pictureInset = AirBubbleMetrics.pictureInset
+        // What stands under a picture stands 10 in from the bubble's sides, anything else between the paddings.
+        let side = parts.picture == nil ? paddingX : AirBubbleMetrics.sideUnderPicture
         // The meta without a text to end: over a picture alone, beside the lowest line of a body, or on its own line.
         let free = parts.text == nil ? parts.meta : nil
         let overPicture = free != nil && parts.picture != nil && parts.body == nil
@@ -416,7 +448,7 @@ struct AirBubbleLayout: Equatable {
         let width: CGFloat
         if let picture = parts.picture {
             let plate = overPicture ? (free?.width ?? 0) + 2 * mediaInset : 0
-            width = min(max(max(picture.width, KQSize.bubbleMin), plate), widest)
+            width = AirBubbleLayout.bubbleWidth(widest: widest, picture: max(picture.width, plate))
         }
         else {
             if let meta = free {
@@ -435,11 +467,13 @@ struct AirBubbleLayout: Equatable {
             }
             width = min(ceil(words) + 2 * paddingX, widest)
         }
-        let inner = max(0, width - 2 * paddingX)
+        // The room under a picture, or in a bubble without one.
+        let inner = max(0, width - 2 * side)
 
-        func frame(_ size: CGSize, fills: Bool, y: CGFloat) -> CGRect {
-            let partWidth = fills ? inner : min(ceil(size.width), inner)
-            return CGRect(x: rightToLeft ? width - paddingX - partWidth : paddingX, y: y, width: partWidth, height: ceil(size.height))
+        func frame(_ size: CGSize, fills: Bool, y: CGFloat, side: CGFloat = paddingX) -> CGRect {
+            let room = max(0, width - 2 * side)
+            let partWidth = fills ? room : min(ceil(size.width), room)
+            return CGRect(x: rightToLeft ? width - side - partWidth : side, y: y, width: partWidth, height: ceil(size.height))
         }
 
         var y = paddingY
@@ -469,26 +503,28 @@ struct AirBubbleLayout: Equatable {
             gap = AirBubbleMetrics.partGap
         }
         if let size = parts.picture {
-            // At the very top of the bubble unless something stands above it, which keeps its padding.
+            // The inset in from the top of the bubble unless something stands above it, which keeps its padding.
             let above = y > paddingY
-            let pictureWidth = min(size.width, width)
-            let rect = CGRect(x: ((width - pictureWidth) / 2).rounded(.down), y: above ? y + AirBubbleMetrics.partGap : 0,
+            let room = max(0, width - 2 * pictureInset)
+            let pictureWidth = min(size.width, room)
+            let rect = CGRect(x: ((width - pictureWidth) / 2).rounded(.down),
+                              y: above ? y + AirBubbleMetrics.partGap : pictureInset,
                               width: pictureWidth, height: ceil(size.height))
             picture = rect
-            if pictureWidth < width {
-                pictureGround = CGRect(x: 0, y: rect.minY, width: width, height: rect.height)
+            if pictureWidth < room {
+                pictureGround = CGRect(x: pictureInset, y: rect.minY, width: room, height: rect.height)
             }
             y = rect.maxY
             gap = paddingY
         }
         if let size = parts.body?.size {
-            let rect = frame(size, fills: false, y: y + gap)
+            let rect = frame(size, fills: false, y: y + gap, side: side)
             body = rect
             y = rect.maxY
             gap = AirBubbleMetrics.partGap
         }
         if let size = parts.text {
-            let rect = frame(size, fills: true, y: y + gap)
+            let rect = frame(size, fills: true, y: y + gap, side: side)
             text = rect
             y = rect.maxY
         }
@@ -496,12 +532,12 @@ struct AirBubbleLayout: Equatable {
             let metaWidth = ceil(size.width)
             if overPicture, let picture = picture {
                 // Over the picture where it has room for the plate, else over the strip the picture stands on.
-                let room = metaWidth + 2 * mediaInset <= picture.width ? picture : CGRect(x: 0, y: picture.minY, width: width, height: picture.height)
+                let room = metaWidth + 2 * mediaInset <= picture.width ? picture : (pictureGround ?? picture)
                 let x = rightToLeft ? room.minX + mediaInset : room.maxX - mediaInset - metaWidth
                 meta = CGRect(x: max(0, x), y: room.maxY - mediaInset - size.height, width: metaWidth, height: size.height)
             }
             else {
-                let x = rightToLeft ? paddingX : max(paddingX, width - paddingX - metaWidth)
+                let x = rightToLeft ? side : max(side, width - side - metaWidth)
                 if !parts.metaWraps, let body = body, let line = parts.body?.metaLine,
                    line.end + AirBubbleMetrics.metaGap + metaWidth <= inner {
                     // At the end of the line the body names, its baseline on the line's, never above the body.
@@ -525,7 +561,7 @@ struct AirBubbleLayout: Equatable {
             }
         }
         let endsWithPicture = picture != nil && body == nil && text == nil && (free == nil || overPicture)
-        self.size = CGSize(width: width, height: endsWithPicture ? y : y + paddingY)
+        self.size = CGSize(width: width, height: endsWithPicture ? y + pictureInset : y + paddingY)
     }
 
     /// A large emoji on no bubble: the name over it in a group, the plate of its meta under it, ending where the emoji

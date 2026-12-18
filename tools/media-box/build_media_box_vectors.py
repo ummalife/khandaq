@@ -44,7 +44,7 @@ CLIENTS = ("android", "ios", "desktop")
 EXPECT_FIELDS = ("box", "cut", "bubble", "caption")
 # The fields of "expect" a client does not draw yet (version 2 before its stage of the redesign): its test leaves them
 # out, and nothing else. A client takes its name out in the commit that brings them.
-PENDING = {"ios": ["bubble", "caption"], "desktop": ["bubble", "caption"]}
+PENDING = {"desktop": ["bubble", "caption"]}
 
 
 def round_half_up(value):

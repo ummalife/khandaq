@@ -254,22 +254,35 @@ final class AirBubbleTests: XCTestCase {
         XCTAssertEqual(layout.text?.width, 232)
     }
 
-    /// A map fills its bubble from edge to edge; what stands above it keeps its padding.
-    func testAPictureFillsItsBubble() {
+    /// KHANDAQ (redesign v2, docs/MEDIA-BOX.md version 2 section 4): a map or a photo stands 4 in from the edges of its
+    /// bubble (from its top and its bottom where nothing stands there), what stands over it keeps its padding of 12 and a
+    /// caption under it stands 10 in. It filled its bubble from edge to edge, its caption 12 in.
+    func testAPictureStandsInItsBubble() {
+        XCTAssertEqual(AirBubbleMetrics.pictureInset, 4)
+        XCTAssertEqual(AirBubbleMetrics.pictureRadius, 12)
+        XCTAssertEqual(AirBubbleMetrics.sideUnderPicture, 10)
         var parts = AirBubbleParts()
-        parts.picture = CGSize(width: 256, height: 120)
-        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).size, CGSize(width: 256, height: 120))
+        parts.picture = CGSize(width: 248, height: 120)
+        let alone = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
+        XCTAssertEqual(alone.picture, CGRect(x: 4, y: 4, width: 248, height: 120))
+        XCTAssertEqual(alone.size, CGSize(width: 256, height: 128))
         parts.text = CGSize(width: 90, height: 16)
         let captioned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(captioned.picture, CGRect(x: 0, y: 0, width: 256, height: 120))
-        XCTAssertEqual(captioned.text, CGRect(x: 12, y: 129, width: 232, height: 16))
-        XCTAssertEqual(captioned.size, CGSize(width: 256, height: 154))
+        XCTAssertEqual(captioned.picture, CGRect(x: 4, y: 4, width: 248, height: 120))
+        XCTAssertEqual(captioned.text, CGRect(x: 10, y: 133, width: 236, height: 16))
+        XCTAssertEqual(captioned.size, CGSize(width: 256, height: 158))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).text?.minX, 10)
 
         parts.name = CGSize(width: 80, height: 16)
         let named = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(named.name?.minY, 9)
+        XCTAssertEqual(named.name, CGRect(x: 12, y: 9, width: 80, height: 16))
         XCTAssertEqual(named.picture?.minY, 29)
-        XCTAssertEqual(named.picture?.minX, 0)
+        XCTAssertEqual(named.picture?.minX, 4)
+
+        // A picture wider than its room keeps its height and stands within the insets.
+        var wide = AirBubbleParts()
+        wide.picture = CGSize(width: 300, height: 120)
+        XCTAssertEqual(AirBubbleLayout(parts: wide, widest: 256, rightToLeft: false).picture, CGRect(x: 4, y: 4, width: 248, height: 120))
 
         // A narrow one stands in the middle of the narrowest bubble.
         var narrow = AirBubbleParts()
@@ -277,46 +290,54 @@ final class AirBubbleTests: XCTestCase {
         let small = AirBubbleLayout(parts: narrow, widest: 256, rightToLeft: false)
         XCTAssertEqual(small.size.width, 120)
         XCTAssertEqual(small.picture?.minX, 30)
-        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 60), 96)
-        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 300), 232)
+        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 60), 100)
+        XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: 300), 236)
         XCTAssertEqual(AirBubbleLayout.inner(widest: 256, picture: nil), 232)
+        XCTAssertEqual(AirBubbleLayout.innerOver(widest: 256, picture: 60), 96)
+        XCTAssertEqual(AirBubbleLayout.innerOver(widest: 256, picture: 300), 232)
+        XCTAssertEqual(AirBubbleLayout.pictureRoom(256), 248)
+        XCTAssertEqual(BubbleView.pictureRound(CGSize(width: 248, height: 120)), AirBubbleCorners(all: 12))
+        XCTAssertEqual(BubbleView.pictureRound(CGSize(width: 248, height: 16)), AirBubbleCorners(all: 8))
     }
 
-    /// The strip of a picture narrower than its bubble goes from edge to edge.
+    /// The strip of a picture narrower than its room goes from inset to inset.
     func testANarrowPictureHasAStripOfThePlate() {
         var parts = AirBubbleParts()
         parts.picture = CGSize(width: 60, height: 100)
-        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).pictureGround, CGRect(x: 0, y: 0, width: 120, height: 100))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).pictureGround, CGRect(x: 4, y: 4, width: 112, height: 100))
         parts.picture = CGSize(width: 240, height: 100)
         XCTAssertNil(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false).pictureGround)
     }
 
-    /// With nothing under a picture its meta stands over it, 6 from its bottom and its end edge.
+    /// With nothing under a picture its meta stands over it, 6 from its bottom and its end edge; the picture 4 in from the
+    /// bubble's edges (MEDIA-BOX.md section 4).
     func testTheMetaStandsOverAPictureWithNothingUnderIt() {
         var parts = AirBubbleParts()
         parts.picture = CGSize(width: 240, height: 180)
         parts.meta = CGSize(width: 70, height: 22)
         let over = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(over.size, CGSize(width: 240, height: 180))
-        XCTAssertEqual(over.meta, CGRect(x: 164, y: 152, width: 70, height: 22))
-        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta, CGRect(x: 6, y: 152, width: 70, height: 22))
+        XCTAssertEqual(over.size, CGSize(width: 248, height: 188))
+        XCTAssertEqual(over.picture, CGRect(x: 4, y: 4, width: 240, height: 180))
+        XCTAssertEqual(over.meta, CGRect(x: 168, y: 156, width: 70, height: 22))
+        XCTAssertEqual(AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true).meta, CGRect(x: 10, y: 156, width: 70, height: 22))
 
         // A picture narrower than the plate and its room gives it the strip it stands on, and the bubble its width.
         parts.picture = CGSize(width: 60, height: 100)
         parts.meta = CGSize(width: 130, height: 22)
         let narrow = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(narrow.size.width, 142)
-        XCTAssertEqual(narrow.meta, CGRect(x: 6, y: 72, width: 130, height: 22))
-        XCTAssertEqual(narrow.picture?.midX, 71)
+        XCTAssertEqual(narrow.size.width, 150)
+        XCTAssertEqual(narrow.pictureGround, CGRect(x: 4, y: 4, width: 142, height: 100))
+        XCTAssertEqual(narrow.meta, CGRect(x: 10, y: 76, width: 130, height: 22))
+        XCTAssertEqual(narrow.picture?.midX, 75)
 
-        // A transfer under the picture takes the meta.
+        // A transfer under the picture takes the meta, 10 in from the bubble's edges as a caption.
         parts.picture = CGSize(width: 240, height: 180)
         parts.meta = CGSize(width: 70, height: 18)
         parts.body = AirBubbleBodySize(size: CGSize(width: 200, height: 60), lastLine: 90)
         let moving = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
-        XCTAssertEqual(moving.body, CGRect(x: 12, y: 189, width: 200, height: 60))
-        XCTAssertEqual(moving.meta, CGRect(x: 158, y: 231, width: 70, height: 18))
-        XCTAssertEqual(moving.size, CGSize(width: 240, height: 258))
+        XCTAssertEqual(moving.body, CGRect(x: 10, y: 193, width: 200, height: 60))
+        XCTAssertEqual(moving.meta, CGRect(x: 168, y: 235, width: 70, height: 18))
+        XCTAssertEqual(moving.size, CGSize(width: 248, height: 262))
     }
 
     /// The meta stands beside the lowest line of a file or a call where that leaves 8, level with its bottom; the bubble
@@ -693,8 +714,8 @@ final class AirBubbleCellTests: CellSnapshotTest {
         XCTAssertEqual(ChatIncomingFileCellModel().side, .other)
     }
 
-    /// An album fills its bubble as a photo does: its grid is the picture, cut by the corners of the bubble alone, with no
-    /// file row; the bubble stands on the side of whose the album is.
+    /// An album stands in its bubble as a photo does: its grid is the picture, 4 in from the bubble's edges, its corners
+    /// painted by the bubble alone, with no file row; the bubble stands on the side of whose the album is.
     func testAnAlbumIsThePictureOfItsBubble() {
         for incoming in [true, false] {
             let model = fileEntry(ChatAlbumCellModel(), state: .done, name: "IMG_1.jpg", bytes: 2_400_000, uti: "public.jpeg")
@@ -715,7 +736,9 @@ final class AirBubbleCellTests: CellSnapshotTest {
             XCTAssertTrue(shown.bubbleView.pictureView === shown.gridView)
             XCTAssertFalse(shown.gridView.isHidden)
             XCTAssertEqual(shown.gridView.frame.height, shown.gridView.intrinsicContentSize.height, accuracy: 0.5)
-            XCTAssertEqual(shown.gridView.layer.cornerRadius, 0, "the corners of the bubble cut the grid")
+            XCTAssertEqual(shown.gridView.layer.cornerRadius, 0, "the bubble paints the corners of the grid")
+            XCTAssertEqual(shown.gridView.frame.minX, AirBubbleMetrics.pictureInset, accuracy: 0.5)
+            XCTAssertEqual(shown.bubbleView.pictureCorners?.frame, shown.gridView.frame)
             XCTAssertTrue(shown.fileRow.isHidden)
             XCTAssertTrue(shown.bubbleView.bounds.insetBy(dx: -0.5, dy: -0.5).contains(shown.gridView.frame))
         }
@@ -948,8 +971,10 @@ final class AirBubbleLightTests: CellSnapshotTest {
     }
 
     /// The selected fill of the side in the bubble's own shape; a mention and a private message take that of another's; a
-    /// bubble that is all picture takes the scrim over the picture, under the corners that cut it; a large emoji the
-    /// selected fill at the radius of a bubble under it.
+    /// bubble that is all picture takes the scrim over the picture and the corners the bubble paints on it in its fill,
+    /// under the bubble's corners that cut it (MEDIA-BOX.md section 4); a picture with a caption keeps the lit fill around
+    /// it, its corners in the light's colour over the fill's; a large emoji the selected fill at the radius of a bubble
+    /// under it.
     func testTheLightIsInTheShapeOfItsBubble() throws {
         let place = AirBubbleRunPlace(joinsAbove: true, joinsBelow: false)
         for (outgoing, color) in [(true, KQColor.bubbleOwnSelected), (false, KQColor.bubbleOtherSelected)] {
@@ -972,11 +997,27 @@ final class AirBubbleLightTests: CellSnapshotTest {
         let scrim = try XCTUnwrap(picture.bubbleView.light.view)
         XCTAssertTrue(scrim.color === KQColor.scrim)
         let views = picture.bubbleView.subviews
-        XCTAssertEqual(views.index(of: scrim), views.index(of: picture.loadingView).map { $0 + 1 })
-        let cover = try XCTUnwrap(views.first { $0 is AirBubbleCoverView })
+        let painted = try XCTUnwrap(picture.bubbleView.pictureCorners)
+        XCTAssertEqual(views.index(of: painted), views.index(of: picture.loadingView).map { $0 + 1 })
+        XCTAssertEqual(views.index(of: scrim), views.index(of: painted).map { $0 + 1 })
+        XCTAssertEqual(painted.frame, picture.loadingView.frame, "the painted corners are not those of the picture")
+        XCTAssertTrue(painted.color === AirBubbleFill.own.ground)
+        XCTAssertNil(picture.bubbleView.light.pictureCorners)
+        let cover = try XCTUnwrap(views.last { $0 is AirBubbleCoverView })
+        XCTAssertFalse(cover === painted)
         XCTAssertLessThan(try XCTUnwrap(views.index(of: scrim)), try XCTUnwrap(views.index(of: cover)))
 
-        XCTAssertEqual(pictureCell(caption: "The gate").bubbleView.lightShape, .fill)
+        let captioned = pictureCell(caption: "The gate")
+        XCTAssertEqual(captioned.bubbleView.lightShape, .fill)
+        captioned.willShowMenu()
+        let lit = try XCTUnwrap(captioned.bubbleView.light.pictureCorners)
+        let underLight = try XCTUnwrap(captioned.bubbleView.pictureCorners)
+        XCTAssertTrue(lit.color === KQColor.bubbleOwnSelected)
+        XCTAssertEqual(lit.frame, underLight.frame)
+        XCTAssertEqual(lit.corners, underLight.corners)
+        XCTAssertEqual(lit.alpha, try XCTUnwrap(captioned.bubbleView.light.view).alpha)
+        let order = captioned.bubbleView.subviews
+        XCTAssertEqual(order.index(of: lit), order.index(of: underLight).map { $0 + 1 })
 
         let emoji = textCell("🎉", outgoing: true)
         emoji.willShowMenu()
@@ -1040,11 +1081,13 @@ final class AirBubbleLightTests: CellSnapshotTest {
         XCTAssertTrue(try XCTUnwrap(bubble.light.view).isHidden)
     }
 
-    /// A picture fills its copy to its path: the corners of the log's colour that cut it in the log are not in it.
+    /// A picture fills its copy to its path: the corners of the log's colour that cut it in the log are not in it; the
+    /// corners the bubble paints on its picture in its fill are (MEDIA-BOX.md section 4).
     func testTheLiftedCopyOfAPictureHasNoCornersOfTheLog() throws {
         let cell = pictureCell()
         let bubble = cell.bubbleView
-        let cover = try XCTUnwrap(bubble.subviews.first { $0 is AirBubbleCoverView })
+        let cover = try XCTUnwrap(bubble.subviews.last { $0 is AirBubbleCoverView })
+        let painted = try XCTUnwrap(bubble.pictureCorners)
         for lit in [false, true] {
             let image = bubble.liftedImage(of: bubble.bounds, lit: lit)
             for corner in [CGPoint(x: 0.4, y: 0.4), CGPoint(x: bubble.bounds.maxX - 0.4, y: 0.4),
@@ -1054,6 +1097,11 @@ final class AirBubbleLightTests: CellSnapshotTest {
             XCTAssertEqual(pixel(image, at: CGPoint(x: bubble.bounds.midX, y: 0.4)) & 0xFF, 0xFF, "the edge is not filled")
         }
         XCTAssertFalse(cover.isHidden, "the log shows the picture without its corners after a menu")
+        // In the copy, a corner of the picture is the bubble's fill, not what lies under the bubble.
+        let image = bubble.liftedImage(of: bubble.bounds, lit: false)
+        // On the diagonal, 14 from the round's centre: inside the bubble's corner of 16, outside the picture's of 12.
+        let corner = CGPoint(x: painted.frame.minX + 2.1, y: painted.frame.minY + 2.1)
+        XCTAssertEqual(pixel(image, at: corner), value(bubble.fill.ground), "the corner of the picture in its copy")
     }
 
     /// The beginning of a message taller than the menu shows, and no more of it.
@@ -1288,6 +1336,10 @@ final class MediaBoxTests: XCTestCase {
         XCTAssertEqual(v["widest"] as? Int, Int(MediaBox.widest))
         XCTAssertEqual(v["highest"] as? Int, Int(MediaBox.highest))
         XCTAssertEqual(v["padding"] as? Int, Int(AirBubbleMetrics.paddingX))
+        // Version 2 (section 4): the picture 4 in from its bubble's edges, its corners 12, a caption 10 in.
+        XCTAssertEqual(v["inset"] as? Int, Int(AirBubbleMetrics.pictureInset))
+        XCTAssertEqual(v["radius"] as? Int, Int(AirBubbleMetrics.pictureRadius))
+        XCTAssertEqual(v["captionInset"] as? Int, Int(AirBubbleMetrics.sideUnderPicture))
         // A picture of no known shape yet takes the shape of its kind (docs/LARGE-FILES.md 11.1).
         let unknown = try XCTUnwrap(v["unknownShape"] as? [String: Any])
         XCTAssertEqual(try size(unknown["photo"]), LargeFileRules.boxBeforeShape(of: .photo))
@@ -1308,9 +1360,9 @@ final class MediaBoxTests: XCTestCase {
         let v = try vectors()
         let cases = try XCTUnwrap(v["cases"] as? [[String: Any]])
         XCTAssertGreaterThanOrEqual(cases.count, 17)
-        // The fields iOS does not draw yet (version 2, the insets of docs/MEDIA-BOX.md section 4): left out until its
-        // stage of the redesign takes "ios" out of "pending".
+        // The fields iOS would not draw yet: none since it draws version 2 (the insets of section 4).
         let pending = Set(((v["pending"] as? [String: Any])?["ios"] as? [String]) ?? [])
+        XCTAssertEqual(pending, [], "iOS draws every field of the vectors")
         for one in cases {
             let name = one["name"] as? String ?? ""
             let picture = try size(one["picture"])
@@ -1320,13 +1372,19 @@ final class MediaBoxTests: XCTestCase {
             let expect = try XCTUnwrap(one["expect"] as? [String: Any])
             let box = MediaBox.within(LoadingImageView.previewBox(for: shape), room: widest)
             XCTAssertEqual(box, try size(expect["box"]), name)
-            // The bubble of the picture alone, as it measures itself at most `widest` wide.
+            // The bubble of the picture alone, as it measures itself at most `widest` and its two insets wide: the box
+            // is how wide the picture may be, the bubble the box and its insets.
             let bubble = BubbleView()
             bubble.showPicture(UIView(), size: LoadingImageView.previewBox(for: shape))
-            XCTAssertEqual(bubble.layout(widest: widest).picture?.size, box, name)
+            let bubbleWidest = widest + 2 * AirBubbleMetrics.pictureInset
+            let laidOut = bubble.layout(widest: bubbleWidest)
+            XCTAssertEqual(laidOut.picture?.size, box, name)
+            if !pending.contains("bubble") {
+                XCTAssertEqual(laidOut.size.width, CGFloat(try XCTUnwrap(expect["bubble"] as? Int)), name)
+            }
             if !pending.contains("caption") {
                 let caption = CGFloat(try XCTUnwrap(expect["caption"] as? Int))
-                XCTAssertEqual(AirBubbleLayout.inner(widest: widest, picture: box.width), caption, name)
+                XCTAssertEqual(AirBubbleLayout.inner(widest: bubbleWidest, picture: box.width), caption, name)
             }
         }
     }

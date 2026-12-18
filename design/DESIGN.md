@@ -442,7 +442,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   The active pill pressed again returns to All. On iOS a row has its actions toward its start: a swipe
   forward that starts on such a row opens them and keeps the filter, and a swipe made while a row shows
   its actions closes them (tester 22.11.2026); every other swipe walks the pills, back across the rows
-  too. Delete is in the row menu as well (iOS, 0.2.65). Android rows have no swipe actions: there a
+  too. A swipe on the header walks them as well, so a list full of rows with actions still has a way
+  forward (iOS, 18.12.2026): off the strip of pills it always does; on the strip, the strip scrolls
+  itself while it can scroll the way the finger moves, and a flick past its edge walks the pills.
+  Delete is in the row menu as well (iOS, 0.2.65). Android rows have no swipe actions: there a
   sideways swipe anywhere on the list walks the pills.
 - **Leaving a conversation** (iOS, 0.2.65): besides the system swipe from the edge, a flick toward
   the end edge from anywhere on the messages goes back, as in Telegram; the other way answers a

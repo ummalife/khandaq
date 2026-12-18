@@ -560,6 +560,55 @@ final class ChatChoiceTests: XCTestCase {
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
     }
 
+    /// KHANDAQ (main, 18.12.2026): the header walks the filters too. Off the strip of pills a swipe forward shows
+    /// the next pill; on the strip, the strip scrolls itself while it can (the filter stays), and a flick past its end
+    /// walks on. A row's swipe actions keep a swipe forward on the row (tester 8250): the header is the way forward.
+    func testASwipeOnTheHeaderWalksTheFiltersAndTheStripScrollsItselfWhileItCan() throws {
+        let filter = AirFilter.current
+        AirFilter.current = .all
+        defer {
+            AirFilter.current = filter
+        }
+        let (_, list, _, source) = try iPhoneWithChats()
+        let header = try XCTUnwrap(views(AirHeaderView.self, in: list.view).first, "the list has no header")
+        let strip = try XCTUnwrap(pillButtons(in: list.view).first?.superview?.superview as? UIScrollView,
+                                  "the pills have no strip")
+        let selfView = header.selfView
+        let offStrip = selfView.convert(CGPoint(x: selfView.bounds.midX, y: selfView.bounds.midY), to: header)
+
+        func swipe(from start: CGPoint) {
+            let pan = SidewaysPan(dx: -240, from: start)
+            for state in [UIGestureRecognizer.State.began, .ended] {
+                pan.shownState = state
+                list.perform(Selector(("handleHeaderFilterPan:")), with: pan)
+            }
+        }
+        func onStrip() -> CGPoint {
+            return strip.convert(CGPoint(x: strip.bounds.midX, y: strip.bounds.midY), to: header)
+        }
+
+        swipe(from: offStrip)
+        XCTAssertEqual(source.filter, .online, "a swipe forward off the strip did not walk on")
+        // The swipe takes the touch from the header's controls: on the line of the network it opened its screen too.
+        let headerPan = try XCTUnwrap(header.gestureRecognizers?.first { $0.delegate === list },
+                                      "the header has no swipe of the filters")
+        XCTAssertTrue(headerPan.cancelsTouchesInView, "a swipe on the header leaves the touch to its controls")
+
+        // The strip scrolls when its pills are wider than the screen; where they fit, the test widens it by hand (no
+        // layout pass runs before the swipes) to check the rule.
+        if strip.contentSize.width <= strip.bounds.width {
+            strip.contentSize.width = strip.bounds.width * 1.5
+        }
+        let end = strip.contentSize.width - strip.bounds.width
+        strip.contentOffset = .zero
+        swipe(from: onStrip())
+        XCTAssertEqual(source.filter, .online, "a swipe on a strip that can scroll changed the filter")
+
+        strip.contentOffset = CGPoint(x: end, y: 0)
+        swipe(from: onStrip())
+        XCTAssertEqual(source.filter, .transit, "a flick past the end of the strip did not walk on")
+    }
+
     // MARK: - Helpers
 
     private func views<T: UIView>(_ type: T.Type, in view: UIView) -> [T] {

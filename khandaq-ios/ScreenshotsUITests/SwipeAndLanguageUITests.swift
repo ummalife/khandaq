@@ -4213,29 +4213,33 @@ final class SwipeAndLanguageUITests: XCTestCase {
         openAir()
         selectFilter(.all)
 
-        let list: XCUIElement = app.windows.element(boundBy: 0)
+        // The swipe walks on the header, off the strip of pills (main, 18.12.2026): on the list a swipe forward that
+        // starts on a row with actions opens them and keeps the filter (tester 8250), and Online is full of them.
+        // Your name and tile (air.you): a drag across them starts no editing, as one on the command field could.
+        let header: XCUIElement = app.buttons["air.you"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "no name in the header")
 
         assertSelectedFilter(.all, after: "opening the Air screen")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.online, after: "one swipe left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.transit, after: "two swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.requests, after: "three swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.favorites, after: "four swipes left")
 
-        swipeHorizontally(on: list, left: true)
+        swipeHorizontally(on: header, left: true)
         assertSelectedFilter(.favorites, after: "a fifth swipe left (right edge)")
 
-        swipeHorizontally(on: list, left: false)
+        swipeHorizontally(on: header, left: false)
         assertSelectedFilter(.requests, after: "one swipe right")
 
-        swipeHorizontally(on: list, left: false)
+        swipeHorizontally(on: header, left: false)
         assertSelectedFilter(.transit, after: "two swipes right")
 
         // The right edge is covered above (a fifth swipe left stays on Favorites). The left edge is

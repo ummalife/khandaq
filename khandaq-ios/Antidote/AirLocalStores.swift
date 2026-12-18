@@ -415,9 +415,10 @@ final class AirLocalStore {
     }
 
     func detach() {
-        guard !isDemo else {
-            return
-        }
+        // KHANDAQ (18.12.2026): a space that closes leaves nothing in memory, the demo of the UI tests included, and
+        // the demo ends with it: the mock of the next session seeds it again (OCTManagerMock), a real profile attaches
+        // its own file.
+        isDemo = false
         // KHANDAQ (task 18, I9): the second space's sealing, and the key of its SK it holds, go with it.
         sealing = keychainSealing
         fileURL = nil

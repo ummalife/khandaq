@@ -141,10 +141,13 @@ final class ForwardPicker: UIViewController {
 
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.rowHeight = 56
+        // KHANDAQ (redesign v2, C03 forward): the kit's rows, as high as their words, the kit's rule between them.
+        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.estimatedRowHeight = KQSize.rowDesk
+        tableView.separatorStyle = .none
         tableView.backgroundColor = .clear
         tableView.keyboardDismissMode = .onDrag
-        tableView.register(ForwardPickerCell.self, forCellReuseIdentifier: ForwardPickerCell.reuseId)
+        tableView.register(AirChatPickCell.self, forCellReuseIdentifier: AirChatPickCell.reuseId)
         tableView.accessibilityIdentifier = "forward.list"
         view.addSubview(tableView)
         tableView.snp.makeConstraints {
@@ -384,12 +387,13 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: ForwardPickerCell.reuseId, for: indexPath)
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirChatPickCell.reuseId, for: indexPath)
         let rows = choice.rows
-        if let row = cell as? ForwardPickerCell, indexPath.row < rows.count {
+        if let row = cell as? AirChatPickCell, indexPath.row < rows.count {
             let chat = rows[indexPath.row]
             let tile = tiles[chat.id] ?? (.person(initials: AirInitials.from(chat.title), tone: AirTone.index(for: chat.id)), nil)
             row.configure(chat: chat, tile: tile, chosen: choice.isChosen(chat))
+            row.placeRule(at: indexPath.row)
         }
         return cell
     }
@@ -405,71 +409,92 @@ extension ForwardPicker: UITableViewDataSource, UITableViewDelegate {
 }
 
 /// A row of the picker: the tile, the title, the line under it, and the round check at the end edge.
-final class ForwardPickerCell: UITableViewCell {
-    static let reuseId = "ForwardPickerCell"
+/// KHANDAQ (redesign v2, C03 forward): the kit's row of a chat to pick (.row of the plain list, on Android the rows of
+/// AirForwardPicker): the chat's tile at 40 with its corners at 34 % of its side, its name and the line under it, a round
+/// mark at the end where several may be marked, 10 over and under, 14 from the edges, 12 between, at least 56 high
+/// (more as the text grows), and the kit's rule over every row but the first, the whole width. The forward picker's
+/// rows, and the groups a file opened in Khandaq may go to (GroupSelectController).
+final class AirChatPickCell: UITableViewCell {
+    static let reuseId = "AirChatPickCell"
 
-    private let tile = AirTileView(side: KQSize.tilePhone)
-    private let titleLabel = AirKit.label(.body, weight: 500, color: KQColor.ink, lines: 1)
-    private let lineLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
-    private let check = UIView()
-    private let checkMark = UIImageView()
+    private let tile = AirTileView(side: KQSize.tileHeader, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileHeader * KQRatio.avatarCorner)
+    let titleLabel = AirKit.label(.body, color: KQColor.ink, lines: 2)
+    let lineLabel = AirKit.label(.caption, color: KQColor.ink3, lines: 1)
+    let mark = AirRoundMark()
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         backgroundColor = .clear
         selectionStyle = .none
+        isAccessibilityElement = true
 
-        check.layer.cornerRadius = KQSize.badge / 2
-        check.layer.borderWidth = KQStroke.strong
-        checkMark.image = UIImage(systemName: "checkmark",
-                                  withConfiguration: UIImage.SymbolConfiguration(pointSize: KQSize.badge * 0.5, weight: .bold))
-        checkMark.tintColor = KQColor.onInk
-        checkMark.contentMode = .center
-        check.addSubview(checkMark)
-        checkMark.snp.makeConstraints {
-            $0.edges.equalToSuperview()
-        }
-
-        let texts = UIStackView(arrangedSubviews: [titleLabel, lineLabel])
-        texts.axis = .vertical
-        texts.spacing = KQSpace.x2
-        let row = UIStackView(arrangedSubviews: [tile, texts, check])
+        let texts = AirKit.column([titleLabel, lineLabel], spacing: KQSpace.x2)
+        let row = UIStackView(arrangedSubviews: [tile, texts, mark])
         row.axis = .horizontal
         row.alignment = .center
-        row.spacing = KQSpace.x12
+        row.spacing = KQSpacing.rowGap
         contentView.addSubview(row)
         row.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x8)
-            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+            $0.top.bottom.equalToSuperview().inset(KQSpacing.rowBlock)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.rowInline)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.size.equalTo(KQSize.tileHeader)
         }
-        check.snp.makeConstraints {
-            $0.size.equalTo(KQSize.badge)
+        mark.snp.makeConstraints {
+            $0.size.equalTo(KQSize.icon)
         }
-        isAccessibilityElement = true
+        // On the anchor, not through SnapKit, which would turn off the content view's autoresizing mask and let the row
+        // grow as wide as its longest name (AirRowCell's constrainMinimumRowHeight).
+        let least = contentView.heightAnchor.constraint(greaterThanOrEqualToConstant: KQSize.rowDesk)
+        least.priority = .defaultHigh
+        least.isActive = true
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+        super.setHighlighted(highlighted, animated: animated)
+        contentView.backgroundColor = highlighted ? KQColor.selected : .clear
+    }
+
+    /// The rule over the row, shown on every row of the list but the first (`index` 0).
+    func placeRule(at index: Int) {
+        AirRowHairline.rule(contentView).show(at: index)
+    }
+
+    /// A row of the forward picker: the chat's words, why it takes no forward now (dimmed, with no mark), and its mark.
     func configure(chat: ForwardTargets.Chat, tile style: (style: AirTileView.Style, photo: UIImage?), chosen: Bool) {
-        tile.configure(style: style.style, photo: style.photo)
-        titleLabel.text = chat.title
-        titleLabel.textColor = chat.dimmed ? KQColor.ink3 : KQColor.ink
-        lineLabel.text = chat.refusal
-        lineLabel.isHidden = chat.refusal.isEmpty
-        tile.alpha = chat.dimmed ? 0.5 : 1
-        check.isHidden = chat.dimmed
-        check.backgroundColor = chosen ? KQColor.ink : .clear
-        check.layer.borderColor = (chosen ? KQColor.ink : KQColor.lineStrong).cgColor
-        checkMark.isHidden = !chosen
+        show(title: chat.title, line: chat.refusal, tile: style, dimmed: chat.dimmed)
+        mark.isHidden = chat.dimmed
+        mark.isOn = chosen
         accessibilityLabel = chat.title
         accessibilityHint = chat.dimmed ? chat.refusal : nil
         accessibilityTraits = chosen ? UIAccessibilityTraitButton | UIAccessibilityTraitSelected : UIAccessibilityTraitButton
         accessibilityIdentifier = "forward.row." + chat.id
+    }
+
+    /// A row that opens what it names at a tap: no mark; the line under the name read with it.
+    func configure(title: String, line: String, tile style: (style: AirTileView.Style, photo: UIImage?), identifier: String) {
+        show(title: title, line: line, tile: style, dimmed: false)
+        mark.isHidden = true
+        mark.isOn = false
+        accessibilityLabel = line.isEmpty ? title : title + ", " + line
+        accessibilityHint = nil
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityIdentifier = identifier
+    }
+
+    private func show(title: String, line: String, tile style: (style: AirTileView.Style, photo: UIImage?), dimmed: Bool) {
+        tile.configure(style: style.style, photo: style.photo)
+        tile.alpha = dimmed ? 0.5 : 1
+        titleLabel.text = title
+        titleLabel.textColor = dimmed ? KQColor.ink3 : KQColor.ink
+        lineLabel.text = line
+        lineLabel.isHidden = line.isEmpty
     }
 }
 

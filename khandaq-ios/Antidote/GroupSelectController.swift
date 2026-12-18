@@ -16,7 +16,6 @@ class GroupSelectController: UIViewController {
     var userInfo: AnyObject?
 
     fileprivate let theme: Theme
-    fileprivate let avatarManager: AvatarManager
     fileprivate var groups: [OCTChat] = []
 
     fileprivate var placeholderView: UITextView!
@@ -25,7 +24,6 @@ class GroupSelectController: UIViewController {
     init(theme: Theme, submanagerObjects: OCTSubmanagerObjects, userInfo: AnyObject? = nil) {
         self.theme = theme
         self.userInfo = userInfo
-        self.avatarManager = AvatarManager(theme: theme)
 
         let chats = submanagerObjects.chats()
         var groupList = [OCTChat]()
@@ -48,7 +46,7 @@ class GroupSelectController: UIViewController {
     }
 
     override func loadView() {
-        loadViewWithBackgroundColor(theme.colorForType(.NormalBackground))
+        loadViewWithBackgroundColor(KQColor.surface)
 
         createTableView()
         createPlaceholderView()
@@ -68,18 +66,23 @@ extension GroupSelectController: UITableViewDataSource {
         return groups.count
     }
 
+    /// KHANDAQ (redesign v2, C03): the kit's row of a chat to pick, as the forward picker's (AirChatPickCell): the group's
+    /// tile, or its photo, its name and its topic under it, as the old cell showed them.
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: AirChatPickCell.reuseId, for: indexPath)
+        guard let row = cell as? AirChatPickCell, indexPath.row < groups.count, !groups[indexPath.row].isInvalidated else {
+            return cell
+        }
         let chat = groups[indexPath.row]
-        let cell = tableView.dequeueReusableCell(withIdentifier: ChatListCell.staticReuseIdentifier, for: indexPath) as! ChatListCell
-        let model = ChatListCellModel()
         // KHANDAQ (names, docs/NAMES.md §8): display-safe text.
         // KHANDAQ (task 27): as drawn, without the emoji the rules hide.
         let title = KhandaqCommunity.displayName(for: chat) ?? NameDisplay.text(chat.groupName).map(EmojiShown.drawn)
             ?? String(localized: "group_chat_default_title")
-        model.avatar = avatarManager.avatarFromString(title, diameter: CGFloat(ChatListCell.Constants.AvatarSize))
-        model.nickname = title
-        model.message = NameDisplay.text(chat.groupTopic).map(EmojiShown.drawn) ?? ""
-        cell.setupWithTheme(theme, model: model)
+        let topic = NameDisplay.text(chat.groupTopic).map(EmojiShown.drawn) ?? ""
+        row.configure(title: title, line: topic,
+                      tile: (ChatListContent.tileStyle(for: chat, title: title), AirGroupPhoto.image(of: chat)),
+                      identifier: "group.select.row")
+        row.placeRule(at: indexPath.row)
         return cell
     }
 }
@@ -87,6 +90,9 @@ extension GroupSelectController: UITableViewDataSource {
 extension GroupSelectController: UITableViewDelegate {
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
+        guard indexPath.row < groups.count, !groups[indexPath.row].isInvalidated else {
+            return
+        }
         delegate?.groupSelectController(self, didSelectGroup: groups[indexPath.row])
     }
 }
@@ -106,13 +112,18 @@ private extension GroupSelectController {
 
     func createTableView() {
         tableView = UITableView()
-        tableView.estimatedRowHeight = 44.0
+        // KHANDAQ (redesign v2, C03): the kit's plain list on paper, its rows as high as their words, the kit's rule
+        // between them.
+        tableView.rowHeight = UITableViewAutomaticDimension
+        tableView.estimatedRowHeight = KQSize.rowDesk
+        tableView.separatorStyle = .none
         tableView.dataSource = self
         tableView.delegate = self
-        tableView.backgroundColor = theme.colorForType(.NormalBackground)
+        tableView.backgroundColor = KQColor.surface
+        tableView.accessibilityIdentifier = "group.select.list"
         ThemeChrome.installZeroHeightTableFooter(in: tableView, theme: theme)
         view.addSubview(tableView)
-        tableView.register(ChatListCell.self, forCellReuseIdentifier: ChatListCell.staticReuseIdentifier)
+        tableView.register(AirChatPickCell.self, forCellReuseIdentifier: AirChatPickCell.reuseId)
     }
 
     func createPlaceholderView() {
@@ -121,7 +132,10 @@ private extension GroupSelectController {
         placeholderView.isEditable = false
         placeholderView.isScrollEnabled = false
         placeholderView.textAlignment = .center
-        placeholderView.backgroundColor = theme.colorForType(.NormalBackground)
+        placeholderView.backgroundColor = KQColor.surface
+        placeholderView.font = KQFont.font(.body)
+        placeholderView.adjustsFontForContentSizeCategory = true
+        placeholderView.textColor = KQColor.ink2
         view.addSubview(placeholderView)
     }
 

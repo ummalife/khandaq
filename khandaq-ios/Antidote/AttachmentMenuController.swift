@@ -40,53 +40,66 @@ enum ChatAttachMenu {
     }
 }
 
-/// KHANDAQ design (Figma): the chat "+" opens a small rounded popup anchored above it
-/// (Галерея / Камера / Аудио / Геолокация), instead of a native bottom action sheet.
-// KHANDAQ (02.12.2026, inbox #104): a menu over the conversation, which stays in front under it.
-// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): in a group too, with the group's limit over the items (`note`); it was
-// the system's sheet there.
+/// KHANDAQ (redesign v2, C04, the kit's attachments; on Android AttachSheet): the menu of the paperclip as the kit's sheet
+/// from below: on the surface with the phone's sheet radius over a scrim, its grip, "Attachments" with the close at its
+/// end, a group's limit under the title, and the items of ChatAttachMenu as round plates of the tint (selected) with
+/// the glyph in the action colour and the word under it, side by side (two a row at the accessibility text sizes).
+/// A tap beside the sheet, the close, a drag down and VoiceOver's escape put it away; it slides up and down, and only
+/// fades with Reduce Motion. KHANDAQ (02.12.2026, inbox #104): over the conversation, which stays in front under it;
+/// KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): the same in a chat with a person, a group and Saved Messages.
+/// The paperclip opens it as before: AttachmentMenuController(theme:items:note:sourceView:), presented by the
+/// conversation (ChatInputViewManager, ChatGroupInputViewManager).
 final class AttachmentMenuController: UIViewController, AirPartCover {
     struct Item {
         let title: String
-        let systemImage: String
-        /// KHANDAQ (accessibility): the row's stable accessibility identifier (air.attach.*), so UI
-        /// tests find a row in every language.
+        /// The kit's glyph of the item (Images.xcassets/Air).
+        let icon: String
+        /// KHANDAQ (accessibility): the item's stable accessibility identifier (air.attach.*), so UI tests find it in
+        /// every language.
         let identifier: String
         let action: () -> Void
     }
 
-    private let theme: Theme
     private let items: [Item]
-    /// A line over the items that is no item: the limit of a group's files.
+    /// A line under the title that is no item: the limit of a group's files.
     private let note: String?
 
-    private let card = UIView()
+    /// The sheet from below, its words and its items.
+    let sheet = UIView()
+    private let dim = UIButton(type: .custom)
+    private let optionRows = UIStackView()
+    private var optionButtons: [UIButton] = []
 
-    /// The rows of `kinds`, in their words, each calling `perform` with its kind.
+    /// The rows of `kinds`, in their words and the kit's glyphs, each calling `perform` with its kind.
     static func items(for kinds: [ChatAttachMenu.Item], perform: @escaping (ChatAttachMenu.Item) -> Void) -> [Item] {
         return kinds.map { kind in
             switch kind {
                 case .gallery:
-                    return Item(title: String(localized: "attach_gallery"), systemImage: "photo.on.rectangle",
+                    return Item(title: String(localized: "attach_gallery"), icon: "images",
                                 identifier: "air.attach.gallery") { perform(.gallery) }
                 case .camera:
-                    return Item(title: String(localized: "photo_from_camera"), systemImage: "camera",
+                    return Item(title: String(localized: "photo_from_camera"), icon: "camera",
                                 identifier: "air.attach.camera") { perform(.camera) }
                 case .file:
-                    return Item(title: String(localized: "attach_file"), systemImage: "doc",
+                    return Item(title: String(localized: "attach_file"), icon: "file-text",
                                 identifier: "air.attach.file") { perform(.file) }
                 case .location:
-                    return Item(title: String(localized: "attach_location"), systemImage: "location",
+                    return Item(title: String(localized: "attach_location"), icon: "map-pin",
                                 identifier: "air.attach.location") { perform(.location) }
             }
         }
     }
 
+    /// The items a row holds: all of them side by side, as the kit's four columns; two at the accessibility text sizes,
+    /// where four words did not fit a quarter of a phone (the kit's zoomed grid).
+    static func itemsPerRow(count: Int, accessibilitySizes: Bool) -> Int {
+        return max(1, accessibilitySizes ? min(count, 2) : count)
+    }
+
+    /// `theme` and `sourceView` are kept for the callers; the sheet stands at the bottom whatever opened it.
     init(theme: Theme, items: [Item], note: String? = nil, sourceView: UIView) {
-        self.theme = theme
         self.items = items
         self.note = note
-
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .overFullScreen
         modalTransitionStyle = .crossDissolve
@@ -98,147 +111,255 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-
         view.backgroundColor = .clear
-        // KHANDAQ (accessibility): the menu is modal for VoiceOver too. It is presented over full screen,
-        // so the chat stays in the view hierarchy under the dim; this keeps VoiceOver inside the menu.
+        // KHANDAQ (accessibility): the menu is modal for VoiceOver too. It is presented over full screen, so the chat
+        // stays in the view hierarchy under the scrim; this keeps VoiceOver inside the menu.
         view.accessibilityViewIsModal = true
 
-        // Full-screen dim button BELOW the card handles outside-taps; the card (added after) is on top
-        // and receives row taps — no gesture-vs-control conflicts.
-        let dimButton = UIButton(type: .custom)
-        dimButton.backgroundColor = UIColor.black.withAlphaComponent(0.12)
-        dimButton.addTarget(self, action: #selector(backgroundTapped), for: .touchUpInside)
-        // KHANDAQ (accessibility): this full-screen button has no name, and VoiceOver could focus it.
-        // For VoiceOver the menu closes with the escape gesture instead (accessibilityPerformEscape).
-        dimButton.isAccessibilityElement = false
-        view.addSubview(dimButton)
-        dimButton.snp.makeConstraints { $0.edges.equalTo(view) }
+        // The scrim, a full-screen button under the sheet, puts it away at a tap beside it. KHANDAQ (accessibility): it
+        // has no name and is no element; VoiceOver closes the menu with the escape gesture (accessibilityPerformEscape).
+        dim.backgroundColor = KQColor.scrim
+        dim.isAccessibilityElement = false
+        dim.addTarget(self, action: #selector(backgroundTapped), for: .touchUpInside)
+        view.addSubview(dim)
+        dim.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
 
-        // Same surface as an incoming bubble so it reads as a chat overlay in both themes.
-        card.backgroundColor = theme.colorForType(.ChatIncomingBubble)
-        card.layer.cornerRadius = 16.0
-        card.layer.masksToBounds = true
-        card.layer.shadowColor = UIColor.black.cgColor
-        card.layer.shadowOpacity = 0.18
-        card.layer.shadowRadius = 14.0
-        card.layer.shadowOffset = CGSize(width: 0, height: 4)
-        card.layer.masksToBounds = false
-        view.addSubview(card)
+        sheet.backgroundColor = KQColor.surface
+        sheet.layer.cornerRadius = KQRadius.sheetPhone
+        sheet.layer.cornerCurve = .continuous
+        sheet.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
+        sheet.accessibilityIdentifier = "air.attach.sheet"
+        view.addSubview(sheet)
+        sheet.snp.makeConstraints {
+            $0.bottom.equalToSuperview()
+            $0.centerX.equalToSuperview()
+            $0.width.equalToSuperview().priority(.high)
+            $0.width.lessThanOrEqualTo(KQSize.textMeasure)
+        }
 
-        let stack = UIStackView()
-        stack.axis = .vertical
-        stack.alignment = .fill
-        card.addSubview(stack)
-        stack.snp.makeConstraints { $0.edges.equalTo(card) }
+        let grip = UIView()
+        grip.backgroundColor = KQColor.line
+        grip.layer.cornerRadius = KQSize.gripHeight / 2
+        grip.isAccessibilityElement = false
+        let gripHolder = UIView()
+        gripHolder.addSubview(grip)
+        grip.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.width.equalTo(KQSize.gripWidth)
+            $0.height.equalTo(KQSize.gripHeight)
+        }
 
+        let title = AirKit.label(use: .sectionHead, color: KQColor.ink, lines: 0)
+        title.text = String(localized: "attachments_title")
+        title.accessibilityTraits = UIAccessibilityTraitHeader
+        title.accessibilityIdentifier = "air.attach.title"
+        let close = AirIconButton(icon: "x", label: String(localized: "alert_cancel"))
+        close.accessibilityIdentifier = "air.attach.close"
+        close.addTarget(self, action: #selector(backgroundTapped), for: .touchUpInside)
+        close.setContentCompressionResistancePriority(.required, for: .horizontal)
+        close.setContentHuggingPriority(.required, for: .horizontal)
+        let top = UIStackView(arrangedSubviews: [title, close])
+        top.axis = .horizontal
+        top.alignment = .center
+        top.spacing = KQSpace.x8
+
+        var parts: [UIView] = [gripHolder, top]
         if let note = note {
-            stack.addArrangedSubview(makeNote(note))
-            let separator = UIView()
-            separator.backgroundColor = KQColor.line
-            stack.addArrangedSubview(separator)
-            separator.snp.makeConstraints { $0.height.equalTo(0.5) }
+            parts.append(makeNote(note))
         }
+        optionButtons = items.enumerated().map { makeOption($1, index: $0) }
+        optionRows.axis = .vertical
+        optionRows.spacing = KQSpace.x8
+        parts.append(optionRows)
 
-        for (index, item) in items.enumerated() {
-            let row = makeRow(item, index: index)
-            stack.addArrangedSubview(row)
-
-            if index < items.count - 1 {
-                let separator = UIView()
-                separator.backgroundColor = theme.colorForType(.SeparatorsAndBorders).withAlphaComponent(0.5)
-                stack.addArrangedSubview(separator)
-                separator.snp.makeConstraints { $0.height.equalTo(0.5) }
-            }
+        let column = AirKit.column(parts, spacing: KQSpace.x4)
+        column.setCustomSpacing(KQSpace.x8, after: gripHolder)
+        column.setCustomSpacing(KQSpace.x16, after: parts[parts.count - 2])
+        sheet.addSubview(column)
+        column.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x8)
+            $0.leading.trailing.equalToSuperview().inset(KQSpacing.page)
+            $0.bottom.equalTo(sheet.safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
+        arrangeOptions()
 
-        card.snp.makeConstraints {
-            $0.width.equalTo(232.0)
-            // Anchored above the input bar at the bottom-left, opening upward (over the "+").
-            $0.leading.equalTo(view).offset(12.0)
-            $0.bottom.equalTo(view.safeAreaLayoutGuide.snp.bottom).offset(-56.0)
+        let drag = UIPanGestureRecognizer(target: self, action: #selector(sheetDragged(_:)))
+        sheet.addGestureRecognizer(drag)
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
+            arrangeOptions()
         }
     }
 
-    /// The line over the items, in the meta ink: read by VoiceOver, never chosen.
+    /// The items in rows of itemsPerRow, each the same width; a row with fewer keeps the width of a full row's items.
+    private func arrangeOptions() {
+        optionRows.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        optionButtons.forEach { $0.removeFromSuperview() }
+        let across = AttachmentMenuController.itemsPerRow(
+            count: optionButtons.count, accessibilitySizes: traitCollection.preferredContentSizeCategory.isAccessibilityCategory)
+        var start = 0
+        while start < optionButtons.count {
+            let row = UIStackView()
+            row.axis = .horizontal
+            row.alignment = .top
+            row.distribution = .fillEqually
+            row.spacing = KQSpace.x2
+            let end = min(start + across, optionButtons.count)
+            optionButtons[start..<end].forEach { row.addArrangedSubview($0) }
+            for _ in end..<(start + across) {
+                row.addArrangedSubview(UIView())
+            }
+            optionRows.addArrangedSubview(row)
+            start = end
+        }
+    }
+
+    /// The line under the title, in the second ink: read by VoiceOver, never chosen.
     private func makeNote(_ text: String) -> UIView {
         let holder = UIView()
         holder.accessibilityIdentifier = "air.attach.note"
-        let label = UILabel()
-        label.text = text
-        label.font = KQFont.font(.caption)
-        label.textColor = KQColor.ink2
-        label.numberOfLines = 0
+        let label = AirKit.note(text)
         label.accessibilityTraits = UIAccessibilityTraitStaticText
         holder.addSubview(label)
         label.snp.makeConstraints {
-            $0.leading.equalTo(holder).offset(18.0)
-            $0.trailing.equalTo(holder).offset(-16.0)
-            $0.top.equalTo(holder).offset(KQSpace.x12)
-            $0.bottom.equalTo(holder).offset(-KQSpace.x12)
+            $0.edges.equalToSuperview()
         }
         return holder
     }
 
-    private func makeRow(_ item: Item, index: Int) -> UIButton {
-        let row = UIButton(type: .system)
-        row.tag = index
-        // KHANDAQ design (Figma): attachment-menu glyphs are neutral dark, not accent green.
-        row.tintColor = theme.colorForType(.NormalText)
-        row.contentHorizontalAlignment = .left
-        // 52 pt, taller once its words grow with the person's text size.
-        row.snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(52.0)
-            $0.height.equalTo(52.0).priority(.low)
-        }
-        // KHANDAQ (accessibility): the row is a button without a title (its words are a label inside),
-        // so it had no accessibility label of its own. The row is one button element named by its item;
-        // the icon and the label inside are not read on their own.
-        row.isAccessibilityElement = true
-        row.accessibilityTraits = UIAccessibilityTraitButton
-        row.accessibilityLabel = item.title
-        row.accessibilityIdentifier = item.identifier
+    /// An item: the round plate of the tint with the glyph in the action colour, the word under it, one button named by
+    /// its word, at least the touch target high.
+    private func makeOption(_ item: Item, index: Int) -> UIButton {
+        let button = UIButton(type: .custom)
+        button.tag = index
+        button.isAccessibilityElement = true
+        button.accessibilityTraits = UIAccessibilityTraitButton
+        button.accessibilityLabel = item.title
+        button.accessibilityIdentifier = item.identifier
 
-        let iconView = UIImageView()
-        iconView.isUserInteractionEnabled = false
-        iconView.isAccessibilityElement = false
-        iconView.contentMode = .scaleAspectFit
-        iconView.tintColor = theme.colorForType(.NormalText)
-        if #available(iOS 13.0, *) {
-            let config = UIImage.SymbolConfiguration(pointSize: 20.0, weight: .regular)
-            iconView.image = UIImage(systemName: item.systemImage, withConfiguration: config)
-        }
-        row.addSubview(iconView)
-
-        let label = UILabel()
-        label.isUserInteractionEnabled = false
-        label.isAccessibilityElement = false
-        label.text = item.title
-        label.font = KQFont.font(.body)
-        label.textColor = theme.colorForType(.NormalText)
-        row.addSubview(label)
-
-        iconView.snp.makeConstraints {
-            $0.leading.equalTo(row).offset(18.0)
-            $0.centerY.equalTo(row)
-            $0.width.equalTo(24.0)
-        }
-        label.snp.makeConstraints {
-            $0.leading.equalTo(iconView.snp.trailing).offset(14.0)
-            $0.trailing.equalTo(row).offset(-16.0)
-            $0.centerY.equalTo(row)
-            $0.top.greaterThanOrEqualTo(row).offset(KQSpace.x8)
+        let plate = UIView()
+        plate.backgroundColor = KQColor.selected
+        plate.layer.cornerRadius = KQSize.targetIos / 2
+        plate.isUserInteractionEnabled = false
+        plate.isAccessibilityElement = false
+        let glyph = UIImageView(image: AirIcon.image(item.icon))
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        glyph.isAccessibilityElement = false
+        plate.addSubview(glyph)
+        glyph.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(KQSize.iconBar)
         }
 
-        row.addTarget(self, action: #selector(rowTapped(_:)), for: .touchUpInside)
-        return row
+        let word = AirKit.label(.caption, color: KQColor.ink, lines: 2)
+        word.text = item.title
+        word.textAlignment = .center
+        word.isUserInteractionEnabled = false
+        word.isAccessibilityElement = false
+
+        button.addSubview(plate)
+        button.addSubview(word)
+        plate.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x4)
+            $0.centerX.equalToSuperview()
+            $0.size.equalTo(KQSize.targetIos)
+        }
+        word.snp.makeConstraints {
+            $0.top.equalTo(plate.snp.bottom).offset(KQSpace.x6)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x2)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+        }
+        button.addTarget(self, action: #selector(optionTapped(_:)), for: .touchUpInside)
+        button.addTarget(self, action: #selector(optionPressed(_:)), for: [.touchDown, .touchDragEnter])
+        button.addTarget(self, action: #selector(optionReleased(_:)), for: [.touchUpInside, .touchUpOutside, .touchDragExit,
+                                                                          .touchCancel])
+        return button
     }
 
-    @objc private func rowTapped(_ sender: UIButton) {
+    // MARK: Showing and putting away
+
+    private var slides: Bool {
+        return !UIAccessibilityIsReduceMotionEnabled()
+    }
+
+    /// The speed of a drag down, in points a second, that puts the sheet away however short it was.
+    private static let flickSpeed: CGFloat = 800
+
+    /// Below the screen, where the sheet comes from and goes to; the screen's height while the sheet has none yet.
+    private var awayTransform: CGAffineTransform {
+        view.layoutIfNeeded()
+        let height = sheet.bounds.height > 0 ? sheet.bounds.height : UIScreen.main.bounds.height
+        return CGAffineTransform(translationX: 0, y: height)
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        guard animated, slides, let coordinator = transitionCoordinator else {
+            return
+        }
+        sheet.transform = awayTransform
+        coordinator.animate(alongsideTransition: { _ in
+            self.sheet.transform = .identity
+        }, completion: { _ in
+            self.sheet.transform = .identity
+        })
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        guard animated, slides, let coordinator = transitionCoordinator else {
+            return
+        }
+        let away = awayTransform
+        coordinator.animate(alongsideTransition: { _ in
+            self.sheet.transform = away
+        }, completion: nil)
+    }
+
+    /// A drag down follows the finger and puts the sheet away past a quarter of its height or at a flick; short of that
+    /// it goes back.
+    @objc private func sheetDragged(_ drag: UIPanGestureRecognizer) {
+        let down = max(0, drag.translation(in: view).y)
+        switch drag.state {
+            case .changed:
+                sheet.transform = CGAffineTransform(translationX: 0, y: down)
+            case .ended, .cancelled:
+                let flick = drag.velocity(in: view).y > AttachmentMenuController.flickSpeed
+                if drag.state == .ended && (down > sheet.bounds.height / 4 || flick) {
+                    dismiss(animated: true, completion: nil)
+                }
+                else {
+                    UIView.animate(withDuration: KQMotion.duration(KQMotion.state)) {
+                        self.sheet.transform = .identity
+                    }
+                }
+            default:
+                break
+        }
+    }
+
+    @objc private func optionPressed(_ sender: UIButton) {
+        sender.alpha = AirButton.pressedAlpha
+    }
+
+    @objc private func optionReleased(_ sender: UIButton) {
+        sender.alpha = 1
+    }
+
+    @objc private func optionTapped(_ sender: UIButton) {
+        guard sender.tag >= 0, sender.tag < items.count else {
+            return
+        }
         let item = items[sender.tag]
         dismiss(animated: true) {
-            // Small hop so the presenting controller is fully settled before the action presents its
-            // own picker/sheet.
+            // Small hop so the presenting controller is fully settled before the action presents its own picker or
+            // sheet.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 item.action()
             }
@@ -249,8 +370,7 @@ final class AttachmentMenuController: UIViewController, AirPartCover {
         dismiss(animated: true, completion: nil)
     }
 
-    /// KHANDAQ (accessibility): VoiceOver's escape gesture (a two-finger Z) closes the menu, as a tap
-    /// beside it does.
+    /// KHANDAQ (accessibility): VoiceOver's escape gesture (a two-finger Z) closes the menu, as a tap beside it does.
     override func accessibilityPerformEscape() -> Bool {
         dismiss(animated: true, completion: nil)
         return true

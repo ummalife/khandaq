@@ -133,7 +133,7 @@ class ChatInputViewManager: NSObject {
 
 extension ChatInputViewManager: ChatInputViewDelegate {
     func chatInputViewCameraButtonPressed(_ view: ChatInputView, cameraView: UIView) {
-        // KHANDAQ design (Figma): a rounded popup anchored above the "+" instead of a native bottom action sheet.
+        // KHANDAQ (redesign v2, C04): the kit's sheet of attachments from below (AttachmentMenuController).
         // KHANDAQ (X-1, docs/MESSAGE-MENU.md section 4): Gallery, Camera, File, Location, as in a group; no Audio, which
         // was the document picker limited to audio: File takes an audio file as it takes any file.
         let shareLocation = onShareLocation

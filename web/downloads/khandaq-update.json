@@ -4,36 +4,36 @@
     "android": {
       "channels": {
         "direct": {
-          "build": 10940,
+          "build": 10950,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "عادت استعادة النسخة الاحتياطية المشفرة تعمل كما ينبغي. في الإصدارين 0.2.109 و0.2.110 كان الملف الشخصي المستعاد يعرض رسائل جهات اتصالك على شكل \"...\" ويغادر مجموعاتك عند أول تشغيل له. يعرض هذا الإصدار تلك الرسائل من جديد، وإذا أخرجتك الاستعادة من مجموعات فسيعرض قائمتها مرة واحدة: استعد الملف نفسه مرة أخرى، أو انضم مجددًا إلى مجموعة مفتوحة بمفتاحها. جديد: الحذف التلقائي للرسائل. إذا تعذّر استخدام الوكيل يبقى Khandaq غير متصل. والمجموعة التي انضممت إليها بمعرّفها تعمل بعد إعادة التشغيل.",
-            "en": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. New: auto-delete of messages. A proxy that cannot be used keeps Khandaq offline. A group joined by its ID keeps working after a restart.",
-            "ru": "Восстановление зашифрованной резервной копии снова работает как надо. В 0.2.109 и 0.2.110 восстановленный профиль показывал сообщения собеседников как «...» и при первом запуске выходил из ваших групп. Эта версия снова показывает эти сообщения, а если восстановление вывело вас из групп, один раз покажет их список: восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу. Новое: автоудаление сообщений. Если прокси нельзя использовать, Khandaq остаётся не в сети.",
-            "zh-Hans": "恢复加密备份又能正常使用了。在 0.2.109 和 0.2.110 中，恢复的个人资料会把联系人的消息显示为“...”，并在首次启动时退出你的群组。此版本会重新显示这些消息；如果恢复使你退出了群组，会显示一次群组列表：请再次恢复同一个文件，或用公开群组的密钥重新加入。新功能：自动删除消息。代理无法使用时，Khandaq 保持离线。通过 ID 加入的群组在重启后也能正常使用。"
+            "ar": "تصميم جديد: تبويبات المحادثات والجهات والمكالمات والإعدادات، وسجل مكالماتك، وشاشات جديدة للمحادثات والمجموعات والإعدادات. مكالمات الفيديو مع iPhone تعرض الصورة في الاتجاهين، وزر الكاميرا يشغّل كاميرتك أثناء المكالمة. تجمّد أقل عند فتح المحادثات والمجموعات. استهلاك أقل للبطارية في وضع السكون، وعلامات التسليم تصل أسرع. للمجموعات صورة وملفات حتى 2 غيغابايت. الفيديو المباشر في المجموعات يعرض الصورة الآن. جهات الاتصال توقظ هاتفك عبر خادم الإشعارات في Khandaq، لا عبر رمز الإشعارات الخاص به.",
+            "en": "New design: Chats, Contacts, Calls and Settings tabs, call history, new chat, group and settings screens. Video calls with an iPhone show the picture both ways, and Camera turns yours on during a call. Fewer freezes when opening the app, chats and groups. Less battery at rest, and delivery ticks come sooner. Groups can have a photo and take files up to 2 GB. Live video in groups now shows the picture. Contacts wake your phone through Khandaq's push server, not its push token.",
+            "ru": "Новый дизайн: вкладки «Чаты», «Контакты», «Звонки» и «Настройки», история звонков, новые экраны чатов, групп и настроек. Видеозвонки с iPhone показывают картинку в обе стороны, а «Камера» включает вашу прямо в звонке. Меньше зависаний при открытии чатов и групп. Меньше расход батареи в покое, галочки доставки приходят быстрее. У групп есть фото и файлы до 2 ГБ. Живое видео в группах теперь показывает картинку. Контакты будят телефон через push-сервер Khandaq, а не через его push-токен.",
+            "zh-Hans": "全新设计：底部有聊天、联系人、通话和设置标签，通话中有通话记录，聊天、群组和设置界面焕然一新。与 iPhone 的视频通话双向显示画面，通话中可用“相机”打开你的摄像头。打开聊天和群组时更少卡顿。待机更省电，送达标记来得更快。群组可以设置照片，可发送最大 2 GB 的文件。群组直播视频现在可以显示画面。联系人通过 Khandaq 推送服务器唤醒你的手机，而不是通过它的推送令牌。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "version": "0.2.111"
+          "version": "0.2.112"
         },
         "play": {
-          "build": 10940,
+          "build": 10950,
           "kind": "regular",
           "minOs": 26,
           "notes": {
-            "ar": "عادت استعادة النسخة الاحتياطية المشفرة تعمل كما ينبغي. في الإصدارين 0.2.109 و0.2.110 كان الملف الشخصي المستعاد يعرض رسائل جهات اتصالك على شكل \"...\" ويغادر مجموعاتك عند أول تشغيل له. يعرض هذا الإصدار تلك الرسائل من جديد، وإذا أخرجتك الاستعادة من مجموعات فسيعرض قائمتها مرة واحدة: استعد الملف نفسه مرة أخرى، أو انضم مجددًا إلى مجموعة مفتوحة بمفتاحها. جديد: الحذف التلقائي للرسائل. إذا تعذّر استخدام الوكيل يبقى Khandaq غير متصل. والمجموعة التي انضممت إليها بمعرّفها تعمل بعد إعادة التشغيل.",
-            "en": "Restoring an encrypted backup works as it should again. In 0.2.109 and 0.2.110 a restored profile showed the messages of your contacts as \"...\" and left your groups at its first start. This version shows those messages again, and if a restore took you out of groups, it lists them once: restore the same file again, or join an open group again by its key. New: auto-delete of messages. A proxy that cannot be used keeps Khandaq offline. A group joined by its ID keeps working after a restart.",
-            "ru": "Восстановление зашифрованной резервной копии снова работает как надо. В 0.2.109 и 0.2.110 восстановленный профиль показывал сообщения собеседников как «...» и при первом запуске выходил из ваших групп. Эта версия снова показывает эти сообщения, а если восстановление вывело вас из групп, один раз покажет их список: восстановите тот же файл ещё раз или снова войдите в открытую группу по её ключу. Новое: автоудаление сообщений. Если прокси нельзя использовать, Khandaq остаётся не в сети.",
-            "zh-Hans": "恢复加密备份又能正常使用了。在 0.2.109 和 0.2.110 中，恢复的个人资料会把联系人的消息显示为“...”，并在首次启动时退出你的群组。此版本会重新显示这些消息；如果恢复使你退出了群组，会显示一次群组列表：请再次恢复同一个文件，或用公开群组的密钥重新加入。新功能：自动删除消息。代理无法使用时，Khandaq 保持离线。通过 ID 加入的群组在重启后也能正常使用。"
+            "ar": "تصميم جديد: تبويبات المحادثات والجهات والمكالمات والإعدادات، وسجل مكالماتك، وشاشات جديدة للمحادثات والمجموعات والإعدادات. مكالمات الفيديو مع iPhone تعرض الصورة في الاتجاهين، وزر الكاميرا يشغّل كاميرتك أثناء المكالمة. تجمّد أقل عند فتح المحادثات والمجموعات. استهلاك أقل للبطارية في وضع السكون، وعلامات التسليم تصل أسرع. للمجموعات صورة وملفات حتى 2 غيغابايت. الفيديو المباشر في المجموعات يعرض الصورة الآن. جهات الاتصال توقظ هاتفك عبر خادم الإشعارات في Khandaq، لا عبر رمز الإشعارات الخاص به.",
+            "en": "New design: Chats, Contacts, Calls and Settings tabs, call history, new chat, group and settings screens. Video calls with an iPhone show the picture both ways, and Camera turns yours on during a call. Fewer freezes when opening the app, chats and groups. Less battery at rest, and delivery ticks come sooner. Groups can have a photo and take files up to 2 GB. Live video in groups now shows the picture. Contacts wake your phone through Khandaq's push server, not its push token.",
+            "ru": "Новый дизайн: вкладки «Чаты», «Контакты», «Звонки» и «Настройки», история звонков, новые экраны чатов, групп и настроек. Видеозвонки с iPhone показывают картинку в обе стороны, а «Камера» включает вашу прямо в звонке. Меньше зависаний при открытии чатов и групп. Меньше расход батареи в покое, галочки доставки приходят быстрее. У групп есть фото и файлы до 2 ГБ. Живое видео в группах теперь показывает картинку. Контакты будят телефон через push-сервер Khandaq, а не через его push-токен.",
+            "zh-Hans": "全新设计：底部有聊天、联系人、通话和设置标签，通话中有通话记录，聊天、群组和设置界面焕然一新。与 iPhone 的视频通话双向显示画面，通话中可用“相机”打开你的摄像头。打开聊天和群组时更少卡顿。待机更省电，送达标记来得更快。群组可以设置照片，可发送最大 2 GB 的文件。群组直播视频现在可以显示画面。联系人通过 Khandaq 推送服务器唤醒你的手机，而不是通过它的推送令牌。"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 20,
-          "version": "0.2.111"
+          "version": "0.2.112"
         }
       },
       "enabled": true
@@ -73,29 +73,29 @@
           "file": "khandaq-messenger_amd64.deb",
           "kind": "regular",
           "notes": {
-            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
+            "en": "- Files that come in a group are kept apart and safe\n- A group member is your contact only once the contact confirms it\n- Deleting a chat or a group takes its files\n- Less battery at rest, delivery ticks sooner\n- Desktop: a call wakes a contact's phone too\n- When a message was written\n- Forward keeps a caption, a name and its sender\n- Search in a chat steps by message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "a659affd4303e3c5cdadde8459d32d9d6cc520d962f69f0854c33f6e71ec7185",
-          "size": 43397982,
-          "version": "0.2.111"
+          "sha256": "5b584f10a6c866b58189fd66f15d34ab14ee98801d9d9f366c6cdf3831955968",
+          "size": 43538406,
+          "version": "0.2.112"
         },
         "portable": {
           "file": "khandaq-linux-x86_64-portable.tar.gz",
           "kind": "regular",
           "notes": {
-            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
+            "en": "- Files that come in a group are kept apart and safe\n- A group member is your contact only once the contact confirms it\n- Deleting a chat or a group takes its files\n- Less battery at rest, delivery ticks sooner\n- Desktop: a call wakes a contact's phone too\n- When a message was written\n- Forward keeps a caption, a name and its sender\n- Search in a chat steps by message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "19d965997679c6ad19524973fb4d31397af63907f9517396601c7c231637c832",
-          "size": 54537334,
-          "version": "0.2.111"
+          "sha256": "002822dc9e0c056100ac02d23e6ff24dab39e0fcf4ab1641efcc3f7949745b4e",
+          "size": 54709644,
+          "version": "0.2.112"
         }
       },
       "enabled": true
@@ -106,15 +106,15 @@
           "file": "khandaq-macos.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
+            "en": "- Files that come in a group are kept apart and safe\n- A group member is your contact only once the contact confirms it\n- Deleting a chat or a group takes its files\n- Less battery at rest, delivery ticks sooner\n- Desktop: a call wakes a contact's phone too\n- When a message was written\n- Forward keeps a caption, a name and its sender\n- Search in a chat steps by message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "f71c919f0c2a13199a5cc021b5af5bd3fbfcb1f28dc6aec4d49250f1e67b4b19",
-          "size": 35354126,
-          "version": "0.2.111"
+          "sha256": "b729092977955daec03d28c8fa2490645db01a0f5d9c70c5ce1799830dac0fa6",
+          "size": 35489153,
+          "version": "0.2.112"
         }
       },
       "enabled": true
@@ -125,34 +125,34 @@
           "file": "khandaq-windows-installer.exe",
           "kind": "regular",
           "notes": {
-            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
+            "en": "- Files that come in a group are kept apart and safe\n- A group member is your contact only once the contact confirms it\n- Deleting a chat or a group takes its files\n- Less battery at rest, delivery ticks sooner\n- Desktop: a call wakes a contact's phone too\n- When a message was written\n- Forward keeps a caption, a name and its sender\n- Search in a chat steps by message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "a992af51e794ccdfa09bd45f322d0d7ed9442cd630551bb04c2d4b165fd38b1e",
-          "size": 21734227,
-          "version": "0.2.111"
+          "sha256": "eaba6713d96ff080d7b3f4068d87dc793486eb0ea4d48760b4ac9ea9d86fbe3e",
+          "size": 21833055,
+          "version": "0.2.112"
         },
         "zip": {
           "file": "khandaq-windows-x86_64.zip",
           "kind": "regular",
           "notes": {
-            "en": "- Auto-delete messages\n- A proxy that cannot be used keeps Khandaq offline\n- Desktop: a message wakes a contact's phone\n- Desktop: share files from other programs\n- Desktop: the camera for QR codes, photos and videos\n- Desktop calls: camera off and on, a window on top\n- Desktop: Update replaces a portable copy on macOS and Linux\n- Khandaq Community explains itself\n- Delete, Edit and Forward: fixes\n- Desktop: video messages in Saved Messages\n- Desktop: the Windows lock, captions and fixes"
+            "en": "- Files that come in a group are kept apart and safe\n- A group member is your contact only once the contact confirms it\n- Deleting a chat or a group takes its files\n- Less battery at rest, delivery ticks sooner\n- Desktop: a call wakes a contact's phone too\n- When a message was written\n- Forward keeps a caption, a name and its sender\n- Search in a chat steps by message"
           },
           "notesUrl": "https://khandaq.org/changelog",
-          "released": "2026-12-14",
+          "released": "2026-12-18",
           "remindHours": 72,
           "rollout": 100,
-          "sha256": "24e903e151e9e9c5d4b8a6318c7972965e3f1ef6ec4e5221fbd380aa0d7f3189",
-          "size": 30319683,
-          "version": "0.2.111"
+          "sha256": "1fdcea39bf6ecb33db07abf0706e88fffa83f557bd9683cae3291803458591be",
+          "size": 30462039,
+          "version": "0.2.112"
         }
       },
       "enabled": true
     }
   },
   "schema": "khandaq-update/2",
-  "serial": 1797286372
+  "serial": 1797568181
 }

@@ -52,6 +52,9 @@ class OCTManagerMock: NSObject, OCTManager {
         populateStageTwoDemo()
         populateStageThreeDemo()
         populateStageThreeMedia()
+        if ProcessInfo.processInfo.arguments.contains("DEMO_GALLERY") {
+            populateGalleryDemo()
+        }
         if ProcessInfo.processInfo.arguments.contains("DEMO_STORE") {
             thinForStoreFrames()
         }
@@ -688,6 +691,37 @@ extension OCTManagerMock {
                                   date: minutesAgo(13), type: .waitingConfirmation, uti: kUTTypeZipArchive as String)
         archive.messageFile?.internalFileNumber = Int32(bitPattern: kOCTToxFileNumberFailure)
 
+        try! realm.commitWriteTransaction()
+    }
+
+    /// KHANDAQ (tester 19.12.2026, docs/CHAT-GALLERY.md): with the DEMO_GALLERY launch argument Bilal's chat holds more
+    /// photos than one screen of its gallery shows: three a day on the twelve days before yesterday, and three he
+    /// offered five days ago that are not here yet.
+    fileprivate func populateGalleryDemo() {
+        guard let bilal = demoConversation(OCTManagerMock.demoBilalKey) else {
+            return
+        }
+        let photoPath = Bundle.main.path(forResource: "dummy-photo", ofType: "jpg")
+        let size = demoFileSize(at: photoPath, fallback: 6_266)
+        let today = Calendar.current.startOfDay(for: Date())
+        func dayAt(_ daysAgo: Int, _ hour: Int) -> TimeInterval {
+            let day = Calendar.current.date(byAdding: .day, value: -daysAgo, to: today) ?? today
+            return day.timeIntervalSince1970 + TimeInterval(hour * 3600)
+        }
+        realm.beginWriteTransaction()
+        var number = 1000
+        for daysAgo in (2...13).reversed() {
+            for hour in [9, 13, 18] {
+                number += 1
+                addDemoFile(chat: bilal.chat, sender: bilal.friend, fileName: "IMG_\(number).jpg", size: size,
+                            date: dayAt(daysAgo, hour), type: .ready, uti: kUTTypeJPEG as String, path: photoPath)
+            }
+        }
+        for hour in [10, 11, 12] {
+            number += 1
+            addDemoFile(chat: bilal.chat, sender: bilal.friend, fileName: "IMG_\(number).jpg", size: 1_840_000,
+                        date: dayAt(5, hour), type: .waitingConfirmation, uti: kUTTypeJPEG as String)
+        }
         try! realm.commitWriteTransaction()
     }
 

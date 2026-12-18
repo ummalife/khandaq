@@ -111,6 +111,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         if name.contains("Performance") {
             app.launchArguments.append("DEMO_LONG_THREAD")
         }
+        // A gallery with more photos than one screen of it shows (tester 19.12.2026).
+        if name.contains("ChatGallery") {
+            app.launchArguments.append("DEMO_GALLERY")
+        }
         if env["KHANDAQ_DEMO_RETURN"] == "1" || name.contains("ConversationWalk") || name.contains("SiteCaptures") {
             app.launchArguments.append("DEMO_RETURN")
         }
@@ -3384,6 +3388,84 @@ final class SwipeAndLanguageUITests: XCTestCase {
         for index in 0..<segments.buttons.count {
             segments.buttons.element(boundBy: index).tap()
         }
+    }
+
+    /// KHANDAQ (tester 19.12.2026, docs/CHAT-GALLERY.md section 6, item 1): the gallery of a chat with more photos than
+    /// a screen holds (DEMO_GALLERY: Bilal's) moves under the finger, and a photo opened from it pages on to the next
+    /// photo the gallery shows. The screens go to $KHANDAQ_UITEST_ARTIFACTS as gallery-*.png.
+    func testChatGalleryScrollsAndItsViewerPages() {
+        let bilal = Self.demoPeople["en"]?.bilal ?? "Bilal"
+        XCTAssertTrue(openConversation(with: bilal), "no conversation with \(bilal). Screen was:\n\(app.debugDescription)")
+        openDossierFromTitle()
+        XCTAssertTrue(openDossierAttachments(), "no Attachments in the dossier. Screen was:\n\(app.debugDescription)")
+
+        let grid = app.collectionViews["chat.gallery.items"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), "the gallery did not open. Screen was:\n\(app.debugDescription)")
+        let firstTile = grid.cells.element(boundBy: 0)
+        XCTAssertTrue(firstTile.waitForExistence(timeout: 10), "the gallery shows no tile")
+        let first = grid.cells[firstTile.identifier]
+        let top = first.frame.minY
+        galleryShot("gallery-top")
+
+        // The grid follows the finger: the first tile goes up and out.
+        grid.swipeUp()
+        XCTAssertTrue(waitFor(5) { !first.exists || first.frame.minY < top - 200 },
+                      "the gallery did not scroll: its first tile stands at \(first.frame.minY), was \(top)")
+        galleryShot("gallery-scrolled")
+        for _ in 0..<4 where !(first.exists && first.isHittable) {
+            grid.swipeDown()
+        }
+        XCTAssertTrue(first.exists && first.isHittable, "the gallery did not scroll back to its first tile")
+
+        // The newest photo opens in the viewer, and a swipe brings the next one the gallery shows.
+        first.tap()
+        let close = app.buttons["media.gallery.close"]
+        XCTAssertTrue(close.waitForExistence(timeout: 10), "the viewer did not open. Screen was:\n\(app.debugDescription)")
+        let date = app.staticTexts["media.gallery.date"]
+        XCTAssertTrue(date.waitForExistence(timeout: 5), "the viewer says no date")
+        let opened = date.label
+        galleryShot("gallery-viewer-first")
+        app.swipeLeft()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label != opened },
+                      "the viewer did not page from the photo of \(opened)")
+        galleryShot("gallery-viewer-next")
+        app.swipeRight()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label == opened }, "the viewer did not page back")
+        close.tap()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "the viewer did not close onto the gallery")
+
+        // The second tile opens on its own photo, with the first one before it.
+        let second = grid.cells.element(boundBy: 1)
+        XCTAssertTrue(second.waitForExistence(timeout: 5) && second.isHittable, "no second tile")
+        second.tap()
+        XCTAssertTrue(date.waitForExistence(timeout: 10), "the viewer did not open on the second tile")
+        let secondDate = date.label
+        app.swipeRight()
+        XCTAssertTrue(waitFor(5) { date.exists && date.label == opened },
+                      "the viewer opened on the second tile did not page back to the first: \(secondDate)")
+        close.tap()
+    }
+
+    /// Whether `condition` holds within `seconds`, looked at every 0.2 s.
+    private func waitFor(_ seconds: TimeInterval, _ condition: () -> Bool) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if condition() {
+                return true
+            }
+            usleep(200_000)
+        } while Date() < deadline
+        return condition()
+    }
+
+    /// The screen as it is, to the run's artifacts and to the test's report.
+    private func galleryShot(_ name: String) {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        try? shot.pngRepresentation.write(to: URL(fileURLWithPath: Self.artifactsDir + name + ".png"))
     }
 
     /// Regression for the 18 Aug report "reactions don't stick on media": sends a text and a photo to

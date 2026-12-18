@@ -248,6 +248,7 @@ final class MediaGalleryViewController: UIViewController {
         dateLabel.textColor = KQColor.mediaInk2
         dateLabel.font = KQFont.unscaled(.caption)
         dateLabel.textAlignment = .center
+        dateLabel.accessibilityIdentifier = "media.gallery.date"
 
         titleStack.axis = .vertical
         titleStack.alignment = .center

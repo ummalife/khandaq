@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d байт калды";
 
 "air_compose_bytes_over" = "чектен %d байт ашты";
+"air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Жазма ушул түзмөктө гана калат";
 

@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d octets restants";
 
 "air_compose_bytes_over" = "%d octets de trop";
+"air_compose_emoji" = "Émojis";
 
 "air_compose_hint_saved" = "La note reste uniquement sur cet appareil";
 

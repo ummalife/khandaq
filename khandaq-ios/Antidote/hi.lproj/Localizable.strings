@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d बाइट बाक़ी";
 
 "air_compose_bytes_over" = "सीमा से %d बाइट ज़्यादा";
+"air_compose_emoji" = "इमोजी";
 
 "air_compose_hint_saved" = "यह नोट सिर्फ़ इस डिवाइस पर रहेगा";
 

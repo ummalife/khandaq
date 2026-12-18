@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d bayt ayaa haray";
 
 "air_compose_bytes_over" = "%d bayt ayaa xadka dhaafay";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Qoraalku qalabkan oo keliya ayuu ku jirayaa";
 

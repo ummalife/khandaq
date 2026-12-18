@@ -221,6 +221,7 @@ final class ComposerPartsKitTests: XCTestCase {
     func testTheComposerIsTheKitsFieldBetweenThePaperclipAndTheRoundPlate() throws {
         for rightToLeft in [false, true] {
             let input = try composer()
+            fitToItsHeight(input)
             if rightToLeft {
                 input.forceRightToLeft()
                 input.setNeedsLayout()
@@ -275,6 +276,54 @@ final class ComposerPartsKitTests: XCTestCase {
             input.editsMessage = false
             window?.isHidden = true
         }
+    }
+
+    /// KHANDAQ (redesign v2, C04, the kit's emoji button; on Android insert_emoji): inside the field at its end, a 44
+    /// target named Emoji for VoiceOver; a tap opens the emoji panel (its words end before it), the next brings the
+    /// system keyboard back, and VoiceOver hears it selected while the panel is open. Hidden while a voice note
+    /// records.
+    func testTheEmojiButtonInTheFieldOpensThePanelAndBringsTheKeyboardBack() throws {
+        let input = try composer()
+        fitToItsHeight(input)
+        let field = try XCTUnwrap(find("air.chat.compose.field", in: input), "no field")
+        let emoji = try XCTUnwrap(find("air.chat.emoji", in: input) as? AirIconButton, "no emoji button")
+        let text = try XCTUnwrap(find("air.chat.field", in: input) as? UITextView, "no text view")
+        XCTAssertEqual(emoji.accessibilityLabel, String(localized: "air_compose_emoji"))
+        XCTAssertFalse(emoji.isHidden)
+        XCTAssertEqual(emoji.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        let fieldFrame = field.convert(field.bounds, to: input)
+        let emojiFrame = emoji.convert(emoji.bounds, to: input)
+        XCTAssertEqual(emojiFrame.maxX, fieldFrame.maxX, accuracy: 0.5, "the emoji button is not at the field's end")
+        XCTAssertEqual(emojiFrame.maxY, fieldFrame.maxY, accuracy: 0.5)
+        XCTAssertLessThanOrEqual(text.convert(text.bounds, to: input).maxX, emojiFrame.minX + 0.5, "the words run under it")
+
+        emoji.sendActions(for: .touchUpInside)
+        XCTAssertTrue(text.inputView is EmojiKeyboardView, "the tap did not open the emoji panel")
+        XCTAssertNotEqual(emoji.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        emoji.sendActions(for: .touchUpInside)
+        XCTAssertNil(text.inputView, "the second tap did not bring the keyboard back")
+        XCTAssertEqual(emoji.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        _ = input.resignFirstResponder()
+
+        input.beginLockedRecording(video: false)
+        input.layoutIfNeeded()
+        XCTAssertTrue(emoji.isHidden, "the emoji button shows over a recording")
+        let cancel = try XCTUnwrap(find("air.chat.recording.cancel", in: input) as? UIControl)
+        cancel.sendActions(for: .touchUpInside)
+        XCTAssertFalse(emoji.isHidden, "the emoji button did not come back after the recording")
+    }
+
+    /// The composer as tall as it asks at the foot of its screen: the 64 points of composer() are less than the row,
+    /// the hint and their insets, and Auto Layout then breaks one constraint or another (the field's height, once).
+    private func fitToItsHeight(_ input: ChatInputView) {
+        let width = input.bounds.width
+        let fits = input.systemLayoutSizeFitting(CGSize(width: width, height: UILayoutFittingCompressedSize.height),
+                                                 withHorizontalFittingPriority: .required,
+                                                 verticalFittingPriority: .fittingSizeLevel)
+        let height = ceil(fits.height)
+        input.frame = CGRect(x: 0, y: input.frame.maxY - height, width: width, height: height)
+        input.setNeedsLayout()
+        input.layoutIfNeeded()
     }
 
     /// The field of a conversation in Air, alone in a window.

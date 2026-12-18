@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "nog %d bytes over";
 
 "air_compose_bytes_over" = "%d bytes boven de limiet";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "De notitie blijft alleen op dit apparaat";
 

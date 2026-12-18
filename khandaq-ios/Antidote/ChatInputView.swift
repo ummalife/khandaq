@@ -358,6 +358,9 @@ class ChatInputView: UIView {
     }
     fileprivate var airBox: UIView?
     fileprivate var airAttachButton: AirIconButton?
+    /// KHANDAQ (redesign v2, C04, the kit's emoji button; on Android insert_emoji): inside the field at its end, the
+    /// smile opens the emoji panel (EmojiKeyboardView), the keyboard while the panel is open brings the system's back.
+    fileprivate var airEmojiButton: AirIconButton?
     /// The hold on the microphone that records a voice message.
     fileprivate weak var voiceHold: UILongPressGestureRecognizer?
     fileprivate let voiceHoldWithLargeContent = AirHoldWithLargeContent()
@@ -472,8 +475,22 @@ extension ChatInputView {
     }
 
     func updateEmojiButtonIcon() {
-        // KHANDAQ design (Figma): the left button is a fixed green "+" (opens attachments), so there is
-        // no emoji/keyboard toggle icon to swap anymore.
+        // KHANDAQ design (Figma): the old bar's "+" opens attachments and has no emoji glyph to swap. The Air field's
+        // emoji button shows the keyboard while the panel is open, the smile otherwise (redesign v2, C04).
+        guard let emoji = airEmojiButton else {
+            return
+        }
+        emoji.setIcon(isEmojiActive ? "keyboard" : "smile")
+        if isEmojiActive {
+            emoji.accessibilityTraits |= UIAccessibilityTraitSelected
+        }
+        else {
+            emoji.accessibilityTraits &= ~UIAccessibilityTraitSelected
+        }
+    }
+
+    @objc fileprivate func airEmojiPressed() {
+        emojiButtonPressed()
     }
 
     @objc func sendButtonPressed() {
@@ -1115,6 +1132,7 @@ private extension ChatInputView {
         if isAirStyle {
             emojiButton.isHidden = true
             airAttachButton?.isHidden = hidesAttachment || !fieldEnabled
+            airEmojiButton?.isHidden = !fieldEnabled
             airPlaceholder?.isHidden = !textView.text.isEmpty
         }
         else {
@@ -1165,6 +1183,7 @@ private extension ChatInputView {
 
     func showRecordingBar(showControls: Bool = false) {
         airAttachButton?.isHidden = true
+        airEmojiButton?.isHidden = true
         airPlaceholder?.isHidden = true
         emojiButton.isHidden = true
         cameraButton.isHidden = true
@@ -1295,6 +1314,13 @@ extension ChatInputView {
         emojiButton.isHidden = true
         cameraButton.isHidden = true
 
+        let emoji = AirIconButton(icon: "smile", label: String(localized: "air_compose_emoji"))
+        emoji.accessibilityIdentifier = "air.chat.emoji"
+        emoji.addTarget(self, action: #selector(ChatInputView.airEmojiPressed), for: .touchUpInside)
+        emoji.growsWithText = true
+        addSubview(emoji)
+        airEmojiButton = emoji
+
         // KHANDAQ (task 16): what you type looks like what you send, at the message size (use composer).
         textView.font = KQTypeScale.font(.composer)
         textView.adjustsFontForContentSizeCategory = true
@@ -1418,6 +1444,9 @@ extension ChatInputView {
             $0.center.equalTo(voiceButton)
             $0.width.height.equalTo(KQSize.targetIos)
         }
+        emoji.snp.makeConstraints {
+            $0.trailing.bottom.equalTo(box)
+        }
         hint.snp.makeConstraints {
             $0.top.equalTo(box.snp.bottom).offset(KQSpace.x6)
             $0.leading.equalTo(attach).offset(KQSpace.x4)
@@ -1468,7 +1497,7 @@ extension ChatInputView {
     }
 
     /// The field runs from the paperclip (or from the start of the row, when there is nothing to attach) to the button;
-    /// the words stand 12 in from its start (the text container keeps 4 of them), 8 from its end.
+    /// the words stand 12 in from its start (the text container keeps 4 of them) and end at the emoji button inside it.
     fileprivate func layoutAirText() {
         guard let box = airBox else {
             return
@@ -1486,7 +1515,12 @@ extension ChatInputView {
         let height = airTextHeight?.layoutConstraints.first?.constant ?? KQSize.targetIos
         textView.snp.remakeConstraints {
             $0.leading.equalTo(box).offset(KQSpace.x8)
-            $0.trailing.equalTo(box).offset(-KQSpace.x8)
+            if let emoji = airEmojiButton {
+                $0.trailing.equalTo(emoji.snp.leading)
+            }
+            else {
+                $0.trailing.equalTo(box).offset(-KQSpace.x8)
+            }
             $0.top.bottom.equalTo(box)
             airTextHeight = $0.height.equalTo(height).constraint
         }

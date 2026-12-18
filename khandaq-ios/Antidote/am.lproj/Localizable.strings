@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d ባይት ቀርቷል";
 
 "air_compose_bytes_over" = "ከገደቡ በ%d ባይት በልጧል";
+"air_compose_emoji" = "ኢሞጂ";
 
 "air_compose_hint_saved" = "ማስታወሻው በዚህ መሣሪያ ላይ ብቻ ይቆያል";
 

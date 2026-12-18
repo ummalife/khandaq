@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d байт боқӣ монд";
 
 "air_compose_bytes_over" = "%d байт аз ҳад зиёд";
+"air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Ин қайд танҳо дар ҳамин дастгоҳ мемонад";
 

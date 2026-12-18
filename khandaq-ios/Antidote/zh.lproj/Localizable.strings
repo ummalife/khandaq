@@ -819,6 +819,7 @@
 "air_compose_attach" = "附加文件";
 "air_compose_bytes_left" = "还剩 %d 字节";
 "air_compose_bytes_over" = "超出上限 %d 字节";
+"air_compose_emoji" = "表情";
 "air_compose_hint_saved" = "笔记只保存在此设备上";
 "air_compose_parts_format" = "将分 %d 条消息发出";
 "air_compose_placeholder" = "消息";

@@ -5,6 +5,12 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Shader;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -12,6 +18,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
+import com.zoffcc.applications.sorm.FileDB;
 import com.zoffcc.applications.sorm.FriendList;
 import com.zoffcc.applications.sorm.GroupDB;
 import com.zoffcc.applications.sorm.GroupMessage;
@@ -24,6 +31,9 @@ import org.json.JSONException;
 import org.json.JSONObject;
 import org.khandaq.messenger.R;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +56,8 @@ import java.util.concurrent.Executors;
  * and texts of the iOS store frames (OCTManagerMock), with Ibrahim Gasanov where iOS has Bilal Haddad.
  *
  * <p>Everything goes into the database and the stores the screens read: FriendList, Message (the favorites
- * chat included), GroupDB, GroupPeerDB, GroupMessage, AirRequestStore and AirContactMarks. Nothing goes into
+ * chat, the call entries and reactions included), FileDB with a picture drawn here in the encrypted store, GroupDB,
+ * GroupPeerDB, GroupMessage, AirRequestStore and AirContactMarks. Nothing goes into
  * toxcore: the contacts and groups are announced to {@link AirLiveOverride} before their rows exist, so the
  * app never adds them to toxcore or joins them, and a message written to one of them waits in the database.
  * What toxcore would say about a group (your role and key in it, its members, their presence, the counts)
@@ -85,6 +96,11 @@ final class AirDemoWorld
     static final String FILE_WAITING = "summit-at-dawn.jpg";
     /** Yusuf's video, stopped part way when he went offline. */
     static final String FILE_STOPPED = "river-crossing.mp4";
+    /** KHANDAQ (site shots, 19.12.2026): Yusuf's photo in his chat, a landscape drawn here (nobody's photo). */
+    static final String PHOTO_YUSUF = "north-exit.jpg";
+    /** Two of the quick reactions (KhandaqEmojiTables.QUICK_REACTIONS): the heart and the thumb. */
+    private static final String REACTION_HEART = new String(new int[]{0x2764, 0xFE0F}, 0, 2);
+    private static final String REACTION_LIKE = new String(new int[]{0x1F44D}, 0, 1);
     /**
      * KHANDAQ (task 24, D1, docs/LARGE-FILES.md section 11.3): a path of a file on this device whose BEGIN tail is
      * made as a send makes it (BeginTailPictures.tailOf) and written to logcat, read back as a receiver reads it.
@@ -122,7 +138,6 @@ final class AirDemoWorld
     private static final int OUT_SENT = 2;
     /** Waits for the person who is offline: the In transit tray. */
     private static final int OUT_WAITING = 3;
-    private static final int CALL_NO_ANSWER = 4;
     private static final int SAVED_NOTE = 5;
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -360,10 +375,17 @@ final class AirDemoWorld
     private static void insertStore(final Resources res, final State s, final long now)
     {
         final long yesterday = dayStart(now, -1);
+        final long twoDaysAgo = dayStart(now, -2);
+        final long threeDaysAgo = dayStart(now, -3);
 
+        // KHANDAQ (site shots, 19.12.2026): the Calls tab reads the call entries of the chats (AirCallHistory). Six
+        // calls over four days with Amina, Yusuf and Ibrahim, answered both ways, missed and not answered; each older
+        // than the newest message of its chat, so the lines of the chat list stay as they were.
         final String amina = res.getString(R.string.air_demo_name_amina);
         insertFriend(KEY_AMINA, amina, res.getString(R.string.air_demo_amina_status), AirModel.TOX_CONNECTION_UDP,
                      TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW, true, null);
+        insertCall(res, KEY_AMINA, false, 485L, threeDaysAgo + 19L * HOUR + 10L * MINUTE);
+        insertCall(res, KEY_AMINA, true, 767L, twoDaysAgo + 20L * HOUR + 40L * MINUTE);
         insertMessage(KEY_AMINA, IN, res.getString(R.string.air_demo_amina_1), yesterday + 19L * HOUR + 40L * MINUTE);
         insertMessage(KEY_AMINA, OUT_DELIVERED, res.getString(R.string.air_demo_amina_2),
                       yesterday + 19L * HOUR + 42L * MINUTE);
@@ -378,11 +400,31 @@ final class AirDemoWorld
         // (HelperFriend.wake_url_for_friend), it only lets the tray say that the phone gets a signal, as on iOS.
         final String yusuf = res.getString(R.string.air_demo_name_yusuf);
         insertFriend(KEY_YUSUF, yusuf, "", AirModel.TOX_CONNECTION_NONE, now - 25L * MINUTE, true, "demo");
+        // KHANDAQ (site shots, 19.12.2026): an evening two days ago before them, so that his chat fills the screen: his
+        // text after a call of his we missed, his photo with a caption (we put a heart on it), our reply quoting his
+        // text, his thumb on ours.
+        insertCall(res, KEY_YUSUF, true, 0L, twoDaysAgo + 18L * HOUR + 45L * MINUTE);
+        final String route = res.getString(R.string.air_demo_ibrahim_1);
+        final long routeAt = twoDaysAgo + 19L * HOUR + 2L * MINUTE;
+        final long routeId = insertMessage(KEY_YUSUF, IN, route, routeAt);
+        final long photoAt = twoDaysAgo + 19L * HOUR + 3L * MINUTE;
+        final long photoId = insertTheirPhoto(KEY_YUSUF, PHOTO_YUSUF, photoAt);
+        // A caption is the text within 5 s after its photo (ChatCaptionHelper.is_caption_pair).
+        insertMessage(KEY_YUSUF, IN, res.getString(R.string.air_demo_yusuf_caption), photoAt + 1_000L);
+        react(photoId, HelperMessageReaction.OWN_MARKER, REACTION_HEART);
+        insertMessage(KEY_YUSUF, OUT_DELIVERED, reply(KEY_YUSUF, yusuf, routeId, route, routeAt,
+                                                      res.getString(R.string.air_demo_ibrahim_2)),
+                      twoDaysAgo + 19L * HOUR + 15L * MINUTE);
+        insertMessage(KEY_YUSUF, OUT_DELIVERED, res.getString(R.string.air_demo_yusuf_train),
+                      twoDaysAgo + 19L * HOUR + 16L * MINUTE);
+        insertMessage(KEY_YUSUF, IN, res.getString(R.string.air_demo_yusuf_packing),
+                      twoDaysAgo + 19L * HOUR + 24L * MINUTE);
+        react(insertMessage(KEY_YUSUF, OUT_DELIVERED, res.getString(R.string.air_demo_amina_5),
+                            twoDaysAgo + 19L * HOUR + 26L * MINUTE), KEY_YUSUF, REACTION_LIKE);
         insertMessage(KEY_YUSUF, IN, res.getString(R.string.air_demo_yusuf_1), yesterday + 21L * HOUR + 10L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_DELIVERED, res.getString(R.string.air_demo_yusuf_2),
                       yesterday + 21L * HOUR + 12L * MINUTE);
-        insertMessage(KEY_YUSUF, CALL_NO_ANSWER, res.getString(R.string.air_call_no_answer),
-                      yesterday + 21L * HOUR + 30L * MINUTE);
+        insertCall(res, KEY_YUSUF, false, 0L, yesterday + 21L * HOUR + 30L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_3), now - 12L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_4), now - 11L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_5), now - 6L * MINUTE);
@@ -390,6 +432,9 @@ final class AirDemoWorld
         final String ibrahim = res.getString(R.string.air_demo_name_ibrahim);
         insertFriend(KEY_IBRAHIM, ibrahim, "", AirModel.TOX_CONNECTION_TCP, TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW,
                      true, null);
+        insertCall(res, KEY_IBRAHIM, true, 138L, yesterday + 12L * HOUR + 20L * MINUTE);
+        // Today from one in the morning on: the call, then his text about the route.
+        insertCall(res, KEY_IBRAHIM, false, 392L, now - 58L * MINUTE);
         insertMessage(KEY_IBRAHIM, IN, res.getString(R.string.air_demo_ibrahim_1), now - 50L * MINUTE);
         insertMessage(KEY_IBRAHIM, OUT_DELIVERED, res.getString(R.string.air_demo_ibrahim_2), now - 45L * MINUTE);
 
@@ -706,14 +751,6 @@ final class AirDemoWorld
                 // Counted as woken already: TrifaToxService.resend_unsent_text_messages never tries.
                 m.sent_push = 1;
                 break;
-            case CALL_NO_ANSWER:
-                // As HelperCall.logCallEntry writes a call that was not answered.
-                m.direction = 1;
-                m.read = true;
-                m.message_id = -1;
-                m.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
-                m.sent_timestamp_ms = timeMs;
-                break;
             default:
                 // A note to yourself, as FavoritesChatHelper writes one.
                 m.direction = 1;
@@ -727,6 +764,185 @@ final class AirDemoWorld
         }
         inserted++;
         return db().insertIntoMessage(m);
+    }
+
+    /**
+     * A call entry as the app writes one when a call ends (HelperCall.callEnds, HelperCall.callEntry), in the words of
+     * the world's language (HelperCall.callEntryText): "Call, 4:12" for one answered after {@code seconds}, else "Missed
+     * call" for theirs and "No answer" for ours. It keeps who called; the call is never said to be a video one.
+     */
+    private static void insertCall(final Resources res, final String key, final boolean theirs, final long seconds,
+                                   final long timeMs)
+    {
+        final String text;
+        if (seconds > 0L)
+        {
+            // The length in the digits of the language, as AirUi.localDigits writes it.
+            final char zero = AppDigits.zero(res.getConfiguration().getLocales().get(0));
+            text = res.getString(R.string.air_call_entry_format,
+                                 AirConversationModel.localDigits(HelperCall.callDuration(seconds), zero));
+        }
+        else
+        {
+            text = res.getString(theirs ? R.string.air_call_missed : R.string.air_call_no_answer);
+        }
+        inserted++;
+        db().insertIntoMessage(HelperCall.callEntry(key, text, theirs, timeMs));
+    }
+
+    /**
+     * A photo of theirs that came whole, as the app keeps one once its transfer ended (MainActivity, file_recv_chunk):
+     * the bytes in the encrypted store under the person's folder, a FileDB row, and the file row of the chat. The
+     * picture is drawn here. Returns the row id, or -1 when the store took no file (the world goes on without it).
+     */
+    private static long insertTheirPhoto(final String key, final String name, final long timeMs)
+    {
+        final String folder = TRIFAGlobals.VFS_PREFIX + TRIFAGlobals.VFS_FILE_DIR + "/" + key + "/";
+        final long size;
+        try
+        {
+            final byte[] jpeg = drawLandscape(1280, 960);
+            final info.guardianproject.iocipher.File dir = new info.guardianproject.iocipher.File(folder);
+            if (!dir.isDirectory() && !dir.mkdirs())
+            {
+                throw new IOException("no folder " + folder);
+            }
+            final info.guardianproject.iocipher.File file = new info.guardianproject.iocipher.File(folder + name);
+            if (file.exists() && !file.delete())
+            {
+                throw new IOException("an old " + name + " stays");
+            }
+            try (OutputStream out = new info.guardianproject.iocipher.FileOutputStream(file))
+            {
+                out.write(jpeg);
+            }
+            size = file.length();
+            if (size != jpeg.length)
+            {
+                throw new IOException(name + " is " + size + " of " + jpeg.length + " bytes");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.w(TAG, "photo: " + e);
+            return -1L;
+        }
+        final FileDB f = new FileDB();
+        f.kind = ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_DATA.value;
+        f.direction = 0;
+        f.tox_public_key_string = key;
+        f.path_name = folder;
+        f.file_name = name;
+        f.filesize = size;
+        f.is_in_VFS = true;
+        final long fileId = db().insertIntoFileDB(f);
+
+        final Message m = new Message();
+        m.tox_friendpubkey = key;
+        m.direction = 0;
+        m.TOX_MESSAGE_TYPE = 0;
+        m.TRIFA_MESSAGE_TYPE = TRIFAGlobals.TRIFA_MSG_TYPE.TRIFA_MSG_FILE.value;
+        m.filetransfer_kind = ToxVars.TOX_FILE_KIND.TOX_FILE_KIND_DATA.value;
+        m.filetransfer_id = -1;
+        m.filedb_id = fileId;
+        m.state = ToxVars.TOX_FILE_CONTROL.TOX_FILE_CONTROL_CANCEL.value;
+        m.ft_accepted = true;
+        m.filename_fullpath = folder + name;
+        m.text = name + "\n" + size + " bytes";
+        m.is_new = false;
+        m.read = false;
+        m.msg_version = 0;
+        m.msg_idv3_hash = "";
+        m.msg_id_hash = "";
+        m.raw_msgv2_bytes = "";
+        m.sent_timestamp = timeMs;
+        m.rcvd_timestamp = timeMs;
+        inserted++;
+        return db().insertIntoMessage(m);
+    }
+
+    /** A made-up landscape, a sky at dusk over two ridges and a meadow: no person, nobody's photo. A JPEG. */
+    private static byte[] drawLandscape(final int w, final int h) throws IOException
+    {
+        final Bitmap picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        try
+        {
+            final Canvas canvas = new Canvas(picture);
+            final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setShader(new LinearGradient(0f, 0f, 0f, h * 0.62f, new int[]{0xFF2B4C7E, 0xFF7290B6, 0xFFF2C48D},
+                                               new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, paint);
+            paint.setShader(null);
+            paint.setColor(0xFFFFE6B8);
+            canvas.drawCircle(w * 0.70f, h * 0.47f, h * 0.06f, paint);
+            ridge(canvas, paint, w, h, new float[]{0f, 0.58f, 0.12f, 0.46f, 0.22f, 0.52f, 0.36f, 0.38f, 0.48f, 0.50f,
+                                                   0.60f, 0.44f, 0.74f, 0.55f, 0.86f, 0.42f, 1f, 0.52f},
+                  0xFF8597B4, 0xFF5C6E8C);
+            ridge(canvas, paint, w, h, new float[]{0f, 0.70f, 0.18f, 0.60f, 0.30f, 0.66f, 0.46f, 0.56f, 0.62f, 0.68f,
+                                                   0.80f, 0.60f, 1f, 0.66f},
+                  0xFF46665A, 0xFF2A4038);
+            ridge(canvas, paint, w, h, new float[]{0f, 0.82f, 0.35f, 0.78f, 0.70f, 0.84f, 1f, 0.80f},
+                  0xFF7A9A56, 0xFF3D5A2E);
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            if (!picture.compress(Bitmap.CompressFormat.JPEG, 85, out))
+            {
+                throw new IOException("the picture was not compressed");
+            }
+            return out.toByteArray();
+        }
+        finally
+        {
+            picture.recycle();
+        }
+    }
+
+    /** A ridge through {@code points} (x, y as parts of the picture), filled down to the bottom from top to bottom. */
+    private static void ridge(final Canvas canvas, final Paint paint, final int w, final int h, final float[] points,
+                              final int top, final int bottom)
+    {
+        final Path path = new Path();
+        float highest = 1f;
+        path.moveTo(0f, h);
+        for (int i = 0; i + 1 < points.length; i += 2)
+        {
+            path.lineTo(points[i] * w, points[i + 1] * h);
+            highest = Math.min(highest, points[i + 1]);
+        }
+        path.lineTo(w, h);
+        path.close();
+        paint.setShader(new LinearGradient(0f, highest * h, 0f, h, top, bottom, Shader.TileMode.CLAMP));
+        canvas.drawPath(path, paint);
+        paint.setShader(null);
+    }
+
+    /**
+     * A reaction on a 1:1 row as the app keeps one (HelperMessageReaction): ours as OWN_MARKER, theirs by their key.
+     * Nothing for no row.
+     */
+    private static void react(final long rowId, final String actor, final String emoji)
+    {
+        if (rowId < 0L)
+        {
+            return;
+        }
+        db().updateMessage().idEq(rowId).reactions(HelperMessageReaction.applyActor(null, actor, emoji, true)).execute();
+    }
+
+    /**
+     * Our reply to a text of theirs as the reply bar writes it (ChatReplyPreviewController.startReplyToMessage): the
+     * head names the row, its moment, the end of the author's key and the name they gave themselves, and quotes it.
+     */
+    private static String reply(final String key, final String name, final long quotedId, final String quoted,
+                                final long quotedAtMs, final String body)
+    {
+        final MessageReplyHelper.ReplyMeta head = new MessageReplyHelper.ReplyMeta();
+        head.localMessageId = quotedId;
+        // MessageClock.shownMs of a row of theirs that came when it was sent.
+        head.sortTimestampMs = quotedAtMs;
+        head.senderPubkeyTail = MessageReplyHelper.pubkeyTail(key);
+        head.senderName = ReplyHeads.carried(HelperFriend.clean_friend_name(name, key));
+        head.previewText = quoted;
+        return MessageReplyHelper.encode(head, body);
     }
 
     private static void insertGroup(final Group group, final long now)
@@ -801,6 +1017,7 @@ final class AirDemoWorld
         {
             try
             {
+                deleteFiles(key);
                 db().deleteFromMessage().tox_friendpubkeyEq(key).execute();
                 db().deleteFromFriendList().tox_public_key_stringEq(key).execute();
             }
@@ -844,6 +1061,27 @@ final class AirDemoWorld
         {
             setSelf(null, state.selfName, state.selfStatus);
         }
+    }
+
+    /**
+     * The files of a demo contact as Clear history removes them (FriendHistory.clearHere): the copies of theirs in the
+     * encrypted store (Yusuf's photo), then every FileDB row of the contact.
+     */
+    private static void deleteFiles(final String key)
+    {
+        final List<FileDB> files = db().selectFromFileDB().tox_public_key_stringEq(key).toList();
+        if (files != null)
+        {
+            for (final FileDB f : files)
+            {
+                if ((f.direction == 0) && f.is_in_VFS && !TextUtils.isEmpty(f.path_name)
+                    && !TextUtils.isEmpty(f.file_name))
+                {
+                    HelperGeneric.delete_vfs_file(f.path_name, f.file_name);
+                }
+            }
+        }
+        db().deleteFromFileDB().tox_public_key_stringEq(key).execute();
     }
 
     /** Your name and status as ProfileContentFragment.saveProfileChanges saves them. */

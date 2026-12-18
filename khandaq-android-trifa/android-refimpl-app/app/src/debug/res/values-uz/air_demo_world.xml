@@ -20,6 +20,9 @@
     <string name="air_demo_yusuf_3">Yusuf, roʻyxat oʻz kuchidami? Ishdan keyin doʻkonga kirmoqchiman</string>
     <string name="air_demo_yusuf_4">Yana qancha suv olishni eslatib qoʻy</string>
     <string name="air_demo_yusuf_5">19:30 da sizning oldingizda boʻlaman</string>
+    <string name="air_demo_yusuf_caption">Shu yerda, shimoliy chiqishda uchrashamiz</string>
+    <string name="air_demo_yusuf_train">Qaytish poyezdi soat nechada?</string>
+    <string name="air_demo_yusuf_packing">Shanba uchun narsalar roʻyxati: chodir, oʻchoq, suv</string>
     <string name="air_demo_name_ibrahim">Ibrohim Hasanov</string>
     <string name="air_demo_ibrahim_1">Yoʻnalish rejasini yubordim</string>
     <string name="air_demo_ibrahim_2">Rahmat, koʻrib chiqaman</string>

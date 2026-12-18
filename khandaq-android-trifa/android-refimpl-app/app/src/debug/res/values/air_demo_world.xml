@@ -25,6 +25,9 @@
     <string name="air_demo_yusuf_3">Yusuf, is the list still on? I want to stop by the shop after work</string>
     <string name="air_demo_yusuf_4">And remind me how much water to take</string>
     <string name="air_demo_yusuf_5">I will be at yours at 19:30</string>
+    <string name="air_demo_yusuf_caption">We meet here, at the north exit</string>
+    <string name="air_demo_yusuf_train">What time is the train back?</string>
+    <string name="air_demo_yusuf_packing">Packing list for Saturday: tent, stove, water</string>
 
     <string name="air_demo_name_ibrahim">Ibrahim Gasanov</string>
     <string name="air_demo_ibrahim_1">Sent you the route plan</string>

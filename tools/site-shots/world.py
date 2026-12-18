@@ -49,6 +49,10 @@ ANDROID_KEYS = {
     **{f"air_demo_amina_{n}": f"demo_s2_amina_{n}" for n in range(1, 9)},
     "air_demo_name_yusuf": "demo_s2_yusuf",
     **{f"air_demo_yusuf_{n}": f"demo_s2_yusuf_{n}" for n in range(1, 6)},
+    # The days before in Yusuf's chat: his photo's caption, our question, his list (texts of other frames).
+    "air_demo_yusuf_caption": "demo_s3_bilal_caption",
+    "air_demo_yusuf_train": "demo_s2_bilal_failed",
+    "air_demo_yusuf_packing": "site_doc_caption",
     "air_demo_name_ibrahim": "demo_s3_peer_ibrahim",
     "air_demo_ibrahim_1": "demo_s2_bilal_1",
     "air_demo_ibrahim_2": "demo_s2_bilal_2",

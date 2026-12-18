@@ -3394,13 +3394,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// a screen holds (DEMO_GALLERY: Bilal's) moves under the finger, and a photo opened from it pages on to the next
     /// photo the gallery shows. The screens go to $KHANDAQ_UITEST_ARTIFACTS as gallery-*.png.
     func testChatGalleryScrollsAndItsViewerPages() {
-        let bilal = Self.demoPeople["en"]?.bilal ?? "Bilal"
-        XCTAssertTrue(openConversation(with: bilal), "no conversation with \(bilal). Screen was:\n\(app.debugDescription)")
-        openDossierFromTitle()
-        XCTAssertTrue(openDossierAttachments(), "no Attachments in the dossier. Screen was:\n\(app.debugDescription)")
-
-        let grid = app.collectionViews["chat.gallery.items"]
-        XCTAssertTrue(grid.waitForExistence(timeout: 10), "the gallery did not open. Screen was:\n\(app.debugDescription)")
+        let grid = openBilalsGallery()
         let firstTile = grid.cells.element(boundBy: 0)
         XCTAssertTrue(firstTile.waitForExistence(timeout: 10), "the gallery shows no tile")
         let first = grid.cells[firstTile.identifier]
@@ -3444,6 +3438,35 @@ final class SwipeAndLanguageUITests: XCTestCase {
         XCTAssertTrue(waitFor(5) { date.exists && date.label == opened },
                       "the viewer opened on the second tile did not page back to the first: \(secondDate)")
         close.tap()
+    }
+
+    /// KHANDAQ (tester 19.12.2026, docs/CHAT-GALLERY.md section 6, item 5): a photo that is not here (DEMO_GALLERY: three
+    /// Bilal offered) starts coming where it stands: the gallery stays open and its tile draws the progress.
+    func testChatGalleryDownloadsInPlace() {
+        let grid = openBilalsGallery()
+        let offered = grid.cells.matching(NSPredicate(format: "label CONTAINS %@", "Accept")).firstMatch
+        for _ in 0..<8 where !(offered.exists && offered.isHittable) {
+            grid.swipeUp()
+        }
+        XCTAssertTrue(offered.exists && offered.isHittable, "no photo waits in the gallery. Screen was:\n\(app.debugDescription)")
+        let tile = grid.cells[offered.identifier]
+        galleryShot("gallery-offered")
+        tile.tap()
+        XCTAssertTrue(waitFor(5) { tile.exists && tile.label.contains("%") },
+                      "the tile does not draw its progress: \(tile.exists ? tile.label : "gone")")
+        XCTAssertTrue(grid.exists && grid.isHittable, "the gallery closed. Screen was:\n\(app.debugDescription)")
+        galleryShot("gallery-downloading")
+    }
+
+    /// Bilal's conversation, his dossier, its Attachments: the gallery's grid.
+    private func openBilalsGallery() -> XCUIElement {
+        let bilal = Self.demoPeople["en"]?.bilal ?? "Bilal"
+        XCTAssertTrue(openConversation(with: bilal), "no conversation with \(bilal). Screen was:\n\(app.debugDescription)")
+        openDossierFromTitle()
+        XCTAssertTrue(openDossierAttachments(), "no Attachments in the dossier. Screen was:\n\(app.debugDescription)")
+        let grid = app.collectionViews["chat.gallery.items"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), "the gallery did not open. Screen was:\n\(app.debugDescription)")
+        return grid
     }
 
     /// Whether `condition` holds within `seconds`, looked at every 0.2 s.

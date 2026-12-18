@@ -113,6 +113,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         // (task 16, stage 4), the theme cards, the black switch and Restore (stage 2b), Chat wallpaper (stage 3), and
         // Export appearance and Import appearance over Restore (stage 5).
         host(controller, size: CGSize(width: 390, height: 1820), style: .light)
+        plateTheQuotes(in: controller.view)
         verifyView(controller.view)
     }
 
@@ -124,6 +125,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         ThemeAppearance.chooseText(text, announce: false)
         let controller = AirAppearanceController()
         host(controller, size: CGSize(width: 390, height: 2484), style: .light)
+        plateTheQuotes(in: controller.view)
         verifyView(controller.view)
         ThemeAppearance.closeProfile()
     }
@@ -138,6 +140,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         let frame = segment.convert(segment.bounds, to: controller.view)
         XCTAssertGreaterThanOrEqual(frame.minX, KQSpace.x16 - 0.5)
         XCTAssertLessThanOrEqual(frame.maxX, width - KQSpace.x16 + 0.5)
+        plateTheQuotes(in: controller.view)
         FBSnapshotVerifyView(controller.view, identifier: "dark-320")
     }
 
@@ -181,8 +184,29 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         }
     }
 
+    /// KHANDAQ (18.12.2026): the quote of a conversation's preview (ChatReplyQuoteView: the reply glyph, the name, words
+    /// of Arabic and Latin) as a plate of its frame. On the simulator CoreText set those words a fraction of a pixel
+    /// apart from one run to the next: in the pictures of the Arabic side up to 0.93 % of the pixels, the quote's glyph
+    /// edges only (no shift of whole pixels matched them), and in the largest text preview its lines one pixel lower,
+    /// so a picture failed or passed by chance. These pictures are of the appearance (the themes, the sides, the
+    /// wallpapers, the sizes): they keep where each quote stands and how large it is; its glyphs, radius and reply glyph
+    /// are checked by the pictures of the bubbles (AirEntryTextCellSnapshotTest, ChatPreviewSnapshotTest), stable there.
+    private func plateTheQuotes(in root: UIView) {
+        func quotes(_ view: UIView) -> [UIView] {
+            return view.subviews.flatMap { ($0 is ChatReplyQuoteView ? [$0] : []) + quotes($0) }
+        }
+        for quote in quotes(root) where !quote.isHidden {
+            let plate = UIView(frame: quote.bounds)
+            plate.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            plate.backgroundColor = UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
+            plate.isUserInteractionEnabled = false
+            quote.addSubview(plate)
+        }
+    }
+
     /// A picture of `view` at one pixel a point, compared as the snapshots are.
     private func verifyAtOnePixelAPoint(_ view: UIView, identifier: String) {
+        plateTheQuotes(in: view)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         // As the snapshots draw a view: its layers as they are, in the colours its window resolved.
@@ -237,6 +261,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
                 controller.view.setNeedsLayout()
                 controller.view.layoutIfNeeded()
                 controller.view.layoutIfNeeded()
+                plateTheQuotes(in: controller.view)
                 FBSnapshotVerifyView(controller.view, identifier: "\(language)-\(dark ? "dark" : "light")")
                 window?.isHidden = true
                 window = nil
@@ -287,6 +312,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
                 controller.view.setNeedsLayout()
                 controller.view.layoutIfNeeded()
                 controller.view.layoutIfNeeded()
+                plateTheQuotes(in: controller.view)
                 FBSnapshotVerifyView(controller.view, identifier: "\(language)-\(dark ? "dark" : "light")")
                 window?.isHidden = true
                 window = nil
@@ -342,6 +368,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
                 shown.setNeedsLayout()
                 shown.layoutIfNeeded()
                 shown.layoutIfNeeded()
+                plateTheQuotes(in: shown)
                 FBSnapshotVerifyView(shown, identifier: "\(language)-\(dark ? "dark" : "light")")
                 window?.isHidden = true
                 window = nil
@@ -428,6 +455,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         preview.backgroundColor = KQColor.bg
         preview.layoutIfNeeded()
         XCTAssertEqual(preview.traitCollection.preferredContentSizeCategory, .accessibilityExtraExtraExtraLarge)
+        plateTheQuotes(in: preview)
         FBSnapshotVerifyView(preview, identifier: "largest")
     }
 
@@ -449,6 +477,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         preview.frame = CGRect(origin: .zero, size: size)
         preview.backgroundColor = KQColor.bg
         preview.layoutIfNeeded()
+        plateTheQuotes(in: preview)
         FBSnapshotVerifyView(preview, identifier: "system-naskh")
     }
 

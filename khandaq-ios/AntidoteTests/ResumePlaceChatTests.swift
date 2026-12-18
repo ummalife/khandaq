@@ -341,7 +341,8 @@ final class ResumePlaceChatTests: XCTestCase {
         let world = try self.world(.group, lines: 200)
         let screen = try XCTUnwrap(try show(world) as? ChatGroupController)
         scroll(screen, by: 3_000)
-        let button = try XCTUnwrap(Self.find(UIButton.self, in: screen.view) {
+        // KHANDAQ (redesign v2, C03): the group's button down is the person's AirJumpButton.
+        let button = try XCTUnwrap(Self.find(AirJumpButton.self, in: screen.view) {
             $0.accessibilityLabel == String(localized: "air_chat_jump_latest")
         })
         XCTAssertEqual(button.alpha, 1, describe(screen))
@@ -531,7 +532,8 @@ final class ResumePlaceChatTests: XCTestCase {
         if screen is ChatPrivateController {
             return Self.find(AirJumpButton.self, in: screen.view)
         }
-        return Self.find(UIButton.self, in: screen.view) {
+        // KHANDAQ (redesign v2, C03): the group's is an AirJumpButton too, found by its name.
+        return Self.find(AirJumpButton.self, in: screen.view) {
             $0.accessibilityLabel == String(localized: "air_chat_jump_latest")
         }
     }

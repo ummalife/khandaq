@@ -209,6 +209,8 @@ class ChatMovableDateCell: BaseCell {
         }
         let shown = plate ?? AirServicePlateView.day()
         if plate == nil {
+            // KHANDAQ (redesign v2, C03 chat): the kit's plain words over a message, no plate.
+            shown.showsPlate = false
             content.addSubview(shown)
             plate = shown
         }

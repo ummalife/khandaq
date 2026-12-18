@@ -9,6 +9,34 @@ import XCTest
 /// client") as plain values: whose a bubble is and what fills it, its corners, its column, how wide it may be, where its
 /// parts stand.
 final class AirBubbleTests: XCTestCase {
+    /// KHANDAQ (redesign v2, C03 chat; on Android 17.12.2026): the day and the unread mark over a message are the kit's
+    /// plain words, no plate; the day that floats over a scrolled log keeps it, bubbles passing under it.
+    func testTheDayOverAMessageIsPlainWordsAndTheFloatingDayKeepsItsPlate() {
+        let floating = AirServicePlateView.day()
+        XCTAssertTrue(floating.showsPlate)
+        XCTAssertEqual(floating.backgroundColor, KQColor.servicePlate)
+        let overAMessage = AirServicePlateView.day()
+        overAMessage.showsPlate = false
+        XCTAssertEqual(overAMessage.backgroundColor, .clear)
+        XCTAssertEqual(overAMessage.label.font, AirServicePlateView.dayFont)
+    }
+
+    /// KHANDAQ (redesign v2, C03, client only): the jump button is the round plate of 44 on the surface with a hairline;
+    /// the jumps to a mention or a reaction are round too, their counts on the action colour.
+    func testTheJumpButtonsAreRoundPlatesWithTheirCountsOnTheAccent() {
+        let jump = AirJumpButton()
+        jump.frame = CGRect(x: 0, y: 0, width: KQSize.targetIos, height: KQSize.targetIos)
+        XCTAssertEqual(jump.layer.cornerRadius, KQSize.targetIos / 2)
+        XCTAssertEqual(jump.backgroundColor, KQColor.surface)
+        XCTAssertEqual(jump.layer.borderWidth, KQStroke.hairline)
+        let mention = ChatBadgeJumpButton(kind: .mention)
+        mention.configure(count: 3, emoji: nil)
+        XCTAssertEqual(mention.layer.cornerRadius, KQSize.targetIos / 2)
+        XCTAssertEqual(mention.backgroundColor, KQColor.surface)
+        XCTAssertEqual(mention.countBadge.backgroundColor, KQColor.accent)
+        XCTAssertEqual(ResumePlaceTable.addCountBadge(to: UIView()).backgroundColor, KQColor.accent)
+    }
+
     // MARK: - Sides and fills
 
     func testOursStandAtTheEndOfTheInterfaceAndTheirsAtItsStart() {

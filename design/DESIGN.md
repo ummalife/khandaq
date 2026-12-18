@@ -764,7 +764,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the kit's plain words, no plate: 12 medium (`time` at 500) in `ink-2`, 12 over them and 12 under them (the
   kit's 7 between and 5 around a day); the unread mark keeps its own words. The day that floats over a
   scrolled log keeps its plate, since bubbles pass under it, in the same 12 medium. A service line is not in
-  the kit and keeps its plate. iOS and the desktop keep the rules above until their stage.
+  the kit and keeps its plate. iOS since 18.12.2026 the same (`AirServicePlateView.showsPlate`), in its
+  spacing of 9 around the words; the desktop keeps the rules above until its stage.
 
 #### The menu, the choice, the light on a message
 

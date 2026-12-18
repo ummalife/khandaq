@@ -1962,8 +1962,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
 // MARK: - Jump to the latest messages
 
-/// The button over the foot of the log that brings back the newest messages: a plate of the design
-/// system's normal button with the chevron, 44 by 44.
+/// The button over the foot of the log that brings back the newest messages: the chevron on a round plate of 44.
+/// KHANDAQ (redesign v2, C03, client only): the kit's nearest, a round plate on the surface with a hairline.
 final class AirJumpButton: UIControl {
     private let icon = UIImageView(image: AirIcon.image("chevron-down"))
 
@@ -1974,8 +1974,8 @@ final class AirJumpButton: UIControl {
         accessibilityLabel = String(localized: "air_chat_jump_latest")
         accessibilityIdentifier = "air.chat.jump"
 
-        backgroundColor = KQColor.raised
-        layer.cornerRadius = KQRadius.control
+        backgroundColor = KQColor.surface
+        layer.cornerRadius = KQSize.targetIos / 2
         layer.borderWidth = KQStroke.hairline
         icon.tintColor = KQColor.ink2
         icon.contentMode = .scaleAspectFit
@@ -2007,8 +2007,8 @@ final class AirJumpButton: UIControl {
     }
 
     private func applyColors() {
-        backgroundColor = isHighlighted ? KQColor.selected : KQColor.raised
+        backgroundColor = isHighlighted ? KQColor.selected : KQColor.surface
         icon.tintColor = isHighlighted ? KQColor.ink : KQColor.ink2
-        layer.borderColor = airCGColor(KQColor.lineStrong)
+        layer.borderColor = airCGColor(KQColor.line)
     }
 }

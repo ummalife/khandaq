@@ -20,7 +20,8 @@ final class ChatBadgeJumpButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = kind == .mention ? "air.chat.badge.mention" : "air.chat.badge.reaction"
 
-        layer.cornerRadius = KQRadius.control
+        // KHANDAQ (redesign v2, C03): the round plate of the jump button, its count on the action colour.
+        layer.cornerRadius = KQSize.targetIos / 2
         layer.borderWidth = KQStroke.hairline
         glyph.font = kind == .mention ? KQFont.font(.body, weight: 600) : KQFont.font(.body)
         glyph.textAlignment = .center
@@ -54,7 +55,7 @@ final class ChatBadgeJumpButton: UIControl {
         if kind == .reaction {
             glyph.text = emoji
         }
-        countBadge.apply(.unread)
+        countBadge.apply(.counter)
         countBadge.setCount(count, animated: false)
         let format = kind == .mention ? "air_badge_next_mention" : "air_badge_next_reaction"
         accessibilityLabel = String(localized: format, count)
@@ -72,9 +73,9 @@ final class ChatBadgeJumpButton: UIControl {
     }
 
     private func applyColors() {
-        backgroundColor = isHighlighted ? KQColor.selected : KQColor.raised
+        backgroundColor = isHighlighted ? KQColor.selected : KQColor.surface
         glyph.textColor = isHighlighted ? KQColor.ink : KQColor.ink2
-        layer.borderColor = airCGColor(KQColor.lineStrong)
+        layer.borderColor = airCGColor(KQColor.line)
     }
 }
 

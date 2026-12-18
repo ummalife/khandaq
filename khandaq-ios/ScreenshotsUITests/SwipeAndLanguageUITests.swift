@@ -3980,8 +3980,19 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let delete = app.buttons[appString("alert_delete", lang)].firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "the menu of a chat's row offers no Delete")
         auditShot("row-menu-delete")
-        // Away from the menu, above it or else below it (not on the status bar, which keeps the tap): the menu
-        // closes and nothing is deleted.
+        // Away from the menu: beside it at the height of Delete, on its wider side (mirrored right to left). Since the
+        // tabs the preview stands at the top of the screen and the menu reaches nearly to its bottom, so a tap above it
+        // or below it landed on the preview or by Delete. Else above it or below it, as before (not on the status bar,
+        // which keeps the tap). The menu closes and nothing is deleted.
+        if delete.exists {
+            let screen = app.windows.element(boundBy: 0).frame
+            let item = delete.frame
+            let before = item.minX - screen.minX
+            let after = screen.maxX - item.maxX
+            let x = after >= before ? item.maxX + after / 2 : screen.minX + before / 2
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: item.midY)).tap()
+            _ = delete.waitForNonExistence(timeout: 2)
+        }
         for spot in [CGVector(dx: 0.5, dy: 0.1), CGVector(dx: 0.5, dy: 0.97)] where delete.exists {
             app.coordinate(withNormalizedOffset: spot).tap()
             _ = delete.waitForNonExistence(timeout: 2)

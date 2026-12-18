@@ -201,7 +201,8 @@ extension ChatListTableManager: UITableViewDataSource {
         if chat.isGroup {
             let nickname = ChatListContent.groupTitle(for: chat)
             let model = ChatListCellModel()
-            model.avatar = avatarManager.avatarFromString(
+            // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo, else its letters.
+            model.avatar = AirGroupPhoto.image(of: chat) ?? avatarManager.avatarFromString(
                     nickname,
                     diameter: CGFloat(ChatListCell.Constants.AvatarSize))
             model.nickname = nickname

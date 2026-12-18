@@ -189,6 +189,8 @@ class ChatGroupController: PortraitChatController {
     }
     /// KHANDAQ (inbox #81): the photos of the members known as contacts, read with the members (refreshGroupAir).
     let groupMemberPhotos = AirMemberPhotos()
+    /// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo, for the tile of the header (refreshGroupAir).
+    let groupPhotoWatch = AirGroupPhotoWatch()
     var groupComposeRight: AirGroupComposeRight = .write
     var groupAirObservers: [NSObjectProtocol] = []
     /// KHANDAQ (MED-14): the entry of a video of ours being made smaller, and the note of the connection, at the end of
@@ -1102,6 +1104,7 @@ class ChatGroupController: PortraitChatController {
         signedHistoryVerdictObserver = nil
         messagesToken?.invalidate()
         messagesToken = nil
+        groupPhotoWatch.stop()
         logFrame?.invalidate()
         logFrame = nil
         stopIncomingVideoMonitoring()

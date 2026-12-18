@@ -66,6 +66,29 @@ final class ForwardPickerTests: XCTestCase {
         XCTAssertEqual(rows[4].id, String(repeating: "B2", count: 32), "a contact without a conversation by its key")
     }
 
+    /// KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): a group stands in the picker under its photo, the one without a
+    /// photo under its initials.
+    func testAGroupStandsInThePickerUnderItsPhoto() throws {
+        let bed = try PickerBed(test: self)
+        let lessons = try bed.group(named: "Lessons", number: 3, latest: 3000)
+        let study = try bed.group(named: "Study circle", number: 4, latest: 1000)
+        let jpeg = try GroupPhotoScreensTests.jpeg(GroupPhotoScreensTests.picture())
+        let state = OCTGroupPhotoState.photo(jpeg, setAt: 1_765_000_000)
+        bed.realmManager.realm.beginWriteTransaction()
+        lessons.groupPhotoSetAt = Int64(bitPattern: state.setAt)
+        lessons.groupPhotoSize = Int32(state.size)
+        lessons.groupPhotoHash = state.digest
+        lessons.groupPhotoData = jpeg
+        try bed.realmManager.realm.commitWriteTransaction()
+
+        let targets = MessageForwarder.targets(manager: bed.manager)
+        let withPhoto = try XCTUnwrap(targets.first { $0.chat.id == lessons.uniqueIdentifier })
+        XCTAssertNotNil(withPhoto.tile.photo)
+        XCTAssertTrue(withPhoto.tile.photo === AirGroupPhoto.image(of: lessons))
+        let without = try XCTUnwrap(targets.first { $0.chat.id == study.uniqueIdentifier })
+        XCTAssertNil(without.tile.photo)
+    }
+
     /// Presence plays no part: a person who comes online moves no row while a person chooses.
     func testTheRowsKeepTheirPlaceWhenPresenceChanges() throws {
         let bed = try PickerBed(test: self)

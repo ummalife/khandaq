@@ -139,6 +139,13 @@ extension ChatGroupController {
             }
             self.refreshGroupAir(animated: false)
         }
+        // KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rule 34): the group's photo taken, changed or removed: the tile follows.
+        groupPhotoWatch.watch(chat) { [weak self] in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.refreshGroupAir(animated: false)
+        }
         installGroupTitleItem()
         networkBand.follow(AirNetworkNotice.shared, animated: false)
         refreshGroupAir(animated: false)
@@ -178,7 +185,7 @@ extension ChatGroupController {
                                  style: KhandaqCommunity.isCommunity(chat)
                                      ? .community
                                      : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier)),
-                                 photo: nil)
+                                 photo: AirGroupPhoto.image(of: chat))
         groupTitleView.presence = reach.headerText
         // KHANDAQ (16.12.2026): the note of the connection reads the group's connection with the header.
         updateConnectionNoteIfWrong()

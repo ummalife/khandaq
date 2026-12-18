@@ -139,6 +139,10 @@ class Shots(unittest.TestCase):
         bs.SHOTS = Path(self.folder.name)
         self.addCleanup(setattr, bs, "SHOTS", self.kept)
         bs.MISSING_SHOTS.clear()
+        # The rule, not the scenes of the day: "lock" stands for a scene every language must have.
+        self.every = bs.SHOTS_IN_EVERY_LANGUAGE
+        bs.SHOTS_IN_EVERY_LANGUAGE = ("lock",)
+        self.addCleanup(setattr, bs, "SHOTS_IN_EVERY_LANGUAGE", self.every)
         for name in ("lock-de-400.webp", "ipad-ru-800.webp"):
             (bs.SHOTS / name).write_bytes(b"")
 

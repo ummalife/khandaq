@@ -246,7 +246,7 @@ public class CheckPasswordActivity extends AirScreenActivity
         pageStatusBar = window.getStatusBarColor();
         pageNavigationBar = window.getNavigationBarColor();
         pageLightBars = bars.isAppearanceLightStatusBars();
-        final int ground = AirUi.color(this, lock ? R.color.launch_bg_lock : R.color.kq_bg);
+        final int ground = AirUi.color(this, lock ? R.color.kq_lock_top : R.color.kq_bg);
         window.setStatusBarColor(ground);
         window.setNavigationBarColor(ground);
         final boolean lightBars = !lock && !HelperGeneric.is_nightmode_active(this);

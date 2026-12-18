@@ -55,7 +55,8 @@ public class SignInOpeningTest
     public void the_cover_is_the_launch_screen_with_and_without_the_lock()
     {
         final String lock = ChatPinsTest.read(RES + "drawable/splash_bg_lock.xml");
-        assertTrue(lock.contains("<solid android:color=\"@color/launch_bg_lock\" />"));
+        // The PIN lock's ground (lock-top), the token of SplashTheme.Lock's launch_bg_lock.
+        assertTrue(lock.contains("<solid android:color=\"?attr/kqLockTop\" />"));
         assertTrue(lock.contains("android:drawable=\"@drawable/launch_tile_night\""));
         final String open = ChatPinsTest.read(RES + "drawable/splash_bg.xml");
         for (final String bg : new String[]{lock, open})

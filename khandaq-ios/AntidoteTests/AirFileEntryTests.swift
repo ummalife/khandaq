@@ -838,6 +838,40 @@ class ChatFileEntryActivationTests: CellSnapshotTest {
         }
     }
 
+    /// KHANDAQ (redesign v2, C05 files; the kit's chat mockup, Android's AirFileEntry.setMetaAnchor): the time of a file
+    /// ends the line of its type and size, on that line's baseline (AirBubbleBodySize.metaLine), in both directions, the
+    /// line measured from the row's start; under a picture, and under a voice note or an audio file, it names no line.
+    func testTheTimeOfAFileEndsTheLineOfItsTypeAndSize() throws {
+        for rightToLeft in [false, true] {
+            let side = rightToLeft ? "right to left" : "left to right"
+            let row = AirFileRowView()
+            row.semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            row.configure(name: "Route.pdf", size: "840 KB", text: AirFileEntryText(), incoming: true, showsHead: true)
+            let asked = row.bodySize(width: 320, meta: CGSize(width: 40, height: 16))
+            let line = try XCTUnwrap(asked.metaLine, "\(side): the row names no line for the time")
+            XCTAssertEqual(line.end, asked.lastLine, accuracy: 0.5, "\(side): the line is not that of the type and size")
+            row.frame = CGRect(origin: .zero, size: asked.size)
+            row.layoutIfNeeded()
+            let size = try XCTUnwrap(row.subviews.compactMap { $0 as? UILabel }.first { $0.text == "840 KB" })
+            let end = rightToLeft ? row.bounds.width - size.frame.minX : size.frame.maxX
+            XCTAssertEqual(line.end, end, accuracy: 0.5, "\(side): the line does not end where the size ends")
+            let font = try XCTUnwrap(size.font)
+            XCTAssertGreaterThanOrEqual(line.baseline, size.frame.minY + font.ascender - 0.5, side)
+            XCTAssertLessThanOrEqual(line.baseline, size.frame.maxY, side)
+
+            // In the body of a file entry: the row alone passes its line on; under a voice note it names none.
+            let player = ChatVoiceMessageView()
+            let body = AirFileBodyView(player: player, row: row)
+            player.isHidden = true
+            XCTAssertEqual(body.bodySize(width: 320, meta: .zero).metaLine, line, side)
+            player.isHidden = false
+            XCTAssertNil(body.bodySize(width: 320, meta: .zero).metaLine, "\(side): the line of a file under a voice note")
+
+            row.configure(name: "Route.pdf", size: "840 KB", text: AirFileEntryText(), incoming: true, showsHead: false)
+            XCTAssertNil(row.bodySize(width: 320, meta: .zero).metaLine, "\(side): a line under a picture")
+        }
+    }
+
     /// KHANDAQ (redesign v2, C05 voice): a voice note in two lines, as the kit draws it: the round Play and the wave,
     /// then its length with the room of the speed under the start of the wave, the last line, so the bubble's time
     /// stands at its end where it fits. It is never wider than a photo, takes a narrow bubble's width, and keeps its

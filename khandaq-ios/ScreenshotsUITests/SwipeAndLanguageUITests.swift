@@ -3356,8 +3356,11 @@ final class SwipeAndLanguageUITests: XCTestCase {
         checkInAppLanguageReachesWholeInterface()
     }
 
-    /// The attachments screen exists and is reachable: open a chat, press the paperclip, and check the
-    /// three folders are there. Building is not the same as being reachable; that lesson cost a day.
+    /// The attachments screen exists and is reachable: open a chat, press the paperclip or the dossier's Attachments, and
+    /// find the gallery's three tabs (docs/CHAT-GALLERY.md section 3: Photos and videos, Files, Voice messages), each
+    /// chosen by a tap. Building is not the same as being reachable; that lesson cost a day. KHANDAQ (19.12.2026): it looked
+    /// for the folders' UISegmentedControl, which went with them when the gallery came (#1821), and failed since. The name
+    /// stays, which other runs list.
     func testAttachmentsScreenOpensWithThreeFolders() {
         openAir()
 
@@ -3384,18 +3387,18 @@ final class SwipeAndLanguageUITests: XCTestCase {
                           "no attachments button in the dossier. Screen was:\n\(app.debugDescription)")
         }
 
-        for folder in ["Files", "Файлы", "Audio", "Аудио", "Voice", "Голосовые"] where app.buttons[folder].exists {
-            XCTAssertTrue(app.buttons[folder].isHittable, "folder \(folder) is not tappable")
-        }
-
-        let segments = app.segmentedControls.element(boundBy: 0)
-        XCTAssertTrue(segments.waitForExistence(timeout: 10),
+        let tabs = app.descendants(matching: .any)["chat.gallery.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 10),
                       "the attachments screen did not open. Screen was:\n\(app.debugDescription)")
-        XCTAssertEqual(segments.buttons.count, 3, "expected three folders: files, audio, voice")
-
-        // Each folder must be selectable; an empty one shows its placeholder, which is fine.
-        for index in 0..<segments.buttons.count {
-            segments.buttons.element(boundBy: index).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chat.gallery.items"].exists, "the gallery has no list")
+        // Each tab is there and is chosen by a tap; the gallery opens on Photos and videos.
+        let ids = ["chat.gallery.tab.media", "chat.gallery.tab.files", "chat.gallery.tab.voice"]
+        XCTAssertTrue(app.descendants(matching: .any)[ids[0]].isSelected, "the gallery did not open on Photos and videos")
+        for id in ids.reversed() {
+            let tab = app.descendants(matching: .any)[id]
+            XCTAssertTrue(tab.exists && tab.isHittable, "no tab \(id)")
+            tab.tap()
+            XCTAssertTrue(waitFor(3) { tab.isSelected }, "the tab \(id) was not chosen by a tap")
         }
     }
 

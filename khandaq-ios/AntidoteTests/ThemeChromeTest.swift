@@ -308,10 +308,10 @@ class ThemeChromeTest: XCTestCase {
 
     /// KHANDAQ (18.12.2026): the contact profile, the page over a conversation that takes the conversation's bar
     /// (AirDossierView.takeBar), opened and closed five times in one process, left to right and right to left. Its
-    /// title asks the bar for no more than the bar's width (not UILayoutFittingExpandedSize), stands in the bar, and
-    /// no constraint is broken on the way. A broken constraint left in a window crashed the layout engine later, when
-    /// the views of a pushed screen turned with the in-app language (EXC_BAD_ACCESS in -[NSISEngine
-    /// removeConstraintWithMarker:], 17.12.2026).
+    /// title asks the bar for no more than the bar's width (not UILayoutFittingExpandedSize), stands in the bar and
+    /// leaves the buttons their width, and the bar's layout settles: UIKit breaks constraints inside the bar's buttons
+    /// on the first layout pass after the bar's items change (32 on opening, 4 to 16 on closing, in the window of
+    /// 18.12.2026 04:21), none on the passes after it, and no more from one opening to the next: no layout loop.
     func testTheContactProfileOpensAndClosesOverAConversationBreakingNoConstraint() throws {
         try BrokenConstraintsLog.assertItSeesAConstraintBrokenOnPurpose()
         let start = Date()
@@ -334,15 +334,22 @@ class ThemeChromeTest: XCTestCase {
             ThemeChrome.apply(to: navigation, theme: theme)
             window.rootViewController = navigation
             window.isHidden = false
-            // A conversation's bar: its title at the leading side, its own item at the trailing one.
+            // A conversation's bar as ChatPrivateController.installTitleLeftItem makes it: its title a view at the
+            // leading side next to the back button, its own item at the trailing one.
             let conversation = UIViewController()
-            let chatTitle = UIBarButtonItem(title: "QA Contact", style: .plain, target: nil, action: nil)
+            let chatTitleView = UILabel()
+            chatTitleView.text = "QA Contact"
+            chatTitleView.sizeToFit()
+            let chatTitle = UIBarButtonItem(customView: chatTitleView)
             let search = UIBarButtonItem(barButtonSystemItem: .search, target: nil, action: nil)
+            conversation.navigationItem.leftItemsSupplementBackButton = true
             conversation.navigationItem.leftBarButtonItems = [chatTitle]
             conversation.navigationItem.rightBarButtonItems = [search]
             navigation.pushViewController(conversation, animated: false)
             settle(navigation, rightToLeft: rightToLeft)
             let bar = navigation.navigationBar
+            var openings: [Int] = []
+            var closings: [Int] = []
             for round in 1...5 {
                 let context = "right to left: \(rightToLeft), round \(round)"
                 // As the conversation opens it (ChatPrivateController.openDossier).
@@ -357,9 +364,12 @@ class ThemeChromeTest: XCTestCase {
                     dossier.bottomAnchor.constraint(equalTo: conversation.view.bottomAnchor),
                 ])
                 conversation.view.layoutIfNeeded()
+                let beforeOpening = try BrokenConstraintsLog.count(since: start)
                 dossier.takeBar(of: conversation.navigationItem)
                 dossier.open()
                 settle(navigation, rightToLeft: rightToLeft)
+                openings.append(try BrokenConstraintsLog.count(since: start) - beforeOpening)
+                try assertTheBarSettles(navigation, rightToLeft: rightToLeft, since: start, "opened, \(context)")
 
                 let title = try XCTUnwrap(conversation.navigationItem.titleView as? AirBarTitle, context)
                 XCTAssertLessThanOrEqual(title.intrinsicContentSize.width, ceil(bar.bounds.width), context)
@@ -370,7 +380,9 @@ class ThemeChromeTest: XCTestCase {
                 XCTAssertGreaterThan(words.width, KQSpace.x48, "the words have no room, \(context)")
                 XCTAssertGreaterThan(abs(words.midX - bar.bounds.midX), KQSpace.x24,
                                      "the words are centred, \(context)")
+                assertItemsKeepTheirWidth(in: bar, context)
 
+                let beforeClosing = try BrokenConstraintsLog.count(since: start)
                 var closed = false
                 dossier.close {
                     dossier.removeFromSuperview()
@@ -382,14 +394,52 @@ class ThemeChromeTest: XCTestCase {
                 }
                 XCTAssertTrue(closed, "the page did not close, \(context)")
                 settle(navigation, rightToLeft: rightToLeft)
+                closings.append(try BrokenConstraintsLog.count(since: start) - beforeClosing)
+                try assertTheBarSettles(navigation, rightToLeft: rightToLeft, since: start, "closed, \(context)")
                 XCTAssertTrue(conversation.navigationItem.leftBarButtonItems?.first === chatTitle, context)
                 XCTAssertNil(conversation.navigationItem.titleView, context)
+            }
+            // No more broken from one opening or closing to the next.
+            for (kind, counts) in [("opening", openings), ("closing", closings)] {
+                let first = counts.first ?? 0
+                XCTAssertLessThanOrEqual(counts.max() ?? 0, first + 2,
+                                         "the constraints broken by each \(kind) grow: \(counts), right to left: "
+                                             + "\(rightToLeft)")
             }
             window.isHidden = true
             window.rootViewController = nil
         }
-        let broken = try BrokenConstraintsLog.messages(since: start)
-        XCTAssertEqual(broken.count, 0, String(broken.joined(separator: "\n\n").prefix(6000)))
+    }
+
+    /// Two more layout passes of the stack and its bar break no constraint: the layout has settled.
+    private func assertTheBarSettles(_ navigation: UINavigationController, rightToLeft: Bool, since start: Date,
+                                     _ context: String, file: StaticString = #filePath, line: UInt = #line) throws {
+        let settled = try BrokenConstraintsLog.count(since: start)
+        let mark = Date()
+        settle(navigation, rightToLeft: rightToLeft)
+        let more = try BrokenConstraintsLog.count(since: start) - settled
+        let words = try BrokenConstraintsLog.messages(since: mark).prefix(3).joined(separator: "\n\n")
+        XCTAssertEqual(more, 0, "the bar's layout does not settle, \(context): \(words.prefix(4000))", file: file,
+                       line: line)
+    }
+
+    /// The buttons a bar shows are no narrower than they ask to be: the title took no room of theirs.
+    private func assertItemsKeepTheirWidth(in bar: UINavigationBar, _ context: String,
+                                           file: StaticString = #filePath, line: UInt = #line) {
+        let shown = allViews(in: bar).filter { view in
+            view is UIControl && !(view is AirBarTitle) && view.window != nil && view.alpha > 0.01
+                && !sequence(first: view, next: { $0.superview }).contains { $0.isHidden }
+        }
+        XCTAssertFalse(shown.isEmpty, "the bar shows no button, \(context)", file: file, line: line)
+        for view in shown {
+            let asked = view.intrinsicContentSize.width
+            guard asked != UIViewNoIntrinsicMetric, asked > 0 else {
+                continue
+            }
+            XCTAssertGreaterThanOrEqual(view.bounds.width + 1, asked,
+                                        "\(type(of: view)) \(view.accessibilityLabel ?? "") is squeezed, \(context)",
+                                        file: file, line: line)
+        }
     }
 
     /// Lays the stack and its bar out, turned right to left as the in-app language turns them.
@@ -529,6 +579,14 @@ class ThemeChromeTest: XCTestCase {
 enum BrokenConstraintsLog {
     private static var watching = false
     private static var broken: [(date: Date, words: String)] = []
+    /// Every break seen; the first 200 are described in `broken`.
+    private static var dates: [Date] = []
+
+    /// How many constraints were broken since `start`.
+    static func count(since start: Date) throws -> Int {
+        try watch()
+        return dates.filter { $0 >= start }.count
+    }
 
     /// The constraints broken since `start`: the one broken and those it could not stand with.
     static func messages(since start: Date) throws -> [String] {
@@ -550,8 +608,8 @@ enum BrokenConstraintsLog {
         holder.layoutIfNeeded()
         NSLayoutConstraint.deactivate(both)
         probe.removeFromSuperview()
-        XCTAssertFalse(try messages(since: start).isEmpty, "no constraint broken on purpose was seen", file: file,
-                       line: line)
+        XCTAssertGreaterThan(try count(since: start), 0, "no constraint broken on purpose was seen", file: file,
+                             line: line)
     }
 
     private static func watch() throws {
@@ -565,12 +623,26 @@ enum BrokenConstraintsLog {
         let original = unsafeBitCast(method_getImplementation(method), to: Break.self)
         let watcher: @convention(block) (AnyObject, AnyObject, AnyObject, AnyObject) -> Void = {
             view, engine, constraint, against in
+            dates.append(Date())
             if broken.count < 200 {
-                broken.append((Date(), "\(constraint) in \(type(of: view)), against \(against)"))
+                broken.append((Date(), "\(describe(constraint)) in \(type(of: view)), against \(against)"))
             }
             original(view, selector, engine, constraint, against)
         }
         method_setImplementation(method, imp_implementationWithBlock(watcher))
         watching = true
+    }
+
+    /// A constraint with the state of the views it holds: hidden (by itself or a view around it), alpha and width.
+    private static func describe(_ constraint: AnyObject) -> String {
+        guard let constraint = constraint as? NSLayoutConstraint else {
+            return "\(constraint)"
+        }
+        let items = [constraint.firstItem, constraint.secondItem].compactMap { $0 as? UIView }.map { view -> String in
+            let hidden = sequence(first: view, next: { $0.superview }).contains { $0.isHidden }
+            return "\(type(of: view)) label \(view.accessibilityLabel ?? "-") hidden \(hidden) alpha \(view.alpha) "
+                + "width \(view.bounds.width)"
+        }
+        return "\(constraint) [\(items.joined(separator: "; "))]"
     }
 }

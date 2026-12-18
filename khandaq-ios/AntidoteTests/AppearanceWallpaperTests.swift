@@ -22,7 +22,7 @@ final class AppearanceWallpaperTests: XCTestCase {
         KQPalette.current = KQPalette(theme: "air", black: false)
         Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
         UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        TestViewDirection.views = .forceLeftToRight
         super.tearDown()
     }
 
@@ -513,7 +513,7 @@ final class AppearanceWallpaperTests: XCTestCase {
             if rightToLeft {
                 Bundle.setLanguageBundle(Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)))
                 UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
-                UIView.appearance().semanticContentAttribute = .forceRightToLeft
+                TestViewDirection.views = .forceRightToLeft
             }
             let controller = screen(rightToLeft: rightToLeft)
             controller.choose(.pattern("honeycomb"))
@@ -543,7 +543,7 @@ final class AppearanceWallpaperTests: XCTestCase {
             ThemeAppearance.closeProfile()
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
     }
 }

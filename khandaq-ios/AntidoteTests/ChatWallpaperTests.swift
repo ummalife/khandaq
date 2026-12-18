@@ -27,7 +27,7 @@ final class ChatWallpaperTests: XCTestCase {
         ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
         Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
         UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = .forceLeftToRight
+        TestViewDirection.views = .forceLeftToRight
         super.tearDown()
     }
 
@@ -365,7 +365,7 @@ final class ChatWallpaperTests: XCTestCase {
         }
         Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
         UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+        TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
         weak var gone: ChatPrivateController?
         var held: [AnyObject] = []
         let pixels: Pixels = try autoreleasepool {

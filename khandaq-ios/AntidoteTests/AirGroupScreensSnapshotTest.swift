@@ -23,11 +23,11 @@ final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
         // The theme of the system, as before a profile opens; not through ThemeAppearance.preference, whose setter would
         // rebuild the app around the tests.
         ThemeAppearance.closeProfile()
-        directionBefore = [UIView.appearance().semanticContentAttribute, UITableView.appearance().semanticContentAttribute,
-                           UICollectionView.appearance().semanticContentAttribute]
-        UIView.appearance().semanticContentAttribute = .forceLeftToRight
-        UITableView.appearance().semanticContentAttribute = .forceLeftToRight
-        UICollectionView.appearance().semanticContentAttribute = .forceLeftToRight
+        directionBefore = [TestViewDirection.views, TestViewDirection.tables,
+                           TestViewDirection.collections]
+        TestViewDirection.views = .forceLeftToRight
+        TestViewDirection.tables = .forceLeftToRight
+        TestViewDirection.collections = .forceLeftToRight
     }
 
     override func tearDown() {
@@ -42,9 +42,9 @@ final class AirGroupScreensSnapshotTest: SnapshotBaseTest {
         }
         directories = []
         if directionBefore.count == 3 {
-            UIView.appearance().semanticContentAttribute = directionBefore[0]
-            UITableView.appearance().semanticContentAttribute = directionBefore[1]
-            UICollectionView.appearance().semanticContentAttribute = directionBefore[2]
+            TestViewDirection.views = directionBefore[0]
+            TestViewDirection.tables = directionBefore[1]
+            TestViewDirection.collections = directionBefore[2]
         }
         super.tearDown()
     }

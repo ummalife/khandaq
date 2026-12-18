@@ -26,7 +26,7 @@ final class VideoMessageShotsTests: XCTestCase {
     override func tearDown() {
         Bundle.setLanguageBundle(nil)
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = .unspecified
+        TestViewDirection.views = .unspecified
         directories.forEach { try? FileManager.default.removeItem(at: $0) }
         super.tearDown()
     }
@@ -224,7 +224,7 @@ final class VideoMessageShotsTests: XCTestCase {
     private func use(_ language: String) {
         Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
         UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+        TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
     }
 
     private func write(_ window: UIWindow, to url: URL) throws {

@@ -20,6 +20,9 @@ final class AntidoteTestsPrincipal: NSObject, XCTestObservation {
     }
 
     func testBundleWillStart(_ testBundle: Bundle) {
+        // KHANDAQ (18.12.2026): before any language is set, the views take a direction from the tests' own hand, not
+        // through UIKit's appearance proxy (TestViewDirection).
+        TestViewDirection.install()
         AntidoteTestsPrincipal.takeTheSimulatorsLanguage()
         // KHANDAQ (18.12.2026): no test may change the system's general pasteboard (AppPasteboard).
         GeneralPasteboardGuard.shared.start()
@@ -40,5 +43,127 @@ final class AntidoteTestsPrincipal: NSObject, XCTestObservation {
         AppLanguage.set(AppLanguage.supportedCodes.contains(base) ? base : "en")
         defaults.removeObject(forKey: AppLanguage.storageKey)
         defaults.removeObject(forKey: "AppleLanguages")
+    }
+}
+
+/// KHANDAQ (18.12.2026): the direction the host of the unit tests gives each view as it comes into a window, as UIKit's
+/// appearance proxy of semanticContentAttribute did: AppLanguage gives it while the language runs against the process
+/// (givesViewsDirection), and tests that turn whole screens set it here as they set the proxy. A view takes the value
+/// of its kind (`bars`, `tables`, `collections`, `.unspecified` for that of `views`) unless a direction of its own was
+/// set on it; one it took from here follows a later value. The proxy made UIKit search each view's class for the setter
+/// on every view that came into a window, from the first test that set it to the end of the run, and the windows of the
+/// unit tests ran out of time (window dirtwo, 18.12.2026); this costs a comparison.
+enum TestViewDirection {
+    /// Each value goes to UIKit's appearance proxy of its kind instead when the hand could not be put in (`mode`).
+    static var views: UISemanticContentAttribute = .unspecified {
+        didSet {
+            if mode == .proxy {
+                UIView.appearance().semanticContentAttribute = views
+            }
+        }
+    }
+    static var bars: UISemanticContentAttribute = .unspecified {
+        didSet {
+            if mode == .proxy {
+                UINavigationBar.appearance().semanticContentAttribute = bars
+            }
+        }
+    }
+    static var tables: UISemanticContentAttribute = .unspecified {
+        didSet {
+            if mode == .proxy {
+                UITableView.appearance().semanticContentAttribute = tables
+            }
+        }
+    }
+    static var collections: UISemanticContentAttribute = .unspecified {
+        didSet {
+            if mode == .proxy {
+                UICollectionView.appearance().semanticContentAttribute = collections
+            }
+        }
+    }
+
+    /// Who gives the views the direction: the tests' hand, or UIKit's proxy where this iOS has no place for the hand.
+    enum Mode {
+        case hand
+        case proxy
+    }
+
+    /// The method of UIKit the hand is put in: where it applies the appearance proxy.
+    static let hookName = "_didMoveFromWindow:toWindow:"
+
+    private(set) static var mode = Mode.hand
+
+    /// Whether the app, started as the host of the tests, had left AppLanguage's hand empty: it is the tests' alone.
+    private(set) static var appLeftTheHandEmpty = false
+
+    private static var installed = false
+    private static var givenKey = 0
+
+    /// The hand where UIView has `name`, the proxy where it has not (a later iOS without it).
+    static func modeOfAHook(named name: String) -> Mode {
+        return class_getInstanceMethod(UIView.self, NSSelectorFromString(name)) == nil ? .proxy : .hand
+    }
+
+    static func install() {
+        guard !installed else {
+            return
+        }
+        installed = true
+        appLeftTheHandEmpty = AppLanguage.givesViewsDirection == nil
+        // Where the proxy is applied: UIKit's -[UIView _didMoveFromWindow:toWindow:], which it calls on every view of a
+        // subtree that moves, before the view's subviews. Hooked on didMoveToWindow, the hand missed views of classes
+        // that do not override it, the body of a call among them (window dirdiagthree, 18.12.2026): UIKit seems to call
+        // the public callbacks only where a class overrides them.
+        let selector = NSSelectorFromString(hookName)
+        guard modeOfAHook(named: hookName) == .hand, let method = class_getInstanceMethod(UIView.self, selector) else {
+            // A later iOS without the method: the tests run on UIKit's proxy, as before the hand, slower but whole.
+            mode = .proxy
+            let words = "KHANDAQ: UIView has no \(hookName) on this iOS: the views of the unit tests take their "
+                + "direction from UIKit's appearance proxy again, and the runs are slower (TestViewDirection)"
+            print(words)
+            NSLog("%@", words)
+            return
+        }
+        AppLanguage.givesViewsDirection = { direction in
+            views = direction
+            bars = direction
+            tables = direction
+            collections = direction
+        }
+        typealias DidMove = @convention(c) (UIView, Selector, UIWindow?, UIWindow?) -> Void
+        let original = unsafeBitCast(method_getImplementation(method), to: DidMove.self)
+        let block: @convention(block) (UIView, UIWindow?, UIWindow?) -> Void = { view, from, to in
+            if to != nil {
+                give(to: view)
+            }
+            original(view, selector, from, to)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(block))
+    }
+
+    /// The direction `view` is given as it comes into a window, as the proxy would give it.
+    static func give(to view: UIView) {
+        var wanted = UISemanticContentAttribute.unspecified
+        if view is UINavigationBar {
+            wanted = bars
+        }
+        else if view is UICollectionView {
+            wanted = collections
+        }
+        else if view is UITableView {
+            wanted = tables
+        }
+        if wanted == .unspecified {
+            wanted = views
+        }
+        let given = objc_getAssociatedObject(view, &givenKey) != nil
+        guard view.semanticContentAttribute != wanted, given || view.semanticContentAttribute == .unspecified,
+              given || wanted != .unspecified else {
+            return
+        }
+        view.semanticContentAttribute = wanted
+        objc_setAssociatedObject(view, &givenKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
     }
 }

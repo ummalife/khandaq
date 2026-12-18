@@ -182,8 +182,11 @@ final class MediaAlbumTileView: UIControl {
     private let imageView = UIImageView()
     private let glyphView = UIImageView()
     private let progressView = ProgressCircleView()
-    private let badge = UIView()
-    private let badgeLabel = UILabel()
+    /// KHANDAQ (redesign v2, C05): a video's length with the play glyph before it (AirMediaLengthView).
+    private let badge = AirMediaLengthView()
+    private var badgeLabel: UILabel {
+        return badge.words
+    }
     private(set) var model = MediaAlbumTileModel.empty
     private var loadingPath: String?
 
@@ -257,16 +260,10 @@ final class MediaAlbumTileView: UIControl {
         glyphView.isUserInteractionEnabled = false
         addSubview(glyphView)
 
-        badge.backgroundColor = KQColor.mediaShade
-        badge.layer.cornerRadius = KQRadius.small
-        badge.isUserInteractionEnabled = false
         badge.isHidden = true
-        badgeLabel.font = KQFont.tabular(KQFont.font(.caption))
-        badgeLabel.textColor = KQColor.fixedWhite
         // The length shows whole in the smallest cell and at the largest text.
         badgeLabel.adjustsFontSizeToFitWidth = true
         badgeLabel.minimumScaleFactor = 0.4
-        badge.addSubview(badgeLabel)
         addSubview(badge)
 
         isAccessibilityElement = true
@@ -392,9 +389,9 @@ final class MediaAlbumTileView: UIControl {
 
     /// The length of a video at the top start corner, as the cells of Android and the desktop have it.
     private func lengthFrame() -> CGRect {
-        let label = badgeLabel.intrinsicContentSize
-        let size = CGSize(width: min(label.width + 2 * KQSpace.x6, max(0, bounds.width - 2 * KQSpace.x6)),
-                          height: min(ceil(badgeLabel.font.lineHeight) + 2 * KQSpace.x2, max(0, bounds.height - 2 * KQSpace.x6)))
+        let plate = badge.sizeThatFits(.zero)
+        let size = CGSize(width: min(plate.width, max(0, bounds.width - 2 * KQSpace.x6)),
+                          height: min(plate.height, max(0, bounds.height - 2 * KQSpace.x6)))
         let leading = effectiveUserInterfaceLayoutDirection == .rightToLeft
             ? bounds.width - KQSpace.x6 - size.width : KQSpace.x6
         return CGRect(origin: CGPoint(x: leading, y: KQSpace.x6), size: size)
@@ -410,7 +407,6 @@ final class MediaAlbumTileView: UIControl {
         let ring = min(KQSize.control + KQSpace.x8, min(bounds.width, bounds.height) - KQSpace.x8)
         progressView.frame = CGRect(x: bounds.midX - ring / 2, y: bounds.midY - ring / 2, width: ring, height: ring)
         badge.frame = lengthFrame()
-        badgeLabel.frame = badge.bounds.insetBy(dx: KQSpace.x6, dy: KQSpace.x2)
 
         let side = rowMarkSide ?? ownMarkSide ?? KQSize.control
         if side != glyphSide {
@@ -438,7 +434,7 @@ final class MediaAlbumTileView: UIControl {
     /// A test or the gallery hands the picture of the tile at once.
     func setThumbnail(_ image: UIImage?, duration: String?) {
         imageView.image = image
-        badgeLabel.text = duration
+        badge.text = duration
         refreshMarks()
         setNeedsLayout()
         onMarks?()

@@ -23,8 +23,8 @@ class ChatGenericFileCell: ChatMovableDateCell {
     private var fileBody: AirFileBodyView!
     private var showsPreview = false
     private var shownCaption: String?
-    private let videoBadge = UIView()
-    private let videoBadgeLabel = UILabel()
+    /// KHANDAQ (redesign v2, C05): a video's length with the play glyph before it (AirMediaLengthView).
+    private let videoBadge = AirMediaLengthView()
     private lazy var summaryElement = ChatFileEntryElement(cell: self)
     /// The delegate of the tap of the file row (the recognizer keeps its delegate weakly).
     private let fileRowTapFilter = ChatFileRowTapFilter()
@@ -136,7 +136,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
 
     /// A video: its length in the corner of its preview.
     func setVideoDurationLabel(_ text: String) {
-        videoBadgeLabel.text = text
+        videoBadge.text = text
         videoBadge.isHidden = text.isEmpty
         setNeedsLayout()
         refreshSpokenText()
@@ -181,7 +181,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         loadingView.topLabel.isHidden = true
         loadingView.bottomLabel.isHidden = true
         loadingView.backgroundColor = KQColor.sunken
-        videoBadgeLabel.text = nil
+        videoBadge.text = nil
         videoBadge.isHidden = true
         showsPreview = false
         if let size = previewSize {
@@ -373,12 +373,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         loadingView.imageButton.accessibilityIdentifier = "air.file.preview"
 
         // The length of a video, on the plate the time of a picture has, in its top start corner.
-        videoBadge.backgroundColor = KQColor.mediaShade
-        videoBadge.isUserInteractionEnabled = false
         videoBadge.isHidden = true
-        videoBadgeLabel.font = KQFont.tabular(KQFont.font(.caption))
-        videoBadgeLabel.textColor = KQColor.fixedWhite
-        videoBadge.addSubview(videoBadgeLabel)
         loadingView.addSubview(videoBadge)
 
         fileRow = AirFileRowView()
@@ -431,14 +426,10 @@ class ChatGenericFileCell: ChatMovableDateCell {
         guard !videoBadge.isHidden else {
             return
         }
-        let words = videoBadgeLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude))
-        let padding = AirEntryMeta.mediaPadding
         let inset = AirBubbleMetrics.mediaInset
-        let size = CGSize(width: ceil(words.width) + 2 * padding.width, height: ceil(words.height) + 2 * padding.height)
+        let size = videoBadge.sizeThatFits(.zero)
         let x = bubbleView.interfaceRunsRightToLeft ? loadingView.bounds.width - inset - size.width : inset
         videoBadge.frame = CGRect(origin: CGPoint(x: x, y: inset), size: size)
-        videoBadge.layer.cornerRadius = min(KQRadius.round, size.height / 2)
-        videoBadgeLabel.frame = videoBadge.bounds.insetBy(dx: padding.width, dy: padding.height)
     }
 
     override func prepareForReuse() {
@@ -591,7 +582,7 @@ class ChatGenericFileCell: ChatMovableDateCell {
         super.traitCollectionDidChange(previousTraitCollection)
         // The fixed-size fonts of the time and of a video's length are made again for a new text size.
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            videoBadgeLabel.font = KQFont.tabular(KQFont.font(.caption))
+            videoBadge.refreshFont()
             showAttachment()
         }
         setNeedsLayout()
@@ -704,7 +695,7 @@ private extension ChatGenericFileCell {
         }
         else if showsPreview {
             value.append(model.fileName ?? "")
-            if let length = videoBadgeLabel.text, !videoBadge.isHidden {
+            if let length = videoBadge.text, !videoBadge.isHidden {
                 value.append(length)
             }
         }

@@ -645,6 +645,7 @@
 		D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000A02 /* AirCallsHistory.swift */; };
 		D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000000E02 /* AirCallsPage.swift */; };
 		D5C0CA11A157000000001003 /* ChatGallery.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000001002 /* ChatGallery.swift */; };
+		D5C0CA11A157000000001009 /* AirMediaLength.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000001008 /* AirMediaLength.swift */; };
 		D5C0CA11A157000000001005 /* ChatGalleryReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000001004 /* ChatGalleryReading.swift */; };
 		D5C0CA11A157000000001007 /* ChatGalleryCells.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C0CA11A157000000001006 /* ChatGalleryCells.swift */; };
 		C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0440CA1100000000000A002 /* AirCallOnTop.swift */; };
@@ -1537,6 +1538,7 @@
 		D5C0CA11A157000000000A02 /* AirCallsHistory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsHistory.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000000E02 /* AirCallsPage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallsPage.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000001002 /* ChatGallery.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGallery.swift; sourceTree = "<group>"; };
+		D5C0CA11A157000000001008 /* AirMediaLength.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirMediaLength.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000001004 /* ChatGalleryReading.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGalleryReading.swift; sourceTree = "<group>"; };
 		D5C0CA11A157000000001006 /* ChatGalleryCells.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatGalleryCells.swift; sourceTree = "<group>"; };
 		C0440CA1100000000000A002 /* AirCallOnTop.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirCallOnTop.swift; sourceTree = "<group>"; };
@@ -2547,6 +2549,7 @@
 				D5C0CA11A157000000000A02 /* AirCallsHistory.swift */,
 				D5C0CA11A157000000000E02 /* AirCallsPage.swift */,
 				D5C0CA11A157000000001002 /* ChatGallery.swift */,
+				D5C0CA11A157000000001008 /* AirMediaLength.swift */,
 				D5C0CA11A157000000001004 /* ChatGalleryReading.swift */,
 				D5C0CA11A157000000001006 /* ChatGalleryCells.swift */,
 				C0440CA1100000000000A002 /* AirCallOnTop.swift */,
@@ -3390,6 +3393,7 @@
 				D5C0CA11A157000000000A03 /* AirCallsHistory.swift in Sources */,
 				D5C0CA11A157000000000E03 /* AirCallsPage.swift in Sources */,
 				D5C0CA11A157000000001003 /* ChatGallery.swift in Sources */,
+				D5C0CA11A157000000001009 /* AirMediaLength.swift in Sources */,
 				D5C0CA11A157000000001005 /* ChatGalleryReading.swift in Sources */,
 				D5C0CA11A157000000001007 /* ChatGalleryCells.swift in Sources */,
 				C0440CA1100000000000A003 /* AirCallOnTop.swift in Sources */,

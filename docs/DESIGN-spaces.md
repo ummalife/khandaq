@@ -442,7 +442,8 @@ teardown on the others; this is said in the limits (8).
 
 ### 7.1 What it shows
 
-The wordmark, the cells or the field, the keypad, "Forgot PIN?", the biometric button when biometrics are on for
+The app's mark (on the phones the app's tile in its Night form, 74 points or dp, since 18.12.2026; the wordmark on
+the desktop), the cells or the field, the keypad, "Forgot PIN?", the biometric button when biometrics are on for
 either space (9.1), and the wait when there is one. No name, avatar, count, space or last chat, because the screen
 cannot know whose it will be.
 

@@ -186,6 +186,9 @@ extension ChatGroupController {
                                      ? .community
                                      : .group(initials: AirInitials.from(name), tone: AirTone.index(for: chat.uniqueIdentifier)),
                                  photo: AirGroupPhoto.image(of: chat))
+        // KHANDAQ (redesign v2, C06): who is online now in the live colour, the rest in the second ink; a group shows no
+        // dot (presenceIsLive stays a person's and a member's).
+        groupTitleView.presenceLivePart = reach.headerLivePart
         groupTitleView.presence = reach.headerText
         // KHANDAQ (16.12.2026): the note of the connection reads the group's connection with the header.
         updateConnectionNoteIfWrong()

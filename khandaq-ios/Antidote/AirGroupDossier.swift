@@ -387,8 +387,9 @@ final class AirGroupDossierController: AirScrollController {
         updateWallpaper()
         notifications.addArrangedSubview(muteNote)
 
-        // The history.
-        let files = AirSettingRow(title: String(localized: "air_dossier_files_title"))
+        // The history. KHANDAQ (redesign v2, MED-29; docs/CHAT-GALLERY.md section 11, item 8): Attachments, the word of
+        // the person's dossier and of the gallery it opens; it said Files.
+        let files = AirSettingRow(title: String(localized: "attachments_title"))
         files.accessibilityIdentifier = "air.group.dossier.files"
         files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
         var historyRows: [UIView] = [files]
@@ -472,7 +473,8 @@ final class AirGroupDossierController: AirScrollController {
                        views: [AirGroupCard.padded([keyLabel, AirKit.buttonRow([copy, qr], traits: traitCollection)])])
         }
 
-        let files = AirSettingRow(title: String(localized: "air_dossier_files_title"))
+        // Attachments, as above (MED-29).
+        let files = AirSettingRow(title: String(localized: "attachments_title"))
         files.accessibilityIdentifier = "air.group.dossier.files"
         files.addTarget(self, action: #selector(filesTapped), for: .touchUpInside)
         addSection(String(localized: "air_group_history"), rows: [files])

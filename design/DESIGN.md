@@ -2738,7 +2738,11 @@ backed up, so the clients cannot drift apart.
   corners of the icon, where iOS leaves the launch screen's picture, and the placeholder shows the same; a spinner
   comes under it only once a start takes more than a second. The first screen comes under a short fade of the
   placeholder (`layout` time, the tile growing a little), which takes no touch and delays nothing; with Reduce
-  Motion the two only cross.
+  Motion the two only cross. On Android the tile is 120dp: in the launch screen of Android 12 and later as an icon
+  without a ground (inside its circle of 192dp whole), in the launcher's window on older Android and in the main
+  screen's waiting picture (`splash_bg`), which fades in the `layout` time once the main screen is set up and simply
+  goes with the system's animations off. With the lock on the launch screen keeps the lock's ground, the Night tile
+  on it.
 
 ### Themes on tokens
 

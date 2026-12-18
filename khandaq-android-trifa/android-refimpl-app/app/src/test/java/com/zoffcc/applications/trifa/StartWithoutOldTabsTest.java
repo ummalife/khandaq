@@ -56,7 +56,16 @@ public class StartWithoutOldTabsTest
         final String setup = source.substring(at, source.indexOf("\n    }\n", at));
         assertTrue(setup.contains("bottomNavigationView.setVisibility(View.GONE);"));
         assertTrue(setup.contains("findViewById(R.id.main_start_cover)"));
-        assertTrue(setup.contains("startCover.post(() -> startCover.setVisibility(View.GONE));"));
+        assertTrue(setup.contains("startCover.post(() -> hideStartCover(startCover));"));
+        // KHANDAQ (launch, 18.12.2026): it fades over the main screen, which takes touches at once, and goes.
+        final int hide = source.indexOf("static void hideStartCover(@NonNull final View startCover)");
+        assertTrue(hide >= 0);
+        final String fade = source.substring(hide, source.indexOf("\n    }\n", hide));
+        assertTrue(fade.contains("startCover.setClickable(false);"));
+        assertTrue(fade.contains(".alpha(0f)"));
+        assertTrue(fade.contains("R.integer.kq_dur_layout"));
+        assertTrue(fade.contains("AirUi.reducedMotion()"));
+        assertTrue(fade.contains(".withEndAction(() -> startCover.setVisibility(View.GONE))"));
         // After the tabs' transaction, which is posted first.
         assertTrue(setup.indexOf("startCover.post(") > setup.indexOf(".commitAllowingStateLoss();"));
         // And onCreateContinue sets the screen up on every path it takes.

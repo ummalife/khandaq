@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (launch, 18.12.2026): the icon of the launch screen of Android 12 and later, Pine whatever the phone's mode (the told light theme): the tile at 120dp in
+     the 288dp of an icon without a ground, inside its circle of 192dp whole (no corner cut), where splash_bg puts it
+     on older Android and the main screen's waiting picture after it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="288dp"
+        android:height="288dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:gravity="center"
+        android:drawable="@drawable/launch_tile_pine" />
+</layer-list>

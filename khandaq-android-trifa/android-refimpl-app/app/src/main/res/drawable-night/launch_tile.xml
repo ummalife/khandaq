@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (launch, 18.12.2026): the app's tile at a start, Night on dark. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/launch_tile_night"
+    android:filter="true" />

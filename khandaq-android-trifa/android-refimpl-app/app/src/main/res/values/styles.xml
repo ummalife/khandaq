@@ -1,8 +1,12 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- KHANDAQ splash: launcher windowBackground = centered wordmark on form bg (day/night) -->
+    <!-- KHANDAQ splash: the launcher's window. Launch, 18.12.2026: the app's tile on the kit's bg of the phone's light or
+         dark (splash_bg); Android 12 and later draw the same in their launch screen, the tile inside the circle of an icon
+         without a ground. -->
     <style name="SplashTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/splash_bg</item>
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">?attr/kqBg</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/launch_splash_icon</item>
     </style>
 
     <!-- KHANDAQ (inbox #108): the launch screen in the theme chosen in the app, which Android 12 and later draw in place
@@ -10,6 +14,7 @@
     <style name="SplashTheme.Light">
         <item name="android:windowBackground">@color/launch_bg_light</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_light</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/launch_splash_icon_pine</item>
         <item name="android:statusBarColor">@color/launch_bg_light</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
@@ -19,6 +24,7 @@
     <style name="SplashTheme.Lock">
         <item name="android:windowBackground">@color/launch_bg_lock</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_lock</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/launch_splash_icon_night</item>
         <item name="android:statusBarColor">@color/launch_bg_lock</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
@@ -26,6 +32,7 @@
     <style name="SplashTheme.Dark">
         <item name="android:windowBackground">@color/launch_bg_dark</item>
         <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/launch_bg_dark</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/launch_splash_icon_night</item>
         <item name="android:statusBarColor">@color/launch_bg_dark</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>

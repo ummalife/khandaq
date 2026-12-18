@@ -10900,8 +10900,28 @@ public class MainActivity extends KqActivity
         final View startCover = findViewById(R.id.main_start_cover);
         if (startCover != null)
         {
-            startCover.post(() -> startCover.setVisibility(View.GONE));
+            startCover.post(() -> hideStartCover(startCover));
         }
+    }
+
+    /**
+     * KHANDAQ (launch, 18.12.2026, the owner's "so the app opens smoothly"): the waiting picture fades over the main
+     * screen, which takes touches at once and waits for nothing; with the system's animations off it simply goes.
+     */
+    static void hideStartCover(@NonNull final View startCover)
+    {
+        startCover.setClickable(false);
+        if (AirUi.reducedMotion())
+        {
+            startCover.setVisibility(View.GONE);
+            return;
+        }
+        startCover.animate()
+                  .alpha(0f)
+                  .setDuration(AirUi.duration(startCover.getContext(), R.integer.kq_dur_layout))
+                  .setInterpolator(new android.view.animation.AccelerateInterpolator())
+                  .withEndAction(() -> startCover.setVisibility(View.GONE))
+                  .start();
     }
 
     private void setupChatFilterTabs()

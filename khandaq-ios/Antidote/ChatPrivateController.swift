@@ -4752,7 +4752,8 @@ extension ChatPrivateController {
         }
         let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        let titleChrome = KQSize.tileDesk + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03.
+        let titleChrome = KQSize.tileHeader + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
         let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)

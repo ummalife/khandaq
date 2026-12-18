@@ -518,8 +518,9 @@ final class HeaderScreens {
         return screen
     }
 
+    /// `online`: toxcore lists the member online in the group (redesign v2, C06: the dot and the live word).
     func openMemberPrivate(name: String = "Bilal", over list: String? = nil,
-                           style: UIUserInterfaceStyle = .unspecified) throws -> GroupPeerPrivateController {
+                           style: UIUserInterfaceStyle = .unspecified, online: Bool = false) throws -> GroupPeerPrivateController {
         let realmManager = try profile()
         let chat = try groupChat(realmManager)
         let realm: RLMRealm = realmManager.realm
@@ -535,6 +536,9 @@ final class HeaderScreens {
         try realm.commitWriteTransaction()
         let groups = OCTSubmanagerGroupsMock()
         groups.realm = realm
+        if online {
+            groups.onlinePeers[chat.groupNumber] = [3]
+        }
         let objects = OCTSubmanagerObjectsMock(realm: realm)
         kept += [groups, objects]
         let screen = GroupPeerPrivateController(theme: theme(style), chat: chat, peer: peer,

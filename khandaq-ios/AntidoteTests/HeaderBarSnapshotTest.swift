@@ -90,6 +90,23 @@ final class HeaderBarSnapshotTest: SnapshotBaseTest {
         verifyHeader(identifier: "right-to-left") { try self.screens.openMemberPrivate(over: "Book club", style: .light) }
     }
 
+    /// KHANDAQ (redesign v2, C06): a member online, drawn as a person online: the dot on the photo, the word of it in
+    /// the live colour after the role in ink-2.
+    func testTheHeaderOfAMemberOnline() {
+        verifyHeader(identifier: "light") { try self.screens.openMemberPrivate(over: "Book club", style: .light, online: true) }
+    }
+
+    func testTheHeaderOfAMemberOnlineInTheDark() {
+        verifyHeader(identifier: "dark") { try self.screens.openMemberPrivate(over: "Book club", style: .dark, online: true) }
+    }
+
+    func testTheHeaderOfAMemberOnlineFromTheRight() {
+        speakArabic()
+        verifyHeader(identifier: "right-to-left") {
+            try self.screens.openMemberPrivate(over: "Book club", style: .light, online: true)
+        }
+    }
+
     // MARK: - Helpers
 
     /// The words, the digits and the direction of an Arabic session, before the screen is made (AirDigitsSnapshotTest).

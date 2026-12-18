@@ -423,7 +423,8 @@ private extension GroupPeerPrivateController {
             return
         }
         let slot = KQSize.targetIos + KQSpace.x8
-        let titleChrome = KQSize.tileDesk + KQSpace.x8 + 2 * KQSpace.x4
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03.
+        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
         let buttons = navigationItem.rightBarButtonItems ?? []
         let available = view.bounds.width - 2 * slot - titleChrome - KQSpace.x16
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
@@ -501,6 +502,13 @@ private extension GroupPeerPrivateController {
         }
         sizeIntro()
         titleView.presence = presence
+        // KHANDAQ (redesign v2, C06, drawn as the conversation with one person, the kit's onlineChat): a member online
+        // has the dot on their photo and the word of it in the live colour, their role staying in ink-2; from the same
+        // state as the words, so neither says online while our own node is not.
+        let onlineMember = ownNode.isOnline ? member.flatMap { $0.isOnline ? $0 : nil } : nil
+        let live = onlineMember.map { AirGroupRoster.presenceLine(for: $0, now: Date().timeIntervalSince1970) }
+        titleView.presenceIsLive = live != nil
+        titleView.presenceLivePart = live
 
         // A change of your role comes with the members: a moderator may make you an observer while this
         // screen is open, or give you the right to write back.

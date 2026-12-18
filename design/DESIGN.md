@@ -866,7 +866,12 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   its time in transit, its text 15 in `ink` on up to two lines and a pencil at its end when it can be
   edited, which opens the edit at once; no clock of its own, the heading says it. From 130 % text
   an entry puts its time and pencil on a line above its text, which takes the whole width, a hairline
-  between entries. An entry can be edited (texts
+  between entries. On iOS since 18.12.2026 the same tray at the corners of a card (16) with the clock,
+  the heading and the reason on one line in the colour of transit and the chevron at its end, folded and
+  open (at the accessibility sizes the reason scrolls under the entries); an entry with its time in
+  transit, no clock of its own and the pencil (44) at its end when it can be edited, which edits it as
+  the sheet's Edit does; an edit of a message that still waits shows its plate "In transit" with Cancel
+  sending under it (the bar over the field, above). An entry can be edited (texts
   with a msgV3 hash, not replies) or cancelled while it waits. Cancel takes the whole message, never
   a part of it, because it went as one: every file of an album or of a picture, and its caption. The
   files stay in the log as "Not sent" with "Send again", as a cancelled file does; the caption is

@@ -5051,10 +5051,12 @@ extension ChatPrivateController {
         var members: [String: [String]] = [:]
         for message in trayMessages() {
             guard let head = message.head,
-                  let item = message.trayItem(time: timeFormatter.string(from: head.date()),
+                  var item = message.trayItem(time: timeFormatter.string(from: head.date()),
                                               words: { self.plainEntryText($0) }) else {
                 continue
             }
+            // KHANDAQ (redesign v2, C03 queue): the pencil of the entry, by the rules the sheet's Edit asks.
+            item.editable = canEditTrayMessage(head)
             items.append(item)
             members[item.id] = message.rows.compactMap { $0.uniqueIdentifier }
         }

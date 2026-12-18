@@ -111,6 +111,53 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         XCTAssertTrue(plate.isHidden)
     }
 
+    /// KHANDAQ (redesign v2, C03 queue; mockups queue-light, queue-dark): the tray of messages in transit, folded and
+    /// open, the pencil on the text that can be edited; light, dark and right to left.
+    func testTheTrayOfMessagesInTransit() {
+        FBSnapshotVerifyView(trays(style: .light, rightToLeft: false), identifier: "light")
+        FBSnapshotVerifyView(trays(style: .dark, rightToLeft: false), identifier: "dark")
+        FBSnapshotVerifyView(trays(style: .light, rightToLeft: true), identifier: "right-to-left")
+    }
+
+    /// The tray folded, then open, in a window of a phone's width, on the log's ground.
+    private func trays(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
+        let width: CGFloat = 390
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 600))
+        window.overrideUserInterfaceStyle = style
+        let container = UIView(frame: window.bounds)
+        container.backgroundColor = KQColor.bg
+        window.addSubview(container)
+        window.isHidden = false
+        shown = window
+        var first = AirQueueItem(id: "q1", text: "Amina, is the list still on? I want to stop by the shop after work",
+                                 time: "12:30", status: .transit)
+        first.editable = true
+        var second = AirQueueItem(id: "q2", text: "And remind me how much water to take", time: "12:31", status: .transit)
+        second.editable = true
+        var above: NSLayoutYAxisAnchor = container.topAnchor
+        for open in [false, true] {
+            let tray = AirTrayView()
+            tray.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(tray)
+            NSLayoutConstraint.activate([
+                tray.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                tray.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+                tray.topAnchor.constraint(equalTo: above, constant: KQSpace.x8),
+            ])
+            above = tray.bottomAnchor
+            tray.configure(items: [first, second], collapsed: "2 in transit", expanded: "In transit: 2",
+                           detail: "They go when Amina is online")
+            tray.setExpanded(open, animated: false)
+            if rightToLeft {
+                tray.forceRightToLeft()
+            }
+        }
+        container.layoutIfNeeded()
+        container.frame.size.height = (container.subviews.last?.frame.maxY ?? 0) + KQSpace.x8
+        container.layoutIfNeeded()
+        return container
+    }
+
     /// The three plates one under the other in a window of a phone's width, each over its composer's ground.
     private func plates(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
         let width: CGFloat = 390

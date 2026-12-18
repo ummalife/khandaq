@@ -464,6 +464,49 @@ class AirLargeTextLayoutTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (redesign v2, C03 queue; the kit's .tray): at the corners of a card of the phone, the reason on the
+    /// heading's line in the colour of waiting, folded and open; no mark on an entry (VoiceOver still hears it waits),
+    /// its time in the colour of waiting; the pencil only on an entry that can be edited, and its tap edits it.
+    func testTheTrayIsTheKitsTrayWithThePencilOnWhatCanBeEdited() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("trait overrides of a window need iOS 17")
+        }
+        var editable = AirQueueItem(id: "q1", text: "Bring water", time: "12:30", status: .transit)
+        editable.editable = true
+        let photo = AirQueueItem(id: "q2", text: "Photo", time: "12:31", status: .transit)
+        let tray = AirTrayView()
+        let window = host(tray, width: 402, category: .large)
+        let reason = "They go when Amina is online"
+        tray.configure(items: [editable, photo], collapsed: "2 in transit", expanded: "In transit: 2", detail: reason)
+        window.layoutIfNeeded()
+        let words = try XCTUnwrap(labels(in: tray).first { $0.text == reason }, "no reason")
+        XCTAssertTrue(words.isVisible, "the folded tray hides why they wait")
+        XCTAssertEqual(words.textColor, KQColor.transit)
+        tray.setExpanded(true, animated: false)
+        window.layoutIfNeeded()
+        XCTAssertTrue(words.isVisible, "the open tray hides why they wait")
+        let rows = tray.descendants(AirEntryRowView.self)
+        XCTAssertEqual(rows.count, 2)
+        for row in rows {
+            XCTAssertTrue(row.mark.isHidden, "an entry has a mark of its own")
+            XCTAssertEqual(row.timeLabel.textColor, KQColor.transit)
+            XCTAssertTrue(row.accessibilityValue?.contains(AirEntryStatus.transit.spokenText ?? "?") ?? false,
+                          "VoiceOver no longer hears that it waits")
+        }
+        let pencil = try XCTUnwrap(rows.first { $0.textLabel.text == "Bring water" }?.editButton)
+        XCTAssertFalse(pencil.isHidden, "no pencil on a text that can be edited")
+        XCTAssertEqual(pencil.accessibilityLabel, String(localized: "chat_edit_action"))
+        XCTAssertEqual(rows.first { $0.textLabel.text == "Photo" }?.editButton.isHidden, true, "a pencil on a photo")
+        var acted: [(String, AirTrayAction)] = []
+        tray.onItemAction = { id, action in
+            acted.append((id, action))
+        }
+        pencil.sendActions(for: .touchUpInside)
+        XCTAssertEqual(acted.map { $0.0 }, ["q1"])
+        XCTAssertEqual(acted.first?.1, .edit)
+        window.isHidden = true
+    }
+
     func testTheTrayFoldsAwayWithTheKeyboardAndComesBackWithItsMessages() {
         let items = (1...2).map { AirQueueItem(id: "q\($0)", text: "Буду у тебя в 19:\($0)0", time: "11:1\($0)", status: .transit) }
         let tray = AirTrayView()
@@ -721,6 +764,11 @@ class AirLargeTextLayoutTests: XCTestCase {
 }
 
 private extension UIView {
+    /// Every view of `type` under this one, depth first.
+    func descendants<T: UIView>(_ type: T.Type) -> [T] {
+        return subviews.flatMap { [$0 as? T].compactMap { $0 } + $0.descendants(type) }
+    }
+
     /// The first view under this one, itself included, with the accessibility identifier.
     func descendant(withIdentifier identifier: String) -> UIView? {
         if accessibilityIdentifier == identifier {

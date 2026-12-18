@@ -1090,7 +1090,10 @@ what differs from iOS, or is particular to Android, is listed here.
   line of delivery and of auto-delete stand 14 in too. The terms of a chat's auto-delete are the kit's sheet from
   below (W2): its title, the terms as choice rows (48, `settings-row`, 10 by 14, the check and `accent` on the
   one held) with a hairline between each two, scrolling when long, the notes under them and Cancel; Other
-  period opens the longer list the same way.
+  period opens the longer list the same way. On iOS since 18.12.2026 (the kit's iOS `.box`) the card stands
+  on the paper (`surface`) at `card-phone` 16, its rows 54, the icon (20) in `accent` before the words in `ink`,
+  Delete both in `danger`, a hairline of `line` between each two rows and over the line of delivery; the full
+  list of reactions takes the same card.
   It still opens beside the message (under it where there is room, the log never scrolled for it), and the
   items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
   which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.

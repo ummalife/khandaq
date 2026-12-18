@@ -89,8 +89,9 @@ public class SignInWindowTitleTest
         assertTrue(body(signIn, "privatevoidkeyRead(@NullablefinalKeyReadread)").contains(
                 "profileName=name;pageTitle=windowTitle(this,name,needsPassword?R.string.air_signin_enter_password"
                 + ":R.string.air_signin_no_password);titleWindow(pageTitle);"));
+        // The page while the profile opens names no profile (tester, 19.12.2026: SignInOpeningTest).
         assertTrue(body(signIn, "privatevoidshowOpening()").contains(
-                "titleWindow(windowTitle(this,name,R.string.air_signin_opening));"));
+                "titleWindow(getString(R.string.air_signin_opening));"));
         // No title of its own is left: the window says what the page says (five calls and the method).
         assertEquals(6, count(signIn, "titleWindow("));
         assertEquals(1, count(signIn, "setTitle(title);"));

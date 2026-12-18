@@ -100,6 +100,42 @@ class ThemeChromeTest: XCTestCase {
         XCTAssertFalse(cards.isEmpty, "no card on the page")
     }
 
+    /// The roots of Contacts and Calls, screens of the kit, keep the page's ground under the theme chrome in every
+    /// built-in theme on every side, and on the light and dark sides that ground is never the surface of their cards,
+    /// so the cards show. The black side draws the page and the surface in the same black (its palette's own choice,
+    /// DesignTokens' black tables), so there only the ground is checked.
+    func testTheRootsOfTheTabsShowTheirCardsInEveryThemeOnEverySide() throws {
+        defer {
+            ThemeAppearance.closeProfile()
+        }
+        for themeName in KQPalette.themes {
+            for side in KQPalette.sides {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": themeName,
+                                               "mode": side == "light" ? "light" : "dark", "black": side == "black"]
+                let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                let traits = UITraitCollection(userInterfaceStyle: side == "light" ? .light : .dark)
+                for page in [AirContactsPage(objects: nil), AirCallsPage(objects: nil)] as [AirScrollController] {
+                    let context = "\(themeName) \(side) \(type(of: page))"
+                    let navigation = UINavigationController(rootViewController: page)
+                    let window = makeWindow()
+                    window.rootViewController = navigation
+                    window.isHidden = false
+                    window.layoutIfNeeded()
+                    ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
+                    let ground = page.view.backgroundColor?.resolvedColor(with: traits)
+                    XCTAssertEqual(ground, KQColor.bg.resolvedColor(with: traits), context)
+                    if side != "black" {
+                        XCTAssertNotEqual(ground, KQColor.surface.resolvedColor(with: traits),
+                                          "\(context): no card would show")
+                    }
+                    XCTAssertTrue(page.scroll.backgroundColor == nil || page.scroll.backgroundColor == .clear, context)
+                    window.isHidden = true
+                }
+            }
+        }
+    }
+
     /// The track of a switch that is on used to take the link colour. The link colour is ink, which is
     /// near-white in the dark theme, and the white knob disappeared into it.
     func testTheWhiteKnobStaysVisibleOnASwitchThatIsOn() throws {

@@ -3318,6 +3318,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         checkInAppLanguageReachesWholeInterface()
     }
 
+    /// KHANDAQ (18.12.2026): the in-app language alone, its words and its sides, for a window that checks the direction
+    /// (AppLanguage) apart from the swipe between the filters, which stops testSwipeAndInAppLanguage before it when it
+    /// fails (continueAfterFailure is off).
+    func testTheLanguagePickedInSettingsTurnsTheScreenAtOnce() {
+        checkInAppLanguageReachesWholeInterface()
+    }
+
     /// The attachments screen exists and is reachable: open a chat, press the paperclip, and check the
     /// three folders are there. Building is not the same as being reachable; that lesson cost a day.
     func testAttachmentsScreenOpensWithThreeFolders() {

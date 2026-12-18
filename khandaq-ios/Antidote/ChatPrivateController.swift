@@ -889,10 +889,10 @@ class ChatPrivateController: PortraitChatController {
             // settles the table's content size. Scrolling inline here computed offsets against a
             // not-yet-final layout, so the jump silently landed short or no-opped.
             DispatchQueue.main.async {
-                tableView.scrollToRow(at: indexPath, at: .middle, animated: true)
+                // A row far off is put in place at once and measured (AirLogJump.bring); one near is scrolled to.
+                AirLogJump.bring(tableView, to: indexPath, animated: true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                    // The animated scroll goes by the estimated heights of the rows it has not laid out yet: far
-                    // off, it lands short of the row. It is put in the middle again, now with the rows measured.
+                    // Whatever moved the rows meanwhile, the row stands in sight before it glows.
                     AirLogJump.settle(tableView, on: indexPath)
                     if let cell = tableView.cellForRow(at: indexPath) {
                         AirBubbleLight.glow(on: cell)

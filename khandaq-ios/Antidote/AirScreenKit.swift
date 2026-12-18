@@ -197,6 +197,9 @@ final class AirBarTitle: UIView {
         label.numberOfLines = 1
         label.lineBreakMode = .byTruncatingTail
         label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        // KHANDAQ (18.12.2026): the bar's items come before the title: it gives way to them and takes the room left.
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
         addSubview(label)
         label.snp.makeConstraints {
             $0.leading.equalToSuperview()

@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- KHANDAQ Splash (Figma 2031:9505/dark 9649): centered Khandaq wordmark on the surface of the phone's theme
-     (redesign v2: the kit's system bars and top bar, as launch_bg_light and launch_bg_dark).
-     Day/night handled by ?attr/kqSurface + drawable-night/khandaq_wordmark.
-     Used as windowBackground of the launcher (StartMainActivityWrapper) → shows during cold-start init. -->
+<!-- KHANDAQ (launch, 18.12.2026, the owner's "a placeholder at the start, so the app opens smoothly"): the app's tile
+     (launch_tile: Pine on light, Night on dark) at 120dp in the middle, on the kit's bg of the phone's light or dark
+     (kqBg), as the launch screen of Android 12 and later shows it (launch_splash_icon). The launcher's window
+     (StartMainActivityWrapper) on older Android, and the main screen's waiting picture until it is set up. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="?attr/kqSurface" />
+            <solid android:color="?attr/kqBg" />
         </shape>
     </item>
     <item
-        android:width="210dp"
-        android:height="75dp"
+        android:width="120dp"
+        android:height="120dp"
         android:gravity="center"
-        android:drawable="@drawable/khandaq_wordmark" />
+        android:drawable="@drawable/launch_tile" />
 </layer-list>

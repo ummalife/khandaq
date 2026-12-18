@@ -201,7 +201,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 		<key>UIImageName</key>
-		<string>login-logo</string>
+		<string>launch-tile</string>
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>

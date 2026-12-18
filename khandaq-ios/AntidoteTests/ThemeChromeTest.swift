@@ -499,7 +499,16 @@ class ThemeChromeTest: XCTestCase {
         for style in [UIUserInterfaceStyle.light, .dark] {
             let ground = try XCTUnwrap(cover.view.backgroundColor)
                 .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
-            XCTAssertEqual(ground, try defaultGround(dark: style == .dark), "the phone is \(style.rawValue)")
+            // KHANDAQ (launch, 18.12.2026): the kit's bg of the default palette, as the launch screen's.
+            let launch = try XCTUnwrap(UIColor(named: "LaunchBackground"))
+                .resolvedColor(with: UITraitCollection(userInterfaceStyle: style))
+            var got: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            var wanted: (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+            XCTAssertTrue(ground.getRed(&got.0, green: &got.1, blue: &got.2, alpha: &got.3))
+            XCTAssertTrue(launch.getRed(&wanted.0, green: &wanted.1, blue: &wanted.2, alpha: &wanted.3))
+            for (one, other) in [(got.0, wanted.0), (got.1, wanted.1), (got.2, wanted.2)] {
+                XCTAssertEqual(one, other, accuracy: 1.5 / 255, "the phone is \(style.rawValue)")
+            }
         }
     }
 

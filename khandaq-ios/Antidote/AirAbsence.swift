@@ -366,6 +366,16 @@ extension Notification.Name {
 /// alert) in a view of its own, and takes that out once the presentation is dismissed; the window tells of both, for
 /// AirAbsenceMark.
 final class AirWindow: UIWindow {
+    /// KHANDAQ (launch, 18.12.2026): the first screen after the placeholder of the start comes under its fade
+    /// (LaunchCurtain), whichever way it comes (the start, the restart of the network, a switch of space).
+    override var rootViewController: UIViewController? {
+        didSet {
+            if oldValue is LaunchPlaceholderController, let root = rootViewController, !(root is LaunchPlaceholderController) {
+                LaunchCurtain.lift(over: self)
+            }
+        }
+    }
+
     override func didAddSubview(_ subview: UIView) {
         super.didAddSubview(subview)
         NotificationCenter.default.post(name: .airWindowPresentationsChanged, object: self)

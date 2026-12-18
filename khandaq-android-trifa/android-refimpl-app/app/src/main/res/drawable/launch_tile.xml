@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (launch, 18.12.2026): the app's tile at a start, Pine on light; drawable-night/launch_tile is Night. From the
+     brand's icon (Handoff/Store/Icon), at the corners of the icon. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/launch_tile_pine"
+    android:filter="true" />

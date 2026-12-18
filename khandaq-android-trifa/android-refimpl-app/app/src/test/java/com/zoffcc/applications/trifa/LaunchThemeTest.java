@@ -128,18 +128,18 @@ public class LaunchThemeTest
     // ---- the two themes ----
 
     /**
-     * The colours of the launch screen of each theme, under names that do not change with the phone's theme: the surface
-     * of that theme (redesign v2, the kit's system bars and top bar), as the launch screen that follows the phone has it.
+     * The colours of the launch screen of each theme, under names that do not change with the phone's theme: the kit's
+     * bg of that theme (launch, 18.12.2026), as the launch screen that follows the phone has it (kq_bg).
      */
     @Test
     public void the_launch_screens_have_the_grounds_of_their_themes() throws Exception
     {
-        assertEquals(named("values", "kq_colors.xml", "color", "kq_surface").getTextContent().trim(),
-                     colour("values", "launch_bg_light"));
-        assertEquals(named("values-night", "kq_colors.xml", "color", "kq_surface").getTextContent().trim(),
-                     colour("values", "launch_bg_dark"));
+        final String light = named("values", "kq_colors.xml", "color", "kq_bg").getTextContent().trim();
+        final String dark = named("values-night", "kq_colors.xml", "color", "kq_bg").getTextContent().trim();
+        assertEquals(light, colour("values", "launch_bg_light"));
+        assertEquals(dark, colour("values", "launch_bg_dark"));
         assertTrue(BubbleTokens.read(RES + "drawable/splash_bg.xml").contains(
-                "<solid android:color=\"?attr/kqSurface\" />"));
+                "<solid android:color=\"?attr/kqBg\" />"));
         for (final File folder : new File(RES).listFiles((dir, name) -> name.startsWith("values-")))
         {
             final String other = folder.getName();
@@ -168,6 +168,45 @@ public class LaunchThemeTest
         assertEquals(name, ground, item(style, "android:windowSplashScreenBackground"));
         assertEquals(name, ground, item(style, "android:statusBarColor"));
         assertEquals(name, darkIcons, item(style, "android:windowLightStatusBar"));
+    }
+
+    /**
+     * KHANDAQ (launch, 18.12.2026): the app's tile in the middle of every launch screen, Pine on light and Night on dark
+     * and on the lock's ground, at 120dp in the 288dp of an icon without a ground, so the circle of 192dp Android 12
+     * and later cut it with leaves its corners whole; older Android and the main screen's waiting picture show the same
+     * tile at the same size (splash_bg).
+     */
+    @Test
+    public void the_launch_screens_show_the_tile_whole() throws Exception
+    {
+        final Element splash = style("values", "SplashTheme");
+        assertEquals("?attr/kqBg", item(splash, "android:windowSplashScreenBackground"));
+        assertEquals("@drawable/launch_splash_icon", item(splash, "android:windowSplashScreenAnimatedIcon"));
+        assertEquals("@drawable/launch_splash_icon_pine", item(style("values", "SplashTheme.Light"),
+                                                                "android:windowSplashScreenAnimatedIcon"));
+        assertEquals("@drawable/launch_splash_icon_night", item(style("values", "SplashTheme.Dark"),
+                                                                 "android:windowSplashScreenAnimatedIcon"));
+        assertEquals("@drawable/launch_splash_icon_night", item(style("values", "SplashTheme.Lock"),
+                                                                 "android:windowSplashScreenAnimatedIcon"));
+        final String[][] icons = {{"launch_splash_icon", "@drawable/launch_tile"},
+                                  {"launch_splash_icon_pine", "@drawable/launch_tile_pine"},
+                                  {"launch_splash_icon_night", "@drawable/launch_tile_night"}};
+        for (final String[] icon : icons)
+        {
+            final String xml = BubbleTokens.read(RES + "drawable/" + icon[0] + ".xml");
+            assertTrue(icon[0], xml.contains("android:width=\"288dp\""));
+            assertTrue(icon[0], xml.contains("android:drawable=\"" + icon[1] + "\""));
+            assertTrue(icon[0], xml.contains("android:width=\"120dp\""));
+            // The tile's diagonal inside the circle.
+            assertTrue(icon[0], Math.sqrt(2) * 120 <= 192);
+        }
+        final String bg = BubbleTokens.read(RES + "drawable/splash_bg.xml");
+        assertTrue(bg.contains("android:drawable=\"@drawable/launch_tile\""));
+        assertTrue(bg.contains("android:width=\"120dp\""));
+        assertTrue(BubbleTokens.read(RES + "drawable/launch_tile.xml").contains("@drawable/launch_tile_pine"));
+        assertTrue(BubbleTokens.read(RES + "drawable-night/launch_tile.xml").contains("@drawable/launch_tile_night"));
+        assertTrue(new File(RES + "drawable-nodpi/launch_tile_pine.png").isFile());
+        assertTrue(new File(RES + "drawable-nodpi/launch_tile_night.png").isFile());
     }
 
     /** The system keeps the theme it was told by its name: resource shrinking, which is off, is told to leave them. */

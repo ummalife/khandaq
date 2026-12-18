@@ -255,6 +255,7 @@
 		1173F06E1BC5D9BA00B88B7B /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F06D1BC5D9BA00B88B7B /* Theme.swift */; };
 		1173F0701BC5D9CA00B88B7B /* ThemeTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */; };
 		KQI108LS0000000000000001 /* LaunchScreenThemeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQI108LS0000000000000002 /* LaunchScreenThemeTests.swift */; };
+		KQLAUNCHSNAP000000000001 /* LaunchScreenSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLAUNCHSNAP000000000002 /* LaunchScreenSnapshotTest.swift */; };
 		KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */; };
 		1173F0721BC5D9DA00B88B7B /* default-theme.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 1173F0711BC5D9DA00B88B7B /* default-theme.yaml */; };
 		1173F0761BC5D9DA00B88B7B /* ThemeAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */; };
@@ -1156,6 +1157,7 @@
 		1173F06D1BC5D9BA00B88B7B /* Theme.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeTest.swift; sourceTree = "<group>"; };
 		KQI108LS0000000000000002 /* LaunchScreenThemeTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LaunchScreenThemeTests.swift; sourceTree = "<group>"; };
+		KQLAUNCHSNAP000000000002 /* LaunchScreenSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LaunchScreenSnapshotTest.swift; sourceTree = "<group>"; };
 		KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SoundPolicyTests.swift; sourceTree = "<group>"; };
 		1173F0711BC5D9DA00B88B7B /* default-theme.yaml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = "default-theme.yaml"; sourceTree = "<group>"; };
 		1173F0751BC5D9DA00B88B7B /* ThemeAppearance.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThemeAppearance.swift; sourceTree = "<group>"; };
@@ -2230,6 +2232,7 @@
 				11F83BDA1CAFB2A20074FE11 /* SwiftSupport.swift */,
 				1173F06F1BC5D9CA00B88B7B /* ThemeTest.swift */,
 				KQI108LS0000000000000002 /* LaunchScreenThemeTests.swift */,
+				KQLAUNCHSNAP000000000002 /* LaunchScreenSnapshotTest.swift */,
 				KHSOUNDTST00000000000001 /* SoundPolicyTests.swift */,
 				KHSNDSETT00000000000001 /* SoundSetTests.swift */,
 				KHCHATMUTET000000000001 /* ChatMuteTests.swift */,
@@ -3716,6 +3719,7 @@
 				113F030C1CAFCCDD0009ABE1 /* ChatIncomingCallCellSnapshotTest.swift in Sources */,
 				1173F0701BC5D9CA00B88B7B /* ThemeTest.swift in Sources */,
 				KQI108LS0000000000000001 /* LaunchScreenThemeTests.swift in Sources */,
+				KQLAUNCHSNAP000000000001 /* LaunchScreenSnapshotTest.swift in Sources */,
 				KHSOUNDTST00000000000002 /* SoundPolicyTests.swift in Sources */,
 				1160B6821D5FC7CC002DF75B /* KeychainManagerTests.swift in Sources */,
 				KQCAPORDER00000000000001 /* OwnCaptionOrderTests.swift in Sources */,

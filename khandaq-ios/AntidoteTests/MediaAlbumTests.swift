@@ -961,7 +961,9 @@ final class MediaAlbumGridTests: XCTestCase {
     }
 
     /// A cell crops the picture, never the length of its video: the badge stands whole inside the cell, with the gap of
-    /// the rest of the corner, in every grid and for a length that is wider than the cell.
+    /// the rest of the corner, in every grid and for a length that is wider than the cell. KHANDAQ (redesign v2, C05;
+    /// Android's air_media_length_play): the play glyph stands before the length on a plate with round ends, and gives
+    /// way where the cell is too small for both.
     func testTheLengthOfAVideoShowsWholeInsideItsCell() throws {
         for n in MediaAlbum.minCount...MediaAlbum.maxCount {
             let grid = laidOutGrid(n, rightToLeft: false)
@@ -971,6 +973,12 @@ final class MediaAlbumGridTests: XCTestCase {
                 let badge = try XCTUnwrap(tile.subviews.first { $0.subviews.contains { ($0 as? UILabel)?.text == "1:02:03" } })
                 XCTAssertFalse(badge.isHidden)
                 XCTAssertTrue(tile.bounds.contains(badge.frame), "the badge of a cell of \(n) goes out of it")
+                XCTAssertEqual(badge.layer.cornerRadius, badge.bounds.height / 2, accuracy: 0.5, "the plate has no round ends")
+                let glyph = try XCTUnwrap(badge.subviews.first { $0 is UIImageView })
+                let words = try XCTUnwrap(badge.subviews.compactMap { $0 as? UILabel }.first)
+                if !glyph.isHidden {
+                    XCTAssertLessThanOrEqual(glyph.frame.maxX, words.frame.minX, "the glyph does not stand before the length")
+                }
             }
         }
         let tiny = MediaAlbumTileView(frame: CGRect(x: 0, y: 0, width: 36, height: 36))
@@ -978,9 +986,35 @@ final class MediaAlbumGridTests: XCTestCase {
         tiny.layoutIfNeeded()
         let badge = try XCTUnwrap(tiny.subviews.first { $0.subviews.contains { $0 is UILabel } })
         XCTAssertTrue(tiny.bounds.contains(badge.frame), "a length wider than the cell goes out of it")
-        let label = try XCTUnwrap(badge.subviews.first as? UILabel)
+        let label = try XCTUnwrap(badge.subviews.compactMap { $0 as? UILabel }.first)
         XCTAssertTrue(label.adjustsFontSizeToFitWidth, "a length wider than the cell is cut")
         XCTAssertTrue(badge.bounds.contains(label.frame))
+        XCTAssertGreaterThan(label.frame.width, 0, "the length gave way to the glyph")
+        XCTAssertTrue(try XCTUnwrap(badge.subviews.first { $0 is UIImageView }).isHidden, "the glyph took the room of the length")
+    }
+
+    /// KHANDAQ (redesign v2, C05; Android's air_media_length_play): a video's length on its picture: the play glyph as
+    /// tall as the words' size before the digits, in Arabic too (a time), on a plate of the media shade with round ends.
+    func testTheLengthOfAVideoHasThePlayGlyphBeforeIt() throws {
+        for direction in [UISemanticContentAttribute.forceLeftToRight, .forceRightToLeft] {
+            let holder = UIView(frame: CGRect(x: 0, y: 0, width: 200, height: 100))
+            holder.semanticContentAttribute = direction
+            let length = AirMediaLengthView()
+            holder.addSubview(length)
+            length.text = "0:42"
+            let size = length.sizeThatFits(.zero)
+            length.frame = CGRect(origin: .zero, size: size)
+            length.layoutIfNeeded()
+            let glyph = try XCTUnwrap(length.subviews.first { $0 is UIImageView })
+            let words = try XCTUnwrap(length.subviews.compactMap { $0 as? UILabel }.first)
+            XCTAssertFalse(glyph.isHidden, "\(direction.rawValue)")
+            XCTAssertEqual(glyph.frame.width, length.glyphSide)
+            XCTAssertEqual(glyph.frame.minX, AirMediaLengthView.padding.width)
+            XCTAssertEqual(words.frame.minX, glyph.frame.maxX + AirMediaLengthView.gap, "\(direction.rawValue)")
+            XCTAssertEqual(length.layer.cornerRadius, size.height / 2, accuracy: 0.01)
+            XCTAssertTrue(length.backgroundColor === KQColor.mediaShade)
+            XCTAssertEqual(words.text, "0:42")
+        }
     }
 
     func testTheEntryOfAnAlbumIsAsFarAlongAsItsSlowestItem() {

@@ -392,9 +392,11 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertNil(player.activeMessageId)
     }
 
-    /// KHANDAQ (tester 8263): the entry of an audio file: the player over its name row, and a tap on the name row
-    /// opens the file (QuickLook: share, save, another app). KHANDAQ (task 7): its speed shows while it plays.
-    func testAnAudioFileEntryHasThePlayerOverItsNameRow() throws {
+    /// KHANDAQ (tester 8263): the entry of an audio file plays in it, and a tap on the name row opens the file (QuickLook:
+    /// share, save, another app). KHANDAQ (task 7): its speed shows while it plays. KHANDAQ (redesign v2, C05; Android's
+    /// AirFileEntry.placeHead, MED-06, 16.12.2026): the name row stands over the player, its name before its sound, as
+    /// VoiceOver goes through them; it stood under the player since 8263.
+    func testAnAudioFileEntryHasItsNameRowOverThePlayer() throws {
         let song = try silentNote(seconds: 4)
         let theme = try Theme(yamlString: String(contentsOfFile: try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml")),
                                                  encoding: .utf8))
@@ -419,6 +421,14 @@ final class VoicePlaybackSpeedTests: XCTestCase {
         XCTAssertFalse(cell.fileRow.isHidden, "an audio file lost its name row")
         XCTAssertTrue(labels(of: cell.fileRow).contains { $0.text == "Song.mp3" }, "the row does not name the file")
         XCTAssertTrue(labels(of: cell.voiceMessageView).contains { $0.text == "0:04" }, "the player does not give the length")
+        cell.frame = CGRect(x: 0, y: 0, width: 390, height: 400)
+        cell.layoutIfNeeded()
+        let row = cell.fileRow.convert(cell.fileRow.bounds, to: cell)
+        let player = cell.voiceMessageView.convert(cell.voiceMessageView.bounds, to: cell)
+        XCTAssertLessThanOrEqual(row.maxY, player.minY + 0.5, "the name row does not stand over the player")
+        let order = (cell.accessibilityElements ?? []).compactMap { $0 as? UIView }
+        XCTAssertLessThan(try XCTUnwrap(order.firstIndex { $0 === cell.fileRow }),
+                          try XCTUnwrap(order.firstIndex { $0 === cell.voiceMessageView }), "VoiceOver hears the player first")
 
         cell.voicePlayTogglePressed()
         cell.refreshVoicePlaybackState(theme: theme)

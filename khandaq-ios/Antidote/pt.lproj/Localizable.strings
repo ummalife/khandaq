@@ -1980,6 +1980,7 @@
 "air_invite_nobody_found" = "Nenhum contato com esse nome";
 
 "air_invite_search" = "Buscar um contato";
+"air_contacts_search" = "Buscar";
 
 "air_new_group_title" = "Novo grupo";
 

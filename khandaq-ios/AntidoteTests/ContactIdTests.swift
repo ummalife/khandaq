@@ -503,6 +503,9 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(page.navigationItem.rightBarButtonItem?.accessibilityLabel, String(localized: "air_new_contact"))
         XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
         XCTAssertNil(page.requestsRow.valueLabel.text, "a count with no request")
+        // The search says Search, as the kit's contacts and Android's page (chat_list_search_hint).
+        XCTAssertEqual(page.search.textField.placeholder, String(localized: "air_contacts_search"))
+        assertTranslated(["air_contacts_search"])
 
         func all(_ view: UIView) -> [UIView] {
             return view.subviews + view.subviews.flatMap { all($0) }

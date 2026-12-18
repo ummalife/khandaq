@@ -1111,6 +1111,7 @@
 "air_invite_no_contacts" = "لا توجد جهات اتصال بعد: أضف شخصًا أولًا.";
 "air_invite_nobody_found" = "لا توجد جهة اتصال بهذا الاسم";
 "air_invite_search" = "ابحث عن جهة اتصال";
+"air_contacts_search" = "بحث";
 "air_new_group_title" = "مجموعة جديدة";
 "air_new_group_name" = "الاسم";
 "air_new_group_name_placeholder" = "مثلًا: نادي الكتاب";

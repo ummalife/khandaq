@@ -1371,7 +1371,7 @@ final class AirContactsPage: AirScrollController {
     private var refreshTimer: Timer?
     private var query = ""
 
-    let search = AirSearchField(placeholder: String(localized: "air_invite_search"))
+    let search = AirSearchField(placeholder: String(localized: "air_contacts_search"))
     let requestsRow = AirSettingRow(title: String(localized: "air_filter_requests"), icon: "user-plus")
     let newContactRow = AirSettingRow(title: String(localized: "air_new_contact"), icon: "scan")
     private var actionsSection: UIStackView?

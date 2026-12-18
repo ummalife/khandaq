@@ -1127,6 +1127,7 @@
 "air_invite_no_contacts" = "Контактов пока нет: сначала добавьте человека.";
 "air_invite_nobody_found" = "Нет контакта с таким именем";
 "air_invite_search" = "Найти контакт";
+"air_contacts_search" = "Поиск";
 "air_new_group_title" = "Новая группа";
 "air_new_group_name" = "Название";
 "air_new_group_name_placeholder" = "Например, Книжный клуб";

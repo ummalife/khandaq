@@ -132,12 +132,18 @@ final class NotificationWindow: UIWindow {
 }
 
 /// The band an incoming message, request or invitation comes as while the app is open (E22): under the
-/// safe area, the tile the Air screen shows for the chat, the sender and then the text, on the raised
-/// surface. A tap opens what it tells of; a swipe up (or the VoiceOver escape) puts it away, and it
-/// leaves by itself.
-final class NotificationBannerView: UIView {
+/// safe area, the tile the Air screen shows for the chat, the sender and then the text. A tap opens what it tells of;
+/// the close at its end, a swipe up (or the VoiceOver escape and its action Close) put it away, and it leaves by itself.
+/// KHANDAQ (redesign v2, C12, the kit's .km-banner; Android AirBandView): a card of the surface at the phone card's
+/// radius with the kit's hairline, still lifted by its shadow, the tile of a row (44) with its corners at 34 % of its
+/// side, the words at the label's size (the chat at 600, then "sender: text" in the second ink), the close (44) at the
+/// end. One element for VoiceOver, as before: a button named by its words, with the close as an action of it.
+final class NotificationBannerView: UIView, UIGestureRecognizerDelegate {
     var onTap: (() -> Void)?
     var onDismiss: (() -> Void)?
+
+    /// The close at the end of the band.
+    let closeButton = AirIconButton(icon: "x", label: String(localized: "own_name_banner_close"))
 
     init(title: String, body: String, tile: AirTileView.Style?, photo: UIImage?, hint: String) {
         super.init(frame: .zero)
@@ -146,22 +152,30 @@ final class NotificationBannerView: UIView {
         accessibilityIdentifier = "air.banner"
         accessibilityLabel = [title, body].filter { !$0.isEmpty }.joined(separator: ", ")
         accessibilityHint = hint
+        accessibilityCustomActions = [UIAccessibilityCustomAction(name: String(localized: "own_name_banner_close")) { [weak self] _ in
+            self?.onDismiss?()
+            return true
+        }]
 
         let backdrop = UIView()
-        backdrop.backgroundColor = KQColor.raised
-        backdrop.layer.cornerRadius = KQRadius.sheet
+        backdrop.backgroundColor = KQColor.surface
+        backdrop.layer.cornerRadius = KQRadius.cardPhone
+        backdrop.layer.cornerCurve = .continuous
+        backdrop.layer.borderWidth = KQStroke.hairline
         backdrop.layer.masksToBounds = true
         backdrop.isUserInteractionEnabled = false
+        self.backdrop = backdrop
         addSubview(backdrop)
 
-        // Lifted off the screen under it by a shadow rather than a frame.
-        layer.cornerRadius = KQRadius.sheet
+        // Lifted off the screen under it by a shadow, and drawn round by the kit's hairline.
+        layer.cornerRadius = KQRadius.cardPhone
         layer.shadowColor = UIColor.black.cgColor
         layer.shadowOpacity = 0.18
         layer.shadowRadius = KQSpace.x12
         layer.shadowOffset = CGSize(width: 0, height: KQSpace.x4)
 
-        let tileView = AirTileView(side: KQSize.tileRow)
+        let tileView = AirTileView(side: KQSize.tileRow, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileRow * KQRatio.avatarCorner)
         if let tile = tile {
             tileView.configure(style: tile, photo: photo)
         }
@@ -185,6 +199,12 @@ final class NotificationBannerView: UIView {
         bodyLabel.isHidden = body.isEmpty
         addSubview(bodyLabel)
 
+        // Not read on its own: the band is one element, and Close is its action (accessibilityCustomActions).
+        closeButton.isAccessibilityElement = false
+        closeButton.accessibilityIdentifier = "air.banner.close"
+        closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
+        addSubview(closeButton)
+
         backdrop.snp.makeConstraints {
             $0.edges.equalToSuperview()
         }
@@ -197,6 +217,13 @@ final class NotificationBannerView: UIView {
             $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x12)
         }
 
+        closeButton.snp.makeConstraints {
+            $0.trailing.equalToSuperview().offset(-KQSpace.x4)
+            $0.centerY.equalToSuperview()
+            $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x4)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4)
+        }
+
         titleLabel.snp.makeConstraints {
             if tile == nil {
                 $0.leading.equalToSuperview().offset(KQSpace.x16)
@@ -204,7 +231,7 @@ final class NotificationBannerView: UIView {
             else {
                 $0.leading.equalTo(tileView.snp.trailing).offset(KQSpace.x12)
             }
-            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.trailing.equalTo(closeButton.snp.leading).offset(-KQSpace.x4)
             $0.top.equalToSuperview().offset(KQSpace.x12)
         }
 
@@ -220,14 +247,38 @@ final class NotificationBannerView: UIView {
         }
 
         let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.delegate = self
         addGestureRecognizer(tap)
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(panned(_:)))
+        pan.delegate = self
         addGestureRecognizer(pan)
+        applyLine()
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    private weak var backdrop: UIView?
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        applyLine()
+    }
+
+    /// The hairline in the line colour of the side in force (a layer takes a colour as it is, not by the traits).
+    private func applyLine() {
+        backdrop?.layer.borderColor = airCGColor(KQColor.line)
+    }
+
+    /// Whether a touch at `point` (in the band) opens what the band tells of: everywhere but on the close.
+    func opens(at point: CGPoint) -> Bool {
+        return !closeButton.frame.insetBy(dx: -KQSpace.x4, dy: -KQSpace.x4).contains(point)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        return opens(at: touch.location(in: self))
     }
 
     override func accessibilityActivate() -> Bool {
@@ -238,6 +289,10 @@ final class NotificationBannerView: UIView {
     override func accessibilityPerformEscape() -> Bool {
         onDismiss?()
         return true
+    }
+
+    @objc private func closeTapped() {
+        onDismiss?()
     }
 
     @objc private func tapped() {

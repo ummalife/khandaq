@@ -206,10 +206,7 @@ import UIKit
         let direction = semanticContentAttribute(for: code)
         if proxiesDirection(direction, process: processDirection, alreadySet: proxyHasDirection) {
             proxyHasDirection = true
-            UIView.appearance().semanticContentAttribute = direction
-            UINavigationBar.appearance().semanticContentAttribute = direction
-            UITableView.appearance().semanticContentAttribute = direction
-            UICollectionView.appearance().semanticContentAttribute = direction
+            giveViews(direction)
         }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.windows.forEach { applyDirection(to: $0) }
@@ -218,6 +215,29 @@ import UIKit
 
     /// Whether the appearance proxy has been given a direction in this process (apply).
     private static var proxyHasDirection = false
+
+    /// The views take `direction` as they come into a window: through the appearance proxy, or through the hand the
+    /// host of the unit tests put in (givesViewsDirection).
+    private static func giveViews(_ direction: UISemanticContentAttribute) {
+        #if DEBUG
+        if let give = givesViewsDirection {
+            give(direction)
+            return
+        }
+        #endif
+        UIView.appearance().semanticContentAttribute = direction
+        UINavigationBar.appearance().semanticContentAttribute = direction
+        UITableView.appearance().semanticContentAttribute = direction
+        UICollectionView.appearance().semanticContentAttribute = direction
+    }
+
+    #if DEBUG
+    /// KHANDAQ (18.12.2026): nil in the app. The host of the unit tests puts in a hand of its own (TestViewDirection in
+    /// AntidoteTests) that gives each view the direction as it comes into a window, as the proxy does, without UIKit's
+    /// search of each view's class for the setter: from the first test that turned the proxy on to the end of the run
+    /// that search made the windows of the unit tests run out of time (window dirtwo, 18.12.2026).
+    static var givesViewsDirection: ((UISemanticContentAttribute) -> Void)?
+    #endif
 
     /// Whether the proxy gives the views `direction`: while it runs the other way than the `process`, or once it was
     /// given one in this process.

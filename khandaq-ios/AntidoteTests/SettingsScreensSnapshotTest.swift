@@ -54,12 +54,13 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         languageBefore = UserDefaults.standard.string(forKey: AppLanguage.storageKey)
         UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
         // And its direction, whatever language another run left in the shared test app at launch (AppLanguage
-        // puts the direction of an Arabic one on the appearance proxies): these snapshots are drawn left to right.
-        directionBefore = [UIView.appearance().semanticContentAttribute, UITableView.appearance().semanticContentAttribute,
-                           UICollectionView.appearance().semanticContentAttribute]
-        UIView.appearance().semanticContentAttribute = .forceLeftToRight
-        UITableView.appearance().semanticContentAttribute = .forceLeftToRight
-        UICollectionView.appearance().semanticContentAttribute = .forceLeftToRight
+        // gives the views the direction of an Arabic one, through TestViewDirection): these snapshots are drawn left to
+        // right.
+        directionBefore = [TestViewDirection.views, TestViewDirection.tables,
+                           TestViewDirection.collections]
+        TestViewDirection.views = .forceLeftToRight
+        TestViewDirection.tables = .forceLeftToRight
+        TestViewDirection.collections = .forceLeftToRight
     }
 
     override func tearDown() {
@@ -88,9 +89,9 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         switchesBefore = []
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
         if directionBefore.count == 3 {
-            UIView.appearance().semanticContentAttribute = directionBefore[0]
-            UITableView.appearance().semanticContentAttribute = directionBefore[1]
-            UICollectionView.appearance().semanticContentAttribute = directionBefore[2]
+            TestViewDirection.views = directionBefore[0]
+            TestViewDirection.tables = directionBefore[1]
+            TestViewDirection.collections = directionBefore[2]
         }
         super.tearDown()
     }
@@ -149,12 +150,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             ThemeAppearance.closeProfile()
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
             for theme in KQPalette.themes {
                 for side in KQPalette.sides {
                     let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": theme,
@@ -203,12 +204,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             ThemeAppearance.closeProfile()
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
             for dark in [false, true] {
                 let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": "air",
                                                "mode": dark ? "dark" : "light"]
@@ -251,12 +252,12 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             ThemeAppearance.closeProfile()
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
             for dark in [false, true] {
                 let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": "contrast",
                                                "mode": dark ? "dark" : "light"]
@@ -302,13 +303,13 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             ThemeChrome.applyGlobalAppearance(ThemeAppearance.resolvedTheme())
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
         let key = String(repeating: "2B6B", count: 16)
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
             for dark in [false, true] {
                 let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "mode": dark ? "dark" : "light",
                                                "chats": [key: ["kind": "pattern", "pattern": "arcs"]]]
@@ -356,7 +357,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
             ThemeAppearance.closeProfile()
             Bundle.setLanguageBundle(Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set("en", forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = .forceLeftToRight
+            TestViewDirection.views = .forceLeftToRight
         }
         let cell = CGSize(width: 220, height: 400)
         let columns = 4
@@ -366,7 +367,7 @@ class SettingsScreensSnapshotTest: SnapshotBaseTest {
         for language in ["en", "ar"] {
             Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
             UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-            UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
             for side in KQPalette.sides {
                 let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1,
                                                "mode": side == "light" ? "light" : "dark", "black": side == "black"]

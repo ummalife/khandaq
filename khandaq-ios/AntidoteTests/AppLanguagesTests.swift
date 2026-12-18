@@ -168,6 +168,63 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertTrue(KQFont.arabicFirst.contains("pa-Arab"))
     }
 
+    /// KHANDAQ (18.12.2026): AppLanguage's hand for the views' direction is empty in the app, as it started as the host
+    /// of these tests, and the tests' own (TestViewDirection): an Arabic pick in this English process goes to it, not
+    /// to UIKit's appearance proxy; with it a view takes the direction as it comes into a window, a direction set on
+    /// the view stays, one it took follows a later one, and a table takes that of the tables.
+    func testTheViewsTakeTheDirectionFromTheTestsHandAsFromTheProxy() throws {
+        XCTAssertTrue(TestViewDirection.appLeftTheHandEmpty, "the app put a hand of its own in AppLanguage")
+        // Where a later iOS has no place for the hand, the tests go back to UIKit's proxy, which this check cannot
+        // follow: it says so (testTheTestsGoBackToTheProxyWhereUIKitHasNoPlaceForTheHand).
+        guard TestViewDirection.mode == .hand else {
+            throw XCTSkip("UIView has no \(TestViewDirection.hookName) here: the tests run on UIKit's proxy")
+        }
+        XCTAssertNotNil(AppLanguage.givesViewsDirection)
+        let saved = [TestViewDirection.views, TestViewDirection.bars, TestViewDirection.tables,
+                     TestViewDirection.collections]
+        defer {
+            TestViewDirection.views = saved[0]
+            TestViewDirection.bars = saved[1]
+            TestViewDirection.tables = saved[2]
+            TestViewDirection.collections = saved[3]
+        }
+        AppLanguage.set("ar")
+        XCTAssertEqual(TestViewDirection.views, .forceRightToLeft, "an Arabic pick did not reach the tests' hand")
+        XCTAssertEqual(TestViewDirection.bars, .forceRightToLeft)
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 200, height: 200))
+        let holder = UIView()
+        // A subclass of its own that overrides none of the window callbacks, as most of the app's views.
+        let plain = PlainView()
+        let fixed = UILabel()
+        fixed.semanticContentAttribute = .forceLeftToRight
+        holder.addSubview(plain)
+        holder.addSubview(fixed)
+        window.addSubview(holder)
+        XCTAssertEqual(plain.semanticContentAttribute, .forceRightToLeft, "a view in a window took no direction")
+        XCTAssertEqual(fixed.semanticContentAttribute, .forceLeftToRight, "a direction set on the view was replaced")
+
+        holder.removeFromSuperview()
+        TestViewDirection.views = .forceLeftToRight
+        window.addSubview(holder)
+        XCTAssertEqual(plain.semanticContentAttribute, .forceLeftToRight, "a direction given did not follow")
+
+        TestViewDirection.views = .forceRightToLeft
+        TestViewDirection.tables = .forceLeftToRight
+        let table = UITableView()
+        window.addSubview(table)
+        XCTAssertEqual(table.semanticContentAttribute, .forceLeftToRight, "a table did not take the tables' direction")
+    }
+
+    /// KHANDAQ (18.12.2026): the hand needs UIKit's -[UIView _didMoveFromWindow:toWindow:]; a name UIView does not have
+    /// sends the tests back to UIKit's appearance proxy instead of stopping the host. On this iOS the hand is in.
+    func testTheTestsGoBackToTheProxyWhereUIKitHasNoPlaceForTheHand() {
+        XCTAssertEqual(TestViewDirection.modeOfAHook(named: "_khandaqNoSuchMethodOfUIView:"), .proxy)
+        XCTAssertEqual(TestViewDirection.modeOfAHook(named: TestViewDirection.hookName), .hand,
+                       "UIView has no \(TestViewDirection.hookName) on this iOS: the tests run on the proxy, slower")
+        XCTAssertEqual(TestViewDirection.mode, .hand)
+    }
+
     /// KHANDAQ (18.12.2026): with a language passed at launch (-khandaq_app_language, the UI walks), which holds
     /// `current`, the Language rows of Settings name the language the words speak after a pick, and its row is the one
     /// checked: after Arabic was picked the row said English under Arabic words.
@@ -447,3 +504,7 @@ extension XCTestCase {
         try body()
     }
 }
+
+/// A view whose class overrides nothing (AppLanguagesTests): UIKit calls didMoveToWindow only on a class that overrides
+/// it, and the direction of the tests must reach such a view too.
+private final class PlainView: UIView {}

@@ -373,14 +373,14 @@ final class AppearanceYourColoursTests: XCTestCase {
     /// "The warnings"; as the desktop and Android place it); Cancel is the contract's word.
     func testFixTheWarningFirstStandsOverApply() throws {
         ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
-        let direction = UIView.appearance().semanticContentAttribute
+        let direction = TestViewDirection.views
         defer {
-            UIView.appearance().semanticContentAttribute = direction
+            TestViewDirection.views = direction
         }
         for rightToLeft in [false, true] {
             // As the app in Arabic: every view made from now on reads right to left (AppLanguage), the lines of the
             // warnings too.
-            UIView.appearance().semanticContentAttribute = rightToLeft ? .forceRightToLeft : .forceLeftToRight
+            TestViewDirection.views = rightToLeft ? .forceRightToLeft : .forceLeftToRight
             let controller = screen()
             if rightToLeft {
                 controller.view.forceRightToLeft()

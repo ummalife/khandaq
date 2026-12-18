@@ -541,7 +541,7 @@ final class CircleWorld {
         languageBefore = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
         Bundle.setLanguageBundle(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
         UserDefaults.standard.set(language, forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = language == "ar" ? .forceRightToLeft : .forceLeftToRight
+        TestViewDirection.views = language == "ar" ? .forceRightToLeft : .forceLeftToRight
 
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("circles-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
@@ -702,7 +702,7 @@ final class CircleWorld {
         try? FileManager.default.removeItem(at: directory)
         Bundle.setLanguageBundle(nil)
         UserDefaults.standard.set(languageBefore, forKey: AppLanguage.storageKey)
-        UIView.appearance().semanticContentAttribute = .unspecified
+        TestViewDirection.views = .unspecified
     }
 }
 

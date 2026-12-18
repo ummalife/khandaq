@@ -852,6 +852,7 @@ final class AirFileRowView: UIView {
         var parts = [(view: UIView, frame: CGRect)]()
         var taken: CGFloat = 0
         var lastLine: CGFloat = 0
+        var metaLine: AirBubbleMetaLine?
         var y: CGFloat = 0
         func add(_ view: UIView, _ frame: CGRect) {
             parts.append((view, frame))
@@ -888,6 +889,12 @@ final class AirFileRowView: UIView {
             let lineWidth = typeWidth + gap + sizeWidth
             taken = start + max(nameWidth, lineWidth)
             lastLine = start + lineWidth
+            // KHANDAQ (redesign v2, C05 files; the kit's chat mockup, Android's AirFileEntry.setMetaAnchor): the meta of
+            // the file ends the line of its type and size, on that line's baseline, where the line leaves it the room
+            // (AirBubbleLayout); the words stand in the middle of their line's height.
+            let sizeFont = sizeLabel.font ?? KQFont.tabular(KQFont.font(.caption))
+            metaLine = AirBubbleMetaLine(end: start + lineWidth,
+                                         baseline: second + (lineHeight - ceil(size.height)) / 2 + sizeFont.ascender)
             y = height
             // A file not here yet takes the width of its bubble, as its bar and its buttons want the room.
             if saysTransfer {
@@ -991,7 +998,7 @@ final class AirFileRowView: UIView {
             y += pillFlow.size.height
             lastLine = lowest
         }
-        let whole = AirBubbleBodySize(size: CGSize(width: taken, height: y), lastLine: lastLine)
+        let whole = AirBubbleBodySize(size: CGSize(width: taken, height: y), lastLine: lastLine, metaLine: metaLine)
         guard airRunsRightToLeft else {
             return (parts, whole)
         }
@@ -1076,6 +1083,11 @@ final class AirFileBodyView: UIView, AirBubbleBody {
             whole.size.width = max(whole.size.width, size.size.width)
             whole.size.height += size.size.height + (index > 0 ? KQSpace.x6 : 0)
             whole.lastLine = size.lastLine
+            // The line of the file's type and size takes the meta when the file is the whole body, as on Android: a
+            // voice note or an audio file over it keeps the meta where it was.
+            if shown.count == 1, body === row {
+                whole.metaLine = size.metaLine
+            }
         }
         return whole
     }

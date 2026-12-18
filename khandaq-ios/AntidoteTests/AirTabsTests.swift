@@ -122,13 +122,15 @@ final class AirTabsTests: XCTestCase {
         XCTAssertFalse(tabs.bar.isUserInteractionEnabled)
         XCTAssertEqual(above.additionalSafeAreaInsets.bottom, 0)
         tabs.bar.buttons[.settings]!.sendActions(for: .touchUpInside)
-        // The pop is animated, as the system's bar does it; the bar comes back alongside it in the app (the UI walks see
-        // it), and a test window runs no transition: the stack, once at its root, gives the bar back.
-        let deadline = Date().addingTimeInterval(2)
-        while settings.viewControllers.count > 1 && Date() < deadline {
+        // The pop is animated, as the system's bar does it, and the bar comes back alongside it. A test window of iOS 26
+        // runs no transition; one of iOS 27 runs it (18.12, KQ-dsg-ios27), and the bar is back once it ends, not at the
+        // moment the stack is at its root: so the test waits for the stack's transition too.
+        let deadline = Date().addingTimeInterval(3)
+        while (settings.viewControllers.count > 1 || settings.transitionCoordinator != nil) && Date() < deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.05))
         }
         XCTAssertEqual(settings.viewControllers.count, 1, "the chosen tab above its root did not go back to it")
+        XCTAssertNil(settings.transitionCoordinator, "the pop did not end")
         tabs.stackChanged(settings)
         XCTAssertEqual(tabs.bar.alpha, 1)
         XCTAssertFalse(tabs.bar.accessibilityElementsHidden)

@@ -296,13 +296,20 @@ final class AirGroupPhotoPicker: NSObject {
             end(.cancelled)
             return
         }
+        let crop = AirGroupPhotoPicker.cropController(for: picture)
+        crop.delegate = self
+        host.present(crop, animated: true, completion: nil)
+    }
+
+    /// The app's crop over `picture`, held at a square: the ratio locked to 1:1, no sheet of other ratios, no reset to
+    /// another one (rule 6).
+    static func cropController(for picture: UIImage) -> KhandaqCropViewController {
         let crop = KhandaqCropViewController(image: picture)
         crop.aspectRatioPreset = .presetSquare
         crop.aspectRatioLockEnabled = true
         crop.resetAspectRatioEnabled = false
         crop.aspectRatioPickerButtonHidden = true
-        crop.delegate = self
-        host.present(crop, animated: true, completion: nil)
+        return crop
     }
 }
 

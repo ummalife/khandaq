@@ -3,6 +3,7 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import ImageIO
+import TOCropViewController
 import XCTest
 @testable import Antidote
 
@@ -161,6 +162,52 @@ final class GroupPhotoScreensTests: XCTestCase {
         let words = try directory().appendingPathComponent("words.jpg")
         try Data("not a picture".utf8).write(to: words)
         XCTAssertNil(AirGroupPhotoPicker.upright(words), "a file that is no picture")
+    }
+
+    /// Rules 6 and 7, without the system's picker: the crop is held at a square, and a picture as a file of the picker
+    /// gives it, read upright, becomes the JPEG objcTox keeps: the middle square of a large picture that is not square,
+    /// scaled down to 512; of a small one, its own side, never scaled up; one under 64 on its shorter side is refused.
+    func testAPickedPictureBecomesTheSquareObjcToxKeeps() throws {
+        let crop = AirGroupPhotoPicker.cropController(for: GroupPhotoScreensTests.picture())
+        XCTAssertEqual(crop.aspectRatioPreset, .presetSquare)
+        XCTAssertTrue(crop.aspectRatioLockEnabled, "the crop lets another ratio be drawn")
+        XCTAssertFalse(crop.resetAspectRatioEnabled)
+        XCTAssertTrue(crop.aspectRatioPickerButtonHidden, "the crop offers other ratios")
+
+        let (chat, groups, realm) = try group(role: .founder)
+        let screen = try dossier(chat, groups, realm)
+        func set(width: CGFloat, height: CGFloat) throws {
+            let file = try write(GroupPhotoScreensTests.picture(width: width, height: height), orientation: 1,
+                                 name: "picked-\(Int(width))x\(Int(height)).jpg")
+            screen.setPhoto(try XCTUnwrap(AirGroupPhotoPicker.upright(file)))
+            spin()
+            XCTAssertFalse(screen.photoBusy)
+        }
+        func keptSides() throws -> (UInt, UInt) {
+            let jpeg = try XCTUnwrap(chat.groupPhotoData, "no photo kept")
+            var width: UInt = 0
+            var height: UInt = 0
+            XCTAssertTrue(OCTGroupPhoto.jpegSides(of: jpeg, width: &width, height: &height))
+            XCTAssertLessThanOrEqual(jpeg.count, Int(kOCTGroupPhotoMaxBytes))
+            return (width, height)
+        }
+
+        try set(width: 3000, height: 1800)
+        var sides = try keptSides()
+        XCTAssertEqual(sides.0, 512)
+        XCTAssertEqual(sides.1, 512)
+
+        try set(width: 120, height: 80)
+        sides = try keptSides()
+        XCTAssertEqual(sides.0, 80)
+        XCTAssertEqual(sides.1, 80)
+        XCTAssertTrue(GroupPhotoScreensTests.shownPhoto(in: screen.headTile.tile) === AirGroupPhoto.image(of: chat))
+
+        let before = chat.groupPhotoData
+        try set(width: 200, height: 50)
+        XCTAssertEqual(chat.groupPhotoData, before, "a picture too small replaced the photo")
+        let note = try XCTUnwrap(view(in: screen.view, "air.group.dossier.photo.note") as? UILabel)
+        XCTAssertEqual(note.text, String(localized: "air_group_photo_too_small"))
     }
 
     // MARK: - The dossier (rules 1 to 4, 35 and 38)

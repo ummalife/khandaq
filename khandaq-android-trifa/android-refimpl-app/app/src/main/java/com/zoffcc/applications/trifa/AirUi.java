@@ -7,13 +7,11 @@ import android.content.res.Configuration;
 import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -368,37 +366,6 @@ final class AirUi
                 info.setClassName(Button.class.getName());
                 info.setCheckable(false);
                 info.setSelected(host.isSelected());
-            }
-        });
-    }
-
-    /**
-     * A one-line field whose hint the phone's font leaves no room for: the hint ends in the platform's
-     * ellipsis, as a title does, instead of stopping after a word; TalkBack still reads all of it. An
-     * EditText draws its hint unellipsized, so the fitted hint is set after each layout.
-     */
-    static void fitHint(final EditText field, @StringRes final int hint)
-    {
-        ViewCompat.setAccessibilityDelegate(field, new AccessibilityDelegateCompat()
-        {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(final View host, final AccessibilityNodeInfoCompat info)
-            {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setHintText(host.getContext().getString(hint));
-            }
-        });
-        field.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-            final int room = field.getWidth() - field.getCompoundPaddingLeft() - field.getCompoundPaddingRight();
-            if (room <= 0)
-            {
-                return;
-            }
-            final CharSequence fitted = TextUtils.ellipsize(field.getContext().getString(hint), field.getPaint(),
-                                                            room, TextUtils.TruncateAt.END);
-            if (!TextUtils.equals(fitted, field.getHint()))
-            {
-                field.post(() -> field.setHint(fitted));
             }
         });
     }

@@ -43,5 +43,9 @@ public class QueryHintTest
         // KHANDAQ (redesign v2, C02): the chat list's line is the shared field now, whose bind keeps the hint whole.
         assertTrue(java("AirFragment.java").contains("final AirQueryField field = AirQueryField.bind(box);"));
         assertTrue(body(java("AirQueryField.java"), "static AirQueryField bind(").contains("wholeHint(field.input);"));
+        // QA on the emulator 18.12.2026: the list fitted the hint to one line with an ellipsis after the bind, which cut
+        // it at 200 % ("... or p..."); nothing fits it so any more.
+        assertFalse(java("AirFragment.java").contains("AirUi.fitHint("));
+        assertFalse(java("AirUi.java").contains("static void fitHint("));
     }
 }

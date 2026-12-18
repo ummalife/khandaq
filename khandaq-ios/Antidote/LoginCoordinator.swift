@@ -35,9 +35,9 @@ class LoginCoordinator: NSObject {
 
         switch InterfaceIdiom.current() {
             case .iPhone:
-                self.navigationController = PortraitNavigationController()
+                self.navigationController = PortraitNavigationController(navigationBarClass: nil, toolbarClass: nil)
             case .iPad:
-                self.navigationController = KhandaqNavigationController()
+                self.navigationController = KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil)
         }
 
         super.init()

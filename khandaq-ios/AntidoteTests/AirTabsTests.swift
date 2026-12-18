@@ -135,6 +135,30 @@ final class AirTabsTests: XCTestCase {
         XCTAssertTrue(tabs.tabBar.isHidden, "the system's bar came back with the root")
     }
 
+    /// KHANDAQ (iOS 27, 18.12.2026): every stack of the app has the kit's bar, whose buttons stand on the bar without
+    /// the glass plate iOS 26 and later give each (hidesSharedBackground).
+    func testTheButtonsOfTheBarStandWithoutTheGlassPlate() {
+        let root = UIViewController()
+        let add = UIBarButtonItem(image: AirIcon.image("user-plus"), style: .plain, target: nil, action: nil)
+        root.navigationItem.rightBarButtonItem = add
+        let navigation = KhandaqNavigationController(rootViewController: root)
+        XCTAssertTrue(navigation.navigationBar is KhandaqNavigationBar)
+        XCTAssertTrue(KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil).navigationBar is KhandaqNavigationBar)
+        XCTAssertTrue(PortraitNavigationController(rootViewController: UIViewController()).navigationBar is KhandaqNavigationBar)
+        XCTAssertEqual(navigation.viewControllers, [root])
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        navigation.view.layoutIfNeeded()
+        navigation.navigationBar.layoutIfNeeded()
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(add.hidesSharedBackground, "the button stands on a glass plate")
+        }
+    }
+
     /// The still dot of a new version on Settings, said by VoiceOver as the tab's value.
     func testTheMarkOfANewVersionIsTheDotOnSettings() {
         let tabs = AirTabsController(theme: theme, pages: pages(AirTab.allCases))

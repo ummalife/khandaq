@@ -10,7 +10,7 @@ class ActiveSessionNavigationCoordinator: NSObject {
 
     init(theme: Theme) {
         self.theme = theme
-        self.navigationController = KhandaqNavigationController()
+        self.navigationController = KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil)
         super.init()
         ThemeChrome.apply(to: navigationController, theme: theme)
     }

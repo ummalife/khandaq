@@ -199,8 +199,8 @@ class ActiveSessionCoordinator: NSObject {
         let settingsNavigation: UINavigationController?
         switch InterfaceIdiom.current() {
             case .iPhone:
-                phoneNavigation = KhandaqNavigationController()
-                settingsNavigation = KhandaqNavigationController()
+                phoneNavigation = KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil)
+                settingsNavigation = KhandaqNavigationController(navigationBarClass: nil, toolbarClass: nil)
             case .iPad:
                 phoneNavigation = nil
                 settingsNavigation = nil

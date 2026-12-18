@@ -185,6 +185,10 @@ class ChatPrivateController: PortraitChatController {
     fileprivate var trayMembers: [String: [String]] = [:]
     /// The rows of the messages in the tray; the log leaves them out.
     fileprivate var trayHiddenIds = Set<String>()
+    /// KHANDAQ (redesign v2, MED-29): the rows of the tray, which the chat's gallery leaves out as the log does.
+    var trayHeldIds: Set<String> {
+        return trayHiddenIds
+    }
     fileprivate var isTrayDeparting = false
     fileprivate var needsTrayRefresh = false
     /// Changes of the messages that came while the tray was emptying into the log; applied once it folded.

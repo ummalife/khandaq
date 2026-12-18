@@ -1,0 +1,310 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+import XCTest
+@testable import Antidote
+
+/// KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md): the gallery of a chat on the screen: its three tabs by day, an
+/// empty tab, the rows it leaves out, a tap and Show in chat, the lock that closes it.
+final class ChatGalleryScreenTests: XCTestCase {
+    private let start: TimeInterval = 1_800_000_000
+    private var directories: [URL] = []
+    private var kept: [AnyObject] = []
+    private var window: UIWindow?
+    private var savedLanguage: Any?
+
+    override func setUp() {
+        super.setUp()
+        savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        AppLanguage.set("en")
+        GlobalSearchScrollTarget.pending = nil
+    }
+
+    override func tearDown() {
+        GlobalSearchScrollTarget.pending = nil
+        window?.isHidden = true
+        window = nil
+        kept.removeAll()
+        directories.forEach { try? FileManager.default.removeItem(at: $0) }
+        directories.removeAll()
+        UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        AppLanguage.applyAtLaunch()
+        super.tearDown()
+    }
+
+    // MARK: - The tabs
+
+    /// It opens on Photos and videos; each tab shows its own items under their day; the title names the chat.
+    func testTheTabsShowTheirItemsByDay() throws {
+        let (objects, realm, amina, chat) = try profile()
+        try add(to: realm, [
+            try file(in: chat, from: amina, name: "sea.png", path: try picture("sea.png"), at: start),
+            try file(in: chat, from: amina, name: "report.pdf", path: try bytes("report.pdf"), at: start + 60),
+            try file(in: chat, from: amina, name: "voice_1a2b.file.m4a", path: try bytes("voice_1a2b.file.m4a"), at: start + 90),
+        ])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+
+        XCTAssertEqual(gallery.shownTab, .media)
+        XCTAssertEqual(gallery.shown.map { $0.items.map { $0.name } }, [["sea.png"]])
+        XCTAssertEqual(gallery.collectionView.visibleCells.compactMap { $0 as? ChatGalleryTileCell }.count, 1)
+        let tile = try XCTUnwrap(gallery.collectionView.visibleCells.first as? ChatGalleryTileCell)
+        XCTAssertTrue(tile.accessibilityLabel?.hasPrefix(String(localized: "media_label_photo")) == true,
+                      tile.accessibilityLabel ?? "")
+        XCTAssertEqual(tile.accessibilityCustomActions?.map { $0.name }, [String(localized: "chat_gallery_show_in_chat")])
+
+        gallery.show(.files)
+        gallery.collectionView.layoutIfNeeded()
+        XCTAssertEqual(gallery.shown.map { $0.items.map { $0.name } }, [["report.pdf"]])
+        let row = try XCTUnwrap(gallery.collectionView.visibleCells.first as? ChatGalleryRowCell)
+        XCTAssertEqual(row.accessibilityCustomActions?.map { $0.name }, [String(localized: "chat_gallery_show_in_chat")])
+
+        gallery.show(.voice)
+        XCTAssertEqual(gallery.shown.flatMap { $0.items.map { $0.kind } }, [.voice])
+
+        let titles = allLabels(in: try XCTUnwrap(gallery.navigationItem.titleView)).compactMap { $0.text }
+        XCTAssertEqual(titles, [String(localized: "attachments_title"), "Amina"])
+    }
+
+    /// A tab with nothing in it says Nothing here yet; one with items does not.
+    func testAnEmptyTabSaysNothingHereYet() throws {
+        let (objects, realm, amina, chat) = try profile()
+        try add(to: realm, [try file(in: chat, from: amina, name: "report.pdf", path: try bytes("report.pdf"), at: start)])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        let empty = try XCTUnwrap(find("chat.gallery.empty", in: gallery.view) as? UILabel)
+        XCTAssertFalse(empty.isHidden, "Photos and videos has nothing and says nothing")
+        XCTAssertEqual(empty.text, String(localized: "attachments_empty"))
+        gallery.show(.files)
+        XCTAssertTrue(empty.isHidden)
+    }
+
+    /// Section 2: the rows the tray holds are not shown, nor a file past the end of its auto-delete; one whose end comes
+    /// while the gallery is open goes at that moment.
+    func testTheTrayAndAnAutoDeleteLeaveTheirRowsOut() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let now = Date().timeIntervalSince1970
+        let inTray = try file(in: chat, from: nil, name: "late.png", path: try picture("late.png"), at: now - 30)
+        let ended = try file(in: chat, from: amina, name: "old.png", path: try picture("old.png"), at: now - 20)
+        ended.autoDeleteExpires = Int64((now - 1) * 1000)
+        let ending = try file(in: chat, from: amina, name: "soon.png", path: try picture("soon.png"), at: now - 10)
+        ending.autoDeleteExpires = Int64((now + 1.2) * 1000)
+        try add(to: realm, [inTray, ended, ending])
+        let trayId: String = inTray.uniqueIdentifier
+        let (gallery, _) = try host(chat: chat, objects: objects) { $0.trayIds = { [trayId] } }
+        XCTAssertEqual(gallery.entries.map { $0.name }, ["soon.png"])
+
+        let gone = expectation(description: "the item went at the end of its auto-delete")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            gone.fulfill()
+        }
+        wait(for: [gone], timeout: 5)
+        XCTAssertEqual(gallery.entries.map { $0.name }, [], "an item stayed past the end of its auto-delete")
+    }
+
+    // MARK: - A tap, and Show in chat
+
+    /// Show in chat goes back to the conversation that stands under the gallery and hands it the message. A conversation
+    /// of the test's own: a real one left behind hears the keyboard of the tests after it and loads its view without its
+    /// managers.
+    func testShowInChatGoesBackToTheConversationUnderTheGallery() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let photo = try file(in: chat, from: amina, name: "sea.png", path: try picture("sea.png"), at: start)
+        try add(to: realm, [photo])
+        let conversation = Conversation(chat: chat)
+        let (gallery, navigation) = try host(chat: chat, objects: objects, under: conversation)
+        XCTAssertTrue(gallery.conversationUnder() === conversation)
+        var opened = 0
+        gallery.onOpenChat = { _ in opened += 1 }
+
+        let photoId: String = photo.uniqueIdentifier
+        gallery.showInChat(photoId)
+        spin(0.8)
+        XCTAssertTrue(navigation.topViewController === conversation, "the gallery did not go back to the conversation")
+        XCTAssertEqual(opened, 0, "a second conversation opened")
+        XCTAssertEqual(GlobalSearchScrollTarget.pending?.chatId, chat.uniqueIdentifier)
+        XCTAssertEqual(GlobalSearchScrollTarget.pending?.messageId, photoId,
+                       "the conversation was not handed the message to bring up")
+        // Both conversations are ones the gallery goes back to.
+        XCTAssertTrue((ChatPrivateController.self as Any) is ChatGalleryConversation.Type)
+        XCTAssertTrue((ChatGroupController.self as Any) is ChatGalleryConversation.Type)
+    }
+
+    /// Where no conversation stands under it (the group dossier opened from the list), Show in chat opens the chat's
+    /// conversation with the message to bring up; an item that is not here goes there on a tap.
+    func testShowInChatOpensTheConversationWhereNoneStandsUnder() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let offered = try file(in: chat, from: amina, name: "IMG_0042.jpg", path: nil, at: start, type: .waitingConfirmation)
+        try add(to: realm, [offered])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        var opened: [OCTChat] = []
+        gallery.onOpenChat = { opened.append($0) }
+
+        let entry = try XCTUnwrap(gallery.entries.first)
+        XCTAssertEqual([entry.state.rawValue, entry.tap.rawValue], ["waiting", "message"])
+        gallery.act(on: entry)
+        XCTAssertEqual(opened.count, 1)
+        XCTAssertTrue(opened.first == chat)
+        let offeredId: String = offered.uniqueIdentifier
+        XCTAssertEqual(GlobalSearchScrollTarget.pending?.chatId, chat.uniqueIdentifier)
+        XCTAssertEqual(GlobalSearchScrollTarget.pending?.messageId, offeredId)
+    }
+
+    /// The long press offers Show in chat, and nothing else.
+    func testALongPressOffersShowInChat() throws {
+        let (objects, realm, amina, chat) = try profile()
+        try add(to: realm, [try file(in: chat, from: amina, name: "sea.png", path: try picture("sea.png"), at: start)])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        XCTAssertNotNil(gallery.collectionView(gallery.collectionView,
+                                               contextMenuConfigurationForItemAt: IndexPath(item: 0, section: 0),
+                                               point: .zero))
+        XCTAssertNil(gallery.collectionView(gallery.collectionView,
+                                            contextMenuConfigurationForItemAt: IndexPath(item: 3, section: 0),
+                                            point: .zero))
+    }
+
+    /// Section 7, item 2: as the lock asks for the PIN, what the gallery opened closes, and the gallery with it.
+    func testTheLockClosesTheGalleryAndWhatItOpened() throws {
+        let (objects, realm, amina, chat) = try profile()
+        try add(to: realm, [try file(in: chat, from: amina, name: "sea.png", path: try picture("sea.png"), at: start)])
+        let root = UIViewController()
+        let (gallery, navigation) = try host(chat: chat, objects: objects, under: root)
+        gallery.present(UIViewController(), animated: false)
+        XCTAssertNotNil(gallery.presentedViewController)
+
+        NotificationCenter.default.post(name: .khandaqLockDidEngage, object: nil)
+        spin(0.5)
+        XCTAssertNil(gallery.presentedViewController, "a viewer stayed open over the lock")
+        XCTAssertEqual(navigation.viewControllers.count, 1)
+        XCTAssertTrue(navigation.topViewController === root, "the gallery stayed under the lock")
+    }
+
+    // MARK: - Helpers
+
+    /// The gallery in a window over `under` (a plain screen when nil), once its first read came back.
+    @discardableResult
+    private func host(chat: OCTChat, objects: OCTSubmanagerObjects, under: UIViewController? = nil,
+                      prepare: (ChatAttachmentsController) -> Void = { _ in }) throws
+        -> (ChatAttachmentsController, UINavigationController) {
+        let gallery = ChatAttachmentsController(theme: ThemeAppearance.resolvedTheme(), chat: chat, submanagerObjects: objects)
+        gallery.now = { [start] in Date(timeIntervalSince1970: start + 3600) }
+        prepare(gallery)
+        let navigation = UINavigationController(rootViewController: under ?? UIViewController())
+        navigation.pushViewController(gallery, animated: false)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        self.window = window
+        navigation.view.layoutIfNeeded()
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while !gallery.hasRead, Date() < deadline {
+            spin(0.05)
+        }
+        XCTAssertTrue(gallery.hasRead, "the gallery did not read the chat")
+        gallery.collectionView.layoutIfNeeded()
+        return (gallery, navigation)
+    }
+
+    private func spin(_ seconds: TimeInterval) {
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: seconds))
+    }
+
+    private func find(_ identifier: String, in view: UIView) -> UIView? {
+        if view.accessibilityIdentifier == identifier {
+            return view
+        }
+        for child in view.subviews {
+            if let found = find(identifier, in: child) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private func allLabels(in view: UIView) -> [UILabel] {
+        var found: [UILabel] = []
+        if let label = view as? UILabel {
+            found.append(label)
+        }
+        for child in view.subviews {
+            found += allLabels(in: child)
+        }
+        return found
+    }
+
+    private func folder() throws -> URL {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("chat-gallery-\(UUID().uuidString)",
+                                                                                      isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: nil)
+        directories.append(directory)
+        return directory
+    }
+
+    private func picture(_ name: String) throws -> String {
+        let url = try folder().appendingPathComponent(name)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        try XCTUnwrap(UIImagePNGRepresentation(image)).write(to: url)
+        return url.path
+    }
+
+    private func bytes(_ name: String) throws -> String {
+        let url = try folder().appendingPathComponent(name)
+        try Data("not a picture".utf8).write(to: url)
+        return url.path
+    }
+
+    private func profile() throws -> (OCTSubmanagerObjects, RLMRealm, OCTFriend, OCTChat) {
+        let directory = try folder()
+        let managerClass = try GroupTestBed.appClass("OCTRealmManager", as: OCTRealmManager.Type.self)
+        let realmManager = try XCTUnwrap(managerClass.init(databaseFileURL: directory.appendingPathComponent("profile.realm"),
+                                                           encryptionKey: nil))
+        kept.append(realmManager)
+        let friend = try GroupTestBed.appClass("OCTFriend", as: OCTFriend.Type.self).init()
+        friend.nickname = "Amina"
+        friend.publicKey = String(repeating: "B2", count: 28) + "BBBB0004"
+        friend.capabilities2 = ""
+        realmManager.add(friend)
+        let chat = try XCTUnwrap(realmManager.getOrCreateChat(with: friend))
+        let objects = OCTSubmanagerObjectsMock(realm: realmManager.realm)
+        kept.append(objects)
+        return (objects, realmManager.realm, friend, chat)
+    }
+
+    private func add(to realm: RLMRealm, _ messages: [OCTMessageAbstract]) throws {
+        realm.beginWriteTransaction()
+        messages.forEach { realm.add($0) }
+        try realm.commitWriteTransaction()
+    }
+
+    private func file(in chat: OCTChat, from person: OCTFriend?, name: String, path: String?, at date: TimeInterval,
+                      type: OCTMessageFileType = .ready) throws -> OCTMessageAbstract {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileName = name
+        file.fileSize = 2048
+        file.fileType = type
+        file.internalFilePath = path
+        let message = try GroupTestBed.appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+        message.chatUniqueIdentifier = chat.uniqueIdentifier
+        message.dateInterval = date
+        message.sortTimestamp = date
+        message.senderUniqueIdentifier = person?.uniqueIdentifier
+        message.messageFile = file
+        return message
+    }
+}
+
+/// A conversation of a chat, as the gallery finds one under it.
+private final class Conversation: UIViewController, ChatGalleryConversation {
+    let chat: OCTChat
+
+    init(chat: OCTChat) {
+        self.chat = chat
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+}

@@ -707,15 +707,9 @@ final class GroupFileFromDesktopTests: XCTestCase {
         // The row of the list: the voice note came last, and says when it was sent.
         XCTAssertEqual(try XCTUnwrap(AirListDataSource.shownDate(of: bed.chat)).timeIntervalSince1970, voiceSent,
                        accuracy: 0.001)
-        // Its line in Attachments.
-        let attachments = ChatAttachmentsController(theme: ThemeAppearance.resolvedTheme(), chat: bed.chat,
-                                                    submanagerObjects: OCTSubmanagerObjectsMock(realm: bed.realmManager.realm))
-        let formatter = DateFormatter()
-        formatter.locale = AppLanguage.locale
-        formatter.setLocalizedDateFormatFromTemplate(
-            "yMMMd" + MessageClock.skeleton(twentyFourHours: MessageClock.twentyFourHours()))
-        XCTAssertTrue(attachments.subtitle(for: voice).hasSuffix(formatter.string(from: Date(timeIntervalSince1970: voiceSent))),
-                      attachments.subtitle(for: voice))
+        // Its row in the chat's gallery (MED-29) is dated when it was sent, as its entry is.
+        let row = try XCTUnwrap(ChatGalleryReading.row(voice, isGroup: true, hold: .none))
+        XCTAssertEqual(row.date.timeIntervalSince1970, voiceSent, accuracy: 0.001)
         // The head of a reply to it carries when it was sent, and finds it by it on another device.
         let own = ChatReplyController.OwnAuthor(name: "This phone", publicKey: String(repeating: "5E", count: 32))
         var head = try XCTUnwrap(ChatReplyController.replyMeta(for: voice, own: own, friend: { _ in nil }))

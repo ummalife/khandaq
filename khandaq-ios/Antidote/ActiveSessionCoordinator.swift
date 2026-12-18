@@ -1413,6 +1413,9 @@ extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {
         let attachments = ChatAttachmentsController(theme: theme, chat: chat,
                                                     submanagerObjects: toxManager.objects)
+        // KHANDAQ (redesign v2, MED-29): the gallery leaves out the rows of the tray, and names us in its viewer.
+        attachments.trayIds = { [weak controller] in controller?.trayHeldIds ?? [] }
+        attachments.ownName = NameDisplay.clean(toxManager?.user.userName())
         // Push onto whatever stack is showing the chat: on iPad that is the detail column, and in the
         // group-info preview it is that screen's own navigation controller.
         controller.navigationController?.pushViewController(attachments, animated: true)
@@ -1753,6 +1756,10 @@ private extension ActiveSessionCoordinator {
                 submanagerFriends: toxManager.friends)
         infoController.onOpenFriend = { [weak self] friend in
             self?.openChatWithSenderPublicKey(friend.publicKey)
+        }
+        // KHANDAQ (redesign v2, MED-29): Show in chat of the gallery opened from the dossier.
+        infoController.onOpenChat = { [weak self] chat in
+            self?.showChat(chat)
         }
 
         switch InterfaceIdiom.current() {

@@ -1353,6 +1353,11 @@ class ChatGroupController: PortraitChatController {
     @objc func attachmentsButtonPressed() {
         let attachments = ChatAttachmentsController(theme: theme, chat: chat,
                                                     submanagerObjects: submanagerObjects)
+        // KHANDAQ (redesign v2, MED-29): a picture a new member got as a preview says so.
+        attachments.isPreviewOnly = { [weak self] in
+            self?.submanagerGroups?.isNewMemberHistoryPreview($0) == true
+        }
+        attachments.ownName = NameDisplay.clean(submanagerUser?.userName())
         navigationController?.pushViewController(attachments, animated: true)
     }
 

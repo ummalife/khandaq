@@ -439,8 +439,9 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
         final TextView time;
         final TextView message;
         final TextView key;
-        final TextView accept;
-        final TextView decline;
+        /** KHANDAQ (redesign v2, C08): the answers with the kit's glyphs, the check before Accept (Join), the cross before Decline. */
+        final AirGlyphButton accept;
+        final AirGlyphButton decline;
         /** KHANDAQ (GRP-10): Join with a password, on an invitation to a group only. */
         final TextView joinWithPassword;
         private AirModel.Request request;
@@ -456,6 +457,10 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             accept = view.findViewById(R.id.air_request_accept);
             decline = view.findViewById(R.id.air_request_decline);
             joinWithPassword = view.findViewById(R.id.air_request_join_password);
+            // The check in the fill's words colour, the cross in the action colour on the soft button (the kit's .id-act).
+            // A long answer on a narrow phone keeps its words whole before its glyph.
+            accept.setGlyph(R.drawable.kq_ic_check).yieldGlyphToWords();
+            decline.setGlyph(R.drawable.kq_ic_x, R.color.kq_accent).yieldGlyphToWords();
             AirUi.markAsButton(accept);
             AirUi.markAsButton(decline);
             AirUi.markAsButton(joinWithPassword);

@@ -34,4 +34,29 @@ public class RequestCardKitTest
         assertTrue(adapter.contains("glyph.setImageResource(next.kind==AirModel.Request.Kind.GROUP_INVITE?R.drawable.kq_ic_users"
                                     + ":R.drawable.kq_ic_user);"));
     }
+
+    /**
+     * KHANDAQ (redesign v2, C08, the kit's .id-act): the answers carry the kit's glyphs before their words, the cross
+     * before Decline in the action colour on the soft button, the check before Accept (Join for an invitation, the same
+     * button) in the fill's words colour; the glyph button comes from the layout, so it keeps a layout's constructor.
+     */
+    @Test
+    public void the_answers_carry_the_kits_glyphs()
+    {
+        final String card = ChatPinsTest.read("src/main/res/layout/air_request_card.xml");
+        for (final String id : new String[]{"air_request_decline", "air_request_accept"})
+        {
+            final int at = card.indexOf("android:id=\"@+id/" + id + "\"");
+            assertTrue(id, at > 0);
+            assertTrue(id + " is not the glyph button",
+                       card.lastIndexOf("<com.zoffcc.applications.trifa.AirGlyphButton", at) > card.lastIndexOf("/>", at));
+        }
+        final String adapter = ChatPinsTest.bare(ChatPinsTest.read("src/main/java/com/zoffcc/applications/trifa/AirAdapter.java"));
+        assertTrue(adapter.contains("finalAirGlyphButtonaccept;finalAirGlyphButtondecline;"));
+        assertTrue(adapter.contains("accept.setGlyph(R.drawable.kq_ic_check).yieldGlyphToWords();"
+                                    + "decline.setGlyph(R.drawable.kq_ic_x,R.color.kq_accent).yieldGlyphToWords();"));
+        final String button = ChatPinsTest.bare(ChatPinsTest.read("src/main/java/com/zoffcc/applications/trifa/AirGlyphButton.java"));
+        assertTrue(button.contains("publicAirGlyphButton(finalContextcontext,finalAttributeSetattrs){super(context,attrs);"));
+        assertTrue(button.contains("DrawableCompat.setTintList(glyph,words(getContext(),role));"));
+    }
 }

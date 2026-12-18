@@ -16,7 +16,7 @@ class CopyLabel: UILabel {
     var copyText: String?
     var copyDone: String?
     /// Where Copy puts it: a test gives a pasteboard of its own and leaves the device's alone.
-    var pasteboard = UIPasteboard.general
+    var pasteboard = AppPasteboard.current
 
     fileprivate var recognizer: UITapGestureRecognizer!
 

@@ -254,7 +254,7 @@ class ChatPrivateController: PortraitChatController {
     /// KHANDAQ (#192): Telegram-style floating reaction bar shown above the message on long-press.
     fileprivate let reactionPopup = ChatReactionPopup()
     /// KHANDAQ (01.12.2026): where Copy Link of the menu puts the link; a test gives a pasteboard of its own.
-    var menuPasteboard = UIPasteboard.general
+    var menuPasteboard = AppPasteboard.current
 
     fileprivate let showKeyboardOnAppear: Bool
     fileprivate var disableNextInputViewAnimation = false
@@ -5643,7 +5643,7 @@ extension ChatPrivateController {
             }
             // KHANDAQ (29.11.2026, DESIGN-contact-ids.md §2): their whole ID once it is known, else their key.
             let copy = AirContactCopy.of(address: friend.address, publicKey: friend.publicKey)
-            UIPasteboard.general.string = copy.text
+            AppPasteboard.current.string = copy.text
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, copy.done)
         }

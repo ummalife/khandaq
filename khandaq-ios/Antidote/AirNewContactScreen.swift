@@ -816,7 +816,7 @@ final class AirNewContactController: AirScrollController {
     // MARK: Actions
 
     @objc private func pasteTapped() {
-        guard let raw = UIPasteboard.general.string, !raw.isEmpty else {
+        guard let raw = AppPasteboard.current.string, !raw.isEmpty else {
             return
         }
         setId(AirToxId.clean(raw), fromUser: true)
@@ -874,7 +874,7 @@ final class AirNewContactController: AirScrollController {
     }
 
     @objc private func copyOwnTapped() {
-        UIPasteboard.general.string = AirToxId.clean(ownAddress)
+        AppPasteboard.current.string = AirToxId.clean(ownAddress)
         AirToast.show(String(localized: "air_nc_copied"), in: view)
     }
 

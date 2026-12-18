@@ -399,7 +399,7 @@ final class VoiceDebugHUD {
     }
 
     @objc private func copyAndHide() {
-        UIPasteboard.general.string = lines.joined(separator: "\n")
+        AppPasteboard.current.string = lines.joined(separator: "\n")
         titleLabel.text = "copied ✓"
         hideWork?.cancel()
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in

@@ -75,7 +75,7 @@ class ProfileMainController: AirScrollController {
     static let besideRoom: CGFloat = 576
 
     /// Where Copy link and Copy ID put their text: the clipboard of the phone; the tests give their own.
-    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+    var copyText: (String) -> Void = { AppPasteboard.current.string = $0 }
     /// The state of our node as the Network screen reads it.
     var networkState: () -> AirNetworkState = { AirSelfNetwork.state }
     /// The brightness the full-screen code raises and gives back: the screen's; the tests give their own.

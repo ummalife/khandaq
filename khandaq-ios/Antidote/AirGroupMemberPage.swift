@@ -190,7 +190,7 @@ final class AirGroupMemberPageController: AirScrollController {
         guard !key.isEmpty else {
             return
         }
-        UIPasteboard.general.string = key
+        AppPasteboard.current.string = key
         AirToast.show(String(localized: "air_group_member_key_copied"), in: navigationController?.view ?? view)
     }
 }

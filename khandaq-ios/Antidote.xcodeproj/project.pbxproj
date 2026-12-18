@@ -525,6 +525,7 @@
 		D5GIOSBT0000000000000003 /* AirSearchFieldSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */; };
 		D5GIOSBT0000000000000005 /* AirTabsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000006 /* AirTabsTests.swift */; };
 		D5GIOSBT0000000000000007 /* AirTabsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */; };
+		D5GIOSBT000000000000000B /* AppPasteboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT000000000000000C /* AppPasteboardTests.swift */; };
 		KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */; };
 		B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C344153578340000000002 /* AirGroupModelTests.swift */; };
 		KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */; };
@@ -648,6 +649,7 @@
 		KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */; };
 		KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */; };
 		KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */; };
+		D5GIOSBT0000000000000009 /* AppPasteboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5GIOSBT000000000000000A /* AppPasteboard.swift */; };
 		B3C343692113650000000005 /* AirSettingsScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343692113650000000004 /* AirSettingsScreens.swift */; };
 		B3C343692113650000000003 /* AirScreenKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3C343692113650000000002 /* AirScreenKit.swift */; };
 		B2BAIR041111000000000002 /* AirLocalStores.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAIR031111000000000002 /* AirLocalStores.swift */; };
@@ -1398,6 +1400,7 @@
 		D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSearchFieldSnapshotTest.swift; sourceTree = "<group>"; };
 		D5GIOSBT0000000000000006 /* AirTabsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTabsTests.swift; sourceTree = "<group>"; };
 		D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTabsSnapshotTest.swift; sourceTree = "<group>"; };
+		D5GIOSBT000000000000000C /* AppPasteboardTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppPasteboardTests.swift; sourceTree = "<group>"; };
 		B2VPLAYT0000000000000002 /* AirPlayButtonTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirPlayButtonTests.swift; sourceTree = "<group>"; };
 		KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MediaSeekSpeedTests.swift; sourceTree = "<group>"; };
 		B3C344153578340000000002 /* AirGroupModelTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirGroupModelTests.swift; sourceTree = "<group>"; };
@@ -1522,6 +1525,7 @@
 		KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkRouter.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkCard.swift; sourceTree = "<group>"; };
 		KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KhandaqLinkPaste.swift; sourceTree = "<group>"; };
+		D5GIOSBT000000000000000A /* AppPasteboard.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppPasteboard.swift; sourceTree = "<group>"; };
 		B3C343692113650000000004 /* AirSettingsScreens.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirSettingsScreens.swift; sourceTree = "<group>"; };
 		B3C343692113650000000002 /* AirScreenKit.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirScreenKit.swift; sourceTree = "<group>"; };
 		B2BAIR031111000000000002 /* AirLocalStores.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirLocalStores.swift; sourceTree = "<group>"; };
@@ -1826,6 +1830,7 @@
 				D5GIOSBT0000000000000004 /* AirSearchFieldSnapshotTest.swift */,
 				D5GIOSBT0000000000000006 /* AirTabsTests.swift */,
 				D5GIOSBT0000000000000008 /* AirTabsSnapshotTest.swift */,
+				D5GIOSBT000000000000000C /* AppPasteboardTests.swift */,
 				KHMEDSEEK000000000000004 /* MediaSeekSpeedTests.swift */,
 				B3C344153578340000000002 /* AirGroupModelTests.swift */,
 				KQDOSSNAP000000000000002 /* AirGroupDossierSnapshotTest.swift */,
@@ -2514,6 +2519,7 @@
 				KQLINKS0000000000000B002 /* KhandaqLinkRouter.swift */,
 				KQLINKS0000000000000C002 /* KhandaqLinkCard.swift */,
 				KQLINKS0000000000000D002 /* KhandaqLinkPaste.swift */,
+				D5GIOSBT000000000000000A /* AppPasteboard.swift */,
 				B3C343692113650000000004 /* AirSettingsScreens.swift */,
 				B3C343692113650000000002 /* AirScreenKit.swift */,
 				B2BAIR031111000000000002 /* AirLocalStores.swift */,
@@ -3353,6 +3359,7 @@
 				KQLINKS0000000000000B003 /* KhandaqLinkRouter.swift in Sources */,
 				KQLINKS0000000000000C003 /* KhandaqLinkCard.swift in Sources */,
 				KQLINKS0000000000000D003 /* KhandaqLinkPaste.swift in Sources */,
+				D5GIOSBT0000000000000009 /* AppPasteboard.swift in Sources */,
 				B3C343692113650000000005 /* AirSettingsScreens.swift in Sources */,
 				B3C343692113650000000003 /* AirScreenKit.swift in Sources */,
 				B2BAIR041111000000000002 /* AirLocalStores.swift in Sources */,
@@ -3780,6 +3787,7 @@
 				D5GIOSBT0000000000000003 /* AirSearchFieldSnapshotTest.swift in Sources */,
 				D5GIOSBT0000000000000005 /* AirTabsTests.swift in Sources */,
 				D5GIOSBT0000000000000007 /* AirTabsSnapshotTest.swift in Sources */,
+				D5GIOSBT000000000000000B /* AppPasteboardTests.swift in Sources */,
 				KHMEDSEEK000000000000003 /* MediaSeekSpeedTests.swift in Sources */,
 				B3C344153578340000000003 /* AirGroupModelTests.swift in Sources */,
 				KQDOSSNAP000000000000001 /* AirGroupDossierSnapshotTest.swift in Sources */,

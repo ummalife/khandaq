@@ -949,15 +949,20 @@ final class ChatOwnWallpaperTests: XCTestCase {
         XCTAssertEqual(groupsPart.children.map { $0.title },
                        [String(localized: "air_menu_invite_to_group_format", NameDisplay.isolate("Book club"))])
 
-        // Copy Group ID puts the group's key on the pasteboard.
+        // Copy Group ID puts the group's key on the app's pasteboard (AppPasteboard): here one of the test's own, the
+        // system's general pasteboard left alone, neither written nor read.
         let groupItems = try menu(of: group.uniqueIdentifier, in: list, table: table)
         let copy = try XCTUnwrap(groupItems.first { $0.title == String(localized: "air_menu_copy_group_id") } as? UIAction)
-        let before = UIPasteboard.general.string
+        let pasteboardName = UIPasteboard.Name("khandaq.tests.copy-group-id.\(UUID().uuidString)")
+        let pasteboard = try XCTUnwrap(UIPasteboard(name: pasteboardName, create: true))
+        let appPasteboard = AppPasteboard.current
+        AppPasteboard.current = pasteboard
         defer {
-            UIPasteboard.general.string = before
+            AppPasteboard.current = appPasteboard
+            UIPasteboard.remove(withName: pasteboard.name)
         }
         try perform(copy)
-        XCTAssertEqual(UIPasteboard.general.string, ChatOwnWallpaperTests.group.lowercased())
+        XCTAssertEqual(pasteboard.string, ChatOwnWallpaperTests.group.lowercased())
 
         // A group by invitation only gives no key.
         profile.realm.beginWriteTransaction()

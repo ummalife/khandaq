@@ -1171,7 +1171,7 @@ final class AirIdReadyController: AirStepController {
     /// KHANDAQ (redesign v2): Done in the bar: into the app, without the keyboard of the command line.
     var onDone: (() -> Void)?
     /// Where Copy ID puts the ID: the clipboard; the tests give their own.
-    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+    var copyText: (String) -> Void = { AppPasteboard.current.string = $0 }
 
     private let address: String
     private let link: String

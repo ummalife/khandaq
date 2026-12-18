@@ -840,7 +840,7 @@ final class AirHelpController: AirScrollController {
     /// or a test's own.
     var mail: () -> SupportMail = SupportMail.current
     var deliverMail: (SupportMail, UIViewController, @escaping (Bool) -> Void) -> Void = SupportMail.deliver
-    var copyText: (String) -> Void = { UIPasteboard.general.string = $0 }
+    var copyText: (String) -> Void = { AppPasteboard.current.string = $0 }
     /// What Copy diagnostics copies, read as the Network screen reads it.
     var collectDiagnostics: (@escaping (String) -> Void) -> Void = NetworkDiagnosticsReport.collect
 

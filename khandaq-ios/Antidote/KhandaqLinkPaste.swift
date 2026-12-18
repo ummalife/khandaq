@@ -37,7 +37,7 @@ final class AirInvitePasteView: UIView {
     /// `usesPasteControl` false gives the button of iOS 15; `readPasteboard` is what that button reads.
     init(usesPasteControl: Bool = AirInvitePasteView.pasteControlAvailable,
          collapsed: Bool = false,
-         readPasteboard: @escaping () -> String? = { UIPasteboard.general.string }) {
+         readPasteboard: @escaping () -> String? = { AppPasteboard.current.string }) {
         self.readPasteboard = readPasteboard
         super.init(frame: .zero)
         accessibilityIdentifier = "air.first.invite"

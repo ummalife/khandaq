@@ -87,7 +87,7 @@ final class AirNetworkController: AirScrollController {
          state: @escaping () -> AirNetworkState = { AirSelfNetwork.state },
          reconnect: @escaping () -> Void = { ReconnectBackoffCoordinator.shared.scheduleReconnect(reason: .manual, urgent: true) },
          diagnostics: @escaping (@escaping (String) -> Void) -> Void = NetworkDiagnosticsReport.collect,
-         copy: @escaping (String) -> Void = { UIPasteboard.general.string = $0 }) {
+         copy: @escaping (String) -> Void = { AppPasteboard.current.string = $0 }) {
         self.theme = theme
         self.stateProvider = state
         self.reconnect = reconnect

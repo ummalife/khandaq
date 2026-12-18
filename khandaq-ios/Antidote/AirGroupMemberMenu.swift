@@ -283,7 +283,7 @@ enum AirAutomatedClient {
                                       message: String(localized: "air_group_bot_body_format", key.uppercased()),
                                       preferredStyle: .actionSheet)
         sheet.addAction(UIAlertAction(title: String(localized: "air_group_member_copy_key"), style: .default) { _ in
-            UIPasteboard.general.string = key.uppercased()
+            AppPasteboard.current.string = key.uppercased()
             toast(String(localized: "air_group_member_key_copied"))
         })
         sheet.addAction(UIAlertAction(title: String(localized: "alert_cancel"), style: .cancel, handler: nil))

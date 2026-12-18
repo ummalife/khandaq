@@ -52,7 +52,7 @@ enum GroupJoinHelper {
 
     /// Read clipboard only from an explicit user action (e.g. Join by ID). iOS 16+ prompts on pasteboard access.
     static func readGroupIdFromClipboard() -> String? {
-        guard let raw = UIPasteboard.general.string else {
+        guard let raw = AppPasteboard.current.string else {
             return nil
         }
 

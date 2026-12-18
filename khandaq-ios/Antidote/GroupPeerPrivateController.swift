@@ -488,7 +488,7 @@ private extension GroupPeerPrivateController {
             guard let self = self else {
                 return
             }
-            UIPasteboard.general.string = self.peerKey
+            AppPasteboard.current.string = self.peerKey
             AirToast.show(String(localized: "air_group_member_key_copied"), in: self.view, above: self.chatInputView)
         }
         intro.memberKeyView.onAdd = { [weak self] in
@@ -689,7 +689,7 @@ extension GroupPeerPrivateController {
                     copied.copyToPasteboard()
                 case .copyLink:
                     if let link = link {
-                        UIPasteboard.general.string = link
+                        AppPasteboard.current.string = link
                     }
                 case .translate:
                     if case .text(let words) = copied {

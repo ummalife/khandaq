@@ -56,7 +56,7 @@ extension UIAlertController {
                                       message: String(localized: "error_details_format", details),
                                       preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: String(localized: "error_details_copy"), style: .default) { _ in
-            UIPasteboard.general.string = details
+            AppPasteboard.current.string = details
         })
         alert.addAction(UIAlertAction(title: String(localized: "error_ok_button"), style: .cancel, handler: nil))
 

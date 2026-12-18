@@ -19,7 +19,7 @@ private final class BubbleTextView: UITextView {
             super.copy(sender)
             return
         }
-        UIPasteboard.general.string = selected.string
+        AppPasteboard.current.string = selected.string
     }
 }
 

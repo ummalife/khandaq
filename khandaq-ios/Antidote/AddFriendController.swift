@@ -82,7 +82,7 @@ class AddFriendController: UIViewController {
 
 extension AddFriendController {
     @objc func pasteButtonPressed() {
-        guard let raw = UIPasteboard.general.string, !raw.isEmpty else {
+        guard let raw = AppPasteboard.current.string, !raw.isEmpty else {
             return
         }
         let value = normalizedIdFieldText(from: raw)

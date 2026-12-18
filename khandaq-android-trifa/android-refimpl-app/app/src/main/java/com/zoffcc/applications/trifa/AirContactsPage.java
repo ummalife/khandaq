@@ -139,6 +139,8 @@ public final class AirContactsPage extends Fragment implements AirTabPage
         view.findViewById(R.id.air_contacts_new).setOnClickListener(v -> openNewContact());
 
         final AirQueryField field = AirQueryField.bind(view.findViewById(R.id.air_query));
+        // KHANDAQ (QA 18.12.2026, the kit's contacts): on this page of the ground the field stands on the surface.
+        field.root.setBackgroundResource(R.drawable.air_bg_query_surface);
         field.input.setHint(R.string.chat_list_search_hint);
         if (savedQuery != null)
         {

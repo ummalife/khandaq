@@ -310,7 +310,9 @@ class AirLargeTextLayoutTests: XCTestCase {
         }
     }
 
-    func testARowKeepsTheWholeNameAndReachAtTheLargestSizes() throws {
+    /// KHANDAQ (redesign v2, C02; docs/DESIGN-online-badge.md O1): the words of the reach left the row for the dot on
+    /// the tile and VoiceOver; the row keeps its name and its time whole at the largest sizes, and says the reach.
+    func testARowKeepsTheWholeNameAndTimeAtTheLargestSizes() throws {
         guard #available(iOS 17.0, *) else {
             throw XCTSkip("trait overrides of a window need iOS 17")
         }
@@ -340,8 +342,9 @@ class AirLargeTextLayoutTests: XCTestCase {
                     cell.layoutIfNeeded()
 
                     let reach = AirRowCell.reachText(entry.reach)
-                    let whole = labels(in: cell.contentView).filter { $0.isVisible && [entry.title, reach].contains($0.text ?? "") }
-                    XCTAssertEqual(whole.count, 2, "the name or the reach is not on the row (\(context))")
+                    XCTAssertTrue(cell.accessibilityLabel?.contains(reach) ?? false, "VoiceOver lost the reach (\(context))")
+                    let whole = labels(in: cell.contentView).filter { $0.isVisible && [entry.title, entry.timeText].contains($0.text ?? "") }
+                    XCTAssertEqual(whole.count, 2, "the name or the time is not on the row (\(context))")
                     for label in whole {
                         assertWholeWords(of: label, context)
                         // One line cut with "..." asks for no more height, only for more width.

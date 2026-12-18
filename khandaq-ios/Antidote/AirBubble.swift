@@ -239,8 +239,8 @@ enum AirBubbleMetrics {
     static let gapBetweenRuns: CGFloat = KQSpacing.between
     /// From a bubble to its reactions.
     static let reactionsGap: CGFloat = KQSpace.x4
-    /// Under the name.
-    static let nameGap: CGFloat = KQSpace.x2
+    /// Under the name. KHANDAQ (redesign v2, C06, the kit's `.km-author`; Android since W1, 43bb62e49): 4, it was 2.
+    static let nameGap: CGFloat = KQSpace.x4
     /// Under a quote, a note and a forwarded line.
     static let partGap: CGFloat = KQSpace.x4
     /// Between the end of a text, or the side of a file or a call, and the meta.

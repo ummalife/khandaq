@@ -222,7 +222,8 @@ final class AirBubbleTests: XCTestCase {
     // MARK: - Parts
 
     /// The name, the note, the forwarded line, the quote and the text, 9 from the top and the bottom and 12 from the sides,
-    /// with 2 under the name and 4 under the others. The bubble is as wide as its widest part.
+    /// with 4 under each (under the name since the redesign v2, the kit's `.km-author`; it was 2). The bubble is as wide
+    /// as its widest part.
     func testThePartsStandOneUnderAnother() {
         var parts = AirBubbleParts()
         parts.name = CGSize(width: 80, height: 16)
@@ -232,11 +233,11 @@ final class AirBubbleTests: XCTestCase {
         parts.text = CGSize(width: 60.4, height: 20.3)
         let layout = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: false)
         XCTAssertEqual(layout.name, CGRect(x: 12, y: 9, width: 80, height: 16))
-        XCTAssertEqual(layout.note, CGRect(x: 12, y: 27, width: 90, height: 18))
-        XCTAssertEqual(layout.forwarded, CGRect(x: 12, y: 49, width: 70, height: 16))
-        XCTAssertEqual(layout.quote, CGRect(x: 12, y: 69, width: 100, height: 40))
-        XCTAssertEqual(layout.text, CGRect(x: 12, y: 113, width: 100, height: 21), "the text takes the whole width")
-        XCTAssertEqual(layout.size, CGSize(width: 124, height: 143))
+        XCTAssertEqual(layout.note, CGRect(x: 12, y: 29, width: 90, height: 18))
+        XCTAssertEqual(layout.forwarded, CGRect(x: 12, y: 51, width: 70, height: 16))
+        XCTAssertEqual(layout.quote, CGRect(x: 12, y: 71, width: 100, height: 40))
+        XCTAssertEqual(layout.text, CGRect(x: 12, y: 115, width: 100, height: 21), "the text takes the whole width")
+        XCTAssertEqual(layout.size, CGSize(width: 124, height: 145))
 
         let turned = AirBubbleLayout(parts: parts, widest: 256, rightToLeft: true)
         XCTAssertEqual(turned.name?.maxX, 112, "in a right-to-left interface the name starts at the right")
@@ -426,9 +427,9 @@ final class AirBubbleTests: XCTestCase {
         let wide = AirBubbleLayout(emoji: CGSize(width: 100.2, height: 58), name: CGSize(width: 40, height: 16),
                                    meta: CGSize(width: 60, height: 26), atRight: false, rightToLeft: false)
         XCTAssertEqual(wide.name, CGRect(x: 0, y: 0, width: 40, height: 16))
-        XCTAssertEqual(wide.text, CGRect(x: 0, y: 18, width: 101, height: 58))
-        XCTAssertEqual(wide.meta, CGRect(x: 41, y: 78, width: 60, height: 26))
-        XCTAssertEqual(wide.size, CGSize(width: 101, height: 104))
+        XCTAssertEqual(wide.text, CGRect(x: 0, y: 20, width: 101, height: 58))
+        XCTAssertEqual(wide.meta, CGRect(x: 41, y: 80, width: 60, height: 26))
+        XCTAssertEqual(wide.size, CGSize(width: 101, height: 106))
 
         // One emoji narrower than the plate: the plate keeps inside, the emoji on its side.
         let theirs = AirBubbleLayout(emoji: CGSize(width: 48, height: 58), name: nil, meta: CGSize(width: 60, height: 26),

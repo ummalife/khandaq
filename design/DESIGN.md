@@ -528,7 +528,7 @@ or what a message can do.
 - **Gaps:** 2 between the bubbles of a run, 8 between runs, 8 around a day, an unread mark and a service
   line; 4 from a bubble to its reactions where they stand under it.
 - **Padding:** 12 at the sides, 8 above and below on a phone, 6 on the desktop. Between the parts inside: 2
-  after the name (4 on Android since W1, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
+  after the name (4 on Android since W1 and on iOS since 18.12.2026, the kit's `.km-author`), 4 after a quote, a note or a forwarded line.
 - **Android and iOS since the redesign v2** (the kit's bubble, runs kept): the corners on the author's side
   inside a run take `tail` (4), and so does the bottom one on the author's side of the last bubble of a run and
   of a bubble alone, so a run ends pointing at its author; a service line and a large emoji stay round. The gaps

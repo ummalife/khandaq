@@ -142,7 +142,32 @@ import UIKit
 
     /// Call once, before any UI is built.
     @objc static func applyAtLaunch() {
+        takeLaunchLanguage()
         apply(current)
+    }
+
+    /// KHANDAQ (18.12.2026): a language passed at launch (-khandaq_app_language, the UI walks) chooses the language the
+    /// app starts in, as a pick does, and no more. Left in the defaults' argument domain, under the key a pick is
+    /// stored under, it held `current` whatever was picked later: after Arabic picked in Settings the words spoke
+    /// Arabic while the names of the wallpaper patterns, the digits of the sliders and the windows' direction stayed
+    /// English (window uislidertwo, 18.12.2026). It is stored as the pick (an empty or unknown one as no pick: the
+    /// phone's language) and taken out of the argument domain; the other arguments stay. A start without it, every
+    /// person's, is left as it is.
+    static func takeLaunchLanguage(defaults: UserDefaults = .standard) {
+        var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        guard let passed = arguments[storageKey] else {
+            return
+        }
+        arguments.removeValue(forKey: storageKey)
+        // A volatile domain is replaced by removing it first: setting one that is there raises.
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        if let code = passed as? String, supportedCodes.contains(code) {
+            defaults.set(code, forKey: storageKey)
+        }
+        else {
+            defaults.removeObject(forKey: storageKey)
+        }
     }
 
     /// Store the pick and make it take effect immediately.
@@ -208,8 +233,9 @@ import UIKit
             proxyHasDirection = true
             giveViews(direction)
         }
+        // The direction of the language applied, `code`: `current` was not always it (a language passed at launch).
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
-            scene.windows.forEach { applyDirection(to: $0) }
+            scene.windows.forEach { applyDirection(to: $0, language: code) }
         }
     }
 

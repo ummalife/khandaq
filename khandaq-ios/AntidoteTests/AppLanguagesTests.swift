@@ -225,6 +225,78 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertEqual(TestViewDirection.mode, .hand)
     }
 
+    /// KHANDAQ (18.12.2026): a language passed at launch is taken once, as the pick the app starts with, and leaves the
+    /// argument domain: a pick after it, Arabic then Russian, speaks in the names of the wallpaper patterns and the
+    /// words and digits of the sliders, as it does on a phone; an empty one is no pick.
+    func testALanguagePassedAtLaunchIsTakenOnceAndAPickAfterItSpeaksEverywhere() throws {
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        func launch(with language: String) {
+            var launched = arguments
+            launched[AppLanguage.storageKey] = language
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(launched, forName: UserDefaults.argumentDomain)
+            AppLanguage.takeLaunchLanguage()
+        }
+        launch(with: "en")
+        XCTAssertNil(defaults.volatileDomain(forName: UserDefaults.argumentDomain)[AppLanguage.storageKey],
+                     "the language passed at launch stayed in the argument domain")
+        XCTAssertEqual(defaults.string(forKey: AppLanguage.storageKey), "en")
+        XCTAssertEqual(AppLanguage.current, "en")
+
+        let pattern = try XCTUnwrap(KQBackgroundTokens.order.first)
+        for code in ["ar", "ru"] {
+            AppLanguage.set(code)
+            XCTAssertEqual(AppLanguage.current, code, "a pick after a language passed at launch")
+            let name = AirWallpaperTileKind.pattern(pattern).name
+            XCTAssertEqual(name, KQBackgrounds.name(pattern, language: code), code)
+            XCTAssertNotEqual(name, KQBackgrounds.name(pattern, language: "en"),
+                              "\(code): the pattern's name stayed English")
+            let words = AirWallpaperSetting.brightness.words(0.25)
+            XCTAssertEqual(words, AirWallpaperSetting.brightness.words(0.25, language: code), code)
+        }
+        AppLanguage.set("ar")
+        XCTAssertTrue(AirWallpaperSetting.brightness.words(0.25).unicodeScalars.contains("\u{0662}"),
+                      "the slider's words are not in Arabic digits: \(AirWallpaperSetting.brightness.words(0.25))")
+
+        launch(with: "")
+        XCTAssertNil(defaults.string(forKey: AppLanguage.storageKey), "an empty language passed at launch kept a pick")
+    }
+
+    /// KHANDAQ (18.12.2026): the windows take the direction of the language applied even while `current` says
+    /// another (a language passed at launch held it): the back chevron and the sliders follow the windows' traits.
+    func testTheWindowsTakeTheDirectionOfTheLanguageApplied() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("the windows' direction is a trait of iOS 17")
+        }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 200, height: 200)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var launched = arguments
+        launched[AppLanguage.storageKey] = "en"
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(launched, forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        AppLanguage.set("ar")
+        XCTAssertEqual(AppLanguage.current, "en", "the argument held current, as before it is taken")
+        XCTAssertEqual(window.traitOverrides.layoutDirection, .rightToLeft, "the window kept the direction of current")
+        AppLanguage.set("en")
+        XCTAssertEqual(window.traitOverrides.layoutDirection, .leftToRight)
+    }
+
     /// KHANDAQ (18.12.2026): with a language passed at launch (-khandaq_app_language, the UI walks), which holds
     /// `current`, the Language rows of Settings name the language the words speak after a pick, and its row is the one
     /// checked: after Arabic was picked the row said English under Arabic words.

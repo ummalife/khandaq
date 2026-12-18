@@ -33,6 +33,7 @@ import android.view.View;
 import android.view.animation.AnimationUtils;
 import android.view.autofill.AutofillManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -881,7 +882,11 @@ public class CheckPasswordActivity extends AirScreenActivity
         });
     }
 
-    /** The page of a profile that opens by itself: its name, and the bar saying it opens. */
+    /**
+     * The page of a profile that opens by itself, or after the lock of level 2 took its code: the app's tile, and the
+     * bar saying it opens. KHANDAQ (tester, Khandaq Testers 19.12.2026, 0.2.113; the owner's lock of 16.12: no photo
+     * and no name before the profile is open): it showed the profile's tile and name, about a second after the lock.
+     */
     private void showOpening()
     {
         opening = true;
@@ -892,17 +897,22 @@ public class CheckPasswordActivity extends AirScreenActivity
             actionBar.setDisplayHomeAsUpEnabled(false);
             actionBar.setTitle(R.string.air_signin_go);
         }
-        final String name = DbSecretKeyStorage.loadProfileName(this);
-        final CharSequence title = TextUtils.isEmpty(name) ? getString(R.string.air_signin_profile_fallback) : name;
-        titleWindow(windowTitle(this, name, R.string.air_signin_opening));
-        addPortrait(name);
-        final TextView nameView = AirScreenKit.text(this, R.style.TextAppearance_KQ_Display, R.color.kq_ink);
-        nameView.setText(title);
-        centreName(nameView);
-        column.addView(nameView, spaced(R.dimen.kq_space_8));
+        titleWindow(getString(R.string.air_signin_opening));
+        addBrandTile();
         bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go), mainGap(), () -> {
         });
         bar.setBusy(getString(R.string.air_signin_opening));
+    }
+
+    /** The app's tile of the start in its Night form, at the size of the lock's (PinActivity), centred. */
+    private void addBrandTile()
+    {
+        final int side = getResources().getDimensionPixelSize(R.dimen.air_brand_tile);
+        final ImageView tile = new ImageView(this);
+        tile.setImageResource(R.drawable.launch_tile_night);
+        tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        column.addView(AirScreenKit.centred(tile, side, side), spaced(R.dimen.kq_space_16));
     }
 
     /**

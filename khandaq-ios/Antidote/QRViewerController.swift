@@ -101,7 +101,6 @@ class QRViewerController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         title = screenTitle ?? String(localized: "qr_screen_title")
-        installKhandaqCircleBackButton(theme: theme)
     }
 
     override func viewWillAppear(_ animated: Bool) {

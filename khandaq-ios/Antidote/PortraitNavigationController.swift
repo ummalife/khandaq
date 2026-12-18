@@ -13,15 +13,38 @@ import UIKit
 /// section of Settings and My profile open over the tabs.
 /// KHANDAQ (iOS 27, 18.12.2026): the bar of the app's stacks. iOS 26 and later put every button of a navigation bar on
 /// a glass plate of its own, and iOS 27 does so whatever UIDesignRequiresCompatibility asks (the owner's iPhone, 18.12):
-/// the kit's buttons stand on the bar itself, so each is laid out without it (hidesSharedBackground).
+/// the kit's buttons stand on the bar itself, so each is laid out without it (hidesSharedBackground). KHANDAQ (iOS 27,
+/// 19.12.2026): its way back is the kit's back item, not the system's back button (StackBack).
 final class KhandaqNavigationBar: UINavigationBar {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        listenForTheWayBack()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        super.init(coder: aDecoder)
+        listenForTheWayBack()
+    }
+
+    private func listenForTheWayBack() {
+        NotificationCenter.default.addObserver(self, selector: #selector(wayBackChanged(_:)), name: StackBack.didChange, object: nil)
+    }
+
+    /// A screen of this bar shows or hides its way back (hidesStackBack): the items are laid out again.
+    @objc private func wayBackChanged(_ note: Notification) {
+        guard let item = note.object as? UINavigationItem, items?.contains(where: { $0 === item }) ?? false else {
+            return
+        }
+        setNeedsLayout()
+    }
+
     /// The items of the bar whose buttons it hears change, and what it hears with (watchItems).
     private var watched: [(item: WeakNavigationItem, watches: [NSKeyValueObservation])] = []
 
     /// KHANDAQ (iOS 27, 19.12.2026): a screen that sets its buttons again (the title of a conversation does each time it
     /// changes size) has them laid out in the bar's content without this bar's layoutSubviews (measured on iOS 26.5 and
-    /// 27.2): its new items stood on a glass plate until something else laid the bar out. So the bar hears the buttons
-    /// of its items change and lays itself out again.
+    /// 27.2): its new items stood without the kit's back item and on a glass plate until something else laid the bar out.
+    /// So the bar hears the buttons of its items change and lays itself out again.
     private func watchItems() {
         let current = items ?? []
         guard watched.count != current.count || zip(watched, current).contains(where: { $0.item.item !== $1 }) else {
@@ -41,6 +64,7 @@ final class KhandaqNavigationBar: UINavigationBar {
 
     override func layoutSubviews() {
         watchItems()
+        StackBack.keep(on: self)
         if #available(iOS 26.0, *) {
             for item in items ?? [] {
                 let back = [item.backBarButtonItem].compactMap { $0 }
@@ -81,6 +105,19 @@ class KhandaqNavigationController: UINavigationController {
 
     required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder)
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026): the swipe back of a stack whose back button is the kit's (StackBack).
+    private lazy var popGestureDelegate = KhandaqPopGestureDelegate(navigationController: self)
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        interactivePopGestureRecognizer?.delegate = popGestureDelegate
+    }
+
+    /// The kit's back item of the screen on top (StackBack): back to the screen under it, as the system's back button.
+    @objc func goBackFromTheBar() {
+        popViewController(animated: true)
     }
 
     override func pushViewController(_ viewController: UIViewController, animated: Bool) {

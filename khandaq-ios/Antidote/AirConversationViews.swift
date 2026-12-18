@@ -1851,22 +1851,18 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         guard keptBar == nil else {
             return
         }
-        keptBar = (item.leftBarButtonItems, item.rightBarButtonItems, item.titleView, item.hidesBackButton)
+        // The chat's own leading items: the stack's back item comes back by itself (StackBack).
+        keptBar = (Optional(item.ownLeftItems), item.rightBarButtonItems, item.titleView, item.hidesStackBack)
         barItem = item
-        let theme = ThemeAppearance.resolvedTheme()
-        let back = ThemeChrome.makeCircleNavButton(theme: theme,
-                                                   image: UIImage(systemName: "chevron.backward",
-                                                                  withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .semibold)),
-                                                   title: String(localized: "air_back"),
-                                                   target: self, action: #selector(closeTapped),
-                                                   tint: KQColor.ink)
+        // KHANDAQ (iOS 27, 19.12.2026): the kit's back chevron, as the stack's way back (StackBack), closing the page.
+        let back = StackBack.makeItem(target: self, action: #selector(closeTapped))
         back.accessibilityIdentifier = "air.chat.dossier.close"
         let rename = UIBarButtonItem(image: AirIcon.image("pencil"), style: .plain, target: self, action: #selector(renameTapped))
         rename.accessibilityLabel = String(localized: "air_dossier_rename")
         rename.accessibilityIdentifier = "air.chat.dossier.rename"
         let title = AirBarTitle()
         title.text = String(localized: "air_dossier_page_title")
-        item.hidesBackButton = true
+        item.hidesStackBack = true
         item.leftBarButtonItems = [back]
         item.titleView = title
         item.rightBarButtonItems = [rename]
@@ -1881,7 +1877,7 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
         item.leftBarButtonItems = kept.left
         item.rightBarButtonItems = kept.right
         item.titleView = kept.titleView
-        item.hidesBackButton = kept.hidesBack
+        item.hidesStackBack = kept.hidesBack
     }
 
     /// While the page stands on the screen the stack's own swipe back is off: from the leading edge it closes the

@@ -476,7 +476,7 @@ final class AirImportPasswordController: AirStepController {
         mainButton.setBusy(busy ? String(localized: "air_import_reading") : nil)
         passwordField.isUserInteractionEnabled = !busy
         otherButton.isEnabled = !busy
-        navigationItem.hidesBackButton = busy
+        navigationItem.hidesStackBack = busy
     }
 
     @objc private func otherTapped() {
@@ -574,7 +574,7 @@ final class AirImportPreviewController: AirStepController {
     func setBusy(_ busy: Bool) {
         mainButton.setBusy(busy ? String(localized: "air_import_moving") : nil)
         otherButton.isEnabled = !busy
-        navigationItem.hidesBackButton = busy
+        navigationItem.hidesStackBack = busy
     }
 
     func showFailure(_ failure: ProfileOpenFailure) {

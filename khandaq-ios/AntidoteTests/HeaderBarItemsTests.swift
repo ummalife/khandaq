@@ -231,18 +231,21 @@ final class HeaderBarItemsTests: XCTestCase {
         XCTAssertTrue(name.attributes.contains(.disabled), "there is no dossier to open: the name must not promise one")
     }
 
-    // MARK: - The older screens
+    // MARK: - The way back
 
-    func testTheBackButtonOfTheOlderScreensStandsInTheMenuAndGoesBack() throws {
+    /// KHANDAQ (iOS 27, 19.12.2026): a screen pushed in a stack of the app goes back by the kit's back item (StackBack),
+    /// the bar's own item, not by the system's back button: named "Back", with the identifier the UI walks tap.
+    func testTheBackButtonOfAPushedScreenStandsInTheMenuAndGoesBack() throws {
         let pushed = UIViewController()
         try screens.show(pushed, over: "Settings")
         settle(0.3)
         let navigation = try XCTUnwrap(pushed.navigationController)
-        pushed.installKhandaqCircleBackButton(theme: ThemeAppearance.resolvedTheme())
-
-        let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItem, "no back button")
+        let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItems?.first, "no back button")
+        XCTAssertTrue(StackBack.isStackBack(back), "the first leading item is not the stack's back item")
+        XCTAssertTrue(pushed.navigationItem.hidesBackButton, "the system's back button stands beside it")
         assertStandsInAMenu(back, "the back button")
-        XCTAssertEqual(back.title, "Settings", "the back button is named by the screen it goes back to")
+        XCTAssertEqual(back.title, String(localized: "air_back"))
+        XCTAssertEqual(back.accessibilityLabel, String(localized: "air_back"))
         XCTAssertEqual(back.accessibilityIdentifier, "BackButton")
         press(back)
         settle(0.8)
@@ -402,7 +405,7 @@ final class HeaderBarItemsTests: XCTestCase {
 
     /// The action a menu of the bar would run for the title item, when the item has one.
     private func titleAction(of screen: UIViewController) throws -> UIAction? {
-        let item = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.first, "the header has no title")
+        let item = try XCTUnwrap(screen.navigationItem.ownLeftItems.first, "the header has no title")
         guard #available(iOS 16.0, *) else {
             throw XCTSkip("menu representations need iOS 16")
         }
@@ -498,8 +501,9 @@ final class HeaderScreens {
         return realmManager
     }
 
-    /// `screen` in a navigation stack, in a window of its own in the app's scene. With `over`, pushed over a screen of
-    /// that title with a back button, as the app shows a conversation over the list.
+    /// `screen` in a navigation stack of the app's (KhandaqNavigationController: the kit's bar and its back item), in a
+    /// window of its own in the app's scene. With `over`, pushed over a screen of that title with a back button, as the
+    /// app shows a conversation over the list.
     func show(_ screen: UIViewController, over list: String? = nil, style: UIUserInterfaceStyle = .unspecified) throws {
         // In the app's scene: a window of no scene never shows, and its screens never appear.
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the app has no scene")
@@ -510,11 +514,11 @@ final class HeaderScreens {
         if let list = list {
             let root = UIViewController()
             root.title = list
-            navigation = UINavigationController(rootViewController: root)
+            navigation = KhandaqNavigationController(rootViewController: root)
             navigation.pushViewController(screen, animated: false)
         }
         else {
-            navigation = UINavigationController(rootViewController: screen)
+            navigation = KhandaqNavigationController(rootViewController: screen)
         }
         ThemeChrome.apply(to: navigation, theme: theme(style))
         window.rootViewController = navigation

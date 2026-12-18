@@ -683,15 +683,12 @@ class AirLargeTextLayoutTests: XCTestCase {
                       "a button out of a bar has no interaction of the viewer")
         window.isHidden = true
 
-        // KHANDAQ (TF 143033): the round buttons of the older screens are the bar's own items now, which the bar shows in
-        // the viewer from their title and image.
-        let path = try XCTUnwrap(Bundle.main.path(forResource: "default-theme", ofType: "yaml"))
-        let theme = try Theme(yamlString: String(contentsOfFile: path, encoding: .utf8))
-        let back = ThemeChrome.makeCircleNavButton(theme: theme, image: UIImage(systemName: "chevron.backward"), title: "Назад",
-                                                   target: nil, action: #selector(UIViewController.khandaqCircleBackTapped))
-        XCTAssertNil(back.customView, "the round back button is a view of its own again")
-        XCTAssertEqual(back.title, "Назад", "the round back button has no name in the viewer")
-        XCTAssertNotNil(back.image, "the round back button has no glyph in the viewer")
+        // KHANDAQ (TF 143033): the back button of the stacks is the bar's own item (StackBack, since 19.12.2026 for every
+        // pushed screen), which the bar shows in the viewer from its title and image.
+        let back = StackBack.makeItem(target: nil, action: #selector(KhandaqNavigationController.goBackFromTheBar))
+        XCTAssertNil(back.customView, "the back button is a view of its own again")
+        XCTAssertEqual(back.title, String(localized: "air_back"), "the back button has no name in the viewer")
+        XCTAssertNotNil(back.image, "the back button has no glyph in the viewer")
     }
 
     // MARK: - Helpers

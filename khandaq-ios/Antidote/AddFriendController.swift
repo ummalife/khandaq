@@ -70,7 +70,6 @@ class AddFriendController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        installKhandaqCircleBackButton(theme: theme)
 
         if let address = prefilledAddress {
             let value = normalizedIdFieldText(from: address)

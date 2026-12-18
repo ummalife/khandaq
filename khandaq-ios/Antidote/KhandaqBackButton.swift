@@ -5,11 +5,118 @@
 import UIKit
 import ObjectiveC
 
-private var khandaqPopDelegateKey: UInt8 = 0
+private var stackBackKey: UInt8 = 0
+private var stackBackMarkKey: UInt8 = 0
+private var hidesStackBackKey: UInt8 = 0
 
-/// KHANDAQ: keeps the interactive swipe-back gesture working after a custom (non-system) back button
-/// replaces it. Allows the swipe only when there is something to pop and no transition is in flight,
-/// which avoids the classic "swipe on root freezes the nav" bug. One instance is retained per nav stack.
+/// KHANDAQ (iOS 27, 19.12.2026; owner 18.12, TestFlight 143044): the way back of the app's stacks is a bar item of ours,
+/// the kit's flat chevron, not the system's back button. iOS 27 stands the system's back button in a round plate of glass
+/// whatever its item asks (an explicit back item that hides the shared background keeps the plate and the system's
+/// glyph, KQ-dsg-ios27 18.12), which took about 40 points from the title of a conversation, and its glyph is the
+/// system's, a little below or above the kit's place. KhandaqNavigationBar hides the system's back button of every item
+/// and gives the screen on top this item as its first leading item wherever the system's would have shown: the stack is
+/// deeper than its root, the screen does not hide its way back (hidesStackBack) and it has no leading items of its own
+/// or lets the back button stand beside them (leftItemsSupplementBackButton, the title of a conversation). The item is
+/// the kit's chevron-left at 27, centred in the bar as any bar item is, mirrored right to left, in the bar's tint (ink-2,
+/// ink on the screens of signing in), laid out without a glass plate (KhandaqNavigationBar), named "Back" for VoiceOver
+/// and the Large Content Viewer, with the identifier the system's back button has (the UI walks tap it so). The swipe
+/// back is the stack's own (KhandaqPopGestureDelegate): from the leading edge while the back item stands.
+enum StackBack {
+    /// The identifier of the system's back button, which the UI walks find.
+    static let identifier = "BackButton"
+    /// The side of the kit's back chevron on iOS (Handoff/Mobile/Khandaq.html draws chevron-left at 27 in the bar of an
+    /// iOS screen, the arrow at 22 on Android); no token of the design system has it.
+    static let side: CGFloat = 27
+
+    /// The kit's back item, which sends `action` to `target`.
+    static func makeItem(target: AnyObject?, action: Selector) -> UIBarButtonItem {
+        let name = String(localized: "air_back")
+        let item = UIBarButtonItem(image: AirIcon.image("chevron-left", side: side), style: .plain, target: target, action: action)
+        item.title = name
+        item.accessibilityLabel = name
+        item.accessibilityIdentifier = identifier
+        return item
+    }
+
+    /// Whether `item` is the back item a stack gave a screen.
+    static func isStackBack(_ item: UIBarButtonItem) -> Bool {
+        return objc_getAssociatedObject(item, &stackBackMarkKey) != nil
+    }
+
+    /// The back item of the screen of `navigationItem`, made once; it goes back in the stack of `navigation`.
+    private static func back(of navigationItem: UINavigationItem, in navigation: KhandaqNavigationController) -> UIBarButtonItem {
+        if let made = objc_getAssociatedObject(navigationItem, &stackBackKey) as? UIBarButtonItem {
+            made.target = navigation
+            return made
+        }
+        let item = makeItem(target: navigation, action: #selector(KhandaqNavigationController.goBackFromTheBar))
+        objc_setAssociatedObject(item, &stackBackMarkKey, true, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        objc_setAssociatedObject(navigationItem, &stackBackKey, item, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+        return item
+    }
+
+    /// Whether the screen on top of `items` shows the way back now, where the system's back button would.
+    static func shows(on items: [UINavigationItem]) -> Bool {
+        guard items.count > 1, let top = items.last else {
+            return false
+        }
+        return !top.hidesStackBack && (top.ownLeftItems.isEmpty || top.leftItemsSupplementBackButton)
+    }
+
+    /// KhandaqNavigationBar, before it lays its items out: the system's back button of every item hidden, and the screen
+    /// on top with its back item first among its leading items exactly while it shows the way back. Nothing is set that
+    /// is already so, so the layout this asks for again changes nothing.
+    static func keep(on bar: UINavigationBar) {
+        guard let items = bar.items, let top = items.last, let navigation = bar.delegate as? KhandaqNavigationController else {
+            return
+        }
+        for item in items where !item.hidesBackButton {
+            item.hidesBackButton = true
+        }
+        let current = top.leftBarButtonItems ?? []
+        let own = top.ownLeftItems
+        if shows(on: items) {
+            let back = self.back(of: top, in: navigation)
+            if current.first !== back || current.count != own.count + 1 {
+                top.leftBarButtonItems = [back] + own
+            }
+        }
+        else if current.count != own.count {
+            top.leftBarButtonItems = own.isEmpty ? nil : own
+        }
+    }
+
+    /// Posted by a screen that shows or hides its way back (hidesStackBack); its stack's bar lays its items out again.
+    static let didChange = Notification.Name("KhandaqStackBackDidChange")
+}
+
+extension UINavigationItem {
+    /// KHANDAQ (iOS 27, 19.12.2026): the screen shows no way back now: busy with a file or a profile, a step of the first
+    /// launch that has no step before it, a page over the screen with its own close. In the app's stacks the system's
+    /// back button never shows (StackBack): a screen sets this, never hidesBackButton.
+    var hidesStackBack: Bool {
+        get {
+            return (objc_getAssociatedObject(self, &hidesStackBackKey) as? Bool) ?? false
+        }
+        set {
+            guard newValue != hidesStackBack else {
+                return
+            }
+            objc_setAssociatedObject(self, &hidesStackBackKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            NotificationCenter.default.post(name: StackBack.didChange, object: self)
+        }
+    }
+
+    /// The screen's own leading items, without the back item its stack gave it.
+    var ownLeftItems: [UIBarButtonItem] {
+        return (leftBarButtonItems ?? []).filter { !StackBack.isStackBack($0) }
+    }
+}
+
+/// KHANDAQ: keeps the interactive swipe back of a stack whose back button is ours (StackBack): UIKit allows it only
+/// while its own back button stands. The swipe begins while the screen on top shows the way back, nothing else is
+/// moving, and there is a screen under it, which avoids the classic freeze of a swipe at the root. One per stack
+/// (KhandaqNavigationController).
 final class KhandaqPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
     private weak var navigationController: UINavigationController?
 
@@ -18,54 +125,11 @@ final class KhandaqPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-        guard let nav = navigationController else {
+        // UIKit's swipe does not begin under a hidden bar either.
+        guard let navigation = navigationController, navigation.viewControllers.count > 1,
+              navigation.transitionCoordinator == nil, !navigation.isNavigationBarHidden else {
             return false
         }
-        return nav.viewControllers.count > 1 && nav.transitionCoordinator == nil
-    }
-}
-
-extension UIViewController {
-    /// KHANDAQ design (Figma): pushed sub-screens use a grey circle back button with a dark chevron
-    /// (replacing the green system back text). Swipe-back is preserved via a per-nav gesture delegate.
-    func installKhandaqCircleBackButton(theme: Theme) {
-        guard let nav = navigationController, nav.viewControllers.count > 1 else {
-            return
-        }
-
-        let chevron: UIImage?
-        if #available(iOS 13.0, *) {
-            let config = UIImage.SymbolConfiguration(pointSize: 16.0, weight: .semibold)
-            // KHANDAQ (redesign stage 5): "backward", not "left": the symbol turns with the layout
-            // direction, so in Arabic the chevron at the right points right, as the system one does.
-            chevron = UIImage(systemName: "chevron.backward", withConfiguration: config)
-        } else {
-            chevron = nil
-        }
-
-        // Named as the system back button is, by the previous screen's title (VoiceOver, the Large Content Viewer, the
-        // menu behind "⋯" of an iOS 26 bar), "Back" when it has none; with the identifier the system back button has.
-        let previousTitle = nav.viewControllers.dropLast().last?.title ?? ""
-        let item = ThemeChrome.makeCircleNavButton(
-            theme: theme,
-            image: chevron,
-            title: previousTitle.isEmpty ? String(localized: "air_back") : previousTitle,
-            target: self,
-            action: #selector(khandaqCircleBackTapped),
-            tint: theme.colorForType(.NormalText))
-        item.accessibilityIdentifier = "BackButton"
-        navigationItem.leftBarButtonItem = item
-        navigationItem.hidesBackButton = true
-
-        if !(nav.interactivePopGestureRecognizer?.delegate is KhandaqPopGestureDelegate) {
-            let delegate = KhandaqPopGestureDelegate(navigationController: nav)
-            objc_setAssociatedObject(nav, &khandaqPopDelegateKey, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
-            nav.interactivePopGestureRecognizer?.delegate = delegate
-        }
-        nav.interactivePopGestureRecognizer?.isEnabled = true
-    }
-
-    @objc func khandaqCircleBackTapped() {
-        navigationController?.popViewController(animated: true)
+        return StackBack.shows(on: navigation.navigationBar.items ?? [])
     }
 }

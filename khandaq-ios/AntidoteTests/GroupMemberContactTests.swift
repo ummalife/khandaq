@@ -140,6 +140,7 @@ final class GroupMemberPhotoTests: XCTestCase {
         XCTAssertEqual(try authorFace(of: "From Bilal", in: screen).photo?.size, bilalPhoto, "the feed lost the photo of Bilal")
     }
 
+    /// On the group's Members (redesign v2, C06 `members`), where the dossier's row Members leads.
     func testTheMembersOfTheDossierShowThePhotoOfTheContactAMemberIs() throws {
         let club = try bookClub()
         let world = club.world
@@ -149,7 +150,8 @@ final class GroupMemberPhotoTests: XCTestCase {
                                                 submanagerObjects: world.objects,
                                                 submanagerChats: world.chats,
                                                 submanagerFiles: world.files,
-                                                submanagerFriends: world.friends)
+                                                submanagerFriends: world.friends,
+                                                membersOnly: true)
         try show(dossier)
         settle(0.3)
 

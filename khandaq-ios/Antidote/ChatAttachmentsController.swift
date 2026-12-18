@@ -763,7 +763,8 @@ extension ChatPrivateController: ChatGalleryConversation {}
 extension ChatGroupController: ChatGalleryConversation {}
 
 /// KHANDAQ (MED-29): the title of the gallery at the bar's leading side, Attachments with the chat's name under it, in
-/// the look of the bar's title (AirBarTitle).
+/// the look of the bar's title (AirBarTitle). The group's Members has it too, with the line of the counts under it
+/// (AirGroupDossierController.membersOnly).
 final class ChatGalleryTitleView: UIView {
     let title = UILabel()
     let subtitle = UILabel()
@@ -791,15 +792,59 @@ final class ChatGalleryTitleView: UIView {
             $0.leading.centerY.equalToSuperview()
             $0.trailing.lessThanOrEqualToSuperview()
         }
+        // The bar's items come before the title: it gives way to them and takes the room left (AirBarTitle).
+        setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        setContentHuggingPriority(.defaultLow, for: .horizontal)
+        // One header for VoiceOver, its two lines read together: "Members, 9 members, 4 online". The lines alone were
+        // not reached in a bar of iOS 26 (a UI test of the members' screen found neither).
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitHeader
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// All the width the bar can give between its items.
+    override var accessibilityLabel: String? {
+        get {
+            let lines = [title.text, subtitle.text].compactMap { $0 }.filter { !$0.isEmpty }
+            return lines.isEmpty ? nil : lines.joined(separator: ", ")
+        }
+        set {}
+    }
+
+    /// All the width the bar can give between its items: as wide as the bar it stands in, as AirBarTitle asks it (a
+    /// number of the bar's own size, not UILayoutFittingExpandedSize, whose millions of points went into the bar's
+    /// layout engine; the members' screen has items at the bar's end); out of a bar, as wide as its words.
     override var intrinsicContentSize: CGSize {
-        return CGSize(width: UILayoutFittingExpandedSize.width, height: UIViewNoIntrinsicMetric)
+        let words = max(title.intrinsicContentSize.width, subtitle.intrinsicContentSize.width)
+        return CGSize(width: max(barWidth, ceil(words)), height: UIViewNoIntrinsicMetric)
+    }
+
+    /// The width of the bar the title stands in, 0 out of a bar.
+    private var barWidth: CGFloat = 0
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        followBarWidth()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        followBarWidth()
+    }
+
+    private func followBarWidth() {
+        var view = superview
+        while let current = view, !(current is UINavigationBar) {
+            view = current.superview
+        }
+        let width = window == nil ? 0 : ceil((view as? UINavigationBar)?.bounds.width ?? 0)
+        guard width != barWidth else {
+            return
+        }
+        barWidth = width
+        invalidateIntrinsicContentSize()
     }
 }
 

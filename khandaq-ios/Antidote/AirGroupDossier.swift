@@ -5,16 +5,24 @@
 import SnapKit
 import UIKit
 
-/// The group dossier (E14): who gets a message now with their roles, your role and what it allows, the
-/// group key with Copy, Invite and the QR code (or, in a group by invitation only, how members join,
-/// with Invite), notifications, the history, the group settings and "Leave the group". The founder and
-/// the moderators change roles and remove members from a member's sheet; every change is confirmed, and
-/// a role change can be taken back from the toast.
+/// The group dossier (E14): your role and what it allows, the row Members, the group key with Copy, Invite and the QR
+/// code (or, in a group by invitation only, how members join, with Invite), notifications, the history, the group
+/// settings and "Leave the group".
+///
+/// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026, and inbox #184): the members stand on
+/// a screen of their own, as the kit's Members and Android's (W4): the dossier's row Members, with how many there are,
+/// opens this controller again with `membersOnly`, which shows the members alone, under the bar's title Members and the
+/// line of the counts, with Invite and Group settings in the bar: the search, the rows (who gets a message now, by
+/// role), the note of who they are under them. The founder and the moderators change roles and remove members from a
+/// member's sheet there; every change is confirmed, and a role change can be taken back from the toast. In the dossier
+/// the 267 rows of Khandaq Community stood above the key, Attachments and the settings.
 final class AirGroupDossierController: AirScrollController {
     var onOpenFriend: ((OCTFriend) -> Void)?
     /// KHANDAQ (redesign v2, MED-29): opens the group's conversation, for Show in chat of its gallery where none stands
     /// under the dossier.
     var onOpenChat: ((OCTChat) -> Void)?
+    /// The members' screen (redesign v2, C06 `members`), not the dossier.
+    let membersOnly: Bool
 
     private let theme: Theme
     private let chat: OCTChat
@@ -77,6 +85,10 @@ final class AirGroupDossierController: AirScrollController {
     private var shownVoice: OCTToxGroupVoiceState?
     private weak var roleLabel: UILabel?
     private weak var membersHeading: UILabel?
+    /// The dossier's row that opens the members' screen, with how many there are; nil on that screen.
+    private weak var membersRow: AirSettingRow?
+    /// The bar's title of the members' screen: Members, and the line of the counts under it.
+    private let membersTitle = ChatGalleryTitleView()
     /// The actions on a member, from the member's row.
     private lazy var memberSheet: AirGroupMemberSheet = {
         let sheet = AirGroupMemberSheet(host: self,
@@ -97,7 +109,9 @@ final class AirGroupDossierController: AirScrollController {
          submanagerObjects: OCTSubmanagerObjects,
          submanagerChats: OCTSubmanagerChats,
          submanagerFiles: OCTSubmanagerFiles,
-         submanagerFriends: OCTSubmanagerFriends) {
+         submanagerFriends: OCTSubmanagerFriends,
+         membersOnly: Bool = false) {
+        self.membersOnly = membersOnly
         self.theme = theme
         self.chat = chat
         self.submanagerGroups = submanagerGroups
@@ -107,7 +121,7 @@ final class AirGroupDossierController: AirScrollController {
         self.submanagerFriends = submanagerFriends
         super.init(nibName: nil, bundle: nil)
         hidesBottomBarWhenPushed = true
-        title = String(localized: "air_group_dossier_title")
+        title = String(localized: membersOnly ? "air_group_members" : "air_group_dossier_title")
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -122,7 +136,13 @@ final class AirGroupDossierController: AirScrollController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.accessibilityIdentifier = "air.group.dossier"
+        view.accessibilityIdentifier = membersOnly ? "air.group.members" : "air.group.dossier"
+        if membersOnly {
+            membersTitle.title.text = title
+            membersTitle.accessibilityIdentifier = "air.group.members.title"
+            membersTitle.subtitle.accessibilityIdentifier = "air.group.members.counts"
+            navigationItem.titleView = membersTitle
+        }
         membersHolder.axis = .vertical
         membersHolder.spacing = KQSpace.x8
         memberList.axis = .vertical
@@ -258,6 +278,10 @@ final class AirGroupDossierController: AirScrollController {
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }
         let left = isLeft
         shownLeft = left
+        if membersOnly {
+            buildMembers(left: left)
+            return
+        }
         if left {
             buildLeft()
             return
@@ -307,21 +331,8 @@ final class AirGroupDossierController: AirScrollController {
         roleLabel = roleText
         addSection(String(localized: "air_group_your_role"), views: [AirGroupCard.padded([roleText])])
 
-        // The members.
-        let heading = AirGroupDossierController.membersHeading(composeRight, ownNode: AirSelfNetwork.state)
-        var memberViews: [UIView] = [membersNote]
-        let field = AirSearchField(placeholder: String(localized: "air_group_search_members"))
-        field.accessibilityIdentifier = "air.group.dossier.search"
-        field.onChange = { [weak self] text in
-            self?.query = text
-            self?.reloadMembers(animated: false)
-        }
-        search = field
-        memberViews.append(field)
-        memberViews.append(membersHolder)
-        let membersSection = addSection(heading, views: memberViews)
-        membersHeading = membersSection.arrangedSubviews.first as? UILabel
-        membersHeading?.accessibilityIdentifier = "air.group.dossier.membersHeading"
+        // The members, on a screen of their own: here the row that opens it.
+        addMembersRow()
 
         // The key. It is shown, copied and put in a QR code only while anyone with it can join: a group
         // by invitation only cannot be joined by its key, so instead it says how members join, with
@@ -450,11 +461,9 @@ final class AirGroupDossierController: AirScrollController {
         shownPhoto = nil
         updatePhoto()
 
-        let membersSection = addSection(String(localized: "air_group_members"), views: [membersNote, membersHolder])
-        membersHeading = membersSection.arrangedSubviews.first as? UILabel
-        membersHeading?.accessibilityIdentifier = "air.group.dossier.membersHeading"
+        // The members this device saw last, on their screen.
+        addMembersRow()
         roleLabel = nil
-        search = nil
 
         let key = chatIdHex
         if !key.isEmpty && privacy == .openById {
@@ -489,6 +498,75 @@ final class AirGroupDossierController: AirScrollController {
 
     private weak var countsLabel: UILabel?
 
+    /// The dossier's row Members, with how many there are (reloadMembers), which opens the members' screen.
+    private func addMembersRow() {
+        let row = AirSettingRow(title: String(localized: "air_group_members"), icon: "users")
+        row.accessibilityIdentifier = "air.group.dossier.members"
+        row.addTarget(self, action: #selector(membersTapped), for: .touchUpInside)
+        addSection(nil, rows: [row])
+        membersRow = row
+    }
+
+    /// The members' screen (C06 `members`): the search from 20 members, the rows on their plates, and under them who
+    /// they are (the heading of the list as the kit's note: who gets a message now, or the members this device has
+    /// seen) and the note of who gets it now. A group left with its history: the members this device saw last, whose
+    /// rows open nothing, with no search; nothing in the bar.
+    private func buildMembers(left: Bool) {
+        // As the dossier, the screen is built again once the group synced, was left, or who can join changed
+        // (privacyMayHaveChanged).
+        shownPrivacy = privacy
+        shownSynced = left ? false : submanagerGroups.isGroupSynced(for: chat)
+        var views: [UIView] = []
+        if left {
+            search = nil
+        }
+        else {
+            let field = AirSearchField(placeholder: String(localized: "air_group_search_members"))
+            field.accessibilityIdentifier = "air.group.dossier.search"
+            field.onChange = { [weak self] text in
+                self?.query = text
+                self?.reloadMembers(animated: false)
+            }
+            search = field
+            views.append(field)
+        }
+        views.append(membersHolder)
+        let heading = AirKit.note("")
+        heading.accessibilityIdentifier = "air.group.dossier.membersHeading"
+        membersHeading = heading
+        views.append(heading)
+        views.append(membersNote)
+        roleLabel = nil
+        addSection(nil, views: views)
+        // As the kit's bar: Invite, then Group settings at its end; neither in a group we left.
+        if left {
+            navigationItem.rightBarButtonItems = nil
+        }
+        else {
+            let settings = AirBarItem.make(icon: "settings", label: String(localized: "air_group_settings"),
+                                           identifier: "air.group.members.settings", target: self,
+                                           action: #selector(settingsTapped))
+            let invite = AirBarItem.make(icon: "user-plus", label: String(localized: "air_group_invite"),
+                                         identifier: "air.group.members.invite", target: self, action: #selector(inviteTapped))
+            navigationItem.rightBarButtonItems = [settings, invite]
+        }
+        reloadMembers(animated: false)
+    }
+
+    @objc private func membersTapped() {
+        let members = AirGroupDossierController(theme: theme,
+                                                chat: chat,
+                                                submanagerGroups: submanagerGroups,
+                                                submanagerObjects: submanagerObjects,
+                                                submanagerChats: submanagerChats,
+                                                submanagerFiles: submanagerFiles,
+                                                submanagerFriends: submanagerFriends,
+                                                membersOnly: true)
+        members.onOpenFriend = onOpenFriend
+        members.onOpenChat = onOpenChat
+        navigationController?.pushViewController(members, animated: true)
+    }
+
     // MARK: Photo
 
     /// The head: the group's tile on the leading side, 12 over the name, then the name and the lines under it.
@@ -504,7 +582,7 @@ final class AirGroupDossierController: AirScrollController {
     /// when what they offer changed (on or off, a picture or none), the tile told each time (it keeps a picture that
     /// stayed the same).
     func updatePhoto() {
-        guard isViewLoaded, !chat.isInvalidated else {
+        guard isViewLoaded, !membersOnly, !chat.isInvalidated else {
             return
         }
         let picture = AirGroupPhoto.image(of: chat)
@@ -734,12 +812,23 @@ final class AirGroupDossierController: AirScrollController {
         }
         // KHANDAQ (GRP-25, rules 1 and 2): our role and the group's connection decide the rows of the photo.
         updatePhoto()
+        // KHANDAQ (redesign v2, C06 `members`): the dossier says how many there are on its row Members; the rest is the
+        // members' screen's, whose bar says the counts.
+        guard membersOnly else {
+            membersRow?.setValue(AppDigits.number(members.count))
+            return
+        }
+        if membersTitle.subtitle.text != header {
+            membersTitle.subtitle.text = header
+        }
         let left = shownLeft == true
-        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left: the members this device saw last.
-        let heading = left ? String(localized: "air_group_members")
+        // KHANDAQ (X-3, docs/GROUP-SETTINGS.md section 8, rule 2): a group we left: the members this device saw last,
+        // under the bar's Members, with no note of who gets a message.
+        let heading = left ? ""
             : AirGroupDossierController.membersHeading(right, seen: counted.seenHeadingCount, ownNode: reachNow.ownNode)
         if let label = membersHeading, label.text != heading {
             label.text = heading
+            label.isHidden = heading.isEmpty
         }
         // KHANDAQ (inbox #55, 29.11.2026): every member counts, the ones offline too, and the field stays once offered;
         // it is shown or hidden only when that changes.

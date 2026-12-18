@@ -161,17 +161,17 @@ class AirGroupModelTests: XCTestCase {
             realm.beginWriteTransaction()
             (peers.firstObject() as? OCTGroupPeer)?.peerRole = Int32(OCTToxGroupRole.user.rawValue)
             try realm.commitWriteTransaction()
-            let host = try KeyWindowHost(world.dossier)
+            let host = try KeyWindowHost(world.members)
             defer {
-                world.dossier.presentedViewController?.dismiss(animated: false, completion: nil)
+                world.members.presentedViewController?.dismiss(animated: false, completion: nil)
                 host.close()
             }
-            world.dossier.viewWillAppear(false)
-            world.dossier.view.layoutIfNeeded()
-            let row = try XCTUnwrap(memberRowsByName(world.dossier)[memberName(1)], "no row of \(memberName(1))")
+            world.members.viewWillAppear(false)
+            world.members.view.layoutIfNeeded()
+            let row = try XCTUnwrap(memberRowsByName(world.members)[memberName(1)], "no row of \(memberName(1))")
             row.sendActions(for: .touchUpInside)
             runMainQueue()
-            let sheet = try XCTUnwrap(world.dossier.presentedViewController as? UIAlertController, "the row opened no sheet")
+            let sheet = try XCTUnwrap(world.members.presentedViewController as? UIAlertController, "the row opened no sheet")
             let titles = sheet.actions.map { $0.title ?? "" }
             XCTAssertEqual(titles.count, Set(titles).count, "an item twice in the sheet: \(titles), role \(role.rawValue)")
             let identifiers = sheet.actions.compactMap { $0.accessibilityIdentifier }
@@ -400,8 +400,9 @@ class AirGroupModelTests: XCTestCase {
     func testTheDossierFollowsWhoWritesAsTheProfileStoresIt() throws {
         let world = try dossierWorld(privacy: .private, role: .user)
         world.dossier.loadViewIfNeeded()
+        world.members.loadViewIfNeeded()
         let role = { (self.view(in: world.dossier, "air.group.dossier.role") as? UILabel)?.text }
-        let heading = { (self.view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text }
+        let heading = { (self.view(in: world.members, "air.group.dossier.membersHeading") as? UILabel)?.text }
         let writes = "You are a member. You write in the group; the founder and the moderators manage it."
         XCTAssertEqual(role(), writes)
         XCTAssertEqual(heading(), "Who gets a message now")
@@ -433,8 +434,8 @@ class AirGroupModelTests: XCTestCase {
     /// follows our node.
     func testWithOurNodeNotOnlineTheDossierHeadsItsListAsTheMembers() throws {
         let world = try dossierWorld(privacy: .private, role: .user)
-        world.dossier.loadViewIfNeeded()
-        let heading = { (self.view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text }
+        world.members.loadViewIfNeeded()
+        let heading = { (self.view(in: world.members, "air.group.dossier.membersHeading") as? UILabel)?.text }
         XCTAssertEqual(heading(), "Who gets a message now")
         for state in [AirNetworkState.offline, .connecting, .restricted, .relay] {
             AirSelfNetwork.update(state)
@@ -1164,7 +1165,8 @@ class AirGroupModelTests: XCTestCase {
         }
         groups.onlinePeers[DossierWorld.groupNumber] = Set((1...19).map { Int32($0) })
         world.dossier.loadViewIfNeeded()
-        let search = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.search"))
+        world.members.loadViewIfNeeded()
+        let search = try XCTUnwrap(view(in: world.members, "air.group.dossier.search"))
         let counts = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.counts") as? UILabel)
         XCTAssertFalse(search.isHidden)
         XCTAssertEqual(counts.text, "20 members, 19 online")
@@ -1183,7 +1185,7 @@ class AirGroupModelTests: XCTestCase {
         XCTAssertFalse(search.isHidden)
         XCTAssertEqual(counts.text, "19 members, 17 online")
 
-        let opened = dossier(of: world, groups: groups)
+        let opened = dossier(of: world, groups: groups, membersOnly: true)
         opened.loadViewIfNeeded()
         XCTAssertEqual(view(in: opened, "air.group.dossier.search")?.isHidden, true, "19 members have no search")
     }
@@ -1200,22 +1202,74 @@ class AirGroupModelTests: XCTestCase {
         try unlistMember(3, in: world)
         try unlistMember(4, in: world)
         world.dossier.loadViewIfNeeded()
-        // Laid out at the size of a phone, so the rows have their places.
-        world.dossier.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        world.dossier.view.layoutIfNeeded()
         XCTAssertEqual((view(in: world.dossier, "air.group.dossier.counts") as? UILabel)?.text, "2 online")
-        XCTAssertEqual((view(in: world.dossier, "air.group.dossier.membersHeading") as? UILabel)?.text,
+        // Laid out at the size of a phone, so the rows have their places.
+        world.members.loadViewIfNeeded()
+        world.members.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        world.members.view.layoutIfNeeded()
+        XCTAssertEqual((view(in: world.members, "air.group.dossier.membersHeading") as? UILabel)?.text,
                        "Members this device has seen: 5")
-        let old = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.membersOld") as? UILabel)
+        let old = try XCTUnwrap(view(in: world.members, "air.group.dossier.membersOld") as? UILabel)
         XCTAssertFalse(old.isHidden)
         XCTAssertEqual(old.text, String(localized: "air_group_members_old"))
-        let rows = memberRowsByName(world.dossier)
+        let rows = memberRowsByName(world.members)
         let apart = try XCTUnwrap(rows[memberName(4)], "the member not seen for 45 days is listed")
         let recent = try XCTUnwrap(rows[memberName(3)])
-        XCTAssertGreaterThan(screenTop(apart, of: world.dossier), screenTop(old, of: world.dossier),
+        XCTAssertGreaterThan(screenTop(apart, of: world.members), screenTop(old, of: world.members),
                              "under the heading of the members not seen for a long time")
-        XCTAssertLessThan(screenTop(recent, of: world.dossier), screenTop(old, of: world.dossier),
+        XCTAssertLessThan(screenTop(recent, of: world.members), screenTop(old, of: world.members),
                           "a member seen today stands with the others")
+    }
+
+    /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026, and inbox #184): the dossier lists
+    /// no member: its row Members says how many there are and opens their screen, under the bar's Members and the line of
+    /// the counts, with Invite and Group settings in the bar, the search and every member; a member's row there opens the
+    /// actions on them as it did in the dossier.
+    func testTheDossiersRowMembersOpensTheMembersOnAScreenOfTheirOwn() throws {
+        let groups = OCTSubmanagerGroupsMock()
+        let world = try dossierWorld(privacy: .private, role: .founder, groups: groups)
+        for number in 1...30 {
+            try addMember(number, to: world)
+        }
+        groups.onlinePeers[DossierWorld.groupNumber] = Set((1...12).map { Int32($0) })
+        let host = try KeyWindowHost(world.dossier)
+        defer {
+            host.close()
+        }
+        world.dossier.view.layoutIfNeeded()
+        XCTAssertTrue(memberRowsByName(world.dossier).isEmpty, "the dossier still lists the members")
+        XCTAssertNil(view(in: world.dossier, "air.group.dossier.search"), "the dossier still searches the members")
+        let row = try XCTUnwrap(view(in: world.dossier, "air.group.dossier.members") as? AirSettingRow)
+        XCTAssertEqual(row.titleLabel.text, String(localized: "air_group_members"))
+        XCTAssertEqual(row.valueLabel.text, "31")
+        XCTAssertNotNil(view(in: world.dossier, "air.group.dossier.files"), "Attachments left the dossier")
+
+        row.sendActions(for: .touchUpInside)
+        spin(1)
+        let navigation = try XCTUnwrap(world.dossier.navigationController)
+        let members = try XCTUnwrap(navigation.topViewController as? AirGroupDossierController, "Members did not open")
+        XCTAssertTrue(members.membersOnly)
+        XCTAssertEqual(members.view.accessibilityIdentifier, "air.group.members")
+        let title = try XCTUnwrap(members.navigationItem.titleView as? ChatGalleryTitleView)
+        XCTAssertEqual(title.title.text, String(localized: "air_group_members"))
+        XCTAssertEqual(title.subtitle.text, "31 members, 12 online")
+        XCTAssertTrue(title.isAccessibilityElement, "VoiceOver does not hear the title with its counts")
+        XCTAssertEqual(title.accessibilityLabel, String(localized: "air_group_members") + ", 31 members, 12 online")
+        XCTAssertTrue(title.accessibilityTraits & UIAccessibilityTraitHeader != 0)
+        XCTAssertEqual(members.navigationItem.rightBarButtonItems?.map { $0.accessibilityIdentifier ?? "" },
+                       ["air.group.members.settings", "air.group.members.invite"])
+        XCTAssertNotNil(view(in: members, "air.group.dossier.search"))
+        XCTAssertEqual(memberRowsByName(members).count, 31, "a member is missing from their screen")
+        XCTAssertNil(view(in: members, "air.group.dossier.files"), "the members' screen shows the dossier's sections")
+        XCTAssertNil(view(in: members, "air.group.dossier.leave"))
+
+        // A member's row opens the actions on them, as in the dossier before.
+        let first = try XCTUnwrap(memberRowsByName(members)[memberName(1)])
+        first.sendActions(for: .touchUpInside)
+        runMainQueue()
+        let sheet = try XCTUnwrap(members.presentedViewController as? UIAlertController, "the row opened no sheet")
+        XCTAssertTrue(sheet.actions.contains { $0.title == String(localized: "air_group_write_privately") })
+        sheet.dismiss(animated: false, completion: nil)
     }
 
     // MARK: - The list of the members while you search
@@ -1232,11 +1286,11 @@ class AirGroupModelTests: XCTestCase {
         }
         var online = Set((1...30).filter { $0 % 2 == 0 }.map { Int32($0) })
         groups.onlinePeers[DossierWorld.groupNumber] = online
-        let host = try KeyWindowHost(world.dossier)
+        let host = try KeyWindowHost(world.members)
         defer {
             host.close()
         }
-        let dossier = world.dossier
+        let dossier = world.members
         let field = try XCTUnwrap(view(in: dossier, "air.group.dossier.search") as? AirSearchField)
         scrollDownTheList(of: dossier, searchingWith: field, in: host.window)
 
@@ -1285,11 +1339,11 @@ class AirGroupModelTests: XCTestCase {
         for number in 1...30 {
             try addMember(number, to: world)
         }
-        let host = try KeyWindowHost(world.dossier)
+        let host = try KeyWindowHost(world.members)
         defer {
             host.close()
         }
-        let dossier = world.dossier
+        let dossier = world.members
         let field = try XCTUnwrap(view(in: dossier, "air.group.dossier.search") as? AirSearchField)
         scrollDownTheList(of: dossier, searchingWith: field, in: host.window)
         let offset = dossier.scroll.contentOffset.y
@@ -2021,18 +2075,21 @@ private extension AirGroupModelTests {
 
         groups.realm = realm
         groups.selfRoles[DossierWorld.groupNumber] = role
-        let dossier = AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(),
-                                                chat: chat,
-                                                submanagerGroups: groups,
-                                                submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
-                                                submanagerChats: OCTSubmanagerChatsMock(realm: realm),
-                                                submanagerFiles: OCTSubmanagerFilesMock(),
-                                                submanagerFriends: OCTSubmanagerFriendsMock())
-        return DossierWorld(realmManager: realmManager, chat: chat, dossier: dossier)
+        let screens = [false, true].map { membersOnly in
+            AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(),
+                                      chat: chat,
+                                      submanagerGroups: groups,
+                                      submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
+                                      submanagerChats: OCTSubmanagerChatsMock(realm: realm),
+                                      submanagerFiles: OCTSubmanagerFilesMock(),
+                                      submanagerFriends: OCTSubmanagerFriendsMock(),
+                                      membersOnly: membersOnly)
+        }
+        return DossierWorld(realmManager: realmManager, chat: chat, dossier: screens[0], members: screens[1])
     }
 
-    /// Another dossier of the world's group, as one opened now.
-    func dossier(of world: DossierWorld, groups: OCTSubmanagerGroupsMock) -> AirGroupDossierController {
+    /// Another dossier of the world's group, or its Members (`membersOnly`), as one opened now.
+    func dossier(of world: DossierWorld, groups: OCTSubmanagerGroupsMock, membersOnly: Bool = false) -> AirGroupDossierController {
         let realm: RLMRealm = world.realmManager.realm
         return AirGroupDossierController(theme: ThemeAppearance.resolvedTheme(),
                                          chat: world.chat,
@@ -2040,7 +2097,8 @@ private extension AirGroupModelTests {
                                          submanagerObjects: OCTSubmanagerObjectsMock(realm: realm),
                                          submanagerChats: OCTSubmanagerChatsMock(realm: realm),
                                          submanagerFiles: OCTSubmanagerFilesMock(),
-                                         submanagerFriends: OCTSubmanagerFriendsMock())
+                                         submanagerFriends: OCTSubmanagerFriendsMock(),
+                                         membersOnly: membersOnly)
     }
 
     /// The name of member `number`, in letters only, in the order of the numbers: "Member Ab" for 1, "Member An" for 13.
@@ -2322,6 +2380,8 @@ private struct DossierWorld {
     let realmManager: OCTRealmManager
     let chat: OCTChat
     let dossier: AirGroupDossierController
+    /// The group's Members, the screen the dossier's row Members opens (redesign v2, C06 `members`).
+    let members: AirGroupDossierController
 }
 
 /// A screen in a navigation stack in a key window of the app's scene, as the app shows it; the keyboard it brings up

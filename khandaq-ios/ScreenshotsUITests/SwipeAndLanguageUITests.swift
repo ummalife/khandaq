@@ -939,13 +939,16 @@ final class SwipeAndLanguageUITests: XCTestCase {
             scroll.swipeDown()
         }
 
-        // A member made moderator: the action, the question, the toast with Undo, then undone.
+        // A member made moderator, on the members' screen (redesign v2, C06 `members`): the action, the question, the
+        // toast with Undo, then undone.
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
+        auditShot("g-members")
         let member = app.descendants(matching: .any).matching(
                 NSPredicate(format: "identifier == 'air.group.member' AND label CONTAINS %@", texts.member)).element(boundBy: 0)
         for _ in 0..<4 where !(member.exists && member.isHittable) {
-            scroll.swipeUp()
+            app.scrollViews.element(boundBy: 0).swipeUp()
         }
-        XCTAssertTrue(member.exists && member.isHittable, "no member \(texts.member) in the dossier")
+        XCTAssertTrue(member.exists && member.isHittable, "no member \(texts.member) among the members")
         member.tap()
         // The item by its own identifier (AirGroupMemberSheet): the iOS 26 sheet shows the words of an action to the
         // tests twice (two buttons "Make moderator", 17.12), though the sheet adds it once (AirGroupModelTests).
@@ -963,12 +966,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
         undo.tap()
         auditShot("g-role-undone")
 
-        // The invitation screen: who can be invited now, then one chosen.
-        let invite = app.buttons["air.group.dossier.invite"]
-        for _ in 0..<5 where !(invite.exists && invite.isHittable) {
-            scroll.swipeUp()
-        }
-        XCTAssertTrue(invite.exists && invite.isHittable, "no Invite in the dossier")
+        // The invitation screen, from the bar of the members' screen: who can be invited now, then one chosen.
+        let invite = app.buttons["air.group.members.invite"]
+        XCTAssertTrue(invite.waitForExistence(timeout: 3) && invite.isHittable, "no Invite in the bar of the members")
         invite.tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.invite"].waitForExistence(timeout: 5), "Invite did not open")
         auditShot("g-invite")
@@ -995,11 +995,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.buttons["air.chat.title"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
         auditShot("g-observer-dossier")
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
         let search = app.descendants(matching: .any)["air.group.dossier.search"]
-        let scroll = app.scrollViews.element(boundBy: 0)
-        for _ in 0..<3 where !(search.exists && search.isHittable) {
-            scroll.swipeUp()
-        }
         XCTAssertTrue(search.exists, "a group of 24 offers a search")
         search.tap()
         app.typeText("7")
@@ -1605,14 +1602,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
         back.tap()
         back.tap()
         // Every member row has this identifier: the query takes the first, which a lone subscript does
-        // not (eight matches are never "hittable").
+        // not (eight matches are never "hittable"). The members are on their own screen (C06 `members`).
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
         let member = app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch
-        let scroll = app.scrollViews.element(boundBy: 0)
-        // Back from the settings the dossier still shows its end, and the members are above it.
-        for _ in 0..<20 where !(member.exists && member.isHittable) {
-            scroll.swipeDown()
-        }
-        XCTAssertTrue(member.exists && member.isHittable, "no member in the dossier")
+        XCTAssertTrue(member.waitForExistence(timeout: 3) && member.isHittable, "no member among the members")
         member.tap()
         let writePrivately = memberSheetItem("write")
         XCTAssertTrue(writePrivately.waitForExistence(timeout: 3), "no Write privately")
@@ -3139,7 +3132,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// messages are on screen.
     private func openPrivateMessages(with name: String, _ lang: String) -> Bool {
         app.buttons["air.chat.title"].tap()
-        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5) else {
+        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), openGroupMembers() else {
             return false
         }
         let scroll = app.scrollViews.element(boundBy: 0)
@@ -3166,6 +3159,22 @@ final class SwipeAndLanguageUITests: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
+    /// KHANDAQ (redesign v2, C06 `members`): from the group's dossier, its row Members and the members' screen. True once
+    /// that screen is up.
+    @discardableResult
+    private func openGroupMembers() -> Bool {
+        let row = app.descendants(matching: .any)["air.group.dossier.members"]
+        let scroll = app.scrollViews.element(boundBy: 0)
+        for _ in 0..<6 where !(row.exists && row.isHittable) {
+            scroll.swipeUp()
+        }
+        guard row.exists && row.isHittable else {
+            return false
+        }
+        row.tap()
+        return app.descendants(matching: .any)["air.group.members"].waitForExistence(timeout: 5)
+    }
+
     /// An item of the sheet of a member's row (AirGroupMemberSheet), by the identifier the sheet gives its action
     /// ("air.group.member.item." and the item); the first of the elements the system shows for it.
     private func memberSheetItem(_ item: String) -> XCUIElement {
@@ -3176,7 +3185,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// where there is no such row or no sheet. The sheet and the dossier are left again.
     private func memberSheetOffersWritePrivately(_ name: String, _ lang: String) -> Bool? {
         app.buttons["air.chat.title"].tap()
-        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5) else {
+        guard app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), openGroupMembers() else {
             return nil
         }
         let scroll = app.scrollViews.element(boundBy: 0)
@@ -3456,6 +3465,36 @@ final class SwipeAndLanguageUITests: XCTestCase {
                       "the tile does not draw its progress: \(tile.exists ? tile.label : "gone")")
         XCTAssertTrue(grid.exists && grid.isHittable, "the gallery closed. Screen was:\n\(app.debugDescription)")
         galleryShot("gallery-downloading")
+    }
+
+    /// KHANDAQ (redesign v2, C06 `members`; a tester of TestFlight 1.4.43, 19.12.2026): the dossier of the group you
+    /// founded lists no member; its row Members opens their screen, with the counts and Invite and Group settings in its
+    /// bar, the search, the members, and a member's actions from their row. The screens go to the run's artifacts as
+    /// members-*.png.
+    func testGroupMembersOpenOnAScreenOfTheirOwn() {
+        let founderGroup = demoString("demo_s2_group_founder", "en")
+        XCTAssertTrue(openGroup(named: founderGroup), "no group \(founderGroup)")
+        app.buttons["air.chat.title"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["air.group.dossier"].waitForExistence(timeout: 5), "no dossier")
+        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch.exists,
+                       "the dossier still lists the members")
+        galleryShot("members-dossier")
+        XCTAssertTrue(openGroupMembers(), "the dossier's Members did not open the members")
+        // The bar takes the screen's items as the push ends. Its title with the counts is the unit tests' (the bar of
+        // iOS 26 and 27 shows the tests none of the views of a title: AirGroupModelTests reads its words and VoiceOver's).
+        XCTAssertTrue(app.buttons["air.group.members.invite"].waitForExistence(timeout: 5), "no Invite in the bar")
+        XCTAssertTrue(app.buttons["air.group.members.settings"].exists, "no Group settings in the bar")
+        let member = app.descendants(matching: .any).matching(identifier: "air.group.member").firstMatch
+        XCTAssertTrue(member.waitForExistence(timeout: 3), "no member on the members' screen")
+        galleryShot("members-screen")
+        let others = app.descendants(matching: .any).matching(
+                NSPredicate(format: "identifier == 'air.group.member' AND label CONTAINS %@", demoString("demo_s2_bilal", "en")))
+            .element(boundBy: 0)
+        XCTAssertTrue(others.exists && others.isHittable, "no row of Bilal")
+        others.tap()
+        let writePrivately = memberSheetItem("write")
+        XCTAssertTrue(writePrivately.waitForExistence(timeout: 3), "the row of a member opens no actions")
+        galleryShot("members-actions")
     }
 
     /// Bilal's conversation, his dossier, its Attachments: the gallery's grid.

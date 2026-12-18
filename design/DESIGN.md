@@ -179,7 +179,8 @@ Rules on top of the generated palette below:
   tab bar): Chats, Contacts, Calls and Settings, their labels always shown (see "Air on the phone",
   Tabs). Chats is Air: on top the kit's top bar (the Khandaq mark and word, Lock while a PIN lock is on,
   your photo with the dot of your node, opening My profile, and Compose, opening the create sheet; on
-  Android since 17.12.2026, before it the "you" block with Settings and Create), with your name and the
+  Android since 17.12.2026, on iOS since 18.12.2026, where a new version marks the Settings tab with a
+  dot; before it the "you" block with Settings and Create), with your name and the
   state of your node on the profile card at the top of Settings, then the command line "Find a chat or
   paste an ID", the pills
   All, Online, In transit, Requests, Favorites; In transit and Requests carry their counts (All has a
@@ -350,7 +351,7 @@ the frame, is done; screen decisions are added here as each screen lands in the 
 | Files, voice and calls (E8, E9) | A file as an entry with its state in words, the voice player, files In transit, access asked before a call, the call screens with the controls in the thumb zone | in the iOS client; next Android, then desktop |
 | My profile (E17, task 20) | Who you are first (photo, name, the state of your node), the status, four actions, then a compact QR card that opens full screen; name and status edited where they stand, the ID in its three parts under Details, Log out that waits for the password, Delete set apart ([docs/DESIGN-my-profile.md](../docs/DESIGN-my-profile.md)) | task 20 on every client (PRF-04) |
 | Settings (E18) | Sections by task, each a screen of its own; the theme as a segment that follows the system by default; the profile file in its own section; the background mode's cost in one phrase | in the iOS client; next Android, then desktop |
-| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | the line under your name in the iOS client; on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026; on the card of Settings on iOS too since 17.12.2026 (its Chats keeps the "you" block until it takes the kit's top bar) |
+| Network state (E4) | A quiet line that opens the Network screen in words: under your name on Air, and since the redesign v2 on the profile card at the top of Settings, as the top bar of Chats leaves your name to the card (your photo there carries the dot of your node and has Network among its TalkBack actions); the band at the top opens it too; the hint under the field speaks for your node while it connects; a reconnect asked for every 15 s while offline with a network; the connection pill retired | on the card of Settings with the kit's top bar of Chats on Android since 17.12.2026 (the line under your name in the iOS client before 18.12.2026); on the card of Settings on iOS too since 17.12.2026, and its Chats has the kit's top bar since 18.12.2026 (the band of no network opens Network on a tap on both) |
 | In-app notifications (E22) | A band under the safe area with the chat's tile, the sender and the text; a tap opens the chat, a swipe up puts it away; what was notified while away comes without a band | in the iOS client; next Android, then desktop |
 
 ### Air on the phone
@@ -451,8 +452,10 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   the end edge from anywhere on the messages goes back, as in Telegram; the other way answers a
   message. Where the system goes back on a swipe from anywhere itself (iOS 26 and later, in its
   design), its transition runs and the flick does nothing.
-- **At the accessibility text sizes** (stage 5) your name and the line under it stand under your tile
-  at the full width of the header, with Settings and Create on the tile's row; the letters of a tile
+- **At the accessibility text sizes** (stage 5; before the kit's top bar of Chats, 17.12.2026 on Android,
+  18.12.2026 on iOS) your name and the line under it stood under your tile at the full width of the
+  header, with Settings and Create on the tile's row; the top bar keeps the brand at its own size and its
+  targets of 44 on one row; the letters of a tile
   stop growing at the largest regular size, as the tile itself does. The pills grow with their words
   instead of the words standing out of them. A card puts its time under its tag and its answers one
   above the other, and a toast puts Undo under its words. Beside the tile, the time or the action,

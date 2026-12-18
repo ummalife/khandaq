@@ -1443,152 +1443,64 @@ final class AirCommandField: UIView {
 
 // MARK: - The "you" block
 
-/// Your tile, your name and the state of your node. Tapping the tile or the name opens "You"; tapping
-/// the quiet line under the name opens the Network screen (E4), through a target of its own that
-/// reaches a little below the block so that it is a full finger high.
+/// Your photo at the end of the top bar of Chats, with the dot of your node while it is online (direct or through a
+/// relay). KHANDAQ (redesign v2, C02, the kit's .word; on Android air_you, 81cd6619a): it opens "You" (My profile),
+/// which grows out of it (AirYouTransition). Your name and the state of your node left the bar for the profile card at
+/// the top of Settings (E4); VoiceOver still hears them here, and has the Network screen as an action of the photo,
+/// as Network stays a tap away on the band of no network and in Settings. One target of 44, the photo of 34 in it.
 final class AirSelfView: UIControl {
-    /// The line under the name was tapped.
+    /// The side of the photo in the bar (the kit's small face).
+    static let photoSide: CGFloat = 34
+
+    /// The Network screen was asked for (the VoiceOver action of the photo).
     var onNetworkTap: (() -> Void)?
 
-    private let tile = AirTileView(side: KQSize.tilePhone)
-    private let nameLabel = UILabel()
-    private let netDot = UIView()
-    private let netLabel = UILabel()
-    private let netRow = UIStackView()
-    private let textColumn = UIStackView()
-    private let row = UIStackView()
-    private let netControl = AirSelfLineControl()
-    private lazy var youElement = AirSelfYouElement(owner: self)
+    private let tile = AirTileView(side: AirSelfView.photoSide, initialsFont: KQFont.unscaled(.caption, weight: 600),
+                                   cornerRadius: AirSelfView.photoSide * KQRatio.avatarCorner)
+    /// The dot of your node while it is online, ringed in the bar's surface.
+    private let onlineDot = AirOnlineDot(ring: KQColor.surface, dot: KQSize.dot)
     private var name = ""
     private var network: AirNetworkState = .connecting
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        // Two elements for VoiceOver and the tests: "You" (the tile and the name) and the line.
-        isAccessibilityElement = false
-        youElement.accessibilityTraits = UIAccessibilityTraitButton
-        youElement.accessibilityIdentifier = "air.you"
-        youElement.accessibilityHint = String(localized: "air_you_hint")
-        netControl.isAccessibilityElement = true
-        netControl.accessibilityTraits = UIAccessibilityTraitButton
-        netControl.accessibilityIdentifier = "air.you.network"
-        netControl.accessibilityHint = String(localized: "air_net_hint")
-        accessibilityElements = [youElement, netControl]
+        isAccessibilityElement = true
+        accessibilityTraits = UIAccessibilityTraitButton
+        accessibilityIdentifier = "air.you"
+        accessibilityHint = String(localized: "air_you_hint")
+        accessibilityCustomActions = [UIAccessibilityCustomAction(name: String(localized: "air_settings_network")) { [weak self] _ in
+            self?.onNetworkTap?()
+            return true
+        }]
 
-        nameLabel.font = KQFont.font(.label, weight: 600)
-        nameLabel.adjustsFontForContentSizeCategory = true
-        nameLabel.textColor = KQColor.ink
+        tile.isUserInteractionEnabled = false
+        onlineDot.isUserInteractionEnabled = false
+        addSubview(tile)
+        addSubview(onlineDot)
 
-        netDot.layer.cornerRadius = KQSize.dot / 2
-        netLabel.font = KQFont.font(.caption)
-        netLabel.adjustsFontForContentSizeCategory = true
-        // At the large text sizes the line wraps rather than losing how the node is connected.
-        netLabel.numberOfLines = 0
-
-        netRow.addArrangedSubview(netDot)
-        netRow.addArrangedSubview(netLabel)
-        netRow.axis = .horizontal
-        // The dot sits on the first line's baseline, where the lower-case letters stand.
-        netRow.alignment = .firstBaseline
-        netRow.spacing = KQSpace.x6
-
-        textColumn.addArrangedSubview(nameLabel)
-        textColumn.addArrangedSubview(netRow)
-        textColumn.axis = .vertical
-        textColumn.alignment = .leading
-        textColumn.spacing = KQSpace.x2
-
-        row.addArrangedSubview(tile)
-        row.addArrangedSubview(textColumn)
-        row.isUserInteractionEnabled = false
-        addSubview(row)
-        arrangeForTextSize()
-
-        row.snp.makeConstraints {
-            $0.edges.equalToSuperview()
+        snp.makeConstraints {
+            $0.size.equalTo(KQSize.targetIos)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tilePhone)
+            $0.center.equalToSuperview()
+            $0.size.equalTo(AirSelfView.photoSide)
         }
-        netDot.snp.makeConstraints {
-            $0.size.equalTo(KQSize.dot)
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(onlineDot.outerSide)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
-
-        addSubview(netControl)
-        netControl.snp.makeConstraints {
-            $0.leading.equalTo(textColumn)
-            $0.trailing.equalToSuperview()
-            $0.top.equalTo(nameLabel.snp.bottom)
-            $0.bottom.greaterThanOrEqualToSuperview()
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
-            $0.height.equalTo(0).priority(.low)
-        }
-        netControl.onHighlight = { [weak self] highlighted in
-            self?.netRow.alpha = highlighted ? 0.6 : 1
-        }
-        netControl.addTarget(self, action: #selector(networkTapped), for: .touchUpInside)
 
         setNetwork(.connecting, animated: false)
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let nameFrame = nameLabel.convert(nameLabel.bounds, to: self)
-        youElement.accessibilityFrameInContainerSpace = tile.convert(tile.bounds, to: self).union(nameFrame)
-    }
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
-            arrangeForTextSize()
-        }
-    }
-
-    /// Whether the name and the line stand under the tile, at the full width of the header: at the
-    /// accessibility text sizes. Beside the tile and the two buttons they kept a third of the width,
-    /// and "through a relay" broke inside its last word.
-    static func stacks(_ traits: UITraitCollection) -> Bool {
-        return traits.preferredContentSizeCategory.isAccessibilityCategory
-    }
-
-    private func arrangeForTextSize() {
-        let stacked = AirSelfView.stacks(traitCollection)
-        row.axis = stacked ? .vertical : .horizontal
-        row.alignment = stacked ? .leading : .center
-        row.spacing = stacked ? KQSpace.x6 : KQSpace.x10
-        // A long name wraps at its words there rather than losing its end.
-        nameLabel.numberOfLines = stacked ? 0 : 1
-    }
-
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        return super.point(inside: point, with: event) || netControl.frame.contains(point)
-    }
-
-    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        guard isUserInteractionEnabled, !isHidden, alpha > 0.01, self.point(inside: point, with: event) else {
-            return nil
-        }
-        return netControl.frame.contains(point) ? netControl : self
-    }
-
-    @objc private func networkTapped() {
-        onNetworkTap?()
-    }
-
-    /// Where Voice Control, Switch Control and the UI tests tap "You", in screen coordinates: the middle
-    /// of the tile. The middle of the tile and the name together lies on the edge of the line's target.
-    /// Converted through the window rather than by the accessibility conversion, which leaves the frame
-    /// as it is while no assistive technology runs.
-    fileprivate var youActivationPoint: CGPoint? {
-        guard let window = tile.window else {
-            return nil
-        }
-        let frame = window.convert(tile.convert(tile.bounds, to: nil), to: window.screen.coordinateSpace)
-        return CGPoint(x: frame.midX, y: frame.midY)
-    }
-
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// Whether the header stacks its parts at this text size: never since the redesign v2, where the bar holds the
+    /// brand at its own size and three targets of 44. Kept for the callers that ask.
+    static func stacks(_ traits: UITraitCollection) -> Bool {
+        return false
     }
 
     override var isHighlighted: Bool {
@@ -1602,50 +1514,49 @@ final class AirSelfView: UIControl {
         return tile
     }
 
+    /// Whether the dot of your node shows: while it is online.
+    var showsOnlineDot: Bool {
+        return !onlineDot.isHidden
+    }
+
     func configure(name: String, photo: UIImage?) {
         self.name = name.isEmpty ? String(localized: "air_you") : name
-        nameLabel.text = self.name
         tile.configure(style: .me(initials: AirInitials.from(self.name)), photo: photo)
         updateAccessibility()
     }
 
     func setNetwork(_ state: AirNetworkState, animated: Bool) {
-        let changed = state != network
         network = state
-
-        let update = {
-            switch state {
-                case .direct:
-                    self.netLabel.text = String(localized: "air_net_direct")
-                    self.netDot.backgroundColor = KQColor.live
-                    self.netLabel.textColor = KQColor.ink2
-                case .relay:
-                    self.netLabel.text = String(localized: "air_net_relay")
-                    self.netDot.backgroundColor = KQColor.live
-                    self.netLabel.textColor = KQColor.ink2
-                case .connecting:
-                    self.netLabel.text = String(localized: "air_net_connecting")
-                    self.netDot.backgroundColor = KQColor.ink3
-                    self.netLabel.textColor = KQColor.ink2
-                case .restricted:
-                    // C5: as quiet as connecting; the Network screen says what it usually means.
-                    self.netLabel.text = String(localized: "air_net_restricted")
-                    self.netDot.backgroundColor = KQColor.ink3
-                    self.netLabel.textColor = KQColor.ink2
-                case .offline:
-                    self.netLabel.text = String(localized: "air_net_offline")
-                    self.netDot.backgroundColor = KQColor.danger
-                    self.netLabel.textColor = KQColor.danger
-            }
-            self.updateAccessibility()
+        let live = state == .direct || state == .relay
+        let change = {
+            self.onlineDot.alpha = live ? 1 : 0
         }
-
-        // The dot stands still; the words cross-fade.
-        if animated && changed && window != nil {
-            UIView.transition(with: netLabel, duration: KQMotion.duration(KQMotion.state), options: .transitionCrossDissolve, animations: update, completion: nil)
+        onlineDot.isHidden = false
+        if animated && window != nil {
+            UIView.animate(withDuration: KQMotion.duration(KQMotion.state), animations: change) { _ in
+                self.onlineDot.isHidden = !live
+            }
         }
         else {
-            update()
+            change()
+            onlineDot.isHidden = !live
+        }
+        updateAccessibility()
+    }
+
+    /// The words of the state of your node, as the line under your name said them (air_net_*).
+    static func networkWords(_ state: AirNetworkState) -> String {
+        switch state {
+            case .direct:
+                return String(localized: "air_net_direct")
+            case .relay:
+                return String(localized: "air_net_relay")
+            case .connecting:
+                return String(localized: "air_net_connecting")
+            case .restricted:
+                return String(localized: "air_net_restricted")
+            case .offline:
+                return String(localized: "air_net_offline")
         }
     }
 
@@ -1655,43 +1566,7 @@ final class AirSelfView: UIControl {
     }
 
     private func updateAccessibility() {
-        youElement.accessibilityLabel = AirSelfView.spokenYou(name)
-        netControl.accessibilityLabel = netLabel.text
-    }
-}
-
-/// The target of the line under the name; it dims the line while pressed.
-private final class AirSelfLineControl: UIControl {
-    var onHighlight: ((Bool) -> Void)?
-
-    override var isHighlighted: Bool {
-        didSet {
-            onHighlight?(isHighlighted)
-        }
-    }
-}
-
-/// "You" for VoiceOver and the tests: the tile and the name, acting as the block's tap.
-private final class AirSelfYouElement: UIAccessibilityElement {
-    private weak var owner: AirSelfView?
-
-    init(owner: AirSelfView) {
-        self.owner = owner
-        super.init(accessibilityContainer: owner)
-    }
-
-    override var accessibilityActivationPoint: CGPoint {
-        get {
-            return owner?.youActivationPoint ?? super.accessibilityActivationPoint
-        }
-        set {
-            super.accessibilityActivationPoint = newValue
-        }
-    }
-
-    override func accessibilityActivate() -> Bool {
-        owner?.sendActions(for: .touchUpInside)
-        return true
+        accessibilityLabel = [AirSelfView.spokenYou(name), AirSelfView.networkWords(network)].joined(separator: ", ")
     }
 }
 
@@ -1705,8 +1580,17 @@ private final class AirSelfYouElement: UIAccessibilityElement {
 /// the band on the desktop: the sunken ground over a line rule, label and caption text, a 20-point icon.
 /// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the kit's .netstrip: on the sunken ground over a hairline, 10
 /// above and below its words and 16 at the sides, the icon at 20 with 10 to the words, the words one paragraph in the
-/// caption size: the title strong in ink, the line after it in the second ink.
+/// caption size: the title strong in ink, the line after it in the second ink. KHANDAQ (redesign v2, C02; on Android a
+/// tap on the connection banner): a tap opens the Network screen, since the line under your name left the top bar.
 final class AirNetworkBandView: UIView {
+    /// A tap on the band; with it set the band is a button for VoiceOver.
+    var onTap: (() -> Void)? {
+        didSet {
+            accessibilityTraits = onTap == nil ? UIAccessibilityTraitStaticText : UIAccessibilityTraitButton
+            accessibilityHint = onTap == nil ? nil : String(localized: "air_net_hint")
+        }
+    }
+
     /// Lays out the screen the band stands in; the band calls it inside its own animation.
     var layoutHost: (() -> Void)?
 
@@ -1729,6 +1613,7 @@ final class AirNetworkBandView: UIView {
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitStaticText
         accessibilityIdentifier = "air.network.band"
+        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         icon.contentMode = .scaleAspectFit
         rule.backgroundColor = KQColor.line
 
@@ -1766,6 +1651,18 @@ final class AirNetworkBandView: UIView {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    @objc private func tapped() {
+        onTap?()
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard let onTap = onTap else {
+            return false
+        }
+        onTap()
+        return true
     }
 
     override func didMoveToSuperview() {
@@ -2080,14 +1977,26 @@ final class AirCreateSheetController: UIViewController {
 
 // MARK: - Header
 
-/// The top of the Air screen: you and your node, Lock while a lock is on, settings and "+", the command line and the
-/// pills. While the command line has focus the "you" row folds away and "Cancel" appears next to the field.
+/// The top of the Air screen: the top bar, the command line and the pills. KHANDAQ (redesign v2, C02, the kit's .word;
+/// on Android air_top_row, 81cd6619a): the bar holds the Khandaq mark and word at its start, then Lock while a lock is
+/// on, your photo with the dot of your node (My profile) and the pen of Create (the create sheet). Settings is a tab of
+/// its own (AirTabs), with the mark of a new version on it. While the command line has focus the bar folds away and
+/// "Cancel" appears next to the field.
 final class AirHeaderView: UIView {
+    /// The side of the brand's word: the kit's 26, at its own size whatever the text size, as the brand of the other
+    /// screens is a picture (on Android air_brand_word).
+    static let brandWordSize: CGFloat = 26
+    /// The kit's mark beside the word: 28 wide, 32 high (on Android air_brand_mark_width, _height).
+    static let brandMarkSize = CGSize(width: 28, height: 32)
+
     let selfView = AirSelfView()
-    /// KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1): Lock, by hand, beside Settings; shown only while a lock is on.
+    /// KHANDAQ (task 18, I4; docs/DESIGN-spaces.md 13.1): Lock, by hand, before your photo; shown only while a lock is
+    /// on.
     let lockButton = AirIconButton(icon: "lock", label: String(localized: "air_lock_now"))
-    let settingsButton = AirIconButton(icon: "settings", label: String(localized: "settings_title"))
-    let addButton = AirIconButton(icon: "plus", label: String(localized: "air_create"))
+    let addButton = AirIconButton(icon: "square-pen", label: String(localized: "air_create"))
+    /// The Khandaq mark and word: the heading of the screen for VoiceOver.
+    let brandWord = UILabel()
+    private let brandMark = UIImageView(image: AirIcon.image("brand-mark"))
     let commandField = AirCommandField()
     let cancelButton = UIButton(type: .system)
     private(set) var pills: [AirFilter: AirPillButton] = [:]
@@ -2100,28 +2009,48 @@ final class AirHeaderView: UIView {
     private var topRowCollapse: Constraint?
     private var cancelVisible: Constraint?
     private var cancelHidden: Constraint?
-    /// Beside the tile and the name, or, at the accessibility text sizes, beside the tile alone while
-    /// the name and the line take the full width under it (AirSelfView.stacks).
-    private var besideName: [Constraint] = []
-    private var besideTile: [Constraint] = []
-    /// The name ends before Lock while Lock shows beside it.
-    private var beforeLock: Constraint?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = KQColor.surface
 
-        settingsButton.accessibilityIdentifier = "air.settings"
         addButton.accessibilityIdentifier = "air.create"
+        addButton.restingTint = KQColor.accent
         lockButton.accessibilityIdentifier = "air.lock"
         lockButton.isHidden = true
 
+        brandMark.tintColor = KQColor.accent
+        brandMark.contentMode = .scaleAspectFit
+        brandMark.isAccessibilityElement = false
+        // The kit's word: 600, a little tighter than its letters stand (-0.05 em).
+        let wordFont = KQFont.unscaled(.display).withSize(AirHeaderView.brandWordSize)
+        brandWord.font = wordFont
+        brandWord.textColor = KQColor.ink
+        brandWord.attributedText = NSAttributedString(string: AirCallTopBar.word,
+                                                      attributes: [.font: wordFont, .foregroundColor: KQColor.ink,
+                                                                   .kern: -0.05 * AirHeaderView.brandWordSize])
+        brandWord.lineBreakMode = .byTruncatingTail
+        // The brand reads from the left in every language, as the wordmark of the other screens.
+        brandWord.semanticContentAttribute = .forceLeftToRight
+        brandWord.accessibilityTraits = UIAccessibilityTraitHeader
+        brandWord.accessibilityIdentifier = "air.brand"
+        brandWord.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        brandWord.setContentHuggingPriority(.defaultLow, for: .horizontal)
+
+        let brand = UIStackView(arrangedSubviews: [brandMark, brandWord])
+        brand.axis = .horizontal
+        brand.alignment = .center
+        brand.spacing = KQSpace.x10
+        let actions = UIStackView(arrangedSubviews: [lockButton, selfView, addButton])
+        actions.axis = .horizontal
+        actions.alignment = .center
+        actions.setContentCompressionResistancePriority(.required, for: .horizontal)
+        actions.setContentHuggingPriority(.required, for: .horizontal)
+
         topRow.clipsToBounds = true
         addSubview(topRow)
-        topRow.addSubview(selfView)
-        topRow.addSubview(lockButton)
-        topRow.addSubview(settingsButton)
-        topRow.addSubview(addButton)
+        topRow.addSubview(brand)
+        topRow.addSubview(actions)
 
         addSubview(commandField)
 
@@ -2165,28 +2094,18 @@ final class AirHeaderView: UIView {
             topRowCollapse = $0.height.equalTo(0).constraint
         }
         topRowCollapse?.deactivate()
-        selfView.snp.makeConstraints {
+        brandMark.snp.makeConstraints {
+            $0.size.equalTo(AirHeaderView.brandMarkSize)
+        }
+        brand.snp.makeConstraints {
             $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.top.bottom.equalToSuperview().priority(.high)
-            $0.centerY.equalToSuperview()
-            besideName.append($0.trailing.lessThanOrEqualTo(settingsButton.snp.leading).offset(-KQSpace.x8).constraint)
-            beforeLock = $0.trailing.lessThanOrEqualTo(lockButton.snp.leading).offset(-KQSpace.x8).constraint
-            besideTile.append($0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x16).constraint)
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.centerY.equalTo(actions)
+            $0.trailing.lessThanOrEqualTo(actions.snp.leading).offset(-KQSpace.x8)
         }
-        addButton.snp.makeConstraints {
+        actions.snp.makeConstraints {
             $0.trailing.equalToSuperview().offset(-KQSpace.x8)
-            besideName.append($0.centerY.equalTo(selfView).constraint)
-            besideTile.append($0.centerY.equalTo(selfView.tileView).constraint)
-        }
-        settingsButton.snp.makeConstraints {
-            $0.trailing.equalTo(addButton.snp.leading)
-            besideName.append($0.centerY.equalTo(selfView).constraint)
-            besideTile.append($0.centerY.equalTo(selfView.tileView).constraint)
-        }
-        lockButton.snp.makeConstraints {
-            $0.trailing.equalTo(settingsButton.snp.leading)
-            $0.centerY.equalTo(settingsButton)
+            $0.top.bottom.equalToSuperview().priority(.high)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
         }
         arrangeForTextSize()
 
@@ -2360,27 +2279,13 @@ final class AirHeaderView: UIView {
         // The pills change width with the text: the strip starts again where reading starts.
         pillsPlaced = nil
         setNeedsLayout()
-        let stacked = AirSelfView.stacks(traitCollection)
-        // What goes is let go first, so the two placements of the buttons never hold at once.
-        (stacked ? besideName : besideTile).forEach { $0.deactivate() }
-        (stacked ? besideTile : besideName).forEach { $0.activate() }
-        placeLock()
     }
 
-    /// KHANDAQ (task 18, I4): Lock shows while a lock is on, and the name gives it room.
+    /// KHANDAQ (task 18, I4): Lock shows while a lock is on, and the word gives it room.
     func setLockShown(_ shown: Bool) {
         guard lockButton.isHidden == shown else {
             return
         }
         lockButton.isHidden = !shown
-        placeLock()
-    }
-
-    private func placeLock() {
-        if !lockButton.isHidden && !AirSelfView.stacks(traitCollection) {
-            beforeLock?.activate()
-        } else {
-            beforeLock?.deactivate()
-        }
     }
 }

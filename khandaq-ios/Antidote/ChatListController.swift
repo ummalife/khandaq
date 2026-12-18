@@ -405,7 +405,9 @@ private extension ChatListController {
         header.selfView.onNetworkTap = { [weak self] in
             self?.networkPressed()
         }
-        header.settingsButton.addTarget(self, action: #selector(settingsPressed), for: .touchUpInside)
+        networkBand.onTap = { [weak self] in
+            self?.networkPressed()
+        }
         header.lockButton.addTarget(self, action: #selector(lockPressed), for: .touchUpInside)
         header.addButton.addTarget(self, action: #selector(addPressed), for: .touchUpInside)
         header.cancelButton.addTarget(self, action: #selector(cancelSearchPressed), for: .touchUpInside)
@@ -524,14 +526,11 @@ private extension ChatListController {
         header.setLockShown(LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjectsForCommand)).hasLock)
     }
 
-    @objc func settingsPressed() {
-        delegate?.chatListControllerDidRequestSettings(self)
-    }
-
-    /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7).
+    /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7); since
+    /// the redesign v2 on the Settings tab (AirTabsController.markSettings), Settings having left the top bar.
     @objc func updateDidChange() {
         let flow = UpdateFlow.shared
-        header.settingsButton.setMark(flow.showsDot, words: flow.availableWords)
+        (tabBarController as? AirTabsController)?.markSettings(flow.showsDot, words: flow.availableWords)
     }
 
     @objc func addPressed() {

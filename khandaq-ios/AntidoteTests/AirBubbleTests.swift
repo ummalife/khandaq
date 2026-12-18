@@ -813,6 +813,7 @@ final class AirBubbleCellTests: CellSnapshotTest {
     }
 
     /// The quote is a plate of its bubble, without a bar at its edge, the name in the tone of the person it names.
+    /// KHANDAQ (redesign v2, C06, the kit's `.km-quote`): at the radius `field` 8, the reply glyph before the name.
     func testAQuoteIsAPlateOfItsBubble() throws {
         let model = entry("Thank you", outgoing: true)
         var meta = MessageReplyHelper.ReplyMeta()
@@ -823,8 +824,8 @@ final class AirBubbleCellTests: CellSnapshotTest {
         let quote = shown.bubbleView.replyQuoteView
         XCTAssertFalse(quote.isHidden)
         XCTAssertTrue(quote.backgroundColor === KQColor.bubbleOwnPlate)
-        XCTAssertEqual(quote.layer.cornerRadius, KQRadius.small)
-        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel }, "a bar at the edge of the quote")
+        XCTAssertEqual(quote.layer.cornerRadius, KQRadius.field)
+        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel || $0 is UIImageView }, "a bar at the edge of the quote")
         XCTAssertEqual(quote.frame.minX, 12, accuracy: 0.5)
         XCTAssertEqual(quote.frame.maxX, shown.bubbleView.bounds.maxX - 12, accuracy: 0.5)
         XCTAssertEqual((try textView(shown)).frame.minY, quote.frame.maxY + 4, accuracy: 0.5)

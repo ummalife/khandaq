@@ -435,8 +435,9 @@ final class VideoMessagePlaybackTests: XCTestCase {
         XCTAssertFalse(quote.isHidden)
         XCTAssertFalse(quote.circleThumb.isHidden, "the quoted circle shows round")
         XCTAssertEqual(quote.circleThumb.frame.size, CGSize(width: ChatReplyQuoteView.circleThumbSide, height: ChatReplyQuoteView.circleThumbSide))
-        // A layer of the plate, drawn round once: no view among its words, nothing masked.
-        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel })
+        // A layer of the plate, drawn round once: no view among its words (the reply glyph before the name aside),
+        // nothing masked.
+        XCTAssertTrue(quote.subviews.allSatisfy { $0 is UILabel || $0 is UIImageView })
         XCTAssertFalse(quote.circleThumb.masksToBounds)
         XCTAssertNil(quote.circleThumb.mask)
         try waitFor("its first picture in the quote") { quote.circleThumb.contents != nil }

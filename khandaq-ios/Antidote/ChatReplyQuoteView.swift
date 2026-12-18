@@ -7,7 +7,9 @@ import SnapKit
 
 /// The quote of a reply in its entry: a plate of the bubble with the name of the quoted person in their tone and their
 /// words in the bubble's ink, without a bar at its edge (owner, 10.11: no coloured stripes). In the bubble of a text it is
-/// placed by frames (sizeThatFits), in the body of a file it lays itself out.
+/// placed by frames (sizeThatFits), in the body of a file it lays itself out. KHANDAQ (redesign v2, C03/C06, the kit's
+/// `.km-quote`; Android 7f5667c5a): the plate's radius is `field` 8 and the reply glyph, small (16), stands 4 before the
+/// name in the name's colour; the words under the name start at the plate's padding, as Android's.
 final class ChatReplyQuoteView: UIControl {
     /// The room around its words.
     static let padding = CGSize(width: KQSpace.x8, height: KQSpace.x4)
@@ -17,6 +19,10 @@ final class ChatReplyQuoteView: UIControl {
 
     private let nameLabel = UILabel()
     private let previewLabel = UILabel()
+    /// The reply glyph before the name.
+    private let glyph = UIImageView(image: AirIcon.image("reply"))
+    /// What the glyph takes before the name: the glyph and 4 after it.
+    static let glyphRoom: CGFloat = KQSize.iconSmall + KQSpace.x4
     /// KHANDAQ (task 26, docs/VIDEO-MESSAGES.md section 5): the quote of a circle shows its first picture, round, 32
     /// across, at its start: a layer of the plate (no view among its words) whose picture is drawn round once, so
     /// nothing of it is masked as the log scrolls.
@@ -34,26 +40,37 @@ final class ChatReplyQuoteView: UIControl {
         super.init(frame: frame)
 
         // A plain fill with a radius and nothing to clip: drawn in one pass.
-        layer.cornerRadius = KQRadius.small
+        layer.cornerRadius = KQRadius.field
 
         showFonts()
         nameLabel.adjustsFontForContentSizeCategory = true
         nameLabel.numberOfLines = 1
         previewLabel.adjustsFontForContentSizeCategory = true
         previewLabel.numberOfLines = 2
+        glyph.contentMode = .scaleAspectFit
+        glyph.isAccessibilityElement = false
+        addSubview(glyph)
         addSubview(nameLabel)
         addSubview(previewLabel)
         circleThumb.contentsGravity = kCAGravityResize
         circleThumb.isHidden = true
         layer.addSublayer(circleThumb)
 
-        nameLabel.snp.makeConstraints {
+        glyph.snp.makeConstraints {
             nameLeading = $0.leading.equalToSuperview().offset(ChatReplyQuoteView.padding.width).constraint
+            $0.centerY.equalTo(nameLabel)
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+        nameLabel.snp.makeConstraints {
+            $0.leading.equalTo(glyph.snp.trailing).offset(KQSpace.x4)
             $0.trailing.equalToSuperview().inset(ChatReplyQuoteView.padding.width)
             $0.top.equalToSuperview().offset(ChatReplyQuoteView.padding.height)
+            // The line of the name is never lower than its glyph (sizeThatFits reckons so too).
+            $0.height.greaterThanOrEqualTo(KQSize.iconSmall)
         }
         previewLabel.snp.makeConstraints {
-            $0.leading.trailing.equalTo(nameLabel)
+            $0.leading.equalTo(glyph)
+            $0.trailing.equalTo(nameLabel)
             $0.top.equalTo(nameLabel.snp.bottom).offset(ChatReplyQuoteView.gap)
             $0.bottom.equalToSuperview().offset(-ChatReplyQuoteView.padding.height)
         }
@@ -177,6 +194,7 @@ final class ChatReplyQuoteView: UIControl {
     private func applyColors() {
         backgroundColor = fill.plate
         nameLabel.textColor = fill.nameColor(tone: tone, inGroup: inGroup)
+        glyph.tintColor = nameLabel.textColor
         previewLabel.textColor = fill.ink
     }
 
@@ -184,10 +202,12 @@ final class ChatReplyQuoteView: UIControl {
     override func sizeThatFits(_ size: CGSize) -> CGSize {
         let room = thumbRoom
         let inner = CGSize(width: max(0, size.width - 2 * ChatReplyQuoteView.padding.width - room), height: CGFloat.greatestFiniteMagnitude)
-        let name = nameLabel.sizeThatFits(inner)
+        let glyphRoom = ChatReplyQuoteView.glyphRoom
+        let name = nameLabel.sizeThatFits(CGSize(width: max(0, inner.width - glyphRoom), height: inner.height))
         let words = previewLabel.sizeThatFits(inner)
-        let width = min(ceil(max(name.width, words.width)), inner.width) + 2 * ChatReplyQuoteView.padding.width + room
-        let height = ceil(name.height) + ChatReplyQuoteView.gap + ceil(words.height) + 2 * ChatReplyQuoteView.padding.height
+        let width = min(ceil(max(name.width + glyphRoom, words.width)), inner.width) + 2 * ChatReplyQuoteView.padding.width + room
+        let nameLine = max(ceil(name.height), KQSize.iconSmall)
+        let height = nameLine + ChatReplyQuoteView.gap + ceil(words.height) + 2 * ChatReplyQuoteView.padding.height
         return CGSize(width: width, height: max(height, room > 0 ? ChatReplyQuoteView.circleThumbSide + 2 * ChatReplyQuoteView.padding.height : 0))
     }
 

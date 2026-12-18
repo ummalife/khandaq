@@ -26,10 +26,6 @@
  "radius": 12,
  "captionInset": 10,
  "pending": {
-  "ios": [
-   "bubble",
-   "caption"
-  ],
   "desktop": [
    "bubble",
    "caption"

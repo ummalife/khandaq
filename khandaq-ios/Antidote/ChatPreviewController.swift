@@ -433,6 +433,9 @@ private final class BubbleCell: UITableViewCell {
     private let mediaView = UIImageView()
     /// The corners of the bubble over its picture: the preview is drawn on the ground of the log alone.
     private let mediaCover = AirBubbleCoverView()
+    /// The corners of its picture in the bubble's fill: the picture stands 4 in from the bubble's edges, as in the
+    /// conversation (docs/MEDIA-BOX.md section 4, BubbleView.pictureCorners).
+    private let mediaCorners = AirBubbleCoverView()
     private let mediaGlyph = UIImageView()
     private let durationBadge = UIView()
     private let durationLabel = UILabel()
@@ -468,7 +471,7 @@ private final class BubbleCell: UITableViewCell {
         durationLabel.textColor = KQColor.fixedWhite
         durationBadge.addSubview(durationLabel)
 
-        [fillView, mediaView, mediaCover, mediaGlyph, durationBadge, authorLabel, forwardedLabel, quoteView, label].forEach { bubble.addSubview($0) }
+        [fillView, mediaView, mediaCorners, mediaCover, mediaGlyph, durationBadge, authorLabel, forwardedLabel, quoteView, label].forEach { bubble.addSubview($0) }
         [tileView, bubble, noticePlate].forEach { contentView.addSubview($0) }
     }
 
@@ -544,10 +547,13 @@ private final class BubbleCell: UITableViewCell {
     private func layout(in row: AirBubbleRow) -> AirBubbleLayout {
         var parts = AirBubbleParts()
         if !mediaView.isHidden {
-            parts.picture = CGSize(width: min(mediaBox.width, row.widest), height: mediaBox.height)
+            parts.picture = CGSize(width: min(mediaBox.width, AirBubbleLayout.pictureRoom(row.widest)), height: mediaBox.height)
         }
-        let room = CGSize(width: AirBubbleLayout.inner(widest: row.widest, picture: parts.picture?.width),
+        // What stands over the picture keeps the bubble's padding, its caption stands 10 in (MEDIA-BOX.md section 4).
+        let room = CGSize(width: AirBubbleLayout.innerOver(widest: row.widest, picture: parts.picture?.width),
                           height: CGFloat.greatestFiniteMagnitude)
+        let under = CGSize(width: AirBubbleLayout.inner(widest: row.widest, picture: parts.picture?.width),
+                           height: CGFloat.greatestFiniteMagnitude)
         parts.name = authorLabel.isHidden ? nil : authorLabel.sizeThatFits(room)
         if isLargeEmoji {
             return AirBubbleLayout(emoji: label.sizeThatFits(room), name: parts.name, meta: nil,
@@ -555,7 +561,7 @@ private final class BubbleCell: UITableViewCell {
         }
         parts.forwarded = forwardedLabel.isHidden ? nil : forwardedLabel.sizeThatFits(room)
         parts.quote = quoteView.isHidden ? nil : quoteView.sizeThatFits(room)
-        parts.text = label.isHidden ? nil : label.sizeThatFits(room)
+        parts.text = label.isHidden ? nil : label.sizeThatFits(parts.picture == nil ? room : under)
         return AirBubbleLayout(parts: parts, widest: row.widest, rightToLeft: row.rightToLeft)
     }
 
@@ -596,12 +602,16 @@ private final class BubbleCell: UITableViewCell {
         quoteView.frame = layout.quote ?? .zero
         label.frame = layout.text ?? .zero
         mediaCover.isHidden = layout.picture == nil
+        mediaCorners.isHidden = layout.picture == nil
         guard let picture = layout.picture else {
             return
         }
         mediaView.frame = picture
+        let painted = layout.pictureGround ?? picture
+        mediaCorners.frame = painted
+        mediaCorners.show(entry.fill.ground, corners: BubbleView.pictureRound(painted.size))
         mediaCover.frame = bubble.bounds
-        mediaCover.showCorners(of: bubble, corners, cut: [mediaView])
+        mediaCover.showCorners(of: bubble, corners, cut: [mediaView, mediaCorners])
         mediaGlyph.frame = picture
         placeDuration(in: picture, rightToLeft: row.rightToLeft)
     }

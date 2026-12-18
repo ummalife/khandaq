@@ -62,19 +62,20 @@ known) and how wide its box may be (`widest`: the widest its bubble may be less 
 cuts the picture itself, the width of its bubble and the width its caption wraps at.
 
 `pending`, by client, names the fields of `expect` a client does not draw yet: its test leaves them out of every case,
-and nothing else. Version 2 is pending on iOS and the desktop (`bubble`, `caption`) until their stage of the redesign;
-a client takes its name out of `pending` in the commit that brings the insets.
+and nothing else. Version 2 is pending on the desktop (`bubble`, `caption`) until its stage of the redesign; a client
+takes its name out of `pending` in the commit that brings the insets (iOS: 18.12.2026).
 
 ## 6. The clients
 
 | Client | The box | Before 15.12.2026 |
 |---|---|---|
 | Android | `MediaBox.box` in dp, set by `AirFileEntry.size`; `AirEntryMetaLayout` takes it down in a narrower bubble; the picture `CENTER_CROP`; a caption with the margins of `AirFileEntry.captionMargins`. Tests: `MediaBoxTest`. | The same box, but a video stood at 16:9 whatever its shape, an upright one cut to a strip of its middle: its shape is read from its header now (`VideoPreview.uprightSize`). |
-| iOS | `MediaBox.box` in points (`LoadingImageView.previewBox`), `MediaBox.within` in `BubbleView`; the picture aspect-filled; a caption within `AirBubbleLayout.inner`. Tests: `MediaBoxTests`. | At most 240 by 300 in the picture's own shape, so a picture of a phone's screen stood 138 wide and its caption 114; a narrower bubble cut the picture's sides. |
+| iOS | `MediaBox.box` in points (`LoadingImageView.previewBox`), `MediaBox.within` in `BubbleView` within the room between the insets (`AirBubbleLayout.pictureRoom`); the picture aspect-filled, 4 in from the bubble's edges (`AirBubbleMetrics.pictureInset`), its corners of 12 painted in the bubble's fill (`BubbleView.pictureCorners`) under the bubble's own corners, which a picture's square corners pass a little (painted in the log's ground, cut over a wallpaper that is not flat, as before); a caption and a transfer under it 10 in (`AirBubbleMetrics.sideUnderPicture`, `AirBubbleLayout.inner`), what stands over it 12 (`innerOver`). Tests: `MediaBoxTests` (every field), `AirBubbleTests.testAPictureStandsInItsBubble`. | At most 240 by 300 in the picture's own shape, so a picture of a phone's screen stood 138 wide and its caption 114; a narrower bubble cut the picture's sides. |
 | Desktop | `Air::MediaBox` in pixels at the interface's scale; `FileTransferWidget` reads the part of the picture its box shows and takes it down in a narrower bubble (`previewBox`); a caption within `ChatLine::layoutEntry`. Tests: `test_airmediabox`. | At most 240 by 300 in the picture's own shape, never larger than the picture; before its bytes as wide as a bubble's measure (520). |
 
 Version 2: Android draws the insets, the corners and the caption of section 4 (`AirFileEntry`, `AirEntryMetaLayout`;
-redesign v2); iOS and the desktop draw version 1 until their stage of the redesign (`pending`).
+redesign v2), and iOS (`AirBubbleLayout`, `BubbleView`; redesign v2, 18.12.2026); the desktop draws version 1 until its
+stage of the redesign (`pending`).
 
 An album keeps its own width (DESIGN-media-albums.md section 4.1): 240 points on iOS, the box's 300 dp on Android, the
 width of the conversation on the desktop.

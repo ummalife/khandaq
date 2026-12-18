@@ -160,7 +160,7 @@ extension LoadingImageView {
 private extension LoadingImageView {
     func createViews() {
         imageButton = UIButton()
-        // The corners of the bubble cut the picture (AirBubbleCoverView): nothing to clip here.
+        // The bubble paints the corners of its picture and its own over them (BubbleView.pictureCorners, pictureCover).
         imageButton.addTarget(self, action: #selector(LoadingImageView.imageButtonPressed), for: .touchUpInside)
         addSubview(imageButton)
 

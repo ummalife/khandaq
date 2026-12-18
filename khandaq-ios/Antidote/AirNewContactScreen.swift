@@ -1193,6 +1193,9 @@ final class AirOnlineDot: UIView {
         isAccessibilityElement = false
         backgroundColor = KQColor.liveDot
         layer.cornerRadius = outerSide / 2
+        // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
+        // draws a border on continuous corners of half the side with straight ends past its circle.
+        layer.cornerCurve = .circular
         layer.borderWidth = KQStroke.focus
         layer.borderColor = airCGColor(ring)
     }

@@ -183,6 +183,22 @@ final class AirKitRedesignTests: XCTestCase {
         XCTAssertNil(AirIcon.image("no-such-glyph"))
     }
 
+    /// The round borders of the kit, the @ flag, the online dot and a member's dot, have circular corners: on the
+    /// continuous ones a view's layer has, layer.render(in:), which draws the snapshots, drew their rings with straight
+    /// ends past the circle on four sides (the pictures: the rows and the top bar of the chat list, a group's members).
+    func testTheRoundBordersOfTheKitHaveCircularCorners() throws {
+        let member = AirGroupMember(peerId: 1, name: "Amina Safina", publicKey: "", role: .user, isOnline: true,
+                                    lastSeen: 0, isSelf: false)
+        let row = AirGroupMemberRow(member: member, status: "online", opens: false)
+        let dots = allViews(in: row).filter { $0.layer.borderWidth > 0 && $0.backgroundColor == KQColor.live }
+        let memberDot = try XCTUnwrap(dots.first, "no dot of the member")
+        for (name, ring) in [("the @ flag", AirAtFlag() as UIView), ("the online dot", AirOnlineDot()),
+                             ("a member's dot", memberDot)] {
+            XCTAssertGreaterThan(ring.layer.borderWidth, 0, name)
+            XCTAssertEqual(ring.layer.cornerCurve, .circular, name)
+        }
+    }
+
     /// A directional glyph mirrors in a right-to-left layout, also when drawn at a side of its own; one that has no
     /// direction does not.
     func testADirectionalGlyphMirrorsAlsoAtASideOfItsOwn() throws {

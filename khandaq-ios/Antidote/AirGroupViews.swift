@@ -173,6 +173,9 @@ final class AirGroupMemberRow: UIControl {
 
         dot.backgroundColor = KQColor.live
         dot.layer.cornerRadius = (KQSize.dot + 2 * KQStroke.hairline) / 2
+        // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
+        // draws a border on continuous corners of half the side with straight ends past its circle.
+        dot.layer.cornerCurve = .circular
         dot.layer.borderWidth = 2 * KQStroke.hairline
         statusLabel.font = KQFont.tabular(KQFont.font(.caption))
         roleLabel.accessibilityIdentifier = "air.group.member.role"

@@ -688,6 +688,9 @@ final class AirAtFlag: UIView {
             $0.size.equalTo(KQSize.badge)
         }
         layer.cornerRadius = KQSize.badge / 2
+        // Circular, not the continuous corners a view's layer has: layer.render(in:), which draws the snapshots,
+        // draws a border on continuous corners of half the side with straight ends past its circle.
+        layer.cornerCurve = .circular
         layer.borderWidth = KQStroke.strong
         setContentHuggingPriority(.required, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .horizontal)

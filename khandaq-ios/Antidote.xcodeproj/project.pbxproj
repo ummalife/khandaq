@@ -572,6 +572,7 @@
 		KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */; };
 		KQBN00000000000000000001 /* InAppBandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000002 /* InAppBandTests.swift */; };
 		KQBN00000000000000000003 /* InAppBandSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */; };
+		KQBN00000000000000000005 /* InAppBandKindsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000006 /* InAppBandKindsTests.swift */; };
 		KQCX00000000000000000001 /* ChatPickRowsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000002 /* ChatPickRowsTests.swift */; };
 		KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */; };
 		KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQCX00000000000000000006 /* AttachSheetTests.swift */; };
@@ -1462,6 +1463,7 @@
 		KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoScreensTests.swift; sourceTree = "<group>"; };
 		KQBN00000000000000000002 /* InAppBandTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandTests.swift; sourceTree = "<group>"; };
 		KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandSnapshotTest.swift; sourceTree = "<group>"; };
+		KQBN00000000000000000006 /* InAppBandKindsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandKindsTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000002 /* ChatPickRowsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPickRowsTests.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ChatPickRowsSnapshotTest.swift; sourceTree = "<group>"; };
 		KQCX00000000000000000006 /* AttachSheetTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttachSheetTests.swift; sourceTree = "<group>"; };
@@ -1907,6 +1909,7 @@
 				KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */,
 				KQBN00000000000000000002 /* InAppBandTests.swift */,
 				KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */,
+				KQBN00000000000000000006 /* InAppBandKindsTests.swift */,
 				KQCX00000000000000000002 /* ChatPickRowsTests.swift */,
 				KQCX00000000000000000004 /* ChatPickRowsSnapshotTest.swift */,
 				KQCX00000000000000000006 /* AttachSheetTests.swift */,
@@ -3878,6 +3881,7 @@
 				KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */,
 				KQBN00000000000000000001 /* InAppBandTests.swift in Sources */,
 				KQBN00000000000000000003 /* InAppBandSnapshotTest.swift in Sources */,
+				KQBN00000000000000000005 /* InAppBandKindsTests.swift in Sources */,
 				KQCX00000000000000000001 /* ChatPickRowsTests.swift in Sources */,
 				KQCX00000000000000000003 /* ChatPickRowsSnapshotTest.swift in Sources */,
 				KQCX00000000000000000005 /* AttachSheetTests.swift in Sources */,

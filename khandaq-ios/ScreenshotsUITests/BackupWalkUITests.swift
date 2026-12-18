@@ -106,7 +106,7 @@ final class BackupWalkUITests: XCTestCase {
         // line holds the focus, as it does when a profile first opens.
         // The keyboard of the command line stands over the bar of the tabs: the command line is left first.
         app.leaveCommandLine()
-        let settingsTab = app.tabBars.buttons["air.tab.settings"]
+        let settingsTab = app.buttons["air.tab.settings"]
         XCTAssertTrue(settingsTab.waitForExistence(timeout: 20), "no tab Settings")
         settingsTab.tap()
         let transfer = element("settings.transfer")

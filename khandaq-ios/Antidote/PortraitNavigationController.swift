@@ -18,6 +18,30 @@ class KhandaqNavigationController: UINavigationController {
             viewController.hidesBottomBarWhenPushed = true
         }
         super.pushViewController(viewController, animated: animated)
+        tellTabs()
+    }
+
+    override func popViewController(animated: Bool) -> UIViewController? {
+        let popped = super.popViewController(animated: animated)
+        tellTabs()
+        return popped
+    }
+
+    override func popToRootViewController(animated: Bool) -> [UIViewController]? {
+        let popped = super.popToRootViewController(animated: animated)
+        tellTabs()
+        return popped
+    }
+
+    override func popToViewController(_ viewController: UIViewController, animated: Bool) -> [UIViewController]? {
+        let popped = super.popToViewController(viewController, animated: animated)
+        tellTabs()
+        return popped
+    }
+
+    /// KHANDAQ (iOS 27, 18.12.2026): the kit's bar of the tabs (AirTabBar) comes or goes with the root of the stack.
+    private func tellTabs() {
+        (tabBarController as? AirTabsController)?.stackChanged(self)
     }
 
     // The property `viewControllers` sets the stack through this too.
@@ -25,6 +49,7 @@ class KhandaqNavigationController: UINavigationController {
         viewControllers.dropLast().forEach(KhandaqNavigationController.givesOnlyTheChevron)
         viewControllers.dropFirst().forEach { $0.hidesBottomBarWhenPushed = true }
         super.setViewControllers(viewControllers, animated: animated)
+        tellTabs()
     }
 
     /// The back button `controller` gives the screen over it: the chevron alone, named by its title or by our "Back".

@@ -331,6 +331,45 @@ final class AirFirstPhotoTests: XCTestCase {
         assertTranslated(["air_first_photo_add", "air_first_photo_remove", "air_first_photo_hint"])
     }
 
+    /// KHANDAQ (redesign v2, C01, C10): the camera badge is a disc of the action colour in a ring of the page's colour,
+    /// round as the kit and Android draw it. Drawn as the snapshot tests draw (layer.render(in:)), nothing of the ring
+    /// stands past its circle: a layer's border on its rounded corners did, as straight ends on its four sides, a light
+    /// notch on the photo under it.
+    func testTheCameraBadgeIsARoundDiscInARingAsTheSnapshotsDrawIt() {
+        let badge = AirPhotoBadge()
+        let target = KQSize.targetIos
+        badge.frame = CGRect(x: 0, y: 0, width: target, height: target)
+        badge.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.preferredRange = .standard
+        let picture = UIGraphicsImageRenderer(bounds: badge.bounds, format: format).image { context in
+            UIColor(red: 1, green: 0, blue: 0, alpha: 1).setFill()
+            context.fill(badge.bounds)
+            badge.layer.render(in: context.cgContext)
+        }
+        let center = target / 2
+        let radius = AirPhotoBadge.disc / 2
+        func at(_ x: CGFloat, _ y: CGFloat) -> [UInt8] {
+            return pixel(of: picture, x: Int(x * 3), y: Int(y * 3))
+        }
+        func rgba(_ color: UIColor) -> [Int] {
+            var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+            color.resolvedColor(with: badge.traitCollection).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+            return [red, green, blue, alpha].map { Int(($0 * 255).rounded()) }
+        }
+        // The ring at the top of the circle, and the disc between it and the camera.
+        assertColor(at(center, center - radius + AirPhotoBadge.ring / 2), rgba(KQColor.bg), "the ring")
+        assertColor(at(center, center - radius + AirPhotoBadge.ring + 2), rgba(KQColor.accent), "the disc")
+        // Past the circle, 8 points along each side from its middle, where the straight ends stood: the ground.
+        let along: CGFloat = 8
+        let past = (radius * radius - along * along).squareRoot() + 1.2
+        for (x, y, edge) in [(center + along, center - past, "top"), (center - along, center + past, "bottom"),
+                             (center - past, center - along, "left"), (center + past, center + along, "right")] {
+            assertColor(at(x, y), [255, 0, 0, 255], "past the circle on the \(edge)")
+        }
+    }
+
     /// KHANDAQ (redesign v2, C01): the step stands at the top of the page as two bars and "Step N of 2", not in the bar;
     /// the ID page that follows has none, its title in the bar and Done there.
     func testFirstLaunchCountsTwoStepsInThePageAndTheIdPageNone() throws {

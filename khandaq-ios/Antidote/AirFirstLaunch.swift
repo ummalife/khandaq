@@ -906,19 +906,28 @@ final class AirFirstNameController: AirStepController, UIImagePickerControllerDe
 
 /// KHANDAQ (redesign v2, C01 `start`): the camera badge on the photo of the first page (.id-camera): a disc of 36 in
 /// the action colour with the camera in its label colour, ringed in the page's colour, in a target of 44. It opens
-/// what a tap on the photo opens, so VoiceOver keeps to the photo and passes it by.
+/// what a tap on the photo opens, so VoiceOver keeps to the photo and passes it by. The disc and its ring are one
+/// circle, filled and stroked (Android's oval with its stroke, the kit's 50 % corner): as a layer's border on its
+/// rounded corners, the ring came out of layer.render(in:), which draws the snapshots, with straight ends past the
+/// circle on its four sides, a light notch on the photo (window badgediag, 18.12.2026).
 final class AirPhotoBadge: UIControl {
     static let disc: CGFloat = KQSpace.x32 + KQSpace.x4
+    /// The ring of the page's colour around the disc, inside its 36.
+    static let ring: CGFloat = KQSpace.x2 + 1
     private let ground = UIView()
+    private let circle = CAShapeLayer()
     private let glyph = UIImageView(image: AirIcon.image("camera"))
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isAccessibilityElement = false
         ground.isUserInteractionEnabled = false
-        ground.backgroundColor = KQColor.accent
-        ground.layer.cornerRadius = AirPhotoBadge.disc / 2
-        ground.layer.borderWidth = KQSpace.x2 + 1
+        let side = AirPhotoBadge.disc
+        circle.frame = CGRect(x: 0, y: 0, width: side, height: side)
+        circle.path = UIBezierPath(ovalIn: circle.bounds.insetBy(dx: AirPhotoBadge.ring / 2,
+                                                                 dy: AirPhotoBadge.ring / 2)).cgPath
+        circle.lineWidth = AirPhotoBadge.ring
+        ground.layer.addSublayer(circle)
         addSubview(ground)
         glyph.tintColor = KQColor.onAccent
         glyph.contentMode = .scaleAspectFit
@@ -953,7 +962,8 @@ final class AirPhotoBadge: UIControl {
     }
 
     private func applyColors() {
-        ground.layer.borderColor = airCGColor(KQColor.bg)
+        circle.fillColor = airCGColor(KQColor.accent)
+        circle.strokeColor = airCGColor(KQColor.bg)
     }
 }
 

@@ -898,6 +898,15 @@ final class AirButton: UIControl {
     /// While true the button says what is happening next to a still dot and takes no taps (busy).
     private(set) var isBusy = false
 
+    /// KHANDAQ (redesign v2, C08): the glyph gives its room to the words where, beside it, they would be cut even at
+    /// their smallest (a long answer of the request card on the narrowest phone, Decline in Russian at 320); off, the glyph
+    /// always shows.
+    var yieldsIconToWords = false {
+        didSet {
+            setNeedsLayout()
+        }
+    }
+
     init(style: Style, title: String, icon: String? = nil) {
         self.style = style
         self.restingTitle = title
@@ -975,6 +984,30 @@ final class AirButton: UIControl {
     override var isEnabled: Bool {
         didSet {
             apply()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        yieldIconIfCramped()
+    }
+
+    /// yieldsIconToWords: the glyph hides while the words on their one line, shrunk as far as they may, would not fit
+    /// beside it, and shows again once they do. Where the words wrap (the accessibility text sizes) it stays.
+    private func yieldIconIfCramped() {
+        guard iconView.image != nil else {
+            return
+        }
+        var hide = false
+        if yieldsIconToWords, titleLabel.numberOfLines == 1, bounds.width > 0 {
+            let words = (titleLabel.text ?? "") as NSString
+            let needed = words.size(withAttributes: [NSAttributedStringKey.font: titleLabel.font as Any]).width
+                * titleLabel.minimumScaleFactor
+            hide = needed > bounds.width - 2 * KQSpace.x16 - KQSize.icon - KQSpace.x8
+        }
+        if iconView.isHidden != hide {
+            iconView.isHidden = hide
+            setNeedsLayout()
         }
     }
 

@@ -11,10 +11,10 @@ import QuickLook
  KHANDAQ (redesign v2, MED-29, docs/CHAT-GALLERY.md): the gallery of a chat, Attachments with the chat's name under it, in
  three tabs: Photos and videos (a grid by day), Files and Voice messages (rows by day). It shows what this device holds
  for the chat as its log shows it, reads on a worker as the chat's files change, and never asks the network for
- anything. A tap opens an item that is here as its entry opens it (the viewer limited to its album, with Share only; a
- file in QuickLook; a voice note or an audio file plays in its row) and goes to its message otherwise; Show in chat, on a
- long press and among the screen reader's actions, goes to the message in the conversation. It closes when the lock
- asks for the PIN, and when the chat goes.
+ anything. A tap opens an item that is here as its entry opens it (the viewer paging through the tab's photos and videos
+ that are here, with Share only; a file in QuickLook; a voice note or an audio file plays in its row) and goes to its
+ message otherwise; Show in chat, on a long press and among the screen reader's actions, goes to the message in the
+ conversation. It closes when the lock asks for the PIN, and when the chat goes.
 
  It replaced the folders Files, Audio and Voice of user request 17.08: an audio file stands in Files.
  */
@@ -61,7 +61,7 @@ final class ChatAttachmentsController: UIViewController {
     private var lastReadAt: Date?
     private var endTimer: Timer?
     /// The items of the viewer the gallery opened, while it shows.
-    private weak var viewer: MediaGalleryViewController?
+    private(set) weak var viewer: MediaGalleryViewController?
     private var viewerIds = Set<String>()
 
     private(set) var tabs: AirSegmentedControl!
@@ -433,35 +433,58 @@ extension ChatAttachmentsController {
         }
     }
 
-    /// The items the viewer pages through from `entry`: its album's that are here, in the album's order, or it alone.
-    func viewerItems(from entry: ChatGalleryEntry) -> [ChatGalleryEntry] {
-        guard let key = entry.albumKey else {
-            return [entry]
+    /// What the viewer pages through (section 6, item 1): every photo and video of Photos and videos that is here, in
+    /// the gallery's order (the newest day first, an album's items together in the album's order), an album's copies
+    /// out.
+    func viewerItems() -> [ChatGalleryEntry] {
+        let media = shownTab == .media
+            ? shown : ChatGalleryReading.sections(entries, tab: .media, now: now(), calendar: Calendar.current)
+        var seen = Set<String>()
+        return media.flatMap { $0.items }.filter { item in
+            guard item.state == .here, item.path != nil, item.kind == .photo || item.kind == .video else {
+                return false
+            }
+            guard let key = item.albumKey else {
+                return true
+            }
+            return seen.insert("\(key)#\(item.albumIndex)").inserted
         }
-        var seen = Set<Int>()
-        return entries
-            .filter { $0.albumKey == key && $0.state == .here && $0.path != nil && ($0.kind == .photo || $0.kind == .video) }
-            .sorted { $0.albumIndex < $1.albumIndex }
-            .filter { seen.insert($0.albumIndex).inserted }
     }
 
     private func openViewer(at entry: ChatGalleryEntry) {
-        let album = viewerItems(from: entry)
-        guard let start = album.firstIndex(where: { $0.messageId == entry.messageId }) else {
+        let all = viewerItems()
+        // A copy of an album's item opens the item it copies.
+        guard let start = all.firstIndex(where: { $0.messageId == entry.messageId })
+                ?? all.firstIndex(where: { entry.albumKey != nil && $0.albumKey == entry.albumKey
+                                      && $0.albumIndex == entry.albumIndex }) else {
             return
         }
-        let caption = album.count > 1 ? albumCaption(of: entry.messageId) : nil
+        // "2 of 5" among the items of each album that are here, with the album's caption.
+        var albumCounts: [String: Int] = [:]
+        for item in all {
+            if let key = item.albumKey {
+                albumCounts[key, default: 0] += 1
+            }
+        }
+        let albums = albumCounts.values.contains { $0 > 1 } ? albumLog() : .empty
+        var albumPlaces: [String: Int] = [:]
         let friendName = (chat.friends.lastObject() as? OCTFriend)?.displayName ?? ""
-        let items = album.enumerated().compactMap { place, item -> GalleryItem? in
+        let items = all.compactMap { item -> GalleryItem? in
             guard let path = item.path else {
                 return nil
+            }
+            var place: GalleryAlbumPlace?
+            if let key = item.albumKey, let count = albumCounts[key], count > 1 {
+                let number = (albumPlaces[key] ?? 0) + 1
+                albumPlaces[key] = number
+                place = GalleryAlbumPlace(place: number, count: count,
+                                          caption: albums.album(containingRowWithId: item.messageId)?.captionText)
             }
             var shown = GalleryItem(url: URL(fileURLWithPath: path),
                                     isVideo: item.kind == .video,
                                     senderName: item.ours ? NameDisplay.clean(ownName) : (item.author ?? friendName),
                                     date: item.date,
-                                    album: album.count > 1
-                                        ? GalleryAlbumPlace(place: place + 1, count: album.count, caption: caption) : nil,
+                                    album: place,
                                     previewOnlyNote: item.previewOnly ? AirNewMemberHistory.previewOnly : nil)
             shown.messageId = item.messageId
             return shown
@@ -476,13 +499,12 @@ extension ChatAttachmentsController {
         present(viewer, animated: true, completion: nil)
     }
 
-    /// The caption of the album of `messageId`, as the log reads it (MediaAlbumLog).
-    private func albumCaption(of messageId: String) -> String? {
+    /// The albums of the chat as the log reads them (MediaAlbumLog), for their captions.
+    private func albumLog() -> MediaAlbumLog {
         let all = submanagerObjects.messages(predicate: NSPredicate(format: "chatUniqueIdentifier == %@", chatId))
             .sortedResultsUsingDescriptors(OCTMessageAbstract.chatOrderSortDescriptors(ascending: false))
-        let albums = MediaAlbumLog.build(messages: all, isGroup: isGroup, nowMs: MediaAlbumMotion.shared.now(),
-                                         withheld: { _ in false })
-        return albums.album(containingRowWithId: messageId)?.captionText
+        return MediaAlbumLog.build(messages: all, isGroup: isGroup, nowMs: MediaAlbumMotion.shared.now(),
+                                   withheld: { _ in false })
     }
 
     /// Section 6, item 2: a file opens in QuickLook, as from the log; a file of the open second space as a copy made now

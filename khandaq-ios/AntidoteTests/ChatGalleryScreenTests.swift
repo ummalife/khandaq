@@ -101,6 +101,61 @@ final class ChatGalleryScreenTests: XCTestCase {
         XCTAssertEqual(gallery.entries.map { $0.name }, [], "an item stayed past the end of its auto-delete")
     }
 
+    /// Tester 19.12.2026: a gallery with more days of photos than its screen holds scrolls down to its last day.
+    func testTheGridOfManyDaysScrollsToItsLastDay() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let path = try picture("sea.png")
+        let messages = try (0..<45).map { index in
+            try file(in: chat, from: amina, name: "IMG_\(index).png", path: path,
+                     at: start - TimeInterval(index / 3) * 86_400 - TimeInterval(index))
+        }
+        try add(to: realm, messages)
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        let grid = try XCTUnwrap(gallery.collectionView)
+        XCTAssertEqual(gallery.shown.count, 15)
+        XCTAssertTrue(grid.isScrollEnabled)
+        XCTAssertTrue(grid.panGestureRecognizer.isEnabled)
+        XCTAssertGreaterThan(grid.contentSize.height, grid.bounds.height, "the grid fits its screen: nothing to scroll")
+
+        let last = IndexPath(item: 2, section: gallery.shown.count - 1)
+        grid.scrollToItem(at: last, at: .bottom, animated: false)
+        grid.layoutIfNeeded()
+        XCTAssertGreaterThan(grid.contentOffset.y, 0)
+        XCTAssertTrue(grid.indexPathsForVisibleItems.contains(last), "the last day's last photo is not on the screen")
+    }
+
+    // MARK: - The viewer
+
+    /// Section 6, item 1 (tester 19.12.2026, "the attachments cannot be paged"): a photo opened from the gallery pages
+    /// through every photo and video of the tab that is here, in the gallery's order (the newest day first), and opens
+    /// on the one tapped; an item that is not here and a file are not among them.
+    func testTheViewerPagesThroughThePhotosAndVideosThatAreHere() throws {
+        let (objects, realm, amina, chat) = try profile()
+        let day: TimeInterval = 86_400
+        try add(to: realm, [
+            try file(in: chat, from: amina, name: "old.png", path: try picture("old.png"), at: start - 2 * day),
+            try file(in: chat, from: amina, name: "IMG_0042.jpg", path: nil, at: start - day, type: .waitingConfirmation),
+            try file(in: chat, from: amina, name: "middle.png", path: try picture("middle.png"), at: start - day + 60),
+            try file(in: chat, from: amina, name: "report.pdf", path: try bytes("report.pdf"), at: start - 30),
+            try file(in: chat, from: nil, name: "new.png", path: try picture("new.png"), at: start),
+        ])
+        let (gallery, _) = try host(chat: chat, objects: objects)
+        XCTAssertEqual(gallery.viewerItems().map { $0.name }, ["new.png", "middle.png", "old.png"])
+
+        let middle = try XCTUnwrap(gallery.entries.first { $0.name == "middle.png" })
+        XCTAssertEqual(middle.tap, .view)
+        gallery.act(on: middle)
+        spin(1)
+        let viewer = try XCTUnwrap(gallery.viewer, "the viewer did not open")
+        XCTAssertTrue(gallery.presentedViewController === viewer)
+        let pages = try XCTUnwrap(pager(in: viewer.view))
+        pages.layoutIfNeeded()
+        XCTAssertEqual(pages.numberOfItems(inSection: 0), 3, "the viewer holds the photo tapped alone")
+        XCTAssertGreaterThan(pages.contentSize.width, pages.bounds.width, "the viewer has nothing to page to")
+        let date = try XCTUnwrap(find("media.gallery.date", in: viewer.view) as? UILabel)
+        XCTAssertEqual(date.text, MediaGalleryViewController.when(middle.date), "the viewer did not open on the photo tapped")
+    }
+
     // MARK: - A tap, and Show in chat
 
     /// Show in chat goes back to the conversation that stands under the gallery and hands it the message. A conversation
@@ -214,6 +269,19 @@ final class ChatGalleryScreenTests: XCTestCase {
         }
         for child in view.subviews {
             if let found = find(identifier, in: child) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    /// The viewer's pages: its collection that pages.
+    private func pager(in view: UIView) -> UICollectionView? {
+        if let pages = view as? UICollectionView, pages.isPagingEnabled {
+            return pages
+        }
+        for child in view.subviews {
+            if let found = pager(in: child) {
                 return found
             }
         }

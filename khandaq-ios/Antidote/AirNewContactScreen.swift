@@ -20,6 +20,8 @@ protocol AirNewContactControllerDelegate: class {
     func newContactOpenChat(_ controller: AirNewContactController, publicKey: String)
     func newContactOpenRequests(_ controller: AirNewContactController)
     func newContactDidFinish(_ controller: AirNewContactController)
+    /// KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1): your own QR page, as My profile opens it.
+    func newContactShowOwnQR(_ controller: AirNewContactController)
 }
 
 // MARK: - Ruler
@@ -405,6 +407,14 @@ final class AirNewContactController: AirScrollController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.newContact.screen"
+        // KHANDAQ (redesign v2, C08; main 17.12, DECISIONS-W1; Android d70cd6e33): your QR code at the end of the bar
+        // opens your own QR page, as My profile shows it, once your ID is there. Your ID with Copy stays in the form.
+        if AirYouId.parts(of: ownAddress) != nil {
+            let ownQR = UIBarButtonItem(image: AirIcon.image("qr-code"), style: .plain, target: self, action: #selector(ownQRTapped))
+            ownQR.accessibilityLabel = String(localized: "air_you_show_qr")
+            ownQR.accessibilityIdentifier = "air.newContact.ownQr"
+            navigationItem.rightBarButtonItem = ownQR
+        }
         buildForm()
         if let prefilled = prefilled {
             setId(AirToxId.clean(prefilled), fromUser: true)
@@ -510,8 +520,8 @@ final class AirNewContactController: AirScrollController {
         sendError.accessibilityIdentifier = "air.newContact.error"
         installSendBar()
 
-        // KHANDAQ (redesign v2, C08; the mockup's Show QR code row is a product question): your ID in the kit's ID card,
-        // Copy as the link at the end of its heading.
+        // KHANDAQ (redesign v2, C08): your ID in the kit's ID card, Copy as the link at the end of its heading; your QR
+        // code is the glyph at the end of the bar (main 17.12, DECISIONS-W1).
         let ownCard = AirIdCard(title: String(localized: "air_nc_own_title"), key: AirToxId.clean(ownAddress))
         let own = ownCard.keyLabel
         own.accessibilityLabel = String(localized: "air_nc_own_title")
@@ -878,6 +888,11 @@ final class AirNewContactController: AirScrollController {
         AirToast.show(String(localized: "air_nc_copied"), in: view)
     }
 
+    @objc private func ownQRTapped() {
+        view.endEditing(true)
+        delegate?.newContactShowOwnQR(self)
+    }
+
     @objc private func sendTapped() {
         view.endEditing(true)
         refresh(animated: false, fromUser: false)
@@ -904,6 +919,8 @@ final class AirNewContactController: AirScrollController {
 
     private func showSent(key: String, address: String) {
         sentKey = key
+        // The bar of a request sent is the way back and the title only (the kit's requestSent), as on Android.
+        navigationItem.rightBarButtonItem = nil
         sendBar.removeFromSuperview()
         sendBarBackground.removeFromSuperview()
         column.arrangedSubviews.forEach { $0.removeFromSuperview() }

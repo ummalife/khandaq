@@ -79,15 +79,20 @@ final class NotificationWindow: UIWindow {
         }
         addSubview(banner)
 
+        // KHANDAQ (redesign v2, C12; main, 17.12.2026): under the screen's top bar, which stays in sight, and never
+        // above the safe area, which this window learns once it is up: the higher of the two places that clear both.
+        let barBottom = lowestBarBottom(over: appWindows())
         banner.snp.makeConstraints {
-            $0.top.equalTo(self.safeAreaLayoutGuide.snp.top).offset(KQSpace.x8)
+            $0.top.greaterThanOrEqualTo(self.safeAreaLayoutGuide.snp.top).offset(KQSpace.x8)
+            $0.top.greaterThanOrEqualTo(self).offset(barBottom + KQSpace.x8)
+            $0.top.equalTo(self).priority(.low)
             $0.leading.equalTo(self.safeAreaLayoutGuide).offset(KQSpace.x12)
             $0.trailing.equalTo(self.safeAreaLayoutGuide).offset(-KQSpace.x12)
         }
 
         bannerView = banner
 
-        // It comes down from above the safe area.
+        // It comes down from above the top of the screen.
         layoutIfNeeded()
         banner.transform = CGAffineTransform(translationX: 0, y: -(banner.frame.maxY + KQSpace.x20))
         UIView.animate(withDuration: KQMotion.duration(KQMotion.layout), delay: 0, options: .curveEaseOut, animations: {
@@ -98,6 +103,43 @@ final class NotificationWindow: UIWindow {
         bannerDismissTimer = Timer.scheduledTimer(withTimeInterval: NotificationWindow.bandSeconds, repeats: false) { [weak self] _ in
             self?.dismissBanner(animated: true)
         }
+    }
+
+    /// KHANDAQ (redesign v2, C12; main, 17.12.2026; Android AirBand.underTopBar): where the band's top may start in
+    /// this window: under the lowest navigation bar the app shows in the upper third of the screen, as the kit's banner
+    /// stands under the conversation's bar, so the bar stays in sight; never above the safe area, and under it where
+    /// no bar shows. A bar that is hidden (a search folded it, a screen without one) counts for nothing.
+    func bandTop(over windows: [UIWindow]) -> CGFloat {
+        return max(safeAreaInsets.top, lowestBarBottom(over: windows))
+    }
+
+    /// The bottom, in this window, of the lowest navigation bar shown in `windows` in the upper third of the screen;
+    /// 0 if none.
+    private func lowestBarBottom(over windows: [UIWindow]) -> CGFloat {
+        let reach = bounds.height / 3
+        return windows.filter { !$0.isHidden }.reduce(0) { max($0, lowestBarBottom(in: $1, reach: reach)) }
+    }
+
+    /// The app's windows under this one, whose bars the band stands under.
+    private func appWindows() -> [UIWindow] {
+        let windows = windowScene?.windows ?? AppDelegate.shared.window.map { [$0] } ?? []
+        return windows.filter { $0 !== self && $0.windowLevel < windowLevel }
+    }
+
+    /// The bottom, in this window, of the lowest navigation bar shown in `view` whose top is above `reach`; 0 if none.
+    private func lowestBarBottom(in view: UIView, reach: CGFloat) -> CGFloat {
+        guard !view.isHidden, view.alpha > 0.01 else {
+            return 0
+        }
+        if let bar = view as? UINavigationBar {
+            guard let screen = bar.window?.screen, bar.bounds.width > 0, bar.bounds.height > 0 else {
+                return 0
+            }
+            // Across windows through the screen's space: the bar is in the app's window, the band in this one.
+            let frame = convert(bar.convert(bar.bounds, to: screen.coordinateSpace), from: screen.coordinateSpace)
+            return frame.minY < reach ? frame.maxY : 0
+        }
+        return view.subviews.reduce(0) { max($0, lowestBarBottom(in: $1, reach: reach)) }
     }
 
     func dismissBanner(animated: Bool) {
@@ -132,7 +174,8 @@ final class NotificationWindow: UIWindow {
 }
 
 /// The band an incoming message, request or invitation comes as while the app is open (E22): under the
-/// safe area, the tile the Air screen shows for the chat, the sender and then the text. A tap opens what it tells of;
+/// screen's top bar (redesign v2, C12; under the safe area where none shows), the tile the Air screen shows for the
+/// chat, the sender and then the text. A tap opens what it tells of;
 /// the close at its end, a swipe up (or the VoiceOver escape and its action Close) put it away, and it leaves by itself.
 /// KHANDAQ (redesign v2, C12, the kit's .km-banner; Android AirBandView): a card of the surface at the phone card's
 /// radius with the kit's hairline, still lifted by its shadow, the tile of a row (44) with its corners at 34 % of its

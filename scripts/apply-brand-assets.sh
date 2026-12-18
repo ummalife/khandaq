@@ -6,7 +6,6 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ZIP="${KHANDAQ_BRAND_ZIP:-$HOME/Downloads/Khandaq_Messenger_Brand_Asset_Pack.zip}"
 EXTRACT="$ROOT/brand/_pack"
 IOS_ICON="$ROOT/khandaq-ios/Antidote/Images.xcassets/AppIcon.appiconset"
-DESKTOP_ICONS="$ROOT/khandaq-desktop/img/icons"
 # Live site root (the standalone web/messenger/ site was retired). Site icons land on
 # the published site under web/assets; the pages already link them by fixed names.
 WEB="$ROOT/web"
@@ -28,30 +27,12 @@ bash "$ROOT/scripts/build-brand-icons.sh" android
 # The catalogue keeps its own Contents.json (single 1024 entries: any, dark, tinted).
 bash "$ROOT/scripts/build-brand-icons.sh" ios
 
-echo "==> Desktop icons (macOS / Linux / Windows) — from brand pack, no regeneration"
-cp -f "$B/Logo/khandaq-icon-editable.svg" "$DESKTOP_ICONS/khandaq.svg"
-cp -f "$B/Logo/khandaq-icon-editable.svg" "$ROOT/khandaq-desktop/resources/khandaq/icon.svg"
-cp -f "$B/MacOS/khandaq.icns" "$DESKTOP_ICONS/khandaq.icns"
-cp -f "$B/Windows/khandaq.ico" "$ROOT/khandaq-desktop/windows/khandaq.ico"
+# The desktop icon (the vector, Linux's sizes, Windows' .ico, macOS's .icns) comes from brand/icon too, never from this
+# zip: its Logo, MacOS, Windows and Linux icons are the older icon.
+bash "$ROOT/scripts/build-brand-icons.sh" desktop
 
 # Drop legacy Antidote Icon-App-* entries so Xcode cannot pick stale assets.
 rm -f "$IOS_ICON"/Icon-App-*.png "$IOS_ICON"/ItunesArtwork@2x.png
-
-copy_linux_size() {
-  local size="$1"
-  local src="$B/Linux/khandaq-${size}.png"
-  local dst="$DESKTOP_ICONS/${size}x${size}/khandaq.png"
-  mkdir -p "$(dirname "$dst")"
-  if [[ -f "$src" ]]; then
-    cp -f "$src" "$dst"
-  elif command -v sips >/dev/null 2>&1 && [[ -f "$B/Linux/khandaq-512.png" ]]; then
-    sips -z "$size" "$size" "$B/Linux/khandaq-512.png" --out "$dst" >/dev/null
-  fi
-}
-
-for size in 14 16 22 24 32 36 48 64 72 96 128 192 256 512; do
-  copy_linux_size "$size"
-done
 
 echo "==> Website icons, scaled from the app icon"
 # KHANDAQ (redesign E23, 2026-11-11): the site shows the icon people get on their phone, so every site

@@ -7,7 +7,7 @@
 # from the Pine foreground, in grey on black. This script is the brand step's only source of the app icon
 # (scripts/apply-brand-assets.sh calls it), so a rerun of the brand step never brings an older icon back.
 #
-# Usage: scripts/build-brand-icons.sh [ios] [android] ...   (no argument: every platform)
+# Usage: scripts/build-brand-icons.sh [ios] [android] [desktop] ...   (no argument: every platform)
 # Needs ImageMagick 7 (`magick`) with its SVG reader (librsvg). PNGs are written without time chunks or
 # metadata, so a rerun with the same ImageMagick writes the same bytes.
 set -euo pipefail
@@ -16,6 +16,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/brand/icon"
 IOS_ASSETS="$ROOT/khandaq-ios/Antidote/Images.xcassets"
 ANDROID_MAIN="$ROOT/khandaq-android-trifa/android-refimpl-app/app/src/main"
+DESKTOP="$ROOT/khandaq-desktop"
 
 command -v magick >/dev/null || { echo "build-brand-icons: needs ImageMagick 7 (magick)" >&2; exit 1; }
 [[ -f "$SRC/Pine.svg" ]] || { echo "build-brand-icons: missing $SRC/Pine.svg" >&2; exit 1; }
@@ -96,13 +97,97 @@ build_android() {
   cp -f "$SRC/Pine-512.png" "$ANDROID_MAIN/ic_launcher4-playstore.png"
 }
 
+# The four bytes of N, most significant first (the lengths of an .icns).
+be32() {
+  printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(($1 >> 24 & 255)) $(($1 >> 16 & 255)) $(($1 >> 8 & 255)) $(($1 & 255)))"
+}
+
+# The two or four bytes of N, least significant first (the fields of an .ico).
+le16() {
+  printf "$(printf '\\%03o\\%03o' $(($1 & 255)) $(($1 >> 8 & 255)))"
+}
+le32() {
+  printf "$(printf '\\%03o\\%03o\\%03o\\%03o' $(($1 & 255)) $(($1 >> 8 & 255)) $(($1 >> 16 & 255)) $(($1 >> 24 & 255)))"
+}
+
+# An .ico of PNG images (Windows Vista and later read PNG at every size), each the Pine square at SIZE.
+write_ico() {
+  local out="$1"
+  shift
+  local size offset=$((6 + 16 * $#)) length
+  for size in "$@"; do
+    pine_square "$size" "$WORK/ico-$size.png"
+  done
+  {
+    le16 0
+    le16 1
+    le16 $#
+    for size in "$@"; do
+      length=$(wc -c < "$WORK/ico-$size.png")
+      printf "$(printf '\\%03o\\%03o' $((size & 255)) $((size & 255)))" # 256 is written as 0
+      printf '\000\000'
+      le16 1
+      le16 32
+      le32 "$length"
+      le32 "$offset"
+      offset=$((offset + length))
+    done
+    for size in "$@"; do
+      cat "$WORK/ico-$size.png"
+    done
+  } > "$out"
+}
+
+# An .icns of PNG elements, TYPE:SIZE..., each the Pine square at its size (Apple's Icon Composer types:
+# icp4 16, icp5 32, ic11 16@2x, ic12 32@2x, ic07 128, ic13 128@2x, ic08 256, ic14 256@2x, ic09 512, ic10 512@2x).
+write_icns() {
+  local out="$1"
+  shift
+  local spec type size total=8
+  for spec in "$@"; do
+    size="${spec#*:}"
+    pine_square "$size" "$WORK/icns-$size.png"
+    total=$((total + 8 + $(wc -c < "$WORK/icns-$size.png")))
+  done
+  {
+    printf 'icns'
+    be32 "$total"
+    for spec in "$@"; do
+      type="${spec%%:*}"
+      size="${spec#*:}"
+      printf '%s' "$type"
+      be32 $((8 + $(wc -c < "$WORK/icns-$size.png")))
+      cat "$WORK/icns-$size.png"
+    done
+  } > "$out"
+}
+
+build_desktop() {
+  echo "==> Desktop"
+  local icons="$DESKTOP/img/icons" size
+  # The vector of the window, the notifications and Linux's scalable icon: the kit's Pine as it is.
+  cp -f "$SRC/Pine.svg" "$icons/khandaq.svg"
+  cp -f "$SRC/Pine.svg" "$DESKTOP/resources/khandaq/icon.svg"
+  # Linux hicolor sizes (cmake/Installation.cmake, scripts/build-linux-deb.sh) and the 512 of resources/khandaq.
+  for size in 14 16 22 24 32 36 48 64 72 96 128 192 256 512; do
+    pine_square "$size" "$icons/${size}x${size}/khandaq.png"
+  done
+  pine_square 512 "$DESKTOP/resources/khandaq/icon.png"
+  # Windows: the sizes of the executable and the installer (windows/qtox.rc, qtox64.nsi).
+  write_ico "$DESKTOP/windows/khandaq.ico" 16 24 32 48 64 128 256
+  # macOS: the bundle's icon (osx/info.plist CFBundleIconFile).
+  write_icns "$icons/khandaq.icns" icp4:16 icp5:32 ic11:32 ic12:64 ic07:128 ic13:256 ic08:256 ic14:512 ic09:512 \
+    ic10:1024
+}
+
 platforms=("$@")
-[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios android)
+[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios android desktop)
 for platform in "${platforms[@]}"; do
   case "$platform" in
     ios) build_ios ;;
     android) build_android ;;
-    *) echo "build-brand-icons: unknown platform $platform (ios, android)" >&2; exit 2 ;;
+    desktop) build_desktop ;;
+    *) echo "build-brand-icons: unknown platform $platform (ios, android, desktop)" >&2; exit 2 ;;
   esac
 done
 echo "Done. Rebuild the clients to pick up the icons."

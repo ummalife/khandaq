@@ -997,6 +997,11 @@
 "air_group_you_moderator" = "You are a moderator. You make members observers and observers members, and you can remove them from the group.";
 "air_group_you_user" = "You are a member. You write in the group; the founder and the moderators manage it.";
 "air_group_you_observer" = "You are an observer. You read the group but cannot write; a moderator can give you the right to write.";
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Group photo";
+"air_group_photo_too_small" = "This picture is too small.";
+"air_group_photo_unusable" = "This picture could not be used.";
+"air_group_photo_offline" = "The group is not connected. You can change its photo once it connects.";
 "air_group_members_count" = "%d members";
 "air_group_header_format" = "%1$@, %2$d online";
 "air_group_header_none_format" = "%@, only you online";

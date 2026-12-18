@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "تاسو لیدونکی یاست. تاسو ګروپ لولئ خو لیکلی نشئ؛ یو مدیر کولی شي تاسو ته د لیکلو حق درکړي.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "د ګروپ انځور";
+
+"air_group_photo_too_small" = "دا انځور ډېر کوچنی دی.";
+
+"air_group_photo_unusable" = "دا انځور ونه کارول شو.";
+
+"air_group_photo_offline" = "ګروپ نه دی وصل. کله چې وصل شي، د هغه انځور بدلولای شئ.";
+
 "air_group_members_count" = "%d غړي";
 
 "air_group_header_format" = "%1$@، %2$d آنلاین";

@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Waxaad tahay daawade. Kooxda waad akhrisaa laakiin wax kuma qori kartid; maamule ayaa ku siin kara xaqa qoraalka.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Sawirka kooxda";
+
+"air_group_photo_too_small" = "Sawirkani aad buu u yar yahay.";
+
+"air_group_photo_unusable" = "Sawirkan lama isticmaali karin.";
+
+"air_group_photo_offline" = "Kooxdu kuma xirna. Waxaad beddeli kartaa sawirkeeda marka ay ku xirmato.";
+
 "air_group_members_count" = "%d xubnood";
 
 "air_group_header_format" = "%1$@, %2$d khadka ku jira";

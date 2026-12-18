@@ -1728,6 +1728,15 @@
 
 "air_group_you_observer" = "Ku mai kallo ne. Kuna karanta rukunin amma ba za ku iya rubutu ba; mai kula zai iya ba ku izinin rubutu.";
 
+/* KHANDAQ (GRP-25, docs/GROUP-PHOTO.md rules 2, 6, 7 and 35; redesign v2, C06): the group photo in the dossier: the name of its tile when a tap opens it, what a picture refused says, and why its rows are off while the group is not connected */
+"air_group_photo" = "Hoton rukuni";
+
+"air_group_photo_too_small" = "Wannan hoton ya yi ƙanƙanta sosai.";
+
+"air_group_photo_unusable" = "Ba a iya amfani da wannan hoton ba.";
+
+"air_group_photo_offline" = "Rukunin bai haɗu ba. Za ku iya canza hotonsa da zarar ya haɗu.";
+
 "air_group_members_count" = "membobi %d";
 
 "air_group_header_format" = "%1$@, %2$d a kan layi";

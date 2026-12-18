@@ -982,6 +982,10 @@
 "air_group_you_moderator" = "أنت مشرف: تجعل الأعضاء مراقبين والمراقبين أعضاء، ويمكنك إزالتهم من المجموعة.";
 "air_group_you_user" = "أنت عضو: تكتب في المجموعة، ويديرها المؤسس والمشرفون.";
 "air_group_you_observer" = "أنت مراقب: تقرأ المجموعة لكن لا يمكنك الكتابة. يمكن لمشرف أن يمنحك حق الكتابة.";
+"air_group_photo" = "صورة المجموعة";
+"air_group_photo_too_small" = "هذه الصورة صغيرة جدًا.";
+"air_group_photo_unusable" = "تعذّر استخدام هذه الصورة.";
+"air_group_photo_offline" = "المجموعة غير متصلة. يمكنك تغيير صورتها عندما تتصل.";
 "air_group_members_count" = "%d عضو";
 "air_group_header_format" = "%1$@، المتصلون: %2$d";
 "air_group_header_none_format" = "%@، لا أحد غيرك متصل";

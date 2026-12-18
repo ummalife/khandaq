@@ -3318,6 +3318,13 @@ final class SwipeAndLanguageUITests: XCTestCase {
         checkInAppLanguageReachesWholeInterface()
     }
 
+    /// KHANDAQ (18.12.2026): the in-app language alone, its words and its sides, for a window that checks the direction
+    /// (AppLanguage) apart from the swipe between the filters, which stops testSwipeAndInAppLanguage before it when it
+    /// fails (continueAfterFailure is off).
+    func testTheLanguagePickedInSettingsTurnsTheScreenAtOnce() {
+        checkInAppLanguageReachesWholeInterface()
+    }
+
     /// The attachments screen exists and is reachable: open a chat, press the paperclip, and check the
     /// three folders are there. Building is not the same as being reachable; that lesson cost a day.
     func testAttachmentsScreenOpensWithThreeFolders() {
@@ -4251,10 +4258,10 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
     private func checkInAppLanguageReachesWholeInterface() {
         switchLanguage(toNativeName: "English", rowTitles: [Expected.englishLanguageRow, Expected.arabicLanguageRow])
-        assertAirInterface(Expected.english, language: "English")
+        assertAirInterface(Expected.english, language: "English", rightToLeft: false)
 
         switchLanguage(toNativeName: "العربية", rowTitles: [Expected.englishLanguageRow, Expected.arabicLanguageRow])
-        assertAirInterface(Expected.arabic, language: "Arabic")
+        assertAirInterface(Expected.arabic, language: "Arabic", rightToLeft: true)
 
         // Leave the app in Russian: AppLanguage also rewrites AppleLanguages, which decides the
         // keyboard, and the credentials this suite types are Cyrillic, so a run left in Arabic
@@ -4491,7 +4498,7 @@ private extension SwipeAndLanguageUITests {
         return nil
     }
 
-    private func assertAirInterface(_ expected: AirTexts, language: String) {
+    private func assertAirInterface(_ expected: AirTexts, language: String, rightToLeft: Bool) {
         openAir()
 
         for (name, title) in zip(FilterName.pills, expected.pills) {
@@ -4515,6 +4522,20 @@ private extension SwipeAndLanguageUITests {
         XCTAssertTrue(you.waitForExistence(timeout: 10), "no \"you\" block on the Air screen")
         XCTAssertTrue(you.label.hasPrefix(expected.you + ","),
                       "\(language): the \"you\" block reads \"\(you.label)\"")
+
+        // KHANDAQ (18.12.2026): the language picked in Settings turns the whole screen at once, in the same process
+        // (AppLanguage gives the appearance proxy the direction while the language runs against the process): your
+        // block at the start side, the buttons at the end, All the first pill from the start.
+        let all = app.airPill(FilterName.all.rawValue)
+        let favorites = app.airPill(FilterName.favorites.rawValue)
+        if rightToLeft {
+            XCTAssertGreaterThan(you.frame.midX, settings.frame.midX, "\(language): your block is not at the right")
+            XCTAssertGreaterThan(all.frame.midX, favorites.frame.midX, "\(language): All is not the rightmost pill")
+        }
+        else {
+            XCTAssertLessThan(you.frame.midX, settings.frame.midX, "\(language): your block is not at the left")
+            XCTAssertLessThan(all.frame.midX, favorites.frame.midX, "\(language): All is not the leftmost pill")
+        }
     }
 
     func switchLanguage(toNativeName name: String, rowTitles: [String]) {

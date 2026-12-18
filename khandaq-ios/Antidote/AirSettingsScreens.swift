@@ -334,7 +334,7 @@ final class AirLanguageController: AirScrollController {
         guard let code = code else {
             return AppLanguage.followsSystem
         }
-        return !AppLanguage.followsSystem && AppLanguage.current == code
+        return !AppLanguage.followsSystem && AppLanguage.inEffect == code
     }
 
     private func markChoice() {
@@ -361,12 +361,14 @@ enum AirLanguageSheet {
     /// Takes `code`, or the phone's language for nil. A choice that keeps the language in effect (English picked
     /// while following an English phone, or the reverse) is stored and named, and nothing is rebuilt.
     static func pick(_ code: String?, window: UIWindow?, chosen: () -> Void) {
-        guard code == nil ? !AppLanguage.followsSystem : (AppLanguage.followsSystem || code != AppLanguage.current) else {
+        let changes = code == nil ? !AppLanguage.followsSystem
+            : (AppLanguage.followsSystem || code != AppLanguage.inEffect)
+        guard changes else {
             return
         }
         // What the words speak before and after (AppLanguage.applied): a language passed at launch holds `current`
         // whatever is picked, and the interface stayed in the old language's layout under the new words.
-        let before = AppLanguage.applied ?? AppLanguage.current
+        let before = AppLanguage.inEffect
         if let code = code {
             AppLanguage.set(code)
         }
@@ -374,7 +376,7 @@ enum AirLanguageSheet {
             AppLanguage.followSystem()
         }
         chosen()
-        if (AppLanguage.applied ?? AppLanguage.current) != before {
+        if AppLanguage.inEffect != before {
             rebuildInterface(window: window)
         }
     }

@@ -44,8 +44,16 @@ import UIKit
     }
 
     /// What the Language rows show: "Match system" while the app follows the phone, the language picked otherwise.
+    /// KHANDAQ (18.12.2026): the language the words speak (inEffect): a language passed at launch held `current`, and
+    /// after Arabic was picked in a UI walk the row said English under Arabic words.
     static var choiceName: String {
-        return followsSystem ? String(localized: "settings_language_system") : nativeName(for: current)
+        return followsSystem ? String(localized: "settings_language_system") : nativeName(for: inEffect)
+    }
+
+    /// The language the app's words speak: the one last applied, `current` before anything was. The two differ only
+    /// while a language passed at launch (-khandaq_app_language, the UI walks) holds `current` after a pick.
+    static var inEffect: String {
+        return applied ?? current
     }
 
     /// The name of `code` in itself; English's for a code outside the set.
@@ -183,14 +191,44 @@ import UIKit
         // here on, and a language switch rebuilds the session, so its search bars come up new.
         UIBarButtonItem.appearance(whenContainedInInstancesOf: [UISearchBar.self]).title = String(localized: "alert_cancel")
 
+        // KHANDAQ (18.12.2026): the appearance proxy gives the in-app language's direction to each view as the view
+        // comes into a window, and in a navigation transition UIKit then applies it to every view of the new screen
+        // and builds each view's leading and trailing constraints again: about 3.3 of 8 seconds of the main thread in
+        // the sample of ChatOwnWallpaperTests.testTheConversationAndTheDossierFollowApplyAndReset (88.5 s, window
+        // pbguard), and the path of the crash of 17.12.2026 (EXC_BAD_ACCESS in -[NSISEngine
+        // removeConstraintWithMarker:] under -[UIView setSemanticContentAttribute:]). The proxy is needed only while
+        // the language runs the other way than the process, which takes its direction from the language it started in
+        // (AppleLanguages, which set() stores for the next start): after a pick in Settings until the next start, and
+        // in the tests. A start in the language picked leaves the proxy unset. Once set in a process it stays set, so
+        // a later pick of the process's own direction is given too. The windows' direction alone (traitOverrides,
+        // applyDirection) does not lay out the views: auto layout, the bars and effectiveUserInterfaceLayoutDirection
+        // follow semanticContentAttribute and the process (window dir, 18.12.2026).
         let direction = semanticContentAttribute(for: code)
-        UIView.appearance().semanticContentAttribute = direction
-        UINavigationBar.appearance().semanticContentAttribute = direction
-        UITableView.appearance().semanticContentAttribute = direction
-        UICollectionView.appearance().semanticContentAttribute = direction
+        if proxiesDirection(direction, process: processDirection, alreadySet: proxyHasDirection) {
+            proxyHasDirection = true
+            UIView.appearance().semanticContentAttribute = direction
+            UINavigationBar.appearance().semanticContentAttribute = direction
+            UITableView.appearance().semanticContentAttribute = direction
+            UICollectionView.appearance().semanticContentAttribute = direction
+        }
         for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
             scene.windows.forEach { applyDirection(to: $0) }
         }
+    }
+
+    /// Whether the appearance proxy has been given a direction in this process (apply).
+    private static var proxyHasDirection = false
+
+    /// Whether the proxy gives the views `direction`: while it runs the other way than the `process`, or once it was
+    /// given one in this process.
+    static func proxiesDirection(_ direction: UISemanticContentAttribute, process: UISemanticContentAttribute,
+                                 alreadySet: Bool) -> Bool {
+        return alreadySet || direction != process
+    }
+
+    /// The direction the process lays its views out in without one forced on them: that of the language it started in.
+    private static var processDirection: UISemanticContentAttribute {
+        return UIApplication.shared.userInterfaceLayoutDirection == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
     }
 
     /// KHANDAQ (redesign stage 5): the views follow the in-app language through

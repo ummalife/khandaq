@@ -17,6 +17,15 @@ final class AirMediaLengthView: UIView {
 
     let words = UILabel()
     private let glyph = UIImageView()
+    /// Whether the plate holds the glyph; a cell of an album drops it where its mark in the middle needs the room.
+    var showsGlyph = true {
+        didSet {
+            if showsGlyph != oldValue {
+                invalidateIntrinsicContentSize()
+                setNeedsLayout()
+            }
+        }
+    }
 
     var text: String? {
         get {
@@ -67,7 +76,8 @@ final class AirMediaLengthView: UIView {
         let unbounded = CGFloat.greatestFiniteMagnitude
         let measured = words.sizeThatFits(CGSize(width: unbounded, height: unbounded))
         let padding = AirMediaLengthView.padding
-        return CGSize(width: 2 * padding.width + glyphSide + AirMediaLengthView.gap + ceil(measured.width),
+        let glyphRoom = showsGlyph ? glyphSide + AirMediaLengthView.gap : 0
+        return CGSize(width: 2 * padding.width + glyphRoom + ceil(measured.width),
                       height: max(ceil(measured.height), ceil(words.font.lineHeight), glyphSide) + 2 * padding.height)
     }
 
@@ -79,7 +89,7 @@ final class AirMediaLengthView: UIView {
         super.layoutSubviews()
         let padding = AirMediaLengthView.padding
         let side = glyphSide
-        glyph.isHidden = bounds.width < sizeThatFits(.zero).width - 0.5
+        glyph.isHidden = !showsGlyph || bounds.width < sizeThatFits(.zero).width - 0.5
         let top = ((bounds.height - side) / 2).rounded(.down)
         glyph.frame = CGRect(x: padding.width, y: top, width: side, height: side)
         let start = glyph.isHidden ? padding.width : padding.width + side + AirMediaLengthView.gap

@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "फिर से ऑनलाइन";
 
 "air_filter_all" = "सभी";
+"air_filter_online" = "ऑनलाइन";
 
 "air_filter_requests" = "अनुरोध";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "इस नाम का कोई संपर्क नहीं";
 
 "air_invite_search" = "संपर्क खोजें";
+"air_contacts_search" = "खोजें";
 
 "air_new_group_title" = "नया ग्रुप";
 

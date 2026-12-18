@@ -1302,7 +1302,7 @@ final class AirContactRow: UIControl {
             : .person(initials: AirInitials.from(person.name), tone: person.tone)
         tile.configure(style: style, photo: photo)
         nameLabel.text = person.name
-        let words = AirRowCell.reachText(person.reach)
+        let words = AirContactRow.words(for: person.reach)
         reachView.configure(text: words, isLive: person.reach.isLive)
         reachView.wraps = true
         dot.isHidden = !person.reach.isLive
@@ -1339,6 +1339,12 @@ final class AirContactRow: UIControl {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// The words under the name: Online, after the live dot, for a person online by either link, as the kit's
+    /// contacts and Android's page (AirContactsPage.reachWords) say it; else the reach as the chat list says it.
+    static func words(for reach: AirReach) -> String {
+        return reach.isLive ? String(localized: "air_you_presence_online") : AirRowCell.reachText(reach)
+    }
+
     override var isHighlighted: Bool {
         didSet {
             backgroundColor = isHighlighted ? KQColor.selected : UIColor.clear
@@ -1365,7 +1371,7 @@ final class AirContactsPage: AirScrollController {
     private var refreshTimer: Timer?
     private var query = ""
 
-    let search = AirSearchField(placeholder: String(localized: "air_invite_search"))
+    let search = AirSearchField(placeholder: String(localized: "air_contacts_search"))
     let requestsRow = AirSettingRow(title: String(localized: "air_filter_requests"), icon: "user-plus")
     let newContactRow = AirSettingRow(title: String(localized: "air_new_contact"), icon: "scan")
     private var actionsSection: UIStackView?
@@ -1468,7 +1474,8 @@ final class AirContactsPage: AirScrollController {
                 count += 1
             }
         }
-        requestsRow.setValue(count > 0 ? AppDigits.number(count) : nil)
+        // The kit's counter on the accent, as Android's (contacts.png: Requests "2").
+        requestsRow.setCount(count)
     }
 
     /// The people, by name, as the search keeps them.

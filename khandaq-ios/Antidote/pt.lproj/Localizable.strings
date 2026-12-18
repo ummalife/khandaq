@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Online de novo";
 
 "air_filter_all" = "Todos";
+"air_filter_online" = "Online";
 
 "air_filter_requests" = "Solicitações";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Nenhum contato com esse nome";
 
 "air_invite_search" = "Buscar um contato";
+"air_contacts_search" = "Buscar";
 
 "air_new_group_title" = "Novo grupo";
 

@@ -180,6 +180,12 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertLessThan(row.maxY, frame("air.you.share", in: view).minY)
         XCTAssertEqual(controller.ownStatusRow.titleLabel.text, String(localized: "air_you_own_status"))
         XCTAssertEqual(controller.ownStatusRow.valueLabel.text, String(localized: "air_you_own_status_online"))
+        // KHANDAQ (redesign v2, C10): the kit's row, as Android's: the status glyph at its start, the chevron to its
+        // end (the directional glyph, mirrored right to left by its image view).
+        XCTAssertNotNil(controller.ownStatusRow.iconView, "no glyph at the start")
+        XCTAssertEqual(controller.ownStatusRow.iconView?.tintColor, KQColor.accent)
+        XCTAssertEqual(controller.ownStatusRow.chevron.image?.flipsForRightToLeftLayoutDirection, true,
+                       "the chevron does not point to the end of the row")
 
         let items = controller.ownStatusMenu().children.compactMap { $0 as? UIAction }
         XCTAssertEqual(items.map { $0.title }, [String(localized: "air_you_own_status_online"),

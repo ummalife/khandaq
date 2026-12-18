@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Online kembali";
 
 "air_filter_all" = "Semua";
+"air_filter_online" = "Online";
 
 "air_filter_requests" = "Permintaan";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Tidak ada kontak dengan nama itu";
 
 "air_invite_search" = "Cari kontak";
+"air_contacts_search" = "Cari";
 
 "air_new_group_title" = "Grup baru";
 

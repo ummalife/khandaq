@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "دوبارہ آن لائن";
 
 "air_filter_all" = "تمام";
+"air_filter_online" = "آن لائن";
 
 "air_filter_requests" = "درخواستیں";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "اس نام کا کوئی رابطہ نہیں";
 
 "air_invite_search" = "رابطہ تلاش کریں";
+"air_contacts_search" = "تلاش کریں";
 
 "air_new_group_title" = "نیا گروپ";
 

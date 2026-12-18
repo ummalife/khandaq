@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Боз дар шабака";
 
 "air_filter_all" = "Ҳама";
+"air_filter_online" = "Дар шабака";
 
 "air_filter_requests" = "Дархостҳо";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Мухотаб бо чунин ном нест";
 
 "air_invite_search" = "Ёфтани мухотаб";
+"air_contacts_search" = "Ҷустуҷӯ";
 
 "air_new_group_title" = "Гурӯҳи нав";
 

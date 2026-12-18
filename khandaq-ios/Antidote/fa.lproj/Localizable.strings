@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "دوباره آنلاین";
 
 "air_filter_all" = "همه";
+"air_filter_online" = "آنلاین";
 
 "air_filter_requests" = "درخواست‌ها";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "مخاطبی با این نام نیست";
 
 "air_invite_search" = "یافتن مخاطب";
+"air_contacts_search" = "جست‌وجو";
 
 "air_new_group_title" = "گروه جدید";
 

@@ -514,23 +514,45 @@ final class AirNotifyRow: UIControl {
     /// The items; nil opens nothing.
     var menuProvider: (() -> UIMenu?)?
 
-    private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
+    let chevron = UIImageView(image: AirIcon.image("chevron-down"))
+    /// The leading glyph of a row made with `icon`; nil for any other.
+    private(set) var iconView: UIImageView?
     private let texts = UIStackView()
 
     /// `compact`: KHANDAQ (task 19C, CNT-11) the touch of a row, targetIos high, and space-8 above and below the words,
     /// for the one row of My profile, which keeps the page within its first screen (docs/DESIGN-my-profile.md).
-    init(inset: CGFloat, compact: Bool = false) {
+    /// `icon` and `forward`: KHANDAQ (redesign v2, C10 `profile`; on Android AirYouScreen's ownStatusRow) that row as
+    /// the kit's: the glyph in the action colour at its start and the chevron to its end, as a row of settings.
+    init(inset: CGFloat, compact: Bool = false, icon: String? = nil, forward: Bool = false) {
         super.init(frame: .zero)
         titleLabel.text = String(localized: "chat_notify_row")
         titleLabel.setContentHuggingPriority(UILayoutPriority(rawValue: UILayoutPriority.defaultLow.rawValue - 1), for: .horizontal)
         valueLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         valueLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        chevron.tintColor = KQColor.ink3
+        if forward {
+            // The settings rows' chevron: directional, it points to the end of the row in either direction.
+            chevron.image = AirIcon.image("chevron-right")
+        }
+        chevron.tintColor = forward ? KQColor.ink2 : KQColor.ink3
         chevron.contentMode = .scaleAspectFit
         texts.addArrangedSubview(titleLabel)
         texts.addArrangedSubview(valueLabel)
         texts.spacing = KQSpace.x8
-        let stack = UIStackView(arrangedSubviews: [texts, chevron])
+        var arranged: [UIView] = [texts, chevron]
+        if let icon = icon {
+            let glyph = UIImageView(image: AirIcon.image(icon))
+            glyph.tintColor = KQColor.accent
+            glyph.contentMode = .scaleAspectFit
+            glyph.isAccessibilityElement = false
+            glyph.setContentHuggingPriority(.required, for: .horizontal)
+            glyph.setContentCompressionResistancePriority(.required, for: .horizontal)
+            glyph.snp.makeConstraints {
+                $0.size.equalTo(KQSize.icon)
+            }
+            arranged.insert(glyph, at: 0)
+            iconView = glyph
+        }
+        let stack = UIStackView(arrangedSubviews: arranged)
         stack.axis = .horizontal
         stack.alignment = .center
         stack.spacing = KQSpace.x8

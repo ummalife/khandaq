@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Dib ugu soo laabtay khadka";
 
 "air_filter_all" = "Dhammaan";
+"air_filter_online" = "Khadka ku jira";
 
 "air_filter_requests" = "Codsiyada";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Xiriir magacaas leh ma jiro";
 
 "air_invite_search" = "Raadi xiriir";
+"air_contacts_search" = "Raadi";
 
 "air_new_group_title" = "Koox cusub";
 

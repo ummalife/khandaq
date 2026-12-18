@@ -1516,4 +1516,99 @@ final class AirTileShapeTests: XCTestCase {
             }
         }
     }
+
+    /// Photos of every shape: taller than wide, wider than tall, smaller than a point and far larger than any tile.
+    static let photosOfEveryShape: [(String, UIImage)] = [
+        ("tall", picture(width: 60, height: 900)), ("wide", picture(width: 900, height: 60)),
+        ("tiny", picture(width: 2, height: 2)), ("huge", picture(width: 2400, height: 2400)),
+    ]
+
+    /// A picture of stripes the size given, at scale 1, so its points are its pixels.
+    static func picture(width: CGFloat, height: CGFloat) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { context in
+            UIColor(red: 0.85, green: 0.55, blue: 0.3, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            UIColor(red: 0.2, green: 0.35, blue: 0.5, alpha: 1).setFill()
+            for stripe in stride(from: CGFloat(0), to: max(width, height), by: max(1, max(width, height) / 8)) {
+                context.fill(width > height ? CGRect(x: stripe, y: 0, width: max(1, width / 16), height: height)
+                                            : CGRect(x: 0, y: stripe, width: width, height: max(1, height / 16)))
+            }
+        }
+    }
+
+    /// KHANDAQ (TestFlight 143044): a photo never sizes its tile: beside its words in a row, as the rows of the app
+    /// hold it (centred, its side its own), a tile with a photo of any shape keeps its side; on the Contacts page a
+    /// tall photo had stretched it down the screen.
+    func testAPhotoOfAnyShapeLeavesATileItsSide() {
+        for side in [KQSize.tileSender, KQSize.tileRow, KQSize.tilePhone, KQSize.avatarLarge] {
+            for (shape, photo) in AirTileShapeTests.photosOfEveryShape {
+                let tile = AirTileView(side: side, cornerRadius: side * KQRatio.avatarCorner)
+                tile.configure(style: .person(initials: "AR", tone: 1), photo: photo)
+                // Held across as the rows hold it, nothing holding it down: as on the Contacts page.
+                tile.setContentHuggingPriority(.required, for: .horizontal)
+                let words = UILabel()
+                words.text = "AbdurRahman"
+                let row = UIStackView(arrangedSubviews: [tile, words])
+                row.axis = .horizontal
+                row.alignment = .center
+                row.spacing = KQSpace.x12
+                let size = row.systemLayoutSizeFitting(CGSize(width: 390, height: 0),
+                                                       withHorizontalFittingPriority: .required,
+                                                       verticalFittingPriority: .fittingSizeLevel)
+                row.frame = CGRect(origin: .zero, size: size)
+                row.layoutIfNeeded()
+                XCTAssertEqual(tile.frame.width, side, accuracy: 0.5, "\(side), \(shape): the width")
+                XCTAssertEqual(tile.frame.height, side, accuracy: 0.5, "\(side), \(shape): the height")
+                XCTAssertLessThanOrEqual(size.height, max(side, words.intrinsicContentSize.height) + 0.5,
+                                         "\(side), \(shape): the row grew with the photo")
+            }
+        }
+    }
+
+    /// The rows that show a person's photo keep their height and their tile's side with a photo of any shape: the
+    /// Contacts page, a member of a group, a row of the chat list.
+    func testTheRowsWithAPhotoKeepTheirHeightAndTheirTilesSide() throws {
+        func laidOut(_ view: UIView) -> CGSize {
+            let size = view.systemLayoutSizeFitting(CGSize(width: 390, height: 0),
+                                                    withHorizontalFittingPriority: .required,
+                                                    verticalFittingPriority: .fittingSizeLevel)
+            view.frame = CGRect(origin: .zero, size: size)
+            view.layoutIfNeeded()
+            return size
+        }
+        func tile(in view: UIView) -> AirTileView? {
+            return view.subviews.compactMap { $0 as? AirTileView ?? tile(in: $0) }.first
+        }
+        let person = AirContactPerson(publicKey: "A", name: "AbdurRahman", reach: .away(secondsAgo: 3600),
+                                      avatarData: nil, tone: 1)
+        let member = AirGroupMember(peerId: 1, name: "AbdurRahman", publicKey: "", role: .user, isOnline: true,
+                                    lastSeen: 0, isSelf: false)
+        let contactHeight = laidOut(AirContactRow(person: person, photo: nil)).height
+        let memberHeight = laidOut(AirGroupMemberRow(member: member, status: "online", opens: true)).height
+        for (shape, photo) in AirTileShapeTests.photosOfEveryShape {
+            let contact = AirContactRow(person: person, photo: photo)
+            XCTAssertEqual(laidOut(contact).height, contactHeight, accuracy: 0.5, "Contacts, \(shape): its height")
+            let contactTile = try XCTUnwrap(tile(in: contact))
+            XCTAssertEqual(contactTile.frame.size.width, KQSize.tileRow, accuracy: 0.5, "Contacts, \(shape)")
+            XCTAssertEqual(contactTile.frame.size.height, KQSize.tileRow, accuracy: 0.5, "Contacts, \(shape)")
+
+            let memberRow = AirGroupMemberRow(member: member, status: "online", opens: true, photo: photo)
+            XCTAssertEqual(laidOut(memberRow).height, memberHeight, accuracy: 0.5, "a member, \(shape): its height")
+            let memberTile = try XCTUnwrap(tile(in: memberRow))
+            XCTAssertEqual(memberTile.frame.size.height, KQSize.tileRow, accuracy: 0.5, "a member, \(shape)")
+
+            let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+            let entry = AirEntry(id: "p1", kind: .direct, title: "AbdurRahman", reach: .direct, preview: "Salam",
+                                 previewStyle: .message, lastDelivery: nil, timeText: "12:00", activity: 1,
+                                 transitCount: 0, unreadCount: 0, isFavorite: false, avatarData: nil, tone: 1)
+            cell.configure(with: entry, photo: photo)
+            cell.frame = CGRect(x: 0, y: 0, width: 390, height: 77)
+            cell.layoutIfNeeded()
+            let cellTile = try XCTUnwrap(tile(in: cell.contentView))
+            XCTAssertEqual(cellTile.frame.size.height, KQSize.tilePhone, accuracy: 0.5, "a chat row, \(shape)")
+            XCTAssertEqual(cellTile.frame.size.width, KQSize.tilePhone, accuracy: 0.5, "a chat row, \(shape)")
+        }
+    }
 }

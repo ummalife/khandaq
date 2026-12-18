@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Umerudi mtandaoni";
 
 "air_filter_all" = "Zote";
+"air_filter_online" = "Mtandaoni";
 
 "air_filter_requests" = "Maombi";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Hakuna mwasiliani mwenye jina hilo";
 
 "air_invite_search" = "Tafuta mwasiliani";
+"air_contacts_search" = "Tafuta";
 
 "air_new_group_title" = "Kikundi kipya";
 

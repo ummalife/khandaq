@@ -477,6 +477,8 @@ final class AirSettingRow: UIControl {
     private(set) var iconView: UIImageView?
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var accessory: UIView?
+    /// The count before the chevron (setCount); nil until a row is given one.
+    private(set) var counter: AirCountBadge?
     /// The switch of a row made by `toggle`; nil for any other.
     var accessorySwitch: UISwitch? {
         return accessory as? UISwitch
@@ -614,6 +616,24 @@ final class AirSettingRow: UIControl {
         applyAccessibilityText()
     }
 
+    /// KHANDAQ (redesign v2, C08 `contacts`; on Android AirSettingRow.setCount): a count before the chevron, the kit's
+    /// counter on the accent (Requests on the Contacts page), hidden at zero; VoiceOver hears it as the row's value.
+    func setCount(_ count: Int) {
+        let badge: AirCountBadge
+        if let counter = counter {
+            badge = counter
+        }
+        else {
+            badge = AirCountBadge()
+            badge.apply(.counter)
+            let place = stack.arrangedSubviews.firstIndex(of: chevron) ?? stack.arrangedSubviews.count
+            stack.insertArrangedSubview(badge, at: place)
+            counter = badge
+        }
+        badge.setCount(count, animated: false)
+        applyAccessibilityText()
+    }
+
     /// The title, for a row whose name follows a state (Change the PIN, or the lock password).
     func setTitle(_ title: String) {
         titleLabel.text = title
@@ -640,7 +660,9 @@ final class AirSettingRow: UIControl {
 
     private func applyAccessibilityText() {
         accessibilityLabel = titleLabel.text
-        accessibilityValue = [valueLabel.text, detailLabel.text].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        let count = counter?.countText
+        accessibilityValue = [valueLabel.text, count, detailLabel.text].compactMap { $0 }.filter { !$0.isEmpty }
+            .joined(separator: ", ")
     }
 }
 

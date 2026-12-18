@@ -1473,6 +1473,14 @@ final class ChatListFilterVectorsTests: XCTestCase {
         XCTAssertEqual([AirFilter.all, .requests, .transit, .favorites, .online].map { $0.rawValue }, [0, 1, 2, 3, 4])
     }
 
+    /// The pills say the words of the kit and of Android's filters, Online its own (air_filter_online: the kit's word
+    /// in Russian, where a person's status has other words), in every language the app offers.
+    func testThePillsSayTheirOwnWords() {
+        XCTAssertEqual(AirHeaderView.title(for: .online), String(localized: "air_filter_online"))
+        XCTAssertEqual(AirHeaderView.title(for: .all), String(localized: "air_filter_all"))
+        assertTranslated(["air_filter_online"])
+    }
+
     func testEveryOrderCase() throws {
         let cases = try self.cases("order")
         XCTAssertGreaterThanOrEqual(cases.count, 17)

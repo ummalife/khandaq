@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Weer online";
 
 "air_filter_all" = "Alle";
+"air_filter_online" = "Online";
 
 "air_filter_requests" = "Verzoeken";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Geen contact met die naam";
 
 "air_invite_search" = "Contact zoeken";
+"air_contacts_search" = "Zoeken";
 
 "air_new_group_title" = "Nieuwe groep";
 

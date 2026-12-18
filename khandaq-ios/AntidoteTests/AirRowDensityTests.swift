@@ -162,6 +162,77 @@ final class AirRowDensityTests: CellSnapshotTest {
         verifyRows(AirRowDensityTests.rows(english: false), style: .light, identifier: "arabic", rightToLeft: true)
     }
 
+    /// KHANDAQ (TestFlight 143044): people of the Contacts page with photos of every shape (taller than wide, wider
+    /// than tall, smaller than a point) and one without, light and dark: each tile keeps its side, the photo filling
+    /// it, and each row its height; a tall photo had stretched its tile down the screen.
+    func testTheRowsOfTheContactsPageWithPhotos() {
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        verifyContacts(english: true, style: .light, identifier: "contacts-light")
+        verifyContacts(english: true, style: .dark, identifier: "contacts-dark")
+    }
+
+    /// The same people in an Arabic session, from the right (the words and the digits only, as the chat list's rows).
+    func testTheRowsOfTheContactsPageWithPhotosInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        defer {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        }
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        ThemeAppearance.openProfile(stored: nil, before: .light) { _ in }
+        verifyContacts(english: false, style: .light, identifier: "contacts-arabic", rightToLeft: true)
+    }
+
+    /// The people one under the other on the ground of the page, in a window the width of a phone.
+    private func verifyContacts(english: Bool, style: UIUserInterfaceStyle, identifier: String,
+                                rightToLeft: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
+        let width: CGFloat = 390
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 900))
+        window.overrideUserInterfaceStyle = style
+        let ground = UIView()
+        ground.backgroundColor = KQColor.surface
+        window.addSubview(ground)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        let people: [(String, String, AirReach, UIImage?)] = [
+            ("AbdurRahman", "عبد الرحمن", .away(secondsAgo: 3600), AirTileShapeTests.picture(width: 60, height: 900)),
+            ("Amina Safina", "أمينة صافينا", .direct, AirTileShapeTests.picture(width: 900, height: 60)),
+            ("Yusuf Karimov", "يوسف كريموف", .relay, AirTileShapeTests.picture(width: 2, height: 2)),
+            ("Omar Khasanov", "عمر حسانوف", .away(secondsAgo: 86400 * 2), nil),
+        ]
+        // The rows in a column as the page has them (a row lays itself out by its constraints, not by a frame).
+        let rows = people.enumerated().map { index, values -> AirContactRow in
+            let (name, arabicName, reach, photo) = values
+            let person = AirContactPerson(publicKey: "\(index)", name: english ? name : arabicName, reach: reach,
+                                          avatarData: nil, tone: index)
+            return AirContactRow(person: person, photo: photo)
+        }
+        let column = UIStackView(arrangedSubviews: rows)
+        column.axis = .vertical
+        column.translatesAutoresizingMaskIntoConstraints = false
+        ground.addSubview(column)
+        NSLayoutConstraint.activate([
+            column.topAnchor.constraint(equalTo: ground.topAnchor),
+            column.leadingAnchor.constraint(equalTo: ground.leadingAnchor),
+            column.widthAnchor.constraint(equalToConstant: width),
+        ])
+        if rightToLeft {
+            column.forceRightToLeft()
+        }
+        let size = column.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                  withHorizontalFittingPriority: .required,
+                                                  verticalFittingPriority: .fittingSizeLevel)
+        ground.frame = CGRect(x: 0, y: 0, width: width, height: size.height)
+        ground.layoutIfNeeded()
+        FBSnapshotVerifyView(ground, identifier: identifier, file: file, line: line)
+    }
+
     private static func rows(english: Bool) -> [AirEntry] {
         func row(_ id: String, _ kind: AirEntry.Kind, _ title: (String, String), _ reach: AirReach, _ preview: (String, String),
                  style: AirEntry.PreviewStyle = .message, delivery: AirDelivery? = nil, time: (String, String),

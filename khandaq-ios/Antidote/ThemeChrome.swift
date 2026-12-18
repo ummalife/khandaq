@@ -136,7 +136,7 @@ enum ThemeChrome {
             apply(to: navigation, theme: theme)
         } else if let tabBar = root as? UITabBarController {
             apply(to: tabBar, theme: theme)
-        } else {
+        } else if !(root is AirScrollController) {
             root.view.backgroundColor = theme.colorForType(.NormalBackground)
             apply(to: root.view, theme: theme)
         }
@@ -210,6 +210,14 @@ enum ThemeChrome {
         // content. Painting its clear background turned it into an opaque sheet over the whole tab,
         // navigation bar included. The app's own views and public UIKit containers are themed as before.
         if isUIKitPrivateView(view) {
+            return
+        }
+
+        // KHANDAQ (TestFlight 143044, kit check 18.12.2026): nor into a screen of the kit (AirScrollController). Its
+        // ground is the page's (bg) and its cards the surface, both dynamic, set by the screen; the clear scroll view
+        // and column under them took the normal background (the surface) here, which laid the surface over the page:
+        // the cards of Contacts and Calls, roots of their tabs when the theme is applied, stood invisible on it.
+        if view.next is AirScrollController {
             return
         }
 

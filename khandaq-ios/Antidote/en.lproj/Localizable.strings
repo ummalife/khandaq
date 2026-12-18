@@ -770,6 +770,7 @@
 "air_net_band_connecting" = "Connecting";
 "air_net_band_back" = "Back online";
 "air_filter_all" = "All";
+"air_filter_online" = "Online";
 "air_filter_requests" = "Requests";
 "air_filter_transit" = "In transit";
 "air_section_live" = "Online now";
@@ -1128,6 +1129,7 @@
 "air_invite_no_contacts" = "No contacts yet: add someone first.";
 "air_invite_nobody_found" = "No contact with that name";
 "air_invite_search" = "Find a contact";
+"air_contacts_search" = "Search";
 "air_new_group_title" = "New group";
 "air_new_group_name" = "Name";
 "air_new_group_name_placeholder" = "For example, Book club";

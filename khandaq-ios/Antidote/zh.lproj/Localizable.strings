@@ -755,6 +755,7 @@
 "air_net_band_connecting" = "连接中";
 "air_net_band_back" = "已恢复联网";
 "air_filter_all" = "全部";
+"air_filter_online" = "在线";
 "air_filter_requests" = "请求";
 "air_filter_transit" = "传送中";
 "air_section_live" = "当前在线";
@@ -1111,6 +1112,7 @@
 "air_invite_no_contacts" = "还没有联系人：请先添加联系人。";
 "air_invite_nobody_found" = "没有这个名字的联系人";
 "air_invite_search" = "查找联系人";
+"air_contacts_search" = "搜索";
 "air_new_group_title" = "新建群组";
 "air_new_group_name" = "名称";
 "air_new_group_name_placeholder" = "例如：读书会";

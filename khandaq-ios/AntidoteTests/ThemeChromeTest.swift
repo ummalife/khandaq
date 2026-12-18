@@ -75,6 +75,67 @@ class ThemeChromeTest: XCTestCase {
         }
     }
 
+    /// KHANDAQ (TestFlight 143044): a screen of the kit keeps its ground and its cards when the theme is applied over
+    /// its stack, as the root of a tab is: the page in bg, the cards in the surface. The clear scroll view had taken the
+    /// normal background (the surface) and the cards of Contacts stood invisible on it.
+    func testAScreenOfTheKitKeepsItsGroundAndItsCards() throws {
+        let page = AirContactsPage(objects: nil)
+        let navigation = UINavigationController(rootViewController: page)
+        let window = makeWindow()
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+        }
+
+        ThemeChrome.apply(to: navigation, theme: theme)
+        ThemeChrome.apply(to: page as UIViewController, theme: theme)
+
+        XCTAssertEqual(page.view.backgroundColor, KQColor.bg, "the page")
+        // The scroll view and the column stay clear over the page's ground.
+        XCTAssertTrue(page.scroll.backgroundColor == nil || page.scroll.backgroundColor == .clear, "the scroll view")
+        XCTAssertNil(page.column.backgroundColor, "the column")
+        let cards = allViews(in: page.view).filter { $0.backgroundColor == KQColor.surface && $0.layer.cornerRadius > 0 }
+        XCTAssertFalse(cards.isEmpty, "no card on the page")
+    }
+
+    /// The roots of Contacts and Calls, screens of the kit, keep the page's ground under the theme chrome in every
+    /// built-in theme on every side, and on the light and dark sides that ground is never the surface of their cards,
+    /// so the cards show. The black side draws the page and the surface in the same black (its palette's own choice,
+    /// DesignTokens' black tables), so there only the ground is checked.
+    func testTheRootsOfTheTabsShowTheirCardsInEveryThemeOnEverySide() throws {
+        defer {
+            ThemeAppearance.closeProfile()
+        }
+        for themeName in KQPalette.themes {
+            for side in KQPalette.sides {
+                let document: [String: Any] = ["format": AppearanceDocument.format, "version": 1, "theme": themeName,
+                                               "mode": side == "light" ? "light" : "dark", "black": side == "black"]
+                let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
+                ThemeAppearance.openProfile(stored: String(decoding: data, as: UTF8.self), before: .system) { _ in }
+                let traits = UITraitCollection(userInterfaceStyle: side == "light" ? .light : .dark)
+                for page in [AirContactsPage(objects: nil), AirCallsPage(objects: nil)] as [AirScrollController] {
+                    let context = "\(themeName) \(side) \(type(of: page))"
+                    let navigation = UINavigationController(rootViewController: page)
+                    let window = makeWindow()
+                    window.rootViewController = navigation
+                    window.isHidden = false
+                    window.layoutIfNeeded()
+                    ThemeChrome.apply(to: navigation, theme: ThemeAppearance.resolvedTheme())
+                    let ground = page.view.backgroundColor?.resolvedColor(with: traits)
+                    XCTAssertEqual(ground, KQColor.bg.resolvedColor(with: traits), context)
+                    if side != "black" {
+                        XCTAssertNotEqual(ground, KQColor.surface.resolvedColor(with: traits),
+                                          "\(context): no card would show")
+                    }
+                    XCTAssertTrue(page.scroll.backgroundColor == nil || page.scroll.backgroundColor == .clear, context)
+                    window.isHidden = true
+                }
+            }
+        }
+    }
+
     /// The track of a switch that is on used to take the link colour. The link colour is ink, which is
     /// near-white in the dark theme, and the white knob disappeared into it.
     func testTheWhiteKnobStaysVisibleOnASwitchThatIsOn() throws {

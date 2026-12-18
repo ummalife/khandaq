@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "ٻيهر آن لائين";
 
 "air_filter_all" = "سڀ";
+"air_filter_online" = "آن لائين";
 
 "air_filter_requests" = "درخواستون";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "ان نالي سان ڪوبه رابطو ناهي";
 
 "air_invite_search" = "رابطو ڳوليو";
+"air_contacts_search" = "ڳوليو";
 
 "air_new_group_title" = "نئون گروپ";
 

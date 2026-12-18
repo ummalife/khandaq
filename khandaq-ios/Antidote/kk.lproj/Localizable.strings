@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Желі қалпына келді";
 
 "air_filter_all" = "Барлығы";
+"air_filter_online" = "Желіде";
 
 "air_filter_requests" = "Сұраулар";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Мұндай аты бар контакт жоқ";
 
 "air_invite_search" = "Контакт табу";
+"air_contacts_search" = "Іздеу";
 
 "air_new_group_title" = "Жаңа топ";
 

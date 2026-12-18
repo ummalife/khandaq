@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Sërish në linjë";
 
 "air_filter_all" = "Të gjitha";
+"air_filter_online" = "Në linjë";
 
 "air_filter_requests" = "Kërkesat";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Asnjë kontakt me këtë emër";
 
 "air_invite_search" = "Gjej një kontakt";
+"air_contacts_search" = "Kërko";
 
 "air_new_group_title" = "Grup i ri";
 

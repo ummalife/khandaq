@@ -456,6 +456,36 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(AirContactPerson.listed(people, query: "a", language: "en").map { $0.name }, ["ahmad", "Amina", "Zaid"])
     }
 
+    /// KHANDAQ (redesign v2, C08 `contacts`): Requests has its count as the kit's counter on the accent, before the
+    /// chevron, as Android's row: none at zero, VoiceOver hearing it as the value.
+    func testRequestsHasItsCountOnTheAccent() throws {
+        let row = AirSettingRow(title: "Requests", icon: "user-plus")
+        row.setCount(2)
+        let counter = try XCTUnwrap(row.counter)
+        XCTAssertFalse(counter.isHidden)
+        XCTAssertEqual(counter.countText, AppDigits.number(2))
+        XCTAssertEqual(counter.backgroundColor, KQColor.accent)
+        XCTAssertNil(row.valueLabel.text, "the count is not a value's words")
+        XCTAssertEqual(row.accessibilityValue, AppDigits.number(2))
+        row.setCount(0)
+        XCTAssertTrue(counter.isHidden)
+        XCTAssertEqual(row.accessibilityValue, "")
+    }
+
+    /// KHANDAQ (redesign v2, C08 `contacts`): a person online, by a direct link or through a relay, reads Online after
+    /// the live dot, as the kit's contacts and Android's page; anyone else the chat list's words of their reach.
+    func testAContactOnlineReadsOnlineAndTheOthersTheirReach() {
+        let online = String(localized: "air_you_presence_online")
+        XCTAssertEqual(AirContactRow.words(for: .direct), online)
+        XCTAssertEqual(AirContactRow.words(for: .relay), online)
+        for reach in [AirReach.away(secondsAgo: 1500), .away(secondsAgo: 86400 * 3), .pending, .connecting] {
+            XCTAssertEqual(AirContactRow.words(for: reach), AirRowCell.reachText(reach), "\(reach)")
+        }
+        let row = AirContactRow(person: AirContactPerson(publicKey: "A", name: "Amina", reach: .relay, avatarData: nil,
+                                                         tone: 0), photo: nil)
+        XCTAssertEqual(row.accessibilityLabel, NameDisplay.isolate("Amina") + ", " + online)
+    }
+
     /// KHANDAQ (redesign v2, C08 `contacts`): the page of the Contacts tab: the title, the search, Requests and New
     /// contact on a card, the people on theirs; a tap on a person opens them, the actions call out; while the search has
     /// words the actions give way, and nothing found says so.
@@ -473,6 +503,9 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(page.navigationItem.rightBarButtonItem?.accessibilityLabel, String(localized: "air_new_contact"))
         XCTAssertEqual(page.shown.map { $0.name }, ["Amina"])
         XCTAssertNil(page.requestsRow.valueLabel.text, "a count with no request")
+        // The search says Search, as the kit's contacts and Android's page (chat_list_search_hint).
+        XCTAssertEqual(page.search.textField.placeholder, String(localized: "air_contacts_search"))
+        assertTranslated(["air_contacts_search"])
 
         func all(_ view: UIView) -> [UIView] {
             return view.subviews + view.subviews.flatMap { all($0) }

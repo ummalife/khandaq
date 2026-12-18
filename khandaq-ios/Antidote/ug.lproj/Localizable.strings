@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "قايتا توردا";
 
 "air_filter_all" = "ھەممىسى";
+"air_filter_online" = "توردا";
 
 "air_filter_requests" = "ئىلتىماسلار";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "بۇ ئىسىمدا ئالاقىداش يوق";
 
 "air_invite_search" = "ئالاقىداش ئىزدەش";
+"air_contacts_search" = "ئىزدەش";
 
 "air_new_group_title" = "يېڭى گۇرۇپپا";
 

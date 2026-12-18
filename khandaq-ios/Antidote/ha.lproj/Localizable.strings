@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "An dawo kan layi";
 
 "air_filter_all" = "Duka";
+"air_filter_online" = "Kan layi";
 
 "air_filter_requests" = "Buƙatu";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Babu abokin hulɗa mai wannan suna";
 
 "air_invite_search" = "Nemo abokin hulɗa";
+"air_contacts_search" = "Bincike";
 
 "air_new_group_title" = "Sabon rukuni";
 

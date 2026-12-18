@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Yana onlayn";
 
 "air_filter_all" = "Hammasi";
+"air_filter_online" = "Onlayn";
 
 "air_filter_requests" = "Soʻrovlar";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Bunday ismli kontakt yoʻq";
 
 "air_invite_search" = "Kontaktni topish";
+"air_contacts_search" = "Qidiruv";
 
 "air_new_group_title" = "Yangi guruh";
 

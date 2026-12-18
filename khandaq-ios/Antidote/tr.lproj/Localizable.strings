@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Yeniden çevrimiçi";
 
 "air_filter_all" = "Tümü";
+"air_filter_online" = "Çevrimiçi";
 
 "air_filter_requests" = "İstekler";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Bu adda kişi yok";
 
 "air_invite_search" = "Kişi bul";
+"air_contacts_search" = "Ara";
 
 "air_new_group_title" = "Yeni grup";
 

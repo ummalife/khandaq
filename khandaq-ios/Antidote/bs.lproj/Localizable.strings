@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Ponovo na mreži";
 
 "air_filter_all" = "Sve";
+"air_filter_online" = "Na mreži";
 
 "air_filter_requests" = "Zahtjevi";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Nema kontakta s tim imenom";
 
 "air_invite_search" = "Pronađi kontakt";
+"air_contacts_search" = "Pretraga";
 
 "air_new_group_title" = "Nova grupa";
 

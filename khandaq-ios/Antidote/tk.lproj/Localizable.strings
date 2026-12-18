@@ -1292,6 +1292,7 @@
 "air_net_band_back" = "Täzeden onlaýn";
 
 "air_filter_all" = "Hemmesi";
+"air_filter_online" = "Onlaýn";
 
 "air_filter_requests" = "Haýyşlar";
 
@@ -1980,6 +1981,7 @@
 "air_invite_nobody_found" = "Beýle atly kontakt ýok";
 
 "air_invite_search" = "Kontakt gözle";
+"air_contacts_search" = "Gözleg";
 
 "air_new_group_title" = "Täze topar";
 

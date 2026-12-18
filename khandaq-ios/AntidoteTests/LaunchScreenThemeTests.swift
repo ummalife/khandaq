@@ -129,6 +129,43 @@ final class LaunchScreenThemeTests: XCTestCase {
         XCTAssertNil(self.curtain(in: window), "a fade between two screens")
     }
 
+    /// KHANDAQ (brand, 18.12.2026): the lock shows the launch screen's tile in its Night form whatever the phone's
+    /// appearance (its ground is dark in both), 74 points where the kit's PIN screen has the profile's photo; the old
+    /// wordmark is gone from the catalog.
+    func testTheLockShowsTheNightTileOfTheLaunchScreen() throws {
+        XCTAssertNil(UIImage(named: "login-logo"), "the old wordmark is still in the catalog")
+        let night = try XCTUnwrap(UIImage(named: LaunchTileView.imageName, in: Bundle.main,
+                                          compatibleWith: UITraitCollection(userInterfaceStyle: .dark)))
+        let nightPicture = try XCTUnwrap(UIImagePNGRepresentation(night))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            window?.isHidden = true
+            let window = UIWindow(windowScene: scene)
+            window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+            window.overrideUserInterfaceStyle = style
+            let lock = EnterPinController(theme: ThemeAppearance.resolvedTheme(), state: .unlock, lock: true)
+            lock.showLogo = true
+            window.rootViewController = lock
+            window.isHidden = false
+            self.window = window
+            lock.view.layoutIfNeeded()
+            let tiles = imageViews(in: lock.view).filter { !$0.isHidden && $0.image?.imageAsset != nil &&
+                $0.image?.size == night.size }
+            let tile = try XCTUnwrap(tiles.first, "no tile on the lock in a \(style == .dark ? "dark" : "light") window")
+            XCTAssertEqual(tile.bounds.width, EnterPinController.tileSide, accuracy: 0.5)
+            XCTAssertEqual(tile.bounds.height, EnterPinController.tileSide, accuracy: 0.5)
+            XCTAssertEqual(EnterPinController.tileSide, 74)
+            let shown = try XCTUnwrap(tile.image?.imageAsset?.image(with: tile.traitCollection))
+            XCTAssertEqual(UIImagePNGRepresentation(shown), nightPicture, "the lock's tile is not Night")
+        }
+    }
+
+    private func imageViews(in view: UIView) -> [UIImageView] {
+        return view.subviews.flatMap { subview -> [UIImageView] in
+            (subview as? UIImageView).map { [$0] + imageViews(in: $0) } ?? imageViews(in: subview)
+        }
+    }
+
     private func curtain(in window: UIWindow) -> UIView? {
         return window.subviews.first { $0.accessibilityIdentifier == "air.launch.curtain" }
     }

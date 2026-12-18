@@ -109,6 +109,8 @@ class EnterPinController: UIViewController {
 
     private let isLock: Bool
     private var pinInputView: PinInputView!
+    /// The side of the app's tile over the lock: the kit's PIN screen puts the profile's photo there at 74 points.
+    static let tileSide: CGFloat = 74
     private let logoView = UIImageView()
     private let closeButton = AirIconButton(icon: "x", label: String(localized: "alert_cancel"))
     private let scroll = UIScrollView()
@@ -149,10 +151,10 @@ class EnterPinController: UIViewController {
         pinInputView.keysEnabled = inputEnabled
         pinInputView.setBiometric(faceID: biometric?.faceID, name: biometric?.name)
 
-        // The wordmark in its dark form (white letters): the lock ground is dark in both themes. An image
-        // view picks the variant by its own traits, so the traits are what is set.
+        // KHANDAQ (brand, 18.12.2026): the app's tile of the launch screen in its Night form, the lock ground being dark
+        // in both themes. An image view picks the variant by its own traits, so the traits are what is set.
         logoView.overrideUserInterfaceStyle = .dark
-        logoView.image = UIImage(named: "login-logo")
+        logoView.image = UIImage(named: LaunchTileView.imageName)
         logoView.contentMode = .scaleAspectFit
         logoView.isHidden = !showLogo
         logoView.isAccessibilityElement = false
@@ -202,7 +204,7 @@ class EnterPinController: UIViewController {
             $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x16)
         }
         logoView.snp.makeConstraints {
-            $0.height.equalTo(KQSpace.x40)
+            $0.height.equalTo(EnterPinController.tileSide)
             if let size = logoView.image?.size, size.height > 0 {
                 $0.width.equalTo(logoView.snp.height).multipliedBy(size.width / size.height)
             }

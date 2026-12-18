@@ -131,6 +131,48 @@ final class PresenceInTheTitleTests: XCTestCase {
                        String(localized: "air_group_hint_offline"))
     }
 
+    /// KHANDAQ (redesign v2, C06): the live part of the line alone takes the live colour, and it does not show the dot.
+    func testTheLivePartOfTheLineAloneIsInTheLiveColour() throws {
+        let titleView = ChatPrivateTitleView()
+        let line = try XCTUnwrap(view(in: titleView, "air.chat.title.presence") as? UILabel, "no line under the name")
+        let dot = try XCTUnwrap(titleView.subviews.compactMap { $0 as? AirOnlineDot }.first, "no dot")
+        func colour(of word: String) -> UIColor? {
+            let text = line.attributedText ?? NSAttributedString()
+            let range = (text.string as NSString).range(of: word)
+            guard range.location != NSNotFound else {
+                return nil
+            }
+            return text.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? UIColor
+        }
+
+        // A member online: the presence after the role, and the dot.
+        titleView.presence = "founder, online"
+        titleView.presenceIsLive = true
+        titleView.presenceLivePart = "online"
+        XCTAssertEqual(colour(of: "founder"), KQColor.ink2, "the role is in the live colour")
+        XCTAssertEqual(colour(of: "online"), KQColor.live)
+        XCTAssertFalse(dot.isHidden, "no dot on the photo of a member online")
+        XCTAssertEqual(titleView.accessibilityValue, "founder, online")
+
+        // A group: the online part of its counts without a dot.
+        titleView.presenceIsLive = false
+        titleView.presence = "12 members, 3 online"
+        titleView.presenceLivePart = "3 online"
+        XCTAssertEqual(colour(of: "12 members"), KQColor.ink2)
+        XCTAssertEqual(colour(of: "3 online"), KQColor.live)
+        XCTAssertTrue(dot.isHidden, "a dot on the photo of a group")
+
+        // A part the line does not hold: the whole line in ink-2; no part: the whole line by presenceIsLive.
+        titleView.presenceLivePart = "online now"
+        XCTAssertEqual(line.textColor, KQColor.ink2)
+        XCTAssertEqual(colour(of: "3 online"), KQColor.ink2)
+        titleView.presenceLivePart = nil
+        titleView.presenceIsLive = true
+        titleView.presence = "online"
+        XCTAssertEqual(line.text, "online")
+        XCTAssertEqual(line.textColor, KQColor.live)
+    }
+
     func testAMembersStatusIsTheLineUnderTheirNameInPrivateMessages() throws {
         let screen = try screens.openMemberPrivate(over: "Book club")
         settle(0.4)

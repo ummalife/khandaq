@@ -33,7 +33,7 @@ final class ChatPrivateTitleView: UIControl {
             guard presence != oldValue else {
                 return
             }
-            presenceLabel.text = presence
+            applyPresenceStyle()
             presenceLabel.isHidden = presence.isEmpty || isCompact
             updateAccessibility()
             reportSizeIfChanged()
@@ -48,8 +48,21 @@ final class ChatPrivateTitleView: UIControl {
             guard presenceIsLive != oldValue else {
                 return
             }
-            presenceLabel.textColor = presenceIsLive ? KQColor.live : KQColor.ink2
+            applyPresenceStyle()
             onlineDot.isHidden = !presenceIsLive
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C06): the part of the line under the name drawn in the live colour, the rest in ink-2: a
+    /// member's presence after their role ("founder, online"), the online part of a group's counts. It does not show
+    /// the dot, which stays presenceIsLive's (a person or a member online, never a group). Nil: the whole line follows
+    /// presenceIsLive. A part the line does not hold leaves the whole line in ink-2.
+    var presenceLivePart: String? {
+        didSet {
+            guard presenceLivePart != oldValue else {
+                return
+            }
+            applyPresenceStyle()
         }
     }
 
@@ -416,6 +429,7 @@ final class ChatPrivateTitleView: UIControl {
         if previousTraitCollection?.preferredContentSizeCategory != traitCollection.preferredContentSizeCategory {
             nameLabel.font = ChatPrivateTitleView.nameFont()
             presenceLabel.font = ChatPrivateTitleView.presenceFont()
+            applyPresenceStyle()
             reportSizeIfChanged()
         }
     }
@@ -425,6 +439,27 @@ final class ChatPrivateTitleView: UIControl {
     private static func nameFont() -> UIFont {
         let font = KQFont.font(.heading)
         return font.pointSize > 18 ? font.withSize(18) : font
+    }
+
+    /// The words of the line under the name in their colours: presenceLivePart alone in the live colour where it is
+    /// given, else the whole line in it while presenceIsLive.
+    private func applyPresenceStyle() {
+        let live = presenceLivePart.flatMap { part -> NSRange? in
+            let range = (presence as NSString).range(of: part, options: .backwards)
+            return part.isEmpty || range.location == NSNotFound ? nil : range
+        }
+        guard let range = live else {
+            presenceLabel.attributedText = nil
+            presenceLabel.text = presence
+            presenceLabel.textColor = presenceIsLive && presenceLivePart == nil ? KQColor.live : KQColor.ink2
+            return
+        }
+        let text = NSMutableAttributedString(string: presence, attributes: [
+            .font: presenceLabel.font ?? ChatPrivateTitleView.presenceFont(),
+            .foregroundColor: KQColor.ink2,
+        ])
+        text.addAttribute(.foregroundColor, value: KQColor.live, range: range)
+        presenceLabel.attributedText = text
     }
 
     /// The caption role, at most 13 points (nameFont).

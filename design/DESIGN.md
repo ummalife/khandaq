@@ -2017,12 +2017,12 @@ down first and kept exactly; the brief forbids new security mechanisms.
   PIN), with Lock timeout shown only while it is on. Set a PIN and Repeat the PIN use the cells of
   `.kq-pin` and say that a PIN cannot be recovered: forgetting it means clearing the app's data in the phone's
   settings, which deletes the profile. Since stage 5 the lock stands on the flat lock ground of the
-  call screens (`lock-top`) in both themes, as on iOS: the wordmark with white letters, white words,
-  the cells and a keypad of 64 dp circles in translucent white (`media-control`) with no outline, a
-  key turning white with a `lock-top` digit while pressed, the digits in the app's numerals, in the
-  same order in right-to-left languages; a wrong PIN shakes the cells once and is said under them in
-  white (on the flat ground of the theme in stage 4). Setting a PIN and Change password stay on the
-  theme ground. On a short screen (360 by 640, a large font) the keys shrink towards
+  call screens (`lock-top`) in both themes, as on iOS: the app's tile in its Night form at 74 dp (the
+  wordmark until 18.12.2026), white words, the cells and a keypad of 64 dp circles in translucent white
+  (`media-control`) with no outline, a key turning white with a `lock-top` digit while pressed, the digits in
+  the app's numerals, in the same order in right-to-left languages; a wrong PIN shakes the cells once and is
+  said under them in white (on the flat ground of the theme in stage 4). Setting a PIN and Change password stay
+  on the theme ground. On a short screen (360 by 640, a large font) the keys shrink towards
   48 dp until the step fits. Change password asks for the old password first, keeps the rule under the
   new pair and each refusal under its field, and asks from below before Khandaq closes to encrypt the
   profile with the new password on the next start. That start shows a page with a still dot and words

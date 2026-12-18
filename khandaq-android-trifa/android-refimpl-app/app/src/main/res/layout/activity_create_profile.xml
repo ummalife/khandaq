@@ -40,14 +40,14 @@
             android:textColor="@color/onboarding_title" />
     </LinearLayout>
 
-    <!-- Centered Khandaq wordmark -->
+    <!-- The app's tile, Pine on light and Night on dark, as the start draws it (brand, 18.12.2026). -->
     <ImageView
         android:id="@+id/onboarding_logo"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
+        android:layout_width="@dimen/air_brand_tile"
+        android:layout_height="@dimen/air_brand_tile"
         android:layout_marginTop="12dp"
-        android:adjustViewBounds="true"
-        android:src="@drawable/khandaq_wordmark"
+        android:scaleType="fitCenter"
+        android:src="@drawable/launch_tile"
         android:importantForAccessibility="no"
         app:layout_constraintTop_toBottomOf="@id/onboarding_appbar"
         app:layout_constraintStart_toStartOf="parent"

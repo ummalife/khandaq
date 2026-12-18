@@ -1,10 +1,8 @@
 package com.zoffcc.applications.trifa;
 
 import android.content.res.ColorStateList;
-import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Typeface;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -96,8 +94,8 @@ import javax.crypto.Cipher;
  * then a keypad of 64dp circles low on the page, in the thumb's reach, with the digits in the app's
  * numerals and the order kept left to right in right-to-left languages, and Delete as a key. Since stage 5
  * the lock stands on the flat lock ground of the call screens (lock-top), dark in both themes as on iOS
- * (EnterPinController on AirCallBackdropView): the wordmark with white letters, white words, the cells and
- * the keys translucent white with no outline, a key turning white while pressed. Setting or changing it is a
+ * (EnterPinController on AirCallBackdropView): the app's Night tile (the wordmark until 18.12.2026), white words,
+ * the cells and the keys translucent white with no outline, a key turning white while pressed. Setting or changing it is a
  * page on the background colour with the way back, and setting it has a note on what a forgotten PIN means.
  * Redesign v2 (the kit's PIN): dots in place of the cells, white rings on the lock that fill white, rings of the
  * second ink that fill with the action colour on a page; the keys are pills of 100 by 54dp (narrower on a narrow
@@ -380,15 +378,16 @@ public class PinActivity extends AirScreenActivity
         column.setGravity(Gravity.CENTER_HORIZONTAL);
         if (unlockMode())
         {
-            final ImageView wordmark = new ImageView(this);
-            wordmark.setImageDrawable(lockWordmark());
-            wordmark.setAdjustViewBounds(true);
-            wordmark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            wordmark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            final LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, res.getDimensionPixelSize(R.dimen.kq_space_40));
+            // KHANDAQ (brand, 18.12.2026): the app's tile of the start in its Night form whatever the theme, the lock
+            // ground being dark in both, as iOS shows it on the lock; at the size of the kit's photo there.
+            final ImageView tile = new ImageView(this);
+            tile.setImageResource(R.drawable.launch_tile_night);
+            tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            final int side = res.getDimensionPixelSize(R.dimen.air_brand_tile);
+            final LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(side, side);
             markParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_24);
-            column.addView(wordmark, markParams);
+            column.addView(tile, markParams);
         }
         // The height left over goes above the title, so the keypad stands low, in the thumb's reach.
         column.addView(new Space(this), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -529,17 +528,6 @@ public class PinActivity extends AirScreenActivity
         final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
         bars.setAppearanceLightStatusBars(false);
         bars.setAppearanceLightNavigationBars(false);
-    }
-
-    /**
-     * The wordmark with white letters (its night form) whatever the theme, since the lock ground is dark in
-     * both, as iOS shows it on the lock.
-     */
-    private Drawable lockWordmark()
-    {
-        final Configuration night = new Configuration(getResources().getConfiguration());
-        night.uiMode = (night.uiMode & ~Configuration.UI_MODE_NIGHT_MASK) | Configuration.UI_MODE_NIGHT_YES;
-        return ContextCompat.getDrawable(createConfigurationContext(night), R.drawable.khandaq_wordmark);
     }
 
     @Override

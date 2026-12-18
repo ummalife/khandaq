@@ -83,6 +83,20 @@ final class SystemWordsTests: XCTestCase {
         XCTAssertEqual(subclasses, [], "stacks that do not derive from KhandaqNavigationController")
     }
 
+    /// KHANDAQ (iOS 27, 19.12.2026): in the app's stacks the way back is the kit's back item (StackBack), and the system's
+    /// back button never shows: a screen that has no way back for a while says so with hidesStackBack. A screen that set
+    /// hidesBackButton itself would have it undone by the bar and keep the kit's back item while it is busy.
+    func testNoScreenHidesTheSystemsBackButtonItself() throws {
+        var found: [String] = []
+        let hiding = "\\.hidesBackButton\\s*=|setHidesBackButton"
+        for (place, line) in try codeLines() where line.range(of: hiding, options: .regularExpression) != nil {
+            if !place.hasPrefix("Antidote/KhandaqBackButton.swift:") {
+                found.append(place)
+            }
+        }
+        XCTAssertEqual(found, [], "screens that hide the system's back button instead of saying hidesStackBack")
+    }
+
     /// No bar of ours shows an item of the system that brings its own word or name (Cancel, Done, Close, the trash):
     /// spaces only.
     func testNoBarItemOfOursIsOneOfTheSystemsWithItsOwnWord() throws {

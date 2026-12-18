@@ -104,7 +104,7 @@ final class AirBackupController: AirStepController {
         passwordField.isUserInteractionEnabled = !busy
         repeatField.isUserInteractionEnabled = !busy
         rows.isUserInteractionEnabled = !busy
-        navigationItem.hidesBackButton = busy
+        navigationItem.hidesStackBack = busy
     }
 
     /// The backup was not made (W16): said under the fields.

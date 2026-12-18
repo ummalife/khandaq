@@ -341,7 +341,8 @@ class AirScrollController: UIViewController {
     }
 
     private func placeBarTitle() {
-        let ownLeadingItem = !(navigationItem.leftBarButtonItems ?? []).isEmpty
+        // The stack's back item (StackBack) is not one of the screen's own.
+        let ownLeadingItem = !navigationItem.ownLeftItems.isEmpty
         if navigationItem.titleView == nil && !ownLeadingItem {
             barTitle.text = title
             navigationItem.titleView = barTitle

@@ -62,6 +62,8 @@ extension ChatGroupController {
             return
         }
         navigationItem.leftItemsSupplementBackButton = true
+        // KHANDAQ (iOS 27, 19.12.2026; as on Android): the title draws the way back (DrawsStackBack).
+        navigationItem.drawsOwnBack = true
         navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
@@ -71,12 +73,10 @@ extension ChatGroupController {
         guard let titleView = groupTitleView, view.bounds.width > 0 else {
             return
         }
-        let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        // The header's tile (ChatPrivateTitleView, tileHeader 40 since the redesign v2), the gap and the insets; no
-        // chevron after the name since the kit's header.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
-        let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
+        // The header's tile (ChatPrivateTitleView, tileHeader 40 since the redesign v2), the gap and the insets, the way
+        // back in the title since 19.12.2026 (estimatedRoom); no chevron after the name since the kit's header.
+        let available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)
     }

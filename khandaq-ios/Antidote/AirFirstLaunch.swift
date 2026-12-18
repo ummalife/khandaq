@@ -1117,7 +1117,7 @@ final class AirPasswordChoiceController: AirStepController {
             link.isEnabled = words == nil
         }
         fields.isUserInteractionEnabled = words == nil
-        navigationItem.hidesBackButton = words != nil
+        navigationItem.hidesStackBack = words != nil
     }
 
     /// The profile was not made: what happened, under the fields.
@@ -1236,7 +1236,7 @@ final class AirIdReadyController: AirStepController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.accessibilityIdentifier = "air.first.id.screen"
-        navigationItem.hidesBackButton = true
+        navigationItem.hidesStackBack = true
         let done = UIBarButtonItem(title: String(localized: "change_password_done"), style: .done, target: self, action: #selector(doneTapped))
         done.accessibilityIdentifier = "air.first.done"
         navigationItem.rightBarButtonItem = done

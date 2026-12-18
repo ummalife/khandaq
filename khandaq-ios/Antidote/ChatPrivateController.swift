@@ -2598,6 +2598,9 @@ private extension ChatPrivateController {
             return
         }
         navigationItem.leftItemsSupplementBackButton = true
+        // KHANDAQ (iOS 27, 19.12.2026; as on Android): the arrow, the photo and the name in one item: the title draws the
+        // way back (DrawsStackBack).
+        navigationItem.drawsOwnBack = true
         navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
@@ -4227,6 +4230,8 @@ private extension ChatPrivateController {
         if editing {
             _ = chatInputView.resignFirstResponder()
 
+            // The title gives way to Delete all, and the stack's back item stands before it, as the system's did.
+            navigationItem.drawsOwnBack = false
             navigationItem.leftBarButtonItems = [UIBarButtonItem(
                 title: String(localized: "delete_all_messages"),
                 style: .plain,
@@ -4760,11 +4765,10 @@ extension ChatPrivateController {
         guard titleView != nil else {
             return
         }
-        let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; no chevron after the name.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
-        let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; no chevron after the name;
+        // the way back drawn in the title since 19.12.2026 (estimatedRoom).
+        let available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: buttons.count)
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)
     }

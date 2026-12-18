@@ -14,10 +14,11 @@ final class ChatPrivateTitleView: UIControl {
     /// size of this view changes.
     var onSizeChanged: (() -> Void)?
 
-    /// False for "For yourself" and for a removed contact: nothing to unfold, so no button.
+    /// False for "For yourself" and for a removed contact: nothing to unfold, so no button (the way back in the title
+    /// still takes taps).
     var opensDossier = true {
         didSet {
-            isUserInteractionEnabled = opensDossier
+            isUserInteractionEnabled = opensDossier || showsBack
             updateAccessibility()
             updateMenuRepresentation()
             reportSizeIfChanged()
@@ -103,6 +104,20 @@ final class ChatPrivateTitleView: UIControl {
     /// While the bar is measured (fitName): the name and the line under it as wide as they may run.
     private var fillConstraint: Constraint?
     private var lastReportedSize: CGSize = .zero
+    /// KHANDAQ (iOS 27, 19.12.2026; as on Android): the way back drawn in the title itself, before the photo (DrawsStackBack):
+    /// the kit's chevron-left at 27 in a target as tall as the bar. The bar's own back item, separate, took 72 points
+    /// before the photo on iOS 27 (16 of margin, 44, 12 of gap) where the system's back button had left 49 on iOS 26.5.
+    private let backButton = UIButton(type: .custom)
+    /// The stack the way back goes back in, while the title shows it.
+    private weak var backStack: KhandaqNavigationController?
+    /// The name, the line under it and the dossier for VoiceOver while the way back stands beside them: the title is then
+    /// two elements, "Back" and the name.
+    private lazy var nameElement = TitleNameElement(title: self)
+    private var stackLeading: Constraint?
+    /// Whether the title shows the way back now.
+    var showsBack: Bool {
+        return !backButton.isHidden
+    }
     /// The bar item that shows this view (makeBarItem), whose menu representation follows the name and the tile.
     private weak var barItem: UIBarButtonItem?
     private var tileStyle: AirTileView.Style = .person(initials: "", tone: 0)
@@ -119,6 +134,8 @@ final class ChatPrivateTitleView: UIControl {
         let buttons: Int
         let textSize: UIContentSizeCategory
         let name: String
+        /// The way back in the title takes room before the photo.
+        let back: Bool
     }
 
     override init(frame: CGRect) {
@@ -127,7 +144,7 @@ final class ChatPrivateTitleView: UIControl {
         layer.cornerRadius = KQRadius.control
         isAccessibilityElement = true
         accessibilityTraits = UIAccessibilityTraitButton
-        accessibilityIdentifier = "air.chat.title"
+        accessibilityIdentifier = ChatPrivateTitleView.identifier
 
         nameLabel.font = ChatPrivateTitleView.nameFont()
         nameLabel.textColor = KQColor.ink
@@ -158,8 +175,21 @@ final class ChatPrivateTitleView: UIControl {
 
         stack.snp.makeConstraints {
             $0.top.bottom.equalToSuperview()
-            $0.leading.equalToSuperview().offset(KQSpace.x4)
+            stackLeading = $0.leading.equalToSuperview().offset(KQSpace.x4).constraint
             $0.trailing.equalToSuperview().offset(-KQSpace.x4)
+        }
+        backButton.setImage(AirIcon.image("chevron-left", side: StackBack.side), for: .normal)
+        // At the start of its target, where the stack's back item draws the chevron on the other screens.
+        backButton.contentHorizontalAlignment = .leading
+        backButton.tintColor = ThemeChrome.barTint
+        backButton.accessibilityLabel = String(localized: "air_back")
+        backButton.accessibilityIdentifier = StackBack.identifier
+        backButton.isHidden = true
+        backButton.addTarget(self, action: #selector(backTapped), for: .touchUpInside)
+        addSubview(backButton)
+        backButton.snp.makeConstraints {
+            $0.top.bottom.leading.equalToSuperview()
+            $0.width.equalTo(ChatPrivateTitleView.backWidth)
         }
         tile.snp.makeConstraints {
             $0.size.equalTo(KQSize.tileHeader)
@@ -261,6 +291,55 @@ final class ChatPrivateTitleView: UIControl {
         return item
     }
 
+    /// The width the way back takes at the start of the title, its chevron at the start of it.
+    static let backWidth: CGFloat = 36
+    /// The identifier of the title, or of its name while the way back stands beside it (TitleNameElement).
+    static let identifier = "air.chat.title"
+    /// The identifier of the title while it holds the way back and the name.
+    static let containerIdentifier = "air.chat.header"
+    /// What the name is for VoiceOver: a button that opens the dossier, or a heading where there is none.
+    private(set) var nameTraits = UIAccessibilityTraitButton
+
+    /// The room a classic bar of `barWidth` leaves the name beside `buttons` buttons at its end: the estimate fitName
+    /// starts from. The stack's back item takes a slot before the title; a title that draws the way back itself starts
+    /// at the bar's margin (16 on iOS 26.5 and 27). The estimate stays under the room the bar really leaves, which
+    /// fitName then grows to where the first button stands less the bar's gap: a title that asked for more was laid out
+    /// narrower than it asked (5 points on 320, iOS 26.5, 19.12.2026), its label cut at the end of the live part.
+    func estimatedRoom(barWidth: CGFloat, buttons: Int) -> CGFloat {
+        let slot = KQSize.targetIos + KQSpace.x8
+        let back = showsBack ? KQSpace.x16 : slot
+        let chrome = KQSize.tileHeader + KQSpace.x8 + (showsBack ? ChatPrivateTitleView.backWidth : KQSpace.x4) + KQSpace.x4
+        return barWidth - back - CGFloat(buttons) * slot - chrome - KQSpace.x16
+    }
+
+    @objc private func backTapped() {
+        backStack?.goBackFromTheBar()
+    }
+
+    /// A title without a dossier takes touches only for its way back: a touch on the name tracks nothing.
+    override func beginTracking(_ touch: UITouch, with event: UIEvent?) -> Bool {
+        return opensDossier && super.beginTracking(touch, with: event)
+    }
+
+    /// While the way back stands the title is a container of two elements for VoiceOver, "Back" and the name (which
+    /// opens the dossier); without it, one element as before.
+    private func updateAccessibilityElements() {
+        if showsBack {
+            isAccessibilityElement = false
+            accessibilityElements = [backButton, nameElement]
+        }
+        else {
+            accessibilityElements = nil
+            isAccessibilityElement = true
+        }
+        updateAccessibility()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        nameElement.follow()
+    }
+
     /// The tap on the title, for the menu representation and for the tests.
     func openFromBar() {
         guard opensDossier else {
@@ -321,7 +400,7 @@ final class ChatPrivateTitleView: UIControl {
     /// title (a screen still on its way in) only the estimate is set, and the caller asks again once it has appeared.
     func fitName(estimate: CGFloat, trailing: [UIBarButtonItem], navigationItem: UINavigationItem, bar: UINavigationBar?) {
         let key = FitKey(barWidth: bar?.bounds.width ?? 0, buttons: trailing.count,
-                         textSize: traitCollection.preferredContentSizeCategory, name: name)
+                         textSize: traitCollection.preferredContentSizeCategory, name: name, back: showsBack)
         if let fitted = fitted, fitted.key == key {
             setNameRoom(fitted.width, compact: fitted.compact)
             return
@@ -349,11 +428,13 @@ final class ChatPrivateTitleView: UIControl {
         // the buttons really stands, and are narrowed below only where the bar has no room for that.
         bar.layoutIfNeeded()
         if let spare = AirTitleRoom.spare(self, trailing: trailing, navigationItem: navigationItem, bar: bar), spare >= 1 {
-            // The bar's own gap before its buttons is kept, unless the live part of the line alone needs that room too
-            // (the narrowest phone): then the line runs to the first button itself.
-            let grown = max(spare - AirTitleRoom.barGap, min(spare, liveWidth() - widest))
-            if grown >= 1 {
-                widest = floor(widest + grown)
+            // The bar's own gap before its buttons is kept, on every phone: a title that came nearer was laid out narrower
+            // than it asked (KHANDAQ 19.12.2026: with the way back in the title, by 5 points on 320, where the line had
+            // been allowed to run to the first button itself for its live part), and its label lost the end of the live
+            // part. Where the estimate already came nearer, the room shrinks by that much.
+            let grown = spare - AirTitleRoom.barGap
+            if abs(grown) >= 1 {
+                widest = max(AirTitleRoom.shortestName, floor(widest + grown))
                 setNameRoom(widest, compact: false)
             }
         }
@@ -387,15 +468,6 @@ final class ChatPrivateTitleView: UIControl {
             }
         }
         fitted = (key, width, compact)
-    }
-
-    /// The width the live part of the line under the name takes alone, 0 without one.
-    private func liveWidth() -> CGFloat {
-        guard let live = presenceLivePart, !live.isEmpty, presence.hasSuffix(live) else {
-            return 0
-        }
-        let font = presenceLabel.font ?? ChatPrivateTitleView.presenceFont()
-        return ceil((live as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
     }
 
     private func setNameRoom(_ width: CGFloat, compact: Bool) {
@@ -492,12 +564,19 @@ final class ChatPrivateTitleView: UIControl {
     }
 
     private func updateAccessibility() {
+        defer {
+            nameElement.follow()
+        }
         accessibilityLabel = name
         // KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): "Auto-delete: 1 week" after the presence.
         let spoken = autoDeletePeriod > 0 ? AutoDeleteWords.spoken(autoDeletePeriod) : ""
         let value = [presence, spoken].filter { !$0.isEmpty }.joined(separator: ", ")
         accessibilityValue = value.isEmpty ? nil : value
-        accessibilityTraits = opensDossier ? UIAccessibilityTraitButton : UIAccessibilityTraitHeader
+        nameTraits = opensDossier ? UIAccessibilityTraitButton : UIAccessibilityTraitHeader
+        // While the way back stands the title is only the container of "Back" and the name (TitleNameElement), which has
+        // the name's traits and identifier: one button "air.chat.title" for the UI walks, not two.
+        accessibilityTraits = showsBack ? UIAccessibilityTraitNone : nameTraits
+        accessibilityIdentifier = showsBack ? ChatPrivateTitleView.containerIdentifier : ChatPrivateTitleView.identifier
         if opensDossier {
             accessibilityHint = String(localized: isExpanded ? "air_dossier_close_hint" : "air_chat_dossier_hint")
         }
@@ -516,6 +595,60 @@ final class ChatPrivateTitleView: UIControl {
             lastReportedSize = newSize
             onSizeChanged?()
         }
+    }
+}
+
+extension ChatPrivateTitleView: DrawsStackBack {
+    /// The bar (StackBack.keep): show the way back in `navigation`, or none at the root of a stack or while the screen
+    /// has no way back.
+    func setStackBack(_ navigation: KhandaqNavigationController?) {
+        backStack = navigation
+        let shows = navigation != nil
+        guard shows != showsBack else {
+            return
+        }
+        backButton.isHidden = !shows
+        isUserInteractionEnabled = opensDossier || shows
+        stackLeading?.update(offset: shows ? ChatPrivateTitleView.backWidth : KQSpace.x4)
+        updateAccessibilityElements()
+        reportSizeIfChanged()
+    }
+}
+
+/// The name, the line under it and the opening of the dossier as one element for VoiceOver, beside "Back" in the title
+/// (ChatPrivateTitleView): it says what the title says, stands where the name stands and opens what a tap opens, with the
+/// title's identifier, which the UI walks tap.
+final class TitleNameElement: UIAccessibilityElement {
+    private weak var title: ChatPrivateTitleView?
+
+    init(title: ChatPrivateTitleView) {
+        self.title = title
+        super.init(accessibilityContainer: title)
+        follow()
+    }
+
+    /// The words, the traits and the place of the title.
+    func follow() {
+        guard let title = title else {
+            return
+        }
+        accessibilityLabel = title.accessibilityLabel
+        accessibilityValue = title.accessibilityValue
+        accessibilityHint = title.accessibilityHint
+        accessibilityTraits = title.nameTraits
+        accessibilityIdentifier = ChatPrivateTitleView.identifier
+        let start = title.showsBack ? ChatPrivateTitleView.backWidth : 0
+        let width = max(0, title.bounds.width - start)
+        let rightToLeft = title.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        accessibilityFrameInContainerSpace = CGRect(x: rightToLeft ? 0 : start, y: 0, width: width, height: title.bounds.height)
+    }
+
+    override func accessibilityActivate() -> Bool {
+        guard let title = title, title.opensDossier else {
+            return false
+        }
+        title.openFromBar()
+        return true
     }
 }
 

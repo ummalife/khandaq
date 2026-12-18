@@ -8,6 +8,15 @@ import XCTest
 /// KHANDAQ (redesign v2, COORDINATION 13a): the shell of the tabs: the kit's order, glyphs and names, a tab without
 /// its page left out, the kit's look and no count, the bar under the root of a stack only, and what a tap on a tab
 /// tells.
+/// A leading view that draws the way back itself, as the title of a conversation (DrawsStackBack).
+private final class BackDrawingView: UIView, DrawsStackBack {
+    private(set) weak var stack: KhandaqNavigationController?
+
+    func setStackBack(_ navigation: KhandaqNavigationController?) {
+        stack = navigation
+    }
+}
+
 final class AirTabsTests: XCTestCase {
     private var theme: Theme!
 
@@ -159,6 +168,131 @@ final class AirTabsTests: XCTestCase {
         if #available(iOS 26.0, *) {
             XCTAssertTrue(add.hidesSharedBackground, "the button stands on a glass plate")
         }
+        // KHANDAQ (iOS 27, 19.12.2026): a button the screen sets later is heard by the bar by itself (nothing here asks it to
+        // lay out): on iOS 26.5 and 27 a screen's new items were laid out without the bar's layoutSubviews, on a plate.
+        let later = UIBarButtonItem(image: AirIcon.image("search"), style: .plain, target: nil, action: nil)
+        root.navigationItem.rightBarButtonItems = [later, add]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(later.hidesSharedBackground, "a button set later stands on a glass plate")
+        }
+    }
+
+    /// KHANDAQ (iOS 27, 19.12.2026): the way back of the app's stacks is the kit's back item (StackBack), never the
+    /// system's back button, which iOS 27 stands in a round plate of glass: the first leading item of a pushed screen,
+    /// beside a title of its own, gone while the screen is busy or has a leading item of its own instead; the swipe back
+    /// with it; the kit's chevron-left at 27, mirrored right to left, without a plate, named "Back", identified as the
+    /// system's back button is.
+    func testAPushedScreenGoesBackByTheKitsBackItem() throws {
+        let root = UIViewController()
+        root.title = "Chats"
+        let navigation = KhandaqNavigationController(rootViewController: root)
+        ThemeChrome.apply(to: navigation, theme: theme)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 874))
+        window.windowScene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        func settle() {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            navigation.navigationBar.setNeedsLayout()
+            navigation.navigationBar.layoutIfNeeded()
+        }
+        func swipeBegins() -> Bool {
+            guard let swipe = navigation.interactivePopGestureRecognizer else {
+                return false
+            }
+            return swipe.delegate?.gestureRecognizerShouldBegin?(swipe) ?? true
+        }
+        settle()
+        XCTAssertTrue(root.navigationItem.ownLeftItems.isEmpty)
+        XCTAssertNil(root.navigationItem.leftBarButtonItems, "a way back at the root")
+        XCTAssertFalse(swipeBegins(), "a swipe back at the root")
+
+        let pushed = UIViewController()
+        navigation.pushViewController(pushed, animated: false)
+        settle()
+        let back = try XCTUnwrap(pushed.navigationItem.leftBarButtonItems?.first, "no way back")
+        XCTAssertTrue(StackBack.isStackBack(back))
+        XCTAssertEqual(pushed.navigationItem.leftBarButtonItems?.count, 1)
+        XCTAssertTrue(pushed.navigationItem.hidesBackButton, "the system's back button stands too")
+        XCTAssertEqual(back.accessibilityIdentifier, "BackButton")
+        XCTAssertEqual(back.accessibilityLabel, String(localized: "air_back"))
+        XCTAssertEqual(back.title, String(localized: "air_back"))
+        let glyph = try XCTUnwrap(back.image)
+        XCTAssertEqual(glyph.size, CGSize(width: StackBack.side, height: StackBack.side), "not the kit's chevron at 27")
+        XCTAssertTrue(glyph.flipsForRightToLeftLayoutDirection, "the chevron does not mirror from the right")
+        XCTAssertTrue(back.target === navigation)
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(back.hidesSharedBackground, "the back item stands on a glass plate")
+        }
+        XCTAssertTrue(swipeBegins(), "no swipe back")
+
+        // Busy (hidesStackBack): no way back and no swipe; then both again.
+        pushed.navigationItem.hidesStackBack = true
+        settle()
+        XCTAssertFalse(pushed.navigationItem.leftBarButtonItems?.contains { StackBack.isStackBack($0) } ?? false, "a way back while busy")
+        XCTAssertFalse(swipeBegins(), "a swipe back while busy")
+        pushed.navigationItem.hidesStackBack = false
+        settle()
+        XCTAssertTrue(pushed.navigationItem.leftBarButtonItems?.first === back, "no way back once the screen is not busy")
+
+        // A title beside the way back (a conversation): the back item first, also after the screen sets its items again,
+        // which the bar hears by itself (nothing here asks it to lay out: on iOS 26.5 and 27 a screen's new items were laid
+        // out without the bar's layoutSubviews).
+        let title = UIBarButtonItem(customView: UIView(frame: CGRect(x: 0, y: 0, width: 120, height: 44)))
+        pushed.navigationItem.leftItemsSupplementBackButton = true
+        pushed.navigationItem.leftBarButtonItems = [title]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertEqual(pushed.navigationItem.leftBarButtonItems?.count, 2)
+        XCTAssertTrue(pushed.navigationItem.leftBarButtonItems?.first === back)
+        XCTAssertTrue(pushed.navigationItem.leftBarButtonItems?.last === title)
+        XCTAssertTrue(pushed.navigationItem.ownLeftItems.first === title)
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(title.hidesSharedBackground, "the screen's new item stands on a glass plate")
+        }
+
+        // A title that draws the way back itself (a conversation, DrawsStackBack): no back item of the stack; the bar tells
+        // the title to show the way back in this stack, and the swipe back goes on.
+        let drawing = BackDrawingView(frame: CGRect(x: 0, y: 0, width: 160, height: 44))
+        pushed.navigationItem.drawsOwnBack = true
+        pushed.navigationItem.leftBarButtonItems = [UIBarButtonItem(customView: drawing)]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertFalse(pushed.navigationItem.leftBarButtonItems?.contains { StackBack.isStackBack($0) } ?? true,
+                       "the stack's back item beside a title that draws the way back")
+        XCTAssertTrue(drawing.stack === navigation, "the title was not told to show the way back")
+        XCTAssertTrue(swipeBegins(), "no swipe back beside a title that draws the way back")
+        pushed.navigationItem.hidesStackBack = true
+        settle()
+        XCTAssertNil(drawing.stack, "the title shows the way back while the screen is busy")
+        XCTAssertFalse(swipeBegins())
+        pushed.navigationItem.hidesStackBack = false
+        pushed.navigationItem.drawsOwnBack = false
+        pushed.navigationItem.leftBarButtonItems = [title]
+        settle()
+
+        // A leading item of its own instead (Cancel): no way back, as the system's would not stand there either.
+        let sheet = UIViewController()
+        let cancel = UIBarButtonItem(title: "Cancel", style: .plain, target: nil, action: nil)
+        sheet.navigationItem.leftBarButtonItem = cancel
+        navigation.pushViewController(sheet, animated: false)
+        settle()
+        XCTAssertEqual(sheet.navigationItem.leftBarButtonItems?.count, 1)
+        XCTAssertTrue(sheet.navigationItem.leftBarButtonItem === cancel)
+        XCTAssertFalse(swipeBegins(), "a swipe back past a Cancel")
+        _ = navigation.popViewController(animated: false)
+        settle()
+
+        // The back item takes the stack back.
+        let action = try XCTUnwrap(back.action)
+        XCTAssertTrue(UIApplication.shared.sendAction(action, to: back.target, from: back, for: nil))
+        let deadline = Date().addingTimeInterval(3)
+        while (navigation.viewControllers.count > 1 || navigation.transitionCoordinator != nil) && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertEqual(navigation.viewControllers, [root], "the back item did not go back")
     }
 
     /// The still dot of a new version on Settings, said by VoiceOver as the tab's value.

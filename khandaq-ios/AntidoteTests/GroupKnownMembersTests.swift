@@ -1285,7 +1285,7 @@ final class PresenceScreensCostTests: XCTestCase {
         }
         let screen = try screens.openPersonChat(over: "Chats", connection: .UDP, photo: photo)
         settle(0.4)
-        let item = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.first)
+        let item = try XCTUnwrap(screen.navigationItem.ownLeftItems.first)
         guard #available(iOS 16.0, *) else {
             throw XCTSkip("menu representations need iOS 16")
         }
@@ -1298,7 +1298,7 @@ final class PresenceScreensCostTests: XCTestCase {
             try realm.commitWriteTransaction()
             settle(0.2)
         }
-        let after = try XCTUnwrap((screen.navigationItem.leftBarButtonItems?.first?.menuRepresentation as? UIAction)?.image)
+        let after = try XCTUnwrap((screen.navigationItem.ownLeftItems.first?.menuRepresentation as? UIAction)?.image)
         XCTAssertTrue(after === before, "a flip of typing decoded the photo again")
     }
 

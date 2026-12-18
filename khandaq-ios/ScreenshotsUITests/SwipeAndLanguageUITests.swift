@@ -4656,6 +4656,27 @@ private extension SwipeAndLanguageUITests {
         return ownProfilesMade == 1 ? base : base + String(ownProfilesMade)
     }
 
+    /// KHANDAQ (18.12.2026): the name field of first launch made to hold `wanted` and nothing else. It is typed only
+    /// when the field does not hold it yet, after what a round before left there is deleted: on iOS 27 Next was not
+    /// always taken at once, each round typed one more name after the last, and past the 64 letters a name may have
+    /// Next stayed off and the walk never got past first launch.
+    private func enterOwnName(_ wanted: String, in field: XCUIElement) {
+        // The caret at the end of what the field holds, not in the middle of it.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        for _ in 0..<3 {
+            let held = field.value as? String ?? ""
+            if held == wanted {
+                return
+            }
+            guard !held.isEmpty, held != field.placeholderValue else {
+                break
+            }
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: held.count))
+        }
+        field.typeText(wanted)
+        XCTAssertEqual(field.value as? String, wanted, "the name field does not hold the name typed into it")
+    }
+
     /// Whether sign-in, with the profiles of this device listed, is on screen.
     var isOnSignIn: Bool {
         return app.otherElements["air.signin.screen"].exists || app.buttons["air.signin.create"].exists
@@ -4686,6 +4707,9 @@ private extension SwipeAndLanguageUITests {
         }
 
         let main = app.buttons["air.step.main"]
+        // The name of the profile this first launch makes, taken once: a round that finds the name page still there
+        // (Next not taken yet) leaves the name as it is instead of typing the next one after it.
+        var ownName: String?
         for _ in 0..<12 {
             if air.exists {
                 app.dismissSavePasswordOffer(timeout: 2)
@@ -4713,8 +4737,9 @@ private extension SwipeAndLanguageUITests {
             // First launch: the name, the password page skipped, the ID.
             let name = app.textFields["air.first.name"]
             if name.exists {
-                name.tap()
-                name.typeText(Self.nextOwnProfileName)
+                let wanted = ownName ?? Self.nextOwnProfileName
+                ownName = wanted
+                enterOwnName(wanted, in: name)
                 main.tap()
                 _ = app.descendants(matching: .any)["air.first.password.skip"].waitForExistence(timeout: 10)
                 continue

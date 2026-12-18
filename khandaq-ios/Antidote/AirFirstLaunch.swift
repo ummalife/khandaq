@@ -84,6 +84,10 @@ class AirStepController: AirScrollController {
     private var revealPending = false
     private var lastVisibleHeight: CGFloat = 0
     private var contentSizeObservation: NSKeyValueObservation?
+    /// The least height of the column when views keep to the bottom of the page (addBottomViews), and the room it
+    /// leaves out of the scroll's frame for the bars over the column and its margins.
+    private var bottomRoom: Constraint?
+    private var bottomRoomLeftOut: CGFloat = 0
 
     /// `mainIcon`: the kit's glyph beside the words of the main action (Add the first person).
     init(title: String, body: String?, mainTitle: String, step: Int? = nil, mainIcon: String? = nil) {
@@ -145,6 +149,7 @@ class AirStepController: AirScrollController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        fitBottomRoom()
         let height = scroll.bounds.height
         if height != lastVisibleHeight {
             lastVisibleHeight = height
@@ -255,10 +260,29 @@ class AirStepController: AirScrollController {
         for view in views {
             column.addArrangedSubview(view)
         }
-        // The column's margins in the scroll (16 over it, 32 under it) are left out of the screen's height.
+        // The column's margins in the scroll (16 over it, 32 under it) are left out of the screen's height, and so are
+        // the status bar and the navigation bar over the column (fitBottomRoom).
         column.snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(scroll.frameLayoutGuide).offset(-(KQSpace.x16 + KQSpace.x32)).priority(.high)
+            bottomRoom = $0.height.greaterThanOrEqualTo(scroll.frameLayoutGuide).offset(-(KQSpace.x16 + KQSpace.x32))
+                .priority(.high).constraint
         }
+        bottomRoomLeftOut = KQSpace.x16 + KQSpace.x32
+    }
+
+    /// KHANDAQ (18.12.2026, first launch on iOS 27): the bottom of the page in sight above the bar with Next. The
+    /// column filled the scroll's whole frame, the status bar and the navigation bar over it included, so the page was
+    /// taller than what shows by them, and Move a profile stood half under the bar on a page that had room for it.
+    private func fitBottomRoom() {
+        guard let bottomRoom = bottomRoom else {
+            return
+        }
+        let inset = scroll.adjustedContentInset
+        let leftOut = KQSpace.x16 + KQSpace.x32 + inset.top + inset.bottom
+        guard abs(leftOut - bottomRoomLeftOut) > 0.5 else {
+            return
+        }
+        bottomRoomLeftOut = leftOut
+        bottomRoom.update(offset: -leftOut)
     }
 
     /// The main action waits while `reason` is set, and the line under it says why.

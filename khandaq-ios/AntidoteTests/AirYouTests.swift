@@ -435,6 +435,36 @@ final class AirFirstPhotoTests: XCTestCase {
         XCTAssertFalse(page.mainButton.isEnabled)
     }
 
+    /// KHANDAQ (18.12.2026, first launch on iOS 27): what keeps to the bottom of the name page (Move a profile, the
+    /// invitation link) stands in sight above the bar with Next when the page opens. The page was as tall as the whole
+    /// screen over the bar, the status bar and the navigation bar included, so its bottom went under the bar by them.
+    func testTheBottomOfTheNamePageStandsAboveTheBar() throws {
+        let page = AirFirstNameController()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = PortraitNavigationController(rootViewController: page)
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+        }
+        window.layoutIfNeeded()
+        let scroll = page.scroll
+        XCTAssertGreaterThan(scroll.adjustedContentInset.top, 0, "nothing over the column: the test shows nothing")
+        // The page as it opens: at its top.
+        scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: false)
+        window.layoutIfNeeded()
+        let move = try XCTUnwrap(view("air.first.move", in: page))
+        let last = try XCTUnwrap(page.column.arrangedSubviews.last)
+        let barTop = page.bar.frame.minY
+        XCTAssertLessThanOrEqual(move.convert(move.bounds, to: page.view).maxY, barTop,
+                                 "Move a profile stands under the bar")
+        XCTAssertEqual(last.convert(last.bounds, to: page.view).maxY, barTop - KQSpace.x32, accuracy: 1,
+                       "the bottom of the page is not where its margin leaves it over the bar")
+        XCTAssertLessThanOrEqual(scroll.contentSize.height + scroll.adjustedContentInset.top
+                                 + scroll.adjustedContentInset.bottom, scroll.bounds.height + 1,
+                                 "a page with room for all of it scrolls")
+    }
+
     /// The photo library with the square crop of You. No camera here: it would ask for its permission
     /// during first launch, and the library asks for none.
     func testTheTileOpensTheLibraryWithTheSquareCrop() throws {

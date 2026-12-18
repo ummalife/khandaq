@@ -26,6 +26,9 @@
     <!-- The app's tile (drawable/launch_tile) over the lock and the first screens of a profile, at the size of the
          profile's photo on the kit's PIN screen (brand, 18.12.2026). -->
     <dimen name="air_brand_tile">74dp</dimen>
+    <!-- The app's tile in the middle of the launch screens (splash_bg, splash_bg_lock): where the sign-in page puts
+         its spinner under it. -->
+    <dimen name="air_launch_tile">120dp</dimen>
     <!-- The dashes of a tile that waits for an answer. -->
     <dimen name="air_dash_on">4dp</dimen>
     <dimen name="air_dash_off">2dp</dimen>

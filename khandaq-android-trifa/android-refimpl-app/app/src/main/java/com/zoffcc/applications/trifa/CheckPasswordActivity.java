@@ -21,6 +21,8 @@ package com.zoffcc.applications.trifa;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Resources;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -30,10 +32,12 @@ import android.text.TextWatcher;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
 import android.view.animation.AnimationUtils;
 import android.view.autofill.AutofillManager;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ImageView;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -42,6 +46,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.preference.PreferenceManager;
 
 import org.khandaq.messenger.R;
@@ -97,11 +103,21 @@ public class CheckPasswordActivity extends AirScreenActivity
     /** The title of the page as it asks (keyRead): a Log in that does not open the profile gives it back. */
     @Nullable
     private CharSequence pageTitle;
-    /** KHANDAQ (04.12.2026): the spinner of the bare page while the key is read (showReading), if it came. */
+    /**
+     * KHANDAQ (19.12.2026): the launch screen over the page while the key is read and while the profile opens
+     * (showLaunchCover), whether it is the lock's, and its spinner, if it came.
+     */
+    @Nullable
+    private FrameLayout launchCover;
+    private boolean launchCoverLock;
     @Nullable
     private android.widget.ProgressBar spinner;
-    /** The bare page shows its spinner only after this, so a quick read does not flash it. */
-    private static final long READING_SPINNER_MS = 300L;
+    /** The spinner comes under the tile only after this, so a quick start does not flash it (iOS: spinnerDelay). */
+    private static final long LAUNCH_SPINNER_MS = 1000L;
+    /** The system bars of the page, given back when the cover goes: their colours, and whether their icons are dark. */
+    private int pageStatusBar;
+    private int pageNavigationBar;
+    private boolean pageLightBars;
 
     @Override
     protected int screenTitle()
@@ -188,38 +204,102 @@ public class CheckPasswordActivity extends AirScreenActivity
         }
     }
 
-    /** The bare page while the key is read: its words for TalkBack at once, a spinner after a moment. */
+    /**
+     * The page while the key is read: the launch screen, its words for TalkBack at once (the window's title), the
+     * spinner after a second. KHANDAQ (19.12.2026, as iOS's LaunchPlaceholderController, #1844): it was a bare page
+     * under the header "Log in", which came for a moment between the launch screen and what the page showed then.
+     */
     private void showReading()
     {
         titleWindow(getString(R.string.air_signin_opening));
-        column.setContentDescription(getString(R.string.air_signin_opening));
-        main.postDelayed(showSpinner, READING_SPINNER_MS);
+        showLaunchCover();
     }
 
-    private final Runnable showSpinner = () -> {
-        if (destroyed || (spinner != null))
+    /**
+     * The launch screen over the whole window, the tile where the launcher's window has it (splash_bg; with the lock on
+     * splash_bg_lock, as SplashTheme.Lock): the app's tile at 120dp in the middle, no header. The page under it is
+     * hidden, from TalkBack too, and takes no touch. Once: a profile that opens after the key was read keeps it.
+     */
+    @SuppressWarnings("deprecation")
+    private void showLaunchCover()
+    {
+        if (launchCover != null)
         {
             return;
         }
+        final boolean lock = AppLockHelper.isEnabled(this) && AppLockHelper.hasPin(this);
+        final FrameLayout cover = new FrameLayout(this);
+        cover.setBackgroundResource(lock ? R.drawable.splash_bg_lock : R.drawable.splash_bg);
+        // It takes the touches, and is no button for TalkBack: the window's title and the spinner say what it is.
+        cover.setClickable(true);
+        cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        final Window window = getWindow();
+        ((ViewGroup) window.getDecorView()).addView(cover, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                                                                                      ViewGroup.LayoutParams.MATCH_PARENT));
+        final View page = findViewById(R.id.air_screen_root);
+        if (page != null)
+        {
+            page.setVisibility(View.INVISIBLE);
+        }
+        // The system bars on the launch screen's ground, as the launch themes have them.
+        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        pageStatusBar = window.getStatusBarColor();
+        pageNavigationBar = window.getNavigationBarColor();
+        pageLightBars = bars.isAppearanceLightStatusBars();
+        final int ground = AirUi.color(this, lock ? R.color.kq_lock_top : R.color.kq_bg);
+        window.setStatusBarColor(ground);
+        window.setNavigationBarColor(ground);
+        final boolean lightBars = !lock && !HelperGeneric.is_nightmode_active(this);
+        bars.setAppearanceLightStatusBars(lightBars);
+        bars.setAppearanceLightNavigationBars(lightBars);
+        launchCover = cover;
+        launchCoverLock = lock;
+        main.postDelayed(showSpinner, LAUNCH_SPINNER_MS);
+    }
+
+    /** The spinner under the tile, 28 below it as on iOS, named for TalkBack: the start takes longer than a second. */
+    private final Runnable showSpinner = () -> {
+        if (destroyed || (launchCover == null) || (spinner != null))
+        {
+            return;
+        }
+        final Resources res = getResources();
+        final int side = res.getDimensionPixelSize(R.dimen.kq_size_icon);
         spinner = new android.widget.ProgressBar(this);
         spinner.setIndeterminate(true);
+        spinner.setIndeterminateTintList(ColorStateList.valueOf(
+                AirUi.color(this, launchCoverLock ? R.color.kq_fixed_white : R.color.kq_ink_2)));
         spinner.setContentDescription(getString(R.string.air_signin_opening));
-        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                                                                               LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        params.topMargin = getResources().getDimensionPixelSize(R.dimen.kq_space_24);
-        column.addView(spinner, params);
+        final FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(side, side, Gravity.CENTER);
+        // From the middle of the window: half the tile, the gap, half the spinner.
+        spinner.setTranslationY(res.getDimensionPixelSize(R.dimen.air_launch_tile) / 2f
+                                + res.getDimensionPixelSize(R.dimen.kq_space_28) + side / 2f);
+        launchCover.addView(spinner, params);
     };
 
-    private void stopReading()
+    /** The cover goes when the page asks for something: the password, or Log in without one, or why it did not open. */
+    @SuppressWarnings("deprecation")
+    private void hideLaunchCover()
     {
         main.removeCallbacks(showSpinner);
-        if (spinner != null)
+        if (launchCover == null)
         {
-            column.removeView(spinner);
-            spinner = null;
+            return;
         }
-        column.setContentDescription(null);
+        final Window window = getWindow();
+        ((ViewGroup) window.getDecorView()).removeView(launchCover);
+        launchCover = null;
+        spinner = null;
+        final View page = findViewById(R.id.air_screen_root);
+        if (page != null)
+        {
+            page.setVisibility(View.VISIBLE);
+        }
+        window.setStatusBarColor(pageStatusBar);
+        window.setNavigationBarColor(pageNavigationBar);
+        final WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(pageLightBars);
+        bars.setAppearanceLightNavigationBars(pageLightBars);
     }
 
     /** The key and the files are read: the profile opens by itself, or the page says how to open it. */
@@ -247,7 +327,6 @@ public class CheckPasswordActivity extends AirScreenActivity
 
     private void keyRead(@Nullable final KeyRead read)
     {
-        stopReading();
         final String key = (read != null) ? read.key : null;
         final AirProfileCheck.Verdict noAccess = (read != null) ? read.noAccess : null;
 
@@ -283,6 +362,8 @@ public class CheckPasswordActivity extends AirScreenActivity
             finishUnlock(key);
             return;
         }
+        // The page asks: the launch screen goes (the lock of level 2 and a profile that opens by itself keep it).
+        hideLaunchCover();
         final boolean needsPassword = TextUtils.isEmpty(key) || DbSecretKeyStorage.prefersManualPasswordUnlock(this);
 
         // Done in the field hands the focus to the column, so the field does not raise the keyboard again.
@@ -879,40 +960,24 @@ public class CheckPasswordActivity extends AirScreenActivity
             Intent main_act = new Intent(this, MainActivity.class);
             startActivity(main_act);
             finish();
+            // The main screen comes with its waiting picture, the same launch screen: at once, nothing moves.
+            overridePendingTransition(0, 0);
         });
     }
 
     /**
-     * The page of a profile that opens by itself, or after the lock of level 2 took its code: the app's tile, and the
-     * bar saying it opens. KHANDAQ (tester, Khandaq Testers 19.12.2026, 0.2.113; the owner's lock of 16.12: no photo
-     * and no name before the profile is open): it showed the profile's tile and name, about a second after the lock.
+     * The page of a profile that opens by itself, or after the lock of level 2 took its code: the launch screen while
+     * it opens (showLaunchCover), no header, the spinner only after a second. KHANDAQ (tester, Khandaq Testers
+     * 19.12.2026, 0.2.113; the owner's lock of 16.12: no photo and no name before the profile is open): it showed the
+     * profile's tile and name about a second after the lock; then the app's tile under the header "Log in", which jumped
+     * from the middle of the launch screen to the top and back (19.12.2026, as iOS's placeholder, #1844).
      */
     private void showOpening()
     {
         opening = true;
         busy = true;
-        final ActionBar actionBar = getSupportActionBar();
-        if (actionBar != null)
-        {
-            actionBar.setDisplayHomeAsUpEnabled(false);
-            actionBar.setTitle(R.string.air_signin_go);
-        }
         titleWindow(getString(R.string.air_signin_opening));
-        addBrandTile();
-        bar = new AirStepKit.MainBar(column, getString(R.string.air_signin_go), mainGap(), () -> {
-        });
-        bar.setBusy(getString(R.string.air_signin_opening));
-    }
-
-    /** The app's tile of the start in its Night form, at the size of the lock's (PinActivity), centred. */
-    private void addBrandTile()
-    {
-        final int side = getResources().getDimensionPixelSize(R.dimen.air_brand_tile);
-        final ImageView tile = new ImageView(this);
-        tile.setImageResource(R.drawable.launch_tile_night);
-        tile.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        tile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        column.addView(AirScreenKit.centred(tile, side, side), spaced(R.dimen.kq_space_16));
+        showLaunchCover();
     }
 
     /**

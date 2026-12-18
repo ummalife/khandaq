@@ -164,21 +164,27 @@ public class StartOffMainTest
         assertTrue(read.contains("AirProfileCheck.unreadable(databaseFile(context),saveFile(context))"));
     }
 
+    /**
+     * The sign-in page says that the profile opens while the key is read, to TalkBack at once (the window's title).
+     * KHANDAQ (19.12.2026): as the launch screen (SignInOpeningTest), the spinner under the tile after a second, named;
+     * the page that asks for the password takes the launch screen away.
+     */
     @Test
     public void the_bare_sign_in_page_says_that_the_profile_opens()
     {
         final String signIn = bare(AntispamOnRequestTest.code(BubbleTokens.read(JAVA + "CheckPasswordActivity.java")));
         final String reading = body(signIn, "privatevoidshowReading()");
-        assertTrue(reading.contains("column.setContentDescription(getString(R.string.air_signin_opening));"));
-        assertTrue(reading.contains("main.postDelayed(showSpinner,READING_SPINNER_MS);"));
-        assertTrue(signIn.contains("privatestaticfinallongREADING_SPINNER_MS=300L;"));
+        assertTrue(reading, reading.equals("titleWindow(getString(R.string.air_signin_opening));showLaunchCover();"));
+        assertTrue(body(signIn, "privatevoidshowLaunchCover()").contains(
+                "main.postDelayed(showSpinner,LAUNCH_SPINNER_MS);"));
+        assertTrue(signIn.contains("privatestaticfinallongLAUNCH_SPINNER_MS=1000L;"));
         assertTrue(signIn.contains("spinner.setContentDescription(getString(R.string.air_signin_opening));"));
-        // The page it then shows has no words for TalkBack of its own, nor the spinner.
-        final String done = body(signIn, "privatevoidstopReading()");
+        final String done = body(signIn, "privatevoidhideLaunchCover()");
         assertTrue(done.contains("main.removeCallbacks(showSpinner);"));
-        assertTrue(done.contains("column.removeView(spinner);"));
-        assertTrue(done.contains("column.setContentDescription(null);"));
-        assertTrue(body(signIn, "privatevoidkeyRead(@NullablefinalKeyReadread)").startsWith("stopReading();"));
+        assertTrue(done.contains("((ViewGroup)window.getDecorView()).removeView(launchCover);"));
+        final String read = body(signIn, "privatevoidkeyRead(@NullablefinalKeyReadread)");
+        assertTrue(read.indexOf("hideLaunchCover();") > read.indexOf("finishUnlock(key);return;"));
+        assertTrue(read.indexOf("hideLaunchCover();") < read.indexOf("finalbooleanneedsPassword="));
     }
 
     /** Runs the main looper until done says so, or 10 s went by. */

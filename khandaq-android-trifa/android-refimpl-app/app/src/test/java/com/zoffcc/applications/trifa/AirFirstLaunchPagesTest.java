@@ -185,7 +185,8 @@ public class AirFirstLaunchPagesTest
     {
         final String page = BubbleTokens.read(JAVA + "CheckPasswordActivity.java");
         assertFalse("the bar is closed, with its title", page.contains("actionBar.setTitle(null);"));
-        assertEquals(2, count(page, "actionBar.setTitle(R.string.air_signin_go);"));
+        // Once: the page of a profile that opens is the launch screen, without the bar (SignInOpeningTest).
+        assertEquals(1, count(page, "actionBar.setTitle(R.string.air_signin_go);"));
         final int start = page.indexOf("private void keyRead(@Nullable final KeyRead read)");
         final String read = page.substring(start, page.indexOf("\n    }\n", start));
         final int portrait = read.indexOf("addPortrait(name);");

@@ -34,14 +34,9 @@ for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
   cp -f "$src_dir/ic_launcher.png" "$dst_dir/ic_launcher_round.png"
 done
 
-echo "==> iOS AppIcon"
-mkdir -p "$IOS_ICON"
-cp -f "$B/iOS/AppIcon.appiconset/"*.png "$IOS_ICON/"
-# Keep iphone/ipad Contents.json in repo (brand zip universal idiom fails ASC validation).
-if command -v sips >/dev/null; then
-  sips -z 20 20 "$IOS_ICON/AppIcon-40.png" --out "$IOS_ICON/AppIcon-20.png" >/dev/null
-  sips -z 29 29 "$IOS_ICON/AppIcon-58.png" --out "$IOS_ICON/AppIcon-29.png" >/dev/null
-fi
+# The iOS icon comes from brand/icon (the design kit v2), never from this zip: its AppIcon set is the older icon.
+# The catalogue keeps its own Contents.json (single 1024 entries: any, dark, tinted).
+bash "$ROOT/scripts/build-brand-icons.sh" ios
 
 echo "==> Desktop icons (macOS / Linux / Windows) — from brand pack, no regeneration"
 cp -f "$B/Logo/khandaq-icon-editable.svg" "$DESKTOP_ICONS/khandaq.svg"

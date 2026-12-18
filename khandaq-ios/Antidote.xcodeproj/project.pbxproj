@@ -572,6 +572,9 @@
 		KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */; };
 		KQRC00000000000000000001 /* RequestCardGlyphsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */; };
 		KQRC00000000000000000003 /* RequestCardSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */; };
+		KQGH00000000000000000001 /* GroupHeaderLivePartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */; };
+		KQGH00000000000000000003 /* GroupHeaderSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGH00000000000000000004 /* GroupHeaderSnapshotTest.swift */; };
+		KQGH00000000000000000005 /* GroupHeaderRoomTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQGH00000000000000000006 /* GroupHeaderRoomTests.swift */; };
 		KQBN00000000000000000001 /* InAppBandTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000002 /* InAppBandTests.swift */; };
 		KQBN00000000000000000003 /* InAppBandSnapshotTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */; };
 		KQBN00000000000000000005 /* InAppBandKindsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KQBN00000000000000000006 /* InAppBandKindsTests.swift */; };
@@ -1467,6 +1470,9 @@
 		KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupPhotoScreensTests.swift; sourceTree = "<group>"; };
 		KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RequestCardGlyphsTests.swift; sourceTree = "<group>"; };
 		KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = RequestCardSnapshotTest.swift; sourceTree = "<group>"; };
+		KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHeaderLivePartTests.swift; sourceTree = "<group>"; };
+		KQGH00000000000000000004 /* GroupHeaderSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHeaderSnapshotTest.swift; sourceTree = "<group>"; };
+		KQGH00000000000000000006 /* GroupHeaderRoomTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = GroupHeaderRoomTests.swift; sourceTree = "<group>"; };
 		KQBN00000000000000000002 /* InAppBandTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandTests.swift; sourceTree = "<group>"; };
 		KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandSnapshotTest.swift; sourceTree = "<group>"; };
 		KQBN00000000000000000006 /* InAppBandKindsTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = InAppBandKindsTests.swift; sourceTree = "<group>"; };
@@ -1917,6 +1923,9 @@
 				KQGPUI000000000000000004 /* GroupPhotoScreensTests.swift */,
 				KQRC00000000000000000002 /* RequestCardGlyphsTests.swift */,
 				KQRC00000000000000000004 /* RequestCardSnapshotTest.swift */,
+				KQGH00000000000000000002 /* GroupHeaderLivePartTests.swift */,
+				KQGH00000000000000000004 /* GroupHeaderSnapshotTest.swift */,
+				KQGH00000000000000000006 /* GroupHeaderRoomTests.swift */,
 				KQBN00000000000000000002 /* InAppBandTests.swift */,
 				KQBN00000000000000000004 /* InAppBandSnapshotTest.swift */,
 				KQBN00000000000000000006 /* InAppBandKindsTests.swift */,
@@ -3894,6 +3903,9 @@
 				KQGPUI000000000000000003 /* GroupPhotoScreensTests.swift in Sources */,
 				KQRC00000000000000000001 /* RequestCardGlyphsTests.swift in Sources */,
 				KQRC00000000000000000003 /* RequestCardSnapshotTest.swift in Sources */,
+				KQGH00000000000000000001 /* GroupHeaderLivePartTests.swift in Sources */,
+				KQGH00000000000000000003 /* GroupHeaderSnapshotTest.swift in Sources */,
+				KQGH00000000000000000005 /* GroupHeaderRoomTests.swift in Sources */,
 				KQBN00000000000000000001 /* InAppBandTests.swift in Sources */,
 				KQBN00000000000000000003 /* InAppBandSnapshotTest.swift in Sources */,
 				KQBN00000000000000000005 /* InAppBandKindsTests.swift in Sources */,

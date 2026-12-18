@@ -75,6 +75,10 @@ final class ChatPrivateTitleView: UIControl {
             nameWidthConstraint?.update(offset: maximumNameWidth)
             presenceWidthConstraint?.update(offset: maximumNameWidth)
             fillConstraint?.update(offset: maximumNameWidth)
+            // The live part is kept whole within the new room.
+            if presenceLivePart != nil {
+                applyPresenceStyle()
+            }
             reportSizeIfChanged()
         }
     }
@@ -332,7 +336,7 @@ final class ChatPrivateTitleView: UIControl {
             setNameRoom(fitted.width, compact: fitted.compact)
             return
         }
-        let widest = max(AirTitleRoom.shortestName, floor(estimate))
+        var widest = max(AirTitleRoom.shortestName, floor(estimate))
         setNameRoom(widest, compact: false)
         guard let bar = bar, AirTitleRoom.canMeasure(self, trailing: trailing, bar: bar) else {
             fitted = nil
@@ -349,6 +353,19 @@ final class ChatPrivateTitleView: UIControl {
         func fits() -> Bool {
             bar.layoutIfNeeded()
             return AirTitleRoom.fits(self, trailing: trailing, navigationItem: navigationItem, bar: bar)
+        }
+        // KHANDAQ (redesign v2, C06): the estimate reckons slots wider than the bar's, so a group's counts were cut with
+        // room to spare ("5 members, 3 o..." on 402 points): the name and the line under it run as far as the first of
+        // the buttons really stands, and are narrowed below only where the bar has no room for that.
+        bar.layoutIfNeeded()
+        if let spare = AirTitleRoom.spare(self, trailing: trailing, navigationItem: navigationItem, bar: bar), spare >= 1 {
+            // The bar's own gap before its buttons is kept, unless the live part of the line alone needs that room too
+            // (the narrowest phone): then the line runs to the first button itself.
+            let grown = max(spare - AirTitleRoom.barGap, min(spare, liveWidth() - widest))
+            if grown >= 1 {
+                widest = floor(widest + grown)
+                setNameRoom(widest, compact: false)
+            }
         }
         var width = widest
         var compact = false
@@ -380,6 +397,15 @@ final class ChatPrivateTitleView: UIControl {
             }
         }
         fitted = (key, width, compact)
+    }
+
+    /// The width the live part of the line under the name takes alone, 0 without one.
+    private func liveWidth() -> CGFloat {
+        guard let live = presenceLivePart, !live.isEmpty, presence.hasSuffix(live) else {
+            return 0
+        }
+        let font = presenceLabel.font ?? ChatPrivateTitleView.presenceFont()
+        return ceil((live as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
     }
 
     private func setNameRoom(_ width: CGFloat, compact: Bool) {
@@ -452,13 +478,25 @@ final class ChatPrivateTitleView: UIControl {
             presenceLabel.attributedText = nil
             presenceLabel.text = presence
             presenceLabel.textColor = presenceIsLive && presenceLivePart == nil ? KQColor.live : KQColor.ink2
+            presenceLabel.lineBreakMode = .byTruncatingTail
+            presenceLabel.adjustsFontSizeToFitWidth = false
             return
         }
-        let text = NSMutableAttributedString(string: presence, attributes: [
-            .font: presenceLabel.font ?? ChatPrivateTitleView.presenceFont(),
+        // KHANDAQ (redesign v2, C06): the live part ends the line ("9 members, 4 online"); where the line has no room on the
+        // bar, the words before it give way ("9 memb..., 4 online") and who is online stays whole (AirPresenceFit).
+        let font = presenceLabel.font ?? ChatPrivateTitleView.presenceFont()
+        let shown = AirPresenceFit.fitted(presence, livePart: (presence as NSString).substring(with: range), font: font,
+                                          width: maximumNameWidth)
+        presenceLabel.lineBreakMode = .byTruncatingTail
+        // The live part alone wider than the room (the narrowest phone) shrinks a little rather than be cut; any other
+        // line keeps its size, as without a live part.
+        presenceLabel.adjustsFontSizeToFitWidth = shown.text != presence && shown.live.location == 0
+        presenceLabel.minimumScaleFactor = AirPresenceFit.smallest
+        let text = NSMutableAttributedString(string: shown.text, attributes: [
+            .font: font,
             .foregroundColor: KQColor.ink2,
         ])
-        text.addAttribute(.foregroundColor, value: KQColor.live, range: range)
+        text.addAttribute(.foregroundColor, value: KQColor.live, range: shown.live)
         presenceLabel.attributedText = text
     }
 
@@ -506,6 +544,51 @@ final class ChatPrivateTitleView: UIControl {
     }
 }
 
+/// KHANDAQ (redesign v2, C06): the line under a name with its live part kept whole in the room the bar leaves it. The live
+/// part ends the line ("9 members, 4 online"); where the whole line has no room, the words before it are cut at their end
+/// and keep their separator ("9 memb..., 4 online"); only where the live part alone has no room is it cut too (the
+/// label's tail). A screen reader still reads the whole line (ChatPrivateTitleView.accessibilityValue).
+enum AirPresenceFit {
+    static let ellipsis = "\u{2026}"
+    /// The smallest the live part alone shrinks to where even it has no room (Russian on a phone of 320).
+    static let smallest: CGFloat = 0.85
+
+    /// The words shown and the range of the live part in them.
+    static func fitted(_ line: String, livePart: String, font: UIFont, width: CGFloat) -> (text: String, live: NSRange) {
+        let whole = (line as NSString).range(of: livePart, options: .backwards)
+        // Only a live part that ends the line is kept so; any other line is cut at its end as before.
+        guard whole.location != NSNotFound, !livePart.isEmpty, NSMaxRange(whole) == (line as NSString).length else {
+            return (line, whole)
+        }
+        func measure(_ text: String) -> CGFloat {
+            return ceil((text as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
+        }
+        if measure(line) <= width {
+            return (line, whole)
+        }
+        let head = (line as NSString).substring(to: whole.location)
+        // The separator between the words before and the live part (", ", "، ") stays with the live part.
+        let words = head.reversed().drop { $0.isWhitespace || listSeparators.contains($0) }
+        let core = Array(String(words.reversed()))
+        let separator = String(head.dropFirst(core.count))
+        var kept = core.count - 1
+        while kept > 0 {
+            let start = String(core[0..<kept]).trimmingCharacters(in: .whitespaces)
+            let text = start + ellipsis + separator + livePart
+            if measure(text) <= width {
+                return (text, NSRange(location: (text as NSString).length - (livePart as NSString).length,
+                                      length: (livePart as NSString).length))
+            }
+            kept -= 1
+        }
+        // No room for even the first letter before it: the live part alone.
+        return (livePart, NSRange(location: 0, length: (livePart as NSString).length))
+    }
+
+    /// The comma of a list in the app's languages: Latin, Arabic, Ethiopic, Chinese and Japanese (AirGroupReach too).
+    static let listSeparators: Set<Character> = [",", "\u{060C}", "\u{1363}", "\u{3001}", "\u{FF0C}"]
+}
+
 /// KHANDAQ (TF 143033): whether a navigation bar has room for the title next to the back button and the buttons. A
 /// classic bar gives each button a slot of 44 points with 8 between, and the title's room is reckoned from the width of
 /// the screen. The bar of iOS 26 sets the buttons in capsules of glass of its own measure, and what it had no room for
@@ -515,6 +598,10 @@ final class ChatPrivateTitleView: UIControl {
 enum AirTitleRoom {
     /// The shortest the name is cut to: its first letter and "...".
     static let shortestName: CGFloat = KQSize.tileDesk
+    /// KHANDAQ (redesign v2, C06): the gap a bar keeps between a title that reaches its buttons and the first of them: a
+    /// title grown to the button itself was squeezed back by 12 on iOS 26 (measured 18.12 on 402 points), its line cut at
+    /// the end; on 320 points it was not. A classic bar keeps less, and the title only stands a few points short of it.
+    static let barGap: CGFloat = KQSpace.x12
 
     /// The bar shows `title` and has buttons to measure.
     static func canMeasure(_ title: UIView, trailing: [UIBarButtonItem], bar: UINavigationBar) -> Bool {
@@ -522,6 +609,31 @@ enum AirTitleRoom {
             return false
         }
         return !trailing.isEmpty && bar.window != nil && title.window != nil && title.isDescendant(of: bar) && bar.bounds.width > 0
+    }
+
+    /// KHANDAQ (redesign v2, C06): how far `title` may grow toward the nearest of `trailing` on `bar`, in points: from the
+    /// title's end to where the first button starts. Nil while a button is not on the bar (the "⋯" menu) or the title
+    /// already reaches past one; fits says the last word once the title has grown.
+    static func spare(_ title: UIView, trailing: [UIBarButtonItem], navigationItem: UINavigationItem, bar: UINavigationBar) -> CGFloat? {
+        guard #available(iOS 17.0, *), navigationItem.overflowPresentationSource == nil else {
+            return nil
+        }
+        let width = bar.bounds.width
+        let rightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        func leading(_ frame: CGRect) -> CGFloat {
+            return rightToLeft ? width - frame.maxX : frame.minX
+        }
+        let titleFrame = title.convert(title.bounds, to: bar)
+        let titleEnd = rightToLeft ? width - titleFrame.minX : titleFrame.maxX
+        var nearest = CGFloat.greatestFiniteMagnitude
+        for item in trailing {
+            guard let frame = item.frame(in: bar), !frame.isNull, !frame.isInfinite, frame.width > 0, frame.height > 0,
+                  frame.intersects(bar.bounds), leading(frame) >= titleEnd else {
+                return nil
+            }
+            nearest = min(nearest, leading(frame))
+        }
+        return nearest == .greatestFiniteMagnitude ? nil : nearest - titleEnd
     }
 
     /// Every one of `trailing` stands on `bar` past `title`, none under it, and the bar has no "⋯" menu. A button in

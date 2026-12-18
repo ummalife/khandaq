@@ -3725,6 +3725,56 @@ final class GroupOwnNodeHeaderTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(title.presence, online)
     }
 
+    /// KHANDAQ (redesign v2, C06, the kit's group header): who is online now is said in the live colour, the members in
+    /// the second ink, and the group's photo has no dot; with our own node not online nothing is live.
+    func testTheHeaderSaysWhoIsOnlineInTheLiveColour() throws {
+        let (chat, realmManager) = try group()
+        let peer = try appClass("OCTGroupPeer", as: OCTGroupPeer.Type.self).init()
+        peer.chatUniqueIdentifier = chat.uniqueIdentifier
+        peer.peerId = 3
+        peer.peerName = "Amina"
+        peer.peerPublicKeyHex = String(repeating: "3C", count: 32)
+        realmManager.add(peer)
+        // Invite-only: the members, then who is online.
+        let realm: RLMRealm = realmManager.realm
+        realm.beginWriteTransaction()
+        chat.groupPrivacyState = Int32(OCTToxGroupPrivacyState.private.rawValue)
+        try realm.commitWriteTransaction()
+        let groups = OCTSubmanagerGroupsMock()
+        groups.onlinePeers[chat.groupNumber] = [3]
+        let screen = try open(chat, realmManager, groups: groups)
+        settle(for: 0.1)
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the group has no title")
+        let line = try XCTUnwrap(firstView(UILabel.self, in: title) { $0.accessibilityIdentifier == "air.chat.title.presence" },
+                                 "no line under the name")
+        let live = try XCTUnwrap(title.presenceLivePart, "nothing of \(title.presence) is live")
+        XCTAssertTrue(title.presence.hasSuffix(live), "\(live) is not the end of \(title.presence)")
+        XCTAssertLessThan(live.count, title.presence.count, "the members are live too")
+        let text = try XCTUnwrap(line.attributedText)
+        let range = (text.string as NSString).range(of: live, options: .backwards)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: range.location, effectiveRange: nil) as? UIColor, KQColor.live)
+        XCTAssertEqual(text.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        XCTAssertFalse(title.presenceIsLive, "a group's photo shows the dot of a person online")
+
+        AirSelfNetwork.update(.offline)
+        settle(for: 0.1)
+        XCTAssertNil(title.presenceLivePart, "our node is off and the line is live")
+        XCTAssertEqual(line.textColor, KQColor.ink2)
+    }
+
+    private func firstView<T: UIView>(_ type: T.Type, in view: UIView, where matches: (T) -> Bool) -> T? {
+        for subview in view.subviews {
+            if let match = subview as? T, matches(match) {
+                return match
+            }
+            if let match = firstView(type, in: subview, where: matches) {
+                return match
+            }
+        }
+        return nil
+    }
+
     private func firstView<T: UIView>(_ type: T.Type, in view: UIView) -> T? {
         for subview in view.subviews {
             if let match = subview as? T ?? firstView(type, in: subview) {

@@ -881,8 +881,16 @@ enum ThemeAppearance {
         return placeholderColor(.NormalBackground)
     }
 
-    static var placeholderSecondaryTextColor: UIColor {
-        return placeholderColor(.EmptyScreenPlaceholderText)
+    /// KHANDAQ (launch, 18.12.2026): the ground of the launch screen and of the placeholder after it, the kit's bg
+    /// of the default palette (Air) in the traits it is drawn with, as LaunchBackground is in the catalog. A
+    /// profile's own colours do not reach it: it is the cover of the lock too (DESIGN-spaces.md 7.1).
+    static var launchBackgroundColor: UIColor {
+        let air = KQPalette(theme: "air", black: false)
+        let light = KQColor.rgba(air.value(.bg, dark: false))
+        let dark = KQColor.rgba(air.value(.bg, dark: true))
+        return UIColor { traits in
+            return traits.userInterfaceStyle == .dark ? dark : light
+        }
     }
 
     /// KHANDAQ (inbox #108): a color of the placeholder shown while the app starts, in the palette of the traits it is

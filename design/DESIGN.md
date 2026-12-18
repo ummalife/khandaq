@@ -2732,6 +2732,13 @@ backed up, so the clients cannot drift apart.
   (task 18, docs/DESIGN-spaces.md 3.3): the lock is a setting of the device, the same for both spaces, so this tells
   nothing of a profile, and a start or the restart of a switch of space goes from the lock to the lock without a
   light frame.
+- **The launch screen and the placeholder after it** (18.12.2026, the owner's "a placeholder at the start, so the
+  app opens smoothly"): the kit's `bg` of the default palette and the app's tile in the middle, Pine on light and
+  Night on dark, from the brand's icon (Handoff/Store/Icon), with no words. On iOS the tile is 120 points at the
+  corners of the icon, where iOS leaves the launch screen's picture, and the placeholder shows the same; a spinner
+  comes under it only once a start takes more than a second. The first screen comes under a short fade of the
+  placeholder (`layout` time, the tile growing a little), which takes no touch and delays nothing; with Reduce
+  Motion the two only cross.
 
 ### Themes on tokens
 

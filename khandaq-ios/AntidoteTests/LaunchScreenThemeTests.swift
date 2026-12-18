@@ -26,9 +26,18 @@ final class LaunchScreenThemeTests: XCTestCase {
         let launch = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "UILaunchScreen") as? [String: Any],
                                    "no launch screen in Info.plist")
         XCTAssertEqual(launch["UIColorName"] as? String, "LaunchBackground")
-        XCTAssertEqual(launch["UIImageName"] as? String, "login-logo")
+        // KHANDAQ (launch, 18.12.2026): the app's tile, Pine on light and Night on dark, on the kit's bg.
+        XCTAssertEqual(launch["UIImageName"] as? String, LaunchTileView.imageName)
         XCTAssertNotNil(UIColor(named: "LaunchBackground"), "the color of the launch screen is not in the catalog")
-        XCTAssertNotNil(UIImage(named: "login-logo"), "the logo of the launch screen is not in the catalog")
+        var pictures: [Data] = []
+        for style in [UIUserInterfaceStyle.light, .dark] {
+            let picture = try XCTUnwrap(UIImage(named: LaunchTileView.imageName, in: Bundle.main,
+                                                compatibleWith: UITraitCollection(userInterfaceStyle: style)),
+                                        "the tile of the launch screen is not in the catalog")
+            XCTAssertEqual(picture.size, CGSize(width: 120, height: 120), "the tile is not 120 points")
+            pictures.append(try XCTUnwrap(UIImagePNGRepresentation(picture)))
+        }
+        XCTAssertNotEqual(pictures[0], pictures[1], "the dark launch screen has the light tile")
     }
 
     /// The plate of the launch screen is the plate of the placeholder, light and dark: only the logo moves between them.
@@ -36,13 +45,14 @@ final class LaunchScreenThemeTests: XCTestCase {
         let launchColor = try XCTUnwrap(UIColor(named: "LaunchBackground"))
         for style in [UIUserInterfaceStyle.light, .dark] {
             let traits = UITraitCollection(userInterfaceStyle: style)
-            assertSame(launchColor.resolvedColor(with: traits),
-                       ThemeAppearance.placeholderBackgroundColor.resolvedColor(with: traits),
+            // KHANDAQ (launch, 18.12.2026): the kit's bg, the ground of the placeholder.
+            assertSame(launchColor.resolvedColor(with: traits), ThemeAppearance.launchBackgroundColor.resolvedColor(with: traits),
                        "the launch screen and the placeholder differ in the \(style == .dark ? "dark" : "light") appearance")
         }
-        let dark = try theme(dark: true).colorForType(.NormalBackground)
-        assertSame(launchColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)), dark,
-                   "the dark launch screen is not the plate of the dark theme")
+        assertSame(launchColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)),
+                   UIColor(red: 0xed / 255, green: 0xf3 / 255, blue: 0xf1 / 255, alpha: 1), "the light launch screen is not bg")
+        assertSame(launchColor.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)),
+                   UIColor(red: 0x15 / 255, green: 0x1d / 255, blue: 0x26 / 255, alpha: 1), "the dark launch screen is not bg")
     }
 
     /// The logo of the placeholder stands where the launch screen left it, light and dark: at the size of the launch
@@ -61,19 +71,19 @@ final class LaunchScreenThemeTests: XCTestCase {
             let bounds = try XCTUnwrap(window).bounds
             let picture = try XCTUnwrap(UIImage(named: pictureName, in: Bundle.main,
                                                 compatibleWith: UITraitCollection(userInterfaceStyle: style)))
-            let logo = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UIImageView }.first,
-                                     "no logo in the placeholder")
+            let logo = try XCTUnwrap((placeholder as? LaunchPlaceholderController)?.tileView.tile, "no tile in the placeholder")
             let frame = logo.convert(logo.bounds, to: nil)
             XCTAssertEqual(frame.width, picture.size.width, accuracy: 0.5, "the logo's width in a \(name) window")
             XCTAssertEqual(frame.height, picture.size.height, accuracy: 0.5, "the logo's height in a \(name) window")
             XCTAssertEqual(frame.midX, bounds.midX, accuracy: 0.5, "the logo off the middle across in a \(name) window")
             XCTAssertEqual(frame.midY, bounds.midY, accuracy: 0.5, "the logo off the middle down in a \(name) window")
+            // KHANDAQ (launch, 18.12.2026): no words; the spinner under the tile only once a start takes a while.
             let spinner = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UIActivityIndicatorView }.first)
-            let label = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UILabel }.first)
-            XCTAssertGreaterThanOrEqual(spinner.frame.minY, logo.frame.maxY,
-                                        "the spinner over the logo in a \(name) window")
-            XCTAssertGreaterThanOrEqual(label.frame.minY, spinner.frame.maxY,
-                                        "the words over the spinner in a \(name) window")
+            XCTAssertGreaterThanOrEqual(spinner.convert(spinner.bounds, to: nil).minY, frame.maxY,
+                                        "the spinner over the tile in a \(name) window")
+            XCTAssertFalse(spinner.isAnimating, "the spinner shows at once in a \(name) window")
+            XCTAssertEqual(spinner.accessibilityLabel, String(localized: "launch_loading"))
+            XCTAssertTrue(placeholder.view.subviews.compactMap { $0 as? UILabel }.isEmpty, "words in the placeholder")
         }
     }
 
@@ -86,13 +96,41 @@ final class LaunchScreenThemeTests: XCTestCase {
             let theme = try self.theme(dark: style == .dark)
             let name = style == .dark ? "dark" : "light"
             assertSame(try XCTUnwrap(placeholder.view.backgroundColor).resolvedColor(with: traits),
-                       theme.colorForType(.NormalBackground), "the plate of the placeholder in a \(name) window")
-            let label = try XCTUnwrap(placeholder.view.subviews.compactMap { $0 as? UILabel }.first)
-            assertSame(label.textColor.resolvedColor(with: traits), theme.colorForType(.EmptyScreenPlaceholderText),
-                       "the words of the placeholder in a \(name) window")
+                       ThemeAppearance.launchBackgroundColor.resolvedColor(with: traits),
+                       "the plate of the placeholder in a \(name) window")
             assertSame(try XCTUnwrap(window?.backgroundColor).resolvedColor(with: traits),
                        theme.colorForType(.NormalBackground), "the window under the placeholder in a \(name) window")
         }
+    }
+
+    /// KHANDAQ (launch, 18.12.2026): the first screen comes under the placeholder's fade, which takes no touch and goes
+    /// by itself; a screen that follows another screen comes without it.
+    func testTheFirstScreenComesUnderTheFadeOfThePlaceholder() throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = AirWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        self.window = window
+        window.rootViewController = UIStoryboard(name: "LaunchPlaceholderBoard", bundle: Bundle.main)
+            .instantiateViewController(withIdentifier: "LaunchPlaceholderController")
+        window.isHidden = false
+        XCTAssertNil(curtain(in: window), "a fade before the first screen")
+
+        window.rootViewController = UIViewController()
+        let curtain = try XCTUnwrap(self.curtain(in: window), "the first screen came without the fade")
+        XCTAssertFalse(curtain.isUserInteractionEnabled, "the fade takes the first screen's touches")
+        XCTAssertTrue(window.subviews.last === curtain, "the fade is under the first screen")
+        let deadline = Date().addingTimeInterval(2)
+        while self.curtain(in: window) != nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        }
+        XCTAssertNil(self.curtain(in: window), "the fade stayed")
+
+        window.rootViewController = UIViewController()
+        XCTAssertNil(self.curtain(in: window), "a fade between two screens")
+    }
+
+    private func curtain(in window: UIWindow) -> UIView? {
+        return window.subviews.first { $0.accessibilityIdentifier == "air.launch.curtain" }
     }
 
     /// The dark or the light theme of the app, read from its file.

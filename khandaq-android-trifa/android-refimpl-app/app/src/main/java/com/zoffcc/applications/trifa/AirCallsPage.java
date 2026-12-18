@@ -81,7 +81,7 @@ public final class AirCallsPage extends Fragment implements AirTabPage
     @Nullable
     private LinearLayoutManager layout = null;
     @Nullable
-    private TextView empty = null;
+    private View empty = null;
     @Nullable
     private Rows rows = null;
     /** The list's scroll from before a rebuild, put back once the entries are there. */
@@ -125,6 +125,15 @@ public final class AirCallsPage extends Fragment implements AirTabPage
         super.onViewCreated(view, savedInstanceState);
         list = view.findViewById(R.id.air_calls_list);
         empty = view.findViewById(R.id.air_calls_empty);
+        // KHANDAQ (QA 18.12.2026): the kit's empty state, the phone on its badge, the title, New call as the action.
+        AirAdapter.groundEmptyBadge(empty);
+        ((ImageView) empty.findViewById(R.id.air_empty_glyph)).setImageResource(R.drawable.kq_ic_phone);
+        ((TextView) empty.findViewById(R.id.air_empty_title)).setText(R.string.air_calls_empty);
+        empty.findViewById(R.id.air_empty_body).setVisibility(View.GONE);
+        final TextView emptyAction = empty.findViewById(R.id.air_empty_action);
+        emptyAction.setText(R.string.air_call_new);
+        AirUi.markAsButton(emptyAction);
+        emptyAction.setOnClickListener(v -> pickPersonToCall());
         layout = new LinearLayoutManager(view.getContext());
         rows = new Rows();
         list.setLayoutManager(layout);

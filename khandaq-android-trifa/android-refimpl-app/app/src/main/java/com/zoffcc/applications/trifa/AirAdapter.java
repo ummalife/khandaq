@@ -946,6 +946,22 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
     }
 
     /** One row under the list when the filter or the line has nothing; saved messages can stay above it. */
+    /**
+     * KHANDAQ (redesign v2, C02): the kit's badge of a state in an air_empty view, the soft accent at state-badge with
+     * the corners of a tile of its side (avatar-corner), as the kit's .vbadge. The list's empty states and the Calls
+     * tab's.
+     */
+    static void groundEmptyBadge(final View empty)
+    {
+        final Context context = empty.getContext();
+        final Resources res = context.getResources();
+        final GradientDrawable ground = new GradientDrawable();
+        ground.setColor(AirUi.color(context, R.color.kq_selected));
+        ground.setCornerRadius(res.getDimension(R.dimen.kq_size_state_badge)
+                               * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner));
+        empty.findViewById(R.id.air_empty_badge).setBackground(ground);
+    }
+
     static final class EmptyFooter extends RecyclerView.Adapter<EmptyFooter.Holder>
     {
         private final EmptyListener listener;
@@ -1021,15 +1037,7 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             Holder(final View view)
             {
                 super(view);
-                // KHANDAQ (redesign v2, C02): the kit's badge of a state, the soft accent at state-badge with the
-                // corners of a tile of its side (avatar-corner), as the kit's .vbadge.
-                final Context context = view.getContext();
-                final Resources res = context.getResources();
-                final GradientDrawable ground = new GradientDrawable();
-                ground.setColor(AirUi.color(context, R.color.kq_selected));
-                ground.setCornerRadius(res.getDimension(R.dimen.kq_size_state_badge)
-                                       * ResourcesCompat.getFloat(res, R.dimen.kq_ratio_avatar_corner));
-                view.findViewById(R.id.air_empty_badge).setBackground(ground);
+                groundEmptyBadge(view);
                 glyph = view.findViewById(R.id.air_empty_glyph);
                 title = view.findViewById(R.id.air_empty_title);
                 body = view.findViewById(R.id.air_empty_body);

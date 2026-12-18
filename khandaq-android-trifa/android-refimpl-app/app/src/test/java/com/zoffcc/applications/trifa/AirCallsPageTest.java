@@ -149,7 +149,13 @@ public class AirCallsPageTest
         assertTrue(page.contains("android:text=\"@string/air_settings_calls\""));
         assertTrue(page.contains("@style/TextAppearance.KQ.Air.BarTitle"));
         assertTrue(page.contains("android:background=\"?attr/kqBg\""));
-        assertTrue(page.contains("android:text=\"@string/air_calls_empty\""));
+        // QA 18.12.2026: the kit's empty state, the list's air_empty, titled No calls yet, New call its action.
+        assertTrue(page.contains("layout=\"@layout/air_empty\""));
+        final String calls = read(JAVA + "AirCallsPage.java");
+        assertTrue(calls.contains("((TextView) empty.findViewById(R.id.air_empty_title)).setText(R.string.air_calls_empty);"));
+        assertTrue(calls.contains("emptyAction.setText(R.string.air_call_new);"));
+        assertTrue(calls.contains("emptyAction.setOnClickListener(v -> pickPersonToCall());"));
+        assertTrue(calls.contains("setImageResource(R.drawable.kq_ic_phone);"));
         assertTrue(read(RES + "drawable/air_bg_calls_row.xml").contains("?attr/kqSurface"));
         assertTrue(read(RES + "layout/air_calls_day.xml").contains("android:accessibilityHeading=\"true\""));
         assertFalse(row.contains("ImageButton"));

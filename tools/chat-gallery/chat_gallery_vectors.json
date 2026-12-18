@@ -946,7 +946,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "view"
+    "tap": "view",
+    "inPlace": null
    }
   },
   {
@@ -957,7 +958,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "view"
+    "tap": "view",
+    "inPlace": null
    }
   },
   {
@@ -968,7 +970,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "open"
+    "tap": "open",
+    "inPlace": null
    }
   },
   {
@@ -979,7 +982,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "play"
+    "tap": "play",
+    "inPlace": null
    }
   },
   {
@@ -990,7 +994,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "message"
+    "tap": "message",
+    "inPlace": null
    }
   },
   {
@@ -1001,7 +1006,8 @@
    "expect": {
     "state": "waiting",
     "mark": "waiting",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "download"
    }
   },
   {
@@ -1012,7 +1018,8 @@
    "expect": {
     "state": "coming",
     "mark": "coming",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "wait"
    }
   },
   {
@@ -1023,7 +1030,8 @@
    "expect": {
     "state": "coming",
     "mark": "coming",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "wait"
    }
   },
   {
@@ -1034,7 +1042,8 @@
    "expect": {
     "state": "stopped",
     "mark": "stopped",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "download"
    }
   },
   {
@@ -1045,7 +1054,8 @@
    "expect": {
     "state": "stopped",
     "mark": "stopped",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "download"
    }
   },
   {
@@ -1056,7 +1066,8 @@
    "expect": {
     "state": "waiting",
     "mark": "waiting",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "download"
    }
   },
   {
@@ -1067,7 +1078,8 @@
    "expect": {
     "state": "coming",
     "mark": "coming",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "wait"
    }
   },
   {
@@ -1079,7 +1091,8 @@
    "expect": {
     "state": "unshown",
     "mark": "unshown",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "show"
    }
   },
   {
@@ -1090,7 +1103,8 @@
    "expect": {
     "state": "preparing",
     "mark": "preparing",
-    "tap": "message"
+    "tap": "message",
+    "inPlace": "wait"
    }
   },
   {
@@ -1101,7 +1115,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "view"
+    "tap": "view",
+    "inPlace": null
    }
   },
   {
@@ -1112,7 +1127,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "view"
+    "tap": "view",
+    "inPlace": null
    }
   },
   {
@@ -1123,7 +1139,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "open"
+    "tap": "open",
+    "inPlace": null
    }
   },
   {
@@ -1134,7 +1151,8 @@
    "expect": {
     "state": "here",
     "mark": null,
-    "tap": "play"
+    "tap": "play",
+    "inPlace": null
    }
   }
  ]

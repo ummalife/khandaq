@@ -12,9 +12,10 @@ import QuickLook
  three tabs: Photos and videos (a grid by day), Files and Voice messages (rows by day). It shows what this device holds
  for the chat as its log shows it, reads on a worker as the chat's files change, and never asks the network for
  anything. A tap opens an item that is here as its entry opens it (the viewer paging through the tab's photos and videos
- that are here, with Share only; a file in QuickLook; a voice note or an audio file plays in its row) and goes to its
- message otherwise; Show in chat, on a long press and among the screen reader's actions, goes to the message in the
- conversation. It closes when the lock asks for the PIN, and when the chat goes.
+ that are here, with Share only; a file in QuickLook; a voice note or an audio file plays in its row); on an item that
+ is not here it starts there what its entry offers (its download, or Show in Khandaq Community). Show in chat, on a long
+ press and among the screen reader's actions, goes to the message in the conversation. It closes when the lock asks for
+ the PIN, and when the chat goes.
 
  It replaced the folders Files, Audio and Voice of user request 17.08: an audio file stands in Files.
  */
@@ -37,6 +38,11 @@ final class ChatAttachmentsController: UIViewController {
     var isPreviewOnly: (OCTMessageAbstract) -> Bool = { _ in false }
     /// Opens the conversation of the chat where none stands under the gallery (the group dossier opened from the list).
     var onOpenChat: ((OCTChat) -> Void)?
+    /// What starts the download of a person's file and of a member's, as their entries start it (section 6, item 5),
+    /// set by the screen that opens the gallery; without the one of its chat, a tap on an item that is not here goes to
+    /// its message.
+    weak var submanagerFiles: OCTSubmanagerFiles?
+    weak var submanagerGroups: OCTSubmanagerGroups?
     /// Our name as others see it, over our own items in the viewer.
     var ownName = ""
     /// The clock the days are marked by; tests put their own.
@@ -407,8 +413,111 @@ extension ChatAttachmentsController {
             case .play:
                 play(entry)
             case .message:
-                showInChat(entry.messageId)
+                guard let action = ChatGallery.inPlace(entry.state) else {
+                    showInChat(entry.messageId)
+                    return
+                }
+                act(action, on: entry)
         }
+    }
+
+    /// Section 6, item 5 (version 2): an item that is not here: its download starts where it stands, a file of Khandaq
+    /// Community held here is shown, one on its way goes on; only Show in chat goes to its message.
+    private func act(_ action: ChatGallery.InPlace, on entry: ChatGalleryEntry) {
+        guard let message = submanagerObjects.object(withUniqueIdentifier: entry.messageId,
+                                                     for: .messageAbstract) as? OCTMessageAbstract,
+              !message.isInvalidated, !message.isOutgoing(), let file = message.messageFile else {
+            return
+        }
+        switch action {
+            case .wait:
+                return
+            case .show:
+                // As its entry's Show (ChatGroupController.takeCommunityFile): the store does not change, so read now.
+                KhandaqCommunity.take(message)
+                read()
+            case .download:
+                download(message, file: file, entry: entry)
+        }
+    }
+
+    /// The download its entry's Download or Download again starts, only with room for it here (docs/LARGE-FILES.md
+    /// section 2): a person's file is accepted (ChatPrivateController.acceptIncomingFile; it waits for the person while
+    /// they are away, and goes on by itself when they are back), a member's asked of its sender
+    /// (ChatGroupController.memberFileFetch), not while its sender is away: its sender alone can send it, and the gallery
+    /// says so. The item stands coming at once, its ring drawn, until the next read tells where it is.
+    private func download(_ message: OCTMessageAbstract, file: OCTMessageFile, entry: ChatGalleryEntry) {
+        if let words = AirFileLimits.noRoomText(name: file.fileName, sizeBytes: file.fileSize) {
+            say(words)
+            return
+        }
+        if isGroup {
+            guard let groups = submanagerGroups else {
+                showInChat(entry.messageId)
+                return
+            }
+            guard ChatAttachmentsController.senderOnline(of: file, in: chat, groups: groups) else {
+                say(LargeFileRules.stoppedText(.senderOffline,
+                                               sender: entry.author ?? String(localized: "air_group_author_unknown")))
+                return
+            }
+            ChatGroupController.memberFileFetch(message, groups: groups, community: KhandaqCommunity.isCommunity(chat))()
+            guard !message.isInvalidated, message.messageFile?.fileType == .loading else {
+                // Not asked for (the core refused it): the item stands as the store has it.
+                readSoon()
+                return
+            }
+        }
+        else {
+            guard let files = submanagerFiles else {
+                showInChat(entry.messageId)
+                return
+            }
+            files.acceptFileTransfer(message) { [weak self] error in
+                handleErrorWithType(.acceptIncomingFile, error: error as NSError)
+                self?.readSoon()
+            }
+            if !personOnline() {
+                say(String(localized: "air_file_waits_connection"))
+            }
+        }
+        showComing(entry.messageId)
+    }
+
+    /// Whether the member who sent `file` is online in the group now, as the entry's note reads it.
+    static func senderOnline(of file: OCTMessageFile, in chat: OCTChat, groups: OCTSubmanagerGroups) -> Bool {
+        guard let key = file.groupSenderPubkey, !key.isEmpty,
+              let peer = AirGroupMembers.peer(key: key, peerId: 0, in: chat, submanagerGroups: groups) else {
+            return false
+        }
+        return groups.isGroupPeerOnline(withId: UInt32(bitPattern: peer.peerId), in: chat)
+    }
+
+    /// Whether a message to the person would arrive now (ChatPrivateController.isFriendOnline).
+    private func personOnline() -> Bool {
+        guard let friend = chat.friends.lastObject() as? OCTFriend, !friend.isInvalidated else {
+            return false
+        }
+        return AirReach.friend(connection: friend.connectionStatus,
+                               lastSeenOnlineInterval: friend.lastSeenOnlineInterval,
+                               now: Date().timeIntervalSince1970,
+                               selfLinkSettling: SelfConnectionTracker.friendLinksMayStillBeConnecting,
+                               askedAt: AirLocalStore.shared.askedAt(publicKey: friend.publicKey))
+            .known(ownNode: AirSelfNetwork.state).isLive
+    }
+
+    /// The item of `messageId` drawn as coming from now, with what of it came, until the next read.
+    private func showComing(_ messageId: String) {
+        guard let index = entries.firstIndex(where: { $0.messageId == messageId }) else {
+            return
+        }
+        entries[index] = entries[index].coming()
+        arrange()
+    }
+
+    /// Words over the gallery, where the person is (a toast, as the conversation says them).
+    private func say(_ words: String) {
+        AirToast.show(words, in: view)
     }
 
     /// Section 6, item 7: the message in the conversation, brought up to the middle of the log and lit, as a hit of the

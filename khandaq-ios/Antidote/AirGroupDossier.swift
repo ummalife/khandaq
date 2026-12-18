@@ -1128,6 +1128,8 @@ final class AirGroupDossierController: AirScrollController {
         let groups = submanagerGroups
         attachments.isPreviewOnly = { groups.isNewMemberHistoryPreview($0) }
         attachments.onOpenChat = onOpenChat
+        // A file of a member that is not here starts coming from its item (docs/CHAT-GALLERY.md section 6, item 5).
+        attachments.submanagerGroups = groups
         navigationController?.pushViewController(attachments, animated: true)
     }
 

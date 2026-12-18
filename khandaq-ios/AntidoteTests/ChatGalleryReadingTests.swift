@@ -104,6 +104,18 @@ final class ChatGalleryReadingTests: XCTestCase {
         XCTAssertEqual(ChatGalleryReading.entry(row("photo.avif", transfer: .offered), decodesAVIF: false).tab, .files)
     }
 
+    /// A file of theirs accepted while its sender is away waits for them with its progress kept, as its entry shows it
+    /// (ChatGenericFileCellModel.waitingState): coming, not offered again, so a download started from the gallery stands
+    /// with its ring (section 6, item 5).
+    func testAFileAcceptedWhileItsSenderIsAwayIsComing() throws {
+        let file = try GroupTestBed.appClass("OCTMessageFile", as: OCTMessageFile.Type.self).init()
+        file.fileType = .waitingConfirmation
+        XCTAssertEqual(ChatGalleryReading.transfer(of: file, hold: .none), .offered)
+        file.pausedBy = .connection
+        XCTAssertEqual(ChatGalleryReading.transfer(of: file, hold: .none), .waitsConnection)
+        XCTAssertEqual(ChatGallery.state(kind: .photo, ours: false, transfer: .waitsConnection).state, .coming)
+    }
+
     /// Section 10: once the bytes are here, a file whose name gives no type is drawn by its bytes, as the log draws it: a
     /// picture is a photo, anything else a file.
     func testAFileWhoseNameGivesNoTypeIsTakenByItsBytes() throws {

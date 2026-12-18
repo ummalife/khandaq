@@ -1372,6 +1372,8 @@ class ChatGroupController: PortraitChatController {
             self?.submanagerGroups?.isNewMemberHistoryPreview($0) == true
         }
         attachments.ownName = NameDisplay.clean(submanagerUser?.userName())
+        // A file of a member that is not here starts coming from its item (docs/CHAT-GALLERY.md section 6, item 5).
+        attachments.submanagerGroups = submanagerGroups
         navigationController?.pushViewController(attachments, animated: true)
     }
 

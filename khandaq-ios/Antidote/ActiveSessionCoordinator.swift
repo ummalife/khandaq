@@ -1416,6 +1416,8 @@ extension ActiveSessionCoordinator: ChatPrivateControllerDelegate {
         // KHANDAQ (redesign v2, MED-29): the gallery leaves out the rows of the tray, and names us in its viewer.
         attachments.trayIds = { [weak controller] in controller?.trayHeldIds ?? [] }
         attachments.ownName = NameDisplay.clean(toxManager?.user.userName())
+        // A file of the person's that is not here starts coming from its item (docs/CHAT-GALLERY.md section 6, item 5).
+        attachments.submanagerFiles = toxManager?.files
         // Push onto whatever stack is showing the chat: on iPad that is the detail column, and in the
         // group-info preview it is that screen's own navigation controller.
         controller.navigationController?.pushViewController(attachments, animated: true)

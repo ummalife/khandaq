@@ -64,6 +64,15 @@ struct ChatGalleryEntry: Equatable {
     let playsInRow: Bool
     /// A picture a new member got as a preview, which the screen reader and the viewer say.
     let previewOnly: Bool
+
+    /// The item as it stands once its download started from the gallery, before the next read: coming, with what of it
+    /// came (docs/CHAT-GALLERY.md section 6, item 5).
+    func coming() -> ChatGalleryEntry {
+        return ChatGalleryEntry(messageId: messageId, tab: tab, kind: kind, state: .coming, tap: .message, date: date,
+                                albumKey: albumKey, albumIndex: albumIndex, name: name, size: size, path: nil, ours: ours,
+                                author: author, progress: progress, seconds: seconds, playsInRow: playsInRow,
+                                previewOnly: previewOnly)
+    }
 }
 
 /// KHANDAQ (MED-29, docs/CHAT-GALLERY.md, section 10 for iOS): the file messages of a chat as the gallery reads them: what
@@ -118,7 +127,8 @@ enum ChatGalleryReading {
     }
 
     /// Where the bytes of a file are (section 5): here, offered, under way, waiting for its connection with its
-    /// progress kept (a pause keeps it too), stopped; a file of Khandaq Community by its hold.
+    /// progress kept (a pause keeps it too, and so does one accepted while its sender is away, which its entry shows
+    /// with its bar: ChatGenericFileCellModel.waitingState), stopped; a file of Khandaq Community by its hold.
     static func transfer(of file: OCTMessageFile, hold: KhandaqCommunity.FileHold) -> ChatGallery.Transfer {
         switch hold {
             case .coming:
@@ -134,7 +144,8 @@ enum ChatGalleryReading {
             case .ready:
                 return .done
             case .waitingConfirmation:
-                return .offered
+                let cut = file.pausedBy.rawValue & OCTMessageFilePausedBy.connection.rawValue != 0
+                return cut ? .waitsConnection : .offered
             case .loading:
                 return .moving
             case .paused:

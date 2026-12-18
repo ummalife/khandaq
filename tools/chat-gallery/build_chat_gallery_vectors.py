@@ -24,7 +24,11 @@ newest first, an album's together in its order).
 "state" cases (sections 5 and 6): an item by its kind, whose it is ("ours") and where its bytes are ("transfer": done, offered,
 moving, waitsConnection, stopped, declined or preparing; "unshown": a file of Khandaq Community held here and not shown
 yet, MED-11); what comes: "state" (here, preparing, waiting, coming, stopped or unshown), "mark" (null for an item that
-is here, else its state) and "tap" (view, open, play or message).
+is here, else its state), "tap" (view, open, play or message) and, since version 2 of the contract (19.12.2026),
+"inPlace": what a tap on an item that is not here does where it stands, the gallery staying open (download for one
+that waits or stopped, show for one of Khandaq Community held here, wait for one on its way), null for an item that is
+here. A client that does not do "inPlace" yet goes to the message ("tap") and says so in docs/CHAT-GALLERY.md section
+10; the cases stay version 1, read alike by a client of either.
 
 "pending", by client, names the parts of the vectors a client does not do yet ("tab", "shown", "order", "state", or
 "tap.play": the tap of the cases whose tap is play, for a phone that goes to a voice note's message instead of playing
@@ -275,6 +279,8 @@ def order_cases():
 THEIR_STATES = {"done": "here", "offered": "waiting", "moving": "coming", "waitsConnection": "coming",
                 "stopped": "stopped", "declined": "stopped"}
 TAPS = {"photo": "view", "video": "view", "file": "open", "voice": "play", "circle": "message"}
+# Version 2 of section 6, item 5: a tap on an item that is not here, where it stands.
+IN_PLACE = {"waiting": "download", "stopped": "download", "unshown": "show", "coming": "wait", "preparing": "wait"}
 
 
 def state_of(kind, ours, transfer, unshown=False):
@@ -296,7 +302,7 @@ def state_case(name, kind, ours, transfer, unshown=False):
     given = {"name": name, "kind": kind, "ours": ours, "transfer": transfer}
     if unshown:
         given["unshown"] = True
-    given["expect"] = {"state": state, "mark": mark, "tap": tap}
+    given["expect"] = {"state": state, "mark": mark, "tap": tap, "inPlace": IN_PLACE.get(state)}
     return given
 
 

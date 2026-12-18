@@ -17,12 +17,12 @@
   },
   "ios": {
     "UIColor from numbers": 39,
-    "named UIKit colour": 78,
+    "named UIKit colour": 76,
     "system semantic colour": 19,
-    "legacy theme role": 173,
+    "legacy theme role": 168,
     "font of a fixed size": 9,
     "font by name": 0,
-    "radius": 32
+    "radius": 31
   },
   "desktop": {
     "colour in code": 41,

@@ -327,16 +327,13 @@ struct AirGroupReach: Equatable {
                     return nil
                 }
                 let rest = text.dropFirst(membersText.count).drop {
-                    $0.isWhitespace || AirGroupReach.listSeparators.contains($0)
+                    $0.isWhitespace || AirPresenceFit.listSeparators.contains($0)
                 }
                 return rest.isEmpty ? nil : String(rest)
             default:
                 return nil
         }
     }
-
-    /// The comma of a list in the app's languages: Latin, Arabic, Ethiopic, Chinese and Japanese (as Android's).
-    private static let listSeparators: Set<Character> = [",", "\u{060C}", "\u{1363}", "\u{3001}", "\u{FF0C}"]
 
     /// What the hint under the field says. The kinds stay computed (the dossier note, the cross-client cases of tools/members), though under the field only
     /// the first three, which keep a message waiting, say anything (task 19A).

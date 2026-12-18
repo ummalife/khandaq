@@ -52,6 +52,34 @@ final class GroupHeaderLivePartTests: XCTestCase {
         }
     }
 
+    /// AirPresenceFit: the whole line where it has room; else the words before the live part give way at their end and
+    /// keep their comma; the live part alone where not even a letter before it fits.
+    func testTheWordsBeforeWhoIsOnlineGiveWayAndItStaysWhole() {
+        let font = KQFont.font(.caption)
+        func width(_ text: String) -> CGFloat {
+            return ceil((text as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
+        }
+        for (line, live) in [("5 members, 3 online", "3 online"), ("5 участников, 3 в сети", "3 в сети")] {
+            let whole = AirPresenceFit.fitted(line, livePart: live, font: font, width: width(line))
+            XCTAssertEqual(whole.text, line)
+            XCTAssertEqual((whole.text as NSString).substring(with: whole.live), live)
+
+            let room = width(line) - 12
+            let cut = AirPresenceFit.fitted(line, livePart: live, font: font, width: room)
+            XCTAssertTrue(cut.text.hasSuffix(AirPresenceFit.ellipsis + ", " + live), cut.text)
+            XCTAssertTrue(cut.text.hasPrefix("5 "), cut.text)
+            XCTAssertLessThanOrEqual(width(cut.text), room)
+            XCTAssertEqual((cut.text as NSString).substring(with: cut.live), live)
+
+            let narrow = AirPresenceFit.fitted(line, livePart: live, font: font, width: width(live) + 2)
+            XCTAssertEqual(narrow.text, live, "the live part does not stand alone where only it fits")
+            XCTAssertEqual(narrow.live, NSRange(location: 0, length: (live as NSString).length))
+        }
+        // A live part that does not end the line is left to the label's own cut.
+        let member = AirPresenceFit.fitted("online, founder", livePart: "online", font: font, width: 10)
+        XCTAssertEqual(member.text, "online, founder")
+    }
+
     func testEveryLanguageSaysWhoIsOnlineAfterTheMembers() {
         let reach = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true)
         for language in AppLanguageList.offered {

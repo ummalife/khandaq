@@ -44,8 +44,16 @@ import UIKit
     }
 
     /// What the Language rows show: "Match system" while the app follows the phone, the language picked otherwise.
+    /// KHANDAQ (18.12.2026): the language the words speak (inEffect): a language passed at launch held `current`, and
+    /// after Arabic was picked in a UI walk the row said English under Arabic words.
     static var choiceName: String {
-        return followsSystem ? String(localized: "settings_language_system") : nativeName(for: current)
+        return followsSystem ? String(localized: "settings_language_system") : nativeName(for: inEffect)
+    }
+
+    /// The language the app's words speak: the one last applied, `current` before anything was. The two differ only
+    /// while a language passed at launch (-khandaq_app_language, the UI walks) holds `current` after a pick.
+    static var inEffect: String {
+        return applied ?? current
     }
 
     /// The name of `code` in itself; English's for a code outside the set.

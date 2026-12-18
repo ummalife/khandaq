@@ -168,6 +168,29 @@ final class AppLanguagesTests: XCTestCase {
         XCTAssertTrue(KQFont.arabicFirst.contains("pa-Arab"))
     }
 
+    /// KHANDAQ (18.12.2026): with a language passed at launch (-khandaq_app_language, the UI walks), which holds
+    /// `current`, the Language rows of Settings name the language the words speak after a pick, and its row is the one
+    /// checked: after Arabic was picked the row said English under Arabic words.
+    func testTheLanguageRowsNameTheLanguagePickedOverOnePassedAtLaunch() {
+        // A volatile domain is replaced by removing it first: setting one that is there raises.
+        let defaults = UserDefaults.standard
+        let arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var launched = arguments
+        launched[AppLanguage.storageKey] = "en"
+        defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+        defaults.setVolatileDomain(launched, forName: UserDefaults.argumentDomain)
+        defer {
+            defaults.removeVolatileDomain(forName: UserDefaults.argumentDomain)
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        AppLanguage.set("ar")
+        XCTAssertEqual(AppLanguage.current, "en", "the language passed at launch no longer holds current")
+        XCTAssertEqual(AppLanguage.inEffect, "ar")
+        XCTAssertEqual(AppLanguage.choiceName, AppLanguage.nativeName(for: "ar"))
+        XCTAssertTrue(AirLanguageController.isChosen("ar"), "Arabic not checked")
+        XCTAssertFalse(AirLanguageController.isChosen("en"), "English checked under Arabic words")
+    }
+
     /// KHANDAQ (18.12.2026): the appearance proxy gives a direction only while the language runs the other way than
     /// the process (a pick in Settings until the next start, the tests), and keeps giving one once it did: a start in
     /// the language picked turns no view one by one as it comes into a window.

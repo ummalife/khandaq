@@ -1546,6 +1546,8 @@ final class AirTileShapeTests: XCTestCase {
             for (shape, photo) in AirTileShapeTests.photosOfEveryShape {
                 let tile = AirTileView(side: side, cornerRadius: side * KQRatio.avatarCorner)
                 tile.configure(style: .person(initials: "AR", tone: 1), photo: photo)
+                // Held across as the rows hold it, nothing holding it down: as on the Contacts page.
+                tile.setContentHuggingPriority(.required, for: .horizontal)
                 let words = UILabel()
                 words.text = "AbdurRahman"
                 let row = UIStackView(arrangedSubviews: [tile, words])

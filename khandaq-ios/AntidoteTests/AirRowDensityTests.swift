@@ -206,23 +206,29 @@ final class AirRowDensityTests: CellSnapshotTest {
             ("Yusuf Karimov", "يوسف كريموف", .relay, AirTileShapeTests.picture(width: 2, height: 2)),
             ("Omar Khasanov", "عمر حسانوف", .away(secondsAgo: 86400 * 2), nil),
         ]
-        var y: CGFloat = 0
-        for (index, (name, arabicName, reach, photo)) in people.enumerated() {
+        // The rows in a column as the page has them (a row lays itself out by its constraints, not by a frame).
+        let rows = people.enumerated().map { index, values -> AirContactRow in
+            let (name, arabicName, reach, photo) = values
             let person = AirContactPerson(publicKey: "\(index)", name: english ? name : arabicName, reach: reach,
                                           avatarData: nil, tone: index)
-            let row = AirContactRow(person: person, photo: photo)
-            ground.addSubview(row)
-            if rightToLeft {
-                row.forceRightToLeft()
-            }
-            let size = row.systemLayoutSizeFitting(CGSize(width: width, height: 0),
-                                                   withHorizontalFittingPriority: .required,
-                                                   verticalFittingPriority: .fittingSizeLevel)
-            row.frame = CGRect(x: 0, y: y, width: width, height: size.height)
-            row.layoutIfNeeded()
-            y += size.height
+            return AirContactRow(person: person, photo: photo)
         }
-        ground.frame = CGRect(x: 0, y: 0, width: width, height: y)
+        let column = UIStackView(arrangedSubviews: rows)
+        column.axis = .vertical
+        column.translatesAutoresizingMaskIntoConstraints = false
+        ground.addSubview(column)
+        NSLayoutConstraint.activate([
+            column.topAnchor.constraint(equalTo: ground.topAnchor),
+            column.leadingAnchor.constraint(equalTo: ground.leadingAnchor),
+            column.widthAnchor.constraint(equalToConstant: width),
+        ])
+        if rightToLeft {
+            column.forceRightToLeft()
+        }
+        let size = column.systemLayoutSizeFitting(CGSize(width: width, height: 0),
+                                                  withHorizontalFittingPriority: .required,
+                                                  verticalFittingPriority: .fittingSizeLevel)
+        ground.frame = CGRect(x: 0, y: 0, width: width, height: size.height)
         ground.layoutIfNeeded()
         FBSnapshotVerifyView(ground, identifier: identifier, file: file, line: line)
     }

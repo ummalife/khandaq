@@ -65,7 +65,12 @@ public class BackgroundWorkRowTest
         final String again = body(question, "static void askAgain(final Activity activity)");
         assertFalse(again.contains("PREF_ASKED"));
         assertTrue(again.contains("final Intent intent = settingsFor(activity);"));
-        assertTrue(again.contains("activity.getString(R.string.air_battery_question)"));
+        assertTrue(again.contains("final Dialog question = card(activity, () -> open(activity, intent));"));
+        // QA 18.12.2026: the kit's question card, the action filled with its glyph, Cancel a link.
+        final String card = body(question, "private static Dialog card(final Activity activity, final Runnable open)");
+        assertTrue(card.contains("activity.getString(R.string.air_battery_question)"));
+        assertTrue(card.contains("AirQuestion.confirm(activity, AirScreenKit.heroDisc(activity, "
+                                 + "R.drawable.kq_ic_battery_full),"));
         // The first start still asks once.
         assertTrue(body(question, "static void askOnceIfDue(").contains("if (prefs.getBoolean(PREF_ASKED, false))"));
     }

@@ -69,10 +69,7 @@ final class AirBatteryQuestion
                 prefs.edit().putBoolean(PREF_ASKED, true).apply();
                 return;
             }
-            final Dialog question = AirQuestion.ask(activity, activity.getString(R.string.air_battery_question),
-                                                    activity.getString(R.string.air_battery_consequence),
-                                                    activity.getString(R.string.air_battery_open), false,
-                                                    () -> open(activity, intent));
+            final Dialog question = card(activity, () -> open(activity, intent));
             if (question != null)
             {
                 // KHANDAQ (task 15): the window of a new version waits until the question is gone (showing).
@@ -99,14 +96,26 @@ final class AirBatteryQuestion
             return;
         }
         final Intent intent = settingsFor(activity);
-        final Dialog question = AirQuestion.ask(activity, activity.getString(R.string.air_battery_question),
-                                                activity.getString(R.string.air_battery_consequence),
-                                                activity.getString(R.string.air_battery_open), false,
-                                                () -> open(activity, intent));
+        final Dialog question = card(activity, () -> open(activity, intent));
         if (question != null)
         {
             asked = new WeakReference<>(question);
         }
+    }
+
+    /**
+     * KHANDAQ (QA on the emulator 18.12.2026): the question as the kit's question card from below, the battery on its
+     * disc over the words, Open battery settings filled in the action colour with its glyph, Cancel as a link; it was
+     * the sheet with the ink button.
+     */
+    @androidx.annotation.Nullable
+    private static Dialog card(final Activity activity, final Runnable open)
+    {
+        return AirQuestion.confirm(activity, AirScreenKit.heroDisc(activity, R.drawable.kq_ic_battery_full),
+                                   activity.getString(R.string.air_battery_question),
+                                   activity.getString(R.string.air_battery_consequence),
+                                   activity.getString(R.string.air_battery_open), R.drawable.kq_ic_battery_full, false,
+                                   open);
     }
 
     /** Whether Android lets Khandaq run in the background already (exempt from battery optimization). */

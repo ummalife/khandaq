@@ -606,6 +606,11 @@ public class AirYouScreenTest
             {
                 cards += found;
             }
+            else if (file.getName().equals("AirBatteryQuestion.java"))
+            {
+                // QA 18.12.2026: the battery question is the kit's card too, once (both ways reach it).
+                assertEquals(file.getName(), 1, found);
+            }
             else if (file.getName().equals("AirChatPanel.java"))
             {
                 // C08: Block, asked from a contact's dossier (AirBlockCardTest).

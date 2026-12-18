@@ -22,6 +22,9 @@
     <string name="air_demo_yusuf_3">Юсуф, список ещё в силе? Хочу заехать в магазин после работы</string>
     <string name="air_demo_yusuf_4">И напомни, сколько брать воды</string>
     <string name="air_demo_yusuf_5">Я буду у тебя в 19:30</string>
+    <string name="air_demo_yusuf_caption">Сбор здесь, у северного выхода</string>
+    <string name="air_demo_yusuf_train">Во сколько обратный поезд?</string>
+    <string name="air_demo_yusuf_packing">Список вещей на субботу: палатка, горелка, вода</string>
 
     <string name="air_demo_name_ibrahim">Ибрагим Гасанов</string>
     <string name="air_demo_ibrahim_1">Скинул тебе план маршрута</string>

@@ -20,6 +20,9 @@
     <string name="air_demo_yusuf_3">Youssef, la liste tient toujours ? Je veux passer au magasin après le travail</string>
     <string name="air_demo_yusuf_4">Et rappelle-moi combien d\'eau prendre</string>
     <string name="air_demo_yusuf_5">Je serai chez toi à 19:30</string>
+    <string name="air_demo_yusuf_caption">On se retrouve ici, à la sortie nord</string>
+    <string name="air_demo_yusuf_train">À quelle heure est le train du retour ?</string>
+    <string name="air_demo_yusuf_packing">Liste des affaires pour samedi : tente, réchaud, eau</string>
     <string name="air_demo_name_ibrahim">Ibrahim Gassanov</string>
     <string name="air_demo_ibrahim_1">Je t\'ai envoyé le plan de l\'itinéraire</string>
     <string name="air_demo_ibrahim_2">Merci, je regarde</string>

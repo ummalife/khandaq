@@ -8,8 +8,8 @@ import UIKit
 // Building blocks of the Air screen, as the design system draws them (design/system/index.html: tile,
 // pill, section head, reach mark, transit flag, unread badge, command line, button, sheet). Every
 // colour, size, radius, stroke and duration comes from DesignTokens.swift. Colours are dynamic, so views
-// follow the window's interface style; the few that live in Core Animation (borders, the second tile of
-// a group) are resolved again whenever the traits change.
+// follow the window's interface style; the few that live in Core Animation (the ground and the border of a
+// tile) are resolved again whenever the traits change.
 
 enum AirIcon {
     /// An icon of the kit (Images.xcassets/Air, kq-<Lucide name>; the sprite's older names stay as aliases), tinted by
@@ -153,8 +153,8 @@ extension UIView {
 
 // MARK: - Tile
 
-/// A rounded square with initials, a photo or an icon: people, groups (with a second tile behind),
-/// a request still waiting (dashed), yourself (ink) and saved messages (bookmark).
+/// A rounded square with initials, a photo or an icon: people, groups (a single tile, as the kit's: X3 of the shots of
+/// W1, Android 97bfce83b), a request still waiting (dashed), yourself (ink) and saved messages (bookmark).
 final class AirTileView: UIView {
     enum Style: Equatable {
         /// `tone` is an AirTone index.
@@ -177,15 +177,13 @@ final class AirTileView: UIView {
 
     private let side: CGFloat
     private let cornerRadius: CGFloat
-    private let backTile = CAShapeLayer()
     private let fill = CAShapeLayer()
     private let border = CAShapeLayer()
     private let initialsLabel = UILabel()
     private let iconView = UIImageView()
     private let photoView = UIImageView()
     /// KHANDAQ (GRP-25): a group's photo is cut to the path its ground and its line are drawn on, so the three are one
-    /// shape at every size. A layer's corner radius is not that path: past about a third of the side UIBezierPath draws
-    /// an oval, where the radius still cuts a rounded square.
+    /// shape at every size (AirTileView.shape).
     private let photoMask = CAShapeLayer()
     private var style: Style = .person(initials: "", tone: 0)
 
@@ -218,8 +216,6 @@ final class AirTileView: UIView {
         isAccessibilityElement = false
         isUserInteractionEnabled = false
 
-        backTile.lineWidth = KQStroke.hairline
-        layer.addSublayer(backTile)
         layer.addSublayer(fill)
 
         photoView.contentMode = .scaleAspectFill
@@ -307,21 +303,25 @@ final class AirTileView: UIView {
         guard AirTileView.hasRoom(rect) else {
             fill.path = nil
             border.path = nil
-            backTile.path = nil
             photoMask.path = nil
             return
         }
-        let path = UIBezierPath(roundedRect: rect, cornerRadius: radius).cgPath
+        let path = AirTileView.shape(rect, radius: radius)
         fill.path = path
         border.path = path
         // The photo fills the tile (its edges are the tile's): the mask stands on the photo as the path on the tile.
         photoMask.frame = bounds
         photoMask.path = path
+    }
 
-        // The second tile peeks out behind a group, towards the trailing edge and up.
-        let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let offset = CGPoint(x: isRightToLeft ? -KQSpace.x4 : KQSpace.x4, y: -KQSpace.x4)
-        backTile.path = UIBezierPath(roundedRect: rect.offsetBy(dx: offset.x, dy: offset.y), cornerRadius: radius).cgPath
+    /// KHANDAQ (18.12.2026): the tile's shape, a square whose corners are quarter circles of `radius` (at most half the
+    /// side), as the kit's border-radius and Android's drawRoundRect draw it. UIBezierPath(roundedRect:cornerRadius:)
+    /// drew the corners of 34 % of the side (KQRatio.avatarCorner) as a circle: past about a third of the side its
+    /// smoothed corners leave no straight edge, and the tiles of 96 (You, a contact's profile, a group's header) and of
+    /// a row came out round.
+    static func shape(_ rect: CGRect, radius: CGFloat) -> CGPath {
+        let corner = max(0, min(radius, rect.width / 2, rect.height / 2))
+        return CGPath(roundedRect: rect, cornerWidth: corner, cornerHeight: corner, transform: nil)
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -391,15 +391,6 @@ final class AirTileView: UIView {
         fill.fillColor = airCGColor(fillColor)
         border.strokeColor = airCGColor(borderColor)
         border.lineDashPattern = dashed ? [NSNumber(value: Double(KQSpace.x4)), NSNumber(value: Double(KQSpace.x2))] : nil
-
-        if case .group = style {
-            backTile.isHidden = false
-            backTile.fillColor = airCGColor(KQColor.surface)
-            backTile.strokeColor = airCGColor(KQColor.lineStrong)
-        }
-        else {
-            backTile.isHidden = true
-        }
     }
 }
 

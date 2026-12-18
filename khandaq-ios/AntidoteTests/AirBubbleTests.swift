@@ -1389,7 +1389,7 @@ final class AirTileShapeTests: XCTestCase {
         let tile = AirTileView(side: KQSize.tileSender)
         tile.configure(style: .person(initials: "A", tone: 2), photo: nil)
         let shapes = (tile.layer.sublayers ?? []).compactMap { $0 as? CAShapeLayer }
-        XCTAssertEqual(shapes.count, 3, "the tile behind, the fill and the border")
+        XCTAssertEqual(shapes.count, 2, "the fill and the border")
         for size in [CGSize.zero, CGSize(width: 0.4, height: 0.4), CGSize(width: 32, height: 0)] {
             tile.frame = CGRect(origin: .zero, size: size)
             tile.setNeedsLayout()
@@ -1402,6 +1402,30 @@ final class AirTileShapeTests: XCTestCase {
         for shape in shapes {
             let box = try XCTUnwrap(shape.path, "no shape with room").boundingBoxOfPath
             XCTAssertTrue(box.minX.isFinite && box.minY.isFinite && box.width > 0 && box.height > 0, "\(box)")
+        }
+    }
+
+    /// KHANDAQ (18.12.2026): a tile with corners of 34 % of its side (KQRatio.avatarCorner) is a rounded square as
+    /// the kit's, at the size of an author, of a row and of 96 (You, a contact's profile, a group's header):
+    /// UIBezierPath drew it a circle past a third of the side. A group's tile is single, as the kit's (X3), with
+    /// nothing drawn outside its bounds.
+    func testATileIsARoundedSquareAtEverySizeAndAGroupsTileIsSingle() throws {
+        for side in [KQSize.tileSender, KQSize.tileRow, KQSize.avatarLarge] {
+            let tile = AirTileView(side: side, cornerRadius: side * KQRatio.avatarCorner)
+            tile.frame = CGRect(x: 0, y: 0, width: side, height: side)
+            tile.configure(style: .group(initials: "BC", tone: 2), photo: nil)
+            tile.setNeedsLayout()
+            tile.layoutIfNeeded()
+            let shapes = (tile.layer.sublayers ?? []).compactMap { $0 as? CAShapeLayer }
+            XCTAssertEqual(shapes.count, 2, "\(side): a group's tile is not single")
+            for shape in shapes {
+                let path = try XCTUnwrap(shape.path, "\(side): no shape")
+                XCTAssertTrue(tile.bounds.contains(path.boundingBoxOfPath), "\(side): drawn outside the tile")
+                // Inside the corner of a rounded square of 34 %, outside a circle of the side.
+                XCTAssertTrue(path.contains(CGPoint(x: side * 0.13, y: side * 0.13)), "\(side): the tile is a circle")
+                // The corner itself is still cut.
+                XCTAssertFalse(path.contains(CGPoint(x: side * 0.02, y: side * 0.02)), "\(side): the corner is square")
+            }
         }
     }
 }

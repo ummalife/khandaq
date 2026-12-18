@@ -42,6 +42,10 @@ final class PresenceInTheTitleTests: XCTestCase {
         XCTAssertFalse(line.isHidden)
         XCTAssertEqual(line.text, "online", "no time they came online and no words of the link")
         XCTAssertEqual(title(of: screen)?.accessibilityValue, "online")
+        // KHANDAQ (redesign v2, C03, onlineChat): the word in the live colour and the dot on the photo.
+        XCTAssertEqual(line.textColor, KQColor.live)
+        XCTAssertEqual(onlineDot(of: screen)?.isHidden, false, "no dot on the photo of someone online")
+        XCTAssertEqual(title(of: screen)?.presenceIsLive, true)
         XCTAssertNil(view(in: screen.view, "air.chat.band"), "a band under the bar says it again")
         XCTAssertEqual(try hint(of: screen).hint.text, "", "the line under the field speaks of the person")
     }
@@ -53,6 +57,8 @@ final class PresenceInTheTitleTests: XCTestCase {
         let line = try XCTUnwrap(view(in: screen.navigationController?.navigationBar, "air.chat.title.presence") as? UILabel,
                                  "no line under the name")
         XCTAssertEqual(line.text, "offline for 2 days")
+        XCTAssertEqual(line.textColor, KQColor.ink2)
+        XCTAssertEqual(onlineDot(of: screen)?.isHidden, true, "a dot on the photo of someone offline")
         XCTAssertEqual(try hint(of: screen).hint.text, "", "\"Waits in transit: Amina is offline\" under the field")
         let items = screen.navigationItem.rightBarButtonItems ?? []
         let call = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.chat.call" })
@@ -174,6 +180,11 @@ final class PresenceInTheTitleTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// The dot of the person online on the photo of the title.
+    private func onlineDot(of screen: UIViewController) -> AirOnlineDot? {
+        return title(of: screen)?.subviews.compactMap { $0 as? AirOnlineDot }.first
+    }
 
     private func title(of screen: UIViewController) -> ChatPrivateTitleView? {
         return screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first

@@ -4744,8 +4744,11 @@ extension ChatPrivateController {
         }
         // KHANDAQ (inbox #81): offline here and online in a group of yours: the line says where, not since when offline.
         let inGroup = AirContactInGroup.linkIsDown(friend) ? onlineInGroupName : nil
+        let reach = currentReach(for: friend)
         titleView.presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
-            ?? AirPresenceLine.text(reach: currentReach(for: friend), isTyping: friend.isTyping)
+            ?? AirPresenceLine.text(reach: reach, isTyping: friend.isTyping)
+        // KHANDAQ (redesign v2, C03, onlineChat): online, the words in the live colour and the dot on the photo.
+        titleView.presenceIsLive = inGroup == nil && reach.isLive
     }
 
     /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.

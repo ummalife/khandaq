@@ -40,6 +40,19 @@ final class ChatPrivateTitleView: UIControl {
         }
     }
 
+    /// KHANDAQ (redesign v2, C03, the kit's chat header; on Android PRS-01): the person is online, directly or through
+    /// a relay: the line under the name in the live colour and the dot on the photo's bottom end corner, from the same
+    /// reach as the words. Never so for a group, Saved Messages or a person whose link is down.
+    var presenceIsLive = false {
+        didSet {
+            guard presenceIsLive != oldValue else {
+                return
+            }
+            presenceLabel.textColor = presenceIsLive ? KQColor.live : KQColor.ink2
+            onlineDot.isHidden = !presenceIsLive
+        }
+    }
+
     /// The widest the name may run before it is cut short, so the buttons on the right keep their room.
     var maximumNameWidth: CGFloat = 160 {
         didSet {
@@ -56,8 +69,13 @@ final class ChatPrivateTitleView: UIControl {
     private(set) var isExpanded = false
     private(set) var name = ""
 
-    private let tile = AirTileView(side: KQSize.tileDesk)
-    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the small timer at the picture while the chat's timer is on.
+    /// KHANDAQ (redesign v2, C03): the kit's photo of the header, 40 at the corners of a face (avatar-corner).
+    private let tile = AirTileView(side: KQSize.tileHeader, initialsFont: KQFont.font(.label, weight: 600),
+                                   cornerRadius: KQSize.tileHeader * KQRatio.avatarCorner)
+    /// The dot of the person online (presenceIsLive), ringed in the bar's ground.
+    private let onlineDot = AirOnlineDot(ring: KQColor.surface)
+    /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 3): the small timer at the picture while the chat's timer is on;
+    /// at its top end corner since the redesign v2, the bottom end one being the presence dot's (as on Android).
     private let autoDeleteMark = UIView()
     private let autoDeleteIcon = UIImageView(image: AirIcon.image("clock"))
     /// The chat's timer, seconds; 0 is off.
@@ -134,7 +152,13 @@ final class ChatPrivateTitleView: UIControl {
             $0.trailing.equalToSuperview().offset(-KQSpace.x4)
         }
         tile.snp.makeConstraints {
-            $0.size.equalTo(KQSize.tileDesk)
+            $0.size.equalTo(KQSize.tileHeader)
+        }
+        onlineDot.isHidden = true
+        addSubview(onlineDot)
+        onlineDot.snp.makeConstraints {
+            $0.size.equalTo(onlineDot.outerSide)
+            $0.trailing.bottom.equalTo(tile).offset(KQStroke.focus)
         }
         // A plate of the bar's ground with the timer on it, over the bottom end corner of the picture.
         let markSide = KQSize.iconSmall
@@ -150,7 +174,7 @@ final class ChatPrivateTitleView: UIControl {
         autoDeleteMark.snp.makeConstraints {
             $0.size.equalTo(markSide)
             $0.trailing.equalTo(tile.snp.trailing).offset(KQSpace.x4)
-            $0.bottom.equalTo(tile.snp.bottom).offset(KQSpace.x2)
+            $0.top.equalTo(tile.snp.top).offset(-KQSpace.x2)
         }
         autoDeleteIcon.snp.makeConstraints {
             $0.edges.equalToSuperview().inset(KQSpace.x2)

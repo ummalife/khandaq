@@ -132,6 +132,7 @@
 		KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */; };
 		KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */; };
 		KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */; };
+		KHJOINQRPHOTO00T1B2C3001 /* JoinGroupPhotoQrTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */; };
 		KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */; };
 		KHREACTINBUBBLET1B2C3001 /* AirReactionsInBubbleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */; };
 		KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */; };
@@ -1001,6 +1002,7 @@
 		KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirTransferLineTests.swift; sourceTree = "<group>"; };
 		KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedMessagesQueueTests.swift; sourceTree = "<group>"; };
 		KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StalledDownloadTests.swift; sourceTree = "<group>"; };
+		KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = JoinGroupPhotoQrTests.swift; sourceTree = "<group>"; };
 		KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ComposerPartsKitTests.swift; sourceTree = "<group>"; };
 		KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AirReactionsInBubbleTests.swift; sourceTree = "<group>"; };
 		KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LargeFileNoticesTests.swift; sourceTree = "<group>"; };
@@ -1901,6 +1903,7 @@
 				KHAIRTRANSFERLINE0T1B002 /* AirTransferLineTests.swift */,
 				KHSAVEDQUEUE0000T1B2C302 /* SavedMessagesQueueTests.swift */,
 				KHSTALLDOWN00000T1B2C302 /* StalledDownloadTests.swift */,
+				KHJOINQRPHOTO00T1B2C3002 /* JoinGroupPhotoQrTests.swift */,
 				KHCOMPKITTEST000T1B2C302 /* ComposerPartsKitTests.swift */,
 				KHREACTINBUBBLET1B2C3002 /* AirReactionsInBubbleTests.swift */,
 				KHLARGEFILENOTICES0T1B02 /* LargeFileNoticesTests.swift */,
@@ -3841,6 +3844,7 @@
 				KHAIRTRANSFERLINE0T1B001 /* AirTransferLineTests.swift in Sources */,
 				KHSAVEDQUEUE0000T1B2C301 /* SavedMessagesQueueTests.swift in Sources */,
 				KHSTALLDOWN00000T1B2C301 /* StalledDownloadTests.swift in Sources */,
+				KHJOINQRPHOTO00T1B2C3001 /* JoinGroupPhotoQrTests.swift in Sources */,
 				KHCOMPKITTEST000T1B2C301 /* ComposerPartsKitTests.swift in Sources */,
 				KHREACTINBUBBLET1B2C3001 /* AirReactionsInBubbleTests.swift in Sources */,
 				KHLARGEFILENOTICES0T1B01 /* LargeFileNoticesTests.swift in Sources */,

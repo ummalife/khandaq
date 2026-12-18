@@ -8,8 +8,8 @@ import XCTest
 /**
  KHANDAQ (redesign v2, C06, the kit's group header): the header of an invite-only group with members online, as the
  mockup draws it: the group's tile, its name, and the counts with who is online in the live colour and the members in the
- second ink; search, live video and live audio at the end. The navigation bar as the app shows it over the list, in the
- light, in the dark and from the right in an Arabic session.
+ second ink; the live video and "⋯" at the end (Search and the live audio in it), no chevron after the name. The
+ navigation bar as the app shows it over the list, in the light, in the dark and from the right in an Arabic session.
 
  As HeaderBarSnapshotTest: recorded on a phone of 402 by 874 points (iPhone 17 Pro); on a phone of another size the test
  is skipped.

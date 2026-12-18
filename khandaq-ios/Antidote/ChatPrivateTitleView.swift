@@ -5,20 +5,18 @@
 import SnapKit
 import UIKit
 
-/// The header of a conversation, next to the back button: the tile, the name on one line with the presence line
-/// under it, and a chevron that turns over while the dossier is open. The whole view is one button that opens and
-/// closes the dossier. Task 19A: the presence of a person ("online", "typing", "offline for 25 minutes") and the
+/// The header of a conversation, next to the back button: the tile and the name on one line with the presence line
+/// under it; no chevron after the name since the kit's header (redesign v2). The whole view is one button that opens
+/// and closes the dossier. Task 19A: the presence of a person ("online", "typing", "offline for 25 minutes") and the
 /// counts of a group ("128 members, 37 online") are said here and nowhere else; no band under the bar.
 final class ChatPrivateTitleView: UIControl {
     /// A navigation bar measures a custom bar item once; the controller re-installs the item when the
     /// size of this view changes.
     var onSizeChanged: (() -> Void)?
 
-    /// False for "For yourself" and for a removed contact: nothing to unfold, so no chevron and no
-    /// button.
+    /// False for "For yourself" and for a removed contact: nothing to unfold, so no button.
     var opensDossier = true {
         didSet {
-            chevron.isHidden = !opensDossier || isCompact
             isUserInteractionEnabled = opensDossier
             updateAccessibility()
             updateMenuRepresentation()
@@ -100,7 +98,6 @@ final class ChatPrivateTitleView: UIControl {
     private let nameLabel = UILabel()
     private let presenceLabel = UILabel()
     private let texts = UIStackView()
-    private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
     private var nameWidthConstraint: Constraint?
     private var presenceWidthConstraint: Constraint?
     /// While the bar is measured (fitName): the name and the line under it as wide as they may run.
@@ -114,7 +111,7 @@ final class ChatPrivateTitleView: UIControl {
     private var menuImage: UIImage?
     /// The widest the name may run on the bar it was last fitted to (fitName), and for what.
     private var fitted: (key: FitKey, width: CGFloat, compact: Bool)?
-    /// The tile alone, without the name and the chevron, where the bar has no room for a letter of the name.
+    /// The tile alone, without the name, where the bar has no room for a letter of the name.
     private(set) var isCompact = false
 
     private struct FitKey: Equatable {
@@ -152,14 +149,10 @@ final class ChatPrivateTitleView: UIControl {
         texts.alignment = .leading
         texts.spacing = 0
 
-        chevron.tintColor = KQColor.ink3
-        chevron.contentMode = .scaleAspectFit
-
-        let stack = UIStackView(arrangedSubviews: [tile, texts, chevron])
+        let stack = UIStackView(arrangedSubviews: [tile, texts])
         stack.axis = .horizontal
         stack.alignment = .center
         stack.spacing = KQSpace.x8
-        stack.setCustomSpacing(KQSpace.x4, after: texts)
         stack.isUserInteractionEnabled = false
         addSubview(stack)
 
@@ -195,9 +188,6 @@ final class ChatPrivateTitleView: UIControl {
         }
         autoDeleteIcon.snp.makeConstraints {
             $0.edges.equalToSuperview().inset(KQSpace.x2)
-        }
-        chevron.snp.makeConstraints {
-            $0.size.equalTo(KQSize.iconSmall)
         }
         nameLabel.snp.makeConstraints {
             nameWidthConstraint = $0.width.lessThanOrEqualTo(maximumNameWidth).constraint
@@ -414,7 +404,6 @@ final class ChatPrivateTitleView: UIControl {
             isCompact = compact
             texts.isHidden = compact
             presenceLabel.isHidden = presence.isEmpty || compact
-            chevron.isHidden = compact || !opensDossier
         }
         if compactChanged && compact {
             fillConstraint?.deactivate()
@@ -427,26 +416,12 @@ final class ChatPrivateTitleView: UIControl {
         }
     }
 
-    /// The chevron turns over with the dossier, over the same 440 ms (a fade of 120 ms with Reduce Motion).
-    func setExpanded(_ expanded: Bool, animated: Bool) {
+    /// The dossier opened or closed: VoiceOver's hint says what a tap does now.
+    func setExpanded(_ expanded: Bool) {
         guard expanded != isExpanded else {
             return
         }
         isExpanded = expanded
-        let turn = {
-            self.chevron.transform = expanded ? CGAffineTransform(rotationAngle: .pi) : .identity
-        }
-        if animated {
-            if UIAccessibilityIsReduceMotionEnabled() {
-                UIView.transition(with: chevron, duration: KQMotion.duration(KQMotion.reveal), options: [.transitionCrossDissolve], animations: turn, completion: nil)
-            }
-            else {
-                UIView.animate(withDuration: KQMotion.reveal, delay: 0, options: [.curveEaseOut, .beginFromCurrentState], animations: turn, completion: nil)
-            }
-        }
-        else {
-            turn()
-        }
         updateAccessibility()
     }
 

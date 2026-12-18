@@ -12,10 +12,11 @@ import XCTest
  of a group read "search, ⋯", and the "⋯" did nothing.
 
  Each button-like item is the bar's own: no custom view, a title, an image and an action that does what the button
- does. The titles of the conversations keep their view (the tile, the name, the chevron) and stand in such a menu as
- their menu representation: the name with a picture, which opens the dossier as a tap on the title does, or which is
- dimmed where there is no dossier. Live audio and video and the calls are not pressed here: they would ask for the
- microphone and the camera; their actions are checked to be there.
+ does, or a menu of its own ("⋯" of a conversation's header, redesign v2). The titles of the conversations keep their
+ view (the tile and the name, no chevron since the kit's header) and stand in such a menu as their menu representation:
+ the name with a picture, which opens the dossier as a tap on the title does, or which is dimmed where there is no
+ dossier. Live audio and video and the calls are not pressed here: they would ask for the microphone and the camera;
+ their actions are checked to be there.
  */
 final class HeaderBarItemsTests: XCTestCase {
     private let screens = HeaderScreens()
@@ -27,16 +28,27 @@ final class HeaderBarItemsTests: XCTestCase {
 
     // MARK: - A person's chat
 
+    /// Redesign v2 (the kit's chat header, as Android's W1): the call and "⋯" at the trailing edge; Search and the video
+    /// call in "⋯", which says "More" to VoiceOver.
     func testEveryItemOfTheHeaderOfAPersonStandsInTheMenuOfTheBar() throws {
         let screen = try screens.openPersonChat()
         settle(0.3)
         let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
-        XCTAssertEqual(items.count, 3, "call, video and search")
+        XCTAssertEqual(items.map { $0.accessibilityIdentifier ?? "?" }, ["air.chat.more", "air.chat.call"],
+                       "\"⋯\" at the trailing edge, the call next to it")
         for item in items {
             assertStandsInAMenu(item, "the button \(item.accessibilityIdentifier ?? "?") of a person's header")
         }
-        let search = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.chat.search" }, "no search in the header")
-        press(search)
+        XCTAssertEqual(items[0].accessibilityLabel, String(localized: "air_you_more"), "\"⋯\" has no name for VoiceOver")
+        let entries = screen.headerMoreEntries().compactMap { $0 as? UIAction }
+        XCTAssertEqual(entries.map { $0.accessibilityIdentifier ?? "?" }, ["air.chat.search", "air.chat.video"],
+                       "\"⋯\" offers Search and the video call")
+        XCTAssertEqual(entries.map { $0.title }, [String(localized: "air_chat_search"), String(localized: "air_chat_video")])
+        for entry in entries {
+            XCTAssertNotNil(entry.image, "\(entry.title) stands in \"⋯\" without its glyph")
+            XCTAssertFalse(entry.attributes.contains(.disabled), "\(entry.title) is dimmed while its button is enabled")
+        }
+        XCTAssertTrue(run(entries[0]), "the menu cannot run Search")
         XCTAssertNotNil(screen.navigationItem.searchController, "the search did not open")
         settle(0.3)
 
@@ -78,7 +90,7 @@ final class HeaderBarItemsTests: XCTestCase {
         func glyphs() -> [UIImageView] {
             var found: [UIImageView] = []
             func walk(_ view: UIView) {
-                // The buttons' glyphs: the chevron of the title, as wide as its name and the line under it, is not one.
+                // The buttons' glyphs, not the glyphs of the title (its tile, the timer of auto-delete).
                 if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate, !glyph.isDescendant(of: title),
                    glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX {
                     found.append(glyph)
@@ -104,17 +116,25 @@ final class HeaderBarItemsTests: XCTestCase {
 
     // MARK: - A group
 
+    /// Redesign v2 (the kit's group header): the live video and "⋯" at the trailing edge; Search and the live audio in
+    /// "⋯" (main 18.12: the counts under the name keep their room).
     func testEveryItemOfTheHeaderOfAGroupStandsInTheMenuOfTheBar() throws {
         let delegate = GroupScreenRecorder()
         let screen = try screens.openGroup(delegate: delegate)
         settle(0.3)
         let items = try XCTUnwrap(screen.navigationItem.rightBarButtonItems, "the header has no buttons")
-        XCTAssertEqual(items.count, 3, "live audio, live video and search")
+        XCTAssertEqual(items.map { $0.accessibilityIdentifier ?? "?" }, ["air.group.more", "air.group.liveVideo"],
+                       "\"⋯\" at the trailing edge, the live video next to it")
         for item in items {
             assertStandsInAMenu(item, "the button \(item.accessibilityIdentifier ?? "?") of a group's header")
         }
-        let search = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.group.search" }, "no search in the header")
-        press(search)
+        XCTAssertEqual(items[0].accessibilityLabel, String(localized: "air_you_more"), "\"⋯\" has no name for VoiceOver")
+        let entries = screen.groupMoreEntries().compactMap { $0 as? UIAction }
+        XCTAssertEqual(entries.map { $0.accessibilityIdentifier ?? "?" }, ["air.group.search", "air.group.liveAudio"],
+                       "\"⋯\" offers Search and the live audio")
+        XCTAssertEqual(entries.map { $0.title }, [String(localized: "air_chat_search"), String(localized: "group_live_audio_toggle")])
+        XCTAssertEqual(entries.map { $0.state }, [.off, .off], "the live audio is checked while it is off")
+        XCTAssertTrue(run(entries[0]), "the menu cannot run Search")
         XCTAssertNotNil(screen.navigationItem.searchController, "the search did not open")
         settle(0.3)
 
@@ -134,6 +154,68 @@ final class HeaderBarItemsTests: XCTestCase {
         let video = try XCTUnwrap(screen.navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "air.group.liveVideo" })
         XCTAssertEqual(video.title, String(localized: "group_live_video_toggle"))
         XCTAssertEqual(video.accessibilityLabel, video.title)
+    }
+
+    /// Redesign v2 (the kit's headers): "⋯" is made when it opens, so each entry says what its button says then: dimmed
+    /// while the button is disabled, checked while it is on, its identifier kept for the walks, and choosing it does what
+    /// a press of the button did.
+    func testAnEntryOfMoreSaysWhatItsButtonSaysAndDoesWhatItDid() throws {
+        let target = PressRecorder()
+        let item = AirBarItem.make(icon: "video", label: "Video call", identifier: "air.test.video", target: target,
+                                   action: #selector(PressRecorder.pressed))
+        let enabled = AirBarItem.menuAction(for: item)
+        XCTAssertEqual(enabled.title, "Video call")
+        XCTAssertNotNil(enabled.image)
+        XCTAssertEqual(enabled.accessibilityIdentifier, "air.test.video")
+        XCTAssertFalse(enabled.attributes.contains(.disabled))
+        XCTAssertEqual(enabled.state, .off)
+        XCTAssertTrue(run(enabled), "the menu cannot run the entry")
+        XCTAssertEqual(target.presses, 1, "the entry did not do what the button does")
+
+        item.isEnabled = false
+        let dimmed = AirBarItem.menuAction(for: item, isOn: true)
+        XCTAssertTrue(dimmed.attributes.contains(.disabled), "the entry of a disabled button is not dimmed")
+        XCTAssertEqual(dimmed.state, .on, "the entry of a button that is on is not checked")
+
+        var built = 0
+        let more = AirBarItem.more(identifier: "air.test.more") {
+            built += 1
+            return [AirBarItem.menuAction(for: item)]
+        }
+        XCTAssertEqual(more.accessibilityIdentifier, "air.test.more")
+        XCTAssertEqual(more.title, String(localized: "air_you_more"))
+        XCTAssertNotNil(more.image)
+        XCTAssertNil(more.action, "\"⋯\" acts instead of opening its menu")
+        XCTAssertTrue(more.menu?.children.first is UIDeferredMenuElement, "\"⋯\" is not made when it opens")
+        XCTAssertEqual(built, 0, "\"⋯\" was made before it opened")
+    }
+
+    /// Redesign v2 (the kit's headers): no chevron after the name of a person or a group; the name and the line under it
+    /// end the title, and a tap on it still opens the dossier.
+    func testNoChevronFollowsTheName() throws {
+        for kind in ["person", "group"] {
+            let delegate = GroupScreenRecorder()
+            let screen: UIViewController = kind == "person" ? try screens.openPersonChat(over: "Chats")
+                                                            : try screens.openGroup(delegate: delegate, over: "Chats")
+            settle(0.4)
+            let title = try titleView(of: screen)
+            XCTAssertTrue(title.opensDossier, kind)
+            let column = try XCTUnwrap(label(in: title, text: title.name)?.superview, "\(kind): no name")
+            let frame = column.convert(column.bounds, to: title)
+            XCTAssertEqual(title.bounds.width - frame.maxX, KQSpace.x4, accuracy: 0.5, "\(kind): something stands after the name")
+            let glyphs = imageViews(in: title).filter { !$0.isHidden && $0.alpha > 0 && $0.window != nil &&
+                $0.convert($0.bounds, to: title).minX >= frame.minX }
+            XCTAssertTrue(glyphs.isEmpty, "\(kind): a glyph next to the name")
+            title.sendActions(for: .touchUpInside)
+            settle(0.6)
+            if kind == "person" {
+                XCTAssertTrue(title.isExpanded, "a tap on the name of a person no longer opens the dossier")
+            }
+            else {
+                XCTAssertEqual(delegate.dossierRequests, 1, "a tap on the name of a group no longer opens the dossier")
+            }
+            screens.close()
+        }
     }
 
     // MARK: - A member's private messages
@@ -216,7 +298,7 @@ final class HeaderBarItemsTests: XCTestCase {
 
     /// TF 143033 (glass): the bar of iOS 26 sets its buttons in capsules wider than the 44 point slots the title
     /// reckoned with, and moved the call and the video call of a person, the live audio and video of a group into its
-    /// "⋯" while a long name kept its width. On a phone of 375 and of 320 points every button of the header stands on
+    /// "⋯" while a long name kept its width (three buttons then; the call or the live video and "⋯" since the kit). On a phone of 375 and of 320 points every button of the header stands on
     /// the bar, clear of the title, and the name is cut short instead; on the classic bar as well. Where not a letter
     /// of the name fits (320 points under glass) the title is its tile alone.
     func testTheButtonsOfANarrowHeaderStayOnTheBarAndTheNameIsCut() throws {
@@ -235,7 +317,7 @@ final class HeaderBarItemsTests: XCTestCase {
                 let context = "a \(kind)'s header at \(Int(width)) points"
                 let bar = try XCTUnwrap(screen.navigationController?.navigationBar)
                 let items = screen.navigationItem.rightBarButtonItems ?? []
-                XCTAssertEqual(items.count, 3, context)
+                XCTAssertEqual(items.count, 2, context)
                 XCTAssertNil(screen.navigationItem.overflowPresentationSource, "\(context): buttons in the menu behind \"⋯\"")
                 let title = try titleView(of: screen)
                 let titleFrame = title.convert(title.bounds, to: bar)
@@ -294,11 +376,15 @@ final class HeaderBarItemsTests: XCTestCase {
 
     // MARK: - Checks
 
-    /// No custom view, a title, an image and an action its target answers.
+    /// No custom view, a title, an image and an action its target answers, or a menu of its own.
     private func assertStandsInAMenu(_ item: UIBarButtonItem, _ context: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertNil(item.customView, "\(context) is a view of its own, which the menu behind \"⋯\" cannot show", file: file, line: line)
         XCTAssertFalse((item.title ?? "").isEmpty, "\(context) has no title to stand in the menu by", file: file, line: line)
         XCTAssertNotNil(item.image, "\(context) has no image", file: file, line: line)
+        if let menu = item.menu {
+            XCTAssertFalse(menu.children.isEmpty, "\(context) opens an empty menu", file: file, line: line)
+            return
+        }
         guard let action = item.action, let target = item.target as? NSObject else {
             XCTFail("\(context) has no action", file: file, line: line)
             return
@@ -339,6 +425,10 @@ final class HeaderBarItemsTests: XCTestCase {
             return label
         }
         return view.subviews.lazy.compactMap { self.label(in: $0, text: text) }.first
+    }
+
+    private func imageViews(in view: UIView) -> [UIImageView] {
+        return view.subviews.flatMap { ([$0 as? UIImageView].compactMap { $0 }) + imageViews(in: $0) }
     }
 
     private func titleView(of screen: UIViewController) throws -> ChatPrivateTitleView {
@@ -558,6 +648,14 @@ final class PersonScreenRecorder: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowFriendProfile(_ controller: ChatPrivateController, forFriend friend: OCTFriend) {}
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {}
     func chatPrivateControllerRemoveContact(_ controller: ChatPrivateController, friend: OCTFriend) {}
+}
+
+private final class PressRecorder: NSObject {
+    private(set) var presses = 0
+
+    @objc func pressed() {
+        presses += 1
+    }
 }
 
 final class GroupScreenRecorder: ChatGroupControllerDelegate {

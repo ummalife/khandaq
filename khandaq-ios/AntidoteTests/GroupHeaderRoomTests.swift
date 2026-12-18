@@ -9,7 +9,9 @@ import XCTest
  KHANDAQ (redesign v2, C06): the line under a group's name runs as far as the first button of the bar really stands
  (ChatPrivateTitleView.fitName, AirTitleRoom.spare), not only as far as the estimate reckoned from the screen's width, and
  where it still has no room the words before who is online give way (AirPresenceFit): on a phone of 402 points and on the
- narrowest one (320) the live part of "5 members, 3 online" stands whole, in English and in Russian (main 18.12).
+ narrowest one (320) the live part of "5 members, 3 online" stands whole, in English and in Russian (main 18.12). Since
+ the kit's headers (the call or the live video and "⋯", no chevron) the names and the lines of the kit's chat and group
+ stand whole on phones of 402 and 375 points.
 
  As HeaderBarSnapshotTest: on a phone of 402 by 874 points (iPhone 17 Pro); on a phone of another size the test is skipped.
  */
@@ -74,6 +76,58 @@ final class GroupHeaderRoomTests: XCTestCase {
         }
     }
 
+    /// Redesign v2 (the kit's chat and group headers; owner 18.12: on iOS the person's name and the group's counts were
+    /// cut): the name and the line under it, as the kit's mockups have them, have their whole room on phones of 402 and
+    /// 375 points, in English and in Russian.
+    func testTheKitsNamesAndLinesStandWholeOnPhonesOf402And375() throws {
+        guard #available(iOS 17.0, *) else {
+            throw XCTSkip("the room is measured on the bar (UIBarButtonItem.frame(in:), iOS 17)")
+        }
+        if #available(iOS 27.0, *) {
+            // iOS 27 stands the system's back button in a round plate of glass, whatever its item asks (18.12, KQ-dsg-ios27):
+            // the title loses about 40 points (110 for the line on 375, 138 on 402). Until the app's own back button, a bar
+            // item of ours without the plate (dsg-ios-header, the task of the flat back button for 1.4.44), the kit's names
+            // stand cut there; the release runs on iOS 26.5, where they stand whole.
+            let options = XCTExpectedFailure.Options()
+            options.isStrict = false
+            XCTExpectFailure("iOS 27: the system's back button in its glass plate takes the title's room (the task of the "
+                             + "app's own flat back button)", options: options)
+        }
+        let cases: [(language: String, person: String, group: String)] = [("en", "Amina Safina", "Hike to Elbrus"),
+                                                                          ("ru", "Амина Сафина", "Поход на Эльбрус")]
+        for (language, person, group) in cases {
+            AppLanguage.set(language)
+            let away = AirPresenceLine.text(reach: .away(secondsAgo: 25 * 60), isTyping: false)
+            let counts = AirGroupReach(peerCount: 9, knownMembers: 9, online: 4, connected: true).headerText
+            for width in [402.0, 375.0] {
+                for kind in ["person", "group"] {
+                    let name = kind == "person" ? person : group
+                    let line = kind == "person" ? away : counts
+                    let screen: UIViewController = kind == "person"
+                        ? try screens.openPersonChat(name: name, over: "Chats", style: .light)
+                        : try screens.openGroup(name: name, over: "Chats", style: .light)
+                    let window = try XCTUnwrap(screens.window)
+                    window.frame = CGRect(x: 0, y: 0, width: width, height: 874)
+                    window.layoutIfNeeded()
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.6))
+                    (screen as? ChatGroupController)?.updateGroupTitleWidth()
+                    RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+                    let context = "\(language), a \(kind) at \(Int(width)) points"
+                    let title = try XCTUnwrap(titleView(of: screen), context)
+                    XCTAssertFalse(title.isCompact, "\(context): the tile alone")
+                    let nameLabel = try XCTUnwrap(labels(in: title).first { $0.text == name }, "\(context): no name")
+                    let presence = try presence(of: screen)
+                    XCTAssertLessThanOrEqual(needed(name, font: nameLabel.font), title.maximumNameWidth + 0.5,
+                                             "\(context): \(name) is cut in \(title.maximumNameWidth)")
+                    XCTAssertLessThanOrEqual(needed(line, font: presence.font), title.maximumNameWidth + 0.5,
+                                             "\(context): \(line) is cut in \(title.maximumNameWidth)")
+                    XCTAssertNil(screen.navigationItem.overflowPresentationSource, "\(context): buttons in the menu behind \"⋯\"")
+                    screens.close()
+                }
+            }
+        }
+    }
+
     // MARK: - Helpers
 
     /// The line shown ends with the live part, whole, and stands in the room of its label. Returns the line shown.
@@ -106,10 +160,17 @@ final class GroupHeaderRoomTests: XCTestCase {
                              "no line under the name")
     }
 
-    /// The width the line takes on one line, at its font.
+    /// The width the line of `line` takes on one line, at its font, not rounded up: the label takes the width of its
+    /// text to the pixel, and with the kit's two buttons the Russian line on 320 had a label of 103.33 points for a text
+    /// of a little more than 103, whole, which rounded up to 104 read as cut.
     private func needed(_ line: UILabel) -> CGFloat {
         let text = (line.attributedText?.string ?? line.text ?? "") as NSString
-        return ceil(text.size(withAttributes: [NSAttributedStringKey.font: line.font as Any]).width)
+        return text.size(withAttributes: [NSAttributedStringKey.font: line.font as Any]).width
+    }
+
+    /// The room `text` needs at `font`, rounded up to a point as AirPresenceFit reckons it.
+    private func needed(_ text: String, font: UIFont) -> CGFloat {
+        return ceil((text as NSString).size(withAttributes: [NSAttributedStringKey.font: font]).width)
     }
 
     private func labels(in root: UIView) -> [UILabel] {

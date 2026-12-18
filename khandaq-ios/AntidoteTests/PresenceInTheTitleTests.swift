@@ -62,9 +62,11 @@ final class PresenceInTheTitleTests: XCTestCase {
         XCTAssertEqual(try hint(of: screen).hint.text, "", "\"Waits in transit: Amina is offline\" under the field")
         let items = screen.navigationItem.rightBarButtonItems ?? []
         let call = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.chat.call" })
-        let video = try XCTUnwrap(items.first { $0.accessibilityIdentifier == "air.chat.video" })
+        // Redesign v2 (the kit's chat header): the video call is an entry of "⋯", as its button stands.
+        let video = try XCTUnwrap(screen.headerMoreEntries().compactMap { $0 as? UIAction }
+            .first { $0.accessibilityIdentifier == "air.chat.video" }, "no video call in \"⋯\"")
         XCTAssertTrue(call.isEnabled)
-        XCTAssertTrue(video.isEnabled, "video follows the call: for someone offline it offers to wait")
+        XCTAssertFalse(video.attributes.contains(.disabled), "video follows the call: for someone offline it offers to wait")
     }
 
     func testTheDossierKeepsTheLinkAndHasNoLastDay() throws {

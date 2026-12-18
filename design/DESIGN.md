@@ -839,7 +839,9 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   every entry, which the owner found took too much of the row.
 - **Marks:** amber clock in transit, faint clock while leaving, a check when sent, two checks when
   delivered, two in teal (`mark-seen`) when seen, red when the network refused it. Notes for yourself carry none.
-- **Header:** the name with a chevron opens the dossier; search, video and call sit beside it. While
+- **Header:** the name opens the dossier; since the kit's header (redesign v2, 18.12.2026 on iOS, W1 on
+  Android) no chevron follows it, the call and "⋯" (More) sit beside it, and "⋯" holds Search and the video
+  call, made as it opens so each says what its button would (dimmed while it is disabled). While
   the person is offline a call says why it will not get through and offers to wait (see Files, voice
   and calls). Attachments moved into the dossier. The person's presence is said in one place, the
   line under the name in the title (task 19A, 03.12.2026): "online", "typing", "offline for 25
@@ -1227,6 +1229,10 @@ shows.
   toxcore lists and those this device saw within 30 days. A public group, or one whose privacy is not
   known yet, says "52 online", "only you online" or "not connected to the group" and no total. Online counts the others. With none of them online the header
   says "only you", not "nobody": your own row in the member list says you are online (tester 26.11).
+  Beside the name (the kit's group header, 18.12.2026): the live video and "⋯" (More) with Search and, on iOS,
+  the live audio (checked while it is on); no chevron, a tap on the name opens the dossier. Android puts Search
+  in the header from 380 dp (W4); iOS keeps it in "⋯" at every width, so the name and the counts stand whole
+  on phones of 402 and 375 points.
 - **No strip of who gets it now** (owner, 03.12.2026, task 17): no tiles of the members online under
   that line, on any client. The line counts them, and the dossier says who gets a message now.
 - **The hint under the field** says only what keeps a message from going now (task 19A, 03.12.2026):

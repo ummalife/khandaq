@@ -4241,9 +4241,9 @@ private extension ChatPrivateController {
         }
         else {
             // KHANDAQ (redesign stage 2): the icon buttons of the design system (a 20 point glyph in a
-            // 44 point target, grey until pressed). A person: call, video call and the search behind its
-            // button; their files are in the dossier. "For yourself" and a removed contact: files and
-            // search. rightBarButtonItems[0] is the slot at the trailing edge.
+            // 44 point target, grey until pressed). A person: the call and "⋯" with Search and the video call (redesign
+            // v2, the kit's chat header, as Android's W1); their files are in the dossier. "For yourself" and a removed
+            // contact: files and search. rightBarButtonItems[0] is the slot at the trailing edge.
             audioButton = airBarButton(icon: "phone", label: String(localized: "air_chat_call"),
                                        identifier: "air.chat.call", action: #selector(ChatPrivateController.audioCallButtonPressed))
             videoButton = airBarButton(icon: "video", label: String(localized: "air_chat_video"),
@@ -4257,8 +4257,12 @@ private extension ChatPrivateController {
             if friend != nil {
                 filesButton = nil
                 // Video follows the call (task 19A): both stay enabled, and for someone offline they say the call will not
-                // get through and offer to wait (requestCall).
-                navigationItem.rightBarButtonItems = [audioButton, videoButton, searchButton]
+                // get through and offer to wait (requestCall). Search and the video call stand in "⋯" by the state their
+                // buttons hold when it opens.
+                let more = AirBarItem.more(identifier: "air.chat.more") { [weak self] in
+                    self?.headerMoreEntries() ?? []
+                }
+                navigationItem.rightBarButtonItems = [more, audioButton]
             }
             else {
                 let files = airBarButton(icon: "file", label: String(localized: "attachments_title"),
@@ -4733,6 +4737,12 @@ extension ChatPrivateController {
         item?.isEnabled = enabled
     }
 
+    /// KHANDAQ (redesign v2, the kit's chat header): what "⋯" of a person's header offers when it opens: Search and the
+    /// video call, as Android's menu (W1), each as its button stands (the video call dimmed while it is disabled).
+    func headerMoreEntries() -> [UIMenuElement] {
+        return [searchButton, videoButton].compactMap { $0 }.map { AirBarItem.menuAction(for: $0) }
+    }
+
     /// At the accessibility text sizes the log keeps its room: the tray folds away while the keyboard is up, and the
     /// refused messages and the tray keep to half of the room between the strips under the header and the field.
     /// Task 19A: the presence band that folded away here too is gone; its line is the one under the name.
@@ -4752,8 +4762,8 @@ extension ChatPrivateController {
         }
         let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; no chevron after the name.
+        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
         let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)
@@ -5468,7 +5478,7 @@ extension ChatPrivateController {
         // chat's bar while it stands (AirDossierView.takeBar); closing gives the bar back.
         dossier.takeBar(of: navigationItem)
         dossier.open()
-        titleView.setExpanded(true, animated: true)
+        titleView.setExpanded(true)
     }
 
     fileprivate func closeDossier(completion: (() -> Void)? = nil) {
@@ -5478,7 +5488,7 @@ extension ChatPrivateController {
         }
         dossierView = nil
         absenceMark.coverChanged()
-        titleView.setExpanded(false, animated: true)
+        titleView.setExpanded(false)
         dossier.close { [weak dossier] in
             dossier?.removeFromSuperview()
             completion?()

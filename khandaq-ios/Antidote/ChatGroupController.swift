@@ -177,6 +177,8 @@ class ChatGroupController: PortraitChatController {
     var groupSearchItem: UIBarButtonItem?
     var groupVideoItem: UIBarButtonItem?
     var groupAudioItem: UIBarButtonItem?
+    /// KHANDAQ (redesign v2, the kit's group header): "⋯" next to the live video, with Search and the live audio.
+    var groupMoreItem: UIBarButtonItem?
     /// What the header, the band and the field were last drawn from.
     var groupMembers: [AirGroupMember] = []
     /// KHANDAQ (GRP-11): the keys of the test clients among `groupMembers`, upper case: not in the list of @mentions.
@@ -994,9 +996,11 @@ class ChatGroupController: PortraitChatController {
     }
 
     /// KHANDAQ (redesign stage 3, E13): the icon buttons of the design system, as in the conversation with
-    /// one person: live audio, live video and the search behind its button (rightBarButtonItems[0] is the
-    /// slot at the trailing edge). The members, the files and the settings are in the dossier, opened from
-    /// the header. The buttons are made once; the 2 second video poll only recolours them.
+    /// one person. Redesign v2 (the kit's group header): the live video and "⋯" with Search and the live audio
+    /// (rightBarButtonItems[0] is the slot at the trailing edge). Android (W4) puts Search in the header from 380 dp;
+    /// here it stays in "⋯" at every width, so the name and the counts under it keep their room on 402 and 375 points.
+    /// The members, the files and the settings are in the dossier, opened from the header. The buttons are made once;
+    /// the 2 second video poll only recolours them, and "⋯" reads the search and the live audio as it opens.
     func updateGroupInfoBarButton() {
         // While messages are being selected the right side holds their Cancel button; the 2-second
         // video poll calls this too and used to swap it back for the header icons at once. KHANDAQ (04.12.2026): the
@@ -1016,6 +1020,9 @@ class ChatGroupController: PortraitChatController {
             groupSearchItem = AirBarItem.make(icon: "search", label: String(localized: "air_chat_search"),
                                               identifier: "air.group.search", target: self,
                                               action: #selector(ChatGroupController.groupSearchButtonPressed))
+            groupMoreItem = AirBarItem.more(identifier: "air.group.more") { [weak self] in
+                self?.groupMoreEntries() ?? []
+            }
         }
         // The 2 second video poll calls this: an item is touched only when its state changed.
         if let audio = groupAudioItem {
@@ -1049,12 +1056,22 @@ class ChatGroupController: PortraitChatController {
             }
         }
 
-        let items = [groupAudioItem, groupVideoItem, groupSearchItem].compactMap { $0 }
+        let items = [groupMoreItem, groupVideoItem].compactMap { $0 }
         let current = navigationItem.rightBarButtonItems ?? []
         if current.count != items.count || zip(current, items).contains(where: { $0 !== $1 }) {
             navigationItem.rightBarButtonItems = items
             installGroupTitleItem()
         }
+    }
+
+    /// KHANDAQ (redesign v2, the kit's group header): what "⋯" offers when it opens: Search and the live audio, checked
+    /// while it is on. Nothing once the managers went (a logout under an open screen).
+    func groupMoreEntries() -> [UIMenuElement] {
+        guard managersAreThere, let search = groupSearchItem, let audio = groupAudioItem else {
+            return []
+        }
+        return [AirBarItem.menuAction(for: search),
+                AirBarItem.menuAction(for: audio, isOn: submanagerGroups.isGroupLiveAudioActive())]
     }
 
     private func liveVideoToolbarAccessibilityLabel(for state: OCTGroupLiveVideoIconState) -> String {

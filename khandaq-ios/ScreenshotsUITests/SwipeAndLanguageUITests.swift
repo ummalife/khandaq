@@ -2067,7 +2067,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
     }
 
     /// Stage 5, at an accessibility text size (KHANDAQ_UITEST_TEXT_SIZE): the Large Content Viewer on the
-    /// title, the paperclip, the search and video buttons, the back button and the microphone of a
+    /// title, the paperclip, the "⋯" and call buttons (the kit's header), the back button and the microphone of a
     /// conversation, each held for three seconds while the run takes screenshots from outside (the test
     /// leaves <name>.request in KHANDAQ_CAPTURE_DIR, the run's watcher answers with <name>-1...3.png and
     /// takes the request away). A tap on the title still opens the dossier. The run denies the microphone
@@ -2100,18 +2100,19 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditShot("attach-held")
         closeWhatTheHoldOpened(lang)
 
-        holdForScreenshot(app.buttons["air.chat.search"], "search", in: dir)
-        auditShot("search-held")
+        // "⋯" would open its menu (Search, Video call) when the finger lifts on it: the finger slides off it first.
+        holdForScreenshot(app.buttons["air.chat.more"], "more", in: dir, slideOff: true)
+        auditShot("more-held")
         closeWhatTheHoldOpened(lang)
         if !title.isHittable {
             app.returnToAir()
             XCTAssertTrue(openConversation(with: people.amina), "no conversation with \(people.amina)")
         }
 
-        // The video button would start a call when the finger lifts on it, and the back button would leave:
+        // The call button would start a call when the finger lifts on it, and the back button would leave:
         // the finger slides off them before it lifts.
-        holdForScreenshot(app.buttons["air.chat.video"], "video", in: dir, slideOff: true)
-        auditShot("video-held")
+        holdForScreenshot(app.buttons["air.chat.call"], "call", in: dir, slideOff: true)
+        auditShot("call-held")
         let back = app.navigationBars.buttons["BackButton"].exists
             ? app.navigationBars.buttons["BackButton"] : app.navigationBars.buttons.element(boundBy: 0)
         holdForScreenshot(back, "back", in: dir, slideOff: true)

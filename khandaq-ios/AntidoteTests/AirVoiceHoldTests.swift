@@ -190,7 +190,12 @@ final class AirVoiceHoldTests: XCTestCase {
         let wave = try XCTUnwrap(find("air.chat.recording.wave", in: input) as? VoiceRecordingWaveView)
         XCTAssertFalse(wave.isHidden, "no wave in the bar of a voice note")
         XCTAssertFalse(wave.isAccessibilityElement)
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.7))
+        // The timer ticks every 0.2 s on the main run loop, which a full run keeps busy at times (the release run of
+        // 1.4.42 had one tick in 0.7 s): the test waits for both levels, at most 5 s, not for a fixed time.
+        let deadline = Date(timeIntervalSinceNow: 5)
+        while !levels.isEmpty, Date() < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        }
         XCTAssertEqual(wave.ring.levels.prefix(2), [0.5, 0.9], "the wave did not take the recorder's levels")
         let drawn = wave.ring.levels.count
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.5))

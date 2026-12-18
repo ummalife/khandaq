@@ -159,6 +159,14 @@ final class AirTabsTests: XCTestCase {
         if #available(iOS 26.0, *) {
             XCTAssertTrue(add.hidesSharedBackground, "the button stands on a glass plate")
         }
+        // KHANDAQ (iOS 27, 19.12.2026): a button the screen sets later is heard by the bar by itself (nothing here asks it to
+        // lay out): on iOS 26.5 and 27 a screen's new items were laid out without the bar's layoutSubviews, on a plate.
+        let later = UIBarButtonItem(image: AirIcon.image("search"), style: .plain, target: nil, action: nil)
+        root.navigationItem.rightBarButtonItems = [later, add]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        if #available(iOS 26.0, *) {
+            XCTAssertTrue(later.hidesSharedBackground, "a button set later stands on a glass plate")
+        }
     }
 
     /// The still dot of a new version on Settings, said by VoiceOver as the tab's value.

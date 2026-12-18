@@ -15,7 +15,32 @@ import UIKit
 /// a glass plate of its own, and iOS 27 does so whatever UIDesignRequiresCompatibility asks (the owner's iPhone, 18.12):
 /// the kit's buttons stand on the bar itself, so each is laid out without it (hidesSharedBackground).
 final class KhandaqNavigationBar: UINavigationBar {
+    /// The items of the bar whose buttons it hears change, and what it hears with (watchItems).
+    private var watched: [(item: WeakNavigationItem, watches: [NSKeyValueObservation])] = []
+
+    /// KHANDAQ (iOS 27, 19.12.2026): a screen that sets its buttons again (the title of a conversation does each time it
+    /// changes size) has them laid out in the bar's content without this bar's layoutSubviews (measured on iOS 26.5 and
+    /// 27.2): its new items stood on a glass plate until something else laid the bar out. So the bar hears the buttons
+    /// of its items change and lays itself out again.
+    private func watchItems() {
+        let current = items ?? []
+        guard watched.count != current.count || zip(watched, current).contains(where: { $0.item.item !== $1 }) else {
+            return
+        }
+        watched = current.map { item -> (item: WeakNavigationItem, watches: [NSKeyValueObservation]) in
+            let changed: (UINavigationItem) -> Void = { [weak self] _ in
+                self?.setNeedsLayout()
+            }
+            return (WeakNavigationItem(item), [
+                item.observe(\.leftBarButtonItems) { item, _ in changed(item) },
+                item.observe(\.rightBarButtonItems) { item, _ in changed(item) },
+                item.observe(\.leftItemsSupplementBackButton) { item, _ in changed(item) },
+            ])
+        }
+    }
+
     override func layoutSubviews() {
+        watchItems()
         if #available(iOS 26.0, *) {
             for item in items ?? [] {
                 let back = [item.backBarButtonItem].compactMap { $0 }
@@ -26,6 +51,15 @@ final class KhandaqNavigationBar: UINavigationBar {
             }
         }
         super.layoutSubviews()
+    }
+}
+
+/// A navigation item held weakly (KhandaqNavigationBar.watchItems).
+private final class WeakNavigationItem {
+    weak var item: UINavigationItem?
+
+    init(_ item: UINavigationItem) {
+        self.item = item
     }
 }
 

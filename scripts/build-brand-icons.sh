@@ -7,7 +7,7 @@
 # from the Pine foreground, in grey on black. This script is the brand step's only source of the app icon
 # (scripts/apply-brand-assets.sh calls it), so a rerun of the brand step never brings an older icon back.
 #
-# Usage: scripts/build-brand-icons.sh [ios] ...   (no argument: every platform)
+# Usage: scripts/build-brand-icons.sh [ios] [android] ...   (no argument: every platform)
 # Needs ImageMagick 7 (`magick`) with its SVG reader (librsvg). PNGs are written without time chunks or
 # metadata, so a rerun with the same ImageMagick writes the same bytes.
 set -euo pipefail
@@ -15,9 +15,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/brand/icon"
 IOS_ASSETS="$ROOT/khandaq-ios/Antidote/Images.xcassets"
+ANDROID_MAIN="$ROOT/khandaq-android-trifa/android-refimpl-app/app/src/main"
 
 command -v magick >/dev/null || { echo "build-brand-icons: needs ImageMagick 7 (magick)" >&2; exit 1; }
 [[ -f "$SRC/Pine.svg" ]] || { echo "build-brand-icons: missing $SRC/Pine.svg" >&2; exit 1; }
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
 # magick ARGS... OUT: the last argument is the file written; no metadata, no time, 8 bits a channel.
 write_png() {
@@ -54,12 +57,52 @@ build_ios() {
   pine_square 80 "$banner/icon-80.png"
 }
 
+build_android() {
+  echo "==> Android"
+  local res="$ANDROID_MAIN/res"
+  # The adaptive icon's visible 72 dp: the middle two thirds of the kit's 108 dp layers, at 720 by 720, then the
+  # older flat icons cut from it, a rounded square and a circle, transparent around.
+  magick "$SRC/Layers/Pine/Android-Background.png" "$SRC/Layers/Pine/Android-Foreground.png" -composite \
+    -crop 720x720+180+180 +repage -alpha off "$WORK/visible.png"
+  magick "$WORK/visible.png" -alpha set \( -size 720x720 xc:none -fill white \
+    -draw "roundrectangle 0,0 719,719 144,144" \) -compose DstIn -composite "$WORK/square.png"
+  magick "$WORK/visible.png" -alpha set \( -size 720x720 xc:none -fill white -draw "circle 359.5,359.5 359.5,0" \) \
+    -compose DstIn -composite "$WORK/round.png"
+  local spec density icon layer dir
+  for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+    density="${spec%%:*}"
+    icon="${spec#*:}"
+    layer=$((icon * 9 / 4)) # 108 dp
+    dir="$res/mipmap-$density"
+    # The adaptive layers (mipmap-anydpi-v26/ic_launcher4*.xml): the background with its mountains, the
+    # foreground, and the one-colour layer of themed icons (Android 13).
+    write_png "$SRC/Layers/Pine/Android-Background.png" -filter Lanczos -resize "${layer}x${layer}" -alpha off \
+      -define png:color-type=2 "$dir/ic_launcher4_background.png"
+    write_png "$SRC/Layers/Pine/Android-Foreground.png" -filter Lanczos -resize "${layer}x${layer}" \
+      -define png:color-type=6 "$dir/ic_launcher4_foreground.png"
+    write_png "$SRC/Layers/Android-Monochrome.png" -filter Lanczos -resize "${layer}x${layer}" \
+      -define png:color-type=4 "$dir/ic_launcher4_monochrome.png"
+    # The flat icons of 48 dp: ic_launcher4 where adaptive icons are not drawn, ic_launcher in the app's own views.
+    local name
+    for name in ic_launcher4 ic_launcher; do
+      write_png "$WORK/square.png" -filter Lanczos -resize "${icon}x${icon}" -define png:color-type=6 "$dir/$name.png"
+      write_png "$WORK/round.png" -filter Lanczos -resize "${icon}x${icon}" -define png:color-type=6 \
+        "$dir/${name}_round.png"
+    done
+    # Khandaq Community's tile is the app's icon, square as on iOS (AirTileView rounds it), 108 dp.
+    pine_square "$layer" "$res/drawable-$density/kq_community_tile.png"
+  done
+  # Android Studio's Play icon beside the source set: the kit's 512 with alpha.
+  cp -f "$SRC/Pine-512.png" "$ANDROID_MAIN/ic_launcher4-playstore.png"
+}
+
 platforms=("$@")
-[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios)
+[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios android)
 for platform in "${platforms[@]}"; do
   case "$platform" in
     ios) build_ios ;;
-    *) echo "build-brand-icons: unknown platform $platform (ios)" >&2; exit 2 ;;
+    android) build_android ;;
+    *) echo "build-brand-icons: unknown platform $platform (ios, android)" >&2; exit 2 ;;
   esac
 done
 echo "Done. Rebuild the clients to pick up the icons."

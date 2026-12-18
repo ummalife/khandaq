@@ -5,7 +5,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ZIP="${KHANDAQ_BRAND_ZIP:-$HOME/Downloads/Khandaq_Messenger_Brand_Asset_Pack.zip}"
 EXTRACT="$ROOT/brand/_pack"
-ANDROID_RES="$ROOT/khandaq-android-trifa/android-refimpl-app/app/src/main/res"
 IOS_ICON="$ROOT/khandaq-ios/Antidote/Images.xcassets/AppIcon.appiconset"
 DESKTOP_ICONS="$ROOT/khandaq-desktop/img/icons"
 # Live site root (the standalone web/messenger/ site was retired). Site icons land on
@@ -21,18 +20,9 @@ unzip -qo "$ZIP" -d "$EXTRACT"
 
 B="$EXTRACT/Brand"
 
-echo "==> Android launcher icons"
-for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-  src_dir="$B/Android/mipmap-$density"
-  dst_dir="$ANDROID_RES/mipmap-$density"
-  [[ -d "$src_dir" ]] || continue
-  mkdir -p "$dst_dir"
-  cp -f "$src_dir/ic_launcher.png" "$dst_dir/ic_launcher4.png"
-  cp -f "$src_dir/ic_launcher.png" "$dst_dir/ic_launcher4_round.png"
-  cp -f "$src_dir/ic_launcher_foreground.png" "$dst_dir/ic_launcher4_foreground.png"
-  cp -f "$src_dir/ic_launcher.png" "$dst_dir/ic_launcher.png"
-  cp -f "$src_dir/ic_launcher.png" "$dst_dir/ic_launcher_round.png"
-done
+# The Android launcher icon (adaptive layers, themed layer, the flat icons) comes from brand/icon too, never from this
+# zip: its mipmaps are the older icon.
+bash "$ROOT/scripts/build-brand-icons.sh" android
 
 # The iOS icon comes from brand/icon (the design kit v2), never from this zip: its AppIcon set is the older icon.
 # The catalogue keeps its own Contents.json (single 1024 entries: any, dark, tinted).

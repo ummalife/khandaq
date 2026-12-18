@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The notification icon: the design kit v2's one-colour mark (design/system/icons/brand/mark.svg, the paths of
+     kq_brand_mark), white on transparent as the status bar wants it, 21 dp tall in the 24 dp box. Never the
+     full-colour launcher icon: the system draws a small icon by its alpha alone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="52"
+    android:viewportHeight="52">
+    <group
+        android:translateX="6"
+        android:translateY="3">
+        <path
+            android:pathData="M1 10L8 6.5v4L13 8V4l7 -3.5L27 4v4l5 2.5v-4l7 3.5v16c0 10 -13 12 -21 20l2 -6c6 -6 13 -8 13 -14V15L20 8.5L7 15v11q0 5 9 9v6C7 38 1 33 1 26Z"
+            android:fillColor="@color/kq_fixed_white" />
+        <path
+            android:pathData="M14.9 23.5A1.9 1.9 0 0 1 13 25.4A1.9 1.9 0 0 1 11.1 23.5A1.9 1.9 0 0 1 13 21.6A1.9 1.9 0 0 1 14.9 23.5Z"
+            android:fillColor="@color/kq_fixed_white" />
+        <path
+            android:pathData="M21.9 23.5A1.9 1.9 0 0 1 20 25.4A1.9 1.9 0 0 1 18.1 23.5A1.9 1.9 0 0 1 20 21.6A1.9 1.9 0 0 1 21.9 23.5Z"
+            android:fillColor="@color/kq_fixed_white" />
+        <path
+            android:pathData="M28.9 23.5A1.9 1.9 0 0 1 27 25.4A1.9 1.9 0 0 1 25.1 23.5A1.9 1.9 0 0 1 27 21.6A1.9 1.9 0 0 1 28.9 23.5Z"
+            android:fillColor="@color/kq_fixed_white" />
+    </group>
+</vector>

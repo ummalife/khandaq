@@ -4,7 +4,7 @@
     "legacy colour resource in code": 94,
     "token read past the palette in code": 1,
     "hex colour in layout or drawable": 109,
-    "legacy @color in XML": 343,
+    "legacy @color in XML": 342,
     "token @color in XML": 0,
     "@android:color in XML": 72,
     "text size in sp in XML": 216,

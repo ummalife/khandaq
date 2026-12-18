@@ -14,33 +14,46 @@ import static org.junit.Assert.assertTrue;
 /**
  * KHANDAQ (redesign v2, C12): every notification of the app carries its mark, ic_stat_khandaq, a silhouette the
  * system tints; the message notification, from the app and from a push, had the orange disc circle_orange, which the
- * status bar drew as a white blot. The messages take the accent as their colour.
+ * status bar drew as a white blot. The messages take the accent as their colour. The incoming call without the call
+ * form (org.khandaq.messenger) had the full-colour launcher icon, a square blot just the same.
  */
 public class NotificationMarkTest
 {
     private static final String JAVA = "src/main/java/com/zoffcc/applications/trifa/";
+    private static final String KHANDAQ = "src/main/java/org/khandaq/messenger/";
 
     @Test
     public void no_notification_takes_a_picture_for_its_small_icon()
     {
         final List<String> wrong = new ArrayList<>();
-        final File[] sources = new File(JAVA).listFiles((dir, name) -> name.endsWith(".java"));
-        assertTrue(sources != null && sources.length > 100);
-        for (final File source : sources)
+        int seen = 0;
+        for (final String folder : new String[]{JAVA, KHANDAQ})
         {
-            final String code = bare(read(JAVA + source.getName()));
-            int at = code.indexOf("setSmallIcon(");
-            while (at >= 0)
+            File dir = new File(folder);
+            if (!dir.isDirectory())
             {
-                final String call = code.substring(at, Math.min(code.length(), at + 60));
-                if (call.startsWith("setSmallIcon(R.drawable.") && !call.startsWith(
-                        "setSmallIcon(R.drawable.ic_stat_khandaq)"))
+                dir = new File("app/" + folder);
+            }
+            final File[] sources = dir.listFiles((parent, name) -> name.endsWith(".java"));
+            assertTrue(folder, sources != null && sources.length > 0);
+            seen += sources.length;
+            for (final File source : sources)
+            {
+                final String code = bare(read(folder + source.getName()));
+                int at = code.indexOf("setSmallIcon(");
+                while (at >= 0)
                 {
-                    wrong.add(source.getName() + ": " + call);
+                    final String call = code.substring(at, Math.min(code.length(), at + 60));
+                    if ((call.startsWith("setSmallIcon(R.drawable.") || call.startsWith("setSmallIcon(R.mipmap."))
+                        && !call.startsWith("setSmallIcon(R.drawable.ic_stat_khandaq)"))
+                    {
+                        wrong.add(source.getName() + ": " + call);
+                    }
+                    at = code.indexOf("setSmallIcon(", at + 1);
                 }
-                at = code.indexOf("setSmallIcon(", at + 1);
             }
         }
+        assertTrue(seen > 100);
         assertEquals(new ArrayList<String>(), wrong);
     }
 

@@ -153,7 +153,7 @@ public final class HelperCallNotification {
                             .setIsVideo(videoCall))
                     .setFullScreenIntent(fullScreenPendingIntent, true);
         } else {
-            builder.setSmallIcon(R.mipmap.ic_launcher)
+            builder.setSmallIcon(R.drawable.ic_stat_khandaq)
                     .setContentTitle(title)
                     .setContentText(caller + video)
                     .addAction(0, context.getString(R.string.notification_incoming_call_accept), acceptPendingIntent)

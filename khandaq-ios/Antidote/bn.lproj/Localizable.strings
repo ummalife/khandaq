@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "সর্বোচ্চ %dটি চ্যাট পিন করতে পারবেন";
 
 "air_pinned_a11y" = "পিন করা";
+"air_row_muted" = "মিউট করা";
 
 "air_presence_away_days" = "%d দিন ধরে অফলাইনে";
 

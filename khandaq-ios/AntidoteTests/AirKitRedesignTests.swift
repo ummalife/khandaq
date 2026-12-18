@@ -405,4 +405,320 @@ final class AirKitRedesignTests: XCTestCase {
         }
         XCTAssertTrue(heading, "the heading is the section label")
     }
+
+    /// KHANDAQ (redesign v2, C02): an action at the end of the empty search field (the list's Scan QR): shown while
+    /// there are no words, named for VoiceOver, told on a tap; the X takes its place once there are words. Return tells
+    /// the words and keeps the focus when the screen listens to it.
+    func testTheSearchFieldHoldsAnActionWhileItIsEmpty() {
+        let field = AirSearchField(placeholder: "Find")
+        XCTAssertTrue(field.actionButton.isHidden, "no action until the screen gives one")
+        var tapped = 0
+        field.setAction(glyph: "scan-qr-code", label: "Scan QR", identifier: "test.scan") { tapped += 1 }
+        XCTAssertFalse(field.actionButton.isHidden)
+        XCTAssertTrue(field.clearButton.isHidden)
+        XCTAssertEqual(field.actionButton.accessibilityLabel, "Scan QR")
+        XCTAssertEqual(field.actionButton.accessibilityIdentifier, "test.scan")
+        field.actionButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(tapped, 1)
+
+        field.textField.text = "Ami"
+        field.textField.sendActions(for: .editingChanged)
+        XCTAssertTrue(field.actionButton.isHidden, "the X takes the action's place")
+        XCTAssertFalse(field.clearButton.isHidden)
+        field.clearButton.sendActions(for: .touchUpInside)
+        XCTAssertFalse(field.actionButton.isHidden, "the action comes back with the empty field")
+        field.removeAction()
+        XCTAssertTrue(field.actionButton.isHidden)
+
+        var returned: [String] = []
+        field.text = "Bilal"
+        XCTAssertTrue(field.textFieldShouldReturn(field.textField), "with no one listening, Return closes the keyboard")
+        field.onReturn = { returned.append($0) }
+        XCTAssertFalse(field.textFieldShouldReturn(field.textField), "the focus stays for the screen")
+        XCTAssertEqual(returned, ["Bilal"])
+    }
+
+    /// KHANDAQ (redesign v2, C02): the command line of the chat list is the kit's search field: air.command for the UI
+    /// tests, Scan QR at its end while it is empty (air_nc_scan), the X once there are words; what is typed is told
+    /// once, what the screen writes is not.
+    func testTheCommandLineIsTheKitsSearchFieldWithScanQR() {
+        let command = AirCommandField()
+        XCTAssertEqual(command.textField.accessibilityIdentifier, "air.command")
+        XCTAssertEqual(command.textField.autocapitalizationType, .none)
+        XCTAssertEqual(command.textField.autocorrectionType, .no)
+        XCTAssertEqual(command.field.layer.cornerRadius, KQRadius.queryIos)
+        XCTAssertTrue(command.field.actionButton.isHidden, "no Scan QR until the list gives it")
+        var scans = 0
+        command.onScan = { scans += 1 }
+        XCTAssertFalse(command.field.actionButton.isHidden)
+        XCTAssertEqual(command.field.actionButton.accessibilityIdentifier, "air.command.scan")
+        XCTAssertEqual(command.field.actionButton.accessibilityLabel, String(localized: "air_nc_scan"))
+        command.field.actionButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(scans, 1)
+
+        var told: [String] = []
+        command.onTextChange = { told.append($0) }
+        command.text = "written by the screen"
+        XCTAssertEqual(told, [], "what the screen writes is not told back")
+        command.textField.text = "Ami"
+        command.textField.sendActions(for: .editingChanged)
+        command.textField.sendActions(for: .editingChanged)
+        XCTAssertEqual(told, ["Ami"], "the same words are told once")
+        XCTAssertTrue(command.field.actionButton.isHidden)
+        command.field.clearButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(told, ["Ami", ""])
+        XCTAssertFalse(command.field.actionButton.isHidden, "Scan QR comes back with the empty line")
+        command.onScan = nil
+        XCTAssertTrue(command.field.actionButton.isHidden)
+    }
+
+    /// KHANDAQ (redesign v2, C02): a filter of the list is the kit's tab: no ground, its words at 500 in the second
+    /// ink, in the action colour with the kit's rule under them while chosen, a thumb's reach high; its count on
+    /// field-fill at the corners of a control, the transit one in its own colours; its identifier stays.
+    func testAFilterIsTheKitsTab() throws {
+        let requests = AirPillButton(filter: .requests, title: "Requests")
+        requests.setCount(4, animated: false)
+        let window = placed(requests, on: KQColor.surface, width: 200)
+        defer { window.isHidden = true }
+        requests.frame = CGRect(origin: .zero, size: requests.systemLayoutSizeFitting(UILayoutFittingCompressedSize))
+        requests.layoutIfNeeded()
+        XCTAssertEqual(requests.accessibilityIdentifier, "air.filter.requests")
+        XCTAssertGreaterThanOrEqual(requests.bounds.height, KQSize.targetIos)
+        XCTAssertEqual(resolved(requests.backgroundColor, light), resolved(UIColor.clear, light))
+        let words = try XCTUnwrap(labels(in: requests).first { $0.text == "Requests" })
+        XCTAssertEqual(words.font.fontName, KQFont.font(.label, weight: 500).fontName)
+        let rule = try XCTUnwrap(allViews(in: requests).first { $0.bounds.height == KQStroke.rule })
+        let badge = try XCTUnwrap(allViews(in: requests).compactMap { $0 as? AirCountBadge }.first)
+        let count = try XCTUnwrap(allViews(in: badge).compactMap { $0 as? AirRollingLabel }.first)
+        for traits in [light, dark] {
+            XCTAssertEqual(resolved(words.textColor, traits), resolved(KQColor.ink2, traits))
+            XCTAssertEqual(resolved(badge.backgroundColor, traits), resolved(KQColor.fieldFill, traits))
+        }
+        XCTAssertTrue(rule.isHidden, "no rule under a filter not chosen")
+        XCTAssertEqual(badge.layer.cornerRadius, KQRadius.control)
+        XCTAssertEqual(count.font.pointSize, KQFont.font(.caption, weight: 500).pointSize, accuracy: 0.01)
+        XCTAssertEqual(requests.accessibilityLabel, "Requests")
+
+        requests.isSelected = true
+        requests.layoutIfNeeded()
+        XCTAssertEqual(resolved(words.textColor, light), resolved(KQColor.accent, light))
+        XCTAssertFalse(rule.isHidden)
+        XCTAssertEqual(resolved(rule.backgroundColor, light), resolved(KQColor.accent, light))
+        XCTAssertEqual(rule.frame.width, words.frame.width, accuracy: 0.5, "the rule is as wide as the words")
+        XCTAssertEqual(rule.frame.maxY, requests.bounds.maxY, accuracy: 0.5, "the rule stands at the foot of the tab")
+        XCTAssertNotEqual(requests.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+
+        let transit = AirPillButton(filter: .transit, title: "In transit")
+        transit.setCount(2, animated: false)
+        let transitBadge = try XCTUnwrap(allViews(in: transit).compactMap { $0 as? AirCountBadge }.first)
+        for chosen in [false, true] {
+            transit.isSelected = chosen
+            XCTAssertEqual(resolved(transitBadge.backgroundColor, light), resolved(KQColor.transitSoft, light))
+        }
+
+        let unread = AirCountBadge()
+        XCTAssertEqual(unread.layer.cornerRadius, KQSize.badge / 2, "the unread badge of a row stays round")
+    }
+
+    /// KHANDAQ (redesign v2, C02): the filters stand across the strip of the list's header, at least 8 apart; when
+    /// they fit, the first at the start and the last at the end, 16 from the edges.
+    func testTheFiltersStandAcrossTheStrip() throws {
+        let header = AirHeaderView()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 430, height: 400))
+        header.translatesAutoresizingMaskIntoConstraints = false
+        window.addSubview(header)
+        NSLayoutConstraint.activate([
+            header.topAnchor.constraint(equalTo: window.topAnchor),
+            header.leadingAnchor.constraint(equalTo: window.leadingAnchor),
+            header.trailingAnchor.constraint(equalTo: window.trailingAnchor),
+        ])
+        window.isHidden = false
+        defer { window.isHidden = true }
+        header.selfView.configure(name: "Samir", photo: nil)
+        header.setCounts(AirCounts(requests: 0, transit: 0), animated: false)
+        window.layoutIfNeeded()
+        let tabs = AirFilter.pills.compactMap { header.pills[$0] }.map { $0.convert($0.bounds, to: header) }
+        XCTAssertEqual(tabs.count, AirFilter.pills.count)
+        let gaps = zip(tabs, tabs.dropFirst()).map { $1.minX - $0.maxX }
+        XCTAssertTrue(gaps.allSatisfy { $0 >= KQSpace.x8 - 0.5 }, "\(gaps)")
+        let room = header.bounds.width - 2 * KQSpace.x16
+        if tabs.map({ $0.width }).reduce(0, +) + CGFloat(tabs.count - 1) * KQSpace.x8 <= room {
+            XCTAssertEqual(tabs.first?.minX ?? 0, KQSpace.x16, accuracy: 0.5)
+            XCTAssertEqual(tabs.last?.maxX ?? 0, header.bounds.width - KQSpace.x16, accuracy: 0.5,
+                           "the last filter does not stand at the end")
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C02): the band of no network is the kit's .netstrip: the sunken ground, its words one
+    /// paragraph in the caption size, the title strong in ink, the line after it in the second ink; the icon at 20, 16
+    /// in from the side and 10 before the words.
+    func testTheBandOfNoNetworkIsTheKitsStrip() throws {
+        let band = AirNetworkBandView()
+        let window = placed(band, on: KQColor.surface, width: 390)
+        defer { window.isHidden = true }
+        band.show(.offline, animated: false)
+        band.frame = CGRect(x: 0, y: 0, width: 390, height: 80)
+        band.layoutIfNeeded()
+        XCTAssertEqual(resolved(band.backgroundColor, light), resolved(KQColor.sunken, light))
+        let words = try XCTUnwrap(labels(in: band).first { ($0.attributedText?.length ?? 0) > 0 })
+        let paragraph = try XCTUnwrap(words.attributedText)
+        let title = String(localized: "air_net_band_offline")
+        let line = String(localized: "air_net_band_offline_line")
+        XCTAssertEqual(paragraph.string, title + " " + line)
+        let titleFont = try XCTUnwrap(paragraph.attribute(.font, at: 0, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(titleFont.fontName, KQFont.font(.caption, weight: 600).fontName)
+        XCTAssertEqual(paragraph.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor, KQColor.ink)
+        let lineAt = paragraph.length - 1
+        XCTAssertEqual(paragraph.attribute(.foregroundColor, at: lineAt, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        let icon = try XCTUnwrap(allViews(in: band).compactMap { $0 as? UIImageView }.first { $0.image != nil })
+        let iconFrame = icon.convert(icon.bounds, to: band)
+        let wordsFrame = words.convert(words.bounds, to: band)
+        XCTAssertEqual(iconFrame.width, KQSize.icon, accuracy: 0.5)
+        XCTAssertEqual(iconFrame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(wordsFrame.minX - iconFrame.maxX, KQSpace.x10, accuracy: 0.5)
+        XCTAssertEqual(band.accessibilityLabel, title + ". " + line)
+
+        band.show(.connecting, animated: false)
+        XCTAssertEqual(words.attributedText?.string, String(localized: "air_net_band_connecting"))
+    }
+
+    /// KHANDAQ (redesign v2, C02): a hit of the message search is the kit's: in a group its author isolated and " · "
+    /// before the words, the match strong in ink on the tint and never in the author's name; VoiceOver hears the chat,
+    /// the author, the words and the time; the time in the second ink.
+    func testAHitOfTheMessageSearchNamesItsAuthorAndMarksTheMatch() throws {
+        let line = AirMessageCell.highlighted("Five is fine by me", query: "fi", author: "Fiona")
+        let prefix = NameDisplay.isolate("Fiona") + " · "
+        XCTAssertEqual(line.string, prefix + "Five is fine by me")
+        let start = (prefix as NSString).length
+        XCTAssertNil(line.attribute(.backgroundColor, at: 1, effectiveRange: nil), "the author is not marked")
+        XCTAssertEqual(line.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? UIColor, KQColor.ink2)
+        var marked = NSRange()
+        let tint = line.attribute(.backgroundColor, at: start, effectiveRange: &marked) as? UIColor
+        XCTAssertEqual(tint, KQColor.selected, "the match is on the tint")
+        XCTAssertEqual(marked.length, 2)
+        XCTAssertEqual(line.attribute(.foregroundColor, at: start, effectiveRange: nil) as? UIColor, KQColor.ink)
+        let font = try XCTUnwrap(line.attribute(.font, at: start, effectiveRange: nil) as? UIFont)
+        XCTAssertEqual(font.fontName, KQFont.font(.label, weight: 600).fontName)
+        let marks = (0..<line.length).filter { line.attribute(.backgroundColor, at: $0, effectiveRange: nil) != nil }
+        XCTAssertEqual(marks.count, 4, "both matches in the words, none in the name")
+
+        XCTAssertEqual(AirMessageCell.highlighted("Fine", query: "fi").string, "Fine", "no author, no prefix")
+        let hit = AirMessageHit(id: "m1", chatId: "g1", title: "Book club", snippet: "Fine", timeText: "18:05",
+                                author: "Fiona")
+        XCTAssertEqual(AirMessageCell.spokenText(for: hit),
+                       NameDisplay.isolate("Book club") + ", " + NameDisplay.isolate("Fiona") + ", Fine, 18:05")
+        let cell = AirMessageCell(style: .default, reuseIdentifier: nil)
+        cell.configure(with: hit, query: "fi", tile: .group(initials: "BC", tone: 1), photo: nil)
+        let time = try XCTUnwrap(labels(in: cell).first { $0.text == "18:05" })
+        XCTAssertEqual(time.textColor, KQColor.ink2)
+    }
+
+    /// KHANDAQ (redesign v2, C02): the sheet behind "+" holds the kit's rows on one card: each action a row of settings
+    /// with its glyph and the chevron, a hairline between them, its identifier for the UI tests; a tap closes the sheet
+    /// and then acts.
+    func testTheCreateSheetHoldsTheKitsRows() throws {
+        var acted: [String] = []
+        let actions = ["air.newContact", "air.newGroup", "air.joinGroup"].map { identifier in
+            AirCreateSheetController.Action(title: identifier, icon: "users", identifier: identifier) {
+                acted.append(identifier)
+            }
+        }
+        let sheet = AirCreateSheetController(actions: actions)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        let host = UIViewController()
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.present(sheet, animated: false)
+        sheet.view.layoutIfNeeded()
+        let rows = allViews(in: sheet.view).compactMap { $0 as? AirSettingRow }
+        XCTAssertEqual(rows.map { $0.accessibilityIdentifier ?? "" },
+                       ["air.newContact", "air.newGroup", "air.joinGroup"])
+        XCTAssertTrue(rows.allSatisfy { $0.iconView != nil }, "every row has its glyph")
+        let lines = rows.map { $0.subviews.filter { $0.accessibilityIdentifier == AirKit.rowHairlineIdentifier }.count }
+        XCTAssertEqual(lines, [0, 1, 1])
+        let card = try XCTUnwrap(rows.first?.superview?.superview)
+        XCTAssertEqual(card.layer.cornerRadius, KQRadius.cardPhone)
+        XCTAssertFalse(allViews(in: sheet.view).contains { $0 is AirButton }, "no buttons left on the sheet")
+
+        let done = expectation(description: "the row acts once the sheet is closed")
+        rows[1].sendActions(for: .touchUpInside)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { done.fulfill() }
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(acted, ["air.newGroup"])
+        XCTAssertNil(host.presentedViewController)
+    }
+
+    /// KHANDAQ (redesign v2, C02): a request is the kit's card: the glyph of a person in the action colour before the
+    /// tag, the time in the second ink, then Decline and Accept side by side and as wide, Accept on the action's fill.
+    func testARequestIsTheKitsCard() throws {
+        let request = AirRequest(id: "r1", publicKey: String(repeating: "A1", count: 32), message: "Salam, it is Amina",
+                                 timeText: "8:55", date: 100, kind: .contact)
+        let cell = AirRequestCell(style: .default, reuseIdentifier: AirRequestCell.reuseIdentifier)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 600))
+        window.addSubview(cell)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        cell.configure(with: request)
+        let size = cell.contentView.systemLayoutSizeFitting(CGSize(width: 390, height: 0),
+                                                            withHorizontalFittingPriority: .required,
+                                                            verticalFittingPriority: .fittingSizeLevel)
+        cell.frame = CGRect(x: 0, y: 0, width: 390, height: ceil(size.height))
+        cell.layoutIfNeeded()
+        let glyph = try XCTUnwrap(allViews(in: cell).compactMap { $0 as? UIImageView }
+            .first { $0.tintColor == KQColor.accent && $0.image != nil })
+        XCTAssertEqual(glyph.bounds.width, KQSize.icon, accuracy: 0.5)
+        let time = try XCTUnwrap(labels(in: cell).first { $0.text == "8:55" })
+        XCTAssertEqual(time.textColor, KQColor.ink2)
+        let accept = try XCTUnwrap(allViews(in: cell).first { $0.accessibilityIdentifier == "air.request.accept" })
+        let decline = try XCTUnwrap(allViews(in: cell).first { $0.accessibilityIdentifier == "air.request.decline" })
+        let acceptFrame = accept.convert(accept.bounds, to: cell)
+        let declineFrame = decline.convert(decline.bounds, to: cell)
+        XCTAssertLessThan(declineFrame.maxX, acceptFrame.minX, "Decline first")
+        XCTAssertEqual(acceptFrame.width, declineFrame.width, accuracy: 0.5)
+        XCTAssertEqual(resolved(accept.backgroundColor, light), resolved(KQColor.accent, light))
+        XCTAssertNotEqual(resolved(decline.backgroundColor, light), resolved(KQColor.accent, light))
+        let glyphFrame = glyph.convert(glyph.bounds, to: cell)
+        let tag = try XCTUnwrap(labels(in: cell).first { $0.text == String(localized: "air_request_tag") })
+        XCTAssertEqual(tag.convert(tag.bounds, to: cell).minX - glyphFrame.maxX, KQSpace.x10, accuracy: 0.5)
+    }
+
+    /// KHANDAQ (redesign v2, C02): a heading of the list is the kit's .sec-cap: the section label in the second ink,
+    /// its count too, 16 from the top and the side.
+    func testASectionHeadingOfTheListIsTheKitsCaption() throws {
+        let header = AirSectionHeaderView(reuseIdentifier: AirSectionHeaderView.reuseIdentifier)
+        header.frame = CGRect(x: 0, y: 0, width: 390, height: 60)
+        header.layoutIfNeeded()
+        let section = KQFont.font(.sectionLabel)
+        let heading = try XCTUnwrap(labels(in: header).first { $0.font.fontName == section.fontName })
+        XCTAssertEqual(heading.textColor, KQColor.ink2)
+        let frame = heading.convert(heading.bounds, to: header)
+        XCTAssertEqual(frame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(frame.minY, KQSpace.x16, accuracy: 0.5)
+    }
+
+    /// KHANDAQ (redesign v2, C02): the banner of the own name takes the kit's band: the sunken ground over a hairline,
+    /// the pencil in the second ink 10 before the words, the words in the caption size in the second ink, Fix a link
+    /// in the action colour, the cross kept.
+    func testTheBannerOfTheOwnNameIsTheKitsBand() throws {
+        let banner = OwnNameBannerView()
+        let window = placed(banner, on: KQColor.surface, width: 390)
+        defer { window.isHidden = true }
+        banner.frame = CGRect(x: 0, y: 0, width: 390, height: 90)
+        banner.layoutIfNeeded()
+        XCTAssertEqual(resolved(banner.backgroundColor, light), resolved(KQColor.sunken, light))
+        let words = try XCTUnwrap(labels(in: banner).first { $0.text == String(localized: "own_name_not_allowed") })
+        XCTAssertEqual(words.textColor, KQColor.ink2)
+        XCTAssertEqual(words.font.pointSize, KQFont.font(.caption).pointSize, accuracy: 0.01)
+        let pencil = try XCTUnwrap(allViews(in: banner).compactMap { $0 as? UIImageView }
+            .first { $0.tintColor == KQColor.ink2 && $0.image != nil })
+        let pencilFrame = pencil.convert(pencil.bounds, to: banner)
+        XCTAssertEqual(pencilFrame.minX, KQSpace.x16, accuracy: 0.5)
+        XCTAssertEqual(words.convert(words.bounds, to: banner).minX - pencilFrame.maxX, KQSpace.x10, accuracy: 0.5)
+        XCTAssertTrue(allViews(in: banner).contains { $0.accessibilityIdentifier == "air.own.name.close" })
+        let line = resolved(KQColor.line, light)
+        XCTAssertTrue(allViews(in: banner).contains {
+            $0.bounds.height == KQStroke.hairline && resolved($0.backgroundColor, light) == line
+        }, "no hairline under the band")
+    }
 }

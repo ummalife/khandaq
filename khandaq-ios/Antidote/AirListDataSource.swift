@@ -349,6 +349,15 @@ private extension AirListDataSource {
             hiddenKeys = now
             self.setNeedsRebuild()
         })
+        // KHANDAQ (redesign v2, C02): a chat muted or unmuted, or a mute that ran out (ChatNotifications.Clock): the
+        // rows show the bell off anew.
+        observers.append(center.addObserver(forName: .chatNotificationsDidChange, object: nil,
+                                            queue: .main) { [weak self] _ in
+            guard let self = self, self.mayHear() else {
+                return
+            }
+            self.setNeedsRebuild()
+        })
         // KHANDAQ (UX-1, NET-01): our own node went off or came back: presence goes from the rows, or comes back at once.
         observers.append(center.addObserver(forName: AirSelfNetwork.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.mayHear() else {
@@ -663,7 +672,8 @@ private extension AirListDataSource {
                         unreadCount: ChatListContent.unreadCount(for: chat, submanagerGroups: submanagerGroups, submanagerObjects: submanagerObjects),
                         isFavorite: isFavorite,
                         avatarData: friend?.avatarData,
-                        tone: AirTone.index(for: friend?.publicKey ?? chat.uniqueIdentifier))
+                        tone: AirTone.index(for: friend?.publicKey ?? chat.uniqueIdentifier),
+                        isMuted: ChatNotifications.isMuted(chat))
     }
 
     func groupEntry(for chat: OCTChat, ownNode: AirNetworkState, transitCount: Int, isFavorite: Bool) -> AirEntry {
@@ -684,7 +694,8 @@ private extension AirListDataSource {
                         isFavorite: isFavorite,
                         avatarData: nil,
                         tone: AirTone.index(for: chat.uniqueIdentifier),
-                        isPinned: KhandaqCommunity.isCommunity(chat))
+                        isPinned: KhandaqCommunity.isCommunity(chat),
+                        isMuted: ChatNotifications.isMuted(chat))
     }
 
     func savedEntry(for chat: OCTChat, isFavorite: Bool) -> AirEntry {
@@ -786,7 +797,8 @@ private extension AirListDataSource {
                                       chatId: hit.chat.uniqueIdentifier,
                                       title: hit.title,
                                       snippet: hit.snippet,
-                                      timeText: ChatListContent.timeText(for: hit.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter)))
+                                      timeText: ChatListContent.timeText(for: hit.date, timeFormatter: timeFormatter, dateFormatter: dateFormatter),
+                                      author: hit.author))
         }
         return hits
     }

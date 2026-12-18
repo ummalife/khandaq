@@ -25,6 +25,40 @@ final class AirSearchFieldSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(screen(style: .dark), identifier: "dark")
     }
 
+    /// KHANDAQ (redesign v2, C02): the command line of the chat list, empty with Scan QR at its end and with words
+    /// and the X, on the list's paper.
+    func testTheCommandLineOfTheChatList() {
+        verifyView(commandLines(style: .light))
+        FBSnapshotVerifyView(commandLines(style: .dark), identifier: "dark")
+    }
+
+    private func commandLines(style: UIUserInterfaceStyle) -> UIView {
+        let controller = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 140))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = controller
+        window.isHidden = false
+        self.window = window
+        let screen: UIView = controller.view
+        screen.frame = window.bounds
+        screen.backgroundColor = KQColor.surface
+        let empty = AirCommandField()
+        empty.onScan = {}
+        let typed = AirCommandField()
+        typed.onScan = {}
+        let column = AirKit.column([empty, typed], spacing: KQSpace.x12)
+        screen.addSubview(column)
+        column.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x16)
+            $0.leading.trailing.equalToSuperview().inset(KQSpace.x16)
+        }
+        screen.setNeedsLayout()
+        screen.layoutIfNeeded()
+        typed.text = "Amina"
+        screen.layoutIfNeeded()
+        return screen
+    }
+
     /// A page the width of a phone in a window of its own, so the theme reaches every view as it does in the app.
     private func screen(style: UIUserInterfaceStyle) -> UIView {
         let controller = UIViewController()

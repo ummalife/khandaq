@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Você pode fixar até %d conversas";
 
 "air_pinned_a11y" = "Fixada";
+"air_row_muted" = "silenciado";
 
 "air_presence_away_days" = "offline há %d dias";
 

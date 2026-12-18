@@ -24,6 +24,9 @@ final class AirRowCell: UITableViewCell {
     private let atFlag = AirAtFlag()
     /// KHANDAQ (wave 1, 30.11.2026): the pin of a row pinned at the top of the list (ChatPinsStore).
     private let pinIcon = UIImageView(image: AirIcon.image("pin"))
+    /// KHANDAQ (redesign v2, C02, docs/DESIGN-chatlist-badges.md §3): the kit's bell off after the preview of a muted
+    /// chat, in the second ink; VoiceOver hears "muted" in the row's words instead.
+    private let mutedIcon = UIImageView(image: AirIcon.image("bell-off"))
     private let top = UIStackView()
     private let last = UIStackView()
     private let spacer = UIView()
@@ -91,10 +94,23 @@ final class AirRowCell: UITableViewCell {
         flags.setContentHuggingPriority(.required, for: .horizontal)
         flags.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+        mutedIcon.tintColor = KQColor.ink2
+        mutedIcon.contentMode = .scaleAspectFit
+        mutedIcon.isHidden = true
+        mutedIcon.isAccessibilityElement = false
+        mutedIcon.accessibilityIdentifier = "air.row.muted"
+        mutedIcon.setContentHuggingPriority(.required, for: .horizontal)
+        mutedIcon.setContentCompressionResistancePriority(.required, for: .horizontal)
+        mutedIcon.snp.makeConstraints {
+            $0.size.equalTo(KQSize.iconSmall)
+        }
+
         last.addArrangedSubview(deliveryIcon)
         last.addArrangedSubview(previewLabel)
+        last.addArrangedSubview(mutedIcon)
         last.axis = .horizontal
         last.spacing = KQSpace.x4
+        last.setCustomSpacing(KQSpace.x6, after: previewLabel)
 
         [timeLabel, last, spacer, flags].forEach { bottom.addArrangedSubview($0) }
         bottom.axis = .horizontal
@@ -224,6 +240,7 @@ final class AirRowCell: UITableViewCell {
         reactionDisc.isHidden = !shown.contains(.reaction)
         atFlag.isHidden = !shown.contains(.mention)
         pinIcon.isHidden = !shown.contains(.pin)
+        mutedIcon.isHidden = !entry.isMuted
 
         accessibilityLabel = AirRowCell.accessibilityText(for: entry, reach: reach)
         accessibilityIdentifier = AirRowCell.identifier(for: entry.kind)
@@ -310,6 +327,10 @@ final class AirRowCell: UITableViewCell {
         if entry.pinOrder != nil {
             parts.append(String(localized: "air_pinned_a11y"))
         }
+        // KHANDAQ (redesign v2, C02): right after the pinned word, as Android's row says it.
+        if entry.isMuted {
+            parts.append(String(localized: "air_row_muted"))
+        }
         if !reach.isEmpty {
             parts.append(reach)
         }
@@ -350,7 +371,10 @@ final class AirRowCell: UITableViewCell {
 
 /// An incoming request, above the sections: who is asking (only the key is known until it is
 /// accepted), what they wrote, and the two answers. A group invitation uses the same card: the group,
-/// the contact who invites, "Join" and "Decline".
+/// the contact who invites, "Join" and "Decline". KHANDAQ (redesign v2, C02; on Android d973a2321): the kit's request
+/// card: the glyph of a person (of a group for an invitation) in the action colour before the tag and the time in
+/// the second ink, the key or where it comes from under them, what they wrote 10 lower, then Decline and Accept side
+/// by side and as wide, 12 lower: Decline the soft button, Accept the action's fill.
 final class AirRequestCell: UITableViewCell {
     static let reuseIdentifier = "AirRequestCell"
 
@@ -360,6 +384,9 @@ final class AirRequestCell: UITableViewCell {
     var onJoinWithPassword: (() -> Void)?
 
     private let card = UIView()
+    /// The glyph of who asks: a person, or a group for an invitation; its place, 2 under the top.
+    private let glyph = UIImageView(image: AirIcon.image("user"))
+    private let glyphPlace = UIView()
     private let tagLabel = UILabel()
     private let timeLabel = UILabel()
     private let messageLabel = UILabel()
@@ -370,8 +397,10 @@ final class AirRequestCell: UITableViewCell {
     /// The button at its own width under Join and Decline; hidden on any card but an invitation.
     private lazy var passwordLine = AirKit.leading(passwordButton)
     private let actions = UIStackView()
-    private let actionsTail = UIView()
     private let tagLine = UIStackView()
+    private let stack = UIStackView()
+    /// The glyph, then the tag and the time over the key.
+    private let head = UIStackView()
 
     override init(style: UITableViewCellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -398,9 +427,13 @@ final class AirRequestCell: UITableViewCell {
 
         timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         timeLabel.adjustsFontForContentSizeCategory = true
-        timeLabel.textColor = KQColor.ink3
+        timeLabel.textColor = KQColor.ink2
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+        glyph.tintColor = KQColor.accent
+        glyph.contentMode = .scaleAspectFit
+        glyph.isAccessibilityElement = false
 
         messageLabel.font = KQFont.font(.body)
         messageLabel.adjustsFontForContentSizeCategory = true
@@ -421,13 +454,31 @@ final class AirRequestCell: UITableViewCell {
         tagLine.addArrangedSubview(tagLabel)
         tagLine.addArrangedSubview(timeLabel)
 
-        [acceptButton, declineButton, actionsTail].forEach { actions.addArrangedSubview($0) }
+        let words = AirKit.column([tagLine, keyLabel], spacing: KQSpace.x4)
+        // The glyph 2 below the top, level with the tag's first line, as Android's card sets it.
+        glyphPlace.addSubview(glyph)
+        glyph.snp.makeConstraints {
+            $0.top.equalToSuperview().offset(KQSpace.x2)
+            $0.leading.trailing.bottom.equalToSuperview()
+            $0.size.equalTo(KQSize.icon)
+        }
+        glyphPlace.setContentHuggingPriority(.required, for: .horizontal)
+        head.addArrangedSubview(glyphPlace)
+        head.addArrangedSubview(words)
+        head.axis = .horizontal
+        head.alignment = .top
+        head.spacing = KQSpace.x10
+
+        [declineButton, acceptButton].forEach { actions.addArrangedSubview($0) }
         actions.spacing = KQSpace.x8
+        actions.distribution = .fillEqually
         arrangeForTextSize()
 
-        let stack = UIStackView(arrangedSubviews: [tagLine, messageLabel, keyLabel, actions, passwordLine])
+        [head, messageLabel, actions, passwordLine].forEach { stack.addArrangedSubview($0) }
         stack.axis = .vertical
         stack.spacing = KQSpace.x8
+        stack.setCustomSpacing(KQSpace.x10, after: head)
+        stack.setCustomSpacing(KQSpace.x12, after: messageLabel)
         card.addSubview(stack)
 
         card.snp.makeConstraints {
@@ -465,8 +516,9 @@ final class AirRequestCell: UITableViewCell {
     private func arrangeForTextSize() {
         let stacked = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
         actions.axis = stacked ? .vertical : .horizontal
-        actions.alignment = stacked ? .fill : .center
-        actionsTail.isHidden = stacked
+        actions.alignment = .fill
+        // The glyph says nothing the tag does not; at these sizes its room keeps the tag's words whole.
+        glyphPlace.isHidden = stacked
         tagLine.axis = stacked ? .vertical : .horizontal
         tagLine.alignment = stacked ? .leading : .firstBaseline
         tagLine.spacing = stacked ? KQSpace.x2 : KQSpace.x8
@@ -475,6 +527,7 @@ final class AirRequestCell: UITableViewCell {
     func configure(with request: AirRequest) {
         timeLabel.text = request.timeText
         passwordLine.isHidden = true
+        glyph.image = AirIcon.image("user")
         if case let .group(name, inviter, inviterOnline) = request.kind {
             configureInvite(group: name, inviter: inviter, inviterOnline: inviterOnline)
             return
@@ -492,12 +545,14 @@ final class AirRequestCell: UITableViewCell {
         messageLabel.font = KQFont.font(.body)
         messageLabel.text = request.message
         messageLabel.isHidden = request.message.isEmpty
+        // With nothing written, the answers stand 12 under the key.
+        stack.setCustomSpacing(request.message.isEmpty ? KQSpace.x12 : KQSpace.x10, after: head)
 
         let key = AirRequestCell.groupedKey(request.publicKey)
         let text = String(localized: "air_request_key_format", key)
         let styled = NSMutableAttributedString(string: text, attributes: [
             NSAttributedStringKey.font: KQFont.font(.caption),
-            NSAttributedStringKey.foregroundColor: KQColor.ink3,
+            NSAttributedStringKey.foregroundColor: KQColor.ink2,
         ])
         let range = (text as NSString).range(of: key)
         if range.location != NSNotFound {
@@ -511,6 +566,8 @@ final class AirRequestCell: UITableViewCell {
     }
 
     private func configureInvite(group: String, inviter: String, inviterOnline: Bool) {
+        glyph.image = AirIcon.image("users")
+        stack.setCustomSpacing(KQSpace.x10, after: head)
         card.accessibilityIdentifier = "air.invite"
         accessibilityIdentifier = card.accessibilityIdentifier
         tagLabel.text = String(localized: "air_invite_tag")
@@ -528,7 +585,7 @@ final class AirRequestCell: UITableViewCell {
         }
         let styled = NSMutableAttributedString(string: text, attributes: [
             NSAttributedStringKey.font: KQFont.font(.caption),
-            NSAttributedStringKey.foregroundColor: KQColor.ink3,
+            NSAttributedStringKey.foregroundColor: KQColor.ink2,
         ])
         let range = (text as NSString).range(of: inviter)
         if range.location != NSNotFound {
@@ -541,6 +598,7 @@ final class AirRequestCell: UITableViewCell {
     /// KHANDAQ (26.11.2026): a member of a group who asks to become a contact: their name in the group, and the
     /// group it came from instead of a key to compare.
     private func configureMember(name: String, group: String) {
+        stack.setCustomSpacing(KQSpace.x10, after: head)
         card.accessibilityIdentifier = "air.request.member"
         accessibilityIdentifier = card.accessibilityIdentifier
         tagLabel.text = String(localized: "air_request_tag")
@@ -554,7 +612,7 @@ final class AirRequestCell: UITableViewCell {
         let text = String(localized: "air_request_from_group_format", NameDisplay.isolate(group))
         let styled = NSMutableAttributedString(string: text, attributes: [
             NSAttributedStringKey.font: KQFont.font(.caption),
-            NSAttributedStringKey.foregroundColor: KQColor.ink3,
+            NSAttributedStringKey.foregroundColor: KQColor.ink2,
         ])
         let range = (text as NSString).range(of: group)
         if range.location != NSNotFound {
@@ -587,7 +645,8 @@ final class AirRequestCell: UITableViewCell {
 }
 
 /// A message that matched the command line: the conversation, the time, and the line with the match
-/// set in ink.
+/// set in ink. KHANDAQ (redesign v2, C02; on Android 6415e2188): the kit's hit (.cr-info mark): in a group its author
+/// isolated before the words ("Yusuf · …"), the match strong in ink on the tint, the time in the second ink.
 final class AirMessageCell: UITableViewCell {
     static let reuseIdentifier = "AirMessageCell"
 
@@ -612,7 +671,7 @@ final class AirMessageCell: UITableViewCell {
 
         timeLabel.font = KQFont.tabular(KQFont.font(.caption))
         timeLabel.adjustsFontForContentSizeCategory = true
-        timeLabel.textColor = KQColor.ink3
+        timeLabel.textColor = KQColor.ink2
         timeLabel.setContentHuggingPriority(.required, for: .horizontal)
         timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
@@ -656,17 +715,22 @@ final class AirMessageCell: UITableViewCell {
         tile.configure(style: style, photo: photo)
         titleLabel.text = hit.title
         timeLabel.text = hit.timeText
-        snippetLabel.attributedText = AirMessageCell.highlighted(hit.snippet, query: query)
+        snippetLabel.attributedText = AirMessageCell.highlighted(hit.snippet, query: query, author: hit.author)
         accessibilityLabel = AirMessageCell.spokenText(for: hit)
     }
 
-    /// A hit for VoiceOver: the name of its chat isolated, then the words and the time (UX-1, CNT-09).
+    /// A hit for VoiceOver: the name of its chat isolated, then its author in a group, the words and the time (UX-1,
+    /// CNT-09).
     static func spokenText(for hit: AirMessageHit) -> String {
-        return [NameDisplay.spokenName(hit.title), hit.snippet, hit.timeText].filter { !$0.isEmpty }.joined(separator: ", ")
+        return [NameDisplay.spokenName(hit.title), NameDisplay.spokenName(hit.author), hit.snippet, hit.timeText]
+            .filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    static func highlighted(_ snippet: String, query: String) -> NSAttributedString {
-        let result = NSMutableAttributedString(string: snippet, attributes: [
+    /// The line of a hit: the author isolated and " · " in a group, then the words, the match strong in ink on the
+    /// tint (the kit's mark); the author is never marked.
+    static func highlighted(_ snippet: String, query: String, author: String = "") -> NSAttributedString {
+        let prefix = author.isEmpty ? "" : NameDisplay.isolate(author) + " · "
+        let result = NSMutableAttributedString(string: prefix + snippet, attributes: [
             NSAttributedStringKey.font: KQFont.font(.label, weight: 400),
             NSAttributedStringKey.foregroundColor: KQColor.ink2,
         ])
@@ -675,8 +739,9 @@ final class AirMessageCell: UITableViewCell {
             return result
         }
 
-        let text = snippet as NSString
-        var searchRange = NSRange(location: 0, length: text.length)
+        let text = result.string as NSString
+        let start = (prefix as NSString).length
+        var searchRange = NSRange(location: start, length: text.length - start)
         while searchRange.length > 0 {
             let found = text.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive], range: searchRange)
             guard found.location != NSNotFound, found.length > 0 else {
@@ -685,6 +750,7 @@ final class AirMessageCell: UITableViewCell {
             result.addAttributes([
                 NSAttributedStringKey.font: KQFont.font(.label, weight: 600),
                 NSAttributedStringKey.foregroundColor: KQColor.ink,
+                NSAttributedStringKey.backgroundColor: KQColor.selected,
             ], range: found)
             let next = found.location + found.length
             searchRange = NSRange(location: next, length: text.length - next)
@@ -694,7 +760,8 @@ final class AirMessageCell: UITableViewCell {
 }
 
 /// A section heading with its count: "Online now 3". The count rolls when it changes. KHANDAQ (redesign v2): the
-/// heading in the kit's section label (section-label, 14 at 500).
+/// heading in the kit's section label (section-label, 14 at 500); since C02 (on Android fcbc63c78, the kit's .sec-cap)
+/// in the second ink, 16 under the row above it and 16 in from the side, 6 over its rows.
 final class AirSectionHeaderView: UITableViewHeaderFooterView {
     static let reuseIdentifier = "AirSectionHeaderView"
 
@@ -711,16 +778,16 @@ final class AirSectionHeaderView: UITableViewHeaderFooterView {
 
         titleLabel.font = KQFont.font(.sectionLabel)
         titleLabel.adjustsFontForContentSizeCategory = true
-        titleLabel.textColor = KQColor.ink3
+        titleLabel.textColor = KQColor.ink2
 
         countLabel.font = KQFont.tabular(KQFont.font(.caption, weight: 500))
-        countLabel.textColor = KQColor.ink3
+        countLabel.textColor = KQColor.ink2
 
         contentView.addSubview(titleLabel)
         contentView.addSubview(countLabel)
         titleLabel.snp.makeConstraints {
             $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.top.equalToSuperview().offset(KQSpace.x12)
+            $0.top.equalToSuperview().offset(KQSpace.x16)
             $0.bottom.equalToSuperview().offset(-KQSpace.x6)
             $0.trailing.lessThanOrEqualTo(countLabel.snp.leading).offset(-KQSpace.x8)
         }

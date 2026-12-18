@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "تسیں ودھ توں ودھ %d چیٹاں پن کر سکدے او";
 
 "air_pinned_a11y" = "پن کیتی ہوئی";
+"air_row_muted" = "اطلاعاں بند";
 
 "air_presence_away_days" = "%d دناں توں آف لائن";
 

@@ -141,12 +141,17 @@ enum OwnNameLegacy {
 }
 
 /// KHANDAQ (names, docs/NAMES.md §3.5): the banner over the list of chats: "Your name contains characters that are not
-/// allowed", with Fix and a close button.
+/// allowed", with Fix and a close button. KHANDAQ (redesign v2, C02; on Android d973a2321): in the look of the kit's
+/// band (.netstrip): the sunken ground with the hairline under it, the pencil glyph in the second ink 10 before the
+/// words, the words in the caption size in the second ink 10 under the top and over the bottom, Fix a link in the
+/// action colour; its cross and what it does stay.
 final class OwnNameBannerView: UIView {
     var onFix: (() -> Void)?
     var onClose: (() -> Void)?
 
-    private let label = AirKit.label(.label, color: KQColor.ink, lines: 0)
+    private let label = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    private let pencil = UIImageView(image: AirIcon.image("pencil"))
+    private let rule = UIView()
     private let fixButton = AirQuietButton(title: String(localized: "own_name_fix"))
     private let closeButton = UIButton(type: .system)
 
@@ -163,13 +168,30 @@ final class OwnNameBannerView: UIView {
         closeButton.tintColor = KQColor.ink2
         closeButton.addTarget(self, action: #selector(closeTapped), for: .touchUpInside)
 
+        pencil.tintColor = KQColor.ink2
+        pencil.contentMode = .scaleAspectFit
+        pencil.isAccessibilityElement = false
+        rule.backgroundColor = KQColor.line
+
         let words = AirKit.column([label, AirKit.leading(fixButton)], spacing: KQSpace.x4)
+        addSubview(pencil)
         addSubview(words)
         addSubview(closeButton)
-        words.snp.makeConstraints {
-            $0.top.bottom.equalToSuperview().inset(KQSpace.x12)
+        addSubview(rule)
+        pencil.snp.makeConstraints {
             $0.leading.equalToSuperview().inset(KQSpace.x16)
+            // Level with the first line of the words.
+            $0.centerY.equalTo(words.snp.top).offset(ceil(KQFont.lineHeight(.caption)) / 2)
+            $0.size.equalTo(KQSize.icon)
+        }
+        words.snp.makeConstraints {
+            $0.top.bottom.equalToSuperview().inset(KQSpace.x10)
+            $0.leading.equalTo(pencil.snp.trailing).offset(KQSpace.x10)
             $0.trailing.equalTo(closeButton.snp.leading).offset(-KQSpace.x8)
+        }
+        rule.snp.makeConstraints {
+            $0.leading.trailing.bottom.equalToSuperview()
+            $0.height.equalTo(KQStroke.hairline)
         }
         closeButton.snp.makeConstraints {
             $0.top.equalToSuperview().inset(KQSpace.x8)

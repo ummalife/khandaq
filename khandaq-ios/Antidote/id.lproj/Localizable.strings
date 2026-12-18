@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Anda dapat menyematkan hingga %d chat";
 
 "air_pinned_a11y" = "Disematkan";
+"air_row_muted" = "dibisukan";
 
 "air_presence_away_days" = "offline sejak %d hari lalu";
 

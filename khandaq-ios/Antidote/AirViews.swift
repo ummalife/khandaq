@@ -625,17 +625,23 @@ final class AirCountBadge: UIView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    /// KHANDAQ (redesign v2, C02): the count of a filter is the kit's (.filters small): on field-fill at the corners of
+    /// a control, in the caption at 500, in the second ink, in the action colour on the chosen filter, the transit one
+    /// in its own colours; the unread badge of a row stays round, ink, in the counter.
     func apply(_ tone: Tone) {
+        let inFilter = tone != .unread
+        layer.cornerRadius = inFilter ? KQRadius.control : KQSize.badge / 2
+        label.font = KQFont.tabular(inFilter ? KQFont.font(.caption, weight: 500) : KQTypeScale.font(.counter))
         switch tone {
             case .unread:
                 backgroundColor = KQColor.ink
                 label.textColor = KQColor.onInk
             case .pill:
-                backgroundColor = KQColor.sunken
-                label.textColor = KQColor.ink
+                backgroundColor = KQColor.fieldFill
+                label.textColor = KQColor.ink2
             case .pillSelected:
-                backgroundColor = KQColor.inkBadge
-                label.textColor = KQColor.onInk
+                backgroundColor = KQColor.fieldFill
+                label.textColor = KQColor.accent
             case .pillTransit:
                 backgroundColor = KQColor.transitSoft
                 label.textColor = KQColor.transit
@@ -737,12 +743,18 @@ final class AirReactionDisc: UIView {
 
 // MARK: - Pills
 
-/// A filter pill with its count. Pressed, it turns ink; the pills never change order.
+/// A filter of the list with its count; the filters never change order. KHANDAQ (redesign v2, C02; on Android the
+/// tabs of fcbc63c78): the kit's filter tab (.filters button), a target of 44 on no ground: its words in the label
+/// size at 500, in the second ink, in the action colour while chosen, with the kit's rule (3) under them; its count on
+/// field-fill (the transit one in its own colours). The name of the type and the identifiers (air.filter.<name>) stay
+/// for the screens and the tests that look for them.
 final class AirPillButton: UIControl {
     let filter: AirFilter
 
     private let titleLabel = UILabel()
     private let badge = AirCountBadge()
+    /// The kit's rule under the words of the chosen filter, as wide as they are.
+    private let underline = UIView()
     private let isTransit: Bool
     private var count = 0
 
@@ -755,11 +767,8 @@ final class AirPillButton: UIControl {
         accessibilityTraits = UIAccessibilityTraitButton
         accessibilityIdentifier = "air.filter.\(filter.accessibilityName)"
 
-        layer.cornerRadius = KQSize.chip / 2
-        layer.borderWidth = KQStroke.hairline
-
         titleLabel.text = title
-        titleLabel.font = KQFont.font(.label)
+        titleLabel.font = KQFont.font(.label, weight: 500)
         titleLabel.adjustsFontForContentSizeCategory = true
 
         let stack = UIStackView(arrangedSubviews: [titleLabel, badge])
@@ -771,14 +780,23 @@ final class AirPillButton: UIControl {
         stack.snp.makeConstraints {
             $0.centerY.equalToSuperview()
             $0.top.greaterThanOrEqualToSuperview().offset(KQSpace.x4)
-            $0.leading.equalToSuperview().offset(KQSpace.x12)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x12)
+            $0.bottom.lessThanOrEqualToSuperview().offset(-KQSpace.x4)
+            $0.leading.trailing.equalToSuperview()
         }
-        // 32 high while its words fit; at the largest text sizes the pill grows with them instead of
-        // the words standing out of it.
+        underline.backgroundColor = KQColor.accent
+        underline.layer.cornerRadius = KQStroke.rule / 2
+        underline.isUserInteractionEnabled = false
+        addSubview(underline)
+        underline.snp.makeConstraints {
+            $0.leading.trailing.equalTo(titleLabel)
+            $0.bottom.equalToSuperview()
+            $0.height.equalTo(KQStroke.rule)
+        }
+        // A thumb's reach while its words fit; at the largest text sizes the tab grows with them instead of the words
+        // standing out of it.
         snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.chip)
-            $0.height.equalTo(KQSize.chip).priority(.low)
+            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+            $0.height.equalTo(KQSize.targetIos).priority(.low)
         }
 
         badge.setCount(0, animated: false)
@@ -801,17 +819,6 @@ final class AirPillButton: UIControl {
         }
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        layer.cornerRadius = bounds.height / 2
-    }
-
-    /// The pill is drawn 32 high; the area that takes a touch is 44, so a thumb never aims at 32.
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        let grow = max(0, (KQSize.targetIos - bounds.height) / 2)
-        return bounds.insetBy(dx: 0, dy: -grow).contains(point)
-    }
-
     func setCount(_ value: Int, animated: Bool) {
         count = value
         badge.setCount(value, animated: animated)
@@ -824,14 +831,14 @@ final class AirPillButton: UIControl {
     }
 
     private func apply() {
-        backgroundColor = isSelected ? KQColor.ink : KQColor.raised
-        layer.borderColor = airCGColor(isSelected ? KQColor.ink : KQColor.lineStrong)
-        titleLabel.textColor = isSelected ? KQColor.onInk : KQColor.ink
-        if isSelected {
-            badge.apply(.pillSelected)
+        backgroundColor = .clear
+        titleLabel.textColor = isSelected ? KQColor.accent : KQColor.ink2
+        underline.isHidden = !isSelected
+        if isTransit {
+            badge.apply(.pillTransit)
         }
         else {
-            badge.apply(isTransit ? .pillTransit : .pill)
+            badge.apply(isSelected ? .pillSelected : .pill)
         }
         updateAccessibility()
     }
@@ -1355,65 +1362,54 @@ enum AirPlayGlyph {
 
 // MARK: - Command line
 
-/// "Find a chat or paste an ID": one field for search and for adding a person.
-final class AirCommandField: UIView, UITextFieldDelegate {
-    let textField = UITextField()
+/// "Find a chat or paste an ID": one field for search and for adding a person. KHANDAQ (redesign v2, C02; on Android
+/// the list's AirQueryField, 87fe7eca4): the kit's search field (AirSearchField: its plate, the glyph and the hint in
+/// the second ink, the X once there are words), with Scan QR at its end while it is empty when the screen gives it
+/// (onScan). The words are taken as an ID or a key may be: no capitals, suggestions or smart punctuation.
+final class AirCommandField: UIView {
+    let field = AirSearchField(placeholder: String(localized: "air_command_placeholder"))
+
+    var textField: UITextField {
+        return field.textField
+    }
 
     var onTextChange: ((String) -> Void)?
     var onReturn: ((String) -> Void)?
     var onFocusChange: ((Bool) -> Void)?
-
-    private let icon = UIImageView(image: AirIcon.image("search"))
+    /// Scan QR at the end of the empty field (air_nc_scan); nil leaves it out.
+    var onScan: (() -> Void)? {
+        didSet {
+            guard let scan = onScan else {
+                field.removeAction()
+                return
+            }
+            field.setAction(glyph: "scan-qr-code", label: String(localized: "air_nc_scan"),
+                            identifier: "air.command.scan", onTap: scan)
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-
-        layer.cornerRadius = KQRadius.field
-        layer.borderWidth = KQStroke.hairline
-
-        icon.contentMode = .scaleAspectFit
-        icon.tintColor = KQColor.ink3
-        icon.isUserInteractionEnabled = false
-        addSubview(icon)
-
-        textField.font = KQFont.font(.body)
-        textField.adjustsFontForContentSizeCategory = true
-        textField.textColor = KQColor.ink
-        textField.tintColor = KQColor.ink
-        textField.borderStyle = .none
-        textField.clearButtonMode = .whileEditing
-        textField.returnKeyType = .search
-        textField.autocapitalizationType = .none
-        textField.autocorrectionType = .no
-        textField.spellCheckingType = .no
-        textField.smartDashesType = .no
-        textField.smartQuotesType = .no
-        textField.smartInsertDeleteType = .no
-        textField.enablesReturnKeyAutomatically = true
-        textField.delegate = self
-        textField.accessibilityIdentifier = "air.command"
-        textField.accessibilityLabel = String(localized: "air_command_placeholder")
-        textField.attributedPlaceholder = NSAttributedString(
-                string: String(localized: "air_command_placeholder"),
-                attributes: [NSAttributedStringKey.foregroundColor: KQColor.ink3])
-        textField.addTarget(self, action: #selector(textChanged), for: .editingChanged)
-        addSubview(textField)
-
-        icon.snp.makeConstraints {
-            $0.leading.equalToSuperview().offset(KQSpace.x10)
-            $0.centerY.equalToSuperview()
-            $0.size.equalTo(KQSize.icon)
+        addSubview(field)
+        field.snp.makeConstraints {
+            $0.edges.equalToSuperview()
         }
-        textField.snp.makeConstraints {
-            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x8)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x8)
-            $0.top.bottom.equalToSuperview()
+        let words = field.textField
+        words.autocapitalizationType = .none
+        words.smartDashesType = .no
+        words.smartQuotesType = .no
+        words.smartInsertDeleteType = .no
+        words.enablesReturnKeyAutomatically = true
+        words.accessibilityIdentifier = "air.command"
+        field.onChange = { [weak self] _ in
+            self?.reportChange()
         }
-        snp.makeConstraints {
-            $0.height.greaterThanOrEqualTo(KQSize.targetIos)
+        field.onReturn = { [weak self] words in
+            self?.onReturn?(words)
         }
-
-        apply()
+        field.onFocusChange = { [weak self] focused in
+            self?.onFocusChange?(focused)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1423,26 +1419,16 @@ final class AirCommandField: UIView, UITextFieldDelegate {
     /// Setting it does not call `onTextChange`: the caller already knows what it wrote.
     var text: String {
         get {
-            return textField.text ?? ""
+            return field.text
         }
         set {
-            textField.text = newValue
+            field.text = newValue
             reportedText = newValue
         }
     }
 
-    /// The last text handed to `onTextChange`, so the clear button and `.editingChanged` never
-    /// report the same value twice.
+    /// The last text handed to `onTextChange`, so the X and `.editingChanged` never report the same value twice.
     private var reportedText = ""
-
-    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
-        super.traitCollectionDidChange(previousTraitCollection)
-        apply()
-    }
-
-    @objc private func textChanged() {
-        reportChange()
-    }
 
     private func reportChange() {
         let current = text
@@ -1451,35 +1437,6 @@ final class AirCommandField: UIView, UITextFieldDelegate {
         }
         reportedText = current
         onTextChange?(current)
-    }
-
-    func textFieldShouldClear(_ textField: UITextField) -> Bool {
-        // The field is emptied after this returns; report on the next turn, when it really is empty.
-        DispatchQueue.main.async { [weak self] in
-            self?.reportChange()
-        }
-        return true
-    }
-
-    func textFieldDidBeginEditing(_ textField: UITextField) {
-        apply()
-        onFocusChange?(true)
-    }
-
-    func textFieldDidEndEditing(_ textField: UITextField) {
-        apply()
-        onFocusChange?(false)
-    }
-
-    func textFieldShouldReturn(_ textField: UITextField) -> Bool {
-        onReturn?(text)
-        return false
-    }
-
-    private func apply() {
-        let focused = textField.isFirstResponder
-        backgroundColor = focused ? KQColor.raised : KQColor.sunken
-        layer.borderColor = airCGColor(focused ? KQColor.ink : KQColor.line)
     }
 }
 
@@ -1739,12 +1696,15 @@ private final class AirSelfYouElement: UIAccessibilityElement {
 
 // MARK: - The band of no network
 
-/// KHANDAQ (0.2.57, SPEC-network part 2): the band under the header of the chat list and of a
-/// conversation. It comes once the device has had no network for 3 s, says Connecting while our node
+/// KHANDAQ (0.2.57, SPEC-network part 2): the band above the header of the chat list (redesign v2, C02) and under
+/// the header of a conversation. It comes once the device has had no network for 3 s, says Connecting while our node
 /// gets online again and Back online for a moment, then slides away (AirNetworkNotice). It pushes the
 /// content down and covers nothing; it makes no sound, and a screen reader hears its title once, as it
 /// comes. The line under the name and the hint under the field say what they always said. The tokens of
 /// the band on the desktop: the sunken ground over a line rule, label and caption text, a 20-point icon.
+/// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the kit's .netstrip: on the sunken ground over a hairline, 10
+/// above and below its words and 16 at the sides, the icon at 20 with 10 to the words, the words one paragraph in the
+/// caption size: the title strong in ink, the line after it in the second ink.
 final class AirNetworkBandView: UIView {
     /// Lays out the screen the band stands in; the band calls it inside its own animation.
     var layoutHost: (() -> Void)?
@@ -1753,8 +1713,10 @@ final class AirNetworkBandView: UIView {
 
     private let content = UIView()
     private let icon = UIImageView()
-    private let titleLabel = AirKit.label(.label, color: KQColor.ink, lines: 0)
-    private let lineLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    /// The title and the line, one paragraph (.netstrip b, span).
+    private let wordsLabel = AirKit.label(.caption, color: KQColor.ink2, lines: 0)
+    private var title = ""
+    private var line: String?
     private let rule = UIView()
 
     override init(frame: CGRect) {
@@ -1769,9 +1731,7 @@ final class AirNetworkBandView: UIView {
         icon.contentMode = .scaleAspectFit
         rule.backgroundColor = KQColor.line
 
-        let words = UIStackView(arrangedSubviews: [titleLabel, lineLabel])
-        words.axis = .vertical
-        words.spacing = KQSpace.x2
+        let words = wordsLabel
         content.addSubview(icon)
         content.addSubview(words)
         addSubview(content)
@@ -1787,13 +1747,14 @@ final class AirNetworkBandView: UIView {
         }
         icon.snp.makeConstraints {
             $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x16)
-            $0.centerY.equalTo(titleLabel)
+            // Level with the first line of the words.
+            $0.centerY.equalTo(words.snp.top).offset(ceil(KQFont.lineHeight(.caption)) / 2)
             $0.size.equalTo(KQSize.icon)
         }
         words.snp.makeConstraints {
-            $0.top.equalToSuperview().offset(KQSpace.x8)
-            $0.bottom.equalToSuperview().offset(-KQSpace.x8)
-            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x8)
+            $0.top.equalToSuperview().offset(KQSpace.x10)
+            $0.bottom.equalToSuperview().offset(-KQSpace.x10)
+            $0.leading.equalTo(icon.snp.trailing).offset(KQSpace.x10)
             $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x16)
         }
         rule.snp.makeConstraints {
@@ -1832,7 +1793,7 @@ final class AirNetworkBandView: UIView {
         let comes = phase == .hidden && notice.phase != .hidden
         show(notice.phase, animated: animated)
         if comes, window != nil, notice.takeAnnouncement() {
-            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, titleLabel.text)
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, title)
         }
     }
 
@@ -1935,19 +1896,30 @@ final class AirNetworkBandView: UIView {
                 glyph = "check"
                 tint = KQColor.live
         }
-        titleLabel.text = title
-        lineLabel.text = line
+        self.title = title
+        self.line = line
         icon.image = AirIcon.image(glyph)
         icon.tintColor = tint
         arrangeForTextSize()
         accessibilityLabel = [title, line].compactMap { $0 }.joined(separator: ". ")
     }
 
-    /// At the accessibility text sizes the band keeps the title and leaves the line to a screen reader, so
-    /// the band does not take the room of the log, as the presence band leaves its day strip.
+    /// The words as one paragraph: the title strong in ink, then the line in the second ink. At the accessibility
+    /// text sizes the band keeps the title and leaves the line to a screen reader, so the band does not take the
+    /// room of the log, as the presence band leaves its day strip.
     private func arrangeForTextSize() {
         let folded = traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-        lineLabel.isHidden = folded || (lineLabel.text ?? "").isEmpty
+        let words = NSMutableAttributedString(string: title, attributes: [
+            .font: KQFont.font(.caption, weight: 600),
+            .foregroundColor: KQColor.ink,
+        ])
+        if let line = line, !line.isEmpty, !folded {
+            words.append(NSAttributedString(string: " " + line, attributes: [
+                .font: KQFont.font(.caption),
+                .foregroundColor: KQColor.ink2,
+            ]))
+        }
+        wordsLabel.attributedText = words
     }
 }
 
@@ -2008,7 +1980,10 @@ final class AirEmptyView: UIView {
 
 // MARK: - "Create" sheet
 
-/// The sheet behind "+": a new contact by ID, a new group, a new private group.
+/// The sheet behind "+": a new contact by ID, a new group, a new private group. KHANDAQ (redesign v2, C02; on Android
+/// ecd4b7b6d): the kit's sheet of rows: its title in the heading role, then the actions as the kit's rows of settings
+/// on one card (the glyph in the action colour, the chevron, a hairline between them), 12 under the title. iOS keeps
+/// Join a group as a third row, which Android's sheet has not.
 final class AirCreateSheetController: UIViewController {
     struct Action {
         let title: String
@@ -2058,13 +2033,22 @@ final class AirCreateSheetController: UIViewController {
         stack.spacing = KQSpace.x12
         stack.addArrangedSubview(title)
 
+        var rows: [UIView] = []
         for (index, action) in actions.enumerated() {
-            let button = AirButton(style: .normal, title: action.title, icon: action.icon)
-            button.tag = index
-            button.accessibilityIdentifier = action.identifier
-            button.addTarget(self, action: #selector(actionPressed(_:)), for: .touchUpInside)
-            stack.addArrangedSubview(button)
+            let row = AirSettingRow(title: action.title, icon: action.icon)
+            row.tag = index
+            row.accessibilityIdentifier = action.identifier
+            row.addTarget(self, action: #selector(actionPressed(_:)), for: .touchUpInside)
+            rows.append(row)
         }
+        AirKit.addRowHairlines(rows)
+        let list = AirKit.column(rows, spacing: 0)
+        let card = AirKit.card()
+        card.addSubview(list)
+        list.snp.makeConstraints {
+            $0.edges.equalToSuperview()
+        }
+        stack.addArrangedSubview(card)
 
         view.addSubview(stack)
         stack.snp.makeConstraints {
@@ -2074,7 +2058,7 @@ final class AirCreateSheetController: UIViewController {
         }
     }
 
-    @objc private func actionPressed(_ sender: AirButton) {
+    @objc private func actionPressed(_ sender: UIControl) {
         guard sender.tag >= 0, sender.tag < actions.count else {
             return
         }
@@ -2154,23 +2138,24 @@ final class AirHeaderView: UIView {
         pillsScroll.alwaysBounceHorizontal = false
         addSubview(pillsScroll)
 
+        // KHANDAQ (redesign v2, C02; the kit's .filters, Android's tabs): the filters stand across the strip, the
+        // first at its start, the last at its end, at least 8 apart; wider than the strip, they scroll. The stack is
+        // never narrower than the strip, so they start at the leading edge in Arabic as well: a scroll view does not
+        // mirror short content.
         let pillStack = UIStackView()
         pillStack.axis = .horizontal
         pillStack.alignment = .center
-        pillStack.spacing = KQSpace.x6
+        pillStack.distribution = .equalSpacing
+        pillStack.spacing = KQSpace.x8
         pillsScroll.addSubview(pillStack)
         for filter in AirFilter.pills {
             let pill = AirPillButton(filter: filter, title: AirHeaderView.title(for: filter))
             pills[filter] = pill
             pillStack.addArrangedSubview(pill)
         }
-        // The stack is never narrower than the strip, and the spacer takes what is left, so the pills
-        // start at the leading edge in Arabic as well: a scroll view does not mirror short content.
-        let spacer = UIView()
-        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        pillStack.addArrangedSubview(spacer)
 
-        hairline.backgroundColor = KQColor.line
+        // The kit draws no rule under the strip (Android took it away too); the view keeps the room under it.
+        hairline.backgroundColor = .clear
         addSubview(hairline)
 
         topRow.snp.makeConstraints {

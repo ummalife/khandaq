@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Unaweza kubandika hadi gumzo %d";
 
 "air_pinned_a11y" = "Gumzo lililobandikwa";
+"air_row_muted" = "amenyamazishwa";
 
 "air_presence_away_days" = "nje ya mtandao kwa siku %d";
 

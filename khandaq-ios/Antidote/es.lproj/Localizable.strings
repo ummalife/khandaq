@@ -1498,6 +1498,7 @@
 "air_pin_limit" = "Puedes fijar hasta %d chats";
 
 "air_pinned_a11y" = "Fijado";
+"air_row_muted" = "silenciado";
 
 "air_presence_away_days" = "sin conexión desde hace %d días";
 

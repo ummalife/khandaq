@@ -18,6 +18,9 @@ protocol ChatListControllerDelegate: class {
     /// "Join a group" with the key the command line holds.
     func chatListController(_ controller: ChatListController, didRequestJoinGroupWithKey key: String)
     func chatListControllerDidRequestScanGroupQR(_ controller: ChatListController)
+    /// KHANDAQ (redesign v2, C02): Scan QR of the command line: a Khandaq link goes through the router, an ID or a
+    /// group key comes back to the line (takeScanned).
+    func chatListControllerDidRequestScan(_ controller: ChatListController)
     /// The "you" block: your profile.
     func chatListControllerDidRequestProfile(_ controller: ChatListController)
     func chatListControllerDidRequestSettings(_ controller: ChatListController)
@@ -44,6 +47,9 @@ class ChatListController: UIViewController {
     /// KHANDAQ (names, docs/NAMES.md §3.5): over the list while an own name kept from before the rules breaks one.
     fileprivate let ownNameBanner = OwnNameBannerView()
     fileprivate let networkStack = UIStackView()
+    /// KHANDAQ (redesign v2, C02; on Android 4602bd72f): the band of no network stands above the header, where the kit
+    /// puts its .netstrip; the banner of the own name stays under the header.
+    fileprivate let bandStack = UIStackView()
 
     /// Your tile in the "you" block, where "You" grows from (AirYouTransition).
     var youTile: UIView {
@@ -133,8 +139,10 @@ class ChatListController: UIViewController {
 
         view.addSubview(tableView)
         view.addSubview(header)
+        bandStack.axis = .vertical
+        bandStack.addArrangedSubview(networkBand)
+        view.addSubview(bandStack)
         networkStack.axis = .vertical
-        networkStack.addArrangedSubview(networkBand)
         ownNameBanner.isHidden = true
         ownNameBanner.onFix = { [weak self] in
             self?.fixOwnName()
@@ -157,8 +165,14 @@ class ChatListController: UIViewController {
             $0.top.bottom.centerX.equalTo(view)
             listColumnWidth = $0.width.equalTo(min(UIScreen.main.bounds.width, KQSize.textMeasure)).constraint
         }
-        header.snp.makeConstraints {
+        bandStack.snp.makeConstraints {
             $0.top.equalTo(view.safeAreaLayoutGuide)
+            $0.leading.trailing.equalTo(listColumn)
+            // No height of its own while the band is gone; weaker than any content.
+            $0.height.equalTo(0).priority(UILayoutPriority.defaultLow.rawValue - 1)
+        }
+        header.snp.makeConstraints {
+            $0.top.equalTo(bandStack.snp.bottom)
             $0.leading.trailing.equalTo(listColumn)
         }
         networkStack.snp.makeConstraints {
@@ -364,6 +378,12 @@ class ChatListController: UIViewController {
         applyFilter(.requests)
     }
 
+    /// KHANDAQ (redesign v2, C02): a scanned ID or group key, as if it were pasted into the command line: a whole ID
+    /// opens New contact with it, a group key Join a group.
+    func takeScanned(_ code: String) {
+        commandChanged(code)
+    }
+
     /// KHANDAQ (redesign v2, the tabs): a second tap on the tab of Chats brings the list back to its top.
     func scrollToTop() {
         guard isViewLoaded else {
@@ -397,6 +417,12 @@ private extension ChatListController {
         }
         header.commandField.onFocusChange = { [weak self] _ in
             self?.updateSearchingState()
+        }
+        header.commandField.onScan = { [weak self] in
+            guard let self = self else {
+                return
+            }
+            self.delegate?.chatListControllerDidRequestScan(self)
         }
         commandIdRow.addTarget(self, action: #selector(commandIdRowPressed), for: .touchUpInside)
         commandGroupRow.addTarget(self, action: #selector(commandGroupRowPressed), for: .touchUpInside)
@@ -917,7 +943,15 @@ enum GlobalSearchScrollTarget {
 /// filters rows by name itself and uses the message matches.
 enum GlobalChatSearch {
     struct ChatHit { let chat: OCTChat; let title: String }
-    struct MessageHit { let chat: OCTChat; let title: String; let snippet: String; let messageId: String; let date: Date }
+    struct MessageHit {
+        let chat: OCTChat
+        let title: String
+        let snippet: String
+        let messageId: String
+        let date: Date
+        /// KHANDAQ (redesign v2, C02): the member who wrote it in a group; "" for ours and in a person's chat.
+        var author = ""
+    }
     struct Outcome { let chats: [ChatHit]; let messages: [MessageHit] }
 
     // Cap message results so a huge history can't stall the UI on every keystroke.
@@ -980,9 +1014,10 @@ enum GlobalChatSearch {
                fileName.range(of: trimmed, options: opts) == nil {
                 continue
             }
+            let author = chat.isGroup && !message.isOutgoing() ? AirGroupTranscript.authorName(of: message) ?? "" : ""
             messageHits.append(MessageHit(chat: chat, title: MessageForwarder.displayName(for: chat),
                                           snippet: snippet, messageId: message.uniqueIdentifier ?? "",
-                                          date: message.date()))
+                                          date: message.date(), author: author))
         }
 
         return Outcome(chats: chatHits, messages: messageHits)

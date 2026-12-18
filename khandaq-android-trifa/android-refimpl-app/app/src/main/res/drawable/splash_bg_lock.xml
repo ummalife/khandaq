@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (19.12.2026): the launch screen with the lock on (SplashTheme.Lock: the lock's ground and the Night tile, as
+     Android 12 and later draw it) as a picture, as splash_bg is the one without the lock: the sign-in page shows it
+     while the key is read and the profile opens (CheckPasswordActivity.showLaunchCover). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/launch_bg_lock" />
+        </shape>
+    </item>
+    <item
+        android:width="120dp"
+        android:height="120dp"
+        android:gravity="center"
+        android:drawable="@drawable/launch_tile_night" />
+</layer-list>

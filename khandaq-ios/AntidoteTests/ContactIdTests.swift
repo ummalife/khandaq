@@ -456,6 +456,20 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(AirContactPerson.listed(people, query: "a", language: "en").map { $0.name }, ["ahmad", "Amina", "Zaid"])
     }
 
+    /// KHANDAQ (redesign v2, C08 `contacts`): a person online, by a direct link or through a relay, reads Online after
+    /// the live dot, as the kit's contacts and Android's page; anyone else the chat list's words of their reach.
+    func testAContactOnlineReadsOnlineAndTheOthersTheirReach() {
+        let online = String(localized: "air_you_presence_online")
+        XCTAssertEqual(AirContactRow.words(for: .direct), online)
+        XCTAssertEqual(AirContactRow.words(for: .relay), online)
+        for reach in [AirReach.away(secondsAgo: 1500), .away(secondsAgo: 86400 * 3), .pending, .connecting] {
+            XCTAssertEqual(AirContactRow.words(for: reach), AirRowCell.reachText(reach), "\(reach)")
+        }
+        let row = AirContactRow(person: AirContactPerson(publicKey: "A", name: "Amina", reach: .relay, avatarData: nil,
+                                                         tone: 0), photo: nil)
+        XCTAssertEqual(row.accessibilityLabel, NameDisplay.isolate("Amina") + ", " + online)
+    }
+
     /// KHANDAQ (redesign v2, C08 `contacts`): the page of the Contacts tab: the title, the search, Requests and New
     /// contact on a card, the people on theirs; a tap on a person opens them, the actions call out; while the search has
     /// words the actions give way, and nothing found says so.

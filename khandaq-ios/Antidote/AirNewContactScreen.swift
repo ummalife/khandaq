@@ -1302,7 +1302,7 @@ final class AirContactRow: UIControl {
             : .person(initials: AirInitials.from(person.name), tone: person.tone)
         tile.configure(style: style, photo: photo)
         nameLabel.text = person.name
-        let words = AirRowCell.reachText(person.reach)
+        let words = AirContactRow.words(for: person.reach)
         reachView.configure(text: words, isLive: person.reach.isLive)
         reachView.wraps = true
         dot.isHidden = !person.reach.isLive
@@ -1337,6 +1337,13 @@ final class AirContactRow: UIControl {
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// The words under the name: Online, after the live dot, for a person online by either link, as the kit's
+    /// contacts ("● Online") and Android's page (AirContactsPage.reachWords) say it; else the reach as the chat list
+    /// says it.
+    static func words(for reach: AirReach) -> String {
+        return reach.isLive ? String(localized: "air_you_presence_online") : AirRowCell.reachText(reach)
     }
 
     override var isHighlighted: Bool {

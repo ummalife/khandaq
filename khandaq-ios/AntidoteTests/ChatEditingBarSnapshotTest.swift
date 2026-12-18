@@ -52,6 +52,107 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(composers(style: .light, rightToLeft: true), identifier: "arabic")
     }
 
+    /// KHANDAQ (redesign v2, C03; mockups reply, edit and editPending): the plates over the field: a reply (the name
+    /// alone, VoiceOver hears "In reply to"), an edit, and an edit of a message still in transit with Cancel sending
+    /// under it; light, dark and right to left.
+    func testThePlatesOverTheField() {
+        FBSnapshotVerifyView(plates(style: .light, rightToLeft: false), identifier: "light")
+        FBSnapshotVerifyView(plates(style: .dark, rightToLeft: false), identifier: "dark")
+        FBSnapshotVerifyView(plates(style: .light, rightToLeft: true), identifier: "right-to-left")
+    }
+
+    /// The same in Arabic: the words of the app's Arabic only.
+    func testThePlatesOverTheFieldInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        Bundle.setLanguageBundle(arabic)
+        FBSnapshotVerifyView(plates(style: .light, rightToLeft: true), identifier: "arabic")
+    }
+
+    /// Each mode of the plate: what it names, what VoiceOver hears, Cancel sending only for an edit in transit, which
+    /// follows the tray (setEditInTransit) and calls back; the plate of a reply ignores the tray.
+    func testThePlateSaysWhatTheFieldDoes() {
+        let plate = ChatReplyPreviewView()
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina"
+        meta.previewText = "Where do we meet?"
+        plate.show(meta: meta, theme: theme)
+        let title = plate.subviews.first { $0.accessibilityIdentifier == "air.chat.quote.title" } as? UILabel
+        XCTAssertEqual(title?.text, NameDisplay.isolate("Amina"), "the plate names who it answers")
+        XCTAssertEqual(title?.accessibilityLabel, ChatReplyPreviewView.title(for: meta), "VoiceOver hears the words of before")
+        XCTAssertFalse(plate.showsTransit)
+        plate.setEditInTransit(true)
+        XCTAssertFalse(plate.showsTransit, "a reply's plate took the tray's mode")
+
+        plate.showEditing(excerpt: "On my way", theme: theme)
+        XCTAssertEqual(title?.text, String(localized: "chat_edit_bar_title"))
+        XCTAssertFalse(plate.showsTransit)
+        plate.setEditInTransit(true)
+        XCTAssertTrue(plate.showsTransit)
+        XCTAssertEqual(title?.text, String(localized: "air_filter_transit"))
+        XCTAssertFalse(plate.cancelSendingButton.isHidden)
+        XCTAssertEqual(plate.cancelSendingButton.accessibilityLabel, String(localized: "air_tray_cancel"))
+        var cancelled = 0
+        plate.onCancelSending = {
+            cancelled += 1
+        }
+        plate.cancelSendingButton.sendActions(for: .touchUpInside)
+        XCTAssertEqual(cancelled, 1)
+        plate.setEditInTransit(false)
+        XCTAssertEqual(title?.text, String(localized: "chat_edit_bar_title"), "the message left: an edit again")
+        XCTAssertTrue(plate.cancelSendingButton.isHidden)
+
+        plate.showEditing(excerpt: "On my way", theme: theme, inTransit: true)
+        XCTAssertTrue(plate.showsTransit)
+        plate.hidePreview()
+        XCTAssertFalse(plate.showsTransit)
+        XCTAssertTrue(plate.isHidden)
+    }
+
+    /// The three plates one under the other in a window of a phone's width, each over its composer's ground.
+    private func plates(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
+        let width: CGFloat = 390
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 600))
+        window.overrideUserInterfaceStyle = style
+        let container = UIView(frame: window.bounds)
+        container.backgroundColor = KQColor.bg
+        window.addSubview(container)
+        window.isHidden = false
+        shown = window
+        var meta = MessageReplyHelper.ReplyMeta()
+        meta.senderName = "Amina Safina"
+        meta.previewText = "I will send the packing list tonight"
+        var above: NSLayoutYAxisAnchor = container.topAnchor
+        for mode in 0..<3 {
+            let plate = ChatReplyPreviewView()
+            plate.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(plate)
+            NSLayoutConstraint.activate([
+                plate.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+                plate.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+                plate.topAnchor.constraint(equalTo: above, constant: KQSpace.x8),
+            ])
+            above = plate.bottomAnchor
+            switch mode {
+                case 0:
+                    plate.show(meta: meta, theme: theme)
+                case 1:
+                    plate.showEditing(excerpt: "On my way, at the gate in five minutes", theme: theme)
+                default:
+                    plate.showEditing(excerpt: "And remind me how much water to take", theme: theme, inTransit: true)
+            }
+            if rightToLeft {
+                plate.forceRightToLeft()
+            }
+        }
+        container.layoutIfNeeded()
+        container.frame.size.height = (container.subviews.last?.frame.maxY ?? 0) + KQSpace.x8
+        container.layoutIfNeeded()
+        return container
+    }
+
     /// Two composers one under the other in a window of a phone's width: empty, then with words.
     private func composers(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
         let width: CGFloat = 390

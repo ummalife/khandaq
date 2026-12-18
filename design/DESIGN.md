@@ -681,6 +681,10 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Since W1 its head is the
   author alone, as the kit's (the name isolated, "You" over ours, "Reply to a message" for none); TalkBack
   still hears "In reply to" and the name, and an edit says "Editing"; what it does stays.
+  On iOS since 18.12.2026 the same plate (`ChatReplyPreviewView`): the X a 44 target, VoiceOver hearing
+  "In reply to" and the name; an edit of a message still in the tray says "In transit" with the clock, and
+  Cancel sending in `danger` under it calls the message off once the edit has ended unsaved; when the message
+  leaves meanwhile the plate is an edit's again.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
   file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line

@@ -73,9 +73,9 @@ extension ChatGroupController {
         }
         let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        // The header's tile (ChatPrivateTitleView, tileHeader 40 since the redesign v2), the gaps, the chevron and the
-        // insets.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
+        // The header's tile (ChatPrivateTitleView, tileHeader 40 since the redesign v2), the gap and the insets; no
+        // chevron after the name since the kit's header.
+        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
         let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)

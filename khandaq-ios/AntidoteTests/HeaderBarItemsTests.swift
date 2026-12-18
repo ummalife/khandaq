@@ -12,10 +12,10 @@ import XCTest
  of a group read "search, ⋯", and the "⋯" did nothing.
 
  Each button-like item is the bar's own: no custom view, a title, an image and an action that does what the button
- does. The titles of the conversations keep their view (the tile, the name, the chevron) and stand in such a menu as
- their menu representation: the name with a picture, which opens the dossier as a tap on the title does, or which is
- dimmed where there is no dossier. Live audio and video and the calls are not pressed here: they would ask for the
- microphone and the camera; their actions are checked to be there.
+ does. The titles of the conversations keep their view (the tile and the name, no chevron since the kit's header) and
+ stand in such a menu as their menu representation: the name with a picture, which opens the dossier as a tap on the
+ title does, or which is dimmed where there is no dossier. Live audio and video and the calls are not pressed here: they
+ would ask for the microphone and the camera; their actions are checked to be there.
  */
 final class HeaderBarItemsTests: XCTestCase {
     private let screens = HeaderScreens()
@@ -78,7 +78,7 @@ final class HeaderBarItemsTests: XCTestCase {
         func glyphs() -> [UIImageView] {
             var found: [UIImageView] = []
             func walk(_ view: UIView) {
-                // The buttons' glyphs: the chevron of the title, as wide as its name and the line under it, is not one.
+                // The buttons' glyphs, not the glyphs of the title (its tile, the timer of auto-delete).
                 if let glyph = view as? UIImageView, glyph.image?.renderingMode == .alwaysTemplate, !glyph.isDescendant(of: title),
                    glyph.convert(glyph.bounds, to: bar).midX > bar.bounds.midX {
                     found.append(glyph)
@@ -134,6 +134,34 @@ final class HeaderBarItemsTests: XCTestCase {
         let video = try XCTUnwrap(screen.navigationItem.rightBarButtonItems?.first { $0.accessibilityIdentifier == "air.group.liveVideo" })
         XCTAssertEqual(video.title, String(localized: "group_live_video_toggle"))
         XCTAssertEqual(video.accessibilityLabel, video.title)
+    }
+
+    /// Redesign v2 (the kit's headers): no chevron after the name of a person or a group; the name and the line under it
+    /// end the title, and a tap on it still opens the dossier.
+    func testNoChevronFollowsTheName() throws {
+        for kind in ["person", "group"] {
+            let delegate = GroupScreenRecorder()
+            let screen: UIViewController = kind == "person" ? try screens.openPersonChat(over: "Chats")
+                                                            : try screens.openGroup(delegate: delegate, over: "Chats")
+            settle(0.4)
+            let title = try titleView(of: screen)
+            XCTAssertTrue(title.opensDossier, kind)
+            let column = try XCTUnwrap(label(in: title, text: title.name)?.superview, "\(kind): no name")
+            let frame = column.convert(column.bounds, to: title)
+            XCTAssertEqual(title.bounds.width - frame.maxX, KQSpace.x4, accuracy: 0.5, "\(kind): something stands after the name")
+            let glyphs = imageViews(in: title).filter { !$0.isHidden && $0.alpha > 0 && $0.window != nil &&
+                $0.convert($0.bounds, to: title).minX >= frame.minX }
+            XCTAssertTrue(glyphs.isEmpty, "\(kind): a glyph next to the name")
+            title.sendActions(for: .touchUpInside)
+            settle(0.6)
+            if kind == "person" {
+                XCTAssertTrue(title.isExpanded, "a tap on the name of a person no longer opens the dossier")
+            }
+            else {
+                XCTAssertEqual(delegate.dossierRequests, 1, "a tap on the name of a group no longer opens the dossier")
+            }
+            screens.close()
+        }
     }
 
     // MARK: - A member's private messages
@@ -339,6 +367,10 @@ final class HeaderBarItemsTests: XCTestCase {
             return label
         }
         return view.subviews.lazy.compactMap { self.label(in: $0, text: text) }.first
+    }
+
+    private func imageViews(in view: UIView) -> [UIImageView] {
+        return view.subviews.flatMap { ([$0 as? UIImageView].compactMap { $0 }) + imageViews(in: $0) }
     }
 
     private func titleView(of screen: UIViewController) throws -> ChatPrivateTitleView {

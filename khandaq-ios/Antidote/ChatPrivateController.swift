@@ -4752,8 +4752,8 @@ extension ChatPrivateController {
         }
         let slot = KQSize.targetIos + KQSpace.x8
         let buttons = navigationItem.rightBarButtonItems ?? []
-        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + KQSpace.x4 + KQSize.iconSmall + 2 * KQSpace.x4
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; no chevron after the name.
+        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
         let available = view.bounds.width - slot - CGFloat(buttons.count) * slot - titleChrome - KQSpace.x16
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)
@@ -5468,7 +5468,7 @@ extension ChatPrivateController {
         // chat's bar while it stands (AirDossierView.takeBar); closing gives the bar back.
         dossier.takeBar(of: navigationItem)
         dossier.open()
-        titleView.setExpanded(true, animated: true)
+        titleView.setExpanded(true)
     }
 
     fileprivate func closeDossier(completion: (() -> Void)? = nil) {
@@ -5478,7 +5478,7 @@ extension ChatPrivateController {
         }
         dossierView = nil
         absenceMark.coverChanged()
-        titleView.setExpanded(false, animated: true)
+        titleView.setExpanded(false)
         dossier.close { [weak dossier] in
             dossier?.removeFromSuperview()
             completion?()

@@ -159,8 +159,9 @@ final class AirProfileCard
         {
             case DIRECT:
             case RELAY:
+                // KHANDAQ (QA 18.12.2026): the kit's .id-online, the words in the colour of their dot.
                 dotColor = R.color.kq_live;
-                textColor = R.color.kq_ink_2;
+                textColor = R.color.kq_live;
                 break;
             case OFFLINE:
                 dotColor = R.color.kq_danger;

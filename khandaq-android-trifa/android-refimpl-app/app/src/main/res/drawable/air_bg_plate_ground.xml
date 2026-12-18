@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (QA 18.12.2026, the kit's Settings): the profile card at the top of Settings, on the page's ground over the
+     surface the list of sections lies on, in the plate's radius. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/kqBg" />
+    <corners android:radius="@dimen/kq_radius_card_phone" />
+</shape>

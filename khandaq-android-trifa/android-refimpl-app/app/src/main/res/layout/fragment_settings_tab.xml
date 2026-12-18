@@ -10,10 +10,13 @@
     android:layout_height="match_parent"
     android:background="?attr/kqBg">
 
+    <!-- KHANDAQ (QA 18.12.2026, the kit's Settings): the list of sections on the surface, its rows flat on it, the
+         profile card on the ground (air_bg_plate_ground); a section's screen keeps the ground with its cards. -->
     <ScrollView
         android:id="@+id/settings_tab_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="?attr/kqSurface">
 
         <LinearLayout
             android:id="@+id/settings_tab_column"

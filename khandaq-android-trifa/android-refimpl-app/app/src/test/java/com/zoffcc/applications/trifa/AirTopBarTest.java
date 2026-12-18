@@ -69,8 +69,8 @@ public class AirTopBarTest
     public void the_profile_card_stands_first_in_settings()
     {
         final String settings = read(JAVA + "SettingsTabFragment.java");
-        final int card = settings.indexOf("AirScreenKit.addSection(column, null, null, "
-                                          + "AirScreenKit.plateOf(context, profileCard.view()));");
+        // QA 18.12.2026: on the page's ground (SettingsRootKitGroundTest).
+        final int card = settings.indexOf("AirScreenKit.addSection(column, null, null, cardPlate);");
         final int sections = settings.indexOf("for (final List<SettingsSection> group : SettingsSection.groups(");
         assertTrue(card > 0 && sections > card);
         assertTrue(settings.contains("((MainActivity) activity).open_profile_activity();"));

@@ -293,8 +293,10 @@ class ChatInputView: UIView {
     /// KHANDAQ (redesign v2, C04, as Android's 556a2757e): the row over the composer while a voice note is held,
     /// Cancel at the start edge and Lock at the end; nil until useAirStyle().
     fileprivate var recordingHints: AirRecordingHints?
-    /// The top of the composer's frame: under the row of a held voice note while it shows.
+    /// The top of the composer's field: under the row of a held voice note while it shows.
     fileprivate var airBoxTop: Constraint?
+    /// The start of the field: after the paperclip, or at the start of the row while there is nothing to attach.
+    fileprivate var airBoxLeading: Constraint?
     /// The recorder's level on the timer's tick (GroupVoiceMessageRecorder.currentLevel), given by the screen's input
     /// manager; nil, or a nil level, adds nothing to the wave.
     var recordingLevel: (() -> Float?)?
@@ -356,6 +358,9 @@ class ChatInputView: UIView {
     }
     fileprivate var airBox: UIView?
     fileprivate var airAttachButton: AirIconButton?
+    /// KHANDAQ (redesign v2, C04, the kit's emoji button; on Android insert_emoji): inside the field at its end, the
+    /// smile opens the emoji panel (EmojiKeyboardView), the keyboard while the panel is open brings the system's back.
+    fileprivate var airEmojiButton: AirIconButton?
     /// The hold on the microphone that records a voice message.
     fileprivate weak var voiceHold: UILongPressGestureRecognizer?
     fileprivate let voiceHoldWithLargeContent = AirHoldWithLargeContent()
@@ -470,8 +475,22 @@ extension ChatInputView {
     }
 
     func updateEmojiButtonIcon() {
-        // KHANDAQ design (Figma): the left button is a fixed green "+" (opens attachments), so there is
-        // no emoji/keyboard toggle icon to swap anymore.
+        // KHANDAQ design (Figma): the old bar's "+" opens attachments and has no emoji glyph to swap. The Air field's
+        // emoji button shows the keyboard while the panel is open, the smile otherwise (redesign v2, C04).
+        guard let emoji = airEmojiButton else {
+            return
+        }
+        emoji.setIcon(isEmojiActive ? "keyboard" : "smile")
+        if isEmojiActive {
+            emoji.accessibilityTraits |= UIAccessibilityTraitSelected
+        }
+        else {
+            emoji.accessibilityTraits &= ~UIAccessibilityTraitSelected
+        }
+    }
+
+    @objc fileprivate func airEmojiPressed() {
+        emojiButtonPressed()
     }
 
     @objc func sendButtonPressed() {
@@ -632,7 +651,8 @@ extension ChatInputView {
     func updateSlideToCancelHint() {
         if recordingWillCancel {
             slideHintLabel.text = String(localized: "voice_recording_release_to_cancel")
-            slideHintLabel.textColor = UIColor(red: 1.0, green: 0.23, blue: 0.19, alpha: 1.0)
+            // KHANDAQ (redesign v2, C04): the danger of the design system, not a red of its own.
+            slideHintLabel.textColor = KQColor.danger
             recordingTimerLabel.alpha = 0.4
             recordingHints?.showsRelease(true)
         }
@@ -1112,6 +1132,7 @@ private extension ChatInputView {
         if isAirStyle {
             emojiButton.isHidden = true
             airAttachButton?.isHidden = hidesAttachment || !fieldEnabled
+            airEmojiButton?.isHidden = !fieldEnabled
             airPlaceholder?.isHidden = !textView.text.isEmpty
         }
         else {
@@ -1162,6 +1183,7 @@ private extension ChatInputView {
 
     func showRecordingBar(showControls: Bool = false) {
         airAttachButton?.isHidden = true
+        airEmojiButton?.isHidden = true
         airPlaceholder?.isHidden = true
         emojiButton.isHidden = true
         cameraButton.isHidden = true
@@ -1256,6 +1278,9 @@ private extension ChatInputView {
 // MARK: KHANDAQ (redesign stage 2) composer
 
 extension ChatInputView {
+    /// How far the row of the composer stands in from the sides and the top (the kit's .compose, 10).
+    static let airRowInset: CGFloat = KQSpace.x10
+
     /// Switches the bar to the composer of the redesign. Call once, right after init.
     func useAirStyle() {
         guard !isAirStyle else {
@@ -1267,11 +1292,16 @@ extension ChatInputView {
         topBorder.backgroundColor = KQColor.line
         topBorder.isHidden = false
 
+        // KHANDAQ (redesign v2, C03, the kit's .compose; on Android activity_message_list, C04): the write field on the
+        // kit's subtle ground (field-fill) at the composer's radius, with no frame; the paperclip outside it at the
+        // start, the microphone or send on the round plate of the action colour at the end, 4 apart, the row 10 in from
+        // the sides and the top.
         let box = UIView()
-        box.backgroundColor = KQColor.surface
-        box.layer.cornerRadius = KQRadius.field
-        box.layer.borderWidth = KQStroke.hairline
+        box.backgroundColor = KQColor.fieldFill
+        box.layer.cornerRadius = KQRadius.composer
+        box.layer.cornerCurve = .continuous
         box.isUserInteractionEnabled = false
+        box.accessibilityIdentifier = "air.chat.compose.field"
         insertSubview(box, at: 0)
         airBox = box
 
@@ -1283,6 +1313,13 @@ extension ChatInputView {
 
         emojiButton.isHidden = true
         cameraButton.isHidden = true
+
+        let emoji = AirIconButton(icon: "smile", label: String(localized: "air_compose_emoji"))
+        emoji.accessibilityIdentifier = "air.chat.emoji"
+        emoji.addTarget(self, action: #selector(ChatInputView.airEmojiPressed), for: .touchUpInside)
+        emoji.growsWithText = true
+        addSubview(emoji)
+        airEmojiButton = emoji
 
         // KHANDAQ (task 16): what you type looks like what you send, at the message size (use composer).
         textView.font = KQTypeScale.font(.composer)
@@ -1309,9 +1346,9 @@ extension ChatInputView {
 
         sendButton.setTitle(nil, for: .normal)
         sendButton.setImage(AirIcon.image("arrow-up"), for: .normal)
-        sendButton.tintColor = KQColor.onInk
-        sendButton.backgroundColor = KQColor.ink
-        sendButton.layer.cornerRadius = KQRadius.control
+        sendButton.tintColor = KQColor.onAccent
+        sendButton.backgroundColor = KQColor.accent
+        sendButton.layer.cornerRadius = KQSize.targetIos / 2
         sendButton.clipsToBounds = true
         sendButton.accessibilityLabel = String(localized: "air_compose_send")
         sendButton.accessibilityIdentifier = "air.chat.send"
@@ -1320,8 +1357,10 @@ extension ChatInputView {
 
         voiceButton.setTitle(nil, for: .normal)
         voiceButton.setImage(AirIcon.image(voiceGlyph), for: .normal)
-        voiceButton.tintColor = KQColor.ink2
-        voiceButton.layer.cornerRadius = KQRadius.control
+        voiceButton.tintColor = KQColor.onAccent
+        voiceButton.backgroundColor = KQColor.accent
+        voiceButton.layer.cornerRadius = KQSize.targetIos / 2
+        voiceButton.clipsToBounds = true
         voiceButton.accessibilityLabel = voiceButtonLabel
         // KHANDAQ (UX-1, MED-05): both ways, as Android says them: a hold records and sends when lifted, a tap
         // records hands-free.
@@ -1351,7 +1390,8 @@ extension ChatInputView {
         recordingCancelButton.setTitleColor(KQColor.ink2, for: .normal)
         recordingCancelButton.titleLabel?.font = KQFont.font(.label)
         recordingPauseButton.tintColor = KQColor.ink2
-        recordingSendPlate = RecordingSendPlate(ground: KQColor.ink, radius: KQRadius.control, tint: KQColor.onInk,
+        // The kit's microphone plate of the recording bar: the round plate of the action colour, as in the field.
+        recordingSendPlate = RecordingSendPlate(ground: KQColor.accent, radius: KQSize.targetIos / 2, tint: KQColor.onAccent,
                                                 side: KQSize.targetIos)
         recordingSendButton.backgroundColor = recordingSendPlate.ground
         recordingSendButton.layer.cornerRadius = recordingSendPlate.radius
@@ -1382,36 +1422,43 @@ extension ChatInputView {
         }
 
         held.snp.makeConstraints {
-            $0.top.equalTo(self).offset(KQSpace.x8)
-            $0.leading.trailing.equalTo(box)
+            $0.top.equalTo(self).offset(ChatInputView.airRowInset)
+            $0.leading.equalTo(attach)
+            $0.trailing.equalTo(voiceButton)
             $0.height.equalTo(KQSize.targetIos)
         }
         box.snp.makeConstraints {
-            airBoxTop = $0.top.equalTo(self).offset(KQSpace.x8).constraint
-            $0.leading.equalTo(safeAreaLayoutGuide).offset(KQSpace.x12)
-            $0.trailing.equalTo(safeAreaLayoutGuide).offset(-KQSpace.x12)
+            airBoxTop = $0.top.equalTo(self).offset(ChatInputView.airRowInset).constraint
+            $0.trailing.equalTo(voiceButton.snp.leading).offset(-KQSpace.x4)
         }
         attach.snp.makeConstraints {
-            $0.leading.equalTo(box).offset(KQSpace.x4)
-            $0.bottom.equalTo(box).offset(-KQSpace.x4)
+            $0.leading.equalTo(safeAreaLayoutGuide).offset(ChatInputView.airRowInset)
+            $0.bottom.equalTo(box)
         }
         voiceButton.snp.remakeConstraints {
-            $0.trailing.equalTo(box).offset(-KQSpace.x4)
-            $0.bottom.equalTo(box).offset(-KQSpace.x4)
+            $0.trailing.equalTo(safeAreaLayoutGuide).offset(-ChatInputView.airRowInset)
+            $0.bottom.equalTo(box)
             $0.width.height.equalTo(KQSize.targetIos)
         }
         sendButton.snp.remakeConstraints {
             $0.center.equalTo(voiceButton)
             $0.width.height.equalTo(KQSize.targetIos)
         }
+        emoji.snp.makeConstraints {
+            $0.trailing.bottom.equalTo(box)
+        }
         hint.snp.makeConstraints {
             $0.top.equalTo(box.snp.bottom).offset(KQSpace.x6)
-            $0.leading.equalTo(box).offset(KQSpace.x4)
-            $0.trailing.equalTo(box).offset(-KQSpace.x4)
+            $0.leading.equalTo(attach).offset(KQSpace.x4)
+            $0.trailing.equalTo(voiceButton).offset(-KQSpace.x4)
             $0.bottom.equalTo(self).offset(-KQSpace.x8)
         }
+        // A voice note takes the whole row on the bar's own ground, as the kit's record: the timer at the start, the
+        // wave, the microphone's plate at the end where the field's stood.
         recordingBar.snp.remakeConstraints {
-            $0.edges.equalTo(box).inset(KQStroke.hairline)
+            $0.top.bottom.equalTo(box)
+            $0.leading.equalTo(attach)
+            $0.trailing.equalTo(voiceButton)
         }
         recordingDot.snp.remakeConstraints {
             $0.leading.equalTo(recordingBar).offset(KQSpace.x16)
@@ -1419,7 +1466,7 @@ extension ChatInputView {
             $0.width.height.equalTo(KQSize.dot)
         }
         recordingSendButton.snp.remakeConstraints {
-            $0.trailing.equalTo(recordingBar).offset(-KQSpace.x4 + KQStroke.hairline)
+            $0.trailing.equalTo(recordingBar)
             $0.centerY.equalTo(recordingBar)
             recordingSendSide = $0.width.height.equalTo(recordingSendPlate.side).constraint
         }
@@ -1449,23 +1496,32 @@ extension ChatInputView {
         sendButton.setImage(glyph("arrow-up"), for: .normal)
     }
 
-    /// The text runs from the paperclip (or the frame, when there is nothing to attach) to the button.
+    /// The field runs from the paperclip (or from the start of the row, when there is nothing to attach) to the button;
+    /// the words stand 12 in from its start (the text container keeps 4 of them) and end at the emoji button inside it.
     fileprivate func layoutAirText() {
         guard let box = airBox else {
             return
         }
-        let height = airTextHeight?.layoutConstraints.first?.constant ?? KQSize.targetIos
-        textView.snp.remakeConstraints {
-            // KHANDAQ (28.11.2026): the words of an edit start where the hidden paperclip was (hidesAttachment).
+        airBoxLeading?.deactivate()
+        box.snp.makeConstraints {
+            // KHANDAQ (28.11.2026): the field of an edit starts where the hidden paperclip was (hidesAttachment).
             if hidesAttachment || airAttachButton == nil {
-                $0.leading.equalTo(box).offset(KQSpace.x8)
+                airBoxLeading = $0.leading.equalTo(safeAreaLayoutGuide).offset(ChatInputView.airRowInset).constraint
             }
             else if let attach = airAttachButton {
-                $0.leading.equalTo(attach.snp.trailing).offset(KQSpace.x6 - KQSpace.x4)
+                airBoxLeading = $0.leading.equalTo(attach.snp.trailing).offset(KQSpace.x4).constraint
             }
-            $0.trailing.equalTo(voiceButton.snp.leading).offset(-KQSpace.x6)
-            $0.top.equalTo(box).offset(KQSpace.x4)
-            $0.bottom.equalTo(box).offset(-KQSpace.x4)
+        }
+        let height = airTextHeight?.layoutConstraints.first?.constant ?? KQSize.targetIos
+        textView.snp.remakeConstraints {
+            $0.leading.equalTo(box).offset(KQSpace.x8)
+            if let emoji = airEmojiButton {
+                $0.trailing.equalTo(emoji.snp.leading)
+            }
+            else {
+                $0.trailing.equalTo(box).offset(-KQSpace.x8)
+            }
+            $0.top.bottom.equalTo(box)
             airTextHeight = $0.height.equalTo(height).constraint
         }
         textViewLeadingConstraint = nil
@@ -1497,12 +1553,10 @@ extension ChatInputView {
         airPlaceholder?.isHidden = !t.text.isEmpty || isVoiceRecording
     }
 
-    /// The frame darkens to ink while the field has the focus, as .kq-compose:focus-within.
+    /// KHANDAQ (redesign v2, C03): the kit's field has no frame and no ring while it has the focus (as Android's since
+    /// W1): the caret says where the words go. Kept as the one place a focus would show.
     fileprivate func applyAirFocus(_ focused: Bool) {
-        guard let box = airBox else {
-            return
-        }
-        box.layer.borderColor = airCGColor(focused ? KQColor.ink : KQColor.lineStrong)
+        airBox?.layer.borderWidth = 0
     }
 
     /// `fieldEnabled` applied: off, the field gives up the focus and takes no touch, it and its frame
@@ -1776,7 +1830,7 @@ extension ChatInputView {
             return
         }
         recordingHints?.isHidden = !rowShows
-        airBoxTop?.update(offset: KQSpace.x8 + (rowShows ? KQSize.targetIos : 0))
+        airBoxTop?.update(offset: ChatInputView.airRowInset + (rowShows ? KQSize.targetIos : 0))
         invalidateIntrinsicContentSize()
         superview?.setNeedsLayout()
     }

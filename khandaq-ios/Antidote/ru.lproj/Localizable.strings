@@ -835,6 +835,7 @@
 "air_compose_attach" = "Прикрепить файл";
 "air_compose_bytes_left" = "осталось %d байта";
 "air_compose_bytes_over" = "на %d байта больше предела";
+"air_compose_emoji" = "Эмодзи";
 "air_compose_hint_saved" = "Заметка останется только на этом устройстве";
 "air_compose_parts_format" = "Уйдёт %d сообщениями";
 "air_compose_placeholder" = "Сообщение";

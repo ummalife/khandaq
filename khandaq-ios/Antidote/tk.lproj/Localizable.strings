@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d baýt galdy";
 
 "air_compose_bytes_over" = "Çäkden %d baýt artyk";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bellik diňe bu enjamda galýar";
 

@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d بايت قالدى";
 
 "air_compose_bytes_over" = "چەكتىن %d بايت ئېشىپ كەتتى";
+"air_compose_emoji" = "ئېموجى";
 
 "air_compose_hint_saved" = "خاتىرە پەقەت بۇ ئۈسكۈنىدىلا قالىدۇ";
 

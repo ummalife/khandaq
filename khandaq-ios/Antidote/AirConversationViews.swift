@@ -352,6 +352,13 @@ final class AirEntryRowView: UIControl {
     let timeLabel = airLabel(.caption, color: KQColor.ink3)
     let textLabel = airLabel(.body, color: KQColor.ink, lines: 2)
     let mark = AirStatusMarkView()
+    /// KHANDAQ (redesign v2, C03 queue): the pencil at the end of an entry of the tray that can be edited
+    /// (showsTrayLook); a tap edits it as the sheet's Edit does.
+    let editButton = AirIconButton(icon: "pencil", label: String(localized: "chat_edit_action"))
+    var onEdit: (() -> Void)?
+    private var textTrailingToMark: Constraint?
+    private var textTrailingToEdit: Constraint?
+    private var textTrailingToEdge: Constraint?
     /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the photo or the video of the entry, small before its
     /// words; only an entry of a picture has it.
     let pictureView = UIImageView()
@@ -377,6 +384,16 @@ final class AirEntryRowView: UIControl {
             view.isUserInteractionEnabled = false
             addSubview(view)
         }
+        editButton.restingTint = KQColor.transit
+        editButton.isHidden = true
+        editButton.accessibilityIdentifier = "air.chat.tray.edit"
+        editButton.addTarget(self, action: #selector(editTapped), for: .touchUpInside)
+        addSubview(editButton)
+        editButton.snp.makeConstraints {
+            // The glyph at the end of the words' column, its target reaching past it.
+            $0.trailing.equalToSuperview().offset((KQSize.targetIos - KQSize.icon) / 2)
+            $0.centerY.equalToSuperview()
+        }
         timeLabel.snp.makeConstraints {
             $0.leading.equalToSuperview()
             $0.top.equalToSuperview().offset(KQSpace.x4 + KQSpace.x2)
@@ -389,8 +406,12 @@ final class AirEntryRowView: UIControl {
             textTopToEdge = $0.top.equalToSuperview().offset(KQSpace.x4).constraint
             textTopToTime = $0.top.equalTo(timeLabel.snp.bottom).offset(KQSpace.x2).constraint
             textBottom = $0.bottom.equalToSuperview().offset(-KQSpace.x4).constraint
-            $0.trailing.equalTo(mark.snp.leading).offset(-KQSpace.x10)
+            textTrailingToMark = $0.trailing.equalTo(mark.snp.leading).offset(-KQSpace.x10).constraint
+            textTrailingToEdit = $0.trailing.equalTo(editButton.snp.leading).constraint
+            textTrailingToEdge = $0.trailing.equalToSuperview().constraint
         }
+        textTrailingToEdit?.deactivate()
+        textTrailingToEdge?.deactivate()
         mark.snp.makeConstraints {
             $0.trailing.equalToSuperview()
             $0.top.equalToSuperview().offset(KQSpace.x4 + KQSpace.x2)
@@ -399,6 +420,28 @@ final class AirEntryRowView: UIControl {
         timeLabel.adjustsFontSizeToFitWidth = true
         timeLabel.minimumScaleFactor = 0.7
         applyTimePlacement()
+    }
+
+    /// KHANDAQ (redesign v2, C03 queue; the kit's tray): an entry of the tray: the time in the colour of waiting, the
+    /// words in ink, no mark of its own (the heading says once that they wait; VoiceOver still hears it of each), and
+    /// the pencil at the end when it can be edited.
+    func showsTrayLook(editable: Bool) {
+        timeLabel.textColor = KQColor.transit
+        mark.isHidden = true
+        editButton.isHidden = !editable
+        textTrailingToMark?.deactivate()
+        if editable {
+            textTrailingToEdge?.deactivate()
+            textTrailingToEdit?.activate()
+        }
+        else {
+            textTrailingToEdit?.deactivate()
+            textTrailingToEdge?.activate()
+        }
+    }
+
+    @objc private func editTapped() {
+        onEdit?()
     }
 
     /// The time beside the text, or above it at the accessibility text sizes.
@@ -505,6 +548,9 @@ struct AirQueueItem: Equatable {
     /// KHANDAQ (16.12.2026, design/DESIGN.md "In transit tray"): the photo or the video it shows small before its
     /// words.
     var picture: AirTrayPicture? = nil
+    /// KHANDAQ (redesign v2, C03 queue): the entry can be edited where it waits (ChatMessageEditRules, asked when the
+    /// tray is made, never in the row): its row shows the pencil.
+    var editable = false
 }
 
 /// The file of a photo or a video an entry of the tray shows.
@@ -591,11 +637,14 @@ final class AirTrayView: UIView {
 
     private let box = UIView()
     private let header = UIControl()
-    private let clock = UIImageView(image: AirIcon.image("clock"))
+    private let headRow = UIStackView()
+    private let clock = UIImageView(image: AirIcon.image("clock-3"))
     /// Wraps at its words: at the large text sizes "In transit: 5 messages" lost its end on one line.
     private let titleLabel = airLabel(.label, color: KQColor.transit, lines: 0)
     private let chevron = UIImageView(image: AirIcon.image("chevron-down"))
-    private let subLabel = airLabel(.caption, color: KQColor.ink2, lines: 0)
+    /// KHANDAQ (redesign v2, C03 queue; the kit's tray): why they wait, on the heading's line in the colour of waiting,
+    /// folded and open; under the messages, scrolling with them, at the accessibility text sizes.
+    private let subLabel = airLabel(.caption, color: KQColor.transit, lines: 0)
     private let itemsScroll = UIScrollView()
     private let itemsStack = UIStackView()
     private let column = UIStackView()
@@ -607,18 +656,30 @@ final class AirTrayView: UIView {
         super.init(frame: frame)
         accessibilityIdentifier = "air.chat.tray"
 
+        // KHANDAQ (redesign v2, C03 queue; the kit's .tray): on honey (transit-tray) at the corners of a card of the
+        // phone, the clock and the heading (tray-title) in the colour of waiting with the reason after them on one
+        // line, the chevron at the end.
         box.backgroundColor = KQColor.transitTray
-        box.layer.cornerRadius = KQRadius.card
+        box.layer.cornerRadius = KQRadius.cardPhone
+        box.layer.cornerCurve = .continuous
         box.clipsToBounds = true
         addSubview(box)
 
         clock.tintColor = KQColor.transit
         clock.contentMode = .scaleAspectFit
-        chevron.tintColor = KQColor.ink3
+        chevron.tintColor = KQColor.transit
         chevron.contentMode = .scaleAspectFit
-        titleLabel.font = KQFont.tabular(KQFont.font(.label))
+        titleLabel.font = KQFont.tabular(KQFont.font(.trayTitle))
+        titleLabel.setContentHuggingPriority(.required, for: .horizontal)
+        titleLabel.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+        subLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        subLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
-        let headRow = UIStackView(arrangedSubviews: [clock, titleLabel, UIView(), chevron])
+        // The room left goes to a spacer before the chevron, so the reason keeps its width and the chevron its end
+        // also while the reason is hidden.
+        let spacer = UIView()
+        spacer.setContentHuggingPriority(.defaultLow - 1, for: .horizontal)
+        [clock, titleLabel, subLabel, spacer, chevron].forEach { headRow.addArrangedSubview($0) }
         headRow.axis = .horizontal
         headRow.alignment = .center
         headRow.spacing = KQSpace.x8
@@ -663,9 +724,7 @@ final class AirTrayView: UIView {
         column.axis = .vertical
         column.spacing = KQSpace.x2
         column.addArrangedSubview(header)
-        column.addArrangedSubview(subLabel)
         column.addArrangedSubview(itemsScroll)
-        column.setCustomSpacing(KQSpace.x4, after: subLabel)
         box.addSubview(column)
 
         box.snp.makeConstraints {
@@ -705,9 +764,8 @@ final class AirTrayView: UIView {
             itemsStack.insertArrangedSubview(subLabel, at: 0)
             itemsStack.setCustomSpacing(KQSpace.x4, after: subLabel)
         }
-        else if !scrolls, subLabel.superview !== column {
-            column.insertArrangedSubview(subLabel, at: 1)
-            column.setCustomSpacing(KQSpace.x4, after: subLabel)
+        else if !scrolls, subLabel.superview !== headRow {
+            headRow.insertArrangedSubview(subLabel, at: 2)
         }
         applyExpanded()
     }
@@ -737,6 +795,11 @@ final class AirTrayView: UIView {
                 UIAccessibilityCustomAction(name: String(localized: "air_tray_cancel"), target: self, selector: #selector(cancelAction(_:))),
             ]
             row.accessibilityIdentifier = "air.chat.tray.item"
+            row.showsTrayLook(editable: item.editable)
+            let id = item.id
+            row.onEdit = { [weak self] in
+                self?.onItemAction?(id, .edit)
+            }
             kept[item.id] = row
             itemsStack.addArrangedSubview(row)
         }
@@ -807,13 +870,15 @@ final class AirTrayView: UIView {
     private func applyExpanded() {
         let count = items.count
         titleLabel.text = isExpanded ? expandedTitle : collapsedTitle
-        clock.isHidden = isExpanded
-        subLabel.isHidden = !isExpanded || hidesDetail || (subLabel.text ?? "").isEmpty
+        // The reason stands on the heading's line folded and open; under the messages (the accessibility sizes) only
+        // while they show.
+        let inHeading = subLabel.superview === headRow
+        subLabel.isHidden = hidesDetail || (subLabel.text ?? "").isEmpty || (!inHeading && !isExpanded)
         let detailScrolls = subLabel.superview === itemsStack && !subLabel.isHidden
         itemsScroll.isHidden = !isExpanded || (count == 0 && !detailScrolls)
         chevron.transform = isExpanded ? CGAffineTransform(rotationAngle: .pi) : .identity
         header.accessibilityLabel = titleLabel.text
-        header.accessibilityValue = isExpanded ? subLabel.text : nil
+        header.accessibilityValue = subLabel.isHidden ? nil : subLabel.text
         header.accessibilityHint = String(localized: isExpanded ? "air_tray_collapse_hint" : "air_tray_expand_hint")
     }
 
@@ -872,7 +937,9 @@ enum AirTrayAction {
 
 /// Messages the network refused, at the foot of the log: each with its red mark and "Not sent. Retry"
 /// under the text. They take their own height; where the screen gives them less (at the accessibility
-/// text sizes the log keeps half the room, ChatPrivateController), they scroll.
+/// text sizes the log keeps half the room, ChatPrivateController), they scroll. KHANDAQ (redesign v2, C03 delivery;
+/// mockup delivery-light): each on the kit's refused bubble, the failure fill (danger-soft) in the shape of a bubble
+/// of ours, the tail corner at its author's end, 12 from the sides as the log's bubbles.
 final class AirFailedListView: UIView {
     var onRetry: ((String) -> Void)?
     var onItemTap: ((String, UIView) -> Void)?
@@ -895,14 +962,24 @@ final class AirFailedListView: UIView {
             $0.edges.equalToSuperview()
             $0.width.equalToSuperview()
         }
+        stack.spacing = AirBubbleMetrics.gapInRun
         scroll.snp.makeConstraints {
             $0.top.equalToSuperview()
             $0.bottom.equalToSuperview().offset(-KQSpace.x6)
-            $0.leading.equalToSuperview().offset(KQSpace.x16)
-            $0.trailing.equalToSuperview().offset(-KQSpace.x16)
+            $0.leading.equalToSuperview().offset(KQSpacing.chat)
+            $0.trailing.equalToSuperview().offset(-KQSpacing.chat)
             $0.height.equalTo(stack).priority(.low)
         }
         isHidden = true
+    }
+
+    /// The corners of a refused bubble: round, the bottom one at its author's end the tail's, as the last bubble of a
+    /// run of ours (AirBubbleCorners.of).
+    static func refusedCorners(rightToLeft: Bool) -> AirBubbleCorners {
+        let round = KQRadius.bubble
+        let tail = KQRadius.tail
+        return rightToLeft ? AirBubbleCorners(topLeft: round, topRight: round, bottomLeft: tail, bottomRight: round)
+                           : AirBubbleCorners(topLeft: round, topRight: round, bottomLeft: round, bottomRight: tail)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -933,14 +1010,38 @@ final class AirFailedListView: UIView {
             rowIds[ObjectIdentifier(retry)] = item.id
             let retryRow = UIView()
             retryRow.addSubview(retry)
+            // The words on the failure fill: ink, the second ink and danger have their contrast on it (tokens.json).
+            row.timeLabel.textColor = KQColor.ink2
+
+            // The refused bubble under the entry and its Retry.
+            let bubble = UIView()
+            bubble.accessibilityIdentifier = "air.chat.failed.bubble"
+            let fill = AirBubbleFillView()
+            fill.show(KQColor.dangerSoft, corners: AirFailedListView.refusedCorners(
+                rightToLeft: effectiveUserInterfaceLayoutDirection == .rightToLeft))
+            bubble.addSubview(fill)
+            bubble.addSubview(row)
+            bubble.addSubview(retryRow)
+            fill.snp.makeConstraints {
+                $0.edges.equalToSuperview()
+            }
+            row.snp.makeConstraints {
+                $0.top.equalToSuperview().offset(AirBubbleMetrics.paddingY)
+                $0.leading.equalToSuperview().offset(AirBubbleMetrics.paddingX)
+                $0.trailing.equalToSuperview().offset(-AirBubbleMetrics.paddingX)
+            }
+            retryRow.snp.makeConstraints {
+                $0.top.equalTo(row.snp.bottom)
+                $0.leading.trailing.equalTo(row)
+                $0.bottom.equalToSuperview().offset(-KQSpace.x4)
+            }
+            // Retry under the words, the quiet button's own inset before them.
             retry.snp.makeConstraints {
                 $0.top.bottom.equalToSuperview()
-                $0.leading.equalToSuperview().offset(max(0, AirEntryMetrics.textStart() - KQSpace.x16 - KQSpace.x4))
+                $0.leading.equalTo(row.textLabel).offset(-KQSpace.x4)
                 $0.trailing.lessThanOrEqualToSuperview()
             }
-
-            stack.addArrangedSubview(row)
-            stack.addArrangedSubview(retryRow)
+            stack.addArrangedSubview(bubble)
         }
         isHidden = items.isEmpty
     }
@@ -1897,8 +1998,8 @@ final class AirDossierView: UIView, UIGestureRecognizerDelegate {
 
 // MARK: - Jump to the latest messages
 
-/// The button over the foot of the log that brings back the newest messages: a plate of the design
-/// system's normal button with the chevron, 44 by 44.
+/// The button over the foot of the log that brings back the newest messages: the chevron on a round plate of 44.
+/// KHANDAQ (redesign v2, C03, client only): the kit's nearest, a round plate on the surface with a hairline.
 final class AirJumpButton: UIControl {
     private let icon = UIImageView(image: AirIcon.image("chevron-down"))
 
@@ -1909,8 +2010,8 @@ final class AirJumpButton: UIControl {
         accessibilityLabel = String(localized: "air_chat_jump_latest")
         accessibilityIdentifier = "air.chat.jump"
 
-        backgroundColor = KQColor.raised
-        layer.cornerRadius = KQRadius.control
+        backgroundColor = KQColor.surface
+        layer.cornerRadius = KQSize.targetIos / 2
         layer.borderWidth = KQStroke.hairline
         icon.tintColor = KQColor.ink2
         icon.contentMode = .scaleAspectFit
@@ -1942,8 +2043,8 @@ final class AirJumpButton: UIControl {
     }
 
     private func applyColors() {
-        backgroundColor = isHighlighted ? KQColor.selected : KQColor.raised
+        backgroundColor = isHighlighted ? KQColor.selected : KQColor.surface
         icon.tintColor = isHighlighted ? KQColor.ink : KQColor.ink2
-        layer.borderColor = airCGColor(KQColor.lineStrong)
+        layer.borderColor = airCGColor(KQColor.line)
     }
 }

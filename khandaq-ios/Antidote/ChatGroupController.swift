@@ -116,7 +116,7 @@ class ChatGroupController: PortraitChatController {
     var tableView: UITableView!
     var chatInputView: ChatInputView!
     // KHANDAQ (#93-task): floating "jump to latest" button, shown when scrolled up.
-    fileprivate var scrollDownButton: UIButton!
+    fileprivate var scrollDownButton: AirJumpButton!
     /// KHANDAQ (task 19 B): the jump buttons of the marks of the chat list, and what is seen of them.
     var badgeJumps: ChatBadgeJumps?
     /// KHANDAQ (29.11.2026, the way back from a quote, as in Telegram): the replies whose quote was tapped; the button
@@ -331,12 +331,9 @@ class ChatGroupController: PortraitChatController {
         view.addSubview(chatInputView)
 
         // KHANDAQ (#93-task): floating "jump to latest" button (mirrors the 1:1 chat).
-        scrollDownButton = UIButton(type: .system)
-        scrollDownButton.setImage(AirIcon.image("chevron-down"), for: .normal)
-        scrollDownButton.tintColor = KQColor.ink2
-        scrollDownButton.backgroundColor = KQColor.raised
-        scrollDownButton.layer.cornerRadius = 20.0
-        scrollDownButton.layer.masksToBounds = true
+        // KHANDAQ (redesign v2, C03): the person's button (AirJumpButton), the round plate of 44 on the surface with a
+        // hairline; it was a raised plate of 40 of its own.
+        scrollDownButton = AirJumpButton()
         scrollDownButton.accessibilityLabel = String(localized: "air_chat_jump_latest")
         scrollDownButton.alpha = 0.0
         scrollDownButton.addTarget(self, action: #selector(ChatGroupController.scrollDownButtonPressed), for: .touchUpInside)
@@ -402,7 +399,7 @@ class ChatGroupController: PortraitChatController {
         scrollDownButton.snp.makeConstraints {
             $0.trailing.equalTo(view).offset(-12.0)
             $0.bottom.equalTo(chatInputView.snp.top).offset(-10.0)
-            $0.width.height.equalTo(40.0)
+            $0.width.height.equalTo(KQSize.targetIos)
         }
 
         // KHANDAQ (inbox #53, 29.11.2026): the steps of an open search stand where the field was, on the keyboard

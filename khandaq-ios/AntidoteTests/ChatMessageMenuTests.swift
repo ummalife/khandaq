@@ -645,7 +645,8 @@ final class ChatMessageMenuCardTests: XCTestCase {
     func testTheCardDrawsTheIconBeforeTheWordsOnTheTokens() throws {
         let (host, card) = try presentMenu(titles: ["Reply", "Copy Text", "Delete"], footer: nil)
 
-        XCTAssertEqual(card.layer.cornerRadius, KQRadius.sheet)
+        // KHANDAQ (redesign v2, C03 menu): the kit's card at the radius of a card of the phone.
+        XCTAssertEqual(card.layer.cornerRadius, KQRadius.cardPhone)
         XCTAssertEqual(card.layer.shadowOffset, CGSize(width: KQElevation.lift.x, height: KQElevation.lift.y))
         XCTAssertEqual(card.layer.shadowRadius, KQElevation.lift.blur / 2)
         XCTAssertGreaterThan(card.layer.shadowOpacity, 0)
@@ -657,7 +658,17 @@ final class ChatMessageMenuCardTests: XCTestCase {
             let labelFrame = label.convert(label.bounds, to: host)
             let iconFrame = icon.convert(icon.bounds, to: host)
             XCTAssertLessThan(iconFrame.maxX, labelFrame.minX, "\(row.accessibilityLabel ?? ""): the icon is not before the words")
+            // The icon in the action colour and the words in ink; Delete both in danger.
+            let traits = UITraitCollection(userInterfaceStyle: .light)
+            let delete = row.accessibilityLabel == "Delete"
+            XCTAssertEqual(icon.tintColor, (delete ? KQColor.danger : KQColor.accent).resolvedColor(with: traits),
+                           row.accessibilityLabel ?? "")
+            XCTAssertEqual(label.textColor, (delete ? KQColor.danger : KQColor.ink).resolvedColor(with: traits),
+                           row.accessibilityLabel ?? "")
         }
+        let hairlines = card.descendants.filter { $0.accessibilityIdentifier == "chat.menu.hairline" }
+        XCTAssertEqual(hairlines.count, rows.count - 1, "a hairline between each two rows")
+        XCTAssertEqual(hairlines.first?.frame.height, KQStroke.hairline)
         let delete = try XCTUnwrap(rows.last?.subviews.compactMap { $0 as? UILabel }.first)
         XCTAssertEqual(delete.textColor, ChatReactionPopup.dangerColor(dark: false))
         XCTAssertEqual(ChatReactionPopup.dangerColor(dark: false),

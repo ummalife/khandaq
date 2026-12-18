@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d بایټ پاتې دي";
 
 "air_compose_bytes_over" = "%d بایټ له حد څخه زیات";
+"air_compose_emoji" = "ایموجي";
 
 "air_compose_hint_saved" = "یادښت یوازې په دې وسیله کې پاتې کېږي";
 

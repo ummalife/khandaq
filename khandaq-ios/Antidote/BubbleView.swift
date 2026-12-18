@@ -1897,7 +1897,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
     /// KHANDAQ (wave 1, 30.11.2026): as Telegram draws it: the icon before the words, the card at the sheet radius of
     /// the tokens with the lift of the tokens under it, Delete in the danger colour, and under the rows, past a rule,
-    /// the footer of your own message (ChatMessageMenuFooter).
+    /// the footer of your own message (ChatMessageMenuFooter). KHANDAQ (redesign v2, C03 menu; mockups menu-light and
+    /// menu-dark): the kit's card, on the paper at the radius of a card of the phone (16), the icons in the action
+    /// colour and the words in ink, Delete both in danger, hairlines of the line token between the rows.
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md 9 rule 4): `deletesIn`, the time left of a message with an end ("Deletes in
     /// 6 days"), a line of its own under the line of delivery, or alone where that has none.
     private func buildMenuCard(actions: [ChatContextMenuAction], dark: Bool, footer: ChatMessageMenuFooter? = nil,
@@ -1910,7 +1912,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         let container = UIView()
         container.accessibilityIdentifier = "chat.menu.card"
         container.backgroundColor = ChatReactionPopup.cardFill(dark: dark)
-        container.layer.cornerRadius = KQRadius.sheet
+        container.layer.cornerRadius = KQRadius.cardPhone
         container.layer.masksToBounds = false
         container.layer.shadowColor = KQColor.shadow.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor
         container.layer.shadowOpacity = 1
@@ -1920,7 +1922,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         // KHANDAQ (inbox #56, 29.11.2026): the rows scroll in a card lower than they are, in a room too short for all of
         // them (ChatContextMenuLayout); the card holds them all otherwise, as before.
         let rows = UIScrollView(frame: CGRect(x: 0, y: 0, width: cardW, height: contentH))
-        rows.layer.cornerRadius = KQRadius.sheet
+        rows.layer.cornerRadius = KQRadius.cardPhone
         rows.clipsToBounds = true
         rows.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         rows.contentInsetAdjustmentBehavior = .never
@@ -1942,7 +1944,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         ])
 
         actionHandlers = actions.map { $0.handler }
-        let sepColor = (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.08)
+        let traits = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+        let sepColor = KQColor.line.resolvedColor(with: traits)
         for (i, action) in actions.enumerated() {
             let row = UIButton(type: .system)
             row.tag = i
@@ -1953,11 +1956,12 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             // is one element named by its action; the label and the icon inside are not read on their own.
             row.accessibilityLabel = action.title
 
-            let tint = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : (dark ? UIColor.white : UIColor.black)
+            let words = action.destructive ? ChatReactionPopup.dangerColor(dark: dark) : KQColor.ink.resolvedColor(with: traits)
+            let tint = action.destructive ? words : KQColor.accent.resolvedColor(with: traits)
             let label = UILabel()
             label.text = action.title
             label.font = KQFont.unscaled(.body)
-            label.textColor = tint
+            label.textColor = words
             label.isAccessibilityElement = false
 
             let icon = UIImageView()
@@ -1976,8 +1980,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
             NSLayoutConstraint.activate([
                 icon.leadingAnchor.constraint(equalTo: row.leadingAnchor, constant: KQSpace.x16),
                 icon.centerYAnchor.constraint(equalTo: row.centerYAnchor),
-                icon.widthAnchor.constraint(equalToConstant: 22),
-                icon.heightAnchor.constraint(equalToConstant: 22),
+                icon.widthAnchor.constraint(equalToConstant: KQSize.icon),
+                icon.heightAnchor.constraint(equalToConstant: KQSize.icon),
                 label.leadingAnchor.constraint(equalTo: icon.trailingAnchor, constant: KQSpace.x16),
                 label.trailingAnchor.constraint(lessThanOrEqualTo: row.trailingAnchor, constant: -KQSpace.x16),
                 label.centerYAnchor.constraint(equalTo: row.centerYAnchor),
@@ -1988,8 +1992,9 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
             if i < actions.count - 1 {
                 let sep = UIView(); sep.backgroundColor = sepColor
+                sep.accessibilityIdentifier = "chat.menu.hairline"
                 rows.addSubview(sep)
-                sep.frame = CGRect(x: 0, y: rowH * CGFloat(i + 1) - 0.5, width: cardW, height: 0.5)
+                sep.frame = CGRect(x: 0, y: rowH * CGFloat(i + 1) - KQStroke.hairline / 2, width: cardW, height: KQStroke.hairline)
             }
         }
         if let footer = footer {
@@ -2014,12 +2019,12 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
     /// The rule over the lines under the menu.
     private static func footerRuleColor(dark: Bool) -> UIColor {
-        return (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.16)
+        return KQColor.line.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     }
 
     /// The quiet ink of the lines under the menu.
     private static func footerTint(dark: Bool) -> UIColor {
-        return (dark ? UIColor.white : UIColor.black).withAlphaComponent(0.55)
+        return KQColor.ink2.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     }
 
     /// KHANDAQ (task 31): the line of the time left of a message, a timer and its words, quiet as the line of delivery.
@@ -2179,7 +2184,8 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
 
     /// The fill of the card of the actions, and of the full list of emoji, on a light or a dark menu.
     static func cardFill(dark: Bool) -> UIColor {
-        return dark ? UIColor(white: 0.16, alpha: 0.98) : UIColor(white: 0.98, alpha: 0.98)
+        // KHANDAQ (redesign v2, C03 menu): the kit's card (.box), on the paper.
+        return KQColor.surface.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     }
 
     /// The full list of emoji on a card as the card of the actions is drawn: its fill, its radius and its lift.
@@ -2187,7 +2193,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         let card = UIView(frame: CGRect(x: 0, y: 0, width: width, height: fullListHeight))
         card.accessibilityIdentifier = "chat.reaction.list"
         card.backgroundColor = cardFill(dark: dark)
-        card.layer.cornerRadius = KQRadius.sheet
+        card.layer.cornerRadius = KQRadius.cardPhone
         card.layer.masksToBounds = false
         card.layer.shadowColor = KQColor.shadow.resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light)).cgColor
         card.layer.shadowOpacity = 1
@@ -2198,7 +2204,7 @@ final class ChatReactionPopup: NSObject, UIGestureRecognizerDelegate {
         panel.backgroundColor = .clear
         panel.frame = card.bounds
         panel.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        panel.layer.cornerRadius = KQRadius.sheet
+        panel.layer.cornerRadius = KQRadius.cardPhone
         panel.clipsToBounds = true
         panel.onPick = onPick
         card.addSubview(panel)

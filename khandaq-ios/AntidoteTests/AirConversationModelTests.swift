@@ -2704,10 +2704,11 @@ final class GroupReplyTargetTests: XCTestCase, GroupScreenTesting {
         return descendants(of: view).first { $0.accessibilityIdentifier == identifier }
     }
 
-    /// The button down of the group, by either of its names.
-    private func downButton(of screen: ChatGroupController) throws -> UIButton {
+    /// The button down of the group, by either of its names. KHANDAQ (redesign v2, C03): the person's AirJumpButton,
+    /// a control, since the group's own button went.
+    private func downButton(of screen: ChatGroupController) throws -> UIControl {
         let names = [String(localized: "air_chat_back_to_reply"), String(localized: "air_chat_jump_latest")]
-        return try XCTUnwrap(descendants(of: screen.view).compactMap { $0 as? UIButton }.first { names.contains($0.accessibilityLabel ?? "") },
+        return try XCTUnwrap(descendants(of: screen.view).compactMap { $0 as? UIControl }.first { names.contains($0.accessibilityLabel ?? "") },
                              "the group has no button down")
     }
 
@@ -4129,10 +4130,10 @@ final class GroupAlbumScreenTests: XCTestCase, GroupScreenTesting {
         return (table, row)
     }
 
-    private func downButton(of screen: ChatGroupController) throws -> UIButton {
+    private func downButton(of screen: ChatGroupController) throws -> UIControl {
         let name = String(localized: "air_chat_jump_latest")
-        func find(_ view: UIView) -> UIButton? {
-            if let button = view as? UIButton, button.accessibilityLabel == name {
+        func find(_ view: UIView) -> UIControl? {
+            if let button = view as? UIControl, button.accessibilityLabel == name {
                 return button
             }
             return view.subviews.lazy.compactMap { find($0) }.first

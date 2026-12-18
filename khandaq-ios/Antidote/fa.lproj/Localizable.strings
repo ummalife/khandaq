@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d بایت باقی مانده";
 
 "air_compose_bytes_over" = "%d بایت بیش از حد مجاز";
+"air_compose_emoji" = "ایموجی";
 
 "air_compose_hint_saved" = "یادداشت فقط روی این دستگاه می‌ماند";
 

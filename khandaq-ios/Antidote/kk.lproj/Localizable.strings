@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d байт қалды";
 
 "air_compose_bytes_over" = "Шектен %d байт асып кетті";
+"air_compose_emoji" = "Эмодзи";
 
 "air_compose_hint_saved" = "Жазба тек осы құрылғыда қалады";
 

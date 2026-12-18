@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "залишилося %d байта";
 
 "air_compose_bytes_over" = "на %d байта більше за ліміт";
+"air_compose_emoji" = "Емодзі";
 
 "air_compose_hint_saved" = "Нотатка залишиться лише на цьому пристрої";
 

@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "sauran baiti %d";
 
 "air_compose_bytes_over" = "baiti %d sun wuce iyaka";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Bayanin zai zauna a wannan naʼura kawai";
 

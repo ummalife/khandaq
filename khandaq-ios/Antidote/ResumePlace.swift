@@ -259,7 +259,8 @@ enum ResumePlaceTable {
     /// button itself, whose hiding then hides the badge with it.
     static func addCountBadge(to button: UIView, in container: UIView? = nil) -> AirCountBadge {
         let badge = AirCountBadge()
-        badge.apply(.unread)
+        // KHANDAQ (redesign v2, C03): the kit's counter, on the action colour, as a row's.
+        badge.apply(.counter)
         badge.isUserInteractionEnabled = false
         badge.isAccessibilityElement = false
         badge.setCount(0, animated: false)

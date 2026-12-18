@@ -94,8 +94,22 @@ final class ReplyQuoteShownTests: XCTestCase {
                                                                friend: { _ in nil }))
         let bar = ChatReplyPreviewView(frame: CGRect(x: 0, y: 0, width: 390, height: 56))
         bar.show(meta: meta, theme: try defaultTheme())
-        let barWords = bar.descendantLabels.compactMap { $0.text }
-        XCTAssertTrue(barWords.contains("В ответ себе"), "the bar says \(barWords)")
+        // KHANDAQ (redesign v2, C03): the plate shows the author alone, as the kit's quote (the word for you), and
+        // VoiceOver hears the words of a reply to yourself; Cancel sending stays hidden under a reply.
+        let shown = bar.descendantLabels.filter { label in
+            var view: UIView? = label
+            while let current = view, current !== bar {
+                if current.isHidden {
+                    return false
+                }
+                view = current.superview
+            }
+            return true
+        }
+        let barWords = shown.compactMap { $0.text }
+        let title = try XCTUnwrap(shown.first { $0.accessibilityIdentifier == "air.chat.quote.title" }, "no title")
+        XCTAssertEqual(title.text, ChatReplyPreviewView.shownTitle(for: meta), "the bar says \(barWords)")
+        XCTAssertEqual(title.accessibilityLabel, "В ответ себе", "VoiceOver hears \(title.accessibilityLabel ?? "")")
         XCTAssertTrue(barWords.contains("Голосовое сообщение"), "the bar says \(barWords)")
         XCTAssertFalse(barWords.contains { $0.contains("Isa") || $0.contains(".file.m4a") }, "the bar says \(barWords)")
 

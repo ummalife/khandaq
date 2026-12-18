@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "%d bait lagi";
 
 "air_compose_bytes_over" = "%d bait melebihi had";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Nota ini kekal pada peranti ini sahaja";
 

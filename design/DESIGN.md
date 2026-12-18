@@ -681,6 +681,10 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   (`quote-title` and `quote-text`, 14); then the X, a round 48, 12 after the words. Since W1 its head is the
   author alone, as the kit's (the name isolated, "You" over ours, "Reply to a message" for none); TalkBack
   still hears "In reply to" and the name, and an edit says "Editing"; what it does stays.
+  On iOS since 18.12.2026 the same plate (`ChatReplyPreviewView`): the X a 44 target, VoiceOver hearing
+  "In reply to" and the name; an edit of a message still in the tray says "In transit" with the clock, and
+  Cancel sending in `danger` under it calls the message off once the edit has ended unsaved; when the message
+  leaves meanwhile the plate is an edit's again.
 - **A forwarded message** says "Forwarded from" and the name, isolated, as a line of its own in meta, `label`,
   and "Forwarded" alone when its header names nobody. The text on the wire keeps its header line. A forwarded
   file, photo, video, voice note, circle or album says so the same way, over it, on the sender's side too: its line
@@ -760,7 +764,8 @@ of each pair, light / dark, rounded down (`build.py` holds every pair to its rul
   the kit's plain words, no plate: 12 medium (`time` at 500) in `ink-2`, 12 over them and 12 under them (the
   kit's 7 between and 5 around a day); the unread mark keeps its own words. The day that floats over a
   scrolled log keeps its plate, since bubbles pass under it, in the same 12 medium. A service line is not in
-  the kit and keeps its plate. iOS and the desktop keep the rules above until their stage.
+  the kit and keeps its plate. iOS since 18.12.2026 the same (`AirServicePlateView.showsPlate`), in its
+  spacing of 9 around the words; the desktop keeps the rules above until its stage.
 
 #### The menu, the choice, the light on a message
 
@@ -862,7 +867,12 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   its time in transit, its text 15 in `ink` on up to two lines and a pencil at its end when it can be
   edited, which opens the edit at once; no clock of its own, the heading says it. From 130 % text
   an entry puts its time and pencil on a line above its text, which takes the whole width, a hairline
-  between entries. An entry can be edited (texts
+  between entries. On iOS since 18.12.2026 the same tray at the corners of a card (16) with the clock,
+  the heading and the reason on one line in the colour of transit and the chevron at its end, folded and
+  open (at the accessibility sizes the reason scrolls under the entries); an entry with its time in
+  transit, no clock of its own and the pencil (44) at its end when it can be edited, which edits it as
+  the sheet's Edit does; an edit of a message that still waits shows its plate "In transit" with Cancel
+  sending under it (the bar over the field, above). An entry can be edited (texts
   with a msgV3 hash, not replies) or cancelled while it waits. Cancel takes the whole message, never
   a part of it, because it went as one: every file of an album or of a picture, and its caption. The
   files stay in the log as "Not sent" with "Send again", as a cancelled file does; the caption is
@@ -884,9 +894,18 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   same text through the same path as the field; a tap also offers Edit and Cancel. objcTox keeps no
   row for them, so each client keeps them itself, per chat with their text and time, until Retry
   sends them or the person cancels them: they come back after a restart, and removing or blocking
-  the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block).
-- **Composer:** a framed field with the paperclip, five lines at most, the ink send button as tall as
-  one line (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
+  the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block). Since the
+  redesign v2 (iOS 18.12.2026, the kit's refused bubble of the delivery mockup) each stands on the failure
+  fill (`danger-soft`) in the shape of a bubble of ours, 12 from the sides, its words in `ink`, its time in
+  `ink-2`, the red mark and Retry in `danger` under the words.
+- **Composer:** since the redesign v2 (iOS 18.12.2026, as the kit's `.compose` and Android's above it)
+  the paperclip outside the field at the start, the write field on `field-fill` at `composer` 20 with no
+  frame and no ring while it has the focus and the emoji button inside at its end (the smile, the keyboard
+  while the emoji panel is open; "Emoji" for VoiceOver), five lines at most, and the microphone or Send
+  in `on-accent` on the round 44 plate of `accent` at the end (the locked recording's Send too), 4 apart,
+  the row 10 in from the sides and the top; a field that edits starts where the paperclip stood. Before
+  it, a framed field with the paperclip inside and the ink send button. Buttons are as tall as one line
+  (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
   the person's presence, which the line under the name says (task 19A): only what our own node does
   to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
   this computer has no network. It will go on its own", transit dot), and "The note stays only on
@@ -1074,7 +1093,10 @@ what differs from iOS, or is particular to Android, is listed here.
   line of delivery and of auto-delete stand 14 in too. The terms of a chat's auto-delete are the kit's sheet from
   below (W2): its title, the terms as choice rows (48, `settings-row`, 10 by 14, the check and `accent` on the
   one held) with a hairline between each two, scrolling when long, the notes under them and Cancel; Other
-  period opens the longer list the same way.
+  period opens the longer list the same way. On iOS since 18.12.2026 (the kit's iOS `.box`) the card stands
+  on the paper (`surface`) at `card-phone` 16, its rows 54, the icon (20) in `accent` before the words in `ink`,
+  Delete both in `danger`, a hairline of `line` between each two rows and over the line of delivery; the full
+  list of reactions takes the same card.
   It still opens beside the message (under it where there is room, the log never scrolled for it), and the
   items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
   which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.

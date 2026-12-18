@@ -435,11 +435,10 @@ class ChatPrivateController: PortraitChatController {
 
     // KHANDAQ design (Figma): encryption-info card pinned to the top of an empty chat.
     // KHANDAQ (redesign stage 2): a quiet sunken note under the header, in the tokens of the system.
+    // KHANDAQ (redesign v2, C03, client only): the kit's base card (AirKit.card: the paper at the corners of a card of
+    // the phone, 16) on the log's ground, the nearest component.
     private func createEncryptionBanner() {
-        let card = UIView()
-        card.backgroundColor = KQColor.sunken
-        card.layer.cornerRadius = KQRadius.card
-        card.layer.masksToBounds = true
+        let card = AirKit.card()
         card.isAccessibilityElement = true
 
         let badgeLabel = UILabel()
@@ -2462,6 +2461,28 @@ extension ChatPrivateController: ChatMovableDateCellDelegate {
         closeSearchForTheField()
         messageEditor.begin(message, parts: MessageReplyHelper.editableParts(text), isSaved: chat.isSavedMessages,
                             isCaption: isCaption)
+        updateEditInTransit()
+    }
+
+    /// KHANDAQ (redesign v2, C03 editPending): the plate of an edit says In transit, with Cancel sending under it,
+    /// while the message edited still waits in the tray (the tray's own check, trayMessage); once it leaves, the plate
+    /// of an edit again, and what the editor does with a message that left applies (no second copy, no receipt made
+    /// up).
+    fileprivate func updateEditInTransit() {
+        guard let id = messageEditor?.session?.messageId else {
+            return
+        }
+        replyController.previewView.setEditInTransit(trayMessage(id: id) != nil)
+    }
+
+    /// Cancel sending under the plate: the edit ends first with nothing of it saved, then the message is called off as
+    /// the tray's Cancel sending calls it off (performTrayAction).
+    fileprivate func cancelSendingOfTheEdit() {
+        guard let id = messageEditor?.session?.messageId else {
+            return
+        }
+        messageEditor.cancel()
+        performTrayAction(.cancel, id: id)
     }
 
     /// KHANDAQ (task 24): the caption Edit in the menu of `message` changes: the one under the picture of a photo, a video
@@ -2983,6 +3004,10 @@ private extension ChatPrivateController {
                                           save: { [weak self] message, text in
                                               self?.submanagerChats?.editMessage(message, newText: text)
                                           })
+        // KHANDAQ (redesign v2, C03 editPending): Cancel sending under the plate of an edit in transit.
+        replyController.previewView.onCancelSending = { [weak self] in
+            self?.cancelSendingOfTheEdit()
+        }
         messageEditor.onRefused = { [weak self] notice in
             guard let self = self else {
                 return
@@ -4744,8 +4769,11 @@ extension ChatPrivateController {
         }
         // KHANDAQ (inbox #81): offline here and online in a group of yours: the line says where, not since when offline.
         let inGroup = AirContactInGroup.linkIsDown(friend) ? onlineInGroupName : nil
+        let reach = currentReach(for: friend)
         titleView.presence = inGroup.map { AirPresenceLine.inGroupText(groupName: $0) }
-            ?? AirPresenceLine.text(reach: currentReach(for: friend), isTyping: friend.isTyping)
+            ?? AirPresenceLine.text(reach: reach, isTyping: friend.isTyping)
+        // KHANDAQ (redesign v2, C03, onlineChat): online, the words in the live colour and the dot on the photo.
+        titleView.presenceIsLive = inGroup == nil && reach.isLive
     }
 
     /// KHANDAQ (inbox #81): reads again where the person is online while their own link is down; true when that changed.
@@ -5022,10 +5050,12 @@ extension ChatPrivateController {
         var members: [String: [String]] = [:]
         for message in trayMessages() {
             guard let head = message.head,
-                  let item = message.trayItem(time: timeFormatter.string(from: head.date()),
+                  var item = message.trayItem(time: timeFormatter.string(from: head.date()),
                                               words: { self.plainEntryText($0) }) else {
                 continue
             }
+            // KHANDAQ (redesign v2, C03 queue): the pencil of the entry, by the rules the sheet's Edit asks.
+            item.editable = canEditTrayMessage(head)
             items.append(item)
             members[item.id] = message.rows.compactMap { $0.uniqueIdentifier }
         }
@@ -5045,6 +5075,7 @@ extension ChatPrivateController {
             trayIds = ids
             trayHiddenIds = hidden
             displayGeneration += 1
+            updateEditInTransit()
         }
         trayMembers = members
 

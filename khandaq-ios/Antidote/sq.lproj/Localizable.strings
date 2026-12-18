@@ -1414,6 +1414,7 @@
 "air_compose_bytes_left" = "Mbeten %d bajtë";
 
 "air_compose_bytes_over" = "%d bajtë mbi kufi";
+"air_compose_emoji" = "Emoji";
 
 "air_compose_hint_saved" = "Shënimi mbetet vetëm në këtë pajisje";
 

@@ -231,6 +231,14 @@ enum AirServicePlate {
 final class AirServicePlateView: UIView {
     let label = UILabel()
 
+    /// KHANDAQ (redesign v2, C03 chat; on Android 17.12.2026): false for the day and the unread mark over a message,
+    /// the kit's plain words with no plate; the day that floats over a scrolled log keeps it, bubbles passing under it.
+    var showsPlate = true {
+        didSet {
+            backgroundColor = showsPlate ? KQColor.servicePlate : .clear
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = KQColor.servicePlate

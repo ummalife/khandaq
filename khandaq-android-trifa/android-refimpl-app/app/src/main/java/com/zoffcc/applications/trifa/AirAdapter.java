@@ -18,6 +18,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
@@ -232,6 +233,58 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
      * of a role included); the compact one keeps 6dp over and under its lines, so they fit its 56dp at the usual text
      * size.
      */
+    /** From this font scale on (Android's large accessibility sizes) a row stacks its parts as the kit's x2. */
+    static final float LARGE_ROW_FONT_SCALE = 1.3f;
+
+    /**
+     * KHANDAQ (QA on the emulator 18.12.2026; the kit's list at 200 %): with the largest text a row puts the time on a
+     * line of its own under the name, gives the name and the last message two lines each, and the flags a line under
+     * them: the pin and what is in transit at its start, the reaction, the mention and the unread count at its end. On
+     * one line each, the name and the message were cut after a word or two.
+     */
+    static void stackForLargeText(final View row, final TextView name, final TextView time, final TextView preview,
+                                  final View[] atStart, final View[] atEnd)
+    {
+        final LinearLayout lines = row.findViewById(R.id.air_row_lines);
+        if (lines == null || !(time.getParent() instanceof ViewGroup))
+        {
+            return;
+        }
+        name.setMaxLines(2);
+        preview.setMaxLines(2);
+        ((ViewGroup) time.getParent()).removeView(time);
+        final LinearLayout.LayoutParams timeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        timeParams.topMargin = row.getResources().getDimensionPixelSize(R.dimen.kq_space_2);
+        lines.addView(time, 1, timeParams);
+        final LinearLayout flags = new LinearLayout(row.getContext());
+        flags.setOrientation(LinearLayout.HORIZONTAL);
+        flags.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        for (final View part : atStart)
+        {
+            moveTo(flags, part);
+        }
+        flags.addView(new View(row.getContext()), new LinearLayout.LayoutParams(0, 0, 1f));
+        for (final View part : atEnd)
+        {
+            moveTo(flags, part);
+        }
+        final LinearLayout.LayoutParams flagsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flagsParams.topMargin = row.getResources().getDimensionPixelSize(R.dimen.kq_space_4);
+        lines.addView(flags, flagsParams);
+    }
+
+    private static void moveTo(final LinearLayout flags, final View part)
+    {
+        if (part.getParent() instanceof ViewGroup)
+        {
+            final ViewGroup.LayoutParams params = part.getLayoutParams();
+            ((ViewGroup) part.getParent()).removeView(part);
+            flags.addView(part, params);
+        }
+    }
+
     static void showDensity(final View row, final String density)
     {
         final Resources res = row.getResources();
@@ -636,6 +689,11 @@ final class AirAdapter extends ListAdapter<AirModel.Row, RecyclerView.ViewHolder
             pin = view.findViewById(R.id.air_row_pin);
             muted = view.findViewById(R.id.air_row_muted);
             check = view.findViewById(R.id.air_row_check);
+            if (view.getResources().getConfiguration().fontScale >= LARGE_ROW_FONT_SCALE)
+            {
+                stackForLargeText(view, name, time, preview, new View[]{pin, transit},
+                                  new View[]{reaction, mention, unread});
+            }
             peopleFace(name, KqType.SEMIBOLD);
             peopleFace(preview, KqType.REGULAR);
             // One delegate for the holder's life: RecyclerView keeps the row's own delegate under its own, and reads

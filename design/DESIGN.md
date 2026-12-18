@@ -287,8 +287,10 @@ which does this for every push. Since 19.12.2026 that chevron is not the system'
 in a round plate of glass whatever its item asks, which took about 40 points from a conversation's title. The stack
 hides the system's back button and gives the screen on top a bar item of ours wherever the system's would stand
 (`StackBack`, kept by `KhandaqNavigationBar`): the kit's chevron-left at 27, centred in the bar, mirrored right to left,
-without a plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items and before a
-conversation's title; the swipe back goes with it. A screen without a way back for a while (busy, a first-launch step,
+without a plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items; the swipe
+back goes with it. A conversation (a person, a group, a member's private messages) draws the way back in its title, as on
+Android: the arrow, the photo and the name are one item (`DrawsStackBack`), the arrow in a target of 36 at its start, which
+leaves the name about 20 points more than a separate item on iOS 27; VoiceOver hears two elements, "Back" and the name. A screen without a way back for a while (busy, a first-launch step,
 a page with its own close) says so with `hidesStackBack`, never with `hidesBackButton`. Items of our bars carry our words (Cancel, Done, Close) or our name on the system's
 glyph (the trash), and a row slid open says our Delete. The crop of a photo to send (TOCropViewController, whose own
 words follow the phone's language, not the app's, and are missing in 21 of the 37) says our Done and Cancel and

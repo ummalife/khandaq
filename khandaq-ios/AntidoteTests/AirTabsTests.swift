@@ -8,6 +8,15 @@ import XCTest
 /// KHANDAQ (redesign v2, COORDINATION 13a): the shell of the tabs: the kit's order, glyphs and names, a tab without
 /// its page left out, the kit's look and no count, the bar under the root of a stack only, and what a tap on a tab
 /// tells.
+/// A leading view that draws the way back itself, as the title of a conversation (DrawsStackBack).
+private final class BackDrawingView: UIView, DrawsStackBack {
+    private(set) weak var stack: KhandaqNavigationController?
+
+    func setStackBack(_ navigation: KhandaqNavigationController?) {
+        stack = navigation
+    }
+}
+
 final class AirTabsTests: XCTestCase {
     private var theme: Theme!
 
@@ -244,6 +253,25 @@ final class AirTabsTests: XCTestCase {
         if #available(iOS 26.0, *) {
             XCTAssertTrue(title.hidesSharedBackground, "the screen's new item stands on a glass plate")
         }
+
+        // A title that draws the way back itself (a conversation, DrawsStackBack): no back item of the stack; the bar tells
+        // the title to show the way back in this stack, and the swipe back goes on.
+        let drawing = BackDrawingView(frame: CGRect(x: 0, y: 0, width: 160, height: 44))
+        pushed.navigationItem.drawsOwnBack = true
+        pushed.navigationItem.leftBarButtonItems = [UIBarButtonItem(customView: drawing)]
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        XCTAssertFalse(pushed.navigationItem.leftBarButtonItems?.contains { StackBack.isStackBack($0) } ?? true,
+                       "the stack's back item beside a title that draws the way back")
+        XCTAssertTrue(drawing.stack === navigation, "the title was not told to show the way back")
+        XCTAssertTrue(swipeBegins(), "no swipe back beside a title that draws the way back")
+        pushed.navigationItem.hidesStackBack = true
+        settle()
+        XCTAssertNil(drawing.stack, "the title shows the way back while the screen is busy")
+        XCTAssertFalse(swipeBegins())
+        pushed.navigationItem.hidesStackBack = false
+        pushed.navigationItem.drawsOwnBack = false
+        pushed.navigationItem.leftBarButtonItems = [title]
+        settle()
 
         // A leading item of its own instead (Cancel): no way back, as the system's would not stand there either.
         let sheet = UIViewController()

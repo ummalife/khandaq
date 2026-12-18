@@ -8,6 +8,14 @@ import ObjectiveC
 private var stackBackKey: UInt8 = 0
 private var stackBackMarkKey: UInt8 = 0
 private var hidesStackBackKey: UInt8 = 0
+private var drawsOwnBackKey: UInt8 = 0
+
+/// KHANDAQ (iOS 27, 19.12.2026): a view of a screen's leading item that draws the way back itself, as the title of a
+/// conversation does (ChatPrivateTitleView, as on Android: the arrow, the photo and the name in one bar item). The bar
+/// tells it whether to show the way back and which stack it takes back (StackBack.keep).
+protocol DrawsStackBack: AnyObject {
+    func setStackBack(_ navigation: KhandaqNavigationController?)
+}
 
 /// KHANDAQ (iOS 27, 19.12.2026; owner 18.12, TestFlight 143044): the way back of the app's stacks is a bar item of ours,
 /// the kit's flat chevron, not the system's back button. iOS 27 stands the system's back button in a round plate of glass
@@ -55,12 +63,20 @@ enum StackBack {
         return item
     }
 
-    /// Whether the screen on top of `items` shows the way back now, where the system's back button would.
+    /// Whether the screen on top of `items` shows the stack's back item now, where the system's back button would.
     static func shows(on items: [UINavigationItem]) -> Bool {
         guard items.count > 1, let top = items.last else {
             return false
         }
-        return !top.hidesStackBack && (top.ownLeftItems.isEmpty || top.leftItemsSupplementBackButton)
+        return !top.hidesStackBack && !top.drawsOwnBack && (top.ownLeftItems.isEmpty || top.leftItemsSupplementBackButton)
+    }
+
+    /// Whether the screen on top of `items` has a way back now, the stack's back item or one it draws itself.
+    static func goesBack(on items: [UINavigationItem]) -> Bool {
+        guard items.count > 1, let top = items.last else {
+            return false
+        }
+        return shows(on: items) || (top.drawsOwnBack && !top.hidesStackBack)
     }
 
     /// KhandaqNavigationBar, before it lays its items out: the system's back button of every item hidden, and the screen
@@ -83,6 +99,12 @@ enum StackBack {
         }
         else if current.count != own.count {
             top.leftBarButtonItems = own.isEmpty ? nil : own
+        }
+        if top.drawsOwnBack {
+            let stack = goesBack(on: items) ? navigation : nil
+            for case let view as DrawsStackBack in own.compactMap({ $0.customView }) {
+                view.setStackBack(stack)
+            }
         }
     }
 
@@ -107,6 +129,22 @@ extension UINavigationItem {
         }
     }
 
+    /// KHANDAQ (iOS 27, 19.12.2026): the screen's leading item draws the way back itself (DrawsStackBack, the title of a
+    /// conversation): the stack gives it no back item of its own, tells the view when to show the way back, and keeps
+    /// the swipe back.
+    var drawsOwnBack: Bool {
+        get {
+            return (objc_getAssociatedObject(self, &drawsOwnBackKey) as? Bool) ?? false
+        }
+        set {
+            guard newValue != drawsOwnBack else {
+                return
+            }
+            objc_setAssociatedObject(self, &drawsOwnBackKey, newValue, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+            NotificationCenter.default.post(name: StackBack.didChange, object: self)
+        }
+    }
+
     /// The screen's own leading items, without the back item its stack gave it.
     var ownLeftItems: [UIBarButtonItem] {
         return (leftBarButtonItems ?? []).filter { !StackBack.isStackBack($0) }
@@ -114,9 +152,9 @@ extension UINavigationItem {
 }
 
 /// KHANDAQ: keeps the interactive swipe back of a stack whose back button is ours (StackBack): UIKit allows it only
-/// while its own back button stands. The swipe begins while the screen on top shows the way back, nothing else is
-/// moving, and there is a screen under it, which avoids the classic freeze of a swipe at the root. One per stack
-/// (KhandaqNavigationController).
+/// while its own back button stands. The swipe begins while the screen on top has a way back (the stack's back item or
+/// one its title draws), nothing else is moving, and there is a screen under it, which avoids the classic freeze of a
+/// swipe at the root. One per stack (KhandaqNavigationController).
 final class KhandaqPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
     private weak var navigationController: UINavigationController?
 
@@ -130,6 +168,6 @@ final class KhandaqPopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
               navigation.transitionCoordinator == nil, !navigation.isNavigationBarHidden else {
             return false
         }
-        return StackBack.shows(on: navigation.navigationBar.items ?? [])
+        return StackBack.goesBack(on: navigation.navigationBar.items ?? [])
     }
 }

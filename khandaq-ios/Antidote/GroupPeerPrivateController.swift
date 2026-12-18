@@ -414,6 +414,8 @@ private extension GroupPeerPrivateController {
     /// person.
     func installTitleItem() {
         navigationItem.leftItemsSupplementBackButton = true
+        // KHANDAQ (iOS 27, 19.12.2026; as on Android): the title draws the way back (DrawsStackBack).
+        navigationItem.drawsOwnBack = true
         navigationItem.leftBarButtonItems = [titleView.makeBarItem()]
     }
 
@@ -422,11 +424,10 @@ private extension GroupPeerPrivateController {
         guard view.bounds.width > 0 else {
             return
         }
-        let slot = KQSize.targetIos + KQSpace.x8
-        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03.
-        let titleChrome = KQSize.tileHeader + KQSpace.x8 + 2 * KQSpace.x4
+        // KHANDAQ (redesign v2): the photo of the title is the kit's 40 (tile-header) since C03; the way back in the title
+        // since 19.12.2026 (estimatedRoom); a slot kept at the end as before.
         let buttons = navigationItem.rightBarButtonItems ?? []
-        let available = view.bounds.width - 2 * slot - titleChrome - KQSpace.x16
+        let available = titleView.estimatedRoom(barWidth: view.bounds.width, buttons: 1)
         titleView.fitName(estimate: available, trailing: buttons, navigationItem: navigationItem,
                           bar: navigationController?.navigationBar)
     }

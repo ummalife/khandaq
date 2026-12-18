@@ -218,6 +218,60 @@ final class HeaderBarItemsTests: XCTestCase {
         }
     }
 
+    /// KHANDAQ (iOS 27, 19.12.2026; as on Android): the arrow, the photo and the name of a conversation are one item: the
+    /// title draws the way back (no back item of the stack beside it), at its start before the photo; VoiceOver hears two
+    /// elements, "Back" (with the identifier the UI walks tap) and the name, which opens the dossier where there is one;
+    /// the arrow takes the stack back and the swipe back goes on.
+    func testTheTitleOfAConversationDrawsTheWayBack() throws {
+        for kind in ["person", "group", "member"] {
+            let screen: UIViewController
+            switch kind {
+                case "person":
+                    screen = try screens.openPersonChat(over: "Chats")
+                case "group":
+                    screen = try screens.openGroup(over: "Chats")
+                default:
+                    screen = try screens.openMemberPrivate(over: "Book club")
+            }
+            settle(0.4)
+            let navigation = try XCTUnwrap(screen.navigationController)
+            let title = try titleView(of: screen)
+            XCTAssertTrue(title.showsBack, "\(kind): the title has no way back")
+            XCTAssertEqual(screen.navigationItem.leftBarButtonItems?.count, 1, "\(kind): a second way back beside the title")
+            XCTAssertFalse(title.isAccessibilityElement, kind)
+            let elements = title.accessibilityElements ?? []
+            XCTAssertEqual(elements.count, 2, "\(kind): VoiceOver does not hear the way back and the name apart")
+            let back = try XCTUnwrap(elements.first as? UIButton, kind)
+            XCTAssertEqual(back.accessibilityLabel, String(localized: "air_back"), kind)
+            XCTAssertEqual(back.accessibilityIdentifier, "BackButton", kind)
+            XCTAssertEqual(back.convert(back.bounds, to: title).minX, 0, accuracy: 0.5, "\(kind): the arrow is not at the start")
+            let name = try XCTUnwrap(elements.last as? UIAccessibilityElement, kind)
+            XCTAssertEqual(name.accessibilityLabel, title.name, kind)
+            XCTAssertEqual(name.accessibilityIdentifier, "air.chat.title", kind)
+            XCTAssertEqual(name.accessibilityFrameInContainerSpace.minX, ChatPrivateTitleView.backWidth, accuracy: 0.5, kind)
+            if let swipe = navigation.interactivePopGestureRecognizer {
+                XCTAssertEqual(swipe.delegate?.gestureRecognizerShouldBegin?(swipe), true, "\(kind): no swipe back")
+            }
+            if kind == "person" {
+                XCTAssertTrue(name.accessibilityActivate(), "the name does not open the dossier for VoiceOver")
+                settle(0.6)
+                XCTAssertTrue(title.isExpanded, "the name did not open the dossier")
+                title.sendActions(for: .touchUpInside)
+                settle(0.6)
+            }
+            if kind == "member" {
+                XCTAssertFalse(name.accessibilityActivate(), "a member's name promises a dossier")
+            }
+            back.sendActions(for: .touchUpInside)
+            let deadline = Date().addingTimeInterval(3)
+            while (navigation.viewControllers.count > 1 || navigation.transitionCoordinator != nil) && Date() < deadline {
+                settle(0.05)
+            }
+            XCTAssertEqual(navigation.viewControllers.count, 1, "\(kind): the arrow did not go back")
+            screens.close()
+        }
+    }
+
     // MARK: - A member's private messages
 
     func testTheTitleOfAMembersPrivateMessagesStandsInTheMenuDimmed() throws {

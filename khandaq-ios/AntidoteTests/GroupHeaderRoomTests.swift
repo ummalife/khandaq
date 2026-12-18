@@ -84,14 +84,14 @@ final class GroupHeaderRoomTests: XCTestCase {
             throw XCTSkip("the room is measured on the bar (UIBarButtonItem.frame(in:), iOS 17)")
         }
         if #available(iOS 27.0, *) {
-            // iOS 27 stands the system's back button in a round plate of glass, whatever its item asks (18.12, KQ-dsg-ios27):
-            // the title loses about 40 points (110 for the line on 375, 138 on 402). Until the app's own back button, a bar
-            // item of ours without the plate (dsg-ios-header, the task of the flat back button for 1.4.44), the kit's names
-            // stand cut there; the release runs on iOS 26.5, where they stand whole.
+            // iOS 27 keeps wider margins in its bar than iOS 26.5. With the way back in the title (19.12, KQ-dsg-ios27) every
+            // name and line of the kit stands whole on 402 points, and on 375 all but the longest, the Russian name of the
+            // kit's group (146 points in 141); before, the system's back button in its glass plate left 110. The
+            // release runs on iOS 26.5, where they all stand whole.
             let options = XCTExpectedFailure.Options()
             options.isStrict = false
-            XCTExpectFailure("iOS 27: the system's back button in its glass plate takes the title's room (the task of the "
-                             + "app's own flat back button)", options: options)
+            XCTExpectFailure("iOS 27: the bar's wider margins leave the longest name of the kit cut on 375 points",
+                             options: options)
         }
         let cases: [(language: String, person: String, group: String)] = [("en", "Amina Safina", "Hike to Elbrus"),
                                                                           ("ru", "Амина Сафина", "Поход на Эльбрус")]

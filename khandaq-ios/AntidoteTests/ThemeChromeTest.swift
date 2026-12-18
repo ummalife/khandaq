@@ -75,6 +75,31 @@ class ThemeChromeTest: XCTestCase {
         }
     }
 
+    /// KHANDAQ (TestFlight 143044): a screen of the kit keeps its ground and its cards when the theme is applied over
+    /// its stack, as the root of a tab is: the page in bg, the cards in the surface. The clear scroll view had taken the
+    /// normal background (the surface) and the cards of Contacts stood invisible on it.
+    func testAScreenOfTheKitKeepsItsGroundAndItsCards() throws {
+        let page = AirContactsPage(objects: nil)
+        let navigation = UINavigationController(rootViewController: page)
+        let window = makeWindow()
+        window.rootViewController = navigation
+        window.isHidden = false
+        window.layoutIfNeeded()
+        defer {
+            window.isHidden = true
+        }
+
+        ThemeChrome.apply(to: navigation, theme: theme)
+        ThemeChrome.apply(to: page as UIViewController, theme: theme)
+
+        XCTAssertEqual(page.view.backgroundColor, KQColor.bg, "the page")
+        // The scroll view and the column stay clear over the page's ground.
+        XCTAssertTrue(page.scroll.backgroundColor == nil || page.scroll.backgroundColor == .clear, "the scroll view")
+        XCTAssertNil(page.column.backgroundColor, "the column")
+        let cards = allViews(in: page.view).filter { $0.backgroundColor == KQColor.surface && $0.layer.cornerRadius > 0 }
+        XCTAssertFalse(cards.isEmpty, "no card on the page")
+    }
+
     /// The track of a switch that is on used to take the link colour. The link colour is ink, which is
     /// near-white in the dark theme, and the white knob disappeared into it.
     func testTheWhiteKnobStaysVisibleOnASwitchThatIsOn() throws {

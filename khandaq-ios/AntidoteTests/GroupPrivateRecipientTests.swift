@@ -147,6 +147,40 @@ final class GroupPrivateScreenRecipientTests: XCTestCase {
         XCTAssertEqual(groups.privateSends.map { $0.text }, ["Salam"])
     }
 
+    /// KHANDAQ (redesign v2, C06, drawn as the conversation with one person): a member online has the dot on their
+    /// photo and the word of it in the live colour after the role; neither while they are away or our own node is not
+    /// online, from the same state as the words.
+    func testAMemberOnlineHasTheDotAndTheLiveWord() throws {
+        let (chat, realm, groups) = try group()
+        let boris = try addMember(peerId: 3, key: borisKey, name: "Boris", to: chat, realm)
+        groups.onlinePeers[groupNumber] = [3]
+        let screen = try open(chat, peer: boris, realm, groups)
+        let title = try XCTUnwrap(screen.navigationItem.leftBarButtonItems?.compactMap { $0.customView as? ChatPrivateTitleView }.first,
+                                  "the screen has no title")
+        let dot = try XCTUnwrap(title.subviews.compactMap { $0 as? AirOnlineDot }.first, "the title has no dot")
+        let online = String(localized: "air_reach_live")
+        XCTAssertTrue(title.presence.hasSuffix(online), "the line is \(title.presence)")
+        XCTAssertTrue(title.presenceIsLive)
+        XCTAssertEqual(title.presenceLivePart, online, "the role takes the live colour too")
+        XCTAssertFalse(dot.isHidden, "no dot on the photo of a member online")
+
+        groups.onlinePeers[groupNumber] = []
+        peersUpdated(chat)
+        XCTAssertFalse(title.presenceIsLive, "the dot stays on a member away")
+        XCTAssertNil(title.presenceLivePart)
+        XCTAssertTrue(dot.isHidden)
+
+        groups.onlinePeers[groupNumber] = [3]
+        peersUpdated(chat)
+        XCTAssertTrue(title.presenceIsLive)
+        AirSelfNetwork.update(.offline)
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.1))
+        XCTAssertEqual(title.presence, "No network")
+        XCTAssertFalse(title.presenceIsLive, "the dot says online while our own node is not")
+        XCTAssertNil(title.presenceLivePart)
+        XCTAssertTrue(dot.isHidden)
+    }
+
     /// KHANDAQ (inbox #80): the line under the field names the member whole, as the header does, in each of its
     /// states. The first word alone left two devices of one person, "Isa Windows" and "Isa MacOS", the same "Isa".
     func testTheLineUnderTheFieldNamesTheMemberWhole() throws {

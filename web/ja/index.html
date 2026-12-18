@@ -74,8 +74,8 @@
   <link rel="preload" href="/assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
   <script>try{var t=localStorage.getItem('kq-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}</script>
   <link rel="stylesheet" href="/assets/tokens.css?v=66fd272946">
-  <link rel="stylesheet" href="/style.css?v=6491a39d30">
-  <script src="/assets/site.js?v=2a6c24dd28" defer></script>
+  <link rel="stylesheet" href="/style.css?v=27bdf55ee1">
+  <script src="/assets/site.js?v=df11d67190" defer></script>
   <script src="/assets/visit-stats.js?v=bccdf4869e" defer></script>
 </head>
 <body>
@@ -85,109 +85,147 @@
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-double" viewBox="0 0 24 24"><path d="M2.5 12.5L7 17l9.5-9.5"/><path d="M12.6 16.2l.8.8 8.6-9"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="b-github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol>
+    <symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+    <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m16 6-8.414 8.586a2 2 0 0 0 2.829 2.829l8.414-8.586a4 4 0 1 0-5.657-5.657l-8.379 8.551a6 6 0 1 0 8.485 8.485l8.379-8.551"/></symbol>
+    <symbol id="i-smile" viewBox="0 0 24 24"><path d="M15 10V9"/><path d="M16.472 15a6 6 0 0 1-8.943 0"/><path d="M9 10V9"/><circle cx="12" cy="12" r="10"/></symbol>
+    <symbol id="i-arrow-up" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></symbol>
+    <symbol id="i-clock-3" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6h4"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-message-circle" viewBox="0 0 24 24"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"/></symbol>
+    <symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"/><path d="M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z"/><path d="M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></symbol>
+    <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="b-android" viewBox="0 0 24 24"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
+    <symbol id="b-apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+    <symbol id="b-windows" viewBox="0 0 24 24"><path d="M1 2H11.35V11.35H1ZM12.65 2H23V11.35H12.65ZM1 12.65H11.35V22H1ZM12.65 12.65H23V22H12.65Z"/></symbol>
+    <symbol id="b-linux" viewBox="0 0 24 24"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"/></symbol>
+    <symbol id="b-telegram" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></symbol>
+    <symbol id="b-vk" viewBox="0 0 24 24"><path d="m9.489.004.729-.003h3.564l.73.003.914.01.433.007.418.011.403.014.388.016.374.021.36.025.345.03.333.033c1.74.196 2.933.616 3.833 1.516.9.9 1.32 2.092 1.516 3.833l.034.333.029.346.025.36.02.373.025.588.012.41.013.644.009.915.004.98-.001 3.313-.003.73-.01.914-.007.433-.011.418-.014.403-.016.388-.021.374-.025.36-.03.345-.033.333c-.196 1.74-.616 2.933-1.516 3.833-.9.9-2.092 1.32-3.833 1.516l-.333.034-.346.029-.36.025-.373.02-.588.025-.41.012-.644.013-.915.009-.98.004-3.313-.001-.73-.003-.914-.01-.433-.007-.418-.011-.403-.014-.388-.016-.374-.021-.36-.025-.345-.03-.333-.033c-1.74-.196-2.933-.616-3.833-1.516-.9-.9-1.32-2.092-1.516-3.833l-.034-.333-.029-.346-.025-.36-.02-.373-.025-.588-.012-.41-.013-.644-.009-.915-.004-.98.001-3.313.003-.73.01-.914.007-.433.011-.418.014-.403.016-.388.021-.374.025-.36.03-.345.033-.333c.196-1.74.616-2.933 1.516-3.833.9-.9 2.092-1.32 3.833-1.516l.333-.034.346-.029.36-.025.373-.02.588-.025.41-.012.644-.013.915-.009ZM6.79 7.3H4.05c.13 6.24 3.25 9.99 8.72 9.99h.31v-3.57c2.01.2 3.53 1.67 4.14 3.57h2.84c-.78-2.84-2.83-4.41-4.11-5.01 1.28-.74 3.08-2.54 3.51-4.98h-2.58c-.56 1.98-2.22 3.78-3.8 3.95V7.3H10.5v6.92c-1.6-.4-3.62-2.34-3.71-6.92Z"/></symbol>
   </svg>
 
-  <header class="site-head">
+  <header class="site-head is-over">
     <div class="wrap">
       <a class="brand" href="/ja/">
         <svg class="mark" viewBox="0 0 40 46" aria-hidden="true" focusable="false"><path d="M1 10 8 6.5v4L13 8V4l7-3.5L27 4v4l5 2.5v-4l7 3.5v16c0 10-13 12-21 20l2-6c6-6 13-8 13-14V15L20 8.5 7 15v11q0 5 9 9v6C7 38 1 33 1 26Z"/><circle cx="13" cy="23.5" r="1.9"/><circle cx="20" cy="23.5" r="1.9"/><circle cx="27" cy="23.5" r="1.9"/></svg>
         <span>Khandaq</span>
       </a>
       <nav class="nav" aria-label="メイン">
-        <a class="nav-wide" href="#how">仕組み</a>
-        <a class="nav-mid" href="#download">ダウンロード</a>
-        <a class="nav-mid" href="/ja/changelog.html">変更履歴</a>
-        <a class="nav-wide" href="#source">ソース</a>
-        <!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->
-        <details class="lang-pick" data-lang-pick>
-          <summary class="nav-lang" aria-label="言語: 日本語"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg><span lang="ja" data-lang-current>日本語</span></summary>
-          <div class="lang-panel">
-            <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" aria-label="言語を検索" autocomplete="off" spellcheck="false" data-lang-search hidden>
-            <ul class="lang-grid" data-lang-list>
-              <li><a href="/ru/" hreflang="ru" data-lang="ru" data-names="ru russian русский"><img class="lang-flag" src="/assets/flags/ru.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Russian</span> <span class="lang-native">(<bdi lang="ru">Русский</bdi>)</span></span></a></li>
-              <li><a href="/" hreflang="en" data-lang="en" data-names="en english"><img class="lang-flag" src="/assets/flags/gb.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">English</span></span></a></li>
-              <li><a href="/ar/" hreflang="ar" data-lang="ar" data-names="ar arabic العربية"><img class="lang-flag" src="/assets/flags/sa.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Arabic</span> <span class="lang-native">(<bdi lang="ar">العربية</bdi>)</span></span></a></li>
-              <li><a href="/tr/" hreflang="tr" data-lang="tr" data-names="tr turkish türkçe"><img class="lang-flag" src="/assets/flags/tr.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Turkish</span> <span class="lang-native">(<bdi lang="tr">Türkçe</bdi>)</span></span></a></li>
-              <li><a href="/id/" hreflang="id" data-lang="id" data-names="bahasa indonesia id indonesian"><img class="lang-flag" src="/assets/flags/id.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Indonesian</span> <span class="lang-native">(<bdi lang="id">Bahasa Indonesia</bdi>)</span></span></a></li>
-              <li><a href="/ms/" hreflang="ms" data-lang="ms" data-names="bahasa melayu malay ms"><img class="lang-flag" src="/assets/flags/my.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Malay</span> <span class="lang-native">(<bdi lang="ms">Bahasa Melayu</bdi>)</span></span></a></li>
-              <li><a href="/ur/" hreflang="ur" data-lang="ur" data-names="ur urdu اردو"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Urdu</span> <span class="lang-native">(<bdi lang="ur">اردو</bdi>)</span></span></a></li>
-              <li><a href="/fa/" hreflang="fa" data-lang="fa" data-names="fa persian فارسی"><img class="lang-flag" src="/assets/flags/ir.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Persian</span> <span class="lang-native">(<bdi lang="fa">فارسی</bdi>)</span></span></a></li>
-              <li><a href="/hi/" hreflang="hi" data-lang="hi" data-names="hi hindi हिन्दी"><img class="lang-flag" src="/assets/flags/in.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Hindi</span> <span class="lang-native">(<bdi lang="hi">हिन्दी</bdi>)</span></span></a></li>
-              <li><a href="/bn/" hreflang="bn" data-lang="bn" data-names="bengali bn বাংলা"><img class="lang-flag" src="/assets/flags/bd.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Bengali</span> <span class="lang-native">(<bdi lang="bn">বাংলা</bdi>)</span></span></a></li>
-              <li><a href="/uz/" hreflang="uz" data-lang="uz" data-names="oʻzbekcha uz uzbek"><img class="lang-flag" src="/assets/flags/uz.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Uzbek</span> <span class="lang-native">(<bdi lang="uz">Oʻzbekcha</bdi>)</span></span></a></li>
-              <li><a href="/kk/" hreflang="kk" data-lang="kk" data-names="kazakh kk қазақша"><img class="lang-flag" src="/assets/flags/kz.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Kazakh</span> <span class="lang-native">(<bdi lang="kk">Қазақша</bdi>)</span></span></a></li>
-              <li><a href="/ky/" hreflang="ky" data-lang="ky" data-names="ky kyrgyz кыргызча"><img class="lang-flag" src="/assets/flags/kg.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Kyrgyz</span> <span class="lang-native">(<bdi lang="ky">Кыргызча</bdi>)</span></span></a></li>
-              <li><a href="/tg/" hreflang="tg" data-lang="tg" data-names="tajik tg тоҷикӣ"><img class="lang-flag" src="/assets/flags/tj.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Tajik</span> <span class="lang-native">(<bdi lang="tg">Тоҷикӣ</bdi>)</span></span></a></li>
-              <li><a href="/az/" hreflang="az" data-lang="az" data-names="az azerbaijani azərbaycanca"><img class="lang-flag" src="/assets/flags/az.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Azerbaijani</span> <span class="lang-native">(<bdi lang="az">Azərbaycanca</bdi>)</span></span></a></li>
-              <li><a href="/tk/" hreflang="tk" data-lang="tk" data-names="tk turkmen türkmençe"><img class="lang-flag" src="/assets/flags/tm.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Turkmen</span> <span class="lang-native">(<bdi lang="tk">Türkmençe</bdi>)</span></span></a></li>
-              <li><a href="/uk/" hreflang="uk" data-lang="uk" data-names="uk ukrainian українська"><img class="lang-flag" src="/assets/flags/ua.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Ukrainian</span> <span class="lang-native">(<bdi lang="uk">Українська</bdi>)</span></span></a></li>
-              <li><a href="/bs/" hreflang="bs" data-lang="bs" data-names="bosanski bosnian bs"><img class="lang-flag" src="/assets/flags/ba.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Bosnian</span> <span class="lang-native">(<bdi lang="bs">Bosanski</bdi>)</span></span></a></li>
-              <li><a href="/sq/" hreflang="sq" data-lang="sq" data-names="albanian shqip sq"><img class="lang-flag" src="/assets/flags/al.png" width="24" height="17" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Albanian</span> <span class="lang-native">(<bdi lang="sq">Shqip</bdi>)</span></span></a></li>
-              <li><a href="/fr/" hreflang="fr" data-lang="fr" data-names="fr français french"><img class="lang-flag" src="/assets/flags/fr.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">French</span> <span class="lang-native">(<bdi lang="fr">Français</bdi>)</span></span></a></li>
-              <li><a href="/de/" hreflang="de" data-lang="de" data-names="de deutsch german"><img class="lang-flag" src="/assets/flags/de.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">German</span> <span class="lang-native">(<bdi lang="de">Deutsch</bdi>)</span></span></a></li>
-              <li><a href="/es/" hreflang="es" data-lang="es" data-names="es español spanish"><img class="lang-flag" src="/assets/flags/es.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Spanish</span> <span class="lang-native">(<bdi lang="es">Español</bdi>)</span></span></a></li>
-              <li><a href="/pt/" hreflang="pt" data-lang="pt" data-names="portuguese português pt"><img class="lang-flag" src="/assets/flags/br.png" width="24" height="17" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Portuguese</span> <span class="lang-native">(<bdi lang="pt">Português</bdi>)</span></span></a></li>
-              <li><a href="/it/" hreflang="it" data-lang="it" data-names="it italian italiano"><img class="lang-flag" src="/assets/flags/it.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Italian</span> <span class="lang-native">(<bdi lang="it">Italiano</bdi>)</span></span></a></li>
-              <li><a href="/nl/" hreflang="nl" data-lang="nl" data-names="dutch nederlands nl"><img class="lang-flag" src="/assets/flags/nl.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Dutch</span> <span class="lang-native">(<bdi lang="nl">Nederlands</bdi>)</span></span></a></li>
-              <li><a href="/sw/" hreflang="sw" data-lang="sw" data-names="kiswahili sw swahili"><img class="lang-flag" src="/assets/flags/tz.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Swahili</span> <span class="lang-native">(<bdi lang="sw">Kiswahili</bdi>)</span></span></a></li>
-              <li><a href="/am/" hreflang="am" data-lang="am" data-names="am amharic አማርኛ"><img class="lang-flag" src="/assets/flags/et.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Amharic</span> <span class="lang-native">(<bdi lang="am">አማርኛ</bdi>)</span></span></a></li>
-              <li><a href="/so/" hreflang="so" data-lang="so" data-names="so somali soomaali"><img class="lang-flag" src="/assets/flags/so.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Somali</span> <span class="lang-native">(<bdi lang="so">Soomaali</bdi>)</span></span></a></li>
-              <li><a href="/ha/" hreflang="ha" data-lang="ha" data-names="ha hausa"><img class="lang-flag" src="/assets/flags/ng.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Hausa</span></span></a></li>
-              <li><a href="/ps/" hreflang="ps" data-lang="ps" data-names="pashto ps پښتو"><img class="lang-flag" src="/assets/flags/af.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></a></li>
-              <li><a href="/zh/" hreflang="zh-Hans" data-lang="zh" data-names="chinese zh 简体中文"><img class="lang-flag" src="/assets/flags/cn.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></a></li>
-              <li><a href="/ja/" hreflang="ja" data-lang="ja" data-names="ja japanese 日本語" aria-current="true"><img class="lang-flag" src="/assets/flags/jp.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></a></li>
-              <li><a href="/ku/" hreflang="ku" data-lang="ku" data-names="ku kurmancî kurmanji kurdish"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Kurmanji Kurdish</span> <span class="lang-native">(<bdi lang="ku">Kurmancî</bdi>)</span></span></a></li>
-              <li><a href="/pnb/" hreflang="pa-Arab" data-lang="pnb" data-names="pnb shahmukhi punjabi پنجابی"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Shahmukhi Punjabi</span> <span class="lang-native">(<bdi lang="pa-Arab">پنجابی</bdi>)</span></span></a></li>
-              <li><a href="/sd/" hreflang="sd" data-lang="sd" data-names="sd sindhi سنڌي"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Sindhi</span> <span class="lang-native">(<bdi lang="sd">سنڌي</bdi>)</span></span></a></li>
-              <li><a href="/ug/" hreflang="ug" data-lang="ug" data-names="ug uyghur ئۇيغۇرچە"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Uyghur</span> <span class="lang-native">(<bdi lang="ug">ئۇيغۇرچە</bdi>)</span></span></a></li>
-              <li><a href="/yo/" hreflang="yo" data-lang="yo" data-names="yo yoruba yorùbá"><img class="lang-flag" src="/assets/flags/ng.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Yoruba</span> <span class="lang-native">(<bdi lang="yo">Yorùbá</bdi>)</span></span></a></li>
-            </ul>
-            <p class="lang-none small" data-lang-none hidden>該当する言語はありません。</p>
-          </div>
-        </details>
-        <!-- KHANDAQ-LANGS-PICK-END -->
+        <a href="#how">仕組み</a>
+        <a href="#app">機能</a>
+        <a href="#download">ダウンロード</a>
+        <a href="/ja/changelog.html">変更履歴</a>
+        <a href="#questions">よくある質問</a>
       </nav>
+      <div class="head-tools">
+        <a class="head-repo" href="https://github.com/ummalife/khandaq"><svg class="ic" aria-hidden="true" focusable="false"><use href="#b-github"/></svg><span translate="no">GitHub</span></a>
+          <!-- KHANDAQ-LANGS-PICK-BEGIN: written by scripts/build-site-languages.py, do not edit -->
+          <details class="lang-pick" data-lang-pick>
+            <summary class="nav-lang" aria-label="言語: 日本語"><svg class="lang-globe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5z"/></svg><span lang="ja" data-lang-current>日本語</span></summary>
+            <div class="lang-panel">
+              <input class="lang-search" type="search" placeholder="Поиск / Search / بحث" aria-label="言語を検索" autocomplete="off" spellcheck="false" data-lang-search hidden>
+              <ul class="lang-grid" data-lang-list>
+                <li><a href="/ru/" hreflang="ru" data-lang="ru" data-names="ru russian русский"><img class="lang-flag" src="/assets/flags/ru.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Russian</span> <span class="lang-native">(<bdi lang="ru">Русский</bdi>)</span></span></a></li>
+                <li><a href="/" hreflang="en" data-lang="en" data-names="en english"><img class="lang-flag" src="/assets/flags/gb.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">English</span></span></a></li>
+                <li><a href="/ar/" hreflang="ar" data-lang="ar" data-names="ar arabic العربية"><img class="lang-flag" src="/assets/flags/sa.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Arabic</span> <span class="lang-native">(<bdi lang="ar">العربية</bdi>)</span></span></a></li>
+                <li><a href="/tr/" hreflang="tr" data-lang="tr" data-names="tr turkish türkçe"><img class="lang-flag" src="/assets/flags/tr.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Turkish</span> <span class="lang-native">(<bdi lang="tr">Türkçe</bdi>)</span></span></a></li>
+                <li><a href="/id/" hreflang="id" data-lang="id" data-names="bahasa indonesia id indonesian"><img class="lang-flag" src="/assets/flags/id.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Indonesian</span> <span class="lang-native">(<bdi lang="id">Bahasa Indonesia</bdi>)</span></span></a></li>
+                <li><a href="/ms/" hreflang="ms" data-lang="ms" data-names="bahasa melayu malay ms"><img class="lang-flag" src="/assets/flags/my.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Malay</span> <span class="lang-native">(<bdi lang="ms">Bahasa Melayu</bdi>)</span></span></a></li>
+                <li><a href="/ur/" hreflang="ur" data-lang="ur" data-names="ur urdu اردو"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Urdu</span> <span class="lang-native">(<bdi lang="ur">اردو</bdi>)</span></span></a></li>
+                <li><a href="/fa/" hreflang="fa" data-lang="fa" data-names="fa persian فارسی"><img class="lang-flag" src="/assets/flags/ir.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Persian</span> <span class="lang-native">(<bdi lang="fa">فارسی</bdi>)</span></span></a></li>
+                <li><a href="/hi/" hreflang="hi" data-lang="hi" data-names="hi hindi हिन्दी"><img class="lang-flag" src="/assets/flags/in.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Hindi</span> <span class="lang-native">(<bdi lang="hi">हिन्दी</bdi>)</span></span></a></li>
+                <li><a href="/bn/" hreflang="bn" data-lang="bn" data-names="bengali bn বাংলা"><img class="lang-flag" src="/assets/flags/bd.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Bengali</span> <span class="lang-native">(<bdi lang="bn">বাংলা</bdi>)</span></span></a></li>
+                <li><a href="/uz/" hreflang="uz" data-lang="uz" data-names="oʻzbekcha uz uzbek"><img class="lang-flag" src="/assets/flags/uz.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Uzbek</span> <span class="lang-native">(<bdi lang="uz">Oʻzbekcha</bdi>)</span></span></a></li>
+                <li><a href="/kk/" hreflang="kk" data-lang="kk" data-names="kazakh kk қазақша"><img class="lang-flag" src="/assets/flags/kz.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Kazakh</span> <span class="lang-native">(<bdi lang="kk">Қазақша</bdi>)</span></span></a></li>
+                <li><a href="/ky/" hreflang="ky" data-lang="ky" data-names="ky kyrgyz кыргызча"><img class="lang-flag" src="/assets/flags/kg.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Kyrgyz</span> <span class="lang-native">(<bdi lang="ky">Кыргызча</bdi>)</span></span></a></li>
+                <li><a href="/tg/" hreflang="tg" data-lang="tg" data-names="tajik tg тоҷикӣ"><img class="lang-flag" src="/assets/flags/tj.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Tajik</span> <span class="lang-native">(<bdi lang="tg">Тоҷикӣ</bdi>)</span></span></a></li>
+                <li><a href="/az/" hreflang="az" data-lang="az" data-names="az azerbaijani azərbaycanca"><img class="lang-flag" src="/assets/flags/az.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Azerbaijani</span> <span class="lang-native">(<bdi lang="az">Azərbaycanca</bdi>)</span></span></a></li>
+                <li><a href="/tk/" hreflang="tk" data-lang="tk" data-names="tk turkmen türkmençe"><img class="lang-flag" src="/assets/flags/tm.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Turkmen</span> <span class="lang-native">(<bdi lang="tk">Türkmençe</bdi>)</span></span></a></li>
+                <li><a href="/uk/" hreflang="uk" data-lang="uk" data-names="uk ukrainian українська"><img class="lang-flag" src="/assets/flags/ua.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Ukrainian</span> <span class="lang-native">(<bdi lang="uk">Українська</bdi>)</span></span></a></li>
+                <li><a href="/bs/" hreflang="bs" data-lang="bs" data-names="bosanski bosnian bs"><img class="lang-flag" src="/assets/flags/ba.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Bosnian</span> <span class="lang-native">(<bdi lang="bs">Bosanski</bdi>)</span></span></a></li>
+                <li><a href="/sq/" hreflang="sq" data-lang="sq" data-names="albanian shqip sq"><img class="lang-flag" src="/assets/flags/al.png" width="24" height="17" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Albanian</span> <span class="lang-native">(<bdi lang="sq">Shqip</bdi>)</span></span></a></li>
+                <li><a href="/fr/" hreflang="fr" data-lang="fr" data-names="fr français french"><img class="lang-flag" src="/assets/flags/fr.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">French</span> <span class="lang-native">(<bdi lang="fr">Français</bdi>)</span></span></a></li>
+                <li><a href="/de/" hreflang="de" data-lang="de" data-names="de deutsch german"><img class="lang-flag" src="/assets/flags/de.png" width="24" height="14" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">German</span> <span class="lang-native">(<bdi lang="de">Deutsch</bdi>)</span></span></a></li>
+                <li><a href="/es/" hreflang="es" data-lang="es" data-names="es español spanish"><img class="lang-flag" src="/assets/flags/es.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Spanish</span> <span class="lang-native">(<bdi lang="es">Español</bdi>)</span></span></a></li>
+                <li><a href="/pt/" hreflang="pt" data-lang="pt" data-names="portuguese português pt"><img class="lang-flag" src="/assets/flags/br.png" width="24" height="17" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Portuguese</span> <span class="lang-native">(<bdi lang="pt">Português</bdi>)</span></span></a></li>
+                <li><a href="/it/" hreflang="it" data-lang="it" data-names="it italian italiano"><img class="lang-flag" src="/assets/flags/it.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Italian</span> <span class="lang-native">(<bdi lang="it">Italiano</bdi>)</span></span></a></li>
+                <li><a href="/nl/" hreflang="nl" data-lang="nl" data-names="dutch nederlands nl"><img class="lang-flag" src="/assets/flags/nl.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Dutch</span> <span class="lang-native">(<bdi lang="nl">Nederlands</bdi>)</span></span></a></li>
+                <li><a href="/sw/" hreflang="sw" data-lang="sw" data-names="kiswahili sw swahili"><img class="lang-flag" src="/assets/flags/tz.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Swahili</span> <span class="lang-native">(<bdi lang="sw">Kiswahili</bdi>)</span></span></a></li>
+                <li><a href="/am/" hreflang="am" data-lang="am" data-names="am amharic አማርኛ"><img class="lang-flag" src="/assets/flags/et.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Amharic</span> <span class="lang-native">(<bdi lang="am">አማርኛ</bdi>)</span></span></a></li>
+                <li><a href="/so/" hreflang="so" data-lang="so" data-names="so somali soomaali"><img class="lang-flag" src="/assets/flags/so.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Somali</span> <span class="lang-native">(<bdi lang="so">Soomaali</bdi>)</span></span></a></li>
+                <li><a href="/ha/" hreflang="ha" data-lang="ha" data-names="ha hausa"><img class="lang-flag" src="/assets/flags/ng.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Hausa</span></span></a></li>
+                <li><a href="/ps/" hreflang="ps" data-lang="ps" data-names="pashto ps پښتو"><img class="lang-flag" src="/assets/flags/af.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Pashto</span> <span class="lang-native">(<bdi lang="ps">پښتو</bdi>)</span></span></a></li>
+                <li><a href="/zh/" hreflang="zh-Hans" data-lang="zh" data-names="chinese zh 简体中文"><img class="lang-flag" src="/assets/flags/cn.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Chinese</span> <span class="lang-native">(<bdi lang="zh-Hans">简体中文</bdi>)</span></span></a></li>
+                <li><a href="/ja/" hreflang="ja" data-lang="ja" data-names="ja japanese 日本語" aria-current="true"><img class="lang-flag" src="/assets/flags/jp.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Japanese</span> <span class="lang-native">(<bdi lang="ja">日本語</bdi>)</span></span></a></li>
+                <li><a href="/ku/" hreflang="ku" data-lang="ku" data-names="ku kurmancî kurmanji kurdish"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Kurmanji Kurdish</span> <span class="lang-native">(<bdi lang="ku">Kurmancî</bdi>)</span></span></a></li>
+                <li><a href="/pnb/" hreflang="pa-Arab" data-lang="pnb" data-names="pnb shahmukhi punjabi پنجابی"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Shahmukhi Punjabi</span> <span class="lang-native">(<bdi lang="pa-Arab">پنجابی</bdi>)</span></span></a></li>
+                <li><a href="/sd/" hreflang="sd" data-lang="sd" data-names="sd sindhi سنڌي"><img class="lang-flag" src="/assets/flags/pk.png" width="24" height="16" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Sindhi</span> <span class="lang-native">(<bdi lang="sd">سنڌي</bdi>)</span></span></a></li>
+                <li><a href="/ug/" hreflang="ug" data-lang="ug" data-names="ug uyghur ئۇيغۇرچە"><svg class="lang-flag lang-flag-none" viewBox="0 0 24 16" width="24" height="16" aria-hidden="true"><circle cx="12" cy="8" r="5.5"/><path d="M6.5 8h11M12 2.5c1.5 1.6 2.3 3.4 2.3 5.5s-.8 3.9-2.3 5.5c-1.5-1.6-2.3-3.4-2.3-5.5s.8-3.9 2.3-5.5z"/></svg><span class="lang-name"><span lang="en">Uyghur</span> <span class="lang-native">(<bdi lang="ug">ئۇيغۇرچە</bdi>)</span></span></a></li>
+                <li><a href="/yo/" hreflang="yo" data-lang="yo" data-names="yo yoruba yorùbá"><img class="lang-flag" src="/assets/flags/ng.png" width="24" height="12" alt="" decoding="async" loading="lazy"><span class="lang-name"><span lang="en">Yoruba</span> <span class="lang-native">(<bdi lang="yo">Yorùbá</bdi>)</span></span></a></li>
+              </ul>
+              <p class="lang-none small" data-lang-none hidden>該当する言語はありません。</p>
+            </div>
+          </details>
+          <!-- KHANDAQ-LANGS-PICK-END -->
+        <button class="head-icon head-mode" type="button" aria-label="ダーク" aria-pressed="false" data-theme-toggle hidden><svg class="ic is-moon" aria-hidden="true" focusable="false"><use href="#i-moon"/></svg><svg class="ic is-sun" aria-hidden="true" focusable="false"><use href="#i-sun"/></svg></button>
+        <details class="head-menu" data-head-menu>
+          <summary class="head-icon" aria-label="メニュー"><svg class="ic is-open" aria-hidden="true" focusable="false"><use href="#i-menu"/></svg><svg class="ic is-close" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></summary>
+          <nav class="menu-panel" aria-label="メニュー">
+            <a href="#how">仕組み</a>
+            <a href="#app">機能</a>
+            <a href="#download">ダウンロード</a>
+            <a href="/ja/changelog.html">変更履歴</a>
+            <a href="#questions">よくある質問</a>
+            <a href="https://github.com/ummalife/khandaq"><svg class="ic" aria-hidden="true" focusable="false"><use href="#b-github"/></svg><span translate="no">GitHub</span></a>
+          </nav>
+        </details>
+      </div>
     </div>
   </header>
 
   <main id="main">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="wrap">
+      <div class="hero-scene" aria-hidden="true"><div class="hero-sky"><span class="hero-orb"></span><span class="hero-stars"></span></div><div class="hero-vista"></div></div>
+      <div class="wrap hero-grid">
         <div class="hero-text">
           <h1 class="hero-title" id="hero-title">電話番号もサーバーもいらないメッセンジャー</h1>
           <p class="hero-lead">あなたと相手の間に、Khandaqのサーバーはありません。メッセージはエンドツーエンドで暗号化され、オープンなToxネットワークを通じて、お使いの端末から相手の端末へ直接届きます。相手がオフラインの場合、メッセージはお使いの端末で待機し、相手がオンラインになると自動で送信されます。</p>
           <div class="hero-actions">
-            <a class="btn btn-ink" href="#download" data-hero-cta>Khandaqをダウンロード</a>
-            <a class="btn-quiet" href="#how">仕組み</a>
+            <a class="btn btn-accent btn-hero" href="#download" data-hero-cta><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-download"/></svg><span data-hero-cta-label>Khandaqをダウンロード</span></a>
+            <a class="btn btn-ghost btn-hero" href="#how">仕組み</a>
           </div>
+          <ul class="hero-platforms">
+            <li><a href="#dl-android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a></li>
+            <li><a href="#dl-ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a></li>
+            <li><a href="#dl-windows"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-windows"/></svg><span translate="no">Windows</span></a></li>
+            <li><a href="#dl-macos"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">macOS</span></a></li>
+            <li><a href="#dl-linux"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-linux"/></svg><span translate="no">Linux</span></a></li>
+          </ul>
           <p class="hero-facts" data-hero-facts>無料のオープンソースで、Android、iPhone、Windows、macOS、Linuxに対応しています。</p>
         </div>
 
         <figure class="air" data-air>
           <div class="air-window" aria-hidden="true">
-            <div class="air-list">
-              <div class="air-swap is-cover" data-swap="reached">
-                <div class="is-before">
-                  <p class="kq-sec-head" data-k="live">現在オンライン <b>2</b></p>
-                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">ユカ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">ユスフ・カリモフ</span><span class="kq-reach is-live">オンライン</span></span><span class="kq-row-last">あとバーナーも。そっちのが修理中なら</span></span></div>
-                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">オハ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">オマル・ハサノフ</span><span class="kq-reach is-live">オンライン、リレー経由</span></span><span class="kq-row-last">ボイスメッセージ、0:42</span></span></div>
-                  <p class="kq-sec-head" data-k="away">オフライン <b>2</b></p>
-                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">アサ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">アミナ・サフィナ</span><span class="kq-reach">25分前</span></span><span class="kq-row-last is-wait">送信待ち2件</span></span></div>
-                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">ハユ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">ハディージャ・ユヌソワ</span><span class="kq-reach">3日前</span></span><span class="kq-row-last">まだメッセージはありません</span></span></div>
-                </div>
-                <div class="is-after">
-                  <p class="kq-sec-head" data-k="live">現在オンライン <b>3</b></p>
-                  <div class="kq-row" data-k="yusuf"><span class="kq-tile tone-1">ユカ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">ユスフ・カリモフ</span><span class="kq-reach is-live">オンライン</span></span><span class="kq-row-last">あとバーナーも。そっちのが修理中なら</span></span></div>
-                  <div class="kq-row" data-k="omar"><span class="kq-tile tone-2">オハ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">オマル・ハサノフ</span><span class="kq-reach is-live">オンライン、リレー経由</span></span><span class="kq-row-last">ボイスメッセージ、0:42</span></span></div>
-                  <div class="kq-row is-current" data-k="amina"><span class="kq-tile tone-3">アサ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">アミナ・サフィナ</span><span class="kq-reach is-live">オンライン</span></span><span class="kq-row-last">あと、持っていく水の量をもう一度教えて</span></span></div>
-                  <p class="kq-sec-head" data-k="away">オフライン <b>1</b></p>
-                  <div class="kq-row" data-k="khadija"><span class="kq-tile tone-4">ハユ</span><span class="kq-row-main"><span class="kq-row-top"><span class="kq-row-name">ハディージャ・ユヌソワ</span><span class="kq-reach">3日前</span></span><span class="kq-row-last">まだメッセージはありません</span></span></div>
-                </div>
-              </div>
-            </div>
+            <span class="air-island"></span>
 
             <div class="air-chat">
               <div class="air-chat-head">
+                <span class="air-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-chevron-left"/></svg></span>
                 <span class="kq-tile tone-3">アサ</span>
                 <span class="air-chat-who">
                   <b>アミナ・サフィナ</b>
@@ -196,6 +234,7 @@
                     <span class="kq-hint is-after"><svg class="kq-lm is-live" viewBox="0 0 30 10"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>オンライン、直接接続</span>
                   </span>
                 </span>
+                <span class="air-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-phone"/></svg></span><span class="air-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-ellipsis"/></svg></span>
               </div>
 
               <div class="air-chat-body">
@@ -203,31 +242,31 @@
                   <div class="is-before">
                     <div class="kq-log">
                       <p class="kq-day" data-k="day1">昨日</p>
-                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">アミナ</span><span class="kq-entry-text">持ち物リストは今夜送るね</span></span><span></span></div>
-                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">あなた</span><span class="kq-entry-text">了解、ありがとう！</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry is-in" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">アミナ</span><span class="kq-entry-text">持ち物リストは今夜送るね</span></span><span></span></div>
+                      <div class="kq-entry is-out" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">あなた</span><span class="kq-entry-text">了解、ありがとう！</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
                     </div>
                     <div class="kq-queue">
                       <span class="kq-queue-ground"></span>
-                      <div class="kq-queue-head"><b>送信待ち：メッセージ2件</b><span>アミナを待っています。アミナのスマートフォンには、あなたの文面を含まない起動信号が届き、メッセージは端末が自分で取りに来ます。</span></div>
-                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">アミナ、リストはあのままでいい？仕事帰りにお店に寄りたいんだ</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
-                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">あと、持っていく水の量をもう一度教えて</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-queue-head"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-clock-3"/></svg><b>送信待ち：メッセージ2件</b><span>アミナを待っています。アミナのスマートフォンには、あなたの文面を含まない起動信号が届き、メッセージは端末が自分で取りに来ます。</span></div>
+                      <div class="kq-entry is-out" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">アミナ、リストはあのままでいい？仕事帰りにお店に寄りたいんだ</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry is-out" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">あと、持っていく水の量をもう一度教えて</span><span class="kq-st is-wait"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
                     </div>
                   </div>
                   <div class="is-after">
                     <div class="kq-log">
                       <p class="kq-day" data-k="day1">昨日</p>
-                      <div class="kq-entry" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">アミナ</span><span class="kq-entry-text">持ち物リストは今夜送るね</span></span><span></span></div>
-                      <div class="kq-entry" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">あなた</span><span class="kq-entry-text">了解、ありがとう！</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry is-in" data-k="m1"><span class="kq-entry-time">21:03</span><span><span class="kq-entry-who tone-3">アミナ</span><span class="kq-entry-text">持ち物リストは今夜送るね</span></span><span></span></div>
+                      <div class="kq-entry is-out" data-k="m2"><span class="kq-entry-time">21:05</span><span><span class="kq-entry-who">あなた</span><span class="kq-entry-text">了解、ありがとう！</span></span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
                       <p class="kq-day">今日</p>
-                      <div class="kq-entry" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">アミナ、リストはあのままでいい？仕事帰りにお店に寄りたいんだ</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
-                      <div class="kq-entry" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">あと、持っていく水の量をもう一度教えて</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry is-out" data-k="m3"><span class="kq-entry-time">12:30</span><span class="kq-entry-text">アミナ、リストはあのままでいい？仕事帰りにお店に寄りたいんだ</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
+                      <div class="kq-entry is-out" data-k="m4"><span class="kq-entry-time">12:31</span><span class="kq-entry-text">あと、持っていく水の量をもう一度教えて</span><span class="kq-st is-done"><svg class="ic st-clock"><use href="#i-clock"/></svg><svg class="ic st-check"><use href="#i-check"/></svg><svg class="ic st-double"><use href="#i-double"/></svg></span></div>
                     </div>
                   </div>
                 </div>
               </div>
 
               <div class="air-composer">
-                <div class="air-compose"><span>メッセージ</span><span class="air-send">送信</span></div>
+                <div class="air-compose"><span class="air-icon"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-paperclip"/></svg></span><span class="air-field"><span>メッセージ</span><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-smile"/></svg></span><span class="air-send"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-arrow-up"/></svg><span class="visually-hidden">送信</span></span></div>
                 <div class="air-swap" data-swap="reached">
                   <span class="kq-hint is-before"><span class="kq-dot is-wait"></span>送信待ちになります：アミナはオフラインです。つながりしだい自動で送信されます</span>
                   <span class="kq-hint is-after"><span class="kq-dot is-live"></span>すぐに送信されます：アミナはオンラインです</span>
@@ -248,154 +287,95 @@
         </div>
 
         <div class="chapters">
-          <article class="chapter" aria-labelledby="ch-id">
-            <div class="chapter-text">
-              <h3 id="ch-id">電話番号の代わりにID</h3>
-              <p>電話番号、メールアドレス、名前を求められることはありません。初回起動時に、アプリがお使いの端末で鍵ペアを作成します。公開鍵はIDの先頭部分になり、秘密鍵が端末の外に出ることはありません。IDは、連絡を受けたい相手にテキストまたはQRコードで渡します。</p>
-              <figure class="id">
-                <dl class="id-parts">
-                  <div class="id-part">
-                    <dt><span>F610</span> <span>617C</span> <span>CC60</span> <span>B3AA</span> <span>6703</span> <span>9463</span> <span>B622</span> <span>30D6</span> <span>717F</span> <span>C3A1</span> <span>3586</span> <span>2473</span> <span>5A49</span> <span>5F21</span> <span>C365</span> <span>CD47</span></dt>
-                    <dd><b>公開鍵</b>、64文字。本当にあなた本人かを確かめるため、相手はこの部分を照合します。</dd>
-                  </div>
-                  <div class="id-part">
-                    <dt><span>B209</span> <span>C87B</span></dt>
-                    <dd><b>アンチスパム</b>、8文字。この部分を変更すると、以前のIDでは新しいリクエストを受け付けなくなります。</dd>
-                  </div>
-                  <div class="id-part">
-                    <dt><span>4F21</span></dt>
-                    <dd><b>チェックサム</b>、4文字。入力ミスがあればわかります。</dd>
-                  </div>
-                </dl>
-                <div class="id-ruler" aria-hidden="true" data-ruler><i></i><i></i><i></i></div>
-                <figcaption class="id-note">IDの例です。最後の4文字は、実際に先頭72文字から計算したチェックサムになっています。</figcaption>
-              </figure>
-              <ol class="steps">
-                <li>Khandaqをインストールして、プロファイルを作成します。パスワードは任意です。設定しない場合、プロファイルはこの端末でそのまま開きます。設定する場合は書き留めておいてください。私たちを含め、誰にもリセットできません。</li>
-                <li>信頼できる相手にIDを送るか、あなたのQRコードをスキャンしてもらいます。</li>
-                <li>相手は画面上部の入力欄にIDを貼り付けて、リクエストを送ります。あなたが承認すると、連絡先としてつながります。</li>
-              </ol>
+          <details class="chapter" name="how" open>
+            <summary class="chapter-head"><span class="chapter-num" aria-hidden="true">01</span><h3 id="ch-id">電話番号の代わりにID</h3><svg class="ic chapter-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+            <div class="chapter-body">
+              <div class="chapter-text">
+                <p>電話番号、メールアドレス、名前を求められることはありません。初回起動時に、アプリがお使いの端末で鍵ペアを作成します。公開鍵はIDの先頭部分になり、秘密鍵が端末の外に出ることはありません。IDは、連絡を受けたい相手にテキストまたはQRコードで渡します。</p>
+                <ol class="steps">
+                  <li>Khandaqをインストールして、プロファイルを作成します。パスワードは任意です。設定しない場合、プロファイルはこの端末でそのまま開きます。設定する場合は書き留めておいてください。私たちを含め、誰にもリセットできません。</li>
+                  <li>信頼できる相手にIDを送るか、あなたのQRコードをスキャンしてもらいます。</li>
+                  <li>相手は画面上部の入力欄にIDを貼り付けて、リクエストを送ります。あなたが承認すると、連絡先としてつながります。</li>
+                </ol>
+              </div>
+              <div class="exhibit">
+                <figure class="id">
+                  <dl class="id-parts">
+                    <div class="id-part">
+                      <dt><span>F610</span> <span>617C</span> <span>CC60</span> <span>B3AA</span> <span>6703</span> <span>9463</span> <span>B622</span> <span>30D6</span> <span>717F</span> <span>C3A1</span> <span>3586</span> <span>2473</span> <span>5A49</span> <span>5F21</span> <span>C365</span> <span>CD47</span></dt>
+                      <dd><b>公開鍵</b>、64文字。本当にあなた本人かを確かめるため、相手はこの部分を照合します。</dd>
+                    </div>
+                    <div class="id-part">
+                      <dt><span>B209</span> <span>C87B</span></dt>
+                      <dd><b>アンチスパム</b>、8文字。この部分を変更すると、以前のIDでは新しいリクエストを受け付けなくなります。</dd>
+                    </div>
+                    <div class="id-part">
+                      <dt><span>4F21</span></dt>
+                      <dd><b>チェックサム</b>、4文字。入力ミスがあればわかります。</dd>
+                    </div>
+                  </dl>
+                  <div class="id-ruler" aria-hidden="true" data-ruler><i></i><i></i><i></i></div>
+                  <figcaption class="id-note">IDの例です。最後の4文字は、実際に先頭72文字から計算したチェックサムになっています。</figcaption>
+                </figure>
+              </div>
             </div>
-            <div class="shots">
-              <figure class="scene is-phones">
-                <div class="scene-ground is-plain">
-                  <div class="scene-set">
-                    <picture class="device is-phone is-back">
-                      <source type="image/webp" srcset="/assets/shots/profile-ja-400.webp 400w, /assets/shots/profile-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                      <img src="/assets/shots/profile-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのダークテーマのプロフィール: 名前、ステータス、ほかの人があなたを追加するときに読み取るQRコード。">
-                    </picture>
-                    <picture class="device is-phone is-front">
-                      <source type="image/webp" srcset="/assets/shots/contact-ja-400.webp 400w, /assets/shots/contact-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                      <img src="/assets/shots/contact-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidで連絡先を追加: チェックサムが確認された完全なIDと、リクエストに添えるあいさつ。">
-                    </picture>
-                  </div>
-                </div>
-                <figcaption><b>IDはテキストでもQRコードでも。</b>相手はそれを新しい連絡先に貼り付け、アプリはリクエストを送る前に最後の4文字を確かめます。</figcaption>
-              </figure>
-            </div>
-          </article>
+          </details>
 
-          <article class="chapter is-flipped" aria-labelledby="ch-path">
-            <div class="chapter-text">
-              <h3 id="ch-path">サーバーの代わりに経路</h3>
-              <p>あなたのメッセージを受け取ったり保存したりするKhandaqのサーバーはありません。端末同士は、ボランティアが運営する公開Toxネットワークを通じてお互いを見つけ、その後は直接通信します。アプリには、メッセージが今3つの経路のどれを通るかが表示されます。</p>
-              <ul class="paths">
-                <li class="path is-live">
-                  <svg class="kq-lm is-live" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>
-                  <b>直接接続</b>
-                  <p>あなたの端末と相手の端末だけで、間には何もありません。</p>
-                </li>
-                <li class="path is-live">
-                  <svg class="kq-lm is-relay" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h5M18 5h5"/><rect x="12.5" y="2.5" width="5" height="5" rx="1"/><circle cx="26" cy="5" r="3"/></svg>
-                  <b>リレー経由</b>
-                  <p>直接つながれない場合は、ボランティアのノードが暗号化された通信を中継します。ノードにわかるのは2台の端末が通信していることだけで、その内容はわかりません。</p>
-                </li>
-                <li class="path is-off">
-                  <svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>
-                  <b>オフライン</b>
-                  <p>まだ経路がありません。メッセージはお使いの端末で送信待ちになり、相手がオンラインになると自動で送信されます。</p>
-                </li>
-              </ul>
-              <p>スリープ中のスマートフォンに届けるため、Khandaqは小さなサービスを1つだけ運営しています。push.khandaq.orgの起動用リレーです。リレーが送るのはメッセージの文面を含まない信号で、スマートフォンは起動して送信者からメッセージを受け取ります。リレーが何を目にするかは、<a href="/ja/privacy.html#push">プライバシーポリシー</a>に正確に記載しています。</p>
+          <details class="chapter" name="how">
+            <summary class="chapter-head"><span class="chapter-num" aria-hidden="true">02</span><h3 id="ch-path">サーバーの代わりに経路</h3><svg class="ic chapter-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+            <div class="chapter-body">
+              <div class="chapter-text">
+                <p>あなたのメッセージを受け取ったり保存したりするKhandaqのサーバーはありません。端末同士は、ボランティアが運営する公開Toxネットワークを通じてお互いを見つけ、その後は直接通信します。アプリには、メッセージが今3つの経路のどれを通るかが表示されます。</p>
+                <p>スリープ中のスマートフォンに届けるため、Khandaqは小さなサービスを1つだけ運営しています。push.khandaq.orgの起動用リレーです。リレーが送るのはメッセージの文面を含まない信号で、スマートフォンは起動して送信者からメッセージを受け取ります。リレーが何を目にするかは、<a href="/ja/privacy.html#push">プライバシーポリシー</a>に正確に記載しています。</p>
+              </div>
+              <div class="exhibit">
+                <ul class="paths">
+                  <li class="path is-live">
+                    <svg class="kq-lm is-live" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h16"/><circle cx="26" cy="5" r="3"/></svg>
+                    <b>直接接続</b>
+                    <p>あなたの端末と相手の端末だけで、間には何もありません。</p>
+                  </li>
+                  <li class="path is-live">
+                    <svg class="kq-lm is-relay" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path d="M7 5h5M18 5h5"/><rect x="12.5" y="2.5" width="5" height="5" rx="1"/><circle cx="26" cy="5" r="3"/></svg>
+                    <b>リレー経由</b>
+                    <p>直接つながれない場合は、ボランティアのノードが暗号化された通信を中継します。ノードにわかるのは2台の端末が通信していることだけで、その内容はわかりません。</p>
+                  </li>
+                  <li class="path is-off">
+                    <svg class="kq-lm" viewBox="0 0 30 10" aria-hidden="true"><circle cx="4" cy="5" r="3"/><path class="gap" d="M10 5h10"/><circle class="far" cx="26" cy="5" r="3"/></svg>
+                    <b>オフライン</b>
+                    <p>まだ経路がありません。メッセージはお使いの端末で送信待ちになり、相手がオンラインになると自動で送信されます。</p>
+                  </li>
+                </ul>
+              </div>
             </div>
-            <div class="shots is-wide">
-              <figure class="scene is-windows">
-                <div class="scene-ground">
-                  <div class="scene-set">
-                    <picture class="device is-window is-back">
-                      <source type="image/webp" srcset="/assets/shots/desk-light-ja-1240.webp 1240w, /assets/shots/desk-light-ja-2160.webp 2160w" sizes="(max-width: 760px) 80vw, min(1100px, 72vw)">
-                      <img src="/assets/shots/desk-light-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="パソコンのKhandaq、ハータムの壁紙のエメラルドテーマ: アミナとオマルはいまオンライン、ユースフはオフラインで2件のメッセージが配送待ち。アミナとのチャットには持ち物リストと、一度で送られた1.83 GBの動画があります。">
-                    </picture>
-                    <picture class="device is-window is-front">
-                      <source type="image/webp" srcset="/assets/shots/desk-dark-ja-1240.webp 1240w, /assets/shots/desk-dark-ja-2160.webp 2160w" sizes="(max-width: 760px) 60vw, min(820px, 54vw)">
-                      <img src="/assets/shots/desk-dark-en-1240.jpg" width="1240" height="780" loading="lazy" decoding="async" alt="同じウィンドウのダークテーマ: ユースフあての2件のメッセージが配送待ちで、彼がオンラインになるとひとりでに送られます。">
-                    </picture>
-                  </div>
-                </div>
-                <figcaption><b>1つのウィンドウ、2つのテーマ。</b>ハータムの壁紙のエメラルド、ライトとダーク。いまオンラインなのは誰か、ユースフあてに配送待ちのものは何か。</figcaption>
-              </figure>
-            </div>
-          </article>
+          </details>
 
-          <article class="chapter" aria-labelledby="ch-device">
-            <div class="chapter-text">
-              <h3 id="ch-device">プロファイルはお使いの端末の中に</h3>
-              <p>プロファイル、連絡先、履歴、受信したファイルはお使いの端末内のデータベースに保存され、パスワードでロックできます。コピーはほかのどこにもありません。</p>
-              <p>その分、注意点もあります。パスワードを忘れても、誰にもリセットできません。また、新しいスマートフォンに移るには、プロファイルをファイルとしてエクスポートし、新しい端末でインポートする必要があります。IDと連絡先は引き継がれますが、チャット履歴は元の端末に残ります。1つのプロファイルを同時に使えるのは1台の端末だけです。</p>
-            </div>
-            <div class="shots">
-              <figure class="scene is-phones">
-                <div class="scene-ground is-night">
-                  <div class="scene-set">
-                    <picture class="device is-phone is-back">
-                      <source type="image/webp" srcset="/assets/shots/themes-ja-400.webp 400w, /assets/shots/themes-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                      <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのアミナとのチャット、サンドテーマに砂丘の壁紙。">
-                    </picture>
-                    <picture class="device is-phone is-front">
-                      <source type="image/webp" srcset="/assets/shots/lock-ja-400.webp 400w, /assets/shots/lock-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
-                      <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのロック画面: PIN、テンキー、PINを忘れたときのヘルプ。">
-                    </picture>
+          <details class="chapter" name="how">
+            <summary class="chapter-head"><span class="chapter-num" aria-hidden="true">03</span><h3 id="ch-device">プロファイルはお使いの端末の中に</h3><svg class="ic chapter-chevron" aria-hidden="true" focusable="false"><use href="#i-chevron-down"/></svg></summary>
+            <div class="chapter-body">
+              <div class="chapter-text">
+                <p>プロファイル、連絡先、履歴、受信したファイルはお使いの端末内のデータベースに保存され、パスワードでロックできます。コピーはほかのどこにもありません。</p>
+                <p>その分、注意点もあります。パスワードを忘れても、誰にもリセットできません。また、新しいスマートフォンに移るには、プロファイルをファイルとしてエクスポートし、新しい端末でインポートする必要があります。IDと連絡先は引き継がれますが、チャット履歴は元の端末に残ります。1つのプロファイルを同時に使えるのは1台の端末だけです。</p>
+              </div>
+              <div class="exhibit">
+                <figure class="scene is-phones">
+                  <div class="scene-ground is-night">
+                    <div class="scene-set">
+                      <picture class="device is-phone is-back">
+                        <source type="image/webp" srcset="/assets/shots/themes-ja-400.webp 400w, /assets/shots/themes-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                        <img src="/assets/shots/themes-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのアミナとのチャット、サンドテーマに砂丘の壁紙。">
+                      </picture>
+                      <picture class="device is-phone is-front">
+                        <source type="image/webp" srcset="/assets/shots/lock-ja-400.webp 400w, /assets/shots/lock-ja-800.webp 800w" sizes="(max-width: 760px) 44vw, 270px">
+                        <img src="/assets/shots/lock-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのロック画面: PIN、テンキー、PINを忘れたときのヘルプ。">
+                      </picture>
+                    </div>
                   </div>
-                </div>
-                <figcaption><b>専用のロックと6つのテーマ。</b>PINかパスワードでKhandaqが開き、プロフィールと履歴は端末に残ります。</figcaption>
-              </figure>
-            </div>
-          </article>
-        </div>
-        <div class="shots is-rail" role="region" aria-labelledby="how-title" tabindex="0">
-          <figure class="scene is-single">
-            <div class="scene-ground">
-              <div class="scene-set">
-                    <picture class="device is-phone">
-                      <source type="image/webp" srcset="/assets/shots/group-ja-400.webp 400w, /assets/shots/group-ja-800.webp 800w" sizes="(max-width: 760px) 48vw, 240px">
-                      <img src="/assets/shots/group-en-400.jpg" width="400" height="889" loading="lazy" decoding="async" alt="Androidのハイキングクラブグループ: 8人のメンバーのうち4人がオンライン、メンバーのメッセージとあなたへのメンション。">
-                    </picture>
+                  <figcaption><b>専用のロックと6つのテーマ。</b>PINかパスワードでKhandaqが開き、プロフィールと履歴は端末に残ります。</figcaption>
+                </figure>
               </div>
             </div>
-            <figcaption><b>グループ。</b>いまオンラインのメンバー、その役割、そして誰かがあなたに書いたときのメンション。</figcaption>
-          </figure>
-          <figure class="scene is-single">
-            <div class="scene-ground is-plain">
-              <div class="scene-set">
-                    <picture class="device is-tablet">
-                      <source type="image/webp" srcset="/assets/shots/ipad-en-800.webp 800w, /assets/shots/ipad-en-1600.webp 1600w" sizes="(max-width: 760px) 80vw, 420px">
-                      <img src="/assets/shots/ipad-en-800.jpg" width="800" height="1067" loading="lazy" decoding="async" alt="iPadのダークテーマのプロフィール: 名前、ステータス、QRコード、そして共有のためのボタン。">
-                    </picture>
-              </div>
-            </div>
-            <figcaption><b>iPad本来のサイズで。</b>どの向きでも、ほかのアプリと並べても使えます。</figcaption>
-          </figure>
-          <figure class="scene is-single">
-            <div class="scene-ground is-plain">
-              <div class="scene-set">
-                    <picture class="device is-flat">
-                      <source type="image/webp" srcset="/assets/shots/languages-900.webp 900w, /assets/shots/languages-1800.webp 1800w" sizes="(max-width: 760px) 80vw, 440px">
-                      <img src="/assets/shots/languages-900.jpg" width="900" height="881" loading="lazy" decoding="async" alt="37言語のうち6言語で表示したAndroidのチャット一覧: 英語、アラビア語、中国語、ヒンディー語、ロシア語、アムハラ語。">
-                    </picture>
-              </div>
-            </div>
-            <figcaption><b>37の言語。</b>アプリは端末の言語か、設定で選んだ言語で表示されます。</figcaption>
-          </figure>
+          </details>
         </div>
         <p class="shots-note">画面はAndroid、iPad、パソコンのアプリのものです。人物と会話は架空です。</p>
       </div>
@@ -482,11 +462,19 @@
           <h2 class="title" id="download-title">Khandaqをダウンロード</h2>
           <p class="lead">すべてのプラットフォームで無料です。スマートフォンはGoogle PlayまたはApp Storeから、Google PlayのないAndroidスマートフォンはこのサイトからインストールし、パソコンはGitHubからダウンロードします。パソコン用のファイルには、確認できる署名が付いています。</p>
           <p class="small">デスクトップ版のファイルは、すべて<a href="/ja/downloads/">khandaq.orgのミラー</a>にもあります。</p>
+          <nav class="dl-tabs" aria-labelledby="download-title">
+            <a class="dl-tab" href="#dl-android" data-dl-tab="android"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg><span translate="no">Android</span></a>
+            <a class="dl-tab" href="#dl-ios" data-dl-tab="ios"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">iPhone</span></a>
+            <a class="dl-tab" href="#dl-windows" data-dl-tab="windows"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-windows"/></svg><span translate="no">Windows</span></a>
+            <a class="dl-tab" href="#dl-macos" data-dl-tab="macos"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg><span translate="no">macOS</span></a>
+            <a class="dl-tab" href="#dl-linux" data-dl-tab="linux"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-linux"/></svg><span translate="no">Linux</span></a>
+          </nav>
         </div>
         <div>
           <ul class="dl-list" data-dl-list>
             <li class="dl-row" id="dl-android" data-platform="android" data-cta="Google Playからインストール" data-note="Android 8以降、Google Playから入手できます。その他のプラットフォームは下にあります。">
               <div class="dl-info">
+                <span class="dl-logo" aria-hidden="true"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-android"/></svg></span>
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>Android</h3>
                 <p>Google Playから入手でき、アップデートもGoogle Playで行われます。Google Playのないスマートフォンには、このサイトのAPKがあります。同じ鍵で署名された同じアプリです。Android 8以上。パッケージ：<code>com.khandaq.messenger</code>。</p>
@@ -499,6 +487,7 @@
             </li>
             <li class="dl-row" id="dl-ios" data-platform="ios" data-cta="App Storeからインストール" data-note="iOS 15以降のiPhoneとiPad向けに、App Storeから入手できます。その他のプラットフォームは下にあります。">
               <div class="dl-info">
+                <span class="dl-logo" aria-hidden="true"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg></span>
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>iPhoneとiPad</h3>
                 <p>App Storeから入手でき、アップデートもApp Storeで行われます。iOS 15以降のiPhoneとiPadに対応。</p>
@@ -510,6 +499,7 @@
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Windows版をダウンロード" data-note="Windows 10および11、x64。インストーラーはまだAuthenticode署名されていません。下記の手順で署名を確認してください。">
               <div class="dl-info">
+                <span class="dl-logo" aria-hidden="true"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-windows"/></svg></span>
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>Windows</h3>
                 <p>Windows 10および11、x64。インストーラーはKhandaqをスタートメニューに追加し、「設定 &gt; アプリ」から削除できます。ポータブル版のzipは何もインストールしません。展開して<code>Khandaq.exe</code>を実行してください。</p>
@@ -523,6 +513,7 @@
             </li>
             <li class="dl-row" id="dl-macos" data-platform="macos" data-cta="macOS版をダウンロード" data-note="Apple Silicon搭載、macOS 11以降のMac向けです。まだ公証を受けていないため、初回起動時に手順が1つ増えます。">
               <div class="dl-info">
+                <span class="dl-logo" aria-hidden="true"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-apple"/></svg></span>
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>macOS</h3>
                 <p>zipアーカイブに入った<code>khandaq.app</code>です。Apple Silicon搭載、macOS 11以降のMacに対応しています。macOS 26で動作確認済みです。</p>
@@ -535,6 +526,7 @@
             </li>
             <li class="dl-row" id="dl-linux" data-platform="linux" data-cta="Linux版をダウンロード" data-cta-href="#dl-linux" data-note="Debian 13およびUbuntu 24.04以降向けの.debパッケージと、その他のディストリビューション向けのポータブルアーカイブがあります。">
               <div class="dl-info">
+                <span class="dl-logo" aria-hidden="true"><svg class="ic ic-fill" aria-hidden="true" focusable="false"><use href="#b-linux"/></svg></span>
                 <p class="dl-yours" hidden>お使いの端末</p>
                 <h3>Linux</h3>
                 <p>Debian 13およびUbuntu 24.04以降：<code>.deb</code>パッケージ。glibc 2.38以降のその他のディストリビューション：ライブラリを同梱したポータブルアーカイブ。amd64。</p>
@@ -673,9 +665,11 @@
     </section>
 
     <section class="band" id="questions" aria-labelledby="questions-title">
-      <div class="wrap">
+      <!-- The kit names this section #faq: the old address #questions stays, #faq leads here too. -->
+      <div class="wrap" id="faq">
         <div class="band-head">
           <h2 class="title" id="questions-title">よくある質問</h2>
+          <p class="faq-help"><a href="mailto:support@khandaq.org">support@khandaq.org</a></p>
         </div>
         <div class="faq-cols">
           <div>
@@ -743,7 +737,7 @@
     <div class="wrap">
       <div class="foot-cols">
         <div>
-          <h2>Khandaq Messenger</h2>
+          <h2 class="foot-brand"><svg class="mark" viewBox="0 0 40 46" aria-hidden="true" focusable="false"><path d="M1 10 8 6.5v4L13 8V4l7-3.5L27 4v4l5 2.5v-4l7 3.5v16c0 10-13 12-21 20l2-6c6-6 13-8 13-14V15L20 8.5 7 15v11q0 5 9 9v6C7 38 1 33 1 26Z"/><circle cx="13" cy="23.5" r="1.9"/><circle cx="20" cy="23.5" r="1.9"/><circle cx="27" cy="23.5" r="1.9"/></svg><span>Khandaq Messenger</span></h2>
           <p>Toxネットワーク上の暗号化メッセージング。無料のオープンソースです。</p>
         </div>
         <div>

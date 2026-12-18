@@ -53,9 +53,9 @@
 /* ---- site layer: values with no token yet ------------------------------------------------------ */
 
 :root {
-  --site-page: 1440px;
-  --site-gutter: var(--kq-space-40);
-  --site-band: clamp(56px, 8vw, 112px);
+  --site-page: 1230px;
+  --site-gutter: clamp(26px, 6vw, 96px);
+  --site-band: clamp(64px, 8vw, 128px);
   --site-top: clamp(24px, 5vh, 72px);
   --site-head-gap: clamp(32px, 4vw, 56px);
   --site-col-gap: clamp(40px, 5vw, 96px);
@@ -95,11 +95,59 @@
   --site-lang-panel-height: 640px;
   --site-lang-cell: 216px;
   --site-lang-flag: 24px;
+  /* Redesign v2 (Handoff/Website): the header, the round buttons, the first band's sky and the page measure. */
+  --site-head: 82px;
+  --site-brand: 600 30px/1 var(--kq-font-text);
+  --site-mark: 32px;
+  --site-round: 41px;
+  --site-btn: 49px;
+  --site-btn-radius: 13px;
+  --site-wide: 1230px;
+  --site-sky: #f4faf7;
+  --site-air: #d3eae6;
+  --site-horizon: #feeed7;
+  --site-hero-ink: #102c28;
+  --site-off: #f3f7f6;
+  --site-shade: #183a3215;
+  --site-orb: linear-gradient(#ffe097, #fff1c900);
+  --site-orb-glow: 0 0 90px 35px #ffe9ac40;
+  /* The phone's frame in the first band: the kit's handset, the same on both sides of the page. */
+  --site-device: #10181b;
+  --site-device-edge: #697576;
+  --site-device-ring: #293839;
+  --site-device-drop: #092b3385;
+  --site-device-near: #00181a32;
+  --site-device-island: #070a0d;
+}
+
+/* The night side of the first band (Scene.css, html.night). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --site-sky: #101d27;
+    --site-air: #284259;
+    --site-horizon: #50647a;
+    --site-hero-ink: #f0f7fa;
+    --site-off: #1b2834;
+    --site-shade: #010f2375;
+    --site-orb: linear-gradient(155deg, #e6f7ff, #d3e8f45e);
+    --site-orb-glow: 0 0 70px 14px #8abdf224;
+  }
+}
+
+:root[data-theme="dark"] {
+  --site-sky: #101d27;
+  --site-air: #284259;
+  --site-horizon: #50647a;
+  --site-hero-ink: #f0f7fa;
+  --site-off: #1b2834;
+  --site-shade: #010f2375;
+  --site-orb: linear-gradient(155deg, #e6f7ff, #d3e8f45e);
+  --site-orb-glow: 0 0 70px 14px #8abdf224;
 }
 
 @media (max-width: 760px) {
   :root {
-    --site-gutter: var(--kq-space-16);
+    --site-gutter: clamp(18px, 5.6vw, 38px);
     --site-sub: 600 19px/25px var(--kq-font-text);
     --site-lead: 400 18px/27px var(--kq-font-text);
     --site-read: 400 16px/24px var(--kq-font-text);
@@ -134,13 +182,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  scroll-padding-top: var(--kq-space-24);
-  background: var(--kq-bg);
+  scroll-padding-top: calc(var(--site-head) + var(--kq-space-8));
+  background: var(--site-off);
 }
 
 body {
   margin: 0;
-  background: var(--kq-bg);
+  background: var(--site-off);
   color: var(--kq-ink);
   font: var(--site-read);
   caret-color: var(--kq-ink);
@@ -297,10 +345,10 @@ pre code {
   align-items: center;
   justify-content: center;
   gap: var(--kq-space-8);
-  min-height: var(--kq-size-target-android);
+  min-height: var(--site-btn);
   padding: var(--kq-space-12) var(--kq-space-20);
   border: var(--kq-stroke-hairline) solid transparent;
-  border-radius: var(--kq-radius-control);
+  border-radius: var(--site-btn-radius);
   font: var(--site-control);
   text-align: center;
   text-decoration: none;
@@ -312,21 +360,23 @@ pre code {
   transform: scale(var(--site-press));
 }
 
+/* The kit's primary action is the accent with its own label colour (Specification 03: a fill and label pair). */
 .btn-ink {
-  background: var(--kq-ink);
-  color: var(--kq-on-ink);
+  background: var(--kq-accent);
+  color: var(--kq-on-accent);
+  font-weight: 600;
 }
 
 .btn-ink:hover {
-  background: var(--kq-ink-hover);
+  background: color-mix(in srgb, var(--kq-accent) 89%, var(--kq-ink));
 }
 
 .btn-ink:active {
-  background: var(--kq-ink-pressed);
+  background: color-mix(in srgb, var(--kq-accent) 80%, var(--kq-ink));
 }
 
 .btn-plain {
-  border-color: var(--kq-line-strong);
+  border-color: color-mix(in srgb, var(--kq-ink-2) 30%, transparent);
   background: var(--kq-raised);
   color: var(--kq-ink);
 }
@@ -355,20 +405,48 @@ pre code {
 
 /* ---- header -------------------------------------------------------------------------------------- */
 
-.site-head .wrap {
+/* The kit's header (Handoff/Website, Specification 21): the mark and the word, the sections in the middle, then
+   GitHub, the language and the theme. On the home page it lies over the first band and takes the surface once the
+   page scrolls (site.js); without a script it simply scrolls away with the band. Under 820 px the sections and
+   GitHub go into a menu. */
+.site-head {
+  position: relative;
+  z-index: 30;
+  background: var(--kq-surface);
+  box-shadow: 0 var(--kq-stroke-hairline) var(--kq-line);
+}
+
+.site-head > .wrap {
   display: flex;
   align-items: center;
   gap: var(--kq-space-24);
-  min-height: calc(var(--kq-size-target-android) + var(--kq-space-24));
+  min-height: var(--site-head);
+}
+
+.site-head.is-over {
+  position: absolute;
+  inset: 0 0 auto;
+  background: transparent;
+  box-shadow: none;
+  color: var(--site-hero-ink);
+}
+
+.site-head.is-over.is-stuck {
+  position: fixed;
+  background: var(--kq-surface);
+  box-shadow: 0 var(--kq-stroke-hairline) var(--kq-line);
+  color: var(--kq-ink);
 }
 
 .brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: var(--kq-space-10);
-  margin-inline-end: auto;
   min-height: var(--kq-size-target-ios);
-  font: var(--site-sub);
+  color: inherit;
+  font: var(--site-brand);
+  letter-spacing: -0.055em;
   text-decoration: none;
 }
 
@@ -376,43 +454,228 @@ pre code {
    kit's header draws it; the app's icon stays the favicon's and the phone's (redesign v2, brand, 18.12.2026). */
 .brand .mark {
   flex: none;
-  width: var(--kq-size-tile-compact);
+  width: var(--site-mark);
   height: auto;
   aspect-ratio: 40 / 46;
   fill: currentColor;
   color: var(--kq-accent);
 }
 
+/* Brand glyphs (Simple Icons, CC0) are filled shapes. */
+.ic-fill {
+  fill: currentColor;
+  stroke: none;
+}
+
 .nav {
   display: flex;
   align-items: center;
-  gap: var(--kq-space-4);
+  gap: clamp(20px, 2.7vw, 43px);
+  margin-inline: auto;
 }
 
 .nav a {
   display: inline-flex;
   align-items: center;
   min-height: var(--kq-size-target-ios);
-  padding-inline: var(--kq-space-10);
-  border-radius: var(--kq-radius-control);
-  color: var(--kq-ink);
+  color: inherit;
   font: var(--site-control);
+  font-size: 15px;
+  white-space: nowrap;
   text-decoration: none;
 }
 
-.nav a:hover {
-  background: var(--kq-sunken);
+.nav a:hover,
+.head-repo:hover {
+  color: var(--kq-accent);
 }
 
 .nav a[aria-current="page"] {
+  color: var(--kq-accent);
   text-decoration: underline;
   text-decoration-thickness: var(--kq-stroke-strong);
   text-underline-offset: var(--site-underline);
 }
 
-.nav .nav-lang {
-  margin-inline-start: var(--kq-space-8);
-  border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
+/* A page with one link back (the mirror) keeps it at the start, after the mark. */
+.nav.is-plain {
+  margin-inline: 0 auto;
+}
+
+.head-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--kq-space-20);
+}
+
+.nav.is-plain + .head-tools,
+.brand + .head-tools {
+  margin-inline-start: auto;
+}
+
+.head-repo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--kq-space-8);
+  min-height: var(--kq-size-target-ios);
+  color: inherit;
+  font: var(--site-control);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.head-repo .ic,
+.menu-panel .ic {
+  fill: currentColor;
+  stroke: none;
+}
+
+.head-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--site-round);
+  height: var(--site-round);
+  padding: 0;
+  border: var(--kq-stroke-hairline) solid color-mix(in srgb, var(--kq-ink-2) 19%, transparent);
+  border-radius: var(--kq-radius-round);
+  background: color-mix(in srgb, var(--kq-surface) 58%, transparent);
+  color: inherit;
+  cursor: pointer;
+  list-style: none;
+}
+
+.head-icon::-webkit-details-marker {
+  display: none;
+}
+
+.head-icon:hover {
+  background: var(--kq-selected);
+  color: var(--kq-accent);
+}
+
+/* The theme button shows what it turns the page into: a moon on the light side, a sun on the dark one. */
+.head-mode .is-sun,
+.head-mode[aria-pressed="true"] .is-moon {
+  display: none;
+}
+
+.head-mode[aria-pressed="true"] .is-sun {
+  display: block;
+}
+
+.head-menu {
+  display: none;
+  position: relative;
+}
+
+.head-menu .is-close,
+.head-menu[open] .is-open {
+  display: none;
+}
+
+.head-menu[open] .is-close {
+  display: block;
+}
+
+.menu-panel {
+  position: absolute;
+  z-index: 35;
+  inset-block-start: calc(100% + var(--kq-space-10));
+  inset-inline-end: 0;
+  display: grid;
+  min-width: min(280px, calc(100vw - 2 * var(--site-gutter)));
+  padding: var(--kq-space-8);
+  border: var(--kq-stroke-hairline) solid var(--kq-line);
+  border-radius: var(--kq-radius-sheet);
+  background: var(--kq-raised);
+  box-shadow: var(--kq-elevation-dialog);
+  color: var(--kq-ink);
+}
+
+.menu-panel a {
+  display: flex;
+  align-items: center;
+  gap: var(--kq-space-10);
+  min-height: var(--kq-size-target-android);
+  padding-inline: var(--kq-space-12);
+  border-radius: var(--kq-radius-field);
+  font: var(--site-control);
+  text-decoration: none;
+}
+
+.menu-panel a:hover,
+.menu-panel a[aria-current="page"] {
+  background: var(--kq-selected);
+  color: var(--kq-accent);
+}
+
+@media (max-width: 1150px) {
+  .site-head > .wrap {
+    gap: var(--kq-space-16);
+  }
+
+  .nav {
+    gap: 23px;
+  }
+
+  .head-tools {
+    gap: var(--kq-space-12);
+  }
+
+  /* GitHub keeps its glyph and its name for a screen reader. */
+  .head-repo span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 980px) {
+  :root {
+    --site-head: 70px;
+    --site-brand: 600 26px/1 var(--kq-font-text);
+    --site-mark: 28px;
+  }
+
+  .nav {
+    gap: 17px;
+  }
+
+  .nav a {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 820px) {
+  :root {
+    --site-head: 68px;
+  }
+
+  .nav:not(.is-plain),
+  .head-repo {
+    display: none;
+  }
+
+  .head-menu {
+    display: block;
+  }
+}
+
+@media (max-width: 520px) {
+  :root {
+    --site-brand: 600 25px/1 var(--kq-font-text);
+    --site-round: 38px;
+  }
+
+  .site-head > .wrap,
+  .head-tools {
+    gap: var(--kq-space-8);
+  }
 }
 
 /* ---- the language picker (task 25) ---------------------------------------------------------------- */
@@ -426,12 +689,13 @@ pre code {
 .lang-pick > summary {
   display: inline-flex;
   align-items: center;
-  gap: var(--kq-space-6);
+  gap: var(--kq-space-8);
   min-height: var(--kq-size-target-ios);
-  padding-inline: var(--kq-space-10);
+  padding-inline: var(--kq-space-4);
   border-radius: var(--kq-radius-control);
-  color: var(--kq-ink);
+  color: inherit;
   font: var(--site-control);
+  font-size: 14px;
   list-style: none;
   cursor: pointer;
   user-select: none;
@@ -443,7 +707,19 @@ pre code {
 
 .lang-pick > summary:hover,
 .lang-pick[open] > summary {
-  background: var(--kq-sunken);
+  color: var(--kq-accent);
+}
+
+/* The kit's chevron after the language's name. */
+.lang-pick > summary::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0;
+  border-bottom: var(--kq-stroke-icon) solid currentColor;
+  border-right: var(--kq-stroke-icon) solid currentColor;
+  transform: rotate(45deg);
 }
 
 .lang-globe {
@@ -559,21 +835,7 @@ pre code {
   color: var(--kq-ink-2);
 }
 
-@media (max-width: 1100px) {
-  .nav .nav-wide {
-    display: none;
-  }
-}
-
 @media (max-width: 760px) {
-  .nav .nav-mid {
-    display: none;
-  }
-
-  .nav .nav-lang {
-    margin-inline-start: 0;
-  }
-
   /* On a phone the panel takes the width under the header. */
   .lang-pick {
     position: static;
@@ -597,6 +859,18 @@ pre code {
 
 .band-surface {
   background: var(--kq-surface);
+}
+
+/* The kit's section title: large, tight, set on two lines at most where the words allow. */
+.band .title {
+  font: 600 clamp(32px, 4vw, 57px)/1.09 var(--kq-font-text);
+  letter-spacing: -0.042em;
+}
+
+@media (max-width: 580px) {
+  .band .title {
+    font-size: clamp(30px, 7.7vw, 40px);
+  }
 }
 
 .band-head {
@@ -625,30 +899,118 @@ pre code {
 
 /* ---- first band: the idea and the live screen ---------------------------------------------------- */
 
+/* The kit's first band (Handoff/Website, Specification 21): 57 % for the words and the actions, 43 % for the phone,
+   on a sky with the sun or the moon and the panorama of Website/Artwork, a decoration with no words in it. */
 .hero {
-  padding-block: var(--site-top) var(--site-band);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--site-sky);
+  color: var(--site-hero-ink);
 }
 
-.hero .wrap {
+.hero-scene,
+.hero-sky,
+.hero-vista {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero-scene {
+  z-index: -1;
+  overflow: hidden;
+}
+
+.hero-sky {
+  background:
+    radial-gradient(ellipse 53% 37% at 69% 60%, var(--site-horizon) 0%, transparent 90%),
+    linear-gradient(175deg, var(--site-sky) 10%, var(--site-air) 86%);
+}
+
+/* A clear patch of sky behind the words, on the side the page starts. */
+.hero-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 52% 40% at 16% 33%, var(--site-sky) 13%, transparent);
+}
+
+:root[dir="rtl"] .hero-sky::after {
+  background: radial-gradient(ellipse 52% 40% at 84% 33%, var(--site-sky) 13%, transparent);
+}
+
+.hero-vista {
+  top: 18%;
+  background: url("assets/art/alpine-light.svg") center bottom / 100% 100% no-repeat;
+}
+
+.hero-orb {
+  position: absolute;
+  inset-inline-start: 56%;
+  top: 30%;
+  width: clamp(70px, 7vw, 118px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--site-orb);
+  box-shadow: var(--site-orb-glow);
+}
+
+.hero-stars {
+  display: none;
+  position: absolute;
+  inset: 0 0 45%;
+  background: url("assets/art/stars.svg") 0 0 / 100% 100% no-repeat;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero-vista {
+    background-image: url("assets/art/alpine-dark.svg");
+  }
+
+  :root:not([data-theme="light"]) .hero-stars {
+    display: block;
+  }
+
+  :root:not([data-theme="light"]) .hero-orb {
+    width: clamp(65px, 6vw, 96px);
+  }
+}
+
+:root[data-theme="dark"] .hero-vista {
+  background-image: url("assets/art/alpine-dark.svg");
+}
+
+:root[data-theme="dark"] .hero-stars {
+  display: block;
+}
+
+:root[data-theme="dark"] .hero-orb {
+  width: clamp(65px, 6vw, 96px);
+}
+
+.hero-grid {
   display: grid;
-  gap: var(--kq-space-40);
+  grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
   align-items: center;
+  min-height: clamp(785px, 100svh, 964px);
+  padding-block: calc(var(--site-head) + var(--kq-space-24)) var(--kq-space-48);
 }
 
 .hero-text {
-  display: grid;
-  gap: var(--kq-space-24);
-  container-type: inline-size;
+  position: relative;
+  z-index: 1;
   min-width: 0;
+  padding-block-end: var(--kq-space-24);
+  container-type: inline-size;
 }
 
-/* Never more than two lines: the size follows the width of the column and the height of the screen,
-   whichever is tighter. The coefficients come from the measured width of each heading in Plex Sans
-   SemiBold. */
+/* The kit sets two short lines; a longer title in another language wraps and the band grows. */
 .hero-title {
   font-weight: 600;
-  font-size: var(--site-hero-size);
-  line-height: var(--site-hero-line);
+  font-size: clamp(36px, 8.4cqi, 76px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
 }
 
 /* KHANDAQ (task 25): the scripts IBM Plex Sans has no letters for are drawn by the system's own faces,
@@ -706,135 +1068,336 @@ pre code {
   direction: ltr;
 }
 
-.hero-title:lang(ru) {
-  font-size: var(--site-hero-size-ru);
-}
-
 .hero-lead {
-  max-width: var(--site-lead-measure);
-  font: var(--site-lead);
+  max-width: 28em;
+  margin-top: 26px;
+  color: color-mix(in srgb, var(--site-hero-ink) 74%, var(--site-sky));
+  font: 400 clamp(17px, 1.4vw, 21px)/1.49 var(--kq-font-text);
+  letter-spacing: -0.016em;
 }
 
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--kq-space-12) var(--kq-space-16);
+  gap: 14px;
+  margin: 34px 0 26px;
+}
+
+.btn-hero {
+  min-height: 58px;
+  padding-inline: 24px;
+  border-radius: 15px;
+  font: 500 18px/1.2 var(--kq-font-text);
+  letter-spacing: -0.015em;
+  gap: var(--kq-space-10);
+}
+
+.btn-accent {
+  background: var(--kq-accent);
+  color: var(--kq-on-accent);
+  font-weight: 600;
+}
+
+.btn-accent:hover {
+  background: color-mix(in srgb, var(--kq-accent) 89%, var(--kq-ink));
+  box-shadow: 0 6px 18px -6px color-mix(in srgb, var(--kq-accent) 46%, transparent);
+}
+
+.btn-ghost {
+  border-color: color-mix(in srgb, var(--kq-ink-2) 30%, transparent);
+  background: color-mix(in srgb, var(--kq-surface) 38%, transparent);
+  color: inherit;
+}
+
+.btn-ghost:hover {
+  background: var(--kq-surface);
+}
+
+.hero-platforms {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kq-space-4) 21px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: color-mix(in srgb, var(--site-hero-ink) 79%, var(--site-sky));
+}
+
+.hero-platforms a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--kq-size-target-ios);
+  color: inherit;
+  font: 500 14px/1.2 var(--kq-font-text);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.hero-platforms .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.hero-platforms a:hover {
+  color: var(--kq-accent);
+  text-decoration: underline;
+  text-underline-offset: 5px;
 }
 
 .hero-facts {
-  max-width: var(--site-lead-measure);
-  min-height: 2lh;
-  color: var(--kq-ink-2);
-  font: var(--site-small);
+  max-width: 34em;
+  margin-top: var(--kq-space-8);
+  color: color-mix(in srgb, var(--site-hero-ink) 72%, var(--site-sky));
+  font: 400 14px/1.45 var(--kq-font-text);
 }
 
-@media (orientation: landscape) and (min-width: 761px) {
-  .hero .wrap {
-    grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
-    gap: var(--site-col-gap);
+@media (max-width: 1150px) {
+  .btn-hero {
+    min-height: 53px;
+    padding-inline: 18px;
+    font-size: 16px;
+  }
+
+  .hero-platforms {
+    column-gap: 15px;
+  }
+
+  .hero-grid {
+    min-height: clamp(738px, 96svh, 870px);
   }
 }
 
-@media (orientation: portrait) and (min-width: 761px) {
-  .hero .wrap {
-    max-width: calc(var(--site-air) + 2 * var(--site-gutter) + var(--kq-space-64));
+@media (max-width: 980px) {
+  .hero-actions {
+    gap: var(--kq-space-8);
+  }
+
+  .btn-hero {
+    padding: 13px;
+    font-size: 15px;
+  }
+
+  .hero-platforms .ic {
+    width: 15px;
   }
 }
 
-@media (max-width: 760px) {
-  .hero {
-    padding-top: var(--kq-space-8);
-  }
-
-  .hero .wrap {
-    gap: var(--kq-space-32);
+/* One column under 820 px: the words and the actions first, then the phone, all in the middle. */
+@media (max-width: 820px) {
+  .hero-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    padding-block: calc(var(--site-head) + 46px) 74px;
   }
 
   .hero-text {
-    gap: var(--kq-space-16);
+    width: 100%;
+    padding: 0;
+    text-align: center;
   }
 
-  .hero-actions .btn-ink {
-    flex: 1 1 100%;
-  }
-}
-
-/* Phones turned sideways and short laptop windows: the first band stays about one screen tall. */
-@media (orientation: landscape) and (max-height: 620px) {
-  .hero {
-    padding-block: var(--kq-space-12) var(--kq-space-48);
-  }
-
-  .hero-text {
-    gap: var(--kq-space-12);
+  .hero-title {
+    font-size: clamp(34px, 8.4vw, 60px);
+    letter-spacing: -0.052em;
   }
 
   .hero-lead {
-    font: var(--site-small);
+    max-width: 32em;
+    margin: 21px auto 0;
+    font-size: clamp(16px, 3vw, 19px);
+    line-height: 1.45;
+  }
+
+  .hero-actions {
+    justify-content: center;
+    margin: 23px 0 17px;
+  }
+
+  .btn-hero {
+    min-height: 49px;
+    padding: 12px 16px;
+    font-size: 16px;
+  }
+
+  .hero-platforms {
+    justify-content: center;
+  }
+
+  .hero-facts {
+    margin-inline: auto;
+  }
+
+  .hero-vista {
+    inset: 34% -39% 0 -30%;
+  }
+
+  .hero-orb {
+    inset-inline-start: 11%;
+    top: 42%;
+    width: 80px;
+  }
+
+  .hero-sky {
+    background:
+      radial-gradient(ellipse 63% 24% at 21% 55%, var(--site-horizon), transparent 90%),
+      linear-gradient(var(--site-sky) 15%, var(--site-air) 80%);
   }
 }
 
-/* A phone on its side: the text starts at the top of the band instead of the middle of the screen
-   beside it, so the main action stays above the fold at 844 by 390. */
-@media (orientation: landscape) and (max-height: 480px) {
-  .hero .wrap {
-    align-items: start;
+@media (max-width: 520px) {
+  .hero-grid {
+    padding-block: calc(var(--site-head) + 32px) 57px;
+  }
+
+  .hero-title {
+    font-size: clamp(30px, 9.4vw, 46px);
+    line-height: 1.08;
+  }
+
+  .hero-lead {
+    margin-top: 18px;
+    font-size: clamp(15px, 4.1vw, 18px);
+  }
+
+  .hero-platforms {
+    display: none;
+  }
+
+  /* Two buttons side by side while both labels fit; otherwise each takes the whole row. */
+  .hero-actions {
+    margin: 25px 0 0;
+  }
+
+  .btn-hero {
+    flex: 1 1 auto;
+    min-height: 47px;
+    padding: 12px 11px;
+    border-radius: 13px;
+    font-size: clamp(14px, 3.8vw, 16px);
+  }
+
+  .hero-facts {
+    margin-top: var(--kq-space-12);
+  }
+
+  .hero-vista {
+    inset: 30% -101% 0 -92%;
+  }
+
+  .hero-orb {
+    inset-inline-start: 5%;
+  }
+
+  .hero-sky::after {
+    background: none;
   }
 }
 
-/* ---- the live Air screen: a picture of the app, drawn with the app's own components --------------- */
+/* ---- the live screen in a phone: a picture of the app, drawn with the app's own components ----------- */
 
+/* The kit's handset (Khandaq-Site.html .handset): its frame grows with its own em, the screen inside with it. */
 .air {
   display: grid;
-  gap: var(--kq-space-12);
-  width: 100%;
-  max-width: var(--site-air);
-  margin-inline: auto;
+  justify-items: center;
+  gap: var(--kq-space-16);
+  min-width: 0;
+  font-size: clamp(13px, min(1.085vw, 1.73vh), 16.4px);
 }
 
 .air-window {
-  display: grid;
-  grid-template-columns: minmax(0, 15fr) minmax(0, 26fr);
-  overflow: hidden;
-  border-radius: var(--kq-radius-sheet);
-  background: var(--kq-surface);
-  font: var(--kq-type-body);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 23.5em;
+  max-width: 100%;
+  height: 46.2em;
+  padding: 0.43em;
+  border: 2px solid var(--site-device-edge);
+  border-radius: 3.2em;
+  background: var(--site-device);
+  box-shadow: 0 0 0 1px var(--site-device-ring), 0 2.1em 3.7em -1.7em var(--site-device-drop),
+    0 0.6em 1.35em -0.5em var(--site-device-near);
+  color: var(--kq-ink);
+  font: 400 1em/1.32 var(--kq-font-text);
+  letter-spacing: -0.006em;
 }
 
-.air figcaption {
-  color: var(--kq-ink-2);
-  font: var(--site-small);
-}
-
-.air-list {
-  padding-block: var(--kq-space-8);
-  border-inline-end: var(--kq-stroke-hairline) solid var(--kq-line);
+.air-island {
+  position: absolute;
+  z-index: 2;
+  top: 1.05em;
+  left: 50%;
+  width: 6.2em;
+  height: 1.62em;
+  border-radius: 22px;
+  background: var(--site-device-island);
+  transform: translateX(-50%);
 }
 
 .air-chat {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  min-width: 0;
-  height: var(--site-air-height);
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 2.73em;
+  border-radius: 2.63em;
+  background: var(--kq-surface);
 }
 
 .air-chat-head {
   display: flex;
   align-items: center;
-  gap: var(--kq-space-12);
-  padding: var(--kq-space-12) var(--kq-space-16);
-  border-bottom: var(--kq-stroke-hairline) solid var(--kq-line);
+  gap: 0.12em;
+  padding: 0.36em 0.37em 0.75em;
+}
+
+.air-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25em;
+  height: 2.35em;
+  color: var(--kq-ink-2);
+}
+
+.air-icon .ic {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.air-chat-head .kq-tile {
+  width: 2.5em;
+  height: 2.5em;
+  margin-inline-end: 0.46em;
+  border-radius: 34%;
+  background: color-mix(in srgb, var(--kq-tone-3) 16%, var(--kq-surface));
+  color: var(--kq-tone-3);
+  font: 600 0.86em/1 var(--kq-font-text);
 }
 
 .air-chat-who {
   display: grid;
-  gap: var(--kq-space-2);
+  flex: 1;
+  gap: 0.18em;
   min-width: 0;
 }
 
 .air-chat-who b {
-  font: var(--kq-type-heading);
+  font: 600 1em/1.2 var(--kq-font-text);
+}
+
+.air-chat-who .kq-hint {
+  font: 400 0.8em/1.3 var(--kq-font-text);
+}
+
+.air-chat-who .kq-lm {
+  display: none;
 }
 
 .air-chat-body {
@@ -843,42 +1406,214 @@ pre code {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+  background: var(--kq-bg);
 }
 
 .air-chat-body > .air-swap {
   flex: 1;
 }
 
+.air .kq-log {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.53em;
+  padding: 0.65em 0.74em 0.6em;
+}
+
+.air .kq-day {
+  align-self: center;
+  margin: 0.08em auto;
+  padding: 0;
+  color: var(--kq-ink-2);
+  font: 500 0.8em/1.3 var(--kq-font-text);
+}
+
+/* An entry of the app's log becomes the kit's bubble: the words, then the time and the mark at the end. */
+.air .kq-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0 0.5em;
+  max-width: 96%;
+  padding: 0.49em 0.69em;
+  border-radius: 1em 1em 1em 0.26em;
+  background: var(--kq-bubble-other);
+  font-size: 0.982em;
+}
+
+.air .kq-entry.is-out {
+  align-self: flex-end;
+  border-radius: 1em 1em 0.26em 1em;
+  background: var(--kq-bubble-own);
+}
+
+.air .kq-entry > span:nth-child(2) {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.air .kq-entry-who {
+  display: none;
+}
+
+.air .kq-entry-time {
+  order: 2;
+  margin-inline-start: auto;
+  padding: 0;
+  color: var(--kq-bubble-other-meta);
+  font: 400 0.75em/1.45 var(--kq-font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.air .kq-entry .kq-st {
+  order: 3;
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  color: var(--kq-mark-seen);
+}
+
+.air .kq-entry .kq-st .ic {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.air .kq-entry > span:empty {
+  display: none;
+}
+
+/* The In transit tray: the kit's honey card above the field, its lines with the time first. */
+.air .kq-queue {
+  margin: 0 0.74em 0.82em;
+  padding: 0.45em 0.82em 0.35em;
+  border-radius: 1em;
+  color: var(--kq-transit);
+}
+
+.air .kq-queue-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.45em;
+  margin-bottom: 0.3em;
+  font: 400 0.8em/1.35 var(--kq-font-text);
+}
+
+.air .kq-queue-head .ic {
+  width: 1.12em;
+  height: 1.12em;
+  color: var(--kq-transit);
+}
+
+.air .kq-queue-head b {
+  color: var(--kq-transit);
+  font: 600 1.1em/1.2 var(--kq-font-text);
+}
+
+.air .kq-queue-head span {
+  flex-basis: 100%;
+  color: var(--kq-transit);
+}
+
+.air .kq-queue .kq-entry {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  max-width: none;
+  width: 100%;
+  padding: 0.4em 0;
+  border-radius: 0;
+  background: none;
+  gap: 0.68em;
+}
+
+.air .kq-queue .kq-entry-time {
+  order: -1;
+  margin: 0;
+  color: var(--kq-transit);
+  font-size: 0.85em;
+}
+
+.air .kq-queue .kq-entry-text {
+  flex: 1;
+  color: var(--kq-ink);
+  font-size: 0.94em;
+}
+
+.air .kq-queue .kq-st {
+  color: var(--kq-transit);
+}
+
 .air-composer {
   display: grid;
-  gap: var(--kq-space-6);
-  padding: var(--kq-space-4) var(--kq-space-12) var(--kq-space-12);
+  padding: 0.67em 0.77em 0.25em 0.52em;
+}
+
+.air-composer > .air-swap {
+  display: none;
+}
+
+/* The bar a phone keeps at the bottom of its screen. */
+.air-composer::after {
+  content: "";
+  justify-self: center;
+  width: 6.9em;
+  height: 0.27em;
+  margin-top: 0.55em;
+  border-radius: 0.5em;
+  background: currentColor;
 }
 
 .air-compose {
   display: flex;
   align-items: center;
-  gap: var(--kq-space-6);
-  padding: var(--kq-space-4);
-  border: var(--kq-stroke-hairline) solid var(--kq-line-strong);
-  border-radius: var(--kq-radius-field);
+  gap: 0.38em;
 }
 
-.air-compose > span:first-child {
+.air-field {
+  display: flex;
   flex: 1;
-  padding: var(--kq-space-6) var(--kq-space-8);
-  color: var(--kq-ink-3);
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 2.7em;
+  padding: 0 0.6em 0 0.86em;
+  border-radius: 1.17em;
+  background: var(--kq-field-fill);
+  color: var(--kq-ink-2);
+  font-size: 0.97em;
+}
+
+.air-field .ic {
+  width: 1.25em;
+  height: 1.25em;
 }
 
 .air-send {
-  display: inline-grid;
+  display: grid;
+  flex: none;
   place-items: center;
-  min-height: var(--kq-size-control-small);
-  padding: 0 var(--kq-space-12);
-  border-radius: var(--kq-radius-control);
-  background: var(--kq-ink);
-  color: var(--kq-on-ink);
-  font: var(--kq-type-label);
+  width: 2.72em;
+  height: 2.72em;
+  border-radius: 50%;
+  background: var(--kq-accent);
+  color: var(--kq-on-accent);
+}
+
+.air-send .ic {
+  width: 1.44em;
+  height: 1.44em;
+}
+
+/* The words that say the chat is an example sit on a plate of the surface, readable over any part of the scene. */
+.air figcaption {
+  max-width: 26em;
+  padding: var(--kq-space-8) var(--kq-space-12);
+  border-radius: var(--kq-radius-sheet);
+  background: color-mix(in srgb, var(--kq-surface) 84%, transparent);
+  color: var(--kq-ink-2);
+  font: 400 13px/1.45 var(--kq-font-text);
+  text-align: center;
 }
 
 /* Before and after the moment are both laid out, one over the other, so the moment changes no
@@ -905,7 +1640,7 @@ pre code {
 }
 
 .air-swap.is-cover > .is-after {
-  background: var(--kq-surface);
+  background: var(--kq-bg);
 }
 
 .air-chat-body .air-swap.is-cover > * {
@@ -932,39 +1667,23 @@ pre code {
   transition: visibility 0s linear var(--kq-dur-state);
 }
 
-@media (max-width: 1100px) {
-  .air-window {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .air-list {
-    display: none;
-  }
-
+@media (min-width: 821px) and (max-width: 965px) {
   .air {
-    max-width: calc(var(--site-air) * 0.72);
+    font-size: 12.65px;
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 820px) {
   .air {
-    max-width: none;
-  }
-
-  .air-chat {
-    height: auto;
-    min-height: calc(var(--kq-size-row-phone) * 7);
+    width: 100%;
+    margin-top: 33px;
+    font-size: clamp(11.7px, 3.56vw, 16px);
   }
 }
 
-@media (orientation: landscape) and (max-height: 620px) {
-  .air-chat {
-    height: auto;
-    min-height: var(--site-air-short);
-  }
-
-  .air figcaption {
-    display: none;
+@media (max-width: 359px) {
+  .air {
+    font-size: 3.61vw;
   }
 }
 
@@ -1312,15 +2031,67 @@ pre code {
 
 /* ---- how it works -------------------------------------------------------------------------------- */
 
+/* The kit's chapters (Specification 21, "How it works"): an accordion of three, each a <details> that opens without
+   a script and closes the others (name="how"); the words on the left, the open chapter's exhibit on the right on a
+   dotted ground. Under 820 px the exhibit follows its words. */
 .chapters {
+  --site-how-gap: clamp(40px, 7.8vw, 128px);
+  position: relative;
   display: grid;
-  gap: var(--site-chapter-gap);
+  align-content: start;
+  border-block-end: var(--kq-stroke-hairline) solid var(--kq-line);
 }
 
 .chapter {
+  border-top: var(--kq-stroke-hairline) solid var(--kq-line);
+}
+
+.chapter-head {
+  display: flex;
+  align-items: center;
+  gap: 19px;
+  padding: 24px 2px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.chapter-head::-webkit-details-marker {
+  display: none;
+}
+
+.chapter-num {
+  flex: none;
+  color: var(--kq-ink-2);
+  font: 500 14px/1 var(--kq-font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.chapter-head h3 {
+  font: 500 clamp(21px, 1.78vw, 27px)/1.24 var(--kq-font-text);
+  letter-spacing: -0.033em;
+}
+
+.chapter-chevron {
+  margin-inline-start: auto;
+  color: var(--kq-ink-2);
+  transition: transform var(--kq-dur-state) var(--kq-ease-out);
+}
+
+.chapter-head:hover,
+.chapter[open] > .chapter-head,
+.chapter[open] > .chapter-head .chapter-num,
+.chapter[open] > .chapter-head .chapter-chevron {
+  color: var(--kq-accent);
+}
+
+.chapter[open] .chapter-chevron {
+  transform: rotate(180deg);
+}
+
+.chapter-body {
   display: grid;
-  gap: var(--kq-space-32);
-  align-items: start;
+  gap: var(--kq-space-24);
+  padding: 0 20px 28px 39px;
 }
 
 .chapter-text {
@@ -1328,28 +2099,134 @@ pre code {
   gap: var(--kq-space-16);
   align-content: start;
   min-width: 0;
-}
-
-.chapter-text h3 {
-  font: var(--site-title);
+  color: var(--kq-ink-2);
+  font: 400 17px/1.6 var(--kq-font-text);
 }
 
 .chapter-text p {
   max-width: var(--site-measure);
 }
 
-@media (min-width: 1101px) {
+.chapter-text a {
+  color: var(--kq-accent);
+}
+
+.exhibit {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 480px;
+  overflow: hidden;
+  padding: 36px 24px;
+  border-radius: 32px;
+  background-color: var(--kq-bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--kq-accent) 19%, transparent) 0.8px, transparent 0.92px);
+  background-size: 16px 16px;
+  color: var(--kq-ink);
+}
+
+.exhibit::before,
+.exhibit::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 74%;
+  aspect-ratio: 1;
+  border: var(--kq-stroke-hairline) solid color-mix(in srgb, var(--kq-accent) 11%, transparent);
+  border-radius: 50%;
+}
+
+.exhibit::after {
+  width: 91%;
+}
+
+/* The kit's card on the exhibit: the example ID, each path. */
+.exhibit .id,
+.exhibit .path {
+  border: var(--kq-stroke-hairline) solid color-mix(in srgb, var(--kq-line) 86%, transparent);
+  background: var(--kq-surface);
+  box-shadow: 0 20px 52px -16px var(--site-shade), 0 3px 12px var(--site-shade);
+}
+
+.exhibit .id {
+  width: min(100%, 440px);
+  margin: 0;
+  padding: 23px 24px 20px;
+  border-radius: 23px;
+}
+
+.exhibit .id-part dt {
+  font: 500 clamp(14px, 1.2vw, 17px)/1.55 var(--kq-font-mono);
+}
+
+.exhibit .paths {
+  width: min(100%, 460px);
+  gap: var(--kq-space-12);
+  margin: 0;
+}
+
+.exhibit .path {
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+
+.exhibit .path p {
+  color: var(--kq-ink-2);
+  font: var(--site-small);
+}
+
+.exhibit .scene {
+  width: 100%;
+}
+
+@media (min-width: 821px) {
+  .chapters {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    column-gap: var(--site-how-gap);
+    min-height: 560px;
+  }
+
   .chapter {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    gap: var(--site-col-gap);
+    grid-column: 1;
   }
 
-  .chapter.is-flipped {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  /* The open chapter's exhibit takes the right column, the height of all three. */
+  .chapter .exhibit {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: calc((100% - var(--site-how-gap)) * 1.08 / 2.08);
+  }
+}
+
+@media (max-width: 900px) {
+  .chapter-head {
+    gap: 14px;
   }
 
-  .chapter.is-flipped .chapter-text {
-    order: 2;
+  .chapter-head h3 {
+    font-size: 19px;
+  }
+
+  .chapter-body {
+    padding-inline: 34px 0;
+  }
+}
+
+@media (max-width: 580px) {
+  .chapter-body {
+    padding: 0 5px 20px 32px;
+  }
+
+  .chapter-text {
+    font-size: 15.5px;
+  }
+
+  .exhibit {
+    min-height: 0;
+    padding: 21px 11px;
+    border-radius: 22px;
   }
 }
 
@@ -1712,65 +2589,145 @@ pre code {
 
 /* ---- download ------------------------------------------------------------------------------------ */
 
+/* The kit's download (Specification 21, "Downloads"): the five platforms as tiles beside the title, and the card of
+   the chosen one. With a script the tiles choose the card (the visitor's own platform first, a tap wins);
+   without one every card is listed and a tile is a link to its card. */
 .dl {
   display: grid;
-  gap: var(--kq-space-40);
+  gap: var(--kq-space-32);
 }
 
 @media (min-width: 1101px) {
   .dl {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: var(--site-col-gap);
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+    gap: 7%;
     align-items: start;
   }
 
   .dl .band-head {
     position: sticky;
-    top: var(--kq-space-24);
+    top: calc(var(--site-head) + var(--kq-space-24));
   }
+}
+
+.dl .lead {
+  color: var(--kq-ink-2);
+  font: 400 18px/1.55 var(--kq-font-text);
+}
+
+.dl-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: var(--kq-space-8);
+}
+
+.dl-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 92px;
+  min-height: 64px;
+  padding: 9px 12px;
+  border: var(--kq-stroke-hairline) solid var(--kq-line);
+  border-radius: var(--site-btn-radius);
+  color: var(--kq-ink);
+  font: 500 14px/1.2 var(--kq-font-text);
+  text-decoration: none;
+}
+
+.dl-tab:hover {
+  background: var(--kq-sunken);
+}
+
+.dl-tab[aria-current="true"] {
+  border-color: var(--kq-accent);
+  background: var(--kq-selected);
+  color: var(--kq-accent);
+}
+
+.dl-tab .ic {
+  width: 18px;
+  height: 18px;
 }
 
 .dl-list {
   display: grid;
+  gap: var(--kq-space-16);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A platform's card: its glyph on a tile, the name, what it needs, the actions. */
 .dl-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--kq-space-12) var(--kq-space-24);
-  align-items: center;
-  padding: var(--kq-space-24) var(--kq-space-20);
-  border-top: var(--kq-stroke-hairline) solid var(--kq-line);
+  gap: 22px;
+  padding: clamp(26px, 3.3vw, 52px);
+  border-radius: 28px;
+  background: var(--site-off);
 }
 
-.dl-row:first-child,
-.dl-row.is-yours,
-.dl-row.is-yours + .dl-row {
-  border-top-color: transparent;
-}
-
-.dl-row.is-yours {
-  border-radius: var(--kq-radius-card);
-  background: var(--kq-selected);
+.dl-row[hidden] {
+  display: none;
 }
 
 .dl-info {
   display: grid;
-  gap: var(--kq-space-6);
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 19px;
+  row-gap: var(--kq-space-6);
+  align-items: center;
   min-width: 0;
 }
 
+.dl-info > :not(.dl-logo) {
+  grid-column: 2;
+}
+
+.dl-info > p:not(.dl-yours) {
+  grid-column: 1 / -1;
+  margin-top: var(--kq-space-16);
+  color: var(--kq-ink-2);
+  font: 400 17px/1.55 var(--kq-font-text);
+}
+
+.dl-info > .meta {
+  grid-column: 1 / -1;
+}
+
+.dl-logo {
+  display: grid;
+  grid-row: span 2;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  border-radius: 19px;
+  background: var(--kq-surface);
+  color: var(--kq-accent);
+}
+
+.dl-logo .ic {
+  width: 40px;
+  height: 40px;
+}
+
 .dl-info h3 {
-  font: var(--site-sub);
+  align-self: end;
+  font: 600 clamp(23px, 2vw, 29px)/1.1 var(--kq-font-text);
+  letter-spacing: -0.04em;
 }
 
 .dl-yours {
-  color: var(--kq-ink-2);
-  font: var(--site-small);
-  font-weight: 500;
+  align-self: end;
+  color: var(--kq-accent);
+  font: 500 14px/1.3 var(--kq-font-text);
+}
+
+.dl-yours + h3 {
+  align-self: start;
 }
 
 .meta {
@@ -1779,24 +2736,77 @@ pre code {
 }
 
 .dl-actions {
-  display: grid;
-  gap: var(--kq-space-8);
-  justify-items: stretch;
-  min-width: var(--site-action-min);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--kq-space-12);
+}
+
+.dl-actions .btn {
+  font-size: 16px;
 }
 
 .dl-actions .btn-quiet {
-  justify-self: center;
+  color: var(--kq-accent);
+  font: 500 14px/1.3 var(--kq-font-text);
 }
 
-@media (max-width: 760px) {
-  .dl-row {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline: var(--kq-space-12);
+@media (max-width: 900px) {
+  .dl-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
   }
 
-  .dl-actions {
+  .dl-logo .ic {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+@media (max-width: 580px) {
+  .dl-tabs {
+    gap: 6px;
+  }
+
+  .dl-tab {
+    flex: 1;
+    gap: 3px;
     min-width: 0;
+    min-height: 61px;
+    padding: 7px 4px;
+    border-radius: 11px;
+    font-size: 13px;
+  }
+
+  .dl-tab .ic {
+    width: 22px;
+    height: 22px;
+  }
+
+  .dl-row {
+    padding: 21px 18px;
+    border-radius: 20px;
+  }
+
+  .dl-logo {
+    width: 47px;
+    height: 47px;
+  }
+
+  .dl-logo .ic {
+    width: 28px;
+    height: 28px;
+  }
+
+  .dl-info h3 {
+    font-size: 21px;
+  }
+
+  .dl-actions .btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: 15px;
   }
 }
 
@@ -2124,10 +3134,175 @@ pre code {
   outline-offset: var(--kq-stroke-hairline);
 }
 
+/* ---- redesign v2: the kit's look of the lower sections and the footer (Handoff/Website) -------------- */
+
+/* What is in the app: each feature on a card of the surface. */
+#app .faq-cols {
+  gap: var(--kq-space-16);
+}
+
+#app .facts {
+  gap: var(--kq-space-16);
+}
+
+#app .facts > div {
+  display: grid;
+  gap: var(--kq-space-8);
+  padding: 22px 24px;
+  border-radius: 20px;
+  background: var(--kq-surface);
+}
+
+#app .facts dt {
+  font: 600 18px/1.3 var(--kq-font-text);
+  letter-spacing: -0.02em;
+}
+
+#app .facts dd {
+  color: var(--kq-ink-2);
+  font: var(--site-small);
+}
+
+/* Questions: the title and the address on the left, the questions on the right with the kit's plus. */
+@media (min-width: 1101px) {
+  #questions .wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 7%;
+    align-items: start;
+  }
+
+  #questions .faq-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #questions .faq-cols > div + div .qa:first-child {
+    border-top: 0;
+  }
+}
+
+.faq-help a {
+  color: var(--kq-accent);
+  font-weight: 500;
+}
+
+.qa summary {
+  min-height: var(--kq-size-target-android);
+  padding-block: 17px;
+  font: 500 18px/1.35 var(--kq-font-text);
+  letter-spacing: -0.012em;
+}
+
+.qa summary::after {
+  width: 14px;
+  height: 14px;
+  margin-inline-end: var(--kq-space-4);
+  border: 0;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% var(--kq-stroke-strong) no-repeat,
+    linear-gradient(currentColor, currentColor) center / var(--kq-stroke-strong) 100% no-repeat;
+  color: var(--kq-ink-2);
+  transform: none;
+}
+
+.qa[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.qa summary:hover {
+  color: var(--kq-accent);
+  text-decoration: none;
+}
+
+.qa-body {
+  color: var(--kq-ink-2);
+}
+
+/* Recent releases as the kit's card of the newest. */
+.recent-item {
+  padding: 24px 26px;
+  border-radius: 24px;
+  background: var(--kq-surface);
+}
+
+.recent-item + .recent-item {
+  margin-top: var(--kq-space-12);
+  border-top: 0;
+}
+
+/* Open source: the kit's button to GitHub. */
+.source .link-list a {
+  color: var(--kq-accent);
+  font-weight: 500;
+}
+
+/* The footer on the off ground: the mark and the name, three columns, the theme at the end. */
+.site-foot {
+  padding-block: 56px 32px;
+  background: var(--site-off);
+  border-top: var(--kq-stroke-hairline) solid var(--kq-line);
+}
+
+.foot-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--kq-space-10);
+}
+
+.foot-brand .mark {
+  flex: none;
+  width: 24px;
+  height: auto;
+  aspect-ratio: 40 / 46;
+  fill: currentColor;
+  color: var(--kq-accent);
+}
+
+.foot-cols h2 {
+  font: 600 15px/1.4 var(--kq-font-text);
+}
+
+.foot-cols h2.foot-brand {
+  font: 600 22px/1.1 var(--kq-font-text);
+  letter-spacing: -0.04em;
+}
+
+.foot-cols a {
+  color: var(--kq-ink-2);
+  font: var(--site-small);
+  text-decoration: none;
+}
+
+.foot-cols a:hover {
+  color: var(--kq-accent);
+}
+
+.foot-base {
+  padding-top: var(--kq-space-24);
+  border-top: var(--kq-stroke-hairline) solid var(--kq-line);
+}
+
+.seg-options {
+  border-radius: 13px;
+  background: var(--kq-line);
+}
+
+.seg label {
+  border-radius: 10px;
+  color: var(--kq-ink-2);
+}
+
+.seg label:has(input:checked) {
+  background: var(--kq-surface);
+  color: var(--kq-ink);
+  box-shadow: 0 2px 7px var(--site-shade);
+}
+
 /* ---- the main action under the thumb on a phone --------------------------------------------------- */
 
 /* On a phone the download button lives in a bar at the bottom of the screen, where the thumb is,
-   from the first screen on; the buttons in the first band step aside so there is one button, not two.
+   once the first band's buttons are out of view (the kit keeps them in the band), and away again over the
+   download list, so there is one button on screen, not two.
    It needs no script to work (it is a link to the download section), but it only appears where
    scripts run, because only then does it name the visitor's own platform and step out of the way
    of the download list. Without scripts the button in the first band does the job. */
@@ -2153,10 +3328,6 @@ pre code {
 
   .thumb-bar .btn {
     width: 100%;
-  }
-
-  .hero-actions {
-    display: none;
   }
 
   .site-foot {

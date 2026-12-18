@@ -63,39 +63,117 @@
 
   function initTheme() {
     var control = document.querySelector('[data-theme-control]');
-    if (!control) {
+    var toggle = document.querySelector('[data-theme-toggle]');
+    if (!control && !toggle) {
       return;
     }
-    var stored = null;
-    try {
-      stored = window.localStorage.getItem('kq-theme');
-    } catch (e) {
-      stored = null;
+    var system = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var radios = control ? control.querySelectorAll('input[type="radio"]') : [];
+
+    function stored() {
+      try {
+        var value = window.localStorage.getItem('kq-theme');
+        return value === 'light' || value === 'dark' ? value : 'system';
+      } catch (e) {
+        return 'system';
+      }
     }
-    var current = stored === 'light' || stored === 'dark' ? stored : 'system';
-    each(control.querySelectorAll('input[type="radio"]'), function (input) {
-      input.checked = input.value === current;
-      input.addEventListener('change', function () {
-        if (!input.checked) {
-          return;
-        }
-        if (input.value === 'system') {
-          root.removeAttribute('data-theme');
+
+    var current = stored();
+
+    function dark() {
+      return current === 'dark' || (current === 'system' && !!(system && system.matches));
+    }
+
+    function show() {
+      each(radios, function (input) {
+        input.checked = input.value === current;
+      });
+      if (toggle) {
+        toggle.setAttribute('aria-pressed', dark() ? 'true' : 'false');
+      }
+    }
+
+    function choose(value) {
+      current = value;
+      if (value === 'system') {
+        root.removeAttribute('data-theme');
+      } else {
+        root.setAttribute('data-theme', value);
+      }
+      try {
+        if (value === 'system') {
+          window.localStorage.removeItem('kq-theme');
         } else {
-          root.setAttribute('data-theme', input.value);
+          window.localStorage.setItem('kq-theme', value);
         }
-        try {
-          if (input.value === 'system') {
-            window.localStorage.removeItem('kq-theme');
-          } else {
-            window.localStorage.setItem('kq-theme', input.value);
-          }
-        } catch (e) {
-          /* Storage is off (a private window): the choice holds until the page is left. */
+      } catch (e) {
+        /* Storage is off (a private window): the choice holds until the page is left. */
+      }
+      show();
+    }
+
+    each(radios, function (input) {
+      input.addEventListener('change', function () {
+        if (input.checked) {
+          choose(input.value);
         }
       });
     });
-    control.hidden = false;
+    /* The header's button turns the page to the other side and keeps that choice; the footer can give
+       it back to the system. */
+    if (toggle) {
+      toggle.addEventListener('click', function () {
+        choose(dark() ? 'light' : 'dark');
+      });
+      toggle.hidden = false;
+    }
+    if (system && system.addEventListener) {
+      system.addEventListener('change', show);
+    }
+    show();
+    if (control) {
+      control.hidden = false;
+    }
+  }
+
+  /* ---- header: the surface once the page scrolls, and the menu on a phone ----------------------------- */
+
+  function initHead() {
+    var head = document.querySelector('.site-head.is-over');
+    if (head) {
+      var stuck = false;
+      var check = function () {
+        var now = window.scrollY > 8;
+        if (now !== stuck) {
+          stuck = now;
+          head.classList.toggle('is-stuck', now);
+        }
+      };
+      window.addEventListener('scroll', check, { passive: true });
+      check();
+    }
+    var menu = document.querySelector('[data-head-menu]');
+    if (!menu) {
+      return;
+    }
+    var summary = menu.querySelector('summary');
+    each(menu.querySelectorAll('a'), function (link) {
+      link.addEventListener('click', function () {
+        menu.open = false;
+      });
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && menu.open) {
+        menu.open = false;
+        summary.focus();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (menu.open && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    });
   }
 
   /* ---- download: the visitor's platform first ----------------------------------------------------- */
@@ -130,6 +208,7 @@
     var list = document.querySelector('[data-dl-list]');
     var platform = list ? detectPlatform() : null;
     var row = platform ? list.querySelector('[data-platform="' + platform + '"]') : null;
+    initPicker(list, row);
     if (!row) {
       return null;
     }
@@ -147,12 +226,72 @@
     };
   }
 
+  /* The kit's tiles: one card at a time. The visitor's platform is the first choice, an address with
+     #dl-<platform> (a tile, a link from the first band or from elsewhere) the next, a tap the last. */
+  function initPicker(list, yours) {
+    var tabs = document.querySelectorAll('[data-dl-tab]');
+    if (!list || !tabs.length) {
+      return;
+    }
+    var rows = list.querySelectorAll('[data-platform]');
+
+    function rowOf(key) {
+      return list.querySelector('[data-platform="' + key + '"]');
+    }
+
+    function choose(key) {
+      if (!rowOf(key)) {
+        return false;
+      }
+      each(rows, function (row) {
+        row.hidden = row.getAttribute('data-platform') !== key;
+      });
+      each(tabs, function (tab) {
+        if (tab.getAttribute('data-dl-tab') === key) {
+          tab.setAttribute('aria-current', 'true');
+        } else {
+          tab.removeAttribute('aria-current');
+        }
+      });
+      return true;
+    }
+
+    function fromHash() {
+      var match = /^#dl-([a-z]+)$/.exec(window.location.hash);
+      return !!match && choose(match[1]);
+    }
+
+    each(tabs, function (tab) {
+      tab.addEventListener('click', function (event) {
+        var key = tab.getAttribute('data-dl-tab');
+        if (choose(key)) {
+          event.preventDefault();
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', '#dl-' + key);
+          }
+        }
+      });
+    });
+    /* A link to a card hidden a moment ago lands nowhere: once it is shown, bring it into view. */
+    window.addEventListener('hashchange', function () {
+      if (fromHash()) {
+        var match = /^#dl-([a-z]+)$/.exec(window.location.hash);
+        rowOf(match[1]).scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+      }
+    });
+    if (!fromHash()) {
+      choose(yours ? yours.getAttribute('data-platform') : rows[0].getAttribute('data-platform'));
+    }
+  }
+
   function initActions(choice) {
     var bar = document.querySelector('[data-thumb-bar]');
     if (choice) {
       each([document.querySelector('[data-hero-cta]'), bar && bar.querySelector('a')], function (link) {
         if (link && choice.label) {
-          link.textContent = choice.label;
+          /* The first band's button keeps its icon: only its label changes. */
+          var label = link.querySelector('[data-hero-cta-label]') || link;
+          label.textContent = choice.label;
           link.href = choice.href;
         }
       });
@@ -162,16 +301,29 @@
       }
     }
     var download = document.getElementById('download');
+    var heroActions = document.querySelector('.hero-actions');
     if (!bar || !download || !('IntersectionObserver' in window)) {
       return;
     }
-    /* One download button on screen at a time: the bar steps aside while the list is in view. */
-    var observer = new IntersectionObserver(function (entries) {
-      var inView = entries[entries.length - 1].isIntersecting;
+    /* One download button on screen at a time: the bar steps aside while the first band's buttons or the
+       list are in view. */
+    var seen = { hero: !!heroActions, list: false };
+    var tuck = function () {
+      var inView = seen.hero || seen.list;
       bar.classList.toggle('is-tucked', inView);
       bar.inert = inView;
+    };
+    tuck();
+    var observer = new IntersectionObserver(function (entries) {
+      each(entries, function (entry) {
+        seen[entry.target === download ? 'list' : 'hero'] = entry.isIntersecting;
+      });
+      tuck();
     });
     observer.observe(download);
+    if (heroActions) {
+      observer.observe(heroActions);
+    }
   }
 
   /* ---- the live screen: the moment of delivery ---------------------------------------------------- */
@@ -818,6 +970,7 @@
   }
 
   initTheme();
+  initHead();
   initLanguages();
   initActions(initDownloads());
   initAir();

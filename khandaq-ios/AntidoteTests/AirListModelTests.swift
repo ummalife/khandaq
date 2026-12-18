@@ -750,16 +750,20 @@ class AirListModelTests: XCTestCase {
         XCTAssertEqual(AirRequestCell.groupedKey(""), "")
     }
 
-    /// A long name gives way to the reach words, which stay inside the row: the audit walk of 11.11
-    /// found the Russian relay words running off the right edge of a 402 pt phone.
-    func testLongNameGivesWayToTheReachWords() {
+    /// A long name gives way to the time at the end of its line, which stays inside the row: the audit walk of 11.11
+    /// found the Russian relay words running off the right edge of a 402 pt phone, where they stood before the words
+    /// of the reach left the row (redesign v2, C02).
+    func testLongNameGivesWayToTheTime() {
         use("ru")
-        let long = entry("long",
+        var long = entry("long",
                          title: "app_store_screenshot_friend_female_1",
                          reach: .relay,
                          activity: 1,
                          transit: 2,
                          unread: 3)
+        long = AirEntry(id: long.id, kind: long.kind, title: long.title, reach: long.reach, preview: "Hello there",
+                        previewStyle: .message, lastDelivery: .seen, timeText: "12:41", activity: 1, transitCount: 2,
+                        unreadCount: 3, isFavorite: false, avatarData: nil, tone: long.tone)
 
         for width: CGFloat in [320, 402] {
             let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
@@ -769,14 +773,118 @@ class AirListModelTests: XCTestCase {
 
             let limit = width - KQSpace.x16 + 0.5
             for view in descendants(of: cell.contentView) where !view.isHidden && view.bounds.width > 0 {
+                guard !(view is AirOnlineDot) else {
+                    // The dot stands on the tile's corner, at the start of the row.
+                    continue
+                }
                 let frame = view.convert(view.bounds, to: cell)
                 XCTAssertLessThanOrEqual(frame.maxX, limit,
                                          "\(type(of: view)) ends at \(frame.maxX) in a \(width) pt row")
             }
-            let reach = descendants(of: cell.contentView).compactMap { $0 as? AirReachView }.first
-            XCTAssertNotNil(reach)
-            XCTAssertGreaterThan(reach?.bounds.width ?? 0, 0, "the reach words were squeezed out at \(width) pt")
+            let time = descendants(of: cell.contentView).compactMap { $0 as? UILabel }.first { $0.text == "12:41" }
+            XCTAssertNotNil(time)
+            XCTAssertGreaterThan(time?.bounds.width ?? 0, 0, "the time was squeezed out at \(width) pt")
         }
+    }
+
+    /// KHANDAQ (redesign v2, C02; docs/DESIGN-online-badge.md, decision O1): a person online, directly or through a
+    /// relay, has the dot on the tile and no words of the reach in the row; VoiceOver still hears them. Nobody else has
+    /// the dot: a person away, a request waiting, a group, Saved Messages.
+    func testTheDotOnTheTileSaysAPersonIsOnlineAndTheWordsStayForVoiceOver() {
+        use("en")
+        let cases: [(AirEntry, Bool)] = [
+            (entry("live", reach: .direct), true),
+            (entry("relay", reach: .relay), true),
+            (entry("contact", kind: .contact, reach: .direct), true),
+            (entry("away", reach: .away(secondsAgo: 300)), false),
+            (entry("pending", reach: .pending), false),
+            (entry("ownNode", reach: AirReach.direct.known(ownNode: .offline)), false),
+            (entry("group", kind: .group, reach: .group(online: 3)), false),
+            (entry("saved", kind: .saved, reach: .local), false),
+        ]
+        for (shown, online) in cases {
+            XCTAssertEqual(AirRowCell.showsOnlineDot(shown), online, shown.id)
+            let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+            cell.configure(with: shown, photo: nil)
+            let dot = descendants(of: cell.contentView).compactMap { $0 as? AirOnlineDot }.first
+            XCTAssertEqual(dot.map { !$0.isHidden }, online, "the dot of \(shown.id)")
+            XCTAssertTrue(descendants(of: cell.contentView).compactMap { $0 as? AirReachView }.isEmpty,
+                          "the words of the reach are in the row of \(shown.id)")
+            let words = AirRowCell.reachText(shown.reach)
+            for label in descendants(of: cell.contentView).compactMap({ $0 as? UILabel }) where !words.isEmpty {
+                XCTAssertNotEqual(label.text, words, "the row of \(shown.id) shows its reach")
+            }
+            if !words.isEmpty {
+                XCTAssertTrue(cell.accessibilityLabel?.contains(words) ?? false, "VoiceOver lost the reach of \(shown.id)")
+            }
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C02): the kit's fresh row: while a chat has unread messages its time is in the action
+    /// colour and its last message in ink; else the time and the message are in the second ink, a hint in the third.
+    func testAFreshRowShowsItsTimeInTheActionColourAndItsMessageInInk() {
+        use("en")
+        func row(unread: Int, style: AirEntry.PreviewStyle = .message) -> AirEntry {
+            return AirEntry(id: "p", kind: .direct, title: "Amina", reach: .direct, preview: "Bring water",
+                            previewStyle: style, lastDelivery: nil, timeText: "12:31", activity: 1, transitCount: 0,
+                            unreadCount: unread, isFavorite: false, avatarData: nil, tone: 1)
+        }
+        for (shown, time, message) in [(row(unread: 2), KQColor.accent, KQColor.ink),
+                                       (row(unread: 0), KQColor.ink2, KQColor.ink2),
+                                       (row(unread: 0, style: .hint), KQColor.ink2, KQColor.ink3)] {
+            let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+            cell.configure(with: shown, photo: nil)
+            let labels = descendants(of: cell.contentView).compactMap { $0 as? UILabel }
+            XCTAssertTrue(labels.first { $0.text == "12:31" }?.textColor === time, "the time of \(shown.unreadCount) unread")
+            XCTAssertTrue(AirRowCell.previewColor(for: shown) === message, "the message of \(shown.unreadCount) unread")
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C02; on Android AirRowPreview): a group's row names the member who wrote its last message,
+    /// strong and in ink, then a middle dot and the message; a row without an author shows the message alone.
+    func testAGroupRowNamesTheMemberBeforeItsMessage() {
+        use("en")
+        var group = entry("g", kind: .group, reach: .group(online: 2))
+        group = AirEntry(id: "g", kind: .group, title: "Elbrus", reach: group.reach, preview: "Take me with you!",
+                         previewStyle: .message, lastDelivery: nil, timeText: "12:22", activity: 1, transitCount: 0,
+                         unreadCount: 5, isFavorite: false, avatarData: nil, tone: 1, previewAuthor: "Zayd")
+        let font = KQFont.font(.label, weight: 400)
+        let text = AirRowCell.previewText(for: group, font: font, color: KQColor.ink)
+        XCTAssertEqual(text.string, NameDisplay.isolate("Zayd") + ForwardHeaders.dot + "Take me with you!")
+        let strong = text.attribute(.font, at: 1, effectiveRange: nil) as? UIFont
+        XCTAssertEqual(strong?.fontDescriptor.object(forKey: .face) as? String,
+                       KQFont.font(.label, weight: 600).fontDescriptor.object(forKey: .face) as? String)
+        XCTAssertTrue((text.attribute(.foregroundColor, at: 1, effectiveRange: nil) as? UIColor) === KQColor.ink)
+        let cell = AirRowCell(style: .default, reuseIdentifier: AirRowCell.reuseIdentifier)
+        cell.configure(with: group, photo: nil)
+        XCTAssertTrue(cell.accessibilityLabel?.contains(NameDisplay.spokenName("Zayd") + ", Take me with you!") ?? false,
+                      cell.accessibilityLabel ?? "")
+
+        var plain = group
+        plain.previewAuthor = ""
+        XCTAssertEqual(AirRowCell.previewText(for: plain, font: font, color: KQColor.ink2).string, "Take me with you!")
+    }
+
+    /// KHANDAQ (redesign v2, C02): the member named before a group's preview: the author of a member's message shown
+    /// as the message; nobody for ours, for a system line, or while a draft or typing stands there.
+    func testTheAuthorOfAGroupsPreviewIsAMemberWhoseMessageIsShown() throws {
+        func message(peer: String?, outgoing: Bool, system: Bool = false) throws -> OCTMessageAbstract {
+            let text = try appClass("OCTMessageText", as: OCTMessageText.Type.self).init()
+            text.text = "Take me with you!"
+            text.groupPeerName = peer
+            let message = try appClass("OCTMessageAbstract", as: OCTMessageAbstract.Type.self).init()
+            message.messageText = text
+            message.senderUniqueIdentifier = outgoing ? nil : "peer"
+            message.groupSystemMessage = system
+            return message
+        }
+        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false), shownAsMessage: true), "Zayd")
+        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false), shownAsMessage: false), "")
+        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Me", outgoing: true), shownAsMessage: true), "")
+        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: "Zayd", outgoing: false, system: true),
+                                                     shownAsMessage: true), "")
+        XCTAssertEqual(ChatListContent.previewAuthor(of: try message(peer: nil, outgoing: false), shownAsMessage: true), "")
+        XCTAssertEqual(ChatListContent.previewAuthor(of: nil, shownAsMessage: true), "")
     }
 
     // MARK: - Fonts and strings
@@ -953,6 +1061,13 @@ private extension AirListModelTests {
     func use(_ language: String) {
         AppLanguage.set(language)
         XCTAssertEqual(AppLanguage.current, language)
+    }
+
+    /// A class of the app, looked up by name: objcTox is linked into this bundle as well, and the two copies do not mix
+    /// (OwnCaptionOrderTests).
+    func appClass<T>(_ name: String, as type: T.Type) throws -> T {
+        let cls: AnyClass = try XCTUnwrap(NSClassFromString(name), "no class \(name)")
+        return unsafeBitCast(cls, to: type)
     }
 
     /// A person (or a group, or the Saved chat) whose last message is ours, with this mark.

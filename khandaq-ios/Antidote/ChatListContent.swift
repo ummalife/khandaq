@@ -168,6 +168,17 @@ enum ChatListContent {
             .firstObject() as? OCTMessageAbstract
     }
 
+    /// KHANDAQ (redesign v2, C02; on Android AirRowPreview): the member a group's row names before its preview: the
+    /// author of the message shown there, when it is shown as a message (not a draft, not typing), is not ours and is
+    /// not a system line (which names its member itself). Empty otherwise, and for an entry that kept no name.
+    static func previewAuthor(of message: OCTMessageAbstract?, shownAsMessage: Bool) -> String {
+        guard shownAsMessage, let message = message, !message.isInvalidated, !message.isOutgoing(),
+              !message.groupSystemMessage else {
+            return ""
+        }
+        return AirGroupTranscript.authorName(of: message) ?? ""
+    }
+
     /// KHANDAQ (GRP-09): whether `chat` holds a message after its read date that counts as unread (countsAsUnread).
     static func holdsUnread(_ chat: OCTChat, submanagerObjects: OCTSubmanagerObjects) -> Bool {
         let predicate = NSPredicate(format: "chatUniqueIdentifier == %@ AND dateInterval > %@",

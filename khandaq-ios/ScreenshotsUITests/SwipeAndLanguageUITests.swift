@@ -205,7 +205,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         auditChatDeepDive(prefix: "chat")
 
         // 4. Settings and the profile: the root of each, and in the full walk every row one level deep.
-        auditCrawl(entry: app.buttons["air.settings"], prefix: "settings", rows: !short)
+        auditCrawl(entry: app.settingsTab, prefix: "settings", rows: !short)
         auditCrawl(entry: app.buttons["air.you"], prefix: "profile", rows: !short)
 
         // 5. The main screens in the dark theme.
@@ -447,8 +447,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
             cancel.tap()
         }
 
-        for (identifier, name) in [("air.create", "create-sheet"), ("air.settings", "settings"), ("air.you", "profile")] {
-            let entry = app.buttons[identifier]
+        for (entry, name) in [(app.buttons["air.create"], "create-sheet"), (app.settingsTab, "settings"),
+                              (app.buttons["air.you"], "profile")] {
             guard app.returnToAir(), entry.exists else {
                 continue
             }
@@ -833,7 +833,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         auditShot("block-air-after")
 
-        let settings = app.buttons["air.settings"]
+        let settings = app.settingsTab
         XCTAssertTrue(settings.waitForExistence(timeout: 10))
         settings.tap()
         // Settings lists its sections as rows (E18); the old table cell is kept as a fallback.
@@ -1513,8 +1513,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         let back = app.navigationBars.buttons["BackButton"]
 
         // 1. Settings and its sections.
-        let settings = app.buttons["air.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no settings button on the Air screen")
+        let settings = app.settingsTab
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no Settings tab")
         settings.tap()
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
         auditShot("b-settings")
@@ -1566,9 +1566,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         sleep(1)
         auditShot("b-you")
         app.returnToAir()
-        let network = app.buttons["air.you.network"]
-        XCTAssertTrue(network.waitForExistence(timeout: 5), "no network line under the name")
-        network.tap()
+        XCTAssertTrue(openNetworkScreen(), "the Network screen did not open from Settings")
         XCTAssertTrue(back.waitForExistence(timeout: 5), "the network page has no way back")
         sleep(1)
         auditShot("b-network")
@@ -2031,9 +2029,29 @@ final class SwipeAndLanguageUITests: XCTestCase {
     }
 
     /// Opens a section of Settings from the Air screen.
+    /// KHANDAQ (redesign v2, C02): the Network screen from Settings: its Network page, then the row of the state of the
+    /// connection, as the line under your name opened it before it left the top bar of Chats.
+    private func openNetworkScreen() -> Bool {
+        guard app.returnToAir() else {
+            return false
+        }
+        app.settingsTab.tap()
+        let page = app.buttons["settings.network"]
+        guard page.waitForExistence(timeout: 5) else {
+            return false
+        }
+        page.tap()
+        let connection = app.descendants(matching: .any)["settings.connection"]
+        guard connection.waitForExistence(timeout: 5) else {
+            return false
+        }
+        connection.tap()
+        return app.descendants(matching: .any)["air.network.screen"].waitForExistence(timeout: 5)
+    }
+
     private func openSettingsSection(_ identifier: String) {
         XCTAssertTrue(app.returnToAir(), "not on the Air screen")
-        app.buttons["air.settings"].tap()
+        app.settingsTab.tap()
         let row = app.buttons[identifier]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no \(identifier) in Settings")
         row.tap()
@@ -2801,8 +2819,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
         openAir()
 
         // 1. Settings: the sections by task; the profile file is not on the first screen any more.
-        let settings = app.buttons["air.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no settings button on the Air screen")
+        let settings = app.settingsTab
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no Settings tab")
         settings.tap()
         let appearance = app.buttons["settings.appearance"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 5), "no Appearance in Settings")
@@ -2895,13 +2913,12 @@ final class SwipeAndLanguageUITests: XCTestCase {
         }
         openAir()
 
-        // 1. The line under the name: a target of its own next to "You", a finger high.
-        let line = app.buttons["air.you.network"]
-        XCTAssertTrue(line.waitForExistence(timeout: 10), "no line under the name")
-        XCTAssertTrue(app.buttons["air.you"].exists, "You is no longer a target of its own")
-        // A frame at a fractional place reads a hair under its 44 (43.999999999999986 on iOS 26), so within half a
-        // point.
-        XCTAssertGreaterThanOrEqual(line.frame.height + 0.5, 44, "the line is not a finger high")
+        // 1. Your photo in the top bar says the state of your node (redesign v2, C02: the line under your name left
+        //    the bar); a target a finger high. A frame at a fractional place reads a hair under its 44
+        //    (43.999999999999986 on iOS 26), so within half a point.
+        let line = app.buttons["air.you"]
+        XCTAssertTrue(line.waitForExistence(timeout: 10), "no photo of yours in the top bar")
+        XCTAssertGreaterThanOrEqual(line.frame.height + 0.5, 44, "your photo is not a finger high")
         let connectingLine = line.label
         auditShot("n-air")
 
@@ -2912,7 +2929,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.returnToAir()
 
         // 3. The Network screen in words; the log for support is one row further.
-        XCTAssertTrue(tap(line, until: app.descendants(matching: .any)["air.network.screen"]), "the line did not open the Network screen")
+        XCTAssertTrue(openNetworkScreen(), "the Network screen did not open from Settings")
         let reconnect = app.buttons["air.network.reconnect"]
         XCTAssertTrue(reconnect.exists, "no Connect again while connecting")
         auditShot("n-network")
@@ -2947,8 +2964,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
         // 6. The line says the node is online too.
         app.returnToAir()
-        XCTAssertTrue(line.waitForExistence(timeout: 5), "no line under the name")
-        XCTAssertNotEqual(line.label, connectingLine, "the line did not follow the node online")
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "no photo of yours in the top bar")
+        XCTAssertNotEqual(line.label, connectingLine, "your photo did not follow the node online")
         auditShot("n-air-online")
 
         // 7. An invitation to a group comes as a band of its own kind: who invites, then to which group.
@@ -3560,9 +3577,9 @@ final class SwipeAndLanguageUITests: XCTestCase {
     /// the longest language, and must be tappable (it opens https://1sa.me/).
     func testAboutCreditIsPresentReal() {
         openAir()
-        let settingsButton = app.buttons["air.settings"]
+        let settingsButton = app.settingsTab
         XCTAssertTrue(settingsButton.waitForExistence(timeout: 20),
-                      "no settings button on the Air screen. Screen was:\n\(app.debugDescription)")
+                      "no Settings tab. Screen was:\n\(app.debugDescription)")
 
         let about = app.descendants(matching: .any)
                 .matching(NSPredicate(format: "label IN {'About', 'О приложении', 'حول التطبيق', 'نبذة عن', '关于'}"))
@@ -3665,8 +3682,8 @@ final class SwipeAndLanguageUITests: XCTestCase {
     func testFirstLaunchThenTheLanguageFromTheFirstScreenOfSettings() {
         signUpWithoutThePasteboard()
         app.leaveCommandLine()
-        let settings = app.buttons["air.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 30), "no settings button on the Air screen")
+        let settings = app.settingsTab
+        XCTAssertTrue(settings.waitForExistence(timeout: 30), "no Settings tab")
         settings.tap()
         let row = app.buttons["settings.main.language"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "no Language on the first screen of Settings")
@@ -4222,31 +4239,32 @@ final class SwipeAndLanguageUITests: XCTestCase {
 
         // The swipe walks on the header, off the strip of pills (main, 18.12.2026): on the list a swipe forward that
         // starts on a row with actions opens them and keeps the filter (tester 8250), and Online is full of them.
-        // Your name and tile (air.you): a drag across them starts no editing, as one on the command field could.
-        let header: XCUIElement = app.buttons["air.you"]
-        XCTAssertTrue(header.waitForExistence(timeout: 5), "no name in the header")
+        // Across the top bar at the height of the Khandaq word (air.brand), from the room between the word and your
+        // photo: a drag there starts no editing, as one on the command field could, and touches no button.
+        let header: XCUIElement = app.staticTexts["air.brand"]
+        XCTAssertTrue(header.waitForExistence(timeout: 5), "no Khandaq word in the top bar")
 
         assertSelectedFilter(.all, after: "opening the Air screen")
 
-        swipeHorizontally(on: header, left: true)
+        swipeAcrossTopBar(at: header, left: true)
         assertSelectedFilter(.online, after: "one swipe left")
 
-        swipeHorizontally(on: header, left: true)
+        swipeAcrossTopBar(at: header, left: true)
         assertSelectedFilter(.transit, after: "two swipes left")
 
-        swipeHorizontally(on: header, left: true)
+        swipeAcrossTopBar(at: header, left: true)
         assertSelectedFilter(.requests, after: "three swipes left")
 
-        swipeHorizontally(on: header, left: true)
+        swipeAcrossTopBar(at: header, left: true)
         assertSelectedFilter(.favorites, after: "four swipes left")
 
-        swipeHorizontally(on: header, left: true)
+        swipeAcrossTopBar(at: header, left: true)
         assertSelectedFilter(.favorites, after: "a fifth swipe left (right edge)")
 
-        swipeHorizontally(on: header, left: false)
+        swipeAcrossTopBar(at: header, left: false)
         assertSelectedFilter(.requests, after: "one swipe right")
 
-        swipeHorizontally(on: header, left: false)
+        swipeAcrossTopBar(at: header, left: false)
         assertSelectedFilter(.transit, after: "two swipes right")
 
         // The right edge is covered above (a fifth swipe left stays on Favorites). The left edge is
@@ -4382,7 +4400,7 @@ final class SwipeAndLanguageUITests: XCTestCase {
         app.returnToAir()
 
         // 5. Settings and its first screens.
-        app.buttons["air.settings"].tap()
+        app.settingsTab.tap()
         XCTAssertTrue(app.buttons["settings.appearance"].waitForExistence(timeout: 5), "Settings did not open")
         if screen.width > 792 {
             XCTAssertLessThanOrEqual(app.buttons["settings.appearance"].frame.width, 760.5, "Settings is wider than the text measure")
@@ -4424,6 +4442,21 @@ final class SwipeAndLanguageUITests: XCTestCase {
 private extension SwipeAndLanguageUITests {
     /// A quick horizontal drag across the middle of the screen: what a thumb does, and what the
     /// pan recogniser measures. XCUIElement.swipeLeft() alone was not enough to move the tab.
+    /// KHANDAQ (redesign v2, C02): a sideways swipe across the top bar of Chats at the height of `element`, over most
+    /// of the screen's width: a leftward one from the room between the word and your photo, a rightward one from the
+    /// word, away from the left edge where UIKit's back gesture takes it.
+    func swipeAcrossTopBar(at element: XCUIElement, left: Bool) {
+        let window = app.windows.element(boundBy: 0)
+        let frame = window.frame
+        guard frame.width > 0, frame.height > 0 else {
+            return
+        }
+        let y = (element.frame.midY - frame.minY) / frame.height
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.6 : 0.2, dy: y))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.05 : 0.75, dy: y))
+        start.press(forDuration: 0.02, thenDragTo: end)
+    }
+
     func swipeHorizontally(on element: XCUIElement, left: Bool) {
         // Start a rightward drag away from the left edge: from there UIKit's own back gesture takes
         // it and pops the screen instead.
@@ -4507,9 +4540,10 @@ private extension SwipeAndLanguageUITests {
             XCTAssertEqual(pill.label, title, "\(language): filter pill \(name.rawValue) reads \"\(pill.label)\"")
         }
 
-        let settings = app.buttons["air.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no settings button on the Air screen")
-        XCTAssertEqual(settings.label, expected.settings, "\(language): the settings button reads \"\(settings.label)\"")
+        // KHANDAQ (redesign v2, C02): Settings is a tab of its own; its name is the word of the button it was.
+        let settings = app.settingsTab
+        XCTAssertTrue(settings.waitForExistence(timeout: 10), "no Settings tab")
+        XCTAssertEqual(settings.label, expected.settings, "\(language): the Settings tab reads \"\(settings.label)\"")
 
         let create = app.buttons["air.create"]
         XCTAssertTrue(create.waitForExistence(timeout: 10), "no create button on the Air screen")
@@ -4540,8 +4574,8 @@ private extension SwipeAndLanguageUITests {
 
     func switchLanguage(toNativeName name: String, rowTitles: [String]) {
         openAir()
-        let settings = app.buttons["air.settings"]
-        XCTAssertTrue(settings.waitForExistence(timeout: 30), "no settings button on the Air screen")
+        let settings = app.settingsTab
+        XCTAssertTrue(settings.waitForExistence(timeout: 30), "no Settings tab")
         settings.tap()
 
         // The language is a row of Settings itself (task 19C, SET-06); an older build without its identifier lists

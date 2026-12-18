@@ -44,8 +44,10 @@ class AirNetworkSnapshotTest: SnapshotBaseTest {
         verifyView(controller.view)
     }
 
-    /// RU wave 1 (C5): the line under the name on a restricted network, at the top of the chat list.
-    func testTheLineUnderTheNameOnARestrictedNetwork() {
+    /// RU wave 1 (C5): the top of the chat list on a restricted network. KHANDAQ (redesign v2, C02): the line under the
+    /// name left the top bar (its words are VoiceOver's, on your photo); your photo shows no dot while your node is not
+    /// online.
+    func testTheTopBarOnARestrictedNetwork() {
         let controller = UIViewController()
         host(controller, size: CGSize(width: 390, height: 220), style: .light)
         let screen = controller.view!

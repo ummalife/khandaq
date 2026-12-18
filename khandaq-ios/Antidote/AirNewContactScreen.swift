@@ -1175,18 +1175,26 @@ final class AirCommandIdRow: UIControl {
 }
 
 /// KHANDAQ (redesign v2, C08 requestSent): the dot of someone online on the corner of a tile, ringed in the ground so it
-/// stands off the tile in both themes.
+/// stands off the tile in both themes. `ring` is the ground the tile stands on: the page's by default, the surface of a
+/// row of the chat list and of its top bar (C02). `dot` is the dot's own side: the presence dot of a row by default, a
+/// smaller one on a smaller photo.
 final class AirOnlineDot: UIView {
     static let side: CGFloat = KQSize.presenceDot + 2 * KQStroke.focus
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    /// The side of the dot with its ring.
+    let outerSide: CGFloat
+    private let ring: UIColor
+
+    init(ring: UIColor = KQColor.bg, dot: CGFloat = KQSize.presenceDot) {
+        self.ring = ring
+        self.outerSide = dot + 2 * KQStroke.focus
+        super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         backgroundColor = KQColor.liveDot
-        layer.cornerRadius = AirOnlineDot.side / 2
+        layer.cornerRadius = outerSide / 2
         layer.borderWidth = KQStroke.focus
-        layer.borderColor = airCGColor(KQColor.bg)
+        layer.borderColor = airCGColor(ring)
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -1195,7 +1203,7 @@ final class AirOnlineDot: UIView {
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
         super.traitCollectionDidChange(previousTraitCollection)
-        layer.borderColor = airCGColor(KQColor.bg)
+        layer.borderColor = airCGColor(ring)
     }
 }
 

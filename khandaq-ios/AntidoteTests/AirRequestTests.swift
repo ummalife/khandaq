@@ -198,10 +198,19 @@ class AirLargeTextLayoutTests: XCTestCase {
                                       "\"\(label.text ?? "")\" stands out of its pill (\(context))")
                     }
                 }
-                // The buttons stay on the tile's row, clear of the name under it.
+                // KHANDAQ (redesign v2, C02): the brand, your photo and the pen stand on one row, the word clear of
+                // the buttons, Lock beside them too.
+                header.setLockShown(true)
+                window.layoutIfNeeded()
                 let tile = header.selfView.tileView.convert(header.selfView.tileView.bounds, to: header)
-                let settings = header.settingsButton.convert(header.settingsButton.bounds, to: header)
-                XCTAssertEqual(settings.midY, tile.midY, accuracy: 0.5, "the buttons left the tile's row (\(context))")
+                let create = header.addButton.convert(header.addButton.bounds, to: header)
+                let lock = header.lockButton.convert(header.lockButton.bounds, to: header)
+                let word = header.brandWord.convert(header.brandWord.bounds, to: header)
+                XCTAssertEqual(create.midY, tile.midY, accuracy: 0.5, "the pen left your photo's row (\(context))")
+                XCTAssertEqual(lock.midY, tile.midY, accuracy: 0.5, "Lock left your photo's row (\(context))")
+                XCTAssertEqual(word.midY, tile.midY, accuracy: 1, "the word left your photo's row (\(context))")
+                XCTAssertLessThanOrEqual(word.maxX, lock.minX + 0.5, "the word runs under Lock (\(context))")
+                header.setLockShown(false)
 
                 // RU wave 1 (C5): the longest line, on a restricted network, keeps its words too.
                 header.selfView.setNetwork(.restricted, animated: false)

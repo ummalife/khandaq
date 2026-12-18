@@ -58,6 +58,8 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
     /// Told on a tap on the chosen tab while its root is in front (the chat list goes back to its top); with a screen
     /// above the root, the tap takes the stack back to its root, as UIKit does.
     var onReselect: ((AirTab) -> Void)?
+    /// The mark of a new version on Settings, and its words for VoiceOver (markSettings).
+    private var settingsMark: (shown: Bool, words: String?) = (false, nil)
 
     init(theme: Theme, pages: [AirTab: UINavigationController]) {
         super.init(nibName: nil, bundle: nil)
@@ -91,6 +93,29 @@ final class AirTabsController: UITabBarController, UITabBarControllerDelegate {
         if let chosen = chosen {
             bringToFront(chosen)
         }
+        applySettingsMark()
+    }
+
+    /// KHANDAQ (task 15; redesign v2, C02; on Android AirTabBar.markOffer): the still dot of a new version of the app
+    /// on the Settings tab, where the version waits since Settings left the top bar of Chats; VoiceOver hears `words`
+    /// as the tab's value. A dot, not a count.
+    func markSettings(_ shown: Bool, words: String?) {
+        settingsMark = (shown, words)
+        applySettingsMark()
+    }
+
+    private func applySettingsMark() {
+        guard let item = navigation(for: .settings)?.tabBarItem else {
+            return
+        }
+        item.badgeColor = KQColor.accent
+        item.badgeValue = settingsMark.shown ? "" : nil
+        item.accessibilityValue = settingsMark.shown ? settingsMark.words : nil
+    }
+
+    /// Whether the Settings tab shows the mark of a new version.
+    var showsSettingsMark: Bool {
+        return navigation(for: .settings)?.tabBarItem.badgeValue != nil
     }
 
     /// The item of `tab` on the bar: its glyph at the bar's size over its name.

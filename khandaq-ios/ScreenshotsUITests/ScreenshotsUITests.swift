@@ -119,12 +119,17 @@ class ScreenshotsUITests: XCTestCase {
     }
 }
 
-/// The phone has no tab bar: the Air screen is the root, and settings and the profile open from its
-/// header. These helpers are shared by every UI test in this target.
+/// The Air screen is the root of the tab Chats; the profile opens from your photo in its top bar, Settings is a tab
+/// of its own (redesign v2). These helpers are shared by every UI test in this target.
 extension XCUIApplication {
     /// The command line at the top of the Air screen. Only that screen has it.
     var airCommand: XCUIElement {
         return textFields["air.command"]
+    }
+
+    /// KHANDAQ (redesign v2, C02): Settings, a tab of its own since it left the top bar of Chats (air.settings).
+    var settingsTab: XCUIElement {
+        return tabBars.buttons["air.tab.settings"]
     }
 
     /// A filter pill on the Air screen: "requests", "transit" or "favorites". With none selected the

@@ -181,8 +181,8 @@ class AirNetworkTests: XCTestCase {
 
         let block = AirSelfView()
         block.setNetwork(.restricted, animated: false)
-        let line = (block.accessibilityElements as? [NSObject])?.last as? UIControl
-        XCTAssertEqual(line?.accessibilityLabel, String(localized: "air_net_restricted"))
+        XCTAssertTrue(block.accessibilityLabel?.hasSuffix(String(localized: "air_net_restricted")) ?? false,
+                      block.accessibilityLabel ?? "")
         XCTAssertEqual(AirComposeHint.ownNode(.restricted), AirComposeHint.ownNode(.connecting))
         assertTranslated(["air_net_restricted", "air_network_title_restricted", "air_network_meaning_restricted"])
     }
@@ -247,65 +247,69 @@ class AirNetworkTests: XCTestCase {
         XCTAssertEqual(AirSelfNetwork.state, other)
     }
 
-    func testTheLineUnderTheNameIsATargetOfItsOwnAFingerHigh() {
+    /// KHANDAQ (redesign v2, C02, the kit's .word; on Android AirTopBarTest): your photo in the top bar is one target
+    /// of 44 with the photo of 34 in its middle; VoiceOver hears "You", your name and the state of your node, and has
+    /// the Network screen as an action of the photo (the line under your name left the bar). The dot of your node shows
+    /// while it is online, directly or through a relay.
+    func testYourPhotoIsOneTargetWithTheNetworkScreenAsItsAction() {
         let block = AirSelfView()
         block.configure(name: "Samir Valiev", photo: nil)
         block.setNetwork(.relay, animated: false)
-        // In the app's scene, as on the phone: a window of no scene has no place on the screen. The block
-        // stands off the window's corner, so a frame left in the view's own coordinates would show.
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        let host = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
-        host.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+        let host = UIWindow(frame: CGRect(x: 0, y: 0, width: 300, height: 200))
         host.isHidden = false
         defer {
             host.isHidden = true
         }
         host.addSubview(block)
-        block.frame = CGRect(x: 10, y: 60, width: 280, height: 67)
+        block.frame.origin = CGPoint(x: 10, y: 60)
         block.setNeedsLayout()
         block.layoutIfNeeded()
+        host.layoutIfNeeded()
 
-        let elements = block.accessibilityElements as? [NSObject] ?? []
-        let identifiers = elements.map { element -> String? in
-            if let view = element as? UIView {
-                return view.accessibilityIdentifier
-            }
-            return (element as? UIAccessibilityElement)?.accessibilityIdentifier
-        }
-        XCTAssertEqual(identifiers, ["air.you", "air.you.network"])
-        let you = elements[0]
-        let line = elements[1] as? UIControl
-        XCTAssertEqual(you.accessibilityLabel, String(localized: "air_you") + ", " + NameDisplay.isolate("Samir Valiev"))
-        XCTAssertEqual(line?.accessibilityLabel, String(localized: "air_net_relay"))
-
-        guard let target = line else {
-            return XCTFail("the line is not a control")
-        }
-        XCTAssertGreaterThanOrEqual(target.frame.height, KQSize.targetIos - 0.5, "the line is not a finger high")
-        let lineMiddle = CGPoint(x: target.frame.midX, y: target.frame.midY)
-        XCTAssertTrue(block.hitTest(lineMiddle, with: nil) === target, "a tap on the line does not reach it")
-        let tileMiddle = CGPoint(x: KQSize.tilePhone / 2, y: block.bounds.midY)
-        XCTAssertTrue(block.hitTest(tileMiddle, with: nil) === block, "a tap on the tile does not open You")
-
-        // Voice Control and the UI tests tap "You" in the middle of the tile, away from the line.
-        let onScreen = { (view: UIView) -> CGRect in
-            host.convert(view.convert(view.bounds, to: nil), to: host.screen.coordinateSpace)
-        }
-        let tileFrame = onScreen(block.tileView)
-        let lineFrame = onScreen(target)
-        XCTAssertEqual(tileFrame.width, KQSize.tilePhone, accuracy: 0.5, "the tile has no place on the screen")
-        XCTAssertFalse(lineFrame.isEmpty, "the line has no place on the screen")
-        XCTAssertFalse(lineFrame.insetBy(dx: 0.5, dy: 0.5).intersects(tileFrame), "the line's target covers the tile")
-        let point = you.accessibilityActivationPoint
-        XCTAssertTrue(tileFrame.contains(point), "You is tapped at \(point), off the tile \(tileFrame)")
-        XCTAssertFalse(lineFrame.contains(point), "You is tapped on the line \(lineFrame)")
+        XCTAssertTrue(block.isAccessibilityElement)
+        XCTAssertEqual(block.accessibilityIdentifier, "air.you")
+        XCTAssertNil(block.accessibilityElements, "the line under the name is gone from the bar")
+        XCTAssertEqual(block.accessibilityLabel, String(localized: "air_you") + ", " + NameDisplay.isolate("Samir Valiev")
+                       + ", " + String(localized: "air_net_relay"))
+        XCTAssertEqual(block.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
+        XCTAssertEqual(block.tileView.bounds.width, AirSelfView.photoSide, accuracy: 0.5)
+        XCTAssertEqual(block.tileView.center.x, block.bounds.midX, accuracy: 0.5)
+        XCTAssertTrue(block.showsOnlineDot, "no dot while our node is online through a relay")
 
         var opened = 0
         block.onNetworkTap = {
             opened += 1
         }
-        target.sendActions(for: .touchUpInside)
+        let action = block.accessibilityCustomActions?.first
+        XCTAssertEqual(action?.name, String(localized: "air_settings_network"))
+        if let action = action {
+            _ = action.actionHandler?(action)
+        }
+        XCTAssertEqual(opened, 1, "the action does not open the Network screen")
+
+        for (state, live) in [(AirNetworkState.direct, true), (.relay, true), (.connecting, false), (.restricted, false),
+                              (.offline, false)] {
+            block.setNetwork(state, animated: false)
+            XCTAssertEqual(block.showsOnlineDot, live, "the dot of our node while \(state)")
+            XCTAssertTrue(block.accessibilityLabel?.hasSuffix(AirSelfView.networkWords(state)) ?? false, "\(state)")
+        }
+    }
+
+    /// KHANDAQ (redesign v2, C02; on Android a tap on the connection banner): the band of no network opens the Network
+    /// screen on a tap, and VoiceOver hears it as a button, since the line under your name left the top bar.
+    func testATapOnTheBandOfNoNetworkOpensTheNetworkScreen() {
+        let band = AirNetworkBandView()
+        XCTAssertTrue(band.accessibilityTraits & UIAccessibilityTraitStaticText != 0)
+        XCTAssertFalse(band.accessibilityActivate(), "a band with nothing to open acts")
+        var opened = 0
+        band.onTap = {
+            opened += 1
+        }
+        XCTAssertTrue(band.accessibilityTraits & UIAccessibilityTraitButton != 0)
+        XCTAssertEqual(band.accessibilityHint, String(localized: "air_net_hint"))
+        XCTAssertTrue(band.accessibilityActivate())
         XCTAssertEqual(opened, 1)
+        XCTAssertTrue(band.gestureRecognizers?.contains { $0 is UITapGestureRecognizer } ?? false, "no tap on the band")
     }
 
     func testOnlyAMessageThatArrivedJustNowComesAsABand() {

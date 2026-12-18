@@ -405,7 +405,9 @@ private extension ChatListController {
         header.selfView.onNetworkTap = { [weak self] in
             self?.networkPressed()
         }
-        header.settingsButton.addTarget(self, action: #selector(settingsPressed), for: .touchUpInside)
+        networkBand.onTap = { [weak self] in
+            self?.networkPressed()
+        }
         header.lockButton.addTarget(self, action: #selector(lockPressed), for: .touchUpInside)
         header.addButton.addTarget(self, action: #selector(addPressed), for: .touchUpInside)
         header.cancelButton.addTarget(self, action: #selector(cancelSearchPressed), for: .touchUpInside)
@@ -524,14 +526,11 @@ private extension ChatListController {
         header.setLockShown(LockSession.app(oldPin: ProfileOldPin(objects: submanagerObjectsForCommand)).hasLock)
     }
 
-    @objc func settingsPressed() {
-        delegate?.chatListControllerDidRequestSettings(self)
-    }
-
-    /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7).
+    /// KHANDAQ (task 15): a dot on Settings while a new version is out for this copy (docs/UPDATES.md section 7); since
+    /// the redesign v2 on the Settings tab (AirTabsController.markSettings), Settings having left the top bar.
     @objc func updateDidChange() {
         let flow = UpdateFlow.shared
-        header.settingsButton.setMark(flow.showsDot, words: flow.availableWords)
+        (tabBarController as? AirTabsController)?.markSettings(flow.showsDot, words: flow.availableWords)
     }
 
     @objc func addPressed() {
@@ -713,7 +712,8 @@ private extension ChatListController {
         }
 
         let copy = ChatListController.emptyCopy(for: current)
-        let view = AirEmptyView(title: copy.title, body: copy.body, action: copy.action)
+        let view = AirEmptyView(title: copy.title, body: copy.body, action: copy.action,
+                                glyph: ChatListController.emptyGlyph(for: current))
         view.accessibilityIdentifier = "air.empty"
         view.onAction = { [weak self] in
             self?.emptyActionPressed(for: current)
@@ -743,6 +743,45 @@ private extension ChatListController {
                 cancelSearch()
             case .noRequests, .noTransit, .noFavorites, .noOnline, .presenceUnknown:
                 applyFilter(.all)
+        }
+    }
+
+    @objc func networkNoticeDidChange() {
+        networkBand.follow(AirNetworkNotice.shared, animated: true)
+    }
+
+    @objc func keyboardWillChangeFrame(_ notification: Notification) {
+        guard let value = notification.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue else {
+            return
+        }
+        let frame = view.convert(value.cgRectValue, from: nil)
+        let overlap = max(0, view.bounds.maxY - frame.minY - view.safeAreaInsets.bottom)
+        tableView.contentInset.bottom = overlap
+        tableView.verticalScrollIndicatorInsets.bottom = overlap
+    }
+}
+
+// MARK: - The words of an empty list
+
+/// What the list says when it has nothing to show (AirEmptyView); the snapshots read them too.
+extension ChatListController {
+    /// KHANDAQ (redesign v2, C02; on Android d3ae030c2): the kit's glyph of each empty state, on its badge.
+    static func emptyGlyph(for state: AirEmptyState) -> String {
+        switch state {
+            case .nothingYet:
+                return "messages-square"
+            case .noMatch:
+                return "search"
+            case .noRequests:
+                return "user-plus"
+            case .noTransit:
+                return "clock-3"
+            case .noFavorites:
+                return "heart"
+            case .noOnline:
+                return "users"
+            case .presenceUnknown:
+                return "network"
         }
     }
 
@@ -779,20 +818,6 @@ private extension ChatListController {
                         String(localized: "air_empty_no_online_body"),
                         String(localized: "air_empty_show_all"))
         }
-    }
-
-    @objc func networkNoticeDidChange() {
-        networkBand.follow(AirNetworkNotice.shared, animated: true)
-    }
-
-    @objc func keyboardWillChangeFrame(_ notification: Notification) {
-        guard let value = notification.userInfo?[UIKeyboardFrameEndUserInfoKey] as? NSValue else {
-            return
-        }
-        let frame = view.convert(value.cgRectValue, from: nil)
-        let overlap = max(0, view.bounds.maxY - frame.minY - view.safeAreaInsets.bottom)
-        tableView.contentInset.bottom = overlap
-        tableView.verticalScrollIndicatorInsets.bottom = overlap
     }
 }
 

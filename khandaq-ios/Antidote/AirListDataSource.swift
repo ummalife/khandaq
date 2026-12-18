@@ -680,13 +680,14 @@ private extension AirListDataSource {
         // KHANDAQ (GRP-11, docs/MEMBERS.md v2): as the header counts them, an automated test client left out.
         let online = AirGroupMembers.onlineNow(chat: chat, submanagerGroups: submanagerGroups)
         let (preview, style) = previewLine(for: chat, friend: nil)
+        let last = ChatListContent.shownLastMessage(in: chat)
         return AirEntry(id: chat.uniqueIdentifier,
                         kind: .group,
                         title: ChatListContent.groupTitle(for: chat),
                         reach: AirReach.group(online: max(0, online)).known(ownNode: ownNode),
                         preview: preview,
                         previewStyle: style,
-                        lastDelivery: delivery(of: ChatListContent.shownLastMessage(in: chat), isGroup: true, personOnline: false),
+                        lastDelivery: delivery(of: last, isGroup: true, personOnline: false),
                         timeText: timeText(for: chat),
                         activity: chat.lastActivityDateInterval,
                         transitCount: transitCount,
@@ -695,7 +696,8 @@ private extension AirListDataSource {
                         avatarData: nil,
                         tone: AirTone.index(for: chat.uniqueIdentifier),
                         isPinned: KhandaqCommunity.isCommunity(chat),
-                        isMuted: ChatNotifications.isMuted(chat))
+                        isMuted: ChatNotifications.isMuted(chat),
+                        previewAuthor: ChatListContent.previewAuthor(of: last, shownAsMessage: style == .message && !preview.isEmpty))
     }
 
     func savedEntry(for chat: OCTChat, isFavorite: Bool) -> AirEntry {

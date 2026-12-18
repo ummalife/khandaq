@@ -231,6 +231,24 @@ final class SpaceSingletonsTests: XCTestCase {
         ChatBadgeBook.forget()
     }
 
+    /// KHANDAQ (18.12.2026): the demo of the UI tests (OCTManagerMock seeds the store of marks) leaves memory with the
+    /// closed space too. It once outlived every reset of the process, and with it what the next profile noted.
+    func testTheDemoOfTheUITestsLeavesMemoryWithTheClosedSpace() {
+        _ = OCTManagerMock()
+        XCTAssertNotNil(AirLocalStore.shared.verifiedAt(publicKey: OCTManagerMock.demoAminaKey))
+        let friend = String(repeating: "7F", count: 32)
+        let group = String(repeating: "0B", count: 32)
+        AirLocalStore.shared.noteInvited(friendKey: friend, groupKey: group)
+
+        SpaceSingletons.reset()
+
+        XCTAssertNil(AirLocalStore.shared.verifiedAt(publicKey: OCTManagerMock.demoAminaKey))
+        XCTAssertNil(AirLocalStore.shared.takeInvitedAt(friendKey: friend, groupKey: group))
+        AirLocalStore.shared.noteInvited(friendKey: friend, groupKey: group)
+        SpaceSingletons.reset()
+        XCTAssertNil(AirLocalStore.shared.takeInvitedAt(friendKey: friend, groupKey: group), "the demo ended with it")
+    }
+
     // MARK: - objcTox
 
     func testObjcToxForgetsWhatItHeldOfTheClosedSpace() throws {

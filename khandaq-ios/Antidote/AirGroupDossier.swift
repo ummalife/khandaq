@@ -12,6 +12,9 @@ import UIKit
 /// a role change can be taken back from the toast.
 final class AirGroupDossierController: AirScrollController {
     var onOpenFriend: ((OCTFriend) -> Void)?
+    /// KHANDAQ (redesign v2, MED-29): opens the group's conversation, for Show in chat of its gallery where none stands
+    /// under the dossier.
+    var onOpenChat: ((OCTChat) -> Void)?
 
     private let theme: Theme
     private let chat: OCTChat
@@ -1118,6 +1121,11 @@ final class AirGroupDossierController: AirScrollController {
 
     @objc private func filesTapped() {
         let attachments = ChatAttachmentsController(theme: theme, chat: chat, submanagerObjects: submanagerObjects)
+        // KHANDAQ (redesign v2, MED-29): a picture a new member got as a preview says so; Show in chat goes back to the
+        // conversation under the dossier, or opens it.
+        let groups = submanagerGroups
+        attachments.isPreviewOnly = { groups.isNewMemberHistoryPreview($0) }
+        attachments.onOpenChat = onOpenChat
         navigationController?.pushViewController(attachments, animated: true)
     }
 

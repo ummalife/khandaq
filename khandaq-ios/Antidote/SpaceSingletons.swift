@@ -105,6 +105,7 @@ enum SpaceSingletons {
         MediaAlbumTileView.forgetPictures()
         AirTrayPictures.forget()
         ChatFileMediaLoader.forgetPreviews()
+        ChatGalleryPictures.forget()
         VoiceMessageHelper.forgetDurations()
         VideoCircleImages.forgetPictures()
         ChatBaseTextCell.forgetMapSnapshots()

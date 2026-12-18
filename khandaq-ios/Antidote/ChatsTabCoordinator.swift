@@ -259,6 +259,9 @@ extension ChatsTabCoordinator: ChatPrivateControllerDelegate {
     func chatPrivateControllerShowAttachments(_ controller: ChatPrivateController, forChat chat: OCTChat) {
         let attachments = ChatAttachmentsController(theme: theme, chat: chat,
                                                     submanagerObjects: submanagerObjects)
+        // KHANDAQ (redesign v2, MED-29): the gallery leaves out the rows of the tray, and names us in its viewer.
+        attachments.trayIds = { [weak controller] in controller?.trayHeldIds ?? [] }
+        attachments.ownName = NameDisplay.clean(submanagerUser.userName())
         navigationController.pushViewController(attachments, animated: true)
     }
 
@@ -419,6 +422,10 @@ private extension ChatsTabCoordinator {
                 return
             }
             self.showChat(chat, animated: true)
+        }
+        // KHANDAQ (redesign v2, MED-29): Show in chat of the gallery opened from the dossier.
+        dossier.onOpenChat = { [weak self] chat in
+            self?.showChat(chat, animated: true)
         }
         navigationController.pushViewController(dossier, animated: animated)
     }

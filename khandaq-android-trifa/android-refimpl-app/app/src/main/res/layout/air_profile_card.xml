@@ -79,7 +79,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="@dimen/kq_space_6"
-                    android:textAppearance="@style/TextAppearance.KQ.Caption"
+                    android:textAppearance="@style/TextAppearance.KQ.Air.CaptionMedium"
                     android:textColor="?attr/kqInk2" />
             </LinearLayout>
         </LinearLayout>

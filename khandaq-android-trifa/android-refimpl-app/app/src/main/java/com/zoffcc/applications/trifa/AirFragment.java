@@ -231,8 +231,8 @@ public class AirFragment extends Fragment
         words.setHint(R.string.air_command_placeholder);
         final AirQueryField field = AirQueryField.bind(box);
         command = field.input;
-        // At the largest font the hint does not fit on its line: it ends in an ellipsis, not after a word.
-        AirUi.fitHint(command, R.string.air_command_placeholder);
+        // KHANDAQ (QA on the emulator 18.12.2026): no hint fitted to one line with an ellipsis any more: it cut the hint
+        // the bind keeps whole on two lines with the largest text (AirQueryField.wholeHint, W3).
         commandClear = field.clear;
         // KHANDAQ (redesign v2, C02, W1): the kit's scan glyph opens the QR scanner (scanned).
         field.action(R.drawable.kq_ic_scan_qr_code, R.string.air_nc_scan,

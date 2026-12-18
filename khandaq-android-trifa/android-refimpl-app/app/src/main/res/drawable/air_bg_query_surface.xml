@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (QA 18.12.2026, the kit's Contacts): the search field on a page of the ground, on the surface (field-fill on
+     the ground could hardly be seen), with the radius `query-android` (25), no rule. AirContactsPage. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/kqSurface" />
+    <corners android:radius="@dimen/kq_radius_query_android" />
+</shape>

@@ -189,7 +189,8 @@ final class AirYouScreen
         nameField = field(R.string.air_you_name_placeholder, R.string.air_you_name, ToxVars.TOX_MAX_NAME_LENGTH,
                           InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS
                           | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, actions::commitName);
-        TextViewCompat.setTextAppearance(nameField, R.style.TextAppearance_KQ_Display);
+        // KHANDAQ (tester #232, 18.12.2026; the kit's profile): the name 20 at 600, the pencil right after it.
+        TextViewCompat.setTextAppearance(nameField, R.style.TextAppearance_KQ_Air_YouName);
         nameField.setTextColor(AirUi.color(context, R.color.kq_ink));
         nameField.setGravity(Gravity.CENTER);
         nameField.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
@@ -247,8 +248,14 @@ final class AirYouScreen
                 .icon(R.drawable.kq_ic_circle_dot);
         ownStatusRow.setOnClickListener(v -> actions.chooseStatus());
         bindOwnStatus(OwnStatus.chosen());
+        // KHANDAQ (tester #232, 18.12.2026; the kit's .id-center): the name, the state and the status line one tight
+        // centred group under the photo, no room between them but their own lines'; the Status card under them.
         final LinearLayout who = stack(context, photoPlace, photoNote, nameRow, nameError, presencePlace,
                                        statusRow, AirScreenKit.plateOf(context, ownStatusRow));
+        tighten(who, nameError, presencePlace, statusRow);
+        final LinearLayout.LayoutParams cardParams =
+                (LinearLayout.LayoutParams) who.getChildAt(who.getChildCount() - 1).getLayoutParams();
+        cardParams.topMargin = res.getDimensionPixelSize(R.dimen.kq_space_12);
 
         // 2. The four actions. KHANDAQ (links, task 11): Share profile, Copy link, Copy ID; KHANDAQ (task 20, F1,
         // F2): Reset link, the one change of the antispam, its glyph in the danger colour. Redesign v2: Share
@@ -620,7 +627,9 @@ final class AirYouScreen
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_8);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_4);
         input.setPaddingRelative(side, vertical, side, vertical);
-        input.setMinHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        // KHANDAQ (tester #232): as tall as its lines, the row of the pencil a little taller (air_you_edit_target).
+        input.setMinHeight(0);
+        input.setMinimumHeight(0);
         input.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         // One paragraph: without the multi-line flag the text stays one line of Tox text and Enter stays
         // the Done action, but it wraps instead of scrolling sideways, so a long status or a large font
@@ -630,6 +639,32 @@ final class AirYouScreen
         input.setMaxLines(FIELD_MAX_LINES);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setFilters(new InputFilter[]{new AirUtf8Limit(maxBytes)});
+        // KHANDAQ (tester #232, 18.12.2026): a TextView is as wide as its hint too, so with a short status the
+        // placeholder kept the field the whole width and the pencil at the screen's edge. The hint shows only while
+        // the field is empty; TalkBack keeps the field's name (below).
+        final String placeholderWords = context.getString(placeholder);
+        input.addTextChangedListener(new android.text.TextWatcher()
+        {
+            @Override
+            public void beforeTextChanged(final CharSequence s, final int start, final int count, final int after)
+            {
+            }
+
+            @Override
+            public void onTextChanged(final CharSequence s, final int start, final int before, final int count)
+            {
+            }
+
+            @Override
+            public void afterTextChanged(final android.text.Editable s)
+            {
+                final CharSequence want = s.length() == 0 ? placeholderWords : null;
+                if (!android.text.TextUtils.equals(want, input.getHint()))
+                {
+                    input.setHint(want);
+                }
+            }
+        });
         // The heading over the field is gone: TalkBack still says what the field is.
         final String said = context.getString(name);
         ViewCompat.setAccessibilityDelegate(input, new AccessibilityDelegateCompat()
@@ -680,7 +715,8 @@ final class AirYouScreen
         ImageViewCompat.setImageTintList(glyph, ColorStateList.valueOf(AirUi.color(context, R.color.kq_ink_2)));
         glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         final int icon = res.getDimensionPixelSize(R.dimen.kq_size_icon_small);
-        final int target = res.getDimensionPixelSize(R.dimen.kq_size_target_android);
+        // KHANDAQ (tester #232): a target of 32 around the glyph, so its row is no taller than the group allows.
+        final int target = res.getDimensionPixelSize(R.dimen.air_you_edit_target);
         final int pad = Math.max(0, (target - icon) / 2);
         glyph.setPadding(pad, pad, pad, pad);
         glyph.setMinimumWidth(target);
@@ -714,7 +750,8 @@ final class AirYouScreen
         final int side = res.getDimensionPixelSize(R.dimen.kq_space_12);
         final int vertical = res.getDimensionPixelSize(R.dimen.kq_space_4);
         pill.setPaddingRelative(side, vertical, side, vertical);
-        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.kq_size_target_android));
+        // KHANDAQ (tester #232): the state between the name and the status line, in the tight group of the kit.
+        pill.setMinimumHeight(res.getDimensionPixelSize(R.dimen.air_you_edit_target));
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setClickable(true);
         pill.setFocusable(true);
@@ -855,6 +892,15 @@ final class AirYouScreen
     // ---- the rules of the arrangement, without views (tests) ----
 
     /** Parts one under the other, space-8 apart, as in a section of {@link AirScreenKit#addSection}. */
+    /** No gap above {@code parts} in {@code stack}: they stand right under the part before them. */
+    private static void tighten(final LinearLayout stack, final View... parts)
+    {
+        for (final View part : parts)
+        {
+            ((LinearLayout.LayoutParams) part.getLayoutParams()).topMargin = 0;
+        }
+    }
+
     private static LinearLayout stack(final Context context, final View... parts)
     {
         final LinearLayout stack = new LinearLayout(context);

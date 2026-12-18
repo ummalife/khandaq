@@ -671,8 +671,9 @@ final class AirBand
                 body = TextUtils.isEmpty(member) ? said
                                                  : context.getString(R.string.air_band_sender_text_format, NameRules.isolate(member), said);
             }
-            return new Content(name, body, AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId), null,
-                               Content.Opens.GROUP, groupId, R.string.air_band_hint_chat);
+            // KHANDAQ (GRP-25, rule 34): the group's photo in place of its initials, as its row in the list.
+            return new Content(name, body, AirTileView.Kind.GROUP, name, AirModel.Tone.index(groupId),
+                               groupPhoto(groupId), Content.Opens.GROUP, groupId, R.string.air_band_hint_chat);
         }
 
         // An old conference: its name as the notification gives it.
@@ -680,6 +681,21 @@ final class AirBand
         return new Content(name, previews ? said : newMessage, AirTileView.Kind.GROUP, name,
                            AirModel.Tone.index(safeKey), null, Content.Opens.OTHER_CHAT, safeKey,
                            R.string.air_band_hint_chat);
+    }
+
+    /** The group's photo for its tile, null for its initials; reads the store (any thread but the main one). */
+    @Nullable
+    private static ChatBubbleUiHelper.AvatarMeta groupPhoto(final String groupId)
+    {
+        try
+        {
+            final ChatBubbleUiHelper.AvatarMeta photo = GroupPhotos.photo(groupId);
+            return photo != null && photo.loadable ? photo : null;
+        }
+        catch (Throwable e)
+        {
+            return null;
+        }
     }
 
     /** A request: its own kind, with the dashed tile, "Incoming contact request" and its words. */

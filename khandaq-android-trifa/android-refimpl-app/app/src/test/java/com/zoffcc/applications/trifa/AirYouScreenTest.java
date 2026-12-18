@@ -479,8 +479,9 @@ public class AirYouScreenTest
         assertEquals(R.color.kq_ink_2, AirYouScreen.wordsColor(AirModel.NetworkState.OFFLINE));
         final String pill = body(screen, "private LinearLayout presencePill(final View dot, final TextView words)");
         assertFalse("on no ground", pill.contains("setBackground("));
-        assertTrue("a target's height", pill.contains("pill.setMinimumHeight(res.getDimensionPixelSize("
-                                                      + "R.dimen.kq_size_target_android));"));
+        // Tester #232 (18.12.2026): the state in the tight group of the kit, as tall as the pencils' target (32).
+        assertTrue("the group's height", pill.contains("pill.setMinimumHeight(res.getDimensionPixelSize("
+                                                       + "R.dimen.air_you_edit_target));"));
         // The status line: no card, no quote; the pencil after it as after the name.
         assertFalse(screen.contains("statusCard") || screen.contains("QUOTE_"));
         assertTrue(build.contains("new HugRow(context, statusField, editGlyph(R.string.air_you_edit_status, "
@@ -604,6 +605,11 @@ public class AirYouScreenTest
             if (file.getName().equals("ProfileContentFragment.java"))
             {
                 cards += found;
+            }
+            else if (file.getName().equals("AirBatteryQuestion.java"))
+            {
+                // QA 18.12.2026: the battery question is the kit's card too, once (both ways reach it).
+                assertEquals(file.getName(), 1, found);
             }
             else if (file.getName().equals("AirChatPanel.java"))
             {

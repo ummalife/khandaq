@@ -232,7 +232,8 @@ public class AirRowPreviewTest
         assertTrue(friend.contains("ChatListUiHelper.air_message_preview(context, HelperCall.shownText(context, last),"
                                    + " last.filename_fullpath);"));
         assertTrue(friend.contains(".withPreview(\"\", media);"));
-        final String group = body(repository, "static AirModel.Entry groupEntry(");
+        final String group = body(repository, "static AirModel.Entry groupEntry(final Context context, final GroupDB group, "
+                                                          + "final int transitCount,");
         assertTrue(group.contains("parts = ChatListUiHelper.air_group_preview_parts(context, last); preview = parts.text;"));
         assertTrue(group.contains(".withPreview(parts.author, parts.media);"));
         final String conference = body(repository, "private static AirModel.Entry conferenceEntry(");

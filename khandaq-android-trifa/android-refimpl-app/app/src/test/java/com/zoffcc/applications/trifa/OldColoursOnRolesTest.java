@@ -173,8 +173,9 @@ public class OldColoursOnRolesTest
     }
 
     /**
-     * The pinned message's title: a role of the palette in force, not the old brand teal in every theme; on Android
-     * since the redesign v2 the kit's action colour (.km-pin b), iOS the third ink until its stage of the redesign.
+     * The pinned message's title: a role of the palette in force, not the old brand teal in every theme; the kit's
+     * action colour (.km-pin b) on Android since the redesign v2, and on iOS since its group conversation took the kit
+     * (#1841, AirPinnedStripView: caption at 500 in the accent).
      */
     @Test
     public void the_pinned_title_is_a_role_of_the_palette()
@@ -186,7 +187,7 @@ public class OldColoursOnRolesTest
         assertTrue(title.find());
         assertTrue(title.group(), title.group().contains("android:textColor=\"?attr/kqAccent\""));
         assertTrue(read(ROOT + "khandaq-ios/Antidote/AirConversationViews.swift")
-                           .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.ink3)"));
+                           .contains("private let titleLabel = airLabel(.caption, weight: 500, color: KQColor.accent)"));
     }
 
     /**

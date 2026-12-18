@@ -93,8 +93,11 @@ public class ChatBadgeRowTest
         final Element at = byId.get("@+id/air_row_mention");
         for (final Element flag : new Element[]{disc, at})
         {
-            assertEquals("@dimen/kq_size_badge", flag.getAttributeNS(ANDROID, "layout_width"));
-            assertEquals("@dimen/kq_size_badge", flag.getAttributeNS(ANDROID, "layout_height"));
+            // At least the badge's 20, and grown with the text at the large sizes (QA 18.12: cut at 200 %).
+            assertEquals("wrap_content", flag.getAttributeNS(ANDROID, "layout_width"));
+            assertEquals("wrap_content", flag.getAttributeNS(ANDROID, "layout_height"));
+            assertEquals("@dimen/kq_size_badge", flag.getAttributeNS(ANDROID, "minWidth"));
+            assertEquals("@dimen/kq_size_badge", flag.getAttributeNS(ANDROID, "minHeight"));
             assertEquals("@dimen/kq_space_6", flag.getAttributeNS(ANDROID, "layout_marginStart"));
             assertEquals("gone", flag.getAttributeNS(ANDROID, "visibility"));
             assertEquals("the row says it, not the flag", "no", flag.getAttributeNS(ANDROID, "importantForAccessibility"));

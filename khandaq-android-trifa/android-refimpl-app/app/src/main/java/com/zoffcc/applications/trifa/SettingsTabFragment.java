@@ -329,7 +329,10 @@ public class SettingsTabFragment extends Fragment
             }
         });
         showProfileCard(false);
-        AirScreenKit.addSection(column, null, null, AirScreenKit.plateOf(context, profileCard.view()));
+        // KHANDAQ (QA 18.12.2026, the kit's Settings): the card on the ground, the page under it the surface.
+        final LinearLayout cardPlate = AirScreenKit.plateOf(context, profileCard.view());
+        cardPlate.setBackgroundResource(R.drawable.air_bg_plate_ground);
+        AirScreenKit.addSection(column, null, null, cardPlate);
 
         // KHANDAQ (redesign v2, C11): the kit's groups, set apart by a gap smaller than between sections of a screen,
         // so that the list reads as one; every row with its glyph. Since the shots of W1 the rows lie flat on the

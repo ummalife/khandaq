@@ -82,7 +82,8 @@ public class ChatListAfterDeleteWiringTest
         assertInOrder(friend, "finalMessagelast=lastDirectMessage(publicKey);",
                       "finallongactivity=last==null?0L:effectiveTimeMs(last);");
         // Inbox #81: the open conversation reads a group's row too.
-        final String group = bare(body(repository, "static AirModel.Entry groupEntry("));
+        final String group = bare(body(repository, "static AirModel.Entry groupEntry(final Context context, final GroupDB group, "
+                                                          + "final int transitCount,"));
         assertInOrder(group, "finalGroupMessagelast=ChatListUiHelper.group_last_message(groupId);",
                       "finallongactivity=last==null?0L:ChatListUiHelper.normalize_message_timestamp_ms("
                       + "GroupMessageLayoutHelper.effectiveSortTimestampMs(last));");

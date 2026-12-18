@@ -7,7 +7,7 @@
 # from the Pine foreground, in grey on black. This script is the brand step's only source of the app icon
 # (scripts/apply-brand-assets.sh calls it), so a rerun of the brand step never brings an older icon back.
 #
-# Usage: scripts/build-brand-icons.sh [ios] [android] [desktop] ...   (no argument: every platform)
+# Usage: scripts/build-brand-icons.sh [ios] [android] [desktop] [web] ...   (no argument: every platform)
 # Needs ImageMagick 7 (`magick`) with its SVG reader (librsvg). PNGs are written without time chunks or
 # metadata, so a rerun with the same ImageMagick writes the same bytes.
 set -euo pipefail
@@ -17,6 +17,7 @@ SRC="$ROOT/brand/icon"
 IOS_ASSETS="$ROOT/khandaq-ios/Antidote/Images.xcassets"
 ANDROID_MAIN="$ROOT/khandaq-android-trifa/android-refimpl-app/app/src/main"
 DESKTOP="$ROOT/khandaq-desktop"
+WEB_ASSETS="$ROOT/web/assets"
 
 command -v magick >/dev/null || { echo "build-brand-icons: needs ImageMagick 7 (magick)" >&2; exit 1; }
 [[ -f "$SRC/Pine.svg" ]] || { echo "build-brand-icons: missing $SRC/Pine.svg" >&2; exit 1; }
@@ -180,14 +181,26 @@ build_desktop() {
     ic10:1024
 }
 
+build_web() {
+  echo "==> Site"
+  # The site's icons are the icon people get on their phone (the pages link these names): the favicons, the
+  # apple-touch-icon, and pwa-192 and pwa-512, the picture of a shared link and of the site's schema. The header
+  # draws the kit's one-colour mark inline, the site's logo, not the icon.
+  local spec
+  for spec in favicon-16:16 favicon-32:32 favicon-48:48 apple-touch-icon:180 pwa-192:192 pwa-512:512; do
+    pine_square "${spec#*:}" "$WEB_ASSETS/${spec%%:*}.png"
+  done
+}
+
 platforms=("$@")
-[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios android desktop)
+[[ ${#platforms[@]} -gt 0 ]] || platforms=(ios android desktop web)
 for platform in "${platforms[@]}"; do
   case "$platform" in
     ios) build_ios ;;
     android) build_android ;;
     desktop) build_desktop ;;
-    *) echo "build-brand-icons: unknown platform $platform (ios, android, desktop)" >&2; exit 2 ;;
+    web) build_web ;;
+    *) echo "build-brand-icons: unknown platform $platform (ios, android, desktop, web)" >&2; exit 2 ;;
   esac
 done
 echo "Done. Rebuild the clients to pick up the icons."

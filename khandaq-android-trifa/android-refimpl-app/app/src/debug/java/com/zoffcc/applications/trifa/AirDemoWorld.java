@@ -138,7 +138,6 @@ final class AirDemoWorld
     private static final int OUT_SENT = 2;
     /** Waits for the person who is offline: the In transit tray. */
     private static final int OUT_WAITING = 3;
-    private static final int CALL_NO_ANSWER = 4;
     private static final int SAVED_NOTE = 5;
 
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -376,10 +375,17 @@ final class AirDemoWorld
     private static void insertStore(final Resources res, final State s, final long now)
     {
         final long yesterday = dayStart(now, -1);
+        final long twoDaysAgo = dayStart(now, -2);
+        final long threeDaysAgo = dayStart(now, -3);
 
+        // KHANDAQ (site shots, 19.12.2026): the Calls tab reads the call entries of the chats (AirCallHistory). Six
+        // calls over four days with Amina, Yusuf and Ibrahim, answered both ways, missed and not answered; each older
+        // than the newest message of its chat, so the lines of the chat list stay as they were.
         final String amina = res.getString(R.string.air_demo_name_amina);
         insertFriend(KEY_AMINA, amina, res.getString(R.string.air_demo_amina_status), AirModel.TOX_CONNECTION_UDP,
                      TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW, true, null);
+        insertCall(res, KEY_AMINA, false, 485L, threeDaysAgo + 19L * HOUR + 10L * MINUTE);
+        insertCall(res, KEY_AMINA, true, 767L, twoDaysAgo + 20L * HOUR + 40L * MINUTE);
         insertMessage(KEY_AMINA, IN, res.getString(R.string.air_demo_amina_1), yesterday + 19L * HOUR + 40L * MINUTE);
         insertMessage(KEY_AMINA, OUT_DELIVERED, res.getString(R.string.air_demo_amina_2),
                       yesterday + 19L * HOUR + 42L * MINUTE);
@@ -395,8 +401,9 @@ final class AirDemoWorld
         final String yusuf = res.getString(R.string.air_demo_name_yusuf);
         insertFriend(KEY_YUSUF, yusuf, "", AirModel.TOX_CONNECTION_NONE, now - 25L * MINUTE, true, "demo");
         // KHANDAQ (site shots, 19.12.2026): an evening two days ago before them, so that his chat fills the screen: his
-        // text, his photo with a caption (we put a heart on it), our reply quoting his text, his thumb on ours.
-        final long twoDaysAgo = dayStart(now, -2);
+        // text after a call of his we missed, his photo with a caption (we put a heart on it), our reply quoting his
+        // text, his thumb on ours.
+        insertCall(res, KEY_YUSUF, true, 0L, twoDaysAgo + 18L * HOUR + 45L * MINUTE);
         final String route = res.getString(R.string.air_demo_ibrahim_1);
         final long routeAt = twoDaysAgo + 19L * HOUR + 2L * MINUTE;
         final long routeId = insertMessage(KEY_YUSUF, IN, route, routeAt);
@@ -417,8 +424,7 @@ final class AirDemoWorld
         insertMessage(KEY_YUSUF, IN, res.getString(R.string.air_demo_yusuf_1), yesterday + 21L * HOUR + 10L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_DELIVERED, res.getString(R.string.air_demo_yusuf_2),
                       yesterday + 21L * HOUR + 12L * MINUTE);
-        insertMessage(KEY_YUSUF, CALL_NO_ANSWER, res.getString(R.string.air_call_no_answer),
-                      yesterday + 21L * HOUR + 30L * MINUTE);
+        insertCall(res, KEY_YUSUF, false, 0L, yesterday + 21L * HOUR + 30L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_3), now - 12L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_4), now - 11L * MINUTE);
         insertMessage(KEY_YUSUF, OUT_WAITING, res.getString(R.string.air_demo_yusuf_5), now - 6L * MINUTE);
@@ -426,6 +432,9 @@ final class AirDemoWorld
         final String ibrahim = res.getString(R.string.air_demo_name_ibrahim);
         insertFriend(KEY_IBRAHIM, ibrahim, "", AirModel.TOX_CONNECTION_TCP, TRIFAGlobals.LAST_ONLINE_TIMSTAMP_ONLINE_NOW,
                      true, null);
+        insertCall(res, KEY_IBRAHIM, true, 138L, yesterday + 12L * HOUR + 20L * MINUTE);
+        // Today from one in the morning on: the call, then his text about the route.
+        insertCall(res, KEY_IBRAHIM, false, 392L, now - 58L * MINUTE);
         insertMessage(KEY_IBRAHIM, IN, res.getString(R.string.air_demo_ibrahim_1), now - 50L * MINUTE);
         insertMessage(KEY_IBRAHIM, OUT_DELIVERED, res.getString(R.string.air_demo_ibrahim_2), now - 45L * MINUTE);
 
@@ -742,14 +751,6 @@ final class AirDemoWorld
                 // Counted as woken already: TrifaToxService.resend_unsent_text_messages never tries.
                 m.sent_push = 1;
                 break;
-            case CALL_NO_ANSWER:
-                // As HelperCall.logCallEntry writes a call that was not answered.
-                m.direction = 1;
-                m.read = true;
-                m.message_id = -1;
-                m.resend_count = HelperCall.LOCAL_CALL_LOG_RESEND_COUNT;
-                m.sent_timestamp_ms = timeMs;
-                break;
             default:
                 // A note to yourself, as FavoritesChatHelper writes one.
                 m.direction = 1;
@@ -763,6 +764,30 @@ final class AirDemoWorld
         }
         inserted++;
         return db().insertIntoMessage(m);
+    }
+
+    /**
+     * A call entry as the app writes one when a call ends (HelperCall.callEnds, HelperCall.callEntry), in the words of
+     * the world's language (HelperCall.callEntryText): "Call, 4:12" for one answered after {@code seconds}, else "Missed
+     * call" for theirs and "No answer" for ours. It keeps who called; the call is never said to be a video one.
+     */
+    private static void insertCall(final Resources res, final String key, final boolean theirs, final long seconds,
+                                   final long timeMs)
+    {
+        final String text;
+        if (seconds > 0L)
+        {
+            // The length in the digits of the language, as AirUi.localDigits writes it.
+            final char zero = AppDigits.zero(res.getConfiguration().getLocales().get(0));
+            text = res.getString(R.string.air_call_entry_format,
+                                 AirConversationModel.localDigits(HelperCall.callDuration(seconds), zero));
+        }
+        else
+        {
+            text = res.getString(theirs ? R.string.air_call_missed : R.string.air_call_no_answer);
+        }
+        inserted++;
+        db().insertIntoMessage(HelperCall.callEntry(key, text, theirs, timeMs));
     }
 
     /**

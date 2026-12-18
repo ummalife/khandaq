@@ -109,7 +109,9 @@ class ProfileMainController: AirScrollController {
     fileprivate lazy var statusCard = AirYouStatusCard(field: statusArea,
                                                        glyph: AirYouGlyphButton(icon: "edit", label: String(localized: "air_you_edit_status")))
     /// KHANDAQ (task 19C, CNT-11): Status, Online, Away or Busy, under the status card; it opens the three.
-    let ownStatusRow = AirNotifyRow(inset: KQSpace.x16, compact: true)
+    /// KHANDAQ (redesign v2, C10 `profile`; Android's ownStatusRow): the glyph of a status at its start and the chevron
+    /// to its end, as the kit's row.
+    let ownStatusRow = AirNotifyRow(inset: KQSpace.x16, compact: true, icon: "circle-dot", forward: true)
     let shareTile = AirYouTile(icon: "share", title: String(localized: "air_you_share"), danger: false, filled: true)
     let copyLinkTile = AirYouTile(icon: "link", title: String(localized: "air_you_copy_link"), danger: false)
     let copyTile = AirYouTile(icon: "copy", title: String(localized: "air_you_copy"), danger: false)

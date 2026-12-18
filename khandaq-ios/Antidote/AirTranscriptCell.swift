@@ -469,7 +469,9 @@ struct AirAuthorTile {
 /// passes it by: every entry says who wrote it, and the name over the first entry of the run is the member's
 /// button.
 final class AirAuthorTileView: UIView {
-    private let tile = AirTileView(side: KQSize.tileSender)
+    /// KHANDAQ (redesign v2, C06, the kit's `.km-line` tile; Android's tiles since #1822): the corners at 34 % of the side,
+    /// as every tile of a face; it had the control's 7.
+    private let tile = AirTileView(side: KQSize.tileSender, cornerRadius: KQSize.tileSender * KQRatio.avatarCorner)
     private let tap = UITapGestureRecognizer()
     private var onTap: ((UIView) -> Void)?
     /// What the tile shows while it shows.

@@ -181,8 +181,6 @@
   "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.": "<t1>Android:</t1> halaman resmi di <t2>Google Play</t2>, yang juga menjaganya tetap terbaru, atau, di ponsel tanpa Google Play, APK di bagian <t3>Unduh</t3>. <t4>iPhone dan iPad:</t4> <t5>App Store</t5>, yang juga menjaganya tetap terbaru. <t6>Windows, macOS, Linux:</t6> bagian <t7>Unduh</t7> di atas.",
   "How do I report a bug?": "Bagaimana cara melaporkan bug?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Tulis ke <t1/> atau buka issue di <t2>GitHub Issues</t2>. Untuk kerentanan keamanan, gunakan <t3>formulir laporan kerentanan privat</t3>.",
-  "Is Khandaq the same as Matrix or Element?": "Apakah Khandaq sama dengan Matrix atau Element?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Tidak. Khandaq menggunakan protokol <t1>Tox</t1>: peer-to-peer, tanpa homeserver. Situs web ini sekarang menjadi halaman unduhan Khandaq Messenger.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Pesan terenkripsi di jaringan Tox. Gratis dan bersumber terbuka.",
   "All platforms": "Semua platform",

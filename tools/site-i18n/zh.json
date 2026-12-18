@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "在哪里下载 Khandaq？",
   "How do I report a bug?": "如何报告错误？",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "发邮件至 <t1/>，或在 <t2>GitHub Issues</t2> 中提交 issue。如需报告安全漏洞，请使用<t3>私密安全公告表单</t3>。",
-  "Is Khandaq the same as Matrix or Element?": "Khandaq 和 Matrix 或 Element 是一回事吗？",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "不是。Khandaq 使用 <t1>Tox</t1> 协议：点对点，没有主服务器（homeserver）。本网站现在提供 Khandaq Messenger 的下载页面。",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "基于 Tox 网络的加密通讯。免费开源。",
   "All platforms": "所有平台",

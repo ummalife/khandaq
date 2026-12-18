@@ -181,8 +181,6 @@
   "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.": "<t1>Android:</t1> de officiële pagina in <t2>Google Play</t2>, die de app ook up-to-date houdt, of, op een telefoon zonder Google Play, de APK in het onderdeel <t3>Downloaden</t3>. <t4>iPhone en iPad:</t4> de <t5>App Store</t5>, die de app ook up-to-date houdt. <t6>Windows, macOS, Linux:</t6> het onderdeel <t7>Downloaden</t7> hierboven.",
   "How do I report a bug?": "Hoe meld ik een bug?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Schrijf naar <t1/> of maak een issue aan op <t2>GitHub Issues</t2>. Gebruik voor een kwetsbaarheid het <t3>formulier voor vertrouwelijke beveiligingsmeldingen</t3>.",
-  "Is Khandaq the same as Matrix or Element?": "Is Khandaq hetzelfde als Matrix of Element?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Nee. Khandaq gebruikt het <t1>Tox</t1>-protocol: peer-to-peer, zonder homeserver. Op deze website staat nu de downloadpagina van Khandaq Messenger.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Versleutelde berichten via het Tox-netwerk. Gratis en open source.",
   "All platforms": "Alle platforms",

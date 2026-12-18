@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "A ina zan sauke Khandaq?",
   "How do I report a bug?": "Ta yaya zan kai rahoton matsala?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Ku rubuta zuwa <t1/> ko ku buɗe batu a <t2>GitHub Issues</t2>. Don raunin tsaro, ku yi amfani da <t3>fom ɗin sirri na rahoton tsaro</t3>.",
-  "Is Khandaq the same as Matrix or Element?": "Shin Khandaq ɗaya ne da Matrix ko Element?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Aʼa. Khandaq yana amfani da ƙaʼidar <t1>Tox</t1>: daga naʼura zuwa naʼura, ba tare da sabar gida (homeserver) ba. Yanzu wannan shafin intanet yana ɗauke da shafin saukar da Khandaq Messenger.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Saƙonni a ɓoye a kan hanyar sadarwa ta Tox. Kyauta kuma buɗaɗɗen tushe.",
   "All platforms": "Dukkan dandamali",

@@ -181,8 +181,6 @@
   "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.": "<t1>Android:</t1> <t2>Google Play</t2> اُتے آفیشل صفحہ، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے، یا Google Play توں بغیر فون اُتے <t3>ڈاؤن لوڈ</t3> والے حصے وچ APK۔ <t4>iPhone تے iPad:</t4> <t5>App Store</t5>، جیہڑا ایہنوں اپ ڈیٹ وی رکھدا اے۔ <t6>Windows، macOS، Linux:</t6> اُتے <t7>ڈاؤن لوڈ</t7> والا حصہ۔",
   "How do I report a bug?": "میں کسے بگ بارے کیویں دساں؟",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "<t1/> اُتے لکھو یا <t2>GitHub Issues</t2> اُتے نواں مسئلہ کھولو۔ سکیورٹی دی کسے کمزوری لئی <t3>نجی سکیورٹی ایڈوائزری فارم</t3> ورتو۔",
-  "Is Khandaq the same as Matrix or Element?": "کی Khandaq تے Matrix یا Element اکو شے نیں؟",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "نہیں۔ Khandaq <t1>Tox</t1> پروٹوکول ورتدا اے: پیئر ٹو پیئر، بغیر کسے ہوم سرور دے۔ ہݨ ایس ویب سائٹ اُتے Khandaq Messenger دا ڈاؤن لوڈ صفحہ اے۔",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Tox نیٹ ورک اُتے انکرپٹ گل بات۔ مفت تے اوپن سورس۔",
   "All platforms": "سارے پلیٹ فارم",

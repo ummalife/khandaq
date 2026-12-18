@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "Khandaq कहाँ से डाउनलोड करूँ?",
   "How do I report a bug?": "बग की रिपोर्ट कैसे करूँ?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "<t1/> पर लिखें या <t2>GitHub Issues</t2> पर इश्यू खोलें। सुरक्षा से जुड़ी खामी के लिए <t3>निजी सिक्योरिटी एडवाइज़री फ़ॉर्म</t3> इस्तेमाल करें।",
-  "Is Khandaq the same as Matrix or Element?": "क्या Khandaq और Matrix या Element एक ही चीज़ हैं?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "नहीं। Khandaq <t1>Tox</t1> प्रोटोकॉल इस्तेमाल करता है: पीयर-टू-पीयर, बिना किसी होमसर्वर के। यह वेबसाइट अब Khandaq Messenger का डाउनलोड पेज होस्ट करती है।",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Tox नेटवर्क पर एन्क्रिप्टेड मैसेजिंग। मुफ़्त और ओपन सोर्स।",
   "All platforms": "सभी प्लेटफ़ॉर्म",

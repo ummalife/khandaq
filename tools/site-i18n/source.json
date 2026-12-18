@@ -1239,18 +1239,6 @@
    ]
   },
   {
-   "key": "Is Khandaq the same as Matrix or Element?",
-   "where": [
-    "index.html: div#faq > div.faq-cols > div > details.qa > summary"
-   ]
-  },
-  {
-   "key": "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.",
-   "where": [
-    "index.html: div#faq > div.faq-cols > div > details.qa > div.qa-body > p"
-   ]
-  },
-  {
    "key": "Khandaq Messenger",
    "where": [
     "changelog.html: html > body > footer.site-foot > div.wrap > div.foot-cols > div > h2.foot-brand > span",

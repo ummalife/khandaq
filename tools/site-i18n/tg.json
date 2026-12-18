@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "Khandaq-ро аз куҷо боргирӣ кунам?",
   "How do I report a bug?": "Дар бораи хато чӣ тавр хабар диҳам?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Ба <t1/> нависед ё дар <t2>GitHub Issues</t2> масъала кушоед. Барои осебпазирӣ <t3>шакли махфии гузориши амниятӣ</t3>-ро истифода баред.",
-  "Is Khandaq the same as Matrix or Element?": "Оё Khandaq ҳамон Matrix ё Element аст?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Не. Khandaq протоколи <t1>Tox</t1>-ро истифода мебарад: аз дастгоҳ ба дастгоҳ, бе сервери хонагӣ (homeserver). Акнун дар ин сомона саҳифаи боргирии Khandaq Messenger ҷойгир аст.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Мукотибаи рамзгузоришуда дар шабакаи Tox. Ройгон ва бо коди кушода.",
   "All platforms": "Ҳамаи платформаҳо",

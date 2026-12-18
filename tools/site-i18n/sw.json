@@ -181,8 +181,6 @@
   "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.": "<t1>Android:</t1> ukurasa rasmi kwenye <t2>Google Play</t2>, ambao pia huisasisha programu, au, kwenye simu isiyo na Google Play, APK iliyo katika sehemu ya <t3>Pakua</t3>. <t4>iPhone na iPad:</t4> <t5>App Store</t5>, ambayo pia huisasisha programu. <t6>Windows, macOS, Linux:</t6> sehemu ya <t7>Pakua</t7> iliyo hapo juu.",
   "How do I report a bug?": "Ninaripotije hitilafu?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Andika kwa <t1/> au fungua suala kwenye <t2>GitHub Issues</t2>. Kwa udhaifu wa kiusalama, tumia <t3>fomu ya faragha ya kuripoti masuala ya usalama</t3>.",
-  "Is Khandaq the same as Matrix or Element?": "Je, Khandaq ni sawa na Matrix au Element?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Hapana. Khandaq hutumia itifaki ya <t1>Tox</t1>: rika kwa rika, bila seva mama (homeserver). Tovuti hii sasa ina ukurasa wa kupakua Khandaq Messenger.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Ujumbe uliosimbwa kwa njia fiche kwenye mtandao wa Tox. Bure na chanzo huria.",
   "All platforms": "Majukwaa yote",

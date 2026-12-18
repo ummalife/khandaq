@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "Khandaqን ከየት አወርዳለሁ?",
   "How do I report a bug?": "ስህተትን እንዴት ሪፖርት ማድረግ እችላለሁ?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "ወደ <t1/> ይጻፉ ወይም በ<t2>GitHub Issues</t2> ላይ ጉዳይ ይክፈቱ። ለደህንነት ተጋላጭነት <t3>የግል የደህንነት ማሳሰቢያ ቅጹን</t3> ይጠቀሙ።",
-  "Is Khandaq the same as Matrix or Element?": "Khandaq ከMatrix ወይም ከElement ጋር አንድ ነው?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "አይደለም። Khandaq የ<t1>Tox</t1> ፕሮቶኮልን ይጠቀማል፦ አቻ ለአቻ ነው፣ homeserver የለውም። ይህ ድረ ገጽ አሁን የKhandaq Messenger ማውረጃ ገጽን ያስተናግዳል።",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "በTox አውታረ መረብ ላይ የተመሰጠረ መልእክት መላላኪያ። ነፃ እና ክፍት ምንጭ።",
   "All platforms": "ሁሉም መድረኮች",

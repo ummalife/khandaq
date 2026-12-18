@@ -181,8 +181,6 @@
   "<t1>Android:</t1> the official <t2>Google Play</t2> listing, which also keeps it updated, or, on a phone without Google Play, the APK in the <t3>Download</t3> section. <t4>iPhone and iPad:</t4> the <t5>App Store</t5>, which also keeps it updated. <t6>Windows, macOS, Linux:</t6> the <t7>Download</t7> section above.": "<t1>Android:</t1> ojú ìwé ojúlówó lórí <t2>Google Play</t2>, tí ó tún ń ṣe ìmúdójúìwọ̀n rẹ̀, tàbí, lórí fóònù tí kò ní Google Play, APK tí ó wà nínú abala <t3>Ìgbàsílẹ̀</t3>. <t4>iPhone àti iPad:</t4> <t5>App Store</t5>, tí ó tún ń ṣe ìmúdójúìwọ̀n rẹ̀. <t6>Windows, macOS, Linux:</t6> abala <t7>Ìgbàsílẹ̀</t7> tí ó wà lókè.",
   "How do I report a bug?": "Báwo ni mo ṣe lè ròyìn àṣìṣe kan?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "Ẹ kọ̀wé sí <t1/> tàbí kí ẹ ṣí ọ̀rọ̀ kan lórí <t2>GitHub Issues</t2>. Fún àléébù ààbò, ẹ lo <t3>fọ́ọ̀mù àṣírí fún ìròyìn ààbò</t3>.",
-  "Is Khandaq the same as Matrix or Element?": "Ṣé Khandaq jẹ́ ọ̀kan náà pẹ̀lú Matrix tàbí Element?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Rárá. Khandaq ń lo ìlànà <t1>Tox</t1>: láti ẹ̀rọ sí ẹ̀rọ, láìsí olùpín ilé (homeserver). Ojú òpó wẹ́ẹ̀bù yìí ni ó ń gbé ojú ìwé ìgbàsílẹ̀ Khandaq Messenger báyìí.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Ìfiránṣẹ́ tí a pàrokò lórí nẹ́tíwọ́ọ̀kì Tox. Ọ̀fẹ́, orísun ṣíṣí.",
   "All platforms": "Gbogbo pèpéle",

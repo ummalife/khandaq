@@ -173,8 +173,6 @@
   "Where do I download Khandaq?": "Khandaq-ты қайдан жүктеп алуға болады?",
   "How do I report a bug?": "Қате туралы қалай хабарлауға болады?",
   "Write to <t1/> or open an issue on <t2>GitHub Issues</t2>. For a vulnerability, use the <t3>private security advisory form</t3>.": "<t1/> мекенжайына жазыңыз немесе <t2>GitHub Issues</t2> бөлімінде өтінім ашыңыз. Осалдық туралы хабарлау үшін <t3>жабық қауіпсіздік хабарламасы формасын</t3> пайдаланыңыз.",
-  "Is Khandaq the same as Matrix or Element?": "Khandaq пен Matrix немесе Element бір нәрсе ме?",
-  "No. Khandaq uses the <t1>Tox</t1> protocol: peer-to-peer, with no homeserver. This website now hosts the Khandaq Messenger download page.": "Жоқ. Khandaq <t1>Tox</t1> хаттамасын пайдаланады: құрылғылар тікелей байланысады, үй сервері (homeserver) жоқ. Бұл сайтта енді Khandaq Messenger жүктеп алу беті орналасқан.",
   "Khandaq Messenger": "Khandaq Messenger",
   "Encrypted messaging on the Tox network. Free and open source.": "Tox желісіндегі шифрланған хат алмасу. Тегін әрі ашық бастапқы кодты.",
   "All platforms": "Барлық платформалар",

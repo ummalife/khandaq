@@ -663,6 +663,11 @@ final class AirCountBadge: UIView {
         }
     }
 
+    /// The words of the count shown, nil while none is.
+    var countText: String? {
+        return isHidden ? nil : label.text
+    }
+
     func setCount(_ count: Int, animated: Bool) {
         let previous = AppDigits.integer(label.text) ?? 0
         // In the digits of the app's language (UX-1, CNT-10).

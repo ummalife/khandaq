@@ -456,6 +456,22 @@ final class ContactIdTests: XCTestCase {
         XCTAssertEqual(AirContactPerson.listed(people, query: "a", language: "en").map { $0.name }, ["ahmad", "Amina", "Zaid"])
     }
 
+    /// KHANDAQ (redesign v2, C08 `contacts`): Requests has its count as the kit's counter on the accent, before the
+    /// chevron, as Android's row: none at zero, VoiceOver hearing it as the value.
+    func testRequestsHasItsCountOnTheAccent() throws {
+        let row = AirSettingRow(title: "Requests", icon: "user-plus")
+        row.setCount(2)
+        let counter = try XCTUnwrap(row.counter)
+        XCTAssertFalse(counter.isHidden)
+        XCTAssertEqual(counter.countText, AppDigits.number(2))
+        XCTAssertEqual(counter.backgroundColor, KQColor.accent)
+        XCTAssertNil(row.valueLabel.text, "the count is not a value's words")
+        XCTAssertEqual(row.accessibilityValue, AppDigits.number(2))
+        row.setCount(0)
+        XCTAssertTrue(counter.isHidden)
+        XCTAssertEqual(row.accessibilityValue, "")
+    }
+
     /// KHANDAQ (redesign v2, C08 `contacts`): a person online, by a direct link or through a relay, reads Online after
     /// the live dot, as the kit's contacts and Android's page; anyone else the chat list's words of their reach.
     func testAContactOnlineReadsOnlineAndTheOthersTheirReach() {

@@ -1823,27 +1823,43 @@ final class AirNetworkBandView: UIView {
 
 // MARK: - Empty state
 
-/// What the list says when it has nothing to show, with the one action that helps.
+/// What the list says when it has nothing to show, with the one action that helps. KHANDAQ (redesign v2, C02; mockups
+/// list-light-state_empty, search-light-state_empty; on Android air_empty.xml, d3ae030c2): the kit's empty state: the
+/// glyph of the state in the action colour on a badge of the selected ground (state-badge 72, its corners at
+/// avatar-corner of its side), the title (a heading for VoiceOver), the words under it in the second ink, the main
+/// button in the action colour; 16, 12 and 20 between them.
 final class AirEmptyView: UIView {
     var onAction: (() -> Void)?
 
-    private let titleLabel = UILabel()
-    private let bodyLabel = UILabel()
-    private let button: AirButton
+    let titleLabel = UILabel()
+    let bodyLabel = UILabel()
+    let badge = UIView()
+    private let glyphView = UIImageView()
+    let button: AirButton
 
-    init(title: String, body: String, action: String) {
-        button = AirButton(style: .normal, title: action)
+    init(title: String, body: String, action: String, glyph: String) {
+        button = AirButton(style: .ink, title: action)
         super.init(frame: .zero)
 
+        badge.backgroundColor = KQColor.selected
+        badge.layer.cornerRadius = KQSize.stateBadge * KQRatio.avatarCorner
+        badge.layer.cornerCurve = .continuous
+        badge.isAccessibilityElement = false
+        glyphView.image = AirIcon.image(glyph)
+        glyphView.tintColor = KQColor.accent
+        glyphView.contentMode = .scaleAspectFit
+        badge.addSubview(glyphView)
+
         titleLabel.text = title
-        titleLabel.font = KQFont.font(.heading)
+        titleLabel.font = KQFont.font(.title, weight: 600)
         titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = KQColor.ink
         titleLabel.textAlignment = .center
         titleLabel.numberOfLines = 0
+        titleLabel.accessibilityTraits = UIAccessibilityTraitHeader
 
         bodyLabel.text = body
-        bodyLabel.font = KQFont.font(.caption)
+        bodyLabel.font = KQFont.font(.label, weight: 400)
         bodyLabel.adjustsFontForContentSizeCategory = true
         bodyLabel.textColor = KQColor.ink2
         bodyLabel.textAlignment = .center
@@ -1852,11 +1868,12 @@ final class AirEmptyView: UIView {
         button.addTarget(self, action: #selector(actionPressed), for: .touchUpInside)
         button.accessibilityIdentifier = "air.empty.action"
 
-        let stack = UIStackView(arrangedSubviews: [titleLabel, bodyLabel, button])
+        let stack = UIStackView(arrangedSubviews: [badge, titleLabel, bodyLabel, button])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = KQSpace.x8
-        stack.setCustomSpacing(KQSpace.x8 + KQSpace.x6, after: bodyLabel)
+        stack.spacing = KQSpace.x12
+        stack.setCustomSpacing(KQSpace.x16, after: badge)
+        stack.setCustomSpacing(KQSpace.x20, after: bodyLabel)
         addSubview(stack)
         stack.snp.makeConstraints {
             $0.top.equalToSuperview().offset(KQSpace.x32)
@@ -1864,6 +1881,17 @@ final class AirEmptyView: UIView {
             $0.centerX.equalToSuperview()
             $0.leading.greaterThanOrEqualToSuperview().offset(KQSpace.x20)
             $0.trailing.lessThanOrEqualToSuperview().offset(-KQSpace.x20)
+        }
+        badge.snp.makeConstraints {
+            $0.size.equalTo(KQSize.stateBadge)
+        }
+        glyphView.snp.makeConstraints {
+            $0.center.equalToSuperview()
+            $0.size.equalTo(AirHeroTile.glyphSide)
+        }
+        // The words keep the measure of a dialog on a wide screen, as on Android (kq_size_dialog).
+        bodyLabel.snp.makeConstraints {
+            $0.width.lessThanOrEqualTo(KQSize.dialog)
         }
     }
 

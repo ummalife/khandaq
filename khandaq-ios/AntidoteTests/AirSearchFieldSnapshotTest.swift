@@ -32,6 +32,77 @@ final class AirSearchFieldSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(commandLines(style: .dark), identifier: "dark")
     }
 
+    /// KHANDAQ (redesign v2, C02; mockups list-light-state_empty, search-light-state_empty): the kit's empty states of
+    /// the chat list: nobody yet, with New contact, and nothing found, with Show all chats; light and dark.
+    func testTheEmptyStatesOfTheChatList() {
+        FBSnapshotVerifyView(emptyStates(style: .light), identifier: "light")
+        FBSnapshotVerifyView(emptyStates(style: .dark), identifier: "dark")
+    }
+
+    /// The same in Arabic, from the right: the words of the app's Arabic, the badge and the button in the middle.
+    /// Not a throwing test: its name names the reference images.
+    func testTheEmptyStatesOfTheChatListInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        Bundle.setLanguageBundle(arabic)
+        let view = emptyStates(style: .light)
+        view.forceRightToLeft()
+        view.setNeedsLayout()
+        view.layoutIfNeeded()
+        FBSnapshotVerifyView(view, identifier: "arabic")
+    }
+
+    /// Every empty state has the kit's badge with its glyph in the action colour, a heading for a title and the main
+    /// button; the glyphs are Android's (d3ae030c2).
+    func testEveryEmptyStateHasTheKitsBadgeAndGlyph() {
+        let glyphs: [(AirEmptyState, String)] = [
+            (.nothingYet, "messages-square"), (.noMatch, "search"), (.noRequests, "user-plus"), (.noTransit, "clock-3"),
+            (.noFavorites, "heart"), (.noOnline, "users"), (.presenceUnknown(.connecting), "network"),
+        ]
+        for (state, glyph) in glyphs {
+            XCTAssertEqual(ChatListController.emptyGlyph(for: state), glyph, "\(state)")
+            XCTAssertNotNil(AirIcon.image(glyph), "no glyph \(glyph)")
+        }
+        let copy = ChatListController.emptyCopy(for: .noMatch)
+        let view = AirEmptyView(title: copy.title, body: copy.body, action: copy.action, glyph: "search")
+        view.frame = CGRect(x: 0, y: 0, width: 390, height: 500)
+        view.layoutIfNeeded()
+        XCTAssertEqual(view.badge.bounds.size, CGSize(width: KQSize.stateBadge, height: KQSize.stateBadge))
+        XCTAssertEqual(view.badge.layer.cornerRadius, KQSize.stateBadge * KQRatio.avatarCorner, accuracy: 0.01)
+        XCTAssertEqual(view.badge.backgroundColor, KQColor.selected)
+        XCTAssertTrue(view.titleLabel.accessibilityTraits & UIAccessibilityTraitHeader != 0)
+        XCTAssertEqual(view.titleLabel.text, String(localized: "air_empty_no_match_title"))
+        XCTAssertEqual(view.button.accessibilityLabel, String(localized: "air_empty_show_all"))
+        XCTAssertEqual(view.button.backgroundColor, KQColor.accent, "the main button is not the action colour")
+    }
+
+    private func emptyStates(style: UIUserInterfaceStyle) -> UIView {
+        let controller = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 760))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = controller
+        window.isHidden = false
+        self.window = window
+        let screen: UIView = controller.view
+        screen.frame = window.bounds
+        screen.backgroundColor = KQColor.surface
+        let views = [AirEmptyState.nothingYet, .noMatch].map { state -> UIView in
+            let copy = ChatListController.emptyCopy(for: state)
+            return AirEmptyView(title: copy.title, body: copy.body, action: copy.action,
+                                glyph: ChatListController.emptyGlyph(for: state))
+        }
+        let column = AirKit.column(views, spacing: 0)
+        screen.addSubview(column)
+        column.snp.makeConstraints {
+            $0.top.leading.trailing.equalToSuperview()
+        }
+        screen.setNeedsLayout()
+        screen.layoutIfNeeded()
+        return screen
+    }
+
     private func commandLines(style: UIUserInterfaceStyle) -> UIView {
         let controller = UIViewController()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 140))

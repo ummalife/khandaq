@@ -1623,7 +1623,8 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   radius (16) and a hairline round it, which holds on the dark grounds where the shadow does not show,
   and a visible close on the end (the x icon in a 48 target, "Put away") that does what the swipe up does;
   the chat's tile is `tile-row` 44. It stands under the screen's top bar, which stays in sight, as the
-  kit's banner under the conversation's bar (main, 17.12.2026); under the safe area where no bar shows.
+  kit's banner under the conversation's bar (main, 17.12.2026); under the safe area where no bar shows. On
+  iOS too since 18.12.2026: under the lowest navigation bar of the app in the upper third of the screen.
 - **A request is a kind of its own:** the dashed tile, "Incoming contact request" and its message; the
   tap opens the request.
 - **An invitation to a group** names who invites, then the group ("Invites you to the group Saturday

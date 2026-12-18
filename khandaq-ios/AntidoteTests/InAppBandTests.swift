@@ -106,6 +106,41 @@ final class InAppBandTests: XCTestCase {
         XCTAssertFalse(opened, "the close opened the chat")
     }
 
+    /// KHANDAQ (redesign v2, C12; main, 17.12.2026; Android AirBandUnderBarTest): the band stands under the screen's
+    /// top bar, which stays in sight; under the safe area where no bar shows, a hidden bar or one low on the screen
+    /// counting for nothing.
+    func testTheBandStandsUnderTheScreensTopBar() throws {
+        let band = NotificationWindow()
+        band.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        let screen = UIViewController()
+        let navigation = UINavigationController(rootViewController: screen)
+        // The app's window in the scene of the band's, as the app's own is.
+        let app = UIWindow(frame: band.frame)
+        app.windowScene = band.windowScene
+        app.rootViewController = navigation
+        app.isHidden = false
+        window = app
+        app.layoutIfNeeded()
+        let bar = navigation.navigationBar
+        let barBottom = bar.convert(bar.bounds, to: app).maxY
+        XCTAssertNotNil(band.windowScene, "the band's window is in no scene")
+        XCTAssertGreaterThan(barBottom, band.safeAreaInsets.top, "the bar is not under the safe area")
+        XCTAssertEqual(band.bandTop(over: [app]), max(band.safeAreaInsets.top, barBottom), accuracy: 0.5,
+                       "the band does not stand under the top bar")
+
+        // A bar low on the screen (a sheet's, a toolbar's) is no top bar.
+        let low = UINavigationBar(frame: CGRect(x: 0, y: 600, width: 390, height: 44))
+        screen.view.addSubview(low)
+        XCTAssertEqual(band.bandTop(over: [app]), max(band.safeAreaInsets.top, barBottom), accuracy: 0.5)
+
+        // No bar shown: the safe area.
+        navigation.setNavigationBarHidden(true, animated: false)
+        app.layoutIfNeeded()
+        XCTAssertEqual(band.bandTop(over: [app]), band.safeAreaInsets.top, accuracy: 0.5,
+                       "a hidden bar keeps the band down")
+        XCTAssertEqual(band.bandTop(over: []), band.safeAreaInsets.top, accuracy: 0.5)
+    }
+
     // MARK: - Helpers
 
     /// The band laid out at the width of a phone's band, in a window, as the band's window shows it.

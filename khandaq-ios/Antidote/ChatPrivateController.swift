@@ -4241,9 +4241,9 @@ private extension ChatPrivateController {
         }
         else {
             // KHANDAQ (redesign stage 2): the icon buttons of the design system (a 20 point glyph in a
-            // 44 point target, grey until pressed). A person: call, video call and the search behind its
-            // button; their files are in the dossier. "For yourself" and a removed contact: files and
-            // search. rightBarButtonItems[0] is the slot at the trailing edge.
+            // 44 point target, grey until pressed). A person: the call and "⋯" with Search and the video call (redesign
+            // v2, the kit's chat header, as Android's W1); their files are in the dossier. "For yourself" and a removed
+            // contact: files and search. rightBarButtonItems[0] is the slot at the trailing edge.
             audioButton = airBarButton(icon: "phone", label: String(localized: "air_chat_call"),
                                        identifier: "air.chat.call", action: #selector(ChatPrivateController.audioCallButtonPressed))
             videoButton = airBarButton(icon: "video", label: String(localized: "air_chat_video"),
@@ -4257,8 +4257,12 @@ private extension ChatPrivateController {
             if friend != nil {
                 filesButton = nil
                 // Video follows the call (task 19A): both stay enabled, and for someone offline they say the call will not
-                // get through and offer to wait (requestCall).
-                navigationItem.rightBarButtonItems = [audioButton, videoButton, searchButton]
+                // get through and offer to wait (requestCall). Search and the video call stand in "⋯" by the state their
+                // buttons hold when it opens.
+                let more = AirBarItem.more(identifier: "air.chat.more") { [weak self] in
+                    self?.headerMoreEntries() ?? []
+                }
+                navigationItem.rightBarButtonItems = [more, audioButton]
             }
             else {
                 let files = airBarButton(icon: "file", label: String(localized: "attachments_title"),
@@ -4731,6 +4735,12 @@ extension ChatPrivateController {
 
     fileprivate func setBarItem(_ item: UIBarButtonItem?, enabled: Bool) {
         item?.isEnabled = enabled
+    }
+
+    /// KHANDAQ (redesign v2, the kit's chat header): what "⋯" of a person's header offers when it opens: Search and the
+    /// video call, as Android's menu (W1), each as its button stands (the video call dimmed while it is disabled).
+    func headerMoreEntries() -> [UIMenuElement] {
+        return [searchButton, videoButton].compactMap { $0 }.map { AirBarItem.menuAction(for: $0) }
     }
 
     /// At the accessibility text sizes the log keeps its room: the tray folds away while the keyboard is up, and the

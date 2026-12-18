@@ -1260,6 +1260,37 @@ enum AirBarItem {
         item.tintColor = KQColor.ink2
         return item
     }
+
+    /// KHANDAQ (redesign v2, the kit's chat and group headers): "More" (⋯) of a conversation's header, a plain bar item
+    /// with the kit's ellipsis that opens a menu. The menu is made each time it opens (`entries`), so its items say what
+    /// the buttons they stand for say at that moment: dimmed while such a button is disabled, the title of its state.
+    static func more(identifier: String, entries: @escaping () -> [UIMenuElement]) -> UIBarButtonItem {
+        let label = String(localized: "air_you_more")
+        let deferred = UIDeferredMenuElement.uncached { completion in
+            completion(entries())
+        }
+        let item = UIBarButtonItem(image: AirIcon.image("more", side: KQSize.icon), menu: UIMenu(title: "", children: [deferred]))
+        item.title = label
+        item.accessibilityLabel = label
+        item.accessibilityIdentifier = identifier
+        item.tintColor = KQColor.ink2
+        return item
+    }
+
+    /// The entry of `item` (a button made with make, not on the bar) in the menu of `more`: its title, glyph and
+    /// identifier, dimmed while the item is disabled, checked while `isOn`; choosing it sends the item's action, as a
+    /// press of the button did.
+    static func menuAction(for item: UIBarButtonItem, isOn: Bool = false) -> UIAction {
+        let action = UIAction(title: item.title ?? "", image: item.image,
+                              attributes: item.isEnabled ? [] : [.disabled], state: isOn ? .on : .off) { [weak item] _ in
+            guard let item = item, let selector = item.action else {
+                return
+            }
+            UIApplication.shared.sendAction(selector, to: item.target, from: item, for: nil)
+        }
+        action.accessibilityIdentifier = item.accessibilityIdentifier
+        return action
+    }
 }
 
 /// KHANDAQ (0.2.56, owner request): kq-play, the round button of a voice note, as in Telegram and as

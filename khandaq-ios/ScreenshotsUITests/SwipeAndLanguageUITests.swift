@@ -4561,13 +4561,17 @@ private extension SwipeAndLanguageUITests {
         option.tap()
 
         // Switching the language rebuilds the session, which comes back on Settings above the Air screen; wait for
-        // either.
+        // either. Since the tabs (redesign v2) Settings is the root of its own tab, with no way back: its screen
+        // counts too, once the sheet of languages is gone (UI window hdrswipe, 18.12.2026); openAir then takes the
+        // tab Chats.
+        _ = option.waitForNonExistence(timeout: 10)
         let back = app.navigationBars.buttons["BackButton"]
+        let settingsRoot = app.otherElements["settings.root"]
         let deadline = Date().addingTimeInterval(60)
-        while !back.exists, !app.airCommand.exists, Date() < deadline {
+        while !back.exists, !app.airCommand.exists, !settingsRoot.exists, Date() < deadline {
             _ = back.waitForExistence(timeout: 1)
         }
-        XCTAssertTrue(back.exists || app.airCommand.exists,
+        XCTAssertTrue(back.exists || app.airCommand.exists || settingsRoot.exists,
                       "the interface did not come back after switching to \(name)")
     }
 

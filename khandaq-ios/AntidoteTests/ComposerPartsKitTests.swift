@@ -164,14 +164,15 @@ final class ComposerPartsKitTests: XCTestCase {
             XCTAssertEqual(button.alpha, 1, accuracy: 0.001, word)
         }
 
-        // A voice note after it: its Cancel says its word and its Send has the plate of the field again.
+        // A voice note after it: its Cancel says its word and its Send has the plate of the field again, the kit's
+        // round plate of the action colour (redesign v2, C04).
         cancel.sendActions(for: .touchUpInside)
         input.beginLockedRecording(video: false)
         input.layoutIfNeeded()
         XCTAssertFalse(stop.iconLook)
-        XCTAssertTrue(same(stop.backgroundColor, KQColor.ink), "a voice note's Send keeps its plate")
-        XCTAssertTrue(same(stop.tintColor, KQColor.onInk))
-        XCTAssertEqual(stop.layer.cornerRadius, KQRadius.control)
+        XCTAssertTrue(same(stop.backgroundColor, KQColor.accent), "a voice note's Send keeps its plate")
+        XCTAssertTrue(same(stop.tintColor, KQColor.onAccent))
+        XCTAssertEqual(stop.layer.cornerRadius, KQSize.targetIos / 2)
         XCTAssertEqual(stop.bounds.size, CGSize(width: KQSize.targetIos, height: KQSize.targetIos))
         XCTAssertEqual(stop.accessibilityLabel, String(localized: "voice_recording_send"))
         XCTAssertFalse(cancel.iconLook)
@@ -211,6 +212,69 @@ final class ComposerPartsKitTests: XCTestCase {
         let glyph = VideoMessageIconButton.stopGlyph()
         XCTAssertEqual(glyph.size, CGSize(width: KQSize.icon, height: KQSize.icon))
         XCTAssertEqual(glyph.renderingMode, .alwaysTemplate)
+    }
+
+    /// KHANDAQ (redesign v2, C03, the kit's .compose): the write field on field-fill at the composer's radius with no
+    /// frame, also while it has the focus; the paperclip outside it at the start and the microphone, or send, on the
+    /// round plate of the action colour at the end, 4 apart, the row 10 in from the sides; an edit's field starts
+    /// where the paperclip stood. Right to left the row mirrors.
+    func testTheComposerIsTheKitsFieldBetweenThePaperclipAndTheRoundPlate() throws {
+        for rightToLeft in [false, true] {
+            let input = try composer()
+            if rightToLeft {
+                input.forceRightToLeft()
+                input.setNeedsLayout()
+                input.layoutIfNeeded()
+            }
+            let context = rightToLeft ? "right to left" : "left to right"
+            let field = try XCTUnwrap(find("air.chat.compose.field", in: input), "no field")
+            let attach = try XCTUnwrap(find("air.chat.attach", in: input), "no paperclip")
+            let voice = try XCTUnwrap(find("air.chat.voice", in: input) as? UIButton, "no microphone")
+            let send = try XCTUnwrap(find("air.chat.send", in: input) as? UIButton, "no send")
+            XCTAssertTrue(same(field.backgroundColor, KQColor.fieldFill), context)
+            XCTAssertEqual(field.layer.cornerRadius, KQRadius.composer, context)
+            XCTAssertEqual(field.layer.borderWidth, 0, "the field has a frame (\(context))")
+            XCTAssertGreaterThanOrEqual(field.bounds.height, KQSize.targetIos - 0.5, context)
+            for plate in [voice, send] {
+                XCTAssertTrue(same(plate.backgroundColor, KQColor.accent), "\(plate.accessibilityIdentifier ?? ""): \(context)")
+                XCTAssertTrue(same(plate.tintColor, KQColor.onAccent), context)
+                XCTAssertEqual(plate.layer.cornerRadius, KQSize.targetIos / 2, context)
+            }
+            let fieldFrame = field.convert(field.bounds, to: input)
+            let attachFrame = attach.convert(attach.bounds, to: input)
+            let voiceFrame = voice.convert(voice.bounds, to: input)
+            let width = input.bounds.width
+            if rightToLeft {
+                XCTAssertEqual(attachFrame.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, context)
+                XCTAssertEqual(fieldFrame.maxX, attachFrame.minX - KQSpace.x4, accuracy: 0.5, "the paperclip is in the field")
+                XCTAssertEqual(voiceFrame.minX, ChatInputView.airRowInset, accuracy: 0.5, context)
+                XCTAssertEqual(fieldFrame.minX, voiceFrame.maxX + KQSpace.x4, accuracy: 0.5, context)
+            }
+            else {
+                XCTAssertEqual(attachFrame.minX, ChatInputView.airRowInset, accuracy: 0.5, context)
+                XCTAssertEqual(fieldFrame.minX, attachFrame.maxX + KQSpace.x4, accuracy: 0.5, "the paperclip is in the field")
+                XCTAssertEqual(voiceFrame.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, context)
+                XCTAssertEqual(fieldFrame.maxX, voiceFrame.minX - KQSpace.x4, accuracy: 0.5, context)
+            }
+            XCTAssertEqual(voiceFrame.maxY, fieldFrame.maxY, accuracy: 0.5, "the microphone left the field's foot")
+            XCTAssertEqual(fieldFrame.minY, ChatInputView.airRowInset, accuracy: 0.5, context)
+
+            _ = input.becomeFirstResponder()
+            XCTAssertEqual(field.layer.borderWidth, 0, "a ring while the field has the focus (\(context))")
+            _ = input.resignFirstResponder()
+
+            input.editsMessage = true
+            input.layoutIfNeeded()
+            let edited = field.convert(field.bounds, to: input)
+            if rightToLeft {
+                XCTAssertEqual(edited.maxX, width - ChatInputView.airRowInset, accuracy: 0.5, "an edit's field (\(context))")
+            }
+            else {
+                XCTAssertEqual(edited.minX, ChatInputView.airRowInset, accuracy: 0.5, "an edit's field (\(context))")
+            }
+            input.editsMessage = false
+            window?.isHidden = true
+        }
     }
 
     /// The field of a conversation in Air, alone in a window.

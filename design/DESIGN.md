@@ -885,8 +885,13 @@ Decided while building it in the iOS client (11.11.2026); Android and desktop fo
   row for them, so each client keeps them itself, per chat with their text and time, until Retry
   sends them or the person cancels them: they come back after a restart, and removing or blocking
   the contact drops them. iOS keeps them in the sealed part of `air-local.json` (see Block).
-- **Composer:** a framed field with the paperclip, five lines at most, the ink send button as tall as
-  one line (44 pt), pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
+- **Composer:** since the redesign v2 (iOS 18.12.2026, as the kit's `.compose` and Android's above it)
+  the paperclip outside the field at the start, the write field on `field-fill` at `composer` 20 with no
+  frame and no ring while it has the focus, five lines at most, and the microphone or Send in `on-accent`
+  on the round 44 plate of `accent` at the end (the locked recording's Send too), 4 apart, the row 10 in
+  from the sides and the top; a field that edits starts where the paperclip stood. Before it, a framed
+  field with the paperclip inside and the ink send button. Buttons are as tall as one line (44 pt),
+  pressed at 0.97. The hint under it cross-fades without a jump and says nothing of
   the person's presence, which the line under the name says (task 19A): only what our own node does
   to a message ("Waits in transit: the app is connecting. It will go on its own" or "Waits in transit:
   this computer has no network. It will go on its own", transit dot), and "The note stays only on

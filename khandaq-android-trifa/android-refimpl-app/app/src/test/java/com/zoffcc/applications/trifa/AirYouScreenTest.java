@@ -8,10 +8,13 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextPaint;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -490,6 +493,32 @@ public class AirYouScreenTest
         assertTrue(body(screen, "private ImageView editGlyph(@StringRes final int said,")
                            .contains("glyph.setImageResource(R.drawable.kq_ic_pencil);"));
         assertTrue(build.contains(".icon(R.drawable.kq_ic_circle_dot);"));
+    }
+
+    /**
+     * Tester #232 (18.12.2026; the kit's .id-edit, a 16 glyph): the pencil after the name and the status stands at its
+     * target, the glyph inside it. Measured free it took its drawable's own 24 plus the padding, 40 high.
+     */
+    @Test
+    public void the_pencil_stands_at_its_target_not_at_its_drawable_s_size()
+    {
+        final Context context = ApplicationProvider.getApplicationContext();
+        final GradientDrawable drawable = new GradientDrawable();
+        drawable.setSize(24, 24);
+        final ImageView glyph = new ImageView(context);
+        glyph.setImageDrawable(drawable);
+        glyph.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        glyph.setPadding(8, 8, 8, 8);
+        glyph.setMinimumWidth(32);
+        glyph.setMinimumHeight(32);
+        final TextView field = new TextView(context);
+        field.setText("Amina");
+        final AirYouScreen.HugRow row = new AirYouScreen.HugRow(context, field, glyph);
+        row.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        assertEquals(32, glyph.getMeasuredWidth());
+        assertEquals(32, glyph.getMeasuredHeight());
+        assertEquals(Math.max(32, field.getMeasuredHeight()), row.getMeasuredHeight());
     }
 
     @Test

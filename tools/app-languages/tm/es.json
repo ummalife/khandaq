@@ -51,7 +51,6 @@
   "android:album_group": "Agrupar",
   "android:link_card_title": "Enlace",
   "android:notification_call_title": "Llamada",
-  "android:pin_delete": "Borrar",
   "android:restore_verb": "Restaurar",
   "android:title_activity_calling": "Llamada",
   "android:voice_recording_lock": "Bloquear",

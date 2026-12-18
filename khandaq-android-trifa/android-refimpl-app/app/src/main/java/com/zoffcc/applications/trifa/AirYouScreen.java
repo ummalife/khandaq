@@ -1453,12 +1453,20 @@ final class AirYouScreen
         protected void onMeasure(final int widthMeasureSpec, final int heightMeasureSpec)
         {
             final int width = MeasureSpec.getSize(widthMeasureSpec);
-            glyph.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-                          MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            // KHANDAQ (tester #232): the pencil at its target's size (editGlyph's minimum). Measured free, an
+            // ImageView takes its drawable's own 24 plus the padding, so it stood 40 high with a 24 glyph, not the
+            // kit's 16 in a 32.
+            glyph.measure(glyphSpec(glyph.getMinimumWidth()), glyphSpec(glyph.getMinimumHeight()));
             field.measure(MeasureSpec.makeMeasureSpec(Math.max(0, width - glyph.getMeasuredWidth()),
                                                       MeasureSpec.AT_MOST),
                           MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
             setMeasuredDimension(width, Math.max(field.getMeasuredHeight(), glyph.getMeasuredHeight()));
+        }
+
+        private static int glyphSpec(final int side)
+        {
+            return side > 0 ? MeasureSpec.makeMeasureSpec(side, MeasureSpec.EXACTLY)
+                            : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
         }
 
         @Override

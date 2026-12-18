@@ -47,7 +47,6 @@
   "android:link_card_title": "Link",
   "android:notification_call_title": "Chamada",
   "android:notification_incoming_call_accept": "Atender",
-  "android:pin_delete": "Apagar",
   "android:restore_verb": "Restaurar",
   "android:title_activity_calling": "Chamada",
   "android:voice_recording_lock": "Bloquear",

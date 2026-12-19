@@ -390,7 +390,9 @@ public class MediaAlbumWiringTest
                                     + "if(album==null){return;}save(context,cells(context,album));}"));
         assertInOrder(actions, "staticvoidsaveOne(finalContextcontext,finalObjectrow){",
                       "save(context,Collections.singletonList(cell));}",
-                      "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells){",
+                      "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells){"
+                      + "StoragePermission.whenSaving(context,()->saveNow(context,cells));}",
+                      "privatestaticvoidsaveNow(finalContextcontext,finalList<MediaAlbumUi.Cell>cells){",
                       "if(!cell.here){continue;}", "finalStringpath=savedTo(app,cell);");
         // One way into the gallery: the export of Save all, in savedTo only.
         assertEquals(2, actions.split("HelperGeneric.export_vfs_file_to_public_storage\\(", -1).length - 1);
@@ -427,7 +429,7 @@ public class MediaAlbumWiringTest
                       "if(cell.own){", "if((cell.message!=null)&&cell.message.ft_outgoing_preparing){returnnull;}",
                       "returnOwnFileExport.export(context,cell.path,cell.storageFramework,",
                       "(cell.message!=null)?cell.message.text:null);}", "catch(OwnFileExport.Missinggone){throwgone;}");
-        assertInOrder(body(actions, "privatestaticvoidsave(finalContextcontext,finalList<MediaAlbumUi.Cell>cells)"),
+        assertInOrder(body(actions, "privatestaticvoidsaveNow(finalContextcontext,finalList<MediaAlbumUi.Cell>cells)"),
                       "catch(OwnFileExport.Missinggone){missing++;}",
                       "display_toast(words(app,said(saved,failed,missing),missing),false,0);");
         final String entry = java("AirFileEntry.java");

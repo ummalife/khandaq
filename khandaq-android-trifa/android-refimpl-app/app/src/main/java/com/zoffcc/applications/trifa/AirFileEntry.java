@@ -194,9 +194,11 @@ final class AirFileEntry
     static void askExport(final View anchor, final Runnable export)
     {
         final Context context = anchor.getContext();
+        // KHANDAQ (19.12.2026): the phone's storage is asked for here, once the person said Save (Android 8 and 9).
         AirQuestion.ask(context, context.getString(R.string.air_file_export_title),
                         context.getString(R.string.air_file_export_message),
-                        context.getString(R.string.air_file_export_action), false, export);
+                        context.getString(R.string.air_file_export_action), false,
+                        () -> StoragePermission.whenSaving(context, export));
     }
 
     // ---- a conversation with one person ----

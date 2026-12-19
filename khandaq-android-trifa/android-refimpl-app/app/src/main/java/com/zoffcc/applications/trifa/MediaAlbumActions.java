@@ -286,9 +286,15 @@ final class MediaAlbumActions
 
     /**
      * Save all and Save of one item: what of {@code cells} is here, ours and theirs, goes into the gallery, off the
-     * main thread; a file of ours no longer on this phone is said as such.
+     * main thread; a file of ours no longer on this phone is said as such. KHANDAQ (19.12.2026): on Android 8 and 9
+     * the phone's storage is asked for first, at this tap (StoragePermission).
      */
     private static void save(final Context context, final List<MediaAlbumUi.Cell> cells)
+    {
+        StoragePermission.whenSaving(context, () -> saveNow(context, cells));
+    }
+
+    private static void saveNow(final Context context, final List<MediaAlbumUi.Cell> cells)
     {
         final Context app = context.getApplicationContext();
         new Thread(() -> {

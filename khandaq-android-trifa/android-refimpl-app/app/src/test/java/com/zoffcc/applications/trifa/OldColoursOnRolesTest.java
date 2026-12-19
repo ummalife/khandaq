@@ -234,9 +234,9 @@ public class OldColoursOnRolesTest
     @Test
     public void the_less_seen_screens_of_a_profile_take_the_palette_in_force()
     {
+        // The fix of a legacy name is the kit's page since registry C10 (19.12.2026, ProfileKitSheetsTest): no layout.
         for (final String name : new String[]{"layout/friend_select_single_single_list_item_view_custom.xml",
-                                              "layout/activity_share.xml", "layout/activity_network_diagnostics.xml",
-                                              "layout/activity_profile_field_edit.xml"})
+                                              "layout/activity_share.xml", "layout/activity_network_diagnostics.xml"})
         {
             final String text = xml(name);
             final Matcher old = OLD_COLOUR.matcher(text);
@@ -259,12 +259,6 @@ public class OldColoursOnRolesTest
             assertTrue(name, text.contains("android:background=\"?attr/kqBg\""));
             assertTrue(name, text.contains("android:background=\"?attr/kqSurface\""));
         }
-        final String field = xml("layout/activity_profile_field_edit.xml");
-        assertTrue(field.contains("android:background=\"?attr/kqSurface\""));
-        assertTrue(field.contains("android:backgroundTint=\"?attr/kqSunken\""));
-        assertTrue(field.contains("android:backgroundTint=\"?attr/kqInk\""));
-        assertTrue(field.contains("android:textColor=\"?attr/kqOnInk\""));
-        assertTrue(field.contains("android:tint=\"?attr/kqInk\""));
     }
 
     /**

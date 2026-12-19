@@ -1,0 +1,73 @@
+{
+  "version": "0.2.114",
+  "date": "2026-12-19",
+  "title": "Khandaq starts again on Android 8 to 12",
+  "summary": "Android and the desktop get 0.2.114. On Android 8 to 12 Khandaq opens again: since 0.2.102 its launch screen opened again and again there. Android also gets a smooth start, a gallery that pages through all of a chat's media, and fixes from the testers. The desktop changes one Russian line only. The iPhone app is not part of this release.",
+  "ru": {
+    "title": "Khandaq снова запускается на Android с 8 по 12",
+    "summary": "Android и компьютер получают версию 0.2.114. На Android 8, 9, 10, 11 и 12 Khandaq снова открывается: с версии 0.2.102 экран запуска там открывался снова и снова. Android получает также плавный запуск, галерею, которая листает все фото и видео чата, и исправления по отзывам тестеров. На компьютере меняется одна строка по-русски. Приложение для iPhone в этот выпуск не входит."
+  },
+  "commits": [],
+  "changes": [
+    {
+      "severity": "critical",
+      "title": "Android: Khandaq starts again on Android 8 to 12",
+      "description": "Since 0.2.102, on Android 8 to 12 the launch screen opened again and again, every tenth of a second, and Khandaq did not open: the check of the app's language took the digits setting of the app's own language for a change of language. Khandaq starts on those versions again, checked on Android 9 and 11; Android 13 and later were not affected (#1874).",
+      "ru": {
+        "title": "Android: Khandaq снова запускается на Android с 8 по 12",
+        "description": "С версии 0.2.102 на Android с 8 по 12 экран запуска открывался снова и снова, каждую десятую долю секунды, и Khandaq не открывался: проверка языка приложения принимала настройку цифр его собственного языка за смену языка. На этих версиях Khandaq снова запускается, проверено на Android 9 и 11; Android 13 и новее это не затрагивало (#1874)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: a smooth start",
+      "description": "The tile stands still from the launch screen to the chat list, and opening a profile shows the app's tile, not the profile's name and photo (#1858, #1862).",
+      "ru": {
+        "title": "Android: плавный запуск",
+        "description": "Плитка стоит на месте от заставки до списка чатов, а при открытии профиля видна плитка приложения, а не имя и фото профиля (#1858, #1862)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: the gallery of a chat pages through all its media",
+      "description": "The viewer opened from a chat's gallery pages through every photo and video of the tab, and a tap on one that is not here yet downloads it in place (#1865).",
+      "ru": {
+        "title": "Android: галерея чата листает все фото и видео",
+        "description": "Просмотр из галереи чата листает все фото и видео вкладки, а касание по ещё не скачанному скачивает его на месте (#1865)."
+      },
+      "platforms": [
+        "android"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Desktop: one Russian line",
+      "description": "The Russian toast about a sender who is offline no longer says \"он(а)\": it says when the sender is back online. Nothing else changes on the computer since 0.2.113 (#1865).",
+      "ru": {
+        "title": "Компьютер: одна строка по-русски",
+        "description": "Сообщение о том, что отправитель не в сети, обходится без «он(а)»: «когда отправитель вернётся в сеть». Больше на компьютере с 0.2.113 ничего не меняется (#1865)."
+      },
+      "platforms": [
+        "desktop"
+      ]
+    },
+    {
+      "severity": "low",
+      "title": "Android: My QR code, notifications and buttons",
+      "description": "My QR code gets brighter only when you tap Brightness; a voice note in a notification says Voice message; buttons with two lines at large text are centred; the down button of a chat waits until you are half a screen from the end (#1868, #1870, #1873).",
+      "ru": {
+        "title": "Android: «Мой QR-код», уведомления и кнопки",
+        "description": "«Мой QR-код» становится ярче только по кнопке «Яркость»; голосовое в уведомлении называется «Голосовое сообщение»; кнопки в две строки при крупном шрифте стоят по центру; кнопка «вниз» в чате появляется в полуэкране от конца (#1868, #1870, #1873)."
+      },
+      "platforms": [
+        "android"
+      ]
+    }
+  ]
+}

@@ -113,6 +113,8 @@ final class ChatGallerySnapshotTest: SnapshotBaseTest {
         window.overrideUserInterfaceStyle = style
         window.rootViewController = navigation
         window.isHidden = false
+        // The direction of the language, as the app gives its windows (AppLanguage.applyDirection).
+        AppLanguage.applyDirection(to: window)
         self.window = window
         navigation.view.layoutIfNeeded()
         let deadline = Date(timeIntervalSinceNow: 5)

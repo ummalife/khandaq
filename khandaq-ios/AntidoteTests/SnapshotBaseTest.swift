@@ -89,13 +89,29 @@ final class TestRunTrail: NSObject, XCTestObservation {
 // KHANDAQ (calls stage, 26.11): not private, so the screenshots of the call stage mirror the whole
 // screen the way an Arabic phone does.
 extension UIView {
+    /// The view and every view under it right to left as a phone in Arabic draws them: each view's
+    /// semanticContentAttribute, as the in-app language turns them, and the direction of the traits, as the app gives
+    /// its windows (AppLanguage.applyDirection): the window's when the view stands in a window of the test, the view's
+    /// own otherwise. KHANDAQ (19.12.2026, main, the RTL audit): only the views were turned, so a picture from the right
+    /// kept every glyph that mirrors (an arrow, a chevron, Reply) pointing as from the left, and the way back that
+    /// pointed the wrong way on a phone in Arabic passed so.
     func forceRightToLeft() {
-        if #available(iOS 9.0, *) {
-            semanticContentAttribute = .forceRightToLeft
+        turnEveryViewRightToLeft()
+        if let window = window, window !== UIApplication.shared.delegate?.window ?? nil {
+            AppLanguage.applyDirection(to: window, language: "ar")
         }
+        else if #available(iOS 17.0, *) {
+            traitOverrides.layoutDirection = .rightToLeft
+        }
+        if #available(iOS 17.0, *) {
+            updateTraitsIfNeeded()
+        }
+    }
 
+    private func turnEveryViewRightToLeft() {
+        semanticContentAttribute = .forceRightToLeft
         for view in subviews {
-            view.forceRightToLeft()
+            view.turnEveryViewRightToLeft()
         }
     }
 }

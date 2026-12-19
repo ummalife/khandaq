@@ -338,6 +338,42 @@ class ThemeChromeTest: XCTestCase {
         withExtendedLifetime(window) {}
     }
 
+    /// KHANDAQ (iOS 26 and 27, 19.12.2026, redesign registry ios-C06): a title of the bar is as tall as its lines, its
+    /// words inside it, one header for VoiceOver. A title view with no height stood 0 points tall in the bar with its
+    /// words drawn outside it, and VoiceOver and the UI tests' tree skipped it and its words (a probe of twelve kinds of
+    /// title on 26.5 and 27.2): only the bar's buttons were heard.
+    func testTheBarsTitlesAreAsTallAsTheirLinesAndOneHeaderEach() throws {
+        let (window, navigation, page) = pushedPage(title: "Notifications", rightToLeft: false)
+        let title = page.barTitle
+        XCTAssertTrue(title.isDescendant(of: navigation.navigationBar))
+        XCTAssertGreaterThanOrEqual(title.bounds.height, ceil(try XCTUnwrap(title.label.font).lineHeight) - 0.5,
+                                    "the title stands in the bar 0 points tall")
+        XCTAssertGreaterThan(title.label.frame.minY, -0.5, "the words stand outside the title")
+        XCTAssertLessThan(title.label.frame.maxY, title.bounds.height + 0.5, "the words stand outside the title")
+        XCTAssertTrue(title.label.isAccessibilityElement)
+        XCTAssertTrue(title.label.accessibilityTraits & UIAccessibilityTraitHeader != 0)
+        withExtendedLifetime(window) {}
+
+        let lines = ChatGalleryTitleView()
+        lines.title.text = "Members"
+        lines.subtitle.text = "9 members, 4 online"
+        let (twoWindow, twoNavigation, _) = pushedPage(title: "Members", rightToLeft: false) {
+            $0.navigationItem.titleView = lines
+        }
+        XCTAssertTrue(lines.isDescendant(of: twoNavigation.navigationBar))
+        let twoLines = BarTitleHeight.of(fonts: [try XCTUnwrap(lines.title.font), try XCTUnwrap(lines.subtitle.font)])
+        XCTAssertGreaterThanOrEqual(lines.bounds.height, twoLines - 0.5,
+                                    "the two lines stand in the bar 0 points tall")
+        let words = lines.subtitle.convert(lines.subtitle.bounds, to: lines)
+        XCTAssertLessThan(words.maxY, lines.bounds.height + 0.5, "the second line stands outside the title")
+        XCTAssertGreaterThan(lines.title.convert(lines.title.bounds, to: lines).minY, -0.5)
+        XCTAssertTrue(lines.isAccessibilityElement)
+        XCTAssertTrue(lines.accessibilityTraits & UIAccessibilityTraitHeader != 0)
+        XCTAssertEqual(lines.accessibilityLabel, "Members, 9 members, 4 online")
+        XCTAssertEqual(lines.accessibilityIdentifier, AirBarTitle.identifier)
+        withExtendedLifetime(twoWindow) {}
+    }
+
     private func pushedPage(title: String, rightToLeft: Bool, prepare: (AirScrollController) -> Void = { _ in })
         -> (UIWindow, UINavigationController, AirScrollController) {
         let window = makeWindow()

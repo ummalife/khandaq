@@ -139,7 +139,6 @@ final class AirGroupDossierController: AirScrollController {
         view.accessibilityIdentifier = membersOnly ? "air.group.members" : "air.group.dossier"
         if membersOnly {
             membersTitle.title.text = title
-            membersTitle.accessibilityIdentifier = "air.group.members.title"
             membersTitle.subtitle.accessibilityIdentifier = "air.group.members.counts"
             navigationItem.titleView = membersTitle
         }

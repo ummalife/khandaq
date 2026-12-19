@@ -773,8 +773,6 @@ final class ChatGalleryTitleView: UIView {
         super.init(frame: .zero)
         title.font = KQFont.unscaled(.title)
         title.textColor = KQColor.ink
-        title.accessibilityTraits = UIAccessibilityTraitHeader
-        title.accessibilityIdentifier = AirBarTitle.identifier
         subtitle.font = KQFont.unscaled(.caption)
         subtitle.textColor = KQColor.ink2
         subtitle.accessibilityIdentifier = "chat.gallery.chat.name"
@@ -795,10 +793,20 @@ final class ChatGalleryTitleView: UIView {
         // The bar's items come before the title: it gives way to them and takes the room left (AirBarTitle).
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentHuggingPriority(.defaultLow, for: .horizontal)
-        // One header for VoiceOver, its two lines read together: "Members, 9 members, 4 online". The lines alone were
-        // not reached in a bar of iOS 26 (a UI test of the members' screen found neither).
+        // One header for VoiceOver, its two lines read together: "Members, 9 members, 4 online", by the identifier of
+        // the bar's titles (AirBarTitle).
         isAccessibilityElement = true
-        accessibilityTraits = UIAccessibilityTraitHeader
+        accessibilityIdentifier = AirBarTitle.identifier
+    }
+
+    /// A header, as the system's title is, whatever is set on the view after (AirBarTitle's label).
+    override var accessibilityTraits: UIAccessibilityTraits {
+        get {
+            return super.accessibilityTraits | UIAccessibilityTraitHeader
+        }
+        set {
+            super.accessibilityTraits = newValue
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -816,13 +824,16 @@ final class ChatGalleryTitleView: UIView {
     /// All the width the bar can give between its items: as wide as the bar it stands in, as AirBarTitle asks it (a
     /// number of the bar's own size, not UILayoutFittingExpandedSize, whose millions of points went into the bar's
     /// layout engine; the members' screen has items at the bar's end); out of a bar, as wide as its words.
+    /// As tall as its two lines (BarTitleHeight): with no height the bar gave it 0 points, and VoiceOver did not reach it.
     override var intrinsicContentSize: CGSize {
         let words = max(title.intrinsicContentSize.width, subtitle.intrinsicContentSize.width)
-        return CGSize(width: max(barWidth, ceil(words)), height: UIViewNoIntrinsicMetric)
+        return CGSize(width: max(barWidth, ceil(words)), height: lineHeight)
     }
 
     /// The width of the bar the title stands in, 0 out of a bar.
     private var barWidth: CGFloat = 0
+    /// The height of its two lines (BarTitleHeight), by their fonts, reckoned once (AirBarTitle).
+    private let lineHeight = BarTitleHeight.of(fonts: [KQFont.unscaled(.title), KQFont.unscaled(.caption)])
 
     override func didMoveToWindow() {
         super.didMoveToWindow()

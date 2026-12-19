@@ -290,7 +290,11 @@ hides the system's back button and gives the screen on top a bar item of ours wh
 without a plate, named "Back" for VoiceOver, with the identifier `BackButton`, first among the leading items; the swipe
 back goes with it. A conversation (a person, a group, a member's private messages) draws the way back in its title, as on
 Android: the arrow, the photo and the name are one item (`DrawsStackBack`), the arrow in a target of 36 at its start, which
-leaves the name about 20 points more than a separate item on iOS 27; VoiceOver hears two elements, "Back" and the name. A screen without a way back for a while (busy, a first-launch step,
+leaves the name about 20 points more than a separate item on iOS 27; VoiceOver hears two elements, "Back" and the name. The title of
+a page's bar (`AirBarTitle`, and the two lines of Members and Attachments, `ChatGalleryTitleView`, read as one) is one
+header for VoiceOver, as the system's title is, and is as tall as its lines (`BarTitleHeight`): a title view without a
+height of its own stood 0 points tall in the bar of iOS 26 and 27, its words drawn outside it, and VoiceOver skipped it,
+hearing the bar's buttons alone (19.12.2026). A screen without a way back for a while (busy, a first-launch step,
 a page with its own close) says so with `hidesStackBack`, never with `hidesBackButton`. Items of our bars carry our words (Cancel, Done, Close) or our name on the system's
 glyph (the trash), and a row slid open says our Delete. The crop of a photo to send (TOCropViewController, whose own
 words follow the phone's language, not the app's, and are missing in 21 of the 37) says our Done and Cancel and

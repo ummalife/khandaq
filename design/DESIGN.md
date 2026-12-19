@@ -2988,7 +2988,9 @@ of Settings on the phones shows the name of the theme in use (Air, Sand).
 - **The card, measured** (pt, dp and px alike): the conversation is `theme-card` (104) wide and `theme-card-height`
   (80) high, its ground clipped to the `card` radius. In it, 8 from its edges, a bubble of theirs at the top, at the
   start of the reading direction, and one of ours 4 under it at the end, each holding "Aa" (a sample of type, not
-  translated); ours with the seen mark and no time. Both are the real bubble at the default text settings (M, not
+  translated); ours with the seen mark and no time, beside the words. Right to left the card is the mirror of the
+  card left to right: on iOS the sample runs as the interface does there (a right-to-left mark before it), as the
+  Latin "Aa" alone ran against it and gave the mark a line of its own, which the card cut (19.12.2026). Both are the real bubble at the default text settings (M, not
   Heavier, Normal spacing, the interface at M, the system's text size left out), drawn at 0.75 of their size and
   cut by the conversation's edge. The name is 4 under it, `label` in `ink-2` (in `ink` at 600 for the marked card),
   centred, on one line, cut with an ellipsis at the end. The mark is a ring of 2 (`stroke.focus`) in the screen's

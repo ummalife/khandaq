@@ -285,6 +285,40 @@ final class AppearanceThemeTests: XCTestCase {
                        "right to left, theirs stands at the right")
     }
 
+    /// KHANDAQ (19.12.2026, main): right to left the card is the mirror of the card left to right: our bubble as tall,
+    /// the mark beside the words, not on a line of its own under them, and both bubbles whole in the card. A Latin "Aa"
+    /// ran against the interface, so our bubble grew a line for the mark and the card cut it.
+    func testARightToLeftCardIsTheMirrorOfALeftToRightOne() throws {
+        let leftToRight = AirThemeCardArt.conversation(dark: false, rightToLeft: false)
+        let leftMark = try XCTUnwrap(mark(of: leftToRight.ours), "our bubble has no mark")
+        XCTAssertGreaterThan(leftMark.frame.midX, leftToRight.ours.bounds.midX, "left to right the mark ends the words")
+        for dark in [false, true] {
+            let mirrored = AirThemeCardArt.conversation(dark: dark, rightToLeft: true)
+            let stage = mirrored.stage.bounds
+            XCTAssertEqual(mirrored.ours.frame.height, leftToRight.ours.frame.height, accuracy: 0.5,
+                           "dark \(dark): our bubble grew a line right to left")
+            XCTAssertEqual(mirrored.theirs.frame.height, leftToRight.theirs.frame.height, accuracy: 0.5)
+            XCTAssertEqual(mirrored.ours.frame.width, leftToRight.ours.frame.width, accuracy: 0.5)
+            for bubble in [mirrored.theirs, mirrored.ours] {
+                XCTAssertTrue(stage.contains(bubble.frame), "dark \(dark): \(bubble.frame) leaves the card \(stage)")
+            }
+            XCTAssertLessThan(mirrored.ours.frame.minX, mirrored.theirs.frame.minX, "ours stands at the left")
+            XCTAssertEqual(mirrored.ours.frame.minX, stage.width - leftToRight.ours.frame.maxX, accuracy: 0.5,
+                           "ours is not the mirror of ours")
+            // Beside the words, on their line, at their left.
+            let rightMark = try XCTUnwrap(mark(of: mirrored.ours), "our bubble has no mark")
+            XCTAssertEqual(rightMark.frame.midY, leftMark.frame.midY, accuracy: 0.5,
+                           "dark \(dark): the mark has a line of its own")
+            XCTAssertLessThan(rightMark.frame.midX, mirrored.ours.bounds.midX, "dark \(dark): the mark does not end the words")
+        }
+        XCTAssertEqual(AirThemeCardArt.sample(rightToLeft: false), "Aa")
+        XCTAssertEqual(AirThemeCardArt.sample(rightToLeft: true), "\u{200F}Aa")
+    }
+
+    private func mark(of bubble: BubbleView) -> AirEntryMeta? {
+        return bubble.subviews.compactMap { $0 as? AirEntryMeta }.first
+    }
+
     /// #rrggbb of the pixel at `point` (in points) of `image`; "outside" off the picture.
     private func pixel(_ image: UIImage, at point: CGPoint) -> String {
         guard let cgImage = image.cgImage else {

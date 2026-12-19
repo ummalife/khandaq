@@ -28,10 +28,15 @@ final class AirMainScreenBrightness: AirScreenBrightness {
 }
 
 /// A QR code full screen, so another phone reads it easily: a heading, a line under it, the code black on white at
-/// the largest whole-module side up to qr-max inside space-24 margins, and Done. KHANDAQ (task 20, F7): the screen is
-/// at full brightness while the code is shown; the earlier brightness comes back when it closes and while the app is
-/// in the background, and full brightness again when the app comes back with the code still shown. Used by My profile,
-/// the contact's and the group's dossiers.
+/// the largest whole-module side up to qr-max inside space-24 margins, and Done. Used by My profile, the contact's and
+/// the group's dossiers, and Export appearance.
+///
+/// KHANDAQ (inbox #182, Khandaq Testers 06.12.2026: "at night it blinds"; as Android since #1868,
+/// docs/DESIGN-my-profile.md D2): the screen is no brighter by itself. Brightness under the code (the wallpaper's word,
+/// the sun glyph) turns full brightness on, and a second tap gives the earlier brightness back; VoiceOver hears it as a
+/// switch, selected while on. While it is on, the earlier brightness comes back while the app is in the background and
+/// full brightness again when it comes back; the earlier one comes back when the screen goes, and Brightness is off when
+/// it comes again. Before, the screen went to full brightness as it opened (task 20, F7).
 ///
 /// KHANDAQ (redesign v2, C10 qr): the kit's page of a code: the code on its white card at the top, the heading under it
 /// as the title and the line under that. Your own code (`own`) also carries what My profile does with it: the ID card
@@ -58,6 +63,12 @@ class QRViewerController: UIViewController {
     fileprivate let screenBrightness: AirScreenBrightness
     /// The brightness before the code raised it; nil while it is not raised.
     fileprivate var savedBrightness: CGFloat?
+    /// Brightness, which turns full brightness on and off.
+    private(set) var brightnessButton: AirButton!
+    /// Whether Brightness is on: the screen is at full brightness while the app is in front.
+    var isBright: Bool {
+        return brightnessButton?.isSelected ?? false
+    }
     fileprivate var observers: [NSObjectProtocol] = []
 
     fileprivate let scroll = UIScrollView()
@@ -105,14 +116,16 @@ class QRViewerController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        raiseBrightness()
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: .UIApplicationWillResignActive, object: nil, queue: .main) { [weak self] _ in
                 self?.giveBrightnessBack()
             },
             center.addObserver(forName: .UIApplicationDidBecomeActive, object: nil, queue: .main) { [weak self] _ in
-                self?.raiseBrightness()
+                guard let self = self, self.isBright else {
+                    return
+                }
+                self.raiseBrightness()
             },
         ]
     }
@@ -122,6 +135,7 @@ class QRViewerController: UIViewController {
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
         giveBrightnessBack()
+        brightnessButton?.isSelected = false
     }
 
     override func viewDidLayoutSubviews() {
@@ -183,6 +197,18 @@ extension QRViewerController {
         present(share, animated: true, completion: nil)
     }
 
+    /// Brightness: full brightness on, or the earlier brightness back.
+    @objc func brightnessTapped() {
+        let on = !isBright
+        brightnessButton.isSelected = on
+        if on {
+            raiseBrightness()
+        }
+        else {
+            giveBrightnessBack()
+        }
+    }
+
     /// Full brightness, the earlier one kept to give back.
     func raiseBrightness() {
         guard savedBrightness == nil else {
@@ -228,7 +254,22 @@ private extension QRViewerController {
         hero.messageLabel.accessibilityIdentifier = "air.qr.line"
         self.hero = hero
 
-        let column = AirKit.column([hero], spacing: KQSpace.x14)
+        // KHANDAQ (inbox #182): the brightness only by a tap, under the code and its words, as wide as its words.
+        let brightness = AirButton(style: .normal, title: String(localized: "settings_wallpaper_brightness"), icon: "sun")
+        brightness.accessibilityIdentifier = "air.qr.brightness"
+        brightness.addTarget(self, action: #selector(brightnessTapped), for: .touchUpInside)
+        brightnessButton = brightness
+        let brightnessRow = UIView()
+        brightnessRow.addSubview(brightness)
+        brightness.snp.makeConstraints {
+            $0.top.bottom.centerX.equalToSuperview()
+            $0.leading.greaterThanOrEqualToSuperview()
+            $0.height.greaterThanOrEqualTo(AirButton.height)
+            // As narrow as its glyph and words with the button's margins allow.
+            $0.width.equalTo(0).priority(UILayoutPriority(1))
+        }
+
+        let column = AirKit.column([hero, brightnessRow], spacing: KQSpace.x14)
         view.addSubview(scroll)
         scroll.addSubview(column)
         if let own = own {

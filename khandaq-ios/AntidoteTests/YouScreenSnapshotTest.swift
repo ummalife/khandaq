@@ -10,8 +10,9 @@ import XCTest
  name, the state in words), the status on its card, the four actions of your link, then the compact card of your QR
  code that opens full screen; Details closed, Password and PIN, Log out with what it means, and Delete set apart at
  the bottom. The QR card stays white in the dark theme, and on the narrowest phone (320 pt) everything keeps inside
- the margins. The copies go to a clipboard of the test and the full-screen code raises a brightness of the test:
- never the phone's; the note under Log out follows a profile of the test, never the one the simulator opened last.
+ the margins. The copies go to a clipboard of the test and the full-screen code's Brightness raises a brightness of
+ the test: never the phone's; the note under Log out follows a profile of the test, never the one the simulator opened
+ last.
  */
 class YouScreenSnapshotTest: SnapshotBaseTest {
     private var window: UIWindow?
@@ -396,9 +397,11 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         waitUntil { controller.presentedViewController == nil }
     }
 
-    /// D2, F7: the card opens the code full screen at full brightness; the earlier brightness comes back in the
-    /// background and when it closes, full brightness again when the app comes back.
-    func testTheCodeOpensFullScreenAtFullBrightness() throws {
+    /// D2, F7; KHANDAQ (inbox #182, "at night it blinds"; as Android #1868): the card opens the code full screen no
+    /// brighter than it was. Brightness under the code turns full brightness on, a switch VoiceOver hears as selected;
+    /// the earlier brightness comes back in the background and full brightness again when the app comes back, while it
+    /// is on; a second tap gives the earlier one back, and so does closing the code, Brightness off when it opens again.
+    func testTheCodeIsAtFullBrightnessOnlyByBrightness() throws {
         let controller = makeController()
         let brightness = FakeBrightness(0.3)
         controller.screenBrightness = brightness
@@ -407,8 +410,9 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         controller.qrCard.sendActions(for: .touchUpInside)
         let navigation = try XCTUnwrap(controller.presentedViewController as? UINavigationController)
         let viewer = try XCTUnwrap(navigation.viewControllers.first as? QRViewerController)
-        waitUntil { brightness.brightness == 1 }
+        waitUntil { viewer.view.window != nil }
         XCTAssertEqual(viewer.codeView.text, KhandaqLink.ownLink(address: OCTManagerMock.demoOwnAddress, name: "Samir Valiev"))
+        XCTAssertEqual(brightness.brightness, 0.3, "the code raised the brightness by itself")
         viewer.view.layoutIfNeeded()
         // The largest whole-module side inside the margins of space-24, at most qr-max.
         let scale = viewer.view.contentScaleFactor
@@ -417,13 +421,42 @@ class YouScreenSnapshotTest: SnapshotBaseTest {
         XCTAssertLessThanOrEqual(viewer.codeView.side, 390 - 2 * KQSpace.x24)
         XCTAssertGreaterThan(viewer.codeView.side, KQSize.qrCompact)
 
+        // Brightness, under the code and its words, as wide as its words, a switch for VoiceOver.
+        let button = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.brightness") as? AirButton)
+        XCTAssertEqual(button.accessibilityLabel, String(localized: "settings_wallpaper_brightness"))
+        let heading = try XCTUnwrap(viewer.view.firstSubview(withAccessibilityIdentifier: "air.qr.line"))
+        XCTAssertGreaterThan(button.convert(button.bounds, to: viewer.view).minY,
+                             heading.convert(heading.bounds, to: viewer.view).maxY)
+        XCTAssertLessThan(button.bounds.width, viewer.view.bounds.width - 2 * KQSpace.x24, "Brightness takes the width")
+        XCTAssertEqual(button.convert(button.bounds, to: viewer.view).midX, viewer.view.bounds.midX, accuracy: 1)
+        XCTAssertFalse(button.isSelected)
+        XCTAssertEqual(button.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(brightness.brightness, 1)
+        XCTAssertTrue(viewer.isBright)
+        XCTAssertNotEqual(button.accessibilityTraits & UIAccessibilityTraitSelected, 0, "VoiceOver does not hear it on")
+        XCTAssertNotEqual(button.accessibilityTraits & UIAccessibilityTraitButton, 0)
+
         NotificationCenter.default.post(name: .UIApplicationWillResignActive, object: nil)
         XCTAssertEqual(brightness.brightness, 0.3)
         NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
         XCTAssertEqual(brightness.brightness, 1)
+
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(brightness.brightness, 0.3)
+        XCTAssertFalse(viewer.isBright)
+        XCTAssertEqual(button.accessibilityTraits & UIAccessibilityTraitSelected, 0)
+        NotificationCenter.default.post(name: .UIApplicationWillResignActive, object: nil)
+        NotificationCenter.default.post(name: .UIApplicationDidBecomeActive, object: nil)
+        XCTAssertEqual(brightness.brightness, 0.3, "the app came back to full brightness with Brightness off")
+
+        button.sendActions(for: .touchUpInside)
+        XCTAssertEqual(brightness.brightness, 1)
         viewer.closeButtonPressed()
         waitUntil { controller.presentedViewController == nil }
         XCTAssertEqual(brightness.brightness, 0.3)
+        XCTAssertFalse(viewer.isBright, "Brightness stays on for the next opening")
     }
 
     /// D6, F5: the pill says the state of our node in short words and opens the Network screen; Details says how it

@@ -14,7 +14,7 @@ iPhone (at most 400 pt / 400 dp), 270 px on its plate on the desktop.
 | # | Decision | Rule |
 |---|---|---|
 | D1 | Order | Identity (photo, name, own state), status, four actions, the QR card. The QR card is at most 160 a side. |
-| D2 | Full screen | A tap on the QR card opens the code full screen: black on white, the largest whole-module size up to 400, the screen at full brightness on the phones while it is shown, restored after. Android since 19.12.2026 (inbox #182, "at night it blinds"): no brighter by itself; Brightness under the code turns full brightness on and off, restored as the page closes. |
+| D2 | Full screen | A tap on the QR card opens the code full screen: black on white, the largest whole-module size up to 400, the screen at full brightness on the phones while it is shown, restored after. Since 19.12.2026 on both phones (inbox #182, "at night it blinds"; Android #1868, iOS after it): no brighter by itself; Brightness under the code turns full brightness on and off, restored as the page closes. |
 | D3 | Scannable when small | Whole device pixels per module, at least 2 pt / dp / px a module, a quiet zone of at least 4 modules, the error correction each client uses today. A test decodes the image the page draws. |
 | D4 | Nothing is lost | Every element of today's page has a place (section 3). Name and status are still edited where they stand, with today's saving rules. |
 | D5 | Reset link | Keeps its name and its confirmation (F1), and is the one change of the antispam (F2). Its tile carries a danger glyph. |
@@ -205,7 +205,7 @@ of a 390 pt phone is 342 pt: 5.6 pt a module at worst.
 | What | `QRViewerController`, fixed (F7), presented over the page | A full-screen dialog over the activity | An `AirDialog` over the window |
 | Content | "My QR code", the code, your name, "Scan to add me", Done | the same, Close and Back | the same; Copy QR code, Save QR code, Close |
 | Size | the largest whole-module side up to `qr-max` inside `space-24` margins | the same | the same, inside the `dialog` width |
-| Brightness | `UIScreen.main.brightness = 1` on appear; the earlier value back on disappear and when the app resigns active, raised again when it comes back while shown | nothing by itself (inbox #182, 19.12.2026): Brightness under the code (the wallpaper's word, the sun glyph; a switch for TalkBack) sets `screenBrightness = BRIGHTNESS_OVERRIDE_FULL` on the dialog's window only, a second tap `BRIGHTNESS_OVERRIDE_NONE`; the system restores it when the window goes | n/a: none of the three desktop systems lets a program set the display's brightness without privileges |
+| Brightness | nothing by itself (inbox #182, 19.12.2026): Brightness under the code and its words (`settings_wallpaper_brightness`, the kit's sun glyph, as wide as its words; a switch for VoiceOver: a button, selected while on) sets `UIScreen.main.brightness = 1`, a second tap gives the earlier value back; while on, the earlier value comes back when the app resigns active and full brightness again when it comes back; the earlier value back on disappear, Brightness off for the next opening. Before, `UIScreen.main.brightness = 1` on appear | nothing by itself (inbox #182, 19.12.2026): Brightness under the code (the wallpaper's word, the sun glyph; a switch for TalkBack) sets `screenBrightness = BRIGHTNESS_OVERRIDE_FULL` on the dialog's window only, a second tap `BRIGHTNESS_OVERRIDE_NONE`; the system restores it when the window goes | n/a: none of the three desktop systems lets a program set the display's brightness without privileges |
 
 Android since the redesign v2 (17.12.2026, the kit's "My QR code"): the dialog draws the kit's bar on the surface,
 the arrow that closes it (TalkBack: Close, the words of the button it replaces) and the title; under it on `bg` the
@@ -282,8 +282,10 @@ Red on the code before, where it can be:
    a new one after it, the code redrawn.
 5. **Before the ID** (red): the tiles are disabled and the card says "Loading your ID".
 6. **More**: each item does its action; none is dead.
-7. **Full screen**: opened from the card; the brightness raised and given back (through a seam the test owns, never
-   the real screen); Android: the dialog window's `screenBrightness`, by Brightness only (inbox #182).
+7. **Full screen**: opened from the card; the brightness raised by Brightness only (inbox #182) and given back
+   (through a seam the test owns, never the real screen); Android: the dialog window's `screenBrightness`; iOS:
+   `YouScreenSnapshotTest.testTheCodeIsAtFullBrightnessOnlyByBrightness`, and the UI test
+   `testMyQrCodeIsBrightOnlyByBrightness` reads Brightness as selected and not in the tree of the simulator.
 8. **Large text and right to left**: no label cut or broken in a word at the largest size and in Arabic.
 9. **Pictures before and after**: iOS snapshots light, dark and right to left; desktop offscreen renders; Android
    Robolectric NATIVE renders, labelled "not a device".

@@ -1079,9 +1079,21 @@ final class AirButton: UIControl {
         titleLabel.lineBreakMode = wraps ? .byWordWrapping : .byTruncatingTail
     }
 
+    /// KHANDAQ (inbox #182, 19.12.2026): a button that turns something on and off (Brightness of a full-screen code) is
+    /// selected while it is on, which VoiceOver says as it says a switch's state.
+    override var isSelected: Bool {
+        didSet {
+            apply()
+        }
+    }
+
     private func apply() {
-        // The traits were set by hand, so UIKit no longer adds "dimmed" for a disabled control itself.
-        accessibilityTraits = isEnabled ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled
+        // The traits were set by hand, so UIKit no longer adds "dimmed" for a disabled control itself, nor "selected".
+        var traits = isEnabled ? UIAccessibilityTraitButton : UIAccessibilityTraitButton | UIAccessibilityTraitNotEnabled
+        if isSelected {
+            traits |= UIAccessibilityTraitSelected
+        }
+        accessibilityTraits = traits
         alpha = isEnabled && isHighlighted ? AirButton.pressedAlpha : 1
         guard isEnabled else {
             backgroundColor = KQColor.sunken

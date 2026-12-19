@@ -187,6 +187,30 @@ class Translations(unittest.TestCase):
             bs.Writer(page, bs.BY_CODE["de"], catalog, "home").element(page.tree)
             self.assertEqual(len(catalog.broken), 1, why)
 
+    def test_the_uzbek_letters_apostrophe_is_the_apps_one(self):
+        wrong = Fixed({"Appearance": "Ko\u02bbrinish"})
+        wrong.code = "uz"
+        wrong.get("Appearance", "test")
+        self.assertEqual(len(wrong.broken), 1)
+        self.assertIn("U+02BB, written U+2018 in uz", wrong.broken[0])
+        right = Fixed({"Appearance": "Ko\u2018rinish"})
+        right.code = "uz"
+        self.assertEqual(right.get("Appearance", "test"), "Ko\u2018rinish")
+        self.assertEqual(right.broken, [])
+        # The rule is Uzbek's: another language may hold the letter.
+        other = Fixed({"Appearance": "Ko\u02bbrinish"})
+        other.get("Appearance", "test")
+        self.assertEqual(other.broken, [])
+
+    def test_the_letters_are_the_table_of_the_apps(self):
+        spec = importlib.util.spec_from_file_location(
+            "check_app_languages", SCRIPTS.parent / "tools" / "app-languages" / "check_app_languages.py")
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        sys.modules["check_app_languages"] = module  # its dataclasses look their module up there
+        spec.loader.exec_module(module)
+        self.assertEqual(bs.LANGUAGE_LETTERS, module.LANGUAGE_LETTERS)
+
     def test_named_placeholders_of_the_scripts_must_stay(self):
         catalog = Fixed({"@cl.count": "Änderungen: {n}"})
         catalog.get("@cl.count", "test")

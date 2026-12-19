@@ -3274,7 +3274,7 @@ final class AirDossierHeadTests: XCTestCase {
         item.leftBarButtonItems = [chatTitle]
         item.rightBarButtonItems = [search]
         dossier.takeBar(of: item)
-        XCTAssertTrue(item.hidesBackButton)
+        XCTAssertTrue(item.hidesStackBack)
         XCTAssertEqual(item.leftBarButtonItems?.first?.accessibilityIdentifier, "air.chat.dossier.close")
         XCTAssertEqual((item.titleView as? AirBarTitle)?.text, String(localized: "air_dossier_page_title"))
         let rename = try XCTUnwrap(item.rightBarButtonItems?.first)
@@ -3289,7 +3289,7 @@ final class AirDossierHeadTests: XCTestCase {
         XCTAssertTrue(item.leftBarButtonItems?.first === chatTitle)
         XCTAssertTrue(item.rightBarButtonItems?.first === search)
         XCTAssertNil(item.titleView)
-        XCTAssertFalse(item.hidesBackButton)
+        XCTAssertFalse(item.hidesStackBack)
     }
 
     /// The parts in the kit's order: the person, the actions, Link, the rows, Key, the danger rows; the actions call

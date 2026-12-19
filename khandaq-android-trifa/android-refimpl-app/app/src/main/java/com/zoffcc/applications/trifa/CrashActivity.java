@@ -60,6 +60,8 @@ public class CrashActivity extends KqActivity implements Logging.AsyncResponse
     @Override
     protected void onCreate(Bundle savedInstanceState)
     {
+        // KHANDAQ (inbox 9639): a crash in this process goes to the system, never to another crash screen.
+        CrashLoopGuard.inCrashScreen = true;
         Log.i(TAG, "onCreate");
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_crash);

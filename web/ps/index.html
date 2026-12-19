@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/ps/changelog.html","level":{"critical":"بحراني","important":"مهم","medium":"منځنی","low":"ټیټ"},"filter":{"critical":"بحراني","important":"مهم","medium":"منځنی","low":"ټیټ","all":"ټول"},"partLevel":{"critical":"بحراني","important":"مهم","medium":"منځنی","low":"ټیټ"},"platform":{"desktop":"ډیسکټاپ","web":"وېبسایټ","network":"شبکه","infra":"زیربنا"},"filterGroup":"بدلونونه د کچې له مخې","commits":"کمېټونه","nothing":"په دې کچه د هېڅ نسخې بدلونونه نشته.","failed":"د بدلونونو لړلیک همدا اوس لوډ نشو.","fallback":"په GitHub کې نسخې","count":"بدلونونه: {total}","countParts":"بدلونونه: {total} ({parts})","part":"{level}: {n}","sep":"، ","shown":"ښودل شوې نسخې: {n}.","generated":"دا لړلیک په {date} له ریپازیټوري څخه اخیستل شوی."},"stats":{"label":"د لیدنو احصایې","before":"موږ د دې وېبسایټ لیدنې د Yandex Metrica او Google Analytics په مرسته شمېرو، خو یوازې که تاسو اجازه ورکړئ. دا په اپلیکېشن پورې اړه نه لري. د نورو معلوماتو لپاره وګورئ: ","link":"د محرمیت تګلاره","after":".","brief":"په دې سایټ کې Yandex Metrica او Google Analytics ته اجازه ورکوئ؟ ","briefLink":"تفصیلات","accept":"منل","decline":"ردول","href":"/ps/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ps/#webpage","url":"https://khandaq.org/ps/","name":"Khandaq Messenger: په Tox کې خصوصي چټ، پرته له تلیفون شمېرې","inLanguage":"ps","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/ps/#webpage","url":"https://khandaq.org/ps/","name":"Khandaq Messenger: په Tox کې خصوصي چټ، پرته له تلیفون شمېرې","inLanguage":"ps","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -516,7 +516,7 @@
                 <span class="meta">په App Store کې 1.4.41 نسخه، MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>App Store پرانیزئ</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>App Store پرانیزئ</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="د Windows لپاره ډاونلوډ" data-note="Windows 10 او 11، x64. نصبوونکی لا په Authenticode لاسلیک شوی نه دی: لاسلیک یې لکه لاندې چې ښودل شوي، تایید کړئ.">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> په دې معنا ده چې فایل همغه دی چې موږ جوړ کړی. بل هر څه په دې معنا دي: مه یې چلوئ، او مهرباني وکړئ موږ ته خبر راکړئ.</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> له مخکې په macOS او Linux کې شته او له Git for Windows سره هم راځي. <code>SHA256SUMS.txt</code> لا هم خپرېږي، <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">په GitHub کې</a> او <a href="/downloads/SHA256SUMS.txt">په دې سایټ کې</a>، د سلامتۍ د ازموینې لپاره، نه د باور د بنسټ په توګه: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> له مخکې په macOS او Linux کې شته او له Git for Windows سره هم راځي. <code>SHA256SUMS.txt</code> لا هم خپرېږي، <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">په GitHub کې</a> او <a href="/downloads/SHA256SUMS.txt">په دې سایټ کې</a>، د سلامتۍ د ازموینې لپاره، نه د باور د بنسټ په توګه: <code>shasum -a 256 -c SHA256SUMS.txt</code>.</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone او iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>په خپل iPhone یا iPad کې <a href="https://apps.apple.com/app/id6778094710">په App Store کې Khandaq</a> پرانیزئ.</li>
+                  <li>په خپل iPhone یا iPad کې <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">په App Store کې Khandaq</a> پرانیزئ.</li>
                   <li>د ترلاسه کولو تڼۍ کېکاږئ. تازه نسخې د App Store له لارې راځي.</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>د Android، iPhone او ډیسکټاپ اپلیکېشنونه، د ویښولو رېلې او دا وېبسایټ ټول په GitHub کې دي. Khandaq د Tox پرانیستی پروتوکول کاروي او د Tox له عامې شبکې سره سمون ساتي. دا ګروپي چټونه، د دواړو خواوو لپاره د پیغامونو سمول او ړنګول، غبرګونونه، غږیز او ګرد ویډیويي پیغامونه، البومونه، د ګروپ لاسلیک شوې تاریخچه او د ویښولو داسې رېلې ور زیاتوي چې د پیغام هېڅ منځپانګه نه وړي.</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">په GitHub کې د سرچینې کوډ</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">وروستۍ نسخه</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">وروستۍ نسخه</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">د امنیت تګلاره</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Khandaq له کومه ځایه ډاونلوډ کړم؟</summary>
-              <div class="qa-body"><p><strong>Android:</strong> په <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> کې رسمي پاڼه، چې تازه یې هم ساتي، یا په هغه تلیفون کې چې Google Play نه لري، د <a href="#dl-android">ډاونلوډ</a> په برخه کې APK. <strong>iPhone او iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>، چې تازه یې هم ساتي. <strong>Windows، macOS، Linux:</strong> پورته د <a href="#download">ډاونلوډ</a> برخه.</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> په <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> کې رسمي پاڼه، چې تازه یې هم ساتي، یا په هغه تلیفون کې چې Google Play نه لري، د <a href="#dl-android">ډاونلوډ</a> په برخه کې APK. <strong>iPhone او iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a>، چې تازه یې هم ساتي. <strong>Windows، macOS، Linux:</strong> پورته د <a href="#download">ډاونلوډ</a> برخه.</p></div>
             </details>
             <details class="qa">
               <summary>د ستونزې راپور څنګه ورکړم؟</summary>
-              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> ته ولیکئ یا په <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> کې یوه ستونزه ثبت کړئ. د امنیتي کمزورۍ لپاره، <a href="https://github.com/ummalife/khandaq/security/advisories/new">د امنیتي خبرتیا خصوصي فورمه</a> وکاروئ.</p></div>
+              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> ته ولیکئ یا په <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> کې یوه ستونزه ثبت کړئ. د امنیتي کمزورۍ لپاره، <a href="https://github.com/ummalife/khandaq/security/policy">د امنیتي خبرتیا خصوصي فورمه</a> وکاروئ.</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">ټول پلاتفورمونه</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Android په Google Play کې</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">iPhone په App Store کې</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">iPhone په App Store کې</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">امنیت</a></li>
             <li><a href="https://tox.chat">د Tox پروتوکول</a></li>
             <li><a href="https://t.me/khandaq_messenger">د Telegram چینل</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">د VK ټولنه</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">د VK ټولنه</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">د ستونزې راپور ورکړئ</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">د امنیتي کمزورۍ راپور ورکړئ</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">د امنیتي کمزورۍ راپور ورکړئ</a></li>
             <li><a href="/ps/privacy.html">د محرمیت په اړه پوښتنې</a></li>
           </ul>
         </div>

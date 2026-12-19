@@ -327,6 +327,22 @@ class StructuredData(unittest.TestCase):
         self.assertEqual(bs.structured_data("downloads", "ru", ""), "")
 
 
+class Redirects(unittest.TestCase):
+    def test_a_link_that_redirects_is_named_with_the_address_it_moved_to(self):
+        pages = {
+            bs.WEB / "de" / "index.html": '<a href="https://vk.com/khandaq_messenger">VK</a>',
+            bs.WEB / "index.html": '<a href="https://github.com/ummalife/khandaq/releases/latest/download/x.zip">x</a>',
+            bs.WEB / "llms.txt": "- [App Store](https://apps.apple.com/app/id6778094710): iPhone and iPad",
+            bs.WEB / "fr" / "index.html": '"sameAs":["https://vk.ru/khandaq_messenger"]',
+        }
+        self.assertEqual(bs.redirect_problems(pages), [
+            "de: de/index.html links https://vk.com/khandaq_messenger, which redirects; link https://m.vk.com/khandaq_messenger",
+            "en: llms.txt links https://apps.apple.com/app/id6778094710, which redirects; link "
+            "https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710",
+            "fr: fr/index.html links https://vk.ru/khandaq_messenger, which redirects; link https://m.vk.com/khandaq_messenger",
+        ])
+
+
 class Images(unittest.TestCase):
     def test_an_image_without_words_in_its_alt_is_named(self):
         pages = {

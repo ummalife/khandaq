@@ -882,6 +882,30 @@ def flags_css(indent: str) -> str:
     return ("\n" + indent).join(lines)
 
 
+# KHANDAQ (SEO, 19.12.2026): external addresses that answer with a redirect (3xx), which the audits count against a
+# page, and the address each moved to (the SEO session checked those: 200 for crawlers and browsers). No page of web/
+# and not llms.txt may link the first; the check needs no network, only this list.
+REDIRECTING_LINKS = {
+    "https://apps.apple.com/app/id6778094710": "https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710",
+    # vk.ru answers phones and mobile crawlers with a 302 to m.vk.ru; m.vk.com answers every client.
+    "https://vk.com/khandaq_messenger": "https://m.vk.com/khandaq_messenger",
+    "https://vk.ru/khandaq_messenger": "https://m.vk.com/khandaq_messenger",
+    "https://github.com/ummalife/khandaq/releases/latest": "https://github.com/ummalife/khandaq/releases",
+    "https://github.com/ummalife/khandaq/security/advisories/new": "https://github.com/ummalife/khandaq/security/policy",
+}
+
+
+def redirect_problems(pages: dict[Path, str]) -> list[str]:
+    """A problem for each page that links an address of REDIRECTING_LINKS (the whole address, not a longer one)."""
+    problems = []
+    for path, text in pages.items():
+        rel = path.relative_to(WEB).as_posix()
+        for old, new in REDIRECTING_LINKS.items():
+            if re.search(re.escape(old) + r"(?=[\"')\s<]|$)", text):
+                problems.append(f"{page_code(rel)}: {rel} links {old}, which redirects; link {new}")
+    return problems
+
+
 IMG = re.compile(r"<img\b[^>]*>")
 
 
@@ -1280,6 +1304,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
     pages = {path: path.read_text(encoding="utf-8") for path in WEB.rglob("*.html")}
     pages.update({path: text for path, text in files.items() if path.suffix == ".html"})
     problems += image_problems(pages)
+    problems += redirect_problems({**pages, WEB / "llms.txt": (WEB / "llms.txt").read_text(encoding="utf-8")})
     if allow_missing:
         problems = [p for p in problems if ": missing: " not in p and "no catalog" not in p]
     return files, problems, list(source.values())

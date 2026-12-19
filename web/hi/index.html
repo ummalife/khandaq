@@ -46,7 +46,7 @@
   <link rel="alternate" hreflang="yo" href="https://khandaq.org/yo/">
   <link rel="alternate" hreflang="x-default" href="https://khandaq.org/">
   <script type="application/json" id="kq-text">{"changelog":{"page":"/hi/changelog.html","level":{"critical":"गंभीर","important":"अहम","medium":"मध्यम","low":"मामूली"},"filter":{"critical":"गंभीर","important":"अहम","medium":"मध्यम","low":"मामूली","all":"सभी"},"partLevel":{"critical":"गंभीर","important":"अहम","medium":"मध्यम","low":"मामूली"},"platform":{"desktop":"डेस्कटॉप","web":"वेबसाइट","network":"नेटवर्क","infra":"इंफ़्रास्ट्रक्चर"},"filterGroup":"लेवल के हिसाब से बदलाव दिखाएँ","commits":"कमिट","nothing":"किसी भी रिलीज़ में इस लेवल के बदलाव नहीं हैं।","failed":"बदलाव सूची अभी लोड नहीं हो सकी।","fallback":"GitHub पर रिलीज़","count":"बदलाव: {total}","countParts":"बदलाव: {total} ({parts})","part":"{level}: {n}","sep":", ","shown":"दिखाई जा रही रिलीज़: {n}।","generated":"{date} को रिपॉज़िटरी से लिया गया।"},"stats":{"label":"विज़िट के आँकड़े","before":"हम इस वेबसाइट पर आने वाली विज़िट Yandex Metrica और Google Analytics से गिनते हैं, लेकिन सिर्फ़ तब, जब आप अनुमति दें। इसका ऐप से कोई संबंध नहीं है। पूरी जानकारी ","link":"निजता नीति","after":" में है।","brief":"इस साइट पर Yandex Metrica और Google Analytics की अनुमति दें? ","briefLink":"विवरण","accept":"स्वीकार करें","decline":"अस्वीकार करें","href":"/hi/privacy.html#website"}}</script>
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/hi/#webpage","url":"https://khandaq.org/hi/","name":"Khandaq Messenger: Tox पर निजी चैट, बिना फ़ोन नंबर के","inLanguage":"hi","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://khandaq.org/#organization","name":"Khandaq","url":"https://khandaq.org/","logo":"https://khandaq.org/assets/pwa-512.png","email":"support@khandaq.org","sameAs":["https://github.com/ummalife/khandaq","https://t.me/khandaq_messenger","https://m.vk.com/khandaq_messenger"]},{"@type":"WebSite","@id":"https://khandaq.org/#website","name":"Khandaq Messenger","alternateName":"Khandaq","url":"https://khandaq.org/","publisher":{"@id":"https://khandaq.org/#organization"}},{"@type":"WebPage","@id":"https://khandaq.org/hi/#webpage","url":"https://khandaq.org/hi/","name":"Khandaq Messenger: Tox पर निजी चैट, बिना फ़ोन नंबर के","inLanguage":"hi","dateModified":"2026-12-19","isPartOf":{"@id":"https://khandaq.org/#website"},"publisher":{"@id":"https://khandaq.org/#organization"}}]}</script>
   <!-- KHANDAQ-LANGS-HEAD-END -->
   <meta name="robots" content="index, follow">
 
@@ -516,7 +516,7 @@
                 <span class="meta">App Store पर 1.4.41, MPL-2.0</span>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-ink" href="https://apps.apple.com/app/id6778094710" data-primary>App Store खोलें</a>
+                <a class="btn btn-ink" href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710" data-primary>App Store खोलें</a>
               </div>
             </li>
             <li class="dl-row" id="dl-windows" data-platform="windows" data-cta="Windows के लिए डाउनलोड करें" data-note="Windows 10 और 11, x64। इंस्टॉलर पर अभी Authenticode सिग्नेचर नहीं है: नीचे बताए तरीक़े से उसका सिग्नेचर जाँचें।">
@@ -572,7 +572,7 @@
                 <pre tabindex="0"><code>ssh-keygen -Y verify -f allowed_signers -I releases@khandaq.org -n khandaq-release -s khandaq-messenger_amd64.deb.sig &lt; khandaq-messenger_amd64.deb</code></pre></li>
               <li><code>Good "khandaq-release" signature</code> का मतलब है कि फ़ाइल वही है जो हमने बनाई थी। कुछ और दिखे, तो उसे न चलाएँ और कृपया हमें बताएँ।</li>
             </ol>
-            <p class="small" id="sha-mirror"><code>ssh-keygen</code> macOS और Linux में पहले से मौजूद है और Git for Windows के साथ आता है। <code>SHA256SUMS.txt</code> अब भी <a href="https://github.com/ummalife/khandaq/releases/latest" data-asset="SHA256SUMS.txt">GitHub पर</a> और <a href="/downloads/SHA256SUMS.txt">इस साइट पर</a> प्रकाशित होती है, लेकिन भरोसे की बुनियाद के तौर पर नहीं, सिर्फ़ फ़ाइल के सही-सलामत होने की जाँच के लिए: <code>shasum -a 256 -c SHA256SUMS.txt</code>।</p>
+            <p class="small" id="sha-mirror"><code>ssh-keygen</code> macOS और Linux में पहले से मौजूद है और Git for Windows के साथ आता है। <code>SHA256SUMS.txt</code> अब भी <a href="https://github.com/ummalife/khandaq/releases" data-asset="SHA256SUMS.txt">GitHub पर</a> और <a href="/downloads/SHA256SUMS.txt">इस साइट पर</a> प्रकाशित होती है, लेकिन भरोसे की बुनियाद के तौर पर नहीं, सिर्फ़ फ़ाइल के सही-सलामत होने की जाँच के लिए: <code>shasum -a 256 -c SHA256SUMS.txt</code>।</p>
           </div>
 
           <div class="notes">
@@ -643,7 +643,7 @@
               <summary>iPhone और iPad: App Store</summary>
               <div class="qa-body">
                 <ol>
-                  <li>अपने iPhone या iPad पर <a href="https://apps.apple.com/app/id6778094710">App Store पर Khandaq</a> खोलें।</li>
+                  <li>अपने iPhone या iPad पर <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store पर Khandaq</a> खोलें।</li>
                   <li>“प्राप्त करें” पर टैप करें। अपडेट App Store के ज़रिए आते हैं।</li>
                 </ol>
               </div>
@@ -671,7 +671,7 @@
           <p>Android, iPhone और डेस्कटॉप ऐप, वेक रिले और यह वेबसाइट, सब GitHub पर हैं। Khandaq खुला Tox प्रोटोकॉल इस्तेमाल करता है और सार्वजनिक Tox नेटवर्क के साथ कम्पैटिबल रहता है। इसमें ये चीज़ें जोड़ी गई हैं: ग्रुप चैट, दोनों तरफ़ से मैसेज एडिट और डिलीट करना, रिएक्शन, वॉइस और गोल वीडियो मैसेज, एल्बम, साइन की हुई ग्रुप हिस्ट्री और एक ऐसा वेक रिले जो मैसेज की कोई सामग्री नहीं ले जाता।</p>
           <ul class="link-list">
             <li><a href="https://github.com/ummalife/khandaq">GitHub पर सोर्स कोड</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/releases/latest">नवीनतम रिलीज़</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/releases">नवीनतम रिलीज़</a></li>
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">सुरक्षा नीति</a></li>
           </ul>
         </div>
@@ -735,11 +735,11 @@
             </details>
             <details class="qa">
               <summary>Khandaq कहाँ से डाउनलोड करूँ?</summary>
-              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> पर आधिकारिक पेज, जो इसे अपडेट भी रखता है, या जिस फ़ोन में Google Play नहीं है, उस पर <a href="#dl-android">डाउनलोड</a> सेक्शन में दिया गया APK। <strong>iPhone और iPad:</strong> <a href="https://apps.apple.com/app/id6778094710">App Store</a>, जो इसे अपडेट भी रखता है। <strong>Windows, macOS, Linux:</strong> ऊपर <a href="#download">डाउनलोड</a> सेक्शन।</p></div>
+              <div class="qa-body"><p><strong>Android:</strong> <a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play</a> पर आधिकारिक पेज, जो इसे अपडेट भी रखता है, या जिस फ़ोन में Google Play नहीं है, उस पर <a href="#dl-android">डाउनलोड</a> सेक्शन में दिया गया APK। <strong>iPhone और iPad:</strong> <a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store</a>, जो इसे अपडेट भी रखता है। <strong>Windows, macOS, Linux:</strong> ऊपर <a href="#download">डाउनलोड</a> सेक्शन।</p></div>
             </details>
             <details class="qa">
               <summary>बग की रिपोर्ट कैसे करूँ?</summary>
-              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> पर लिखें या <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> पर इश्यू खोलें। सुरक्षा से जुड़ी खामी के लिए <a href="https://github.com/ummalife/khandaq/security/advisories/new">निजी सिक्योरिटी एडवाइज़री फ़ॉर्म</a> इस्तेमाल करें।</p></div>
+              <div class="qa-body"><p><a href="mailto:support@khandaq.org">support@khandaq.org</a> पर लिखें या <a href="https://github.com/ummalife/khandaq/issues">GitHub Issues</a> पर इश्यू खोलें। सुरक्षा से जुड़ी खामी के लिए <a href="https://github.com/ummalife/khandaq/security/policy">निजी सिक्योरिटी एडवाइज़री फ़ॉर्म</a> इस्तेमाल करें।</p></div>
             </details>
           </div>
         </div>
@@ -763,7 +763,7 @@
           <ul>
             <li><a href="#download">सभी प्लेटफ़ॉर्म</a></li>
             <li><a href="https://play.google.com/store/apps/details?id=com.khandaq.messenger">Google Play पर Android</a></li>
-            <li><a href="https://apps.apple.com/app/id6778094710">App Store पर iPhone</a></li>
+            <li><a href="https://apps.apple.com/us/app/khandaq-secure-messenger/id6778094710">App Store पर iPhone</a></li>
           </ul>
         </div>
         <div>
@@ -775,7 +775,7 @@
             <li><a href="https://github.com/ummalife/khandaq/blob/master/SECURITY.md">सुरक्षा</a></li>
             <li><a href="https://tox.chat">Tox प्रोटोकॉल</a></li>
             <li><a href="https://t.me/khandaq_messenger">Telegram चैनल</a></li>
-            <li><a href="https://vk.com/khandaq_messenger">VK कम्युनिटी</a></li>
+            <li><a href="https://m.vk.com/khandaq_messenger">VK कम्युनिटी</a></li>
           </ul>
         </div>
         <!-- KHANDAQ (02.09): this page is the support URL given to both stores, and Guideline 1.5 asks
@@ -785,7 +785,7 @@
           <ul>
             <li><a href="mailto:support@khandaq.org">support@khandaq.org</a></li>
             <li><a href="https://github.com/ummalife/khandaq/issues">समस्या बताएँ</a></li>
-            <li><a href="https://github.com/ummalife/khandaq/security/advisories/new">सुरक्षा खामी बताएँ</a></li>
+            <li><a href="https://github.com/ummalife/khandaq/security/policy">सुरक्षा खामी बताएँ</a></li>
             <li><a href="/hi/privacy.html">निजता से जुड़े सवाल</a></li>
           </ul>
         </div>

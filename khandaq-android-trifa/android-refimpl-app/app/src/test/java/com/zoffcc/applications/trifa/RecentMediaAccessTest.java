@@ -127,6 +127,7 @@ public class RecentMediaAccessTest
         final String sheet = ChatPinsTest.bare(ChatPinsTest.body(ChatPinsTest.read(JAVA + "AttachSheet.java"),
                                                                  "static void offerRecent("));
         ChatPinsTest.assertInOrder(sheet, "if(RecentMediaAccess.readable(activity)){", "fillRecent(activity,sheet,content,send);",
+                                   "atLeastOneRowTall(offer);",
                                    "finalRunnablereveal=()->{if(sheet.isShowing()&&(offer.getVisibility()==View.VISIBLE)){",
                                    "offer.setVisibility(View.GONE);fillRecent(activity,sheet,content,send);",
                                    "allow.setOnClickListener(v->RecentMediaAccess.tap(activity,reveal));",

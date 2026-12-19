@@ -122,7 +122,8 @@
 
     <!-- KHANDAQ (19.12.2026): while the phone does not let the app read its photos, the row of recent media is one
          tile at its start, "Show recent photos", which asks for them when tapped (RecentMediaAccess) and gives way to
-         the row once allowed; a cell of the row wide (one part of three) and tall (AttachSheet.offerRecent). -->
+         the row once allowed; a cell of the row wide (one part of three) and at least as tall, taller where large text
+         needs it (AttachSheet.atLeastOneRowTall). -->
     <LinearLayout
         android:id="@+id/attach_recent_offer"
         android:layout_width="match_parent"
@@ -161,6 +162,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/kq_space_6"
                 android:gravity="center"
+                android:ellipsize="end"
                 android:importantForAccessibility="no"
                 android:maxLines="3"
                 android:text="@string/air_attach_show_recent"

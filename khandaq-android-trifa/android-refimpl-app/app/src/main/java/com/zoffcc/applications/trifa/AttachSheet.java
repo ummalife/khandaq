@@ -141,6 +141,24 @@ final class AttachSheet
     }
 
     /**
+     * KHANDAQ (19.12.2026): keeps {@code view} at least one cell tall for the width it is laid out in, and taller where
+     * its words need it: the tile "Show recent photos" is a square cell, and with large text it grows rather than
+     * cutting its words.
+     */
+    static void atLeastOneRowTall(final View view)
+    {
+        final int gap = view.getResources().getDimensionPixelSize(R.dimen.kq_spacing_media_gap);
+        view.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            final int side = cellSide(right - left - v.getPaddingLeft() - v.getPaddingRight(), gap);
+            if ((side > 0) && (v.getMinimumHeight() != side))
+            {
+                // Not within the layout that told it.
+                v.post(() -> v.setMinimumHeight(side));
+            }
+        });
+    }
+
+    /**
      * KHANDAQ (redesign v2, C04; W2): what the title row says while photos are chosen: how many of the most an album
      * takes ("Chosen: 7 of 20") in the title's place, and "Send (7)" before the close, which keeps the chosen in its
      * tag; with none chosen, the title again. In reach over the row, and the sheet keeps its height (tester 23.11).
@@ -189,7 +207,7 @@ final class AttachSheet
             fillRecent(activity, sheet, content, send);
             return;
         }
-        oneRowTall(offer);
+        atLeastOneRowTall(offer);
         offer.setVisibility(View.VISIBLE);
         // Once: the answer to the question and the return from the phone's settings may both bring it.
         final Runnable reveal = () -> {

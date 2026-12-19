@@ -92,6 +92,33 @@ def description_problems(code: str, rel: str, text: str) -> list[str]:
         return []
     return [f"{code}: the description of {rel} has {len(words)} characters, not {low} to {high}: {words[:70]}"]
 
+
+# KHANDAQ (SEO, 19.12.2026): the title and the h1 name one page, so no two pages of the site may share
+# them; pr-cy and the audits flag a pair (the Urdu and Punjabi pages had the same words).
+PAGE_NAMES = {"title": re.compile(r"<title>(.*?)</title>", re.S), "h1": re.compile(r"<h1\b[^>]*>(.*?)</h1>", re.S)}
+
+
+def shared_name_problems(files: dict[Path, str]) -> list[str]:
+    """A problem for each page whose title or h1, as a reader sees it, is also another page's."""
+    problems = []
+    for tag, pattern in PAGE_NAMES.items():
+        pages: dict[str, list[str]] = {}
+        for path, text in files.items():
+            if path.suffix != ".html":
+                continue
+            for found in pattern.findall(text):
+                words = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", found)).split())
+                pages.setdefault(words, []).append(path.relative_to(WEB).as_posix())
+        for words, rels in pages.items():
+            if len(rels) < 2:
+                continue
+            for rel in rels:
+                code = rel.split("/")[0] if rel.split("/")[0] in BY_CODE else "en"
+                others = ", ".join(r for r in rels if r != rel)
+                problems.append(f"{code}: the <{tag}> of {rel} is also on {others}: {words}")
+    return problems
+
+
 # KHANDAQ (site shots, 09.12.2026): the screens of the home page are captured in every language, as
 # web/assets/shots/<scene>-<code>-<width>.webp; the English template names the English ones. A generated page takes
 # its language's in every srcset. A scene of SHOTS_IN_EVERY_LANGUAGE missing in a language is a problem; another
@@ -1038,6 +1065,7 @@ def build(allow_missing: bool, only: str | None = None) -> tuple[dict[Path, str]
     for path, text in files.items():
         if path.suffix == ".html" and EMOJI_FLAG.search(text):
             problems.append(f"{path.relative_to(ROOT)}: an emoji flag; the picker shows the images of web/assets/flags")
+    problems += shared_name_problems(files)
     if allow_missing:
         problems = [p for p in problems if ": missing: " not in p and "no catalog" not in p]
     return files, problems, list(source.values())

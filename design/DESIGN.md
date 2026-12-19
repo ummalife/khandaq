@@ -1119,7 +1119,10 @@ what differs from iOS, or is particular to Android, is listed here.
   on `switch-on`, as a row of the list has it (the system's white mark, which `ink` lost in the dark theme). Forward
   and Delete wait for a message, and taking back the last one picked ends Select, as in the list (CNT-07) and in
   Android's action mode, which counts them in its title. The list's Select (ios-C02) keeps the navigation bar with
-  Cancel, the count and Delete, Delete in `danger` 600 (the bar's other words stay in `accent`).
+  Cancel, the count and Delete, Delete in `danger` 600 (the bar's other words stay in `accent`). A group's bar
+  (C06-group, iOS since 19.12.2026) is the same with Copy after Forward (the menu's copy glyph in `ink`; Android's
+  action mode has it too), and a blank twin of Copy before Delete keeps the count in the middle of the bar; over the
+  log the group's title gives way to the way back and Cancel, as a person's gives way to Delete all and Cancel.
   It still opens beside the message (under it where there is room, the log never scrolled for it), and the
   items and their order are docs/MESSAGE-MENU.md's; the dim starts under the header of the conversation,
   which stays as it is (W1), and a tap there closes the menu as a tap on the dim does.

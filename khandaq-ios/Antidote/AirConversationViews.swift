@@ -2080,44 +2080,68 @@ final class AirJumpButton: UIControl {
 /// toolbar_message_activity), Forward in ink and Delete in danger as the menu has them, and between them the count of
 /// the messages picked in the words of the list's Select (air_selected_format), as Android's action mode counts them.
 /// Its buttons stand on the bar itself, without the glass plates iOS 26 gives the items of a bar, as the header's do
-/// (KhandaqNavigationBar).
+/// (KhandaqNavigationBar). KHANDAQ (redesign v2, C06-group Select): a group's bar is the same, with Copy of the texts
+/// picked after Forward (the group's Select kept it; Android's action mode has it too).
 final class ChatSelectBar: UIToolbar {
     let forwardItem: UIBarButtonItem
     let deleteItem: UIBarButtonItem
+    /// Copy, after Forward: a group's bar has it, a person's has not. A button of a target's size in its item, so that
+    /// the blank of balanceItem is as wide.
+    let copyButton: UIButton?
+    let copyItem: UIBarButtonItem?
+    /// At the end edge, before Delete, as wide as Copy and drawing nothing, so the count stands in the middle of the
+    /// bar as it does in a person's chat: a plain view, no button, which VoiceOver passes by. Nil without Copy.
+    let balanceItem: UIBarButtonItem?
     let countLabel = AirKit.label(.label, weight: 600, color: KQColor.ink, lines: 1)
     private let countItem: UIBarButtonItem
 
-    init(target: AnyObject, forward: Selector, delete: Selector) {
+    /// `identifiers` begins the identifiers of the bar's parts: "chat.select" in a person's chat, "group.select" in a
+    /// group, as before.
+    init(target: AnyObject, forward: Selector, delete: Selector, copy: Selector? = nil,
+         identifiers: String = "chat.select") {
         forwardItem = UIBarButtonItem(image: ChatSelectBar.glyph("arrowshape.turn.up.right"), style: .plain, target: target,
                                       action: forward)
         deleteItem = UIBarButtonItem(image: ChatSelectBar.glyph("trash"), style: .plain, target: target, action: delete)
+        copyButton = copy.map { action in
+            let button = UIButton(type: .system)
+            button.setImage(ChatSelectBar.glyph("doc.on.doc"), for: .normal)
+            button.addTarget(target, action: action, for: .touchUpInside)
+            return button
+        }
+        copyItem = copyButton.map { UIBarButtonItem(customView: ChatSelectBar.sized($0)) }
+        balanceItem = copyButton == nil ? nil : UIBarButtonItem(customView: ChatSelectBar.sized(UIView()))
         countItem = UIBarButtonItem(customView: countLabel)
         super.init(frame: CGRect(x: 0, y: 0, width: 320, height: KQSize.targetIos))
 
         // Named in our words: the glyph alone gives VoiceOver nothing to read, and a walk of the app no button to find
         // (16.12.2026).
         forwardItem.accessibilityLabel = String(localized: "chat_forward_action")
-        forwardItem.accessibilityIdentifier = "chat.select.forward"
+        forwardItem.accessibilityIdentifier = identifiers + ".forward"
         forwardItem.tintColor = KQColor.ink
         deleteItem.accessibilityLabel = String(localized: "alert_delete")
-        deleteItem.accessibilityIdentifier = "chat.select.delete"
+        deleteItem.accessibilityIdentifier = identifiers + ".delete"
         deleteItem.tintColor = KQColor.danger
+        copyButton?.accessibilityLabel = String(localized: "group_messages_copy_action")
+        copyButton?.accessibilityIdentifier = identifiers + ".copy"
+        copyButton?.tintColor = KQColor.ink
+        balanceItem?.customView?.isAccessibilityElement = false
+        balanceItem?.customView?.isUserInteractionEnabled = false
         countLabel.translatesAutoresizingMaskIntoConstraints = false
         countLabel.textAlignment = .center
-        countLabel.accessibilityIdentifier = "chat.select.count"
+        countLabel.accessibilityIdentifier = identifiers + ".count"
         countLabel.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitUpdatesFrequently
+        let start = [forwardItem] + [copyItem].compactMap { $0 }
+        let end = [balanceItem].compactMap { $0 } + [deleteItem]
         if #available(iOS 26.0, *) {
-            for item in [forwardItem, countItem, deleteItem] {
+            for item in start + [countItem] + end {
                 item.hidesSharedBackground = true
             }
         }
-        items = [
-            forwardItem,
+        items = start + [
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
             countItem,
             UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil),
-            deleteItem,
-        ]
+        ] + end
 
         tintColor = KQColor.ink
         let look = UIToolbarAppearance()
@@ -2155,6 +2179,17 @@ final class ChatSelectBar: UIToolbar {
         countLabel.text = count > 0 ? String(localized: "air_selected_format", count) : nil
         forwardItem.isEnabled = count > 0
         deleteItem.isEnabled = count > 0
+        copyButton?.isEnabled = count > 0
+    }
+
+    /// `view` the size of a target (44), the custom view of an item: Copy and the blank that balances it are as wide.
+    private static func sized(_ view: UIView) -> UIView {
+        view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            view.widthAnchor.constraint(equalToConstant: KQSize.targetIos),
+            view.heightAnchor.constraint(equalToConstant: KQSize.targetIos),
+        ])
+        return view
     }
 
     /// The glyph of the message menu at the size of an icon of a bar (AirBarItem), in the colour of its item.

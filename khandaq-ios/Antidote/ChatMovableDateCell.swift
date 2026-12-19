@@ -114,6 +114,9 @@ class ChatMovableDateCell: BaseCell {
     private var knownMarks: (logWidth: CGFloat, category: UIContentSizeCategory, marks: AirServiceMarks)?
 
     fileprivate var isShowingMenu: Bool = false
+    /// The selected grounds of the row, which draw nothing (setupWithTheme).
+    private let clearSelectedGround = ChatMovableDateCell.clearGround()
+    private let clearPickedGround = ChatMovableDateCell.clearGround()
     fileprivate static var setupOnceToken: Int = 0
 
     override func setupWithTheme(_ theme: Theme, model: BaseCellModel) {
@@ -136,6 +139,14 @@ class ChatMovableDateCell: BaseCell {
             automaticallyUpdatesBackgroundConfiguration = false
             backgroundConfiguration = UIBackgroundConfiguration.clear()
         }
+        // KHANDAQ (redesign v2, C06-group Select): nor a selected ground of the system's. Clear as the configuration
+        // is, UIKit gave the rows of a group one of its own (UITableViewCellSelectedBackground, systemGray4 at a
+        // touch), and in Select it stood under a message picked in systemGray6, a band across the row (19.12.2026); a
+        // picked message is lit on its bubble only. Clear views of ours take its places, after the configuration,
+        // which takes them away when it is set, and the cell keeps its clear ground without it.
+        selectedBackgroundView = clearSelectedGround
+        multipleSelectionBackgroundView = clearPickedGround
+        backgroundColor = .clear
 
         dateLabel.text = movableModel.dateString
         dateLabel.numberOfLines = 0 // --> multiline label
@@ -323,6 +334,14 @@ class ChatMovableDateCell: BaseCell {
         if changed {
             bubble?.light.showChosen(false, animated: animated)
         }
+    }
+
+    /// A ground that draws nothing: the selected backgrounds of a row of the log (setupWithTheme).
+    fileprivate static func clearGround() -> UIView {
+        let ground = UIView()
+        ground.backgroundColor = .clear
+        ground.isUserInteractionEnabled = false
+        return ground
     }
 
     override func prepareForReuse() {

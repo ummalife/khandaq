@@ -98,6 +98,29 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
         FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true), identifier: "arabic")
     }
 
+    /// KHANDAQ (redesign v2, C06-group Select, client only: no mockup): a group's bar, a person's with Copy after
+    /// Forward and the count still in the middle of the bar; light, dark and right to left.
+    func testTheSelectBarOfAGroup() {
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: false, group: true), identifier: "light")
+        FBSnapshotVerifyView(selectBars(style: .dark, rightToLeft: false, group: true), identifier: "dark")
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true, group: true), identifier: "right-to-left")
+    }
+
+    /// The same in Arabic: its words and its digits.
+    func testTheSelectBarOfAGroupInArabic() {
+        guard let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:)) else {
+            XCTFail("the app has no ar.lproj")
+            return
+        }
+        let savedLanguage = UserDefaults.standard.object(forKey: AppLanguage.storageKey)
+        defer {
+            UserDefaults.standard.set(savedLanguage, forKey: AppLanguage.storageKey)
+        }
+        UserDefaults.standard.set("ar", forKey: AppLanguage.storageKey)
+        Bundle.setLanguageBundle(arabic)
+        FBSnapshotVerifyView(selectBars(style: .light, rightToLeft: true, group: true), identifier: "arabic")
+    }
+
     /// Each mode of the plate: what it names, what VoiceOver hears, Cancel sending only for an edit in transit, which
     /// follows the tray (setEditInTransit) and calls back; the plate of a reply ignores the tray.
     func testThePlateSaysWhatTheFieldDoes() {
@@ -188,7 +211,7 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
     /// Two bars of Select one under the other in a window of a phone's width, each over a composer as the conversation
     /// lays it (edge to edge with the field), on the log's ground: two messages picked, then 128. The bars stand in the
     /// view of a screen, as in a conversation, whose margins keep their buttons off the edges.
-    private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool) -> UIView {
+    private func selectBars(style: UIUserInterfaceStyle, rightToLeft: Bool, group: Bool = false) -> UIView {
         let width: CGFloat = 390
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: 400))
         window.overrideUserInterfaceStyle = style
@@ -206,7 +229,9 @@ final class ChatEditingBarSnapshotTest: SnapshotBaseTest {
             input.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(input)
             let bar = ChatSelectBar(target: selectTarget, forward: #selector(SelectBarTarget.forward),
-                                    delete: #selector(SelectBarTarget.delete))
+                                    delete: #selector(SelectBarTarget.delete),
+                                    copy: group ? #selector(SelectBarTarget.copyPicked) : nil,
+                                    identifiers: group ? "group.select" : "chat.select")
             bar.translatesAutoresizingMaskIntoConstraints = false
             container.addSubview(bar)
             NSLayoutConstraint.activate([
@@ -369,5 +394,8 @@ private final class SelectBarTarget: NSObject {
     }
 
     @objc func delete() {
+    }
+
+    @objc func copyPicked() {
     }
 }

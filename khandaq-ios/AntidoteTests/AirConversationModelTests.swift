@@ -8303,6 +8303,8 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         XCTAssertEqual(bar.forwardItem.tintColor, KQColor.ink)
         XCTAssertEqual(bar.deleteItem.tintColor, KQColor.danger)
         XCTAssertEqual(bar.deleteItem.accessibilityIdentifier, "chat.select.delete")
+        XCTAssertNil(bar.copyItem, "a person's bar has Copy")
+        XCTAssertNil(bar.balanceItem)
         XCTAssertEqual(bar.forwardItem.image?.size, CGSize(width: KQSize.icon, height: KQSize.icon))
         XCTAssertEqual(bar.standardAppearance.backgroundColor?.resolvedColor(with: bar.traitCollection),
                        KQColor.surface.resolvedColor(with: bar.traitCollection))
@@ -8328,6 +8330,10 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         table.selectRow(at: other, animated: false, scrollPosition: .none)
         table.delegate?.tableView?(table, didSelectRowAt: other)
         XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 2))
+        table.layoutIfNeeded()
+        let picked = try XCTUnwrap(table.cellForRow(at: other))
+        XCTAssertEqual(alpha(of: picked, at: CGPoint(x: picked.bounds.maxX - 2, y: picked.bounds.midY)), 0,
+                       "the row of a message picked has a ground of its own")
         table.deselectRow(at: other, animated: false)
         table.delegate?.tableView?(table, didDeselectRowAt: other)
         XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 1))
@@ -8341,6 +8347,86 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
         XCTAssertTrue(bar.isHidden)
         XCTAssertNil(bar.countLabel.text)
         XCTAssertFalse(bar.forwardItem.isEnabled || bar.deleteItem.isEnabled, "Forward or Delete waits for nothing")
+    }
+
+    /// KHANDAQ (redesign v2, C06-group Select, client only; Android's action mode in a group): a group's bar is a
+    /// person's with Copy after Forward; a blank twin of Copy before Delete, a plain view that VoiceOver passes by,
+    /// keeps the count in the middle; the check of a row stands on the switch's colour. Forward, Copy and Delete wait
+    /// for a message, and taking back the last one picked ends Select.
+    func testAGroupsSelectBarIsAPersonsWithCopyAndTheLastTakenBackEndsSelect() throws {
+        let (chat, realmManager) = try group()
+        try store("Bring the books", at: lastRead - 20, in: chat, realmManager, peer: 7, messageId: 41)
+        try store("See you at six", at: lastRead - 10, in: chat, realmManager, messageId: 42)
+        let screen = try open(chat, realmManager)
+        settle(for: 0.4)
+        let table = try XCTUnwrap(screen.tableView)
+        let bar = try XCTUnwrap(screen.editMessagesToolbar)
+        let copy = try XCTUnwrap(bar.copyButton, "a group's bar has no Copy")
+        let copyItem = try XCTUnwrap(bar.copyItem)
+        let balance = try XCTUnwrap(bar.balanceItem?.customView)
+        let items = bar.items ?? []
+        XCTAssertEqual(items.count, 7)
+        XCTAssertTrue(items.first === bar.forwardItem && items.dropFirst().first === copyItem,
+                      "Forward and Copy do not lead")
+        XCTAssertTrue(items.last === bar.deleteItem && items.dropLast().last === bar.balanceItem,
+                      "Delete does not end the bar")
+        XCTAssertTrue(copyItem.customView === copy)
+        XCTAssertTrue(items.dropFirst(3).first?.customView === bar.countLabel, "the count is not in the middle")
+        XCTAssertEqual(copy.tintColor, KQColor.ink)
+        XCTAssertEqual(copy.image(for: .normal)?.size, CGSize(width: KQSize.icon, height: KQSize.icon))
+        XCTAssertEqual(copy.actions(forTarget: screen, forControlEvent: .touchUpInside),
+                       [NSStringFromSelector(#selector(ChatGroupController.editMessagesCopyButtonPressed))])
+        XCTAssertEqual(copy.accessibilityLabel, String(localized: "group_messages_copy_action"))
+        XCTAssertEqual(copy.accessibilityIdentifier, "group.select.copy")
+        XCTAssertEqual(bar.forwardItem.accessibilityIdentifier, "group.select.forward")
+        XCTAssertEqual(bar.deleteItem.tintColor, KQColor.danger)
+        bar.layoutIfNeeded()
+        XCTAssertEqual(balance.bounds.size, copy.bounds.size, "the blank is not as wide as Copy")
+        XCTAssertFalse(balance is UIControl)
+        XCTAssertFalse(balance.isAccessibilityElement)
+        XCTAssertFalse(balance.isUserInteractionEnabled)
+        XCTAssertEqual(table.tintColor, KQColor.switchOn, "the check of a row in Select is not on the switch's colour")
+
+        let titled = {
+            screen.navigationItem.leftBarButtonItems?.contains { $0.customView is ChatPrivateTitleView } ?? false
+        }
+        XCTAssertTrue(titled())
+        screen.toggleTableViewEditing(true, animated: false)
+        XCTAssertFalse(bar.isHidden)
+        XCTAssertNil(bar.countLabel.text)
+        // The title gives way to the stack's back item, Cancel stands alone at the end (iOS 27 had no room for both).
+        XCTAssertEqual(screen.navigationItem.leftBarButtonItems?.count ?? 0, 0)
+        XCTAssertFalse(screen.navigationItem.drawsOwnBack)
+        XCTAssertEqual(screen.navigationItem.rightBarButtonItems?.map { $0.title }, [String(localized: "alert_cancel")])
+        XCTAssertFalse(copy.isEnabled || bar.forwardItem.isEnabled || bar.deleteItem.isEnabled,
+                       "a button waits for nothing")
+        let rows = (0..<table.numberOfRows(inSection: 0)).map { IndexPath(row: $0, section: 0) }
+        XCTAssertEqual(rows.count, 2)
+        for row in rows {
+            table.selectRow(at: row, animated: false, scrollPosition: .none)
+            table.delegate?.tableView?(table, didSelectRowAt: row)
+        }
+        XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 2))
+        XCTAssertTrue(copy.isEnabled && bar.forwardItem.isEnabled && bar.deleteItem.isEnabled)
+        table.layoutIfNeeded()
+        for row in rows {
+            let cell = try XCTUnwrap(table.cellForRow(at: row))
+            XCTAssertEqual(alpha(of: cell, at: CGPoint(x: cell.bounds.maxX - 2, y: cell.bounds.midY)), 0,
+                           "the row of a message picked has a ground of its own")
+        }
+
+        table.deselectRow(at: rows[1], animated: false)
+        table.delegate?.tableView?(table, didDeselectRowAt: rows[1])
+        XCTAssertEqual(bar.countLabel.text, String(localized: "air_selected_format", 1))
+        XCTAssertTrue(table.isEditing, "taking back one message of two ended Select")
+        table.deselectRow(at: rows[0], animated: false)
+        table.delegate?.tableView?(table, didDeselectRowAt: rows[0])
+        settle(for: 0.2)
+        XCTAssertFalse(table.isEditing, "taking back the last message picked did not end Select")
+        XCTAssertTrue(bar.isHidden)
+        XCTAssertNil(bar.countLabel.text)
+        XCTAssertTrue(titled(), "the title did not come back after Select")
+        XCTAssertTrue(screen.navigationItem.drawsOwnBack)
     }
 
     /// KHANDAQ (task 31, docs/AUTO-DELETE.md section 7 rule 6; the audit of MSG-34, 2l): a message picked in Select that
@@ -8400,6 +8486,27 @@ final class SelectForwardTests: XCTestCase, GroupScreenTesting {
             return [view as? UITableView].compactMap { $0 } + view.subviews.flatMap(tables)
         }
         return try XCTUnwrap(tables(in: screen.view).first, "the chat has no log")
+    }
+
+    /// How opaque `view` is drawn at `point`: 0 where neither it nor its parts paint.
+    private func alpha(of view: UIView, at point: CGPoint) -> UInt8 {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = false
+        let image = UIGraphicsImageRenderer(bounds: view.bounds, format: format).image { context in
+            view.layer.render(in: context.cgContext)
+        }
+        guard let picture = image.cgImage else {
+            return 0
+        }
+        var bytes = [UInt8](repeating: 0, count: 4)
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
+        let context = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: space,
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let height = CGFloat(picture.height)
+        context.draw(picture, in: CGRect(x: -point.x, y: -(height - 1 - point.y), width: CGFloat(picture.width),
+                                         height: height))
+        return bytes[3]
     }
 
     /// The toolbars in the view of a chat, its Select bar among them (the screen's own property is not reachable here).

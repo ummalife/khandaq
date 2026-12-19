@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- KHANDAQ (redesign v2, C02): the root fits the system windows; edge to edge (Android 16) its ground is all that shows
+     under the status bar and the navigation bar, so MainActivity paints it as the bars (AirBarStrips). -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/tg_chat_bg_deep"
@@ -9,12 +12,15 @@
 
     <!-- KHANDAQ (inbox #220): gone until the main screen is set up (MainActivity.updateMainToolbarForTab shows it over
          You and Settings): while the database opens at a start, no frame shows the header of the old tabs. -->
+    <!-- KHANDAQ (redesign v2, C02, C11): the kit's top bar, a band of the surface with no line under it, as every
+         page's (air_screen): over the list of Settings, which lies on the same surface, it stands as the top bar of
+         Chats does over its list; over a section of Settings and over My profile the change of ground is its edge. -->
     <LinearLayout
         android:id="@+id/main_header_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
-        android:background="@color/tg_chat_bg"
+        android:background="?attr/kqSurface"
         android:orientation="vertical"
         android:visibility="gone">
 
@@ -25,7 +31,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/tg_chat_bg"
+            android:background="?attr/kqSurface"
             android:minHeight="@dimen/kq_size_bar_android"
             app:buttonGravity="center_vertical"
             app:maxButtonHeight="@dimen/kq_size_target_android"
@@ -76,16 +82,6 @@
             android:textSize="15sp" />
 
         <include layout="@layout/chat_list_filter_tabs" />
-
-        <!-- KHANDAQ (redesign, before the release): the line that closes the header of You and Settings,
-             as air_screen_rule closes the header of an Air screen and as the opaque navigation bar on iOS
-             draws it: what the keyboard lifts, or the list scrolls, slides under an edge. This header, and
-             so its line, is shown only over those two (MainActivity.updateMainToolbarForTab). -->
-        <View
-            android:id="@+id/main_header_rule"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/kq_stroke_hairline"
-            android:background="?attr/kqLine" />
 
     </LinearLayout>
 

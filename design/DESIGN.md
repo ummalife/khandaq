@@ -1558,6 +1558,13 @@ Decided while building them in the iOS client (11.11.2026); Android and desktop 
   19, 03.12.2026); a section a platform cannot have is left out there. Each opens a screen of its own
   with the usual slide. The Appearance row shows the theme in use. Debugging is a row only in debug
   builds, never a hidden gesture.
+- **The header (redesign v2, C02 and C11, Android, 19.12.2026):** the header over Settings, its sections and My
+  profile is the kit's top bar, as every page's: a band of the surface 64 high with no line under it (over the list
+  of Settings, which lies on the same surface, as the top bar of Chats over its list; over a section and over My
+  profile the change of ground is its edge), the status bar on the same surface and the navigation bar on it too,
+  or on the tabs' field fill while they show; edge to edge (Android 16) the main screen's root paints those two
+  strips, which the window no longer does. Until then it stood on the page's ground and closed with a hairline,
+  a seam over the list of Settings once that lay on the surface.
 - **The header's glyph (redesign v2, C11, Android):** a screen's header may carry one action as a glyph at its end
   (AirScreenKit.BarAction: the glyph, the words TalkBack says and a long press shows, a target of 48); none unless a
   screen asks. On Appearance it is the kit's reset (rotate-ccw), which asks first; the Restore row stays, as the
@@ -2207,7 +2214,8 @@ Done in the Android client on 12.11.2026.
   contact with the keyboard up slid its ID field under a header with no edge. The first-launch, sign-in
   and PIN lock pages keep an open header, as LoginCoordinator does on iOS (`AirHeaderRuleTest`). You and
   Settings, the two pages of the main screen under its own header, close that header with the same line
-  (`main_header_rule`), as You does on iOS; Play frame 05 (You) is taken again with it in en-US and
+  (`main_header_rule`, until the kit's bar took its place on 19.12.2026: "Settings on the phone", The
+  header), as You does on iOS; Play frame 05 (You) is taken again with it in en-US and
   ru-RU. The Russian greeting of a request reads "Мир тебе! Добавьте меня, пожалуйста, в контакты.": the
   old imperative with a question mark read as a mistake. iOS and the computer change the same string.
 - **Play frame 03 (New contact)** is taken again in en-US and ru-RU on a build with that line: the ID

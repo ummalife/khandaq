@@ -51,6 +51,7 @@ import java.util.List;
 import java.util.Locale;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.multidex.MultiDex;
 
@@ -76,6 +77,9 @@ public class MainApplication extends Application
     long prevlast_crash_time = 0L;
     int randnum = -1;
     static final String TAG = "trifa.MainApplication";
+    /** KHANDAQ (inbox 9639): the handler that was there before ours, the system's, for a crash CrashLoopGuard keeps. */
+    @Nullable
+    private static Thread.UncaughtExceptionHandler systemHandler = null;
 
 
     @Override
@@ -228,6 +232,7 @@ public class MainApplication extends Application
         Log.i(TAG, "MainApplication:" + randnum + ":" + "crashes[load]=" + crashes);
         Log.i(TAG, "MainApplication:" + randnum + ":" + "last_crash_time[load]=" + last_crash_time);
         Log.i(TAG, "MainApplication:" + randnum + ":" + "prevlast_crash_time[load]=" + prevlast_crash_time);
+        CrashLoopGuard.appStarting = false;
     }
 
     /**
@@ -258,6 +263,8 @@ public class MainApplication extends Application
         {
         }
         super.attachBaseContext(base);
+        // KHANDAQ (inbox 9639): until the end of onCreate a crash goes to the system, never to a crash screen.
+        CrashLoopGuard.appStarting = true;
         // KHANDAQ (crash-on-launch guard, 10389): arm the UncaughtExceptionHandler at the EARLIEST possible
         // point — here, right after super.attachBaseContext, which runs BEFORE every ContentProvider.onCreate
         // (Firebase, androidx.startup/WorkManager, our FileProviders) and before Application.onCreate. A throw
@@ -345,14 +352,13 @@ public class MainApplication extends Application
         {
             try
             {
-                Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler()
+                // KHANDAQ (inbox 9639): the system's handler is kept once; armed again, ours is not taken for it.
+                final Thread.UncaughtExceptionHandler before = Thread.getDefaultUncaughtExceptionHandler();
+                if (!(before instanceof AppCrashHandler))
                 {
-                    @Override
-                    public void uncaughtException(Thread thread, Throwable e)
-                    {
-                        handleUncaughtException(thread, e);
-                    }
-                });
+                    systemHandler = before;
+                }
+                Thread.setDefaultUncaughtExceptionHandler(new AppCrashHandler(this));
             }
             catch (Throwable ignored)
             {
@@ -553,6 +559,23 @@ public class MainApplication extends Application
         }
     }
 
+    /** The process's handler of uncaught exceptions: MainApplication.handleUncaughtException. */
+    private static final class AppCrashHandler implements Thread.UncaughtExceptionHandler
+    {
+        private final MainApplication app;
+
+        AppCrashHandler(final MainApplication app)
+        {
+            this.app = app;
+        }
+
+        @Override
+        public void uncaughtException(@NonNull final Thread thread, @NonNull final Throwable e)
+        {
+            app.handleUncaughtException(thread, e);
+        }
+    }
+
     private void handleUncaughtException(Thread thread, Throwable e)
     {
         last_stack_trace_as_string = e.getMessage();
@@ -596,6 +619,24 @@ public class MainApplication extends Application
         crashes++;
         PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).edit().putInt("crashes",
                                                                                                   crashes).commit();
+        // KHANDAQ (inbox 9639): the crash screen, or the system's handler for a crash that would loop (CrashLoopGuard).
+        boolean toSystem = true;
+        try
+        {
+            final SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
+            final String stored = prefs.getString(CrashLoopGuard.PREF_TIMES, "");
+            final long now = System.currentTimeMillis();
+            toSystem = CrashLoopGuard.toSystem(CrashLoopGuard.appStarting, CrashLoopGuard.inCrashScreen, stored, now);
+            if (!toSystem)
+            {
+                prefs.edit().putString(CrashLoopGuard.PREF_TIMES, CrashLoopGuard.record(stored, now)).commit();
+            }
+        }
+        catch (Throwable ignored)
+        {
+            // Unknown: the system's handler, which never loops.
+        }
+        Log.i(TAG, "MainApplication:" + randnum + ":" + "crash to " + (toSystem ? "the system" : "the crash screen"));
 
         try
         {
@@ -666,6 +707,19 @@ public class MainApplication extends Application
         TrifaToxService.trifa_service_thread = null;
         // TrifaToxService.need_wakeup_now = true;
         TrifaToxService.TOX_SERVICE_STARTED = false;
+
+        final Thread.UncaughtExceptionHandler system = systemHandler;
+        if (toSystem && system != null)
+        {
+            // The system says the app stopped, counts the crash and ends the process.
+            system.uncaughtException(thread, e);
+            return;
+        }
+        if (toSystem)
+        {
+            android.os.Process.killProcess(android.os.Process.myPid());
+            System.exit(2);
+        }
 
         Intent intent = new Intent(this, com.zoffcc.applications.trifa.CrashActivity.class);
         Log.i(TAG, "MainApplication:" + randnum + ":" + "xx1 intent(1)=" + intent);

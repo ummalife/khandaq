@@ -186,20 +186,34 @@ public class AirYouScreenTest
         assertEquals(480, AirQrFullScreen.side(53, 100, 1200, 480));
     }
 
+    /**
+     * KHANDAQ (inbox #182, Khandaq Testers 06.12.2026: "at night it blinds"): the full-screen code is no brighter by
+     * itself; Brightness under it turns full brightness on, and off again, on the dialog's own window, which the system
+     * takes away with its brightness when it closes.
+     */
     @Test
-    public void the_full_screen_window_is_at_full_brightness()
+    public void the_full_screen_window_is_bright_only_by_a_tap()
     {
         final Dialog dialog = new Dialog(ApplicationProvider.getApplicationContext(),
                                          android.R.style.Theme_DeviceDefault_NoActionBar);
         assertNotNull(dialog.getWindow());
-        AirQrFullScreen.raiseBrightness(dialog.getWindow());
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,
+                     dialog.getWindow().getAttributes().screenBrightness, 0f);
+        AirQrFullScreen.setBrightness(dialog.getWindow(), true);
         assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_FULL,
                      dialog.getWindow().getAttributes().screenBrightness, 0f);
-        // On the dialog's own window, which the system takes away with its brightness when it closes; the code is
-        // shown only after the window is made bright.
-        final String show = body(code("AirQrFullScreen.java"), "static Dialog show(");
+        AirQrFullScreen.setBrightness(dialog.getWindow(), false);
+        assertEquals(WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE,
+                     dialog.getWindow().getAttributes().screenBrightness, 0f);
+        final String qr = code("AirQrFullScreen.java");
+        final String show = body(qr, "static Dialog show(");
         assertTrue(show.contains("final Window window = dialog.getWindow();"));
-        assertTrue(show.indexOf("raiseBrightness(window);") < show.indexOf("dialog.show();"));
+        assertFalse("nothing raises it as it opens", show.contains("setBrightness(") || show.contains("raiseBrightness("));
+        assertTrue(show.replaceAll("\\s+", "").contains("column.addView(brightness(activity,dialog),brightParams);"));
+        final String button = body(qr, "private static View brightness(").replaceAll("\\s+", "");
+        assertTrue(button.contains("activity.getString(R.string.air_wallpaper_brightness),R.drawable.kq_ic_sun"));
+        assertTrue(button.contains("finalbooleanfull=!v.isSelected();setBrightness(window,full);v.setSelected(full);"));
+        assertTrue("a switch for TalkBack", button.contains("info.setCheckable(true);info.setChecked(host.isSelected());"));
         assertFalse(show.contains("getActivity().getWindow()") || show.contains("activity.getWindow()"));
     }
 

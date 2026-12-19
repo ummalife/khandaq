@@ -13,6 +13,7 @@ import static com.zoffcc.applications.trifa.ChatPinsTest.assertInOrder;
 import static com.zoffcc.applications.trifa.ChatPinsTest.bare;
 import static com.zoffcc.applications.trifa.ChatPinsTest.body;
 import static com.zoffcc.applications.trifa.ChatPinsTest.read;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
@@ -32,11 +33,69 @@ public class EntryRefreshApiTest
         final String source = read(JAVA + "EntryRefresh.java");
         assertInOrder(bare(body(source, "private void watchWindow(")),
                       bare("if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { return; }"),
-                      bare("observer.addOnWindowVisibilityChangeListener(this);"));
+                      bare("visibility = WindowVisibility.watch(observer, this);"));
         assertTrue(bare(body(source, "private void unwatchWindow(")).contains(
-                bare("if ((watched != null) && watched.isAlive() && Build.VERSION.SDK_INT >= "
+                bare("if ((watched != null) && watched.isAlive() && (visibility != null) && Build.VERSION.SDK_INT >= "
                      + "Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {")
-                + bare("watched.removeOnWindowVisibilityChangeListener(this);")));
+                + bare("WindowVisibility.unwatch(watched, visibility);")));
+        // The calls themselves are made by the class of API 34 alone.
+        assertInOrder(bare(source), bare("@RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)"),
+                      bare("private static final class WindowVisibility implements "
+                           + "ViewTreeObserver.OnWindowVisibilityChangeListener"),
+                      bare("observer.addOnWindowVisibilityChangeListener(listener);"),
+                      bare("observer.removeOnWindowVisibilityChangeListener((WindowVisibility) listener);"));
+    }
+
+    /**
+     * KHANDAQ (regression of 0.2.115, 19.12.2026): implementing the interface was enough to crash. The row implemented
+     * OnWindowVisibilityChangeListener, which Android has from 14 on; on Android 11 the class failed to load
+     * (NoClassDefFoundError: Failed resolution of EntryRefresh$ViewRow) as soon as a photo just sent was on screen,
+     * and each time its chat opened again. The row implements nothing of API 34 now.
+     */
+    @Test
+    public void the_row_loads_on_android_11_as_it_implements_nothing_of_android_14() throws Exception
+    {
+        final Class<?> row = Class.forName("com.zoffcc.applications.trifa.EntryRefresh$ViewRow");
+        assertFalse(java.util.Arrays.asList(row.getInterfaces())
+                                    .contains(android.view.ViewTreeObserver.OnWindowVisibilityChangeListener.class));
+        final Class<?> watch = Class.forName("com.zoffcc.applications.trifa.EntryRefresh$WindowVisibility");
+        assertTrue(java.util.Arrays.asList(watch.getInterfaces())
+                                   .contains(android.view.ViewTreeObserver.OnWindowVisibilityChangeListener.class));
+    }
+
+    /**
+     * No class of the app implements an interface of Android 13 or later unless it says @RequiresApi and nothing older
+     * makes it: the class of such an interface is not there below it, and a class implementing it does not load.
+     */
+    @Test
+    public void no_class_implements_an_interface_of_android_13_or_later_without_requires_api() throws IOException
+    {
+        final java.util.regex.Pattern header = java.util.regex.Pattern.compile(
+                "((?:@[A-Za-z.]+(?:\\([^)]*\\))?\\s*)*)(?:[a-z]+\\s+)*class\\s+\\w+[^{;]*?implements([^{]*)\\{");
+        final String[] newer = {"OnWindowVisibilityChangeListener", "OnBackInvokedCallback", "OnBackAnimationCallback",
+                                "ScreenCaptureCallback"};
+        final List<String> offenders = new ArrayList<>();
+        final File folder = new File(JAVA).isDirectory() ? new File(JAVA) : new File("app/" + JAVA);
+        final File[] files = folder.listFiles((dir, name) -> name.endsWith(".java"));
+        assertTrue(files != null && files.length > 100);
+        for (final File file : files)
+        {
+            // Comments out: their words would read as a class header.
+            final String text = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)
+                    .replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//[^\\n]*", "");
+            final java.util.regex.Matcher m = header.matcher(text);
+            while (m.find())
+            {
+                for (final String name : newer)
+                {
+                    if (m.group(2).contains(name) && !m.group(1).contains("@RequiresApi"))
+                    {
+                        offenders.add(file.getName() + ": " + name);
+                    }
+                }
+            }
+        }
+        assertTrue(offenders.toString(), offenders.isEmpty());
     }
 
     @Test

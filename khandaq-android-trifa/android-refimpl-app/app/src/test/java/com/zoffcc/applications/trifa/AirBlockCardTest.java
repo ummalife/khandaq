@@ -41,13 +41,17 @@ public class AirBlockCardTest
     @Test
     public void block_is_the_kit_s_card_with_the_same_words_and_answer()
     {
+        // The tile of the person, shared by Block, Remove and Rename since registry C08 (19.12.2026).
+        final String hero = body(bare("AirChatPanel.java"),
+                                 "private static View personHero(final Activity activity, final String key,");
+        assertTrue(hero.contains("hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));"));
+        assertTrue(hero.contains("if (s.photo != null && s.photo.loadable) { hero.showPhoto(true); "
+                                 + "ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView()); }"));
+        assertTrue(hero.contains("hero.setImportantForAccessibility("
+                                 + "View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);"));
+        assertTrue(hero.contains("return AirScreenKit.centred(hero, side, side);"));
         final String block = body(bare("AirChatPanel.java"), "public void onDossierBlock()");
-        assertTrue(block.contains("hero.bind(AirTileView.Kind.PERSON, s.name, AirModel.Tone.index(key));"));
-        assertTrue(block.contains("if (s.photo != null && s.photo.loadable) { hero.showPhoto(true); "
-                                  + "ChatBubbleUiHelper.load_peer_photo(activity, s.photo, hero.photoView()); }"));
-        assertTrue(block.contains("hero.setImportantForAccessibility("
-                                  + "View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);"));
-        assertTrue(block.contains("AirQuestion.confirm(activity, AirScreenKit.centred(hero, side, side), "
+        assertTrue(block.contains("AirQuestion.confirm(activity, personHero(activity, key, s), "
                                   + "activity.getString(R.string.air_dossier_block_title_format, "
                                   + "NameRules.isolate(s.name)), "
                                   + "activity.getString(R.string.air_dossier_block_message), "

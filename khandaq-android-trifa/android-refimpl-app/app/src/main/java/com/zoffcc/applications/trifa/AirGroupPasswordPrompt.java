@@ -254,13 +254,16 @@ final class AirGroupPasswordPrompt
     /**
      * The question with the field, from below as the app's forms ask (AirSheet; redesign v2, C06): the title, the
      * note, the field, Join, off while what is typed may not go, and Cancel; {@code onJoin} gets what was typed, on
-     * the main thread. Null when the activity is gone and nothing was shown.
+     * the main thread. Null when the activity is gone and nothing was shown. KHANDAQ (redesign v2, registry C08,
+     * 19.12.2026): the kit's card from below, as the invitation's card answers: the tile of a secret over the title,
+     * Join filled in the action colour with the check of the card's Join, Cancel as a link.
      */
     @Nullable
     static AirSheet ask(final Activity activity, @StringRes final int title, @Nullable final CharSequence message,
                         final boolean enter, final java.util.function.Consumer<String> onJoin)
     {
-        final AirSheet sheet = AirSheet.create(activity, activity.getString(title), message);
+        final AirSheet sheet = AirSheet.card(activity, AirScreenKit.heroDisc(activity, R.drawable.kq_ic_lock_keyhole),
+                                             activity.getString(title), message);
         if (sheet == null)
         {
             return null;
@@ -273,7 +276,8 @@ final class AirGroupPasswordPrompt
         line.edit.setFilters(new InputFilter[]{new LimitFilter()});
         line.setContentDescription(activity.getString(R.string.air_gs_password));
         sheet.add(line, R.dimen.kq_space_16);
-        final TextView join = sheet.verb(activity.getString(R.string.air_invite_join), false, v -> {
+        final TextView join = sheet.fillVerb(activity.getString(R.string.air_invite_join), R.drawable.kq_ic_check,
+                                             false, v -> {
             final String typed = line.text();
             sheet.dismissThen(() -> onJoin.accept(typed));
         });
@@ -296,9 +300,9 @@ final class AirGroupPasswordPrompt
                 join.setEnabled(canJoin(s, enter));
             }
         });
-        sheet.cancel(null);
-        sheet.show();
-        line.edit.requestFocus();
+        sheet.cancelLink();
+        sheet.withKeyboard().show();
+        AirStepKit.showKeyboard(line.edit);
         return sheet;
     }
 

@@ -656,8 +656,9 @@ public class AirYouScreenTest
             }
             else if (file.getName().equals("AirChatPanel.java"))
             {
-                // C08: Block, asked from a contact's dossier (AirBlockCardTest).
-                assertEquals(file.getName(), 1, found);
+                // C08: Block, asked from a contact's dossier (AirBlockCardTest); since registry C08 (19.12.2026) also
+                // Remove contact and Clear history (ContactQuestionsKitTest).
+                assertEquals(file.getName(), 3, found);
             }
             else
             {
@@ -666,6 +667,12 @@ public class AirYouScreenTest
                 {
                     // Redesign v2, C01 (as iOS): Erase everything is the kit's card too, with its own verb that waits
                     // for the hold (IosParityGlyphsTest).
+                    assertEquals(file.getName(), 2, text.split("AirSheet\\.card\\(", -1).length);
+                }
+                else if (file.getName().equals("AirGroupPasswordPrompt.java"))
+                {
+                    // Registry C08 (19.12.2026): the group's password is asked on the kit's card with its field
+                    // (ContactQuestionsKitTest, GroupPasswordSheetTest).
                     assertEquals(file.getName(), 2, text.split("AirSheet\\.card\\(", -1).length);
                 }
                 else if (!file.getName().equals("AirQuestion.java"))

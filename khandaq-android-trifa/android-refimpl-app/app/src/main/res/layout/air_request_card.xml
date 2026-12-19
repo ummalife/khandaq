@@ -120,14 +120,22 @@
                 android:textColor="?attr/kqOnAccent" />
         </LinearLayout>
 
-        <!-- KHANDAQ (GRP-10): an invitation to a group also offers Join with a password, under Join and Decline. -->
+        <!-- KHANDAQ (GRP-10): an invitation to a group also offers Join with a password, under Join and Decline.
+             Redesign v2 (registry C08, 19.12.2026): the kit's quiet action under the answers (.id-link), words in the
+             action colour on no ground, centred, a 48dp target. -->
         <TextView
             android:id="@+id/air_request_join_password"
-            style="@style/Widget.KQ.Air.Button"
+            style="@style/Widget.KQ.Air.Button.Link"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/kq_space_8"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="@dimen/kq_space_4"
+            android:gravity="center"
+            android:minHeight="@dimen/kq_size_target_android"
+            android:paddingStart="@dimen/kq_space_12"
+            android:paddingEnd="@dimen/kq_space_12"
             android:text="@string/air_invite_join_password"
+            android:textColor="?attr/kqAccent"
             android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>
